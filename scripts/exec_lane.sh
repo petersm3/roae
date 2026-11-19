@@ -745,14 +745,16 @@ def ops_deny(c, _depth=0):
     if re.search(r'>\s*/(proc|sys)/', c): return True
     if re.search(DEVREF, c): return True
     return re.search(OPS, c) is not None
-def _subst_bodies(w):
-    """Round 6: the bodies of the command substitutions in shell word w (raw text, as _sh_tokens keeps them),
-    nested ones within `${...}` included. A body that cannot be delimited is returned to its end (fail closed)."""
-    out, i, n = [], 0, len(w)
+def _subst_split(w):
+    """Round 7: (bodies, rest) for shell word w (raw text, as _sh_tokens keeps it). bodies: the command
+    substitutions `$(...)` and `` `...` `` in w, also those nested in `${...}`; a body that cannot be delimited
+    runs to the end of w. rest: w with those bodies cut out, which is what the walk reads as the word itself.
+    A `$(` or backquote after a backslash is not taken for a substitution, so it stays in rest."""
+    out, rest, i, n = [], [], 0, len(w)
     while i < n:
         ch = w[i]
         if ch == '\\':
-            i += 2; continue
+            rest.append(w[i:i + 2]); i += 2; continue
         if ch == '`' or (ch == '$' and i + 1 < n and w[i + 1] in '({'):
             try:
                 j = _sh_subst_end(w, i)
@@ -763,10 +765,21 @@ def _subst_bodies(w):
             elif w[i + 1] == '(':
                 out.append(w[i + 2:j - 1])
             else:
-                out.extend(_subst_bodies(w[i + 2:j - 1]))
+                inner, irest = _subst_split(w[i + 2:j - 1])
+                out.extend(inner); rest.append('${' + irest + '}')
             i = j; continue
-        i += 1
-    return out
+        rest.append(ch); i += 1
+    return out, ''.join(rest)
+def _solve_count(t):
+    """Round 7: how many times the name `solve` stands as a word or path tail in t (not inside a longer
+    name: `solve.c`, `--solve`, `solve_main` do not count), after the spelling is flattened the way the
+    shell may decode it: a backslash-newline is dropped, each `$'...'` is decoded, and every quote character
+    and backslash is removed. Used on the whole step and on each word the walk reads, so the two counts
+    are taken by one rule."""
+    t = t.replace('\\\n', '')
+    t = re.sub(r"\$'((?:\\.|[^'\\])*)'", lambda m: _ansi_c(m.group(1)), t)
+    t = re.sub(r'[\'"\\]', '', t)
+    return len(re.findall(r'(?<![A-Za-z0-9_.+-])solve(?![A-Za-z0-9_.+-])', t))
 def unbounded_branch(c):
     """LB-A6 (W2/Q-435). `./solve --branch 24 0 0` prints "No time limit -- running to
     completion": a reader who pastes it never gets the shell back, and a lane that runs it
@@ -835,24 +848,45 @@ def unbounded_branch(c):
     # (#5) a clear that is not one of the spellings read above (`L= >/dev/null`, `command export L=`,
     # `eval ...`, `read L`) left the credit: now ANY later simple command that names a credited variable
     # (other than as `$L` / `${L...}`) and is not itself a credited export removes that credit.
-    # Round 6 (Codex Q1159 R5 #1, #2): R5's sentence here ("a misreading is a FAIL-UNBOUNDED, never a silent
-    # RUN") was false: the parentheses of `for ((i=0; i<0; i++))` closed the loop's own frame, and an export
-    # in the zero-trip body was credited. Now (a) an arithmetic `for ((...))` head is read to its matching
-    # `))` and then the body is inside the loop; (b) every closer must match the frame it closes (`)` a `(`,
-    # `fi` an `if`, `done` a loop, `}` a `{`, `esac` a case); a closer that does not, or that closes nothing,
-    # stops ALL later crediting, so a nesting this reader gets wrong can only take credit away; (c) an opener
-    # it does not know (`coproc`, `f() {`) is read as words of one command, which credits nothing. (#1) R5
-    # kept a substitution whole inside its word, so `printf "%s\n" $(./solve --branch 24 0 0)` named no solve
-    # word: the body of every `$(...)` and `` `...` `` in a word (also inside `${...}`) is now judged as a
-    # command of its own, under the exports credited so far, and one unbounded body makes the whole command so.
-    return _ub_scan(c, 0, None)
+    # Round 6 (Codex Q1159 R5 #1, #2) added three readings: an arithmetic `for ((...))` head is read to its
+    # matching `))`, and the body after it is inside the loop; a closer that matches no open frame stops later
+    # crediting; and the `$(...)` and `` `...` `` bodies in the words the walk reads are judged as commands of
+    # their own, under the exports credited before them. Its comment here claimed more than that, and Codex
+    # Q1159 R6 showed the claims false: the words of a compound header (`for x in $(...)`, `case $(...) in`,
+    # an arithmetic-for head) were skipped, so their bodies were never judged (#1); inside "...", a `$(` after
+    # an escaped backslash (`"\\$(...)"`) was taken for an escaped `$` (#2); `coproc {` and `f() {` opened no
+    # frame, so an export in their bodies was credited (#3); an `esac` with no case open was a plain word (#4).
+    # Round 7 replaces "read every shape right" with two checks that do not depend on it.
+    # (1) Counting. _solve_count counts the `solve` names in the whole step (flattened: quotes and
+    # backslashes removed, `$'...'` decoded). The walk counts them with the same function in each word it
+    # reads: a word's substitution bodies are cut out and counted by the walk of each body; a word with a `$(`
+    # or backquote left in it after the cut counts none; a body nested more than four deep is not read and
+    # counts none. When the two counts differ, the step is FAIL-UNBOUNDED, bounded or not. Text the walk does
+    # not read as words (compound headers, case patterns, those leftover substitutions, deep nesting) is
+    # therefore failed, not passed, when it names solve. Not covered: a solve name inside a word the walk does
+    # read is judged as that word, so an argument (`pgrep -f 'solve ...'`, `bash -c './solve 0'`, `nice
+    # ./solve 0 128`) is not read as a command, and a name built at run time (`$x`, `${x:-solve}`) is not seen.
+    # (2) Credit. An `export` (or a bare assignment later exported) is credited only when all of these hold:
+    # it is a simple command whose first word (after `!` or `time`) is `export` without -n, or whose words are
+    # all NAME=value; the separator before it is the start, `;` or a newline, and the one after it is the end,
+    # `;`, a newline or `&&`; no frame is open at any of its words; and the "lost" flag is not set at any of
+    # its words. The flag is set, for the rest of the step, by: a closer that matches no open frame (`)`, `fi`,
+    # `done`, `}`, `esac`); `then`, `elif` or `else` with no `if` open, `do` with no loop open; `;;`, `;&` or
+    # `;;&` with no case clause open; `coproc` or `function` as a command word; a `(` after a word of the same
+    # command (`f()`, `a=(1 2)`, `x <(...)`); a word that starts with `#` or holds `<<` other than `<<<`.
+    # Credit given before the flag is set is kept. A misreading outside this list is caught only by (1), and
+    # only when it hides a solve name. A step that shlex cannot split is not judged at all (as before).
+    bad, read = _ub_scan(c, 0, None)
+    return bad or read != _solve_count(c)
 def _ub_scan(c, _depth, _env):
     """Round 6: unbounded_branch's reading, re-entered for the body of each command substitution with the
-    nesting depth and the exports credited before it."""
+    nesting depth and the exports credited before it. Round 7: returns (unbounded, read): read is how many
+    `solve` names (by _solve_count) stand in the words this reading judged, bodies included; a text it
+    cannot tokenize reads none."""
     try:
         _toks = _sh_tokens(c, ';&|()\n')
     except ValueError:
-        return False
+        return False, 0
     _segs, _cur, _i = [], [], 0          # (words, separator before, separator after, inside a compound)
     _sep, _ins, cmdpos, stack = None, False, True, []
     lost, arith = False, 0               # round 6: a closer that matched no frame; `for ((` depth
@@ -898,6 +932,7 @@ def _ub_scan(c, _depth, _env):
             o = '\n' if '\n' in _t else _t
             if o == '(':
                 if _cur:
+                    lost = True                # round 7: `f()`, `a=(...)`, `x <(...)`: not a modelled opener
                     _end('(')
                 stack.append('('); cmdpos = True; _sep = '('; continue
             if o == ')':
@@ -907,6 +942,8 @@ def _ub_scan(c, _depth, _env):
             _end(o)
             if top == 'case-body' and o in (';;', ';&', ';;&'):
                 stack[-1] = 'case-pat'
+            elif o in (';;', ';&', ';;&'):
+                lost = True                    # round 7: a clause end with no clause body open
             cmdpos = True; continue
         if cmdpos:
             if _t in ('if', 'while', 'until', '{'):
@@ -915,30 +952,44 @@ def _ub_scan(c, _depth, _env):
                 stack.append('for-head'); continue
             if _t == 'case':
                 stack.append('case-head'); continue
+            if _t in ('then', 'else', 'elif') and top != 'if' or _t == 'do' and top not in ('while', 'until', 'for'):
+                lost = True                    # round 7: a keyword of a frame that is not open
             if _t in ('then', 'do', 'else', 'elif', '!', 'time'):
                 continue
-            if _t in ('fi', 'done', '}') or (_t == 'esac' and top == 'case-body'):
-                _close(_t)
+            if _t in ('fi', 'done', '}', 'esac'):
+                _close(_t)                     # round 7: an `esac` with no clause body open is a stray too
                 cmdpos = False; continue
-            _ins = bool(stack) or lost
+            if _t in ('coproc', 'function'):
+                lost = True                    # round 7: openers this walk does not model
             cmdpos = False
+        if _t.startswith('#') or ('<<' in _t and '<<<' not in _t):
+            lost = True                        # round 7: a comment or a here-document: text the walk misreads
+        if stack or lost:
+            _ins = True
         _cur.append(_t)
     _end(None)
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
     isredir = lambda w: re.match(r'\d*(?:[<>]|&>)', w) is not None
     names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
     exported, shvars = dict(_env or {}), {}
+    read = 0
     for _w, _before, _after, inside in _segs:
         if not _w:
             continue
-        for b in [b for x in _w for b in _subst_bodies(x)]:
-            if _depth >= 4 and 'solve' in b:
-                return True                # nested too deep to read: fail closed
-            if _depth < 4 and _ub_scan(b, _depth + 1, exported):
-                return True
+        for x in _w:
+            bodies, rest = _subst_split(x)
+            if '$(' not in rest and '`' not in rest:
+                read += _solve_count(rest)  # round 7: a substitution left in rest was not read: counts none
+            for b in bodies:
+                if _depth >= 4:
+                    continue               # nested too deep to read: its solve names count none
+                bad, n_ = _ub_scan(b, _depth + 1, exported)
+                if bad:
+                    return True, read
+                read += n_
         if names_solve(_w):
             if _unbounded_one(_w, exported, isasg):
-                return True
+                return True, read
             continue
         uncond = _before in (None, ';', '\n') and _after in (None, ';', '\n', '&&')
         plain = []                         # the words without redirections (`L= >/dev/null`)
@@ -978,7 +1029,7 @@ def _ub_scan(c, _depth, _env):
         for nm_ in [x for x in list(exported) + list(shvars) if x not in credited]:
             if re.search(r'(?<![A-Za-z0-9_${])' + re.escape(nm_) + r'(?![A-Za-z0-9_])', txt):
                 exported.pop(nm_, None); shvars.pop(nm_, None)
-    return False
+    return False, read
 def _unbounded_one(words, exported, isasg):
     """One simple command naming solve (see unbounded_branch); `exported` is what earlier commands exported."""
     # the command word: the first `--branch`/`--sub-branch` flag's owner, else the first word named solve

@@ -75594,6 +75594,70 @@ class TestQ1159ExecLane(unittest.TestCase):
         for k in ("env -C /tmp/q1159_r6_dir false", "env --chdir /tmp/q1159_r6_dir false"):
             self.assertEqual(d.get(k), "1:/tmp/q1159_r6_dir", "a wrapper option's argument was dropped as the program: " + chain)
         self.assertTrue(d.get("timeout -s KILL 5 cat /tmp/q1159_r6_dir/x"), "precondition: the timeout step is in the chain: " + chain)
+
+    # Q-1159 R7 (Codex Q1159 R6 #1-#4, 2026-11-19). R7 does not patch each shape: the step fails when the solve
+    # names the walk read differ in number from those in the step's text, and credit stops for the rest of the
+    # step at any construct on the comment's list. Each test fails at round 6; 13 of the 15 plants that must
+    # read FAIL-UNBOUNDED read RUN there (`function f {` and `true;;` did not). Inline spans, as in the R6 tests
+    # (a fence line with `(` is refused).
+    _R7_PRE = "ulimit -s unlimited; "
+
+    def _r7_classes(self, cmds, fenced=()):
+        md = "".join("Run `%s` here.\n\n" % x for x in cmds) + "".join("```bash\n%s\n```\n\n" % x for x in fenced)
+        rows, _ = self._listed(md, tuple(cmds) + tuple(fenced))
+        return rows
+
+    def test_r7_a_solve_in_a_compound_header_fails(self):
+        # Codex Q1159 R6 #1: header words were skipped, so a substitution there was never judged (round 4: FAIL)
+        p = self._R7_PRE
+        bad = (p + "for result in $(./solve --branch 24 0 0); do true; done",
+               p + "case $(./solve --branch 24 0 0) in x) true;; esac",
+               p + "for ((i=$(./solve --branch 24 0 0); i<0; i++)); do true; done")
+        ok = p + "for x in a; do ./solve --branch 24 0 3600; done"
+        rows = self._r7_classes(bad + (ok,))
+        for k in bad:
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a solve in a compound header was not failed: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: a bounded solve in a loop body: " + rows[ok])
+
+    def test_r7_a_substitution_after_a_decoded_backslash_fails(self):
+        # Codex Q1159 R6 #2: in "...", `\\` is one backslash and the `$(` after it is a real substitution; R6 took
+        # the `$` for escaped and found no body. The backquote form is fenced (no parenthesis on the line)
+        dol = self._R7_PRE + "printf '%s' \"\\\\$(./solve --branch 24 0 0)\""
+        bq = "printf '%s' \"\\\\`./solve --branch 24 0 0`\""
+        ok = self._R7_PRE + "export SOLVE_NODE_LIMIT=10; printf '%s' \"$(./solve --branch 24 0 0)\""
+        rows = self._r7_classes((dol, ok), fenced=(bq,))
+        for k in (dol, bq):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a substitution after a decoded backslash: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: an exported budget bounds a quoted body: " + rows[ok])
+
+    def test_r7_an_unmodelled_opener_stops_later_credit(self):
+        # Codex Q1159 R6 #3 (coproc, an uncalled function: round 4 FAIL) and #4 (a lone `esac`), and the rest of
+        # the comment's list that an inline span can carry: each sets the flag, so the export after it is not
+        # credited. Control: the same export with nothing unmodelled before it
+        p, tail = self._R7_PRE, "export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0"
+        bad = (p + "coproc { true; export SOLVE_NODE_LIMIT=10; }; ./solve --branch 24 0 0",
+               p + "f() { true; export SOLVE_NODE_LIMIT=10; }; ./solve --branch 24 0 0",
+               p + "function f { true; }; " + tail,
+               p + "esac; " + tail, p + "then " + tail, p + "do " + tail, p + "true;; " + tail,
+               p + "a=(1 2); " + tail)
+        ok = p + "true; " + tail
+        rows = self._r7_classes(bad + (ok,))
+        for k in bad:
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "an export after an unmodelled construct was credited: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: a plain sequential export is credited: " + rows[ok])
+
+    def test_r7_a_solve_name_the_walk_did_not_read_fails(self):
+        # The count itself, on shapes no R6 finding named: a case PATTERN (bash expands its substitutions) and a
+        # `select` header. Control: a solve name the walk reads as a word (a bounded run, and an argument) passes
+        p = self._R7_PRE
+        bad = (p + "case x in $(./solve --branch 24 0 0)) true;; esac",
+               p + "select x in $(./solve --branch 24 0 0); do break; done")
+        ok, arg = p + "./solve --selftest && ./solve --branch 24 0 3600", p + "pgrep -x solve"
+        rows = self._r7_classes(bad + (ok, arg))
+        for k in bad:
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a solve name outside the walk's words: " + rows[k])
+        for k in (ok, arg):
+            self.assertFalse(rows[k].startswith("FAIL-UNBOUNDED"), "control: every solve name was read: " + rows[k])
 # end classes TestQ1159*
 
 
