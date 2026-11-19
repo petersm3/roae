@@ -25469,24 +25469,35 @@ static void kc_h_rm_rf(const char *dir) {   /* selftest scratch only */
 
 /* Q-1158 (L10): remove the --selftest scratch dir on EVERY return after its mkdtemp, and say so
  * when it is still there. The old single `system("rm -rf")` ran on the last path only, its status
- * was discarded, and it needed `rm` on PATH. This walk is in-process (lstat: a symlink is unlinked,
- * never followed), and the final lstat is the check: a dir that survives is named, never silent. */
-static int solve_selftest_rmtree(const char *path, int depth) {
-    struct stat st;
-    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
-    if (!S_ISDIR(st.st_mode)) return unlink(path);
-    if (depth > 32) return -1;
+ * was discarded, and it needed `rm` on PATH. The final lstat is the check: a dir that survives is
+ * named, never silent.
+ * Q-1158 R2 (Codex Q1158 #1): the first walk lstat-ed a PATH and then opendir-ed the same path, so a
+ * concurrent swap of a subdirectory for a symlink between the two was followed, and its comment said
+ * "never followed". The walk now holds a directory FD at every level: each entry is opened with
+ * openat(O_DIRECTORY|O_NOFOLLOW) relative to its parent's FD and removed with unlinkat, so a symlink
+ * (planted or swapped in) is unlinked as an entry and never traversed, and a renamed ancestor cannot
+ * redirect a later operation. (The top-level `dir` itself is opened by name once, also with O_NOFOLLOW.) */
+static int solve_selftest_rmtree_at(int dfd, const char *name, int depth) {
+    int fd = openat(dfd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) {
+        if (errno == ENOENT) return 0;
+        if (errno == ENOTDIR || errno == ELOOP) return unlinkat(dfd, name, 0) == 0 || errno == ENOENT ? 0 : -1;
+        return -1;
+    }
+    if (depth > 32) { close(fd); return -1; }
+    DIR *dp = fdopendir(fd);
+    if (!dp) { close(fd); return -1; }
     int rc = 0;
-    DIR *dp = opendir(path);
-    if (!dp) return -1;
-    struct dirent *e; char sub[PATH_MAX];
+    struct dirent *e;
     while ((e = readdir(dp)) != NULL) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-        if (snprintf(sub, sizeof(sub), "%s/%s", path, e->d_name) >= (int)sizeof(sub)) { rc = -1; continue; }
-        if (solve_selftest_rmtree(sub, depth + 1) != 0) rc = -1;
+        if (solve_selftest_rmtree_at(dirfd(dp), e->d_name, depth + 1) != 0) rc = -1;
     }
-    closedir(dp);
-    return rmdir(path) == 0 ? rc : -1;
+    closedir(dp);                                  /* closes fd */
+    return unlinkat(dfd, name, AT_REMOVEDIR) == 0 ? rc : -1;
+}
+static int solve_selftest_rmtree(const char *path, int depth) {
+    return solve_selftest_rmtree_at(AT_FDCWD, path, depth);
 }
 static void solve_selftest_rm(const char *dir) {
     struct stat st;

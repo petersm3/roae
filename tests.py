@@ -67130,7 +67130,7 @@ exit 0
     def _lake(cls):
         if hasattr(cls, "_lake_dir"):
             return cls._lake_dir
-        d = tempfile.mkdtemp(prefix="q1094_lake_")
+        d = _class_tmpdir(cls, prefix="q1094_lake_")   # Q-1158 R2 (Codex #6): this second dir is owned too
         w = os.path.join(d, "lratcheck")
         shutil.copytree(cls.LK, w, ignore=shutil.ignore_patterns(".lake"))
         b = subprocess.run(["lake", "build"], cwd=w, capture_output=True, text=True, timeout=1800)
@@ -69795,7 +69795,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 2844,  # 2835 until Q-1065 (skip allowlist, +9)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 2852,  # 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -77287,8 +77287,20 @@ class TestQ1161Round4(unittest.TestCase):
 def _class_tmpdir(cls, prefix=None, **kw):
     d = tempfile.mkdtemp(prefix=prefix, **kw)
     def _rm():
+        # Q-1158 R2 (Codex #3, #7): a root replaced by a symlink is only unlinked (chmod -R would follow a
+        # command-line link to its target), and a chmod that cannot start (no chmod on PATH) does not stop
+        # the rmtree.
+        if os.path.islink(d):
+            try:
+                os.unlink(d)
+            except OSError:
+                pass
+            return
         if os.path.isdir(d):
-            subprocess.run(["chmod", "-R", "u+rwX", d], capture_output=True)
+            try:
+                subprocess.run(["chmod", "-R", "u+rwX", "--", d], capture_output=True)
+            except OSError:
+                pass
             shutil.rmtree(d, ignore_errors=True)
     cls.addClassCleanup(_rm)
     return d
@@ -77328,10 +77340,164 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         os.makedirs(os.path.join(d, "scripts"))
         mut = os.path.join(d, "scripts", "tmp_leak_guard.sh")
         with open(mut, "w", encoding="utf-8") as fh:
-            fh.write(src.replace(needle, 'TMPDIR="$tdir.elsewhere" "$@"'))
-        r = subprocess.run(["bash", mut, "--selftest"], cwd=d, capture_output=True, text=True, timeout=120)
+            # Q-1158 R2 (Codex #5): the other dir must EXIST and sit inside the guard's root; a missing one made
+            # Python's tempfile fall back to /tmp, and this control left /tmp/planted_* behind
+            fh.write(src.replace(needle, 'mkdir -p "$tdir.elsewhere" && TMPDIR="$tdir.elsewhere" "$@"'))
+        base = tempfile.mkdtemp(prefix="q1158mutbase_")
+        self.addCleanup(shutil.rmtree, base, True)
+        env = {k: v for k, v in os.environ.items() if k not in ("TMP", "TEMP")}
+        env["TMPDIR"] = base
+        _sys_tmp = "/tmp"
+        before = set(x for x in os.listdir(_sys_tmp) if x.startswith("planted_")) if os.path.isdir(_sys_tmp) else set()
+        r = subprocess.run(["bash", mut, "--selftest"], cwd=d, capture_output=True, text=True, timeout=120, env=env)
         self.assertIn("TMP_LEAK_GUARD_SELFTEST=FAIL", r.stdout.splitlines(), r.stdout + r.stderr)
         self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(os.listdir(base), [], "the mutant control left entries in its TMPDIR")
+        after = set(x for x in os.listdir(_sys_tmp) if x.startswith("planted_")) if os.path.isdir(_sys_tmp) else set()
+        self.assertEqual(after - before, set(), "the mutant control's positive control fell back to /tmp and leaked")
+
+    def test_r2_solve_selftest_rmtree_is_fd_bound(self):
+        # Codex Q1158 #1: lstat(path) then opendir(path) follows a directory swapped for a symlink in between.
+        # The walk must hold a directory FD (openat O_NOFOLLOW + unlinkat), with no path-based opendir/rmdir;
+        # compiled on its own, it removes the tree, unlinks links (top-level one included), keeps their targets.
+        with open(os.path.join(self.ROOT, "solve.c"), encoding="utf-8", errors="replace") as fh:
+            src = fh.read()
+        i = src.index("static int solve_selftest_rmtree")
+        fn = src[i:src.index("/* ===================== H3a", i)]
+        self.assertIn("O_NOFOLLOW", fn, "the selftest walk does not open entries with O_NOFOLLOW")
+        for bad in ("opendir(path)", "rmdir(path)", "lstat(path"):
+            self.assertNotIn(bad, fn, "the selftest walk still works by path: %s" % bad)
+        if not shutil.which("gcc"):
+            self.fail("gcc is a prerequisite (Q-1136 LOW-6)")
+        d = tempfile.mkdtemp(prefix="q1158rm_")
+        self.addCleanup(shutil.rmtree, d, True)
+        c = os.path.join(d, "h.c")
+        with open(c, "w") as fh:
+            fh.write("#define _GNU_SOURCE\n#include <stdio.h>\n#include <string.h>\n#include <errno.h>\n#include <fcntl.h>\n"
+                     "#include <unistd.h>\n#include <dirent.h>\n#include <sys/stat.h>\n" + fn +
+                     "\nint main(int c, char **v) { (void)c; solve_selftest_rm(v[1]); struct stat st;"
+                     " return lstat(v[1], &st) == 0; }\n")
+        exe = os.path.join(d, "h")
+        b = subprocess.run(["gcc", "-O2", "-o", exe, c], capture_output=True, text=True, timeout=300)
+        self.assertEqual(b.returncode, 0, b.stderr[-1500:])
+        ext, t = os.path.join(d, "ext"), os.path.join(d, "t")
+        os.makedirs(ext); os.makedirs(os.path.join(t, "a", "b"))
+        with open(os.path.join(ext, "k"), "w") as fh:
+            fh.write("keep")
+        with open(os.path.join(t, "a", "b", "f"), "w") as fh:
+            fh.write("x")
+        os.symlink(ext, os.path.join(t, "a", "lnk"))
+        os.symlink(os.path.join(ext, "k"), os.path.join(t, "flink"))
+        r = subprocess.run([exe, t], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(os.path.lexists(t), "the scratch tree was not removed")
+        os.symlink(ext, t)
+        r = subprocess.run([exe, t], capture_output=True, text=True, timeout=60)
+        self.assertFalse(os.path.lexists(t), "a top-level symlink was not unlinked")
+        self.assertEqual(sorted(os.listdir(ext)), ["k"], "a symlink's target was touched")
+
+    def _term_python_once_tmp_exists(self, script):
+        """Run `bash script` under a private TMPDIR, SIGTERM its python3 (exact PID) once a temp entry exists,
+        and return (entries left, whether a TERM was sent)."""
+        priv = tempfile.mkdtemp(prefix="q1158term_")
+        self.addCleanup(shutil.rmtree, priv, True)
+        p = subprocess.Popen(["bash", script], cwd=self.ROOT, env=dict(os.environ, TMPDIR=priv),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        sent, t0 = False, time.time()
+        try:
+            while p.poll() is None and time.time() - t0 < 120 and not sent:
+                if os.listdir(priv):
+                    for pid in os.listdir("/proc"):
+                        if not pid.isdigit():
+                            continue
+                        try:
+                            with open("/proc/%s/stat" % pid) as fh:
+                                st = fh.read()
+                        except OSError:
+                            continue
+                        comm, rest = st[st.index("(") + 1:st.rindex(")")], st[st.rindex(")") + 2:].split()
+                        if comm.startswith("python3") and int(rest[3]) == p.pid:   # field 6: session id
+                            os.kill(int(pid), signal.SIGTERM); sent = True
+                time.sleep(0.02)
+            p.wait(timeout=180)
+        finally:
+            if p.poll() is None:
+                os.killpg(p.pid, signal.SIGKILL); p.wait()
+        return os.listdir(priv), sent
+
+    def test_r2_sigterm_still_removes_the_python_fixtures(self):
+        # Codex Q1158 #9: Python's default SIGTERM skips `with` exits and atexit, so a TERM left the fixture
+        for script in ("scripts/tr8_merge_pool_integrity_gate.sh", "scripts/xa_exact_verdict_gate.sh"):
+            with self.subTest(script=script):
+                left, sent = self._term_python_once_tmp_exists(script)
+                self.assertTrue(sent, "precondition: the gate's python made a temp entry and was sent SIGTERM")
+                self.assertEqual(left, [], "%s left its fixture after SIGTERM" % script)
+
+    def test_r2_reaper_spares_live_partial_and_linked_roots(self):
+        # Codex Q1158 #2, #3: an empty .pid, a live pid, and a root that is a SYMLINK must not be reaped (nor
+        # their targets chmod-ed); a real root whose pid is dead must be.
+        base = tempfile.mkdtemp(prefix="q1158reap_")
+        ext = tempfile.mkdtemp(prefix="q1158ext_")
+        for x in (base, ext):
+            self.addCleanup(shutil.rmtree, x, True)
+        p = subprocess.Popen(["true"]); p.wait()
+        dead = str(p.pid)
+        def root(name, pid):
+            r = os.path.join(base, "roae_tmpguard." + name)
+            os.makedirs(r)
+            with open(os.path.join(r, ".pid"), "w") as fh:
+                fh.write(pid)
+            return r
+        empty, live, gone = root("empty", ""), root("live", str(os.getpid())), root("dead", dead + "\n")
+        with open(os.path.join(ext, ".pid"), "w") as fh:
+            fh.write(dead + "\n")
+        keep = os.path.join(ext, "keep")
+        with open(keep, "w") as fh:
+            fh.write("x")
+        os.chmod(keep, 0o400)
+        os.symlink(ext, os.path.join(base, "roae_tmpguard.link"))
+        env = dict(os.environ, TMPDIR=base)
+        r = subprocess.run(["bash", self.GUARD, "--", "true"], cwd=self.ROOT, capture_output=True, text=True,
+                           timeout=120, env=env)
+        self.assertIn("TMP_LEAK_GUARD=PASS", r.stdout.splitlines(), r.stdout + r.stderr)
+        self.assertFalse(os.path.exists(gone), "positive control: a root whose pid is dead is reaped")
+        self.assertTrue(os.path.isdir(empty), "a root with an empty .pid (being written) was reaped")
+        self.assertTrue(os.path.isdir(live), "a root whose pid is alive was reaped")
+        self.assertTrue(os.path.islink(os.path.join(base, "roae_tmpguard.link")), "a symlinked root was removed")
+        self.assertEqual(os.stat(keep).st_mode & 0o777, 0o400, "chmod -R followed a symlinked root to its target")
+
+    def test_r2_class_tmpdir_survives_missing_chmod_and_unlinks_a_link(self):
+        # Codex Q1158 #7, #3: a chmod that cannot start must not stop the rmtree; a root replaced by a symlink
+        # is unlinked, its target untouched.
+        ext = tempfile.mkdtemp(prefix="q1158ext2_")
+        self.addCleanup(shutil.rmtree, ext, True)
+        keep = os.path.join(ext, "keep")
+        with open(keep, "w") as fh:
+            fh.write("x")
+        os.chmod(keep, 0o400)
+        made = {}
+        class _C(unittest.TestCase):
+            @classmethod
+            def setUpClass(cls):
+                made["a"] = _class_tmpdir(cls, prefix="q1158ct_")
+                made["b"] = _class_tmpdir(cls, prefix="q1158ct_")
+                shutil.rmtree(made["b"]); os.symlink(ext, made["b"])
+            def test_x(self):
+                pass
+        from unittest import mock
+        real_run = subprocess.run
+        def no_chmod(argv, *a, **k):
+            if argv and argv[0] == "chmod":
+                raise FileNotFoundError("chmod")
+            return real_run(argv, *a, **k)
+        import io
+        with mock.patch.object(subprocess, "run", no_chmod):
+            unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(
+                unittest.defaultTestLoader.loadTestsFromTestCase(_C))
+        self.assertFalse(os.path.exists(made["a"]), "a chmod that could not start left the class dir")
+        self.assertFalse(os.path.lexists(made["b"]), "a symlinked class root was not unlinked")
+        self.assertTrue(os.path.exists(keep), "the symlink's target was removed")
+        self.assertEqual(os.stat(keep).st_mode & 0o777, 0o400, "chmod followed the symlinked root")
 
     def _gate_leaves_nothing(self, script, token):
         # Precondition inside the guarded command: the gate itself printed its PASS token, so an

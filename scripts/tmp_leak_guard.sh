@@ -27,28 +27,65 @@ ROOT=$(pwd)
 ALLOW=${TMP_LEAK_GUARD_ALLOW:-$ROOT/scripts/tmp_leak_guard.allow}   # "<ERE><TAB><reason>" per row; '#' comments
 BASE=${TMPDIR:-/tmp}
 G=$(mktemp -d "$BASE/roae_tmpguard.XXXXXX") || { echo "TMP_LEAK_GUARD=ERROR mktemp"; exit 2; }
-echo $$ > "$G/.pid"
+# Round 2 (Codex Q1158 #2): .pid is written whole (temp file, then rename), so another guard never reads an
+# empty or partial one.
+echo $$ > "$G/.pid.w" && mv -f -- "$G/.pid.w" "$G/.pid" || { echo "TMP_LEAK_GUARD=ERROR pid file"; rm -rf -- "${G:?}"; exit 2; }
 trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # Reap OUR OWN stale roots from killed runs: a root whose .pid names a dead process. Never any
 # other prefix, never a root without a .pid.
+# Round 2 (Codex Q1158 #2, #3): a failed `kill -0` is not proof of death. A root is reaped only when it is a
+# real directory (not a symlink) owned by this user, its .pid is a regular file holding a positive integer, and
+# no process with that pid exists (/proc/<pid> absent; where /proc is not mounted, `ps -p` finds none). An
+# empty, partial or non-numeric .pid, a live pid of any owner (EPERM included), or anything unusual: skipped.
+_pid_alive() {
+  if [ -d /proc/self ]; then [ -e "/proc/$1" ]; else ps -p "$1" >/dev/null 2>&1; fi
+}
 for o in "$BASE"/roae_tmpguard.*; do
   [ "$o" = "$G" ] && continue
-  [ -f "$o/.pid" ] || continue
-  kill -0 "$(cat "$o/.pid" 2>/dev/null)" 2>/dev/null && continue
+  [ -d "$o" ] && [ ! -L "$o" ] && [ -O "$o" ] || continue
+  [ -f "$o/.pid" ] && [ ! -L "$o/.pid" ] || continue
+  op=$(cat -- "$o/.pid" 2>/dev/null) || continue
+  case "$op" in ''|*[!0-9]*|0*) continue ;; esac
+  _pid_alive "$op" && continue
   chmod -R u+rwX -- "$o" 2>/dev/null; rm -rf -- "${o:?}"
 done
 FIXED_TMP_RE='^(kc_|solve_selftest_resume_|g6v_|lc_selftest|lcs_scan|q908_join_|perf_bench_|kc_midn)'
 
 # guard_run TDIR CMD... : run CMD with TMPDIR=TDIR; print leftovers; return 0 clean, 1 leak, 2 CMD error
+# (or a census that could not be taken).
+# Round 2 (Codex Q1158 #4, #11): the census is checked. An unreadable allowlist, an invalid ERE in it, or a
+# `find` that fails is ERROR (rc 2), never an empty census read as PASS. Entries are read NUL-separated and
+# each name is matched whole (bash [[ =~ ]]), so a name made only of newlines is still a leftover; a leftover
+# is printed with printf %q so such a name is visible.
 guard_run() {
   local tdir=$1; shift
   mkdir -p "$tdir" || return 2
   TMPDIR="$tdir" "$@" > "$G/run.log" 2>&1; local rc=$?
-  local pats left
-  pats=$(grep -v '^#' "$ALLOW" 2>/dev/null | cut -f1 | sed '/^$/d')
-  left=$(find "$tdir" -mindepth 1 -maxdepth 1 -printf '%f\n' \
-           | { if [ -n "$pats" ]; then grep -vE -f <(printf '%s\n' "$pats"); else cat; fi; } | LC_ALL=C sort)
-  if [ -n "$left" ]; then printf '%s\n' "$left" | sed 's/^/  [LEAK] /'; return 1; fi
+  local -a pats=() left=()
+  local row pat name hit r
+  if [ -e "$ALLOW" ]; then
+    [ -r "$ALLOW" ] || { echo "  [ERROR] allowlist $ALLOW is not readable"; return 2; }
+    while IFS= read -r row || [ -n "$row" ]; do
+      case "$row" in '#'*|'') continue ;; esac
+      pat=${row%%$'\t'*}
+      [ -n "$pat" ] || continue
+      [[ x =~ $pat ]]; r=$?
+      [ "$r" -le 1 ] || { echo "  [ERROR] allowlist row is not a valid ERE: $pat"; return 2; }
+      pats+=("$pat")
+    done < "$ALLOW"
+  fi
+  find "$tdir" -mindepth 1 -maxdepth 1 -printf '%f\0' > "$G/census.$$" 2>"$G/census.err" \
+    || { echo "  [ERROR] census of $tdir failed: $(head -c 300 "$G/census.err")"; return 2; }
+  while IFS= read -r -d '' name; do
+    hit=0
+    for pat in "${pats[@]}"; do [[ $name =~ $pat ]] && { hit=1; break; }; done
+    [ "$hit" = 1 ] || left+=("$name")
+  done < "$G/census.$$"
+  rm -f -- "$G/census.$$" "$G/census.err"
+  if [ "${#left[@]}" -gt 0 ]; then
+    for name in "${left[@]}"; do printf '  [LEAK] %q\n' "$name"; done | LC_ALL=C sort
+    return 1
+  fi
   [ "$rc" -eq 0 ] || return 2
   return 0
 }
@@ -74,6 +111,19 @@ if [ "${1:-}" = "--selftest" ]; then
   : > "$A"
   out=$(ALLOW=$A; guard_run "$G/a2" sh -c 'mkdir "$TMPDIR/exec_lane_logs.x"'); rc=$?
   chk "allowlist control: the same keep FAILS once its row is gone" "$rc" 1
+  # Round 2 (Codex Q1158 #4, #11): a census that cannot be taken is ERROR, and a newline-only name is a leak.
+  printf '[\tbad row (invalid ERE)\n' > "$A"
+  out=$(ALLOW=$A; guard_run "$G/a3" true); rc=$?
+  chk "an invalid allowlist ERE is ERROR, not PASS" "$rc" 2
+  : > "$A"
+  out=$(ALLOW=$A; guard_run "$G/u" sh -c 'mkdir "$TMPDIR/left" && chmod 000 "$TMPDIR"'); rc=$?
+  chmod 700 "$G/u" 2>/dev/null
+  if [ -r "$G/u" ] && [ "$(id -u)" != 0 ]; then
+    chk "an unreadable TMPDIR (census failed) is ERROR, not PASS" "$rc" 2
+  fi
+  out=$(ALLOW=$A; guard_run "$G/nl" sh -c 'mkdir "$TMPDIR/
+"'); rc=$?
+  chk "a leftover named by a single newline is a leak" "$rc" 1
   # The mutant control (TMPDIR="$tdir" replaced, so the guard measures a dir the command does not
   # use) lives in tests.py TestTmpLeakGuardQ1158: this --selftest must then print FAIL.
   echo "TMP_LEAK_GUARD_SELFTEST=$([ "$ok" = 1 ] && echo PASS || echo FAIL)"

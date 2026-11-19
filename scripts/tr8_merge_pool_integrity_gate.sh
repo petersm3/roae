@@ -19,7 +19,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
-import json, os, sys, tempfile, hashlib, subprocess
+import json, os, sys, tempfile, hashlib, subprocess, signal
+# Q-1158 R2 (Codex Q1158 #9): Python's default SIGTERM ends the process without unwinding, so a TERM to this
+# gate left the TemporaryDirectory below. TERM now raises SystemExit, which runs the `with` exits. (SIGKILL
+# still cannot be cleaned up after, by anything.)
+signal.signal(signal.SIGTERM, lambda _s, _f: sys.exit(128 + _s))
 
 def digest(bank, marg, admitted):
     return hashlib.sha256("\n".join(

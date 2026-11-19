@@ -1938,9 +1938,24 @@ elif mode == 'selftest':
     chk('a reviewed population pair takes its verdict; an unreviewed one stays UNATTRIBUTED',
         ([l.split('\t')[4] for l in lines], ua), (['n/a', '3?'], [('== GATE 999: none ==', '-')]))
     t = 'one ⚠ **[CORRECTED 2026 — a\nb]** two\nthe text now reads y\n'
-    import tempfile, atexit, shutil
-    d = tempfile.mkdtemp(); _cwd0 = os.getcwd(); os.chdir(d)
-    atexit.register(lambda: (os.chdir(_cwd0), shutil.rmtree(d, True)))   # Q-1158 (L4): was never removed
+    import tempfile, atexit, shutil, signal
+    # Q-1158 R2 (Codex Q1158 #9, #10): the cwd is read BEFORE the dir exists (a failed getcwd leaves nothing),
+    # a failed chdir back (checkout renamed or gone) no longer skips the rmtree, and SIGTERM raises
+    # SystemExit so the atexit callback runs (this --selftest exits before the shell's own trap is set).
+    _cwd0 = os.getcwd()
+    d = tempfile.mkdtemp()
+    def _rm_selftest_dir():
+        try:
+            os.chdir(_cwd0)
+        except OSError:
+            try:
+                os.chdir('/')
+            except OSError:
+                pass
+        shutil.rmtree(d, True)
+    atexit.register(_rm_selftest_dir)   # Q-1158 (L4): was never removed
+    signal.signal(signal.SIGTERM, lambda _s, _f: sys.exit(128 + _s))
+    os.chdir(d)
     subprocess.run(['git', 'init', '-q'], check=True)
     t += 'three *(Corrected 2026-09-02: z)* four\n'
     open('A.md', 'w').write(t); open('HISTORY.md', 'w').write(t)
