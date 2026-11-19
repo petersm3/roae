@@ -74754,6 +74754,17 @@ class TestQ1159Readers(unittest.TestCase):
         if "['echo', 'Q=RUN']" not in out[1]:
             raise AssertionError("control: inside double quotes the substitution runs: %s" % out[1])
 
+    def test_r3_11_double_quotes_inside_an_unquoted_expansion(self):
+        # Codex Q1159 R2 #11: in `${V:-"'$(echo HIT >&2)'"}` the ' sits inside double quotes, so bash runs the echo;
+        # the R2 reader skipped it as a single-quoted span. Controls: R2's literal and double-quoted readings.
+        out = self._sp("for s in (\": ${V:-\\\"'$(echo HIT=R3)'\\\"}\\n\", \": ${V:-\\\"'`echo HIT=BQ`'\\\"}\\n\", "
+                       "\": ${V:-'$(echo Q=LIT3)'}\\n\", \": \\\"${V:-'`echo Q=RUN3`'}\\\"\\n\"):\n"
+                       "    print([[w.value for w in c] for _l, c in sp_sh_commands(s)])")
+        if "['echo', 'HIT=R3']" not in out[0] or "['echo', 'HIT=BQ']" not in out[1]:
+            raise AssertionError("a substitution inside double quotes inside ${...} added no command: %r" % out[:2])
+        if "['echo'" in out[2] or "['echo', 'Q=RUN3']" not in out[3]:
+            raise AssertionError("controls (single-quoted literal; double-quoted expansion runs): %r" % out[2:4])
+
     def test_u3_7_r2_a_negator_inside_the_aside_is_read(self):
         wm = self._prelude("word_match.sh", "_wm_prelude")
         cases = [("The ladder build is in flight and has, regrettably not yet, completed.", "completed", True),
@@ -74785,6 +74796,18 @@ class TestQ1159Readers(unittest.TestCase):
                              "    print('<a id=' in '\\n'.join(md_prose_lines(t)))")
         if out[:3] != ["True", "True", "False"]:
             raise AssertionError("anchor visible as prose (quote boundary, between spans, inside a span): %r" % out[:3])
+
+    def test_u3_11_r3_lazy_lines_and_spaced_nested_markers(self):
+        # Codex Q1159 R2 #12: a LAZY line (no marker) between two quoted lines is the same paragraph, so the R2 cut
+        # at "depth increases" exposed an anchor inside a span; `>  >` (spaces between markers) counted one level,
+        # so a real anchor in the nested quote was masked. Control: R2's plain nested-quote case.
+        prog = self._prelude("md_normalise.sh", "_md_norm_prelude")
+        out = self._py(prog, "for t in ('> start `\\nlazy\\n> <a id=\\\"ghost\\\"></a> `end\\n', "
+                             "'> Text `\\n>  > <a id=\\\"real\\\"></a>\\n>  > `end\\n', "
+                             "'> a `x\\n> > <a id=\\\"r2\\\"></a> `\\n'):\n"
+                             "    print('<a id=' in '\\n'.join(md_prose_lines(t)))")
+        if out[:3] != ["False", "True", "True"]:
+            raise AssertionError("anchor visible as prose (lazy line, spaced nested quote, plain nested quote): %r" % out[:3])
 
     def test_u3_12_r2_indented_code_on_a_marker_line_in_a_row_and_with_tabs(self):
         # Codex delta #8: `-     CODE` and a 4-space pipe row after a blank are indented code; `-\ttext` then
@@ -74915,6 +74938,67 @@ class TestQ1159DocGateModules(unittest.TestCase):
                        "    print(bool(BUILD_SH.search(l)))")
         if out[:5] != ["True", "True", "True", "False", "False"]:
             raise AssertionError("colon-less operators in the builder census: %r" % out[:5])
+
+    R3_PLANTS = [   # Codex Q1159 R2 review (round 3): each must turn the leg red
+        ("R2#14 in a : string", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', "  : 'text [ \"$2\" = quiet ] && return 1'\n")]),
+        ("R2#14 after #", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  true # [ "$2" = quiet ] && return 1\n')]),
+        ("R2#14 under !", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  ! [ "$2" = quiet ] && return 1\n')]),
+        ("R2#14 ${2+loud}", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  [ "${2+loud}" = quiet ] && return 1\n')]),
+        ("R2#15 parenthesised concatenation", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=(\"\" \" \"))\n' >/dev/null\n")]),
+        ("R2#15 u-prefixed concatenation", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=u\"\" \" \")\n' >/dev/null\n")]),
+        ("R2#16 sep=(None)", "collisions", NEEDLE,
+         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
+           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=(None))\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+    ]
+    R3_GREEN = [   # and each of these must stay green
+        ("R2#14 inverse form", "collisions",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  [ "$2" != quiet ] || return 1\n')]),
+        ("R2#15 sep=\"\" \" \"*0", "collisions",
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=\"\" \" \"*0)\n' >/dev/null\n")]),
+        ("R2#16 sep=None or \"\"", "collisions",
+         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
+           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=None or "")\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+    ]
+
+    def test_b3_r3_plants_turn_collisions_red_and_controls_stay_green(self):
+        for row, leg, needle, edits in self.R3_PLANTS:
+            with self.subTest(row=row):
+                rc, out = self._leg(leg, edits)
+                if rc != 1 or not any(needle in l for l in out.split("\n")):
+                    raise AssertionError("%s: the %s leg passed over the plant (rc %d), or named no %r:\n%s"
+                                         % (row, leg, rc, needle, out[-3000:]))
+        for row, leg, edits in self.R3_GREEN:
+            with self.subTest(row=row):
+                rc, out = self._leg(leg, edits)
+                if rc != 0:
+                    raise AssertionError("%s: a valid form turned the %s leg red (rc %d):\n%s" % (row, leg, rc, out[-3000:]))
+
+    def test_u3_13_r3_a_heading_ends_the_banner_paragraph(self):
+        # Codex Q1159 R2 #13: span discovery ran to the next BLANK line, so a backtick after a following `# heading`
+        # paired with the banner's open one and the banner read as never closed
+        src = self._src(self.M30)
+        i = src.index("def block(path, cap=MAXBLK):")
+        prog = (self._prelude("md_normalise.sh", "_md_norm_prelude") + "MARK = 'not peer-reviewed'\nMAXBLK = 8\n"
+                + src[i:src.index("\ntrs = sorted", i)] + "\n")
+        d = tempfile.mkdtemp(prefix="q1159bn3_")
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "h.md"), "w") as fh:
+            fh.write("# T\n\n*Report, not peer-reviewed; argued, not verified. `literal*\n# Next heading\n"
+                     + "".join("line %d\n" % k for k in range(6)) + "a ` tick\n")
+        with open(os.path.join(d, "p.md"), "w") as fh:
+            fh.write("# T\n\n*Report, not peer-reviewed; argued, not verified. `literal*\nsame paragraph ` here*\nAfter.\n")
+        out = self._py(prog, "import os\nfor n in ('h.md', 'p.md'):\n    b = block(os.path.join(%r, n))\n"
+                             "    print(b[1], len(b[0].split(chr(10))) if b[0] else None)" % d)
+        if out[0] != "1 1":
+            raise AssertionError("a backtick past a heading kept the banner open: %r" % out[:2])
+        if out[1] != "1 2":
+            raise AssertionError("control: a span inside the same paragraph still pairs: %r" % out[:2])
 
     # ------------------------------------------------------------------ GATE 1 / GATE 2 (module 10)
     def test_u3_8_a_failed_allowlist_comparison_is_not_every_value_listed(self):
@@ -75254,6 +75338,77 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertEqual(d.get("cat -</tmp/q1159_in2.txt"), "1:/tmp/q1159_in2.txt", chain)
         for k in ("sleep 0.5", "head -n 5 README.md"):
             self.assertEqual(d.get(k), "-", "control: a step naming nothing written was linked: %r %s" % (k, chain))
+
+    # ---------------------------------------------------------------- round 3 (Codex Q1159 R2 review)
+    def test_r3_ops_quoted_path_clobber_writer_and_quoted_separator(self):
+        # Codex Q1159 R2 #3 (a quoted OPS path, also in a bash -c body), #4 (`>|` clobbers the tool), #5 (`xxd -r`
+        # writes its second operand) were RUN; #6 (a quoted `;` is an argument) was SKIP-OPS
+        # (a line that starts with a quote is not inventoried, so the quoted path follows a `ulimit`, as Codex's did)
+        q, qb, clob, xxd = 'ulimit -s unlimited; "/usr/bin/curl" http://127.0.0.1:1', "bash -c '\"/usr/bin/curl\" http://127.0.0.1:1'", \
+            "cat >| /usr/bin/curl", "xxd -r README.md /usr/bin/curl"
+        sep = "printf '%s\\n' ';' /usr/bin/curl"
+        opnd = "cmp /usr/bin/curl /usr/bin/wget"
+        cmds = (q, qb, clob, xxd, sep, opnd)
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (q, qb, clob, xxd):
+            self.assertTrue(rows[k].startswith("SKIP-OPS"), "an OPS tool would run or be written: " + rows[k])
+        for k in (sep, opnd):
+            self.assertTrue(rows[k].startswith("RUN"), "an OPS path that is only an inspector's operand was denied: " + rows[k])
+
+    def test_r3_budget_clears_compounds_and_quoted_separators(self):
+        # Codex Q1159 R2 #7 (a conditional or declare-style clear), #8 (an export in an unexecuted if body),
+        # #9 (quoted `;` invent an export): each read bounded (RUN); bash gives solve no budget
+        pre = "ulimit -s unlimited; "
+        c1 = pre + "export SOLVE_NODE_LIMIT=10; true && export SOLVE_NODE_LIMIT=; ./solve --branch 24 0 0"
+        c2 = pre + "export SOLVE_NODE_LIMIT=10; false || export SOLVE_NODE_LIMIT=; ./solve --branch 24 0 0"
+        c3 = pre + "export SOLVE_NODE_LIMIT=10; true && declare -x SOLVE_NODE_LIMIT=; ./solve --branch 24 0 0"
+        c4 = pre + "if false; then true; export SOLVE_NODE_LIMIT=10; fi; ./solve --branch 24 0 0"
+        c5 = pre + 'printf "%s" ";" export SOLVE_NODE_LIMIT=10 ";"; ./solve --branch 24 0 0'
+        ok = pre + "export SOLVE_NODE_LIMIT=10 && ./solve --branch 24 0 0"
+        cmds = (c1, c2, c3, c4, c5, ok)
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (c1, c2, c3, c4, c5):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a budget bash never exports was credited: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: an unconditional export still bounds: " + rows[ok])
+
+    def test_r3_interpreter_option_bundles(self):
+        # Codex Q1159 R2 #17: a bundled -o lost its argument; letters inside -W / -X values read as -c / -m
+        a, b, c = "bash -eo pipefail scripts/no_such_q1159.sh", "python3 -Wonce scripts/no_such_q1159.py", \
+            "python3 -Ximporttime scripts/no_such_q1159.py"
+        d, e = "bash -eo pipefail scripts/real.sh", "python3 -c 'print(1)' scripts/no_such_q1159.py"
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in (a, b, c, d, e)), (a, b, c, d, e),
+                               {"scripts/real.sh": "#!/bin/sh\nexit 0\n"})
+        for k in (a, b, c):
+            self.assertTrue(rows[k].startswith("FAIL-MISSING-SCRIPT"), "a missing script ran as RUN: " + rows[k])
+        self.assertTrue(rows[d].startswith("RUN"), "control: an existing script after a bundle still runs: " + rows[d])
+        self.assertFalse(rows[e].startswith("FAIL-MISSING-SCRIPT"), "control: a -c program has no script operand: " + rows[e])
+
+    def test_r3_full_readers_of_the_pipe(self):
+        # Codex Q1159 R2 #18: `cat <&0` and `cat FILE -` read the whole pipe, so a 141 before them is the
+        # producer's own (it read PASS); #19: od -N, xxd -l, hexdump -n and `sed -ne1q` stop early, so their
+        # SIGPIPE is real (it read FAIL)
+        r1, r2 = "sh -c 'exit 141' | cat <&0", "sh -c 'exit 141' | cat README.md -"
+        e1, e2, e3, e4 = "yes | env od -N 1", "yes | env xxd -l 1", "yes | env hexdump -n 1", "yes | env sed -ne1q"
+        cmds = (r1, r2, e1, e2, e3, e4)
+        rows, _ = self._rows("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (r1, r2):
+            self.assertNotIn("PASS", rows[k], "a self-inflicted 141 into a full reader of the pipe read PASS: " + rows[k])
+        for k in (e1, e2, e3, e4):
+            self.assertIn("PASS", rows[k], "a real SIGPIPE into a consumer that stops early read FAIL: " + rows[k])
+
+    def test_r3_chld_trap_does_not_hide_a_real_127(self):
+        # Codex Q1159 R2 #2: a CHLD trap's output went into wait's diagnostic file, so a real 127 read as "reaped"
+        c = "ulimit -s unlimited; trap 'echo handler >&2' CHLD; sh -c 'sleep 0.2; exit 127' & true"
+        rows, _ = self._rows("```bash\n%s\n```\n" % c, (c,))
+        self.assertNotIn("PASS", rows[c], "a background 127 under a CHLD trap read as already reaped: " + rows[c])
+        self.assertIn("trap - DEBUG CHLD;", self._r("scripts/exec_lane.sh"), "the trailer must clear a CHLD trap before it waits")
+
+    def test_r3_numeric_operand_of_a_non_file_program_links_nothing(self):
+        # Codex Q1159 R2 #20: `sleep 0.5` after `printf bad > 0.5` was linked to the file named 0.5
+        chain = self._chain("```bash\nprintf bad > 0.5\nsleep 0.5\ncmp README.md 0.5\n```\n")
+        d = self._deps(chain)
+        self.assertEqual(d.get("sleep 0.5"), "-", "a sleep duration was linked to a file: " + chain)
+        self.assertEqual(d.get("cmp README.md 0.5"), "1:0.5", "control: a reader of the file still links: " + chain)
 # end classes TestQ1159*
 
 

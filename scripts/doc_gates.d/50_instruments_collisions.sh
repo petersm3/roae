@@ -1552,7 +1552,33 @@ for _caller, _callee, _site in _nested:
     # whose right operand is the argument, and which is followed by `&& return`.
     _suprx = re.compile(r'(?:^|[;&|\s])\[\[?\s+"?(?:\$%d(?![0-9])|\$\{%d(?::?[-=?+][^}]*)?\})"?\s+==?\s+"?%s"?\s+\]\]?'
                         r'\s*&&\s*return\b' % (_pos, _pos, re.escape(_arg)))
-    _sup_at = next((i for i, l in enumerate(_cb) if _suprx.search(l)), None)
+    # Round 3 (Codex Q1159 R2 #14): that pattern was still TEXT. The comparison inside a `: '...'` string, after
+    # `#`, or under `!` matched; `${2+loud}` (which is "loud", never the argument) matched; and the valid
+    # inverse `[ "$2" != quiet ] || return 1` did not. A line now suppresses only if (a) the test opens a
+    # COMMAND (line start, or after ; { then do else), with no `!`, its left operand is $N, ${N}, ${N-x} or
+    # ${N:-x}, and it is `= arg ] && return` or `!= arg ] || return`; and (b) the shell lexer (sp_sh_commands)
+    # finds that test as a command with those words, so text inside a quote or a comment is never it.
+    _supl = r'(?:\$%d(?![0-9])|\$\{%d(?::?-[^}]*)?\})' % (_pos, _pos)
+    _suprx = re.compile(r'(?:^|[;{]|\b(?:then|do|else))\s*\[\[?\s+"?' + _supl + r'"?\s+(?:==?\s+"?%s"?\s+\]\]?\s*&&'
+                        r'|!=\s+"?%s"?\s+\]\]?\s*\|\|)\s*return\b' % (re.escape(_arg), re.escape(_arg)))
+    def _sup_lexed(l):
+        try:
+            cmds = [ws for _l2, ws in sp_sh_commands(l + "\n", sub=False)]
+        except SpError:
+            return False
+        posv = re.compile(r'(?:\$%d|\$\{%d(?::?-[^}]*)?\})' % (_pos, _pos))
+        for ws in cmds:
+            v = [w.value for w in ws]
+            if v[:1] == ['['] and len(v) == 5 and v[4] == ']':
+                v = v[1:4]
+            elif len(v) == 4 and v[3] == ']]':
+                v = v[:3]
+            else:
+                continue
+            if posv.fullmatch(v[0]) and v[1] in ('=', '==', '!=') and v[2] == _arg:
+                return True
+        return False
+    _sup_at = next((i for i, l in enumerate(_cb) if _suprx.search(l) and _sup_lexed(l)), None)
     if _echo_at is not None and (_sup_at is None or _sup_at > _echo_at):
         print("  [FAIL] %s() is called with '%s' from %s(), but its body no longer returns on"
               " '%s' before its first echo" % (_callee, _arg, _caller, _arg))
@@ -2014,7 +2040,47 @@ def _print_args(src):
         sep = " "                               # round 2 (Codex delta #13): sep=None IS the default " "
     elif re.search(r"(?:^|[,(\s])sep[ \t]*=[ \t]*(?![ \t]*[\"'])", _nolit):
         sep = None                              # sep= given, and not a string literal
+    # Round 3 (Codex Q1159 R2 #15, #16): the two regexes above read a PREFIX of the sep= expression, so
+    # `sep=None or ""` read as None (" ") and `sep="" " "*0` as a literal, while `sep=("" " ")`, `sep=u"" " "`
+    # and `sep=(None)` were missed. The WHOLE expression (to the top-level `,` or `)`) is now read by
+    # ast.literal_eval: a str is the separator, None is " ", and anything else (an operator, a name) is not a
+    # constant, so sep is None and each argument is templated on its own. The regexes stay as the fallback
+    # when no sep= expression can be cut out.
+    ex = _sep_expr(src)
+    if ex is not None:
+        import ast as _ast
+        try:
+            v = _ast.literal_eval(ex.strip())
+        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+            sep = None
+        else:
+            sep = " " if v is None else (v if isinstance(v, str) else None)
     return args, sep
+
+
+def _sep_expr(src):
+    """The source text of a top-level `sep=` keyword argument of the print() call text src (after `print(`),
+    up to its top-level `,` or the call's `)`; string literals are skipped whole. None if there is none."""
+    i, n, depth, start = 0, len(src), 0, None
+    while i < n:
+        m = STRLIT.match(src, i)
+        if m:
+            i = m.end(); continue
+        c = src[i]
+        if start is None and depth == 0 and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] == "_")):
+            k = re.match(r"sep[ \t]*=(?!=)", src[i:])
+            if k:
+                i += k.end(); start = i; continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return src[start:i] if start is not None else None
+            depth -= 1
+        elif c == "," and depth == 0 and start is not None:
+            return src[start:i]
+        i += 1
+    return src[start:] if start is not None else None
 
 
 # Q-970 (A06#12, Q-835 Codex review; adjudicated Q-962): THE MESSAGES ARE READ BY PARSERS. The line

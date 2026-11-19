@@ -358,19 +358,38 @@ def missing_target(c, docdir=None):
     if not w:
         return False
     b = os.path.basename(w[0])
+    # Round 3 (Codex Q1159 R2 #17): an option word is read letter by letter, as the interpreter reads it. For a
+    # shell, every `o`/`O` in a bundle takes the NEXT word (`bash -eo pipefail x.sh`), `c` means a program text;
+    # for python, `c`/`m` end the options with a program or module, and `W`/`X` take the REST of the word
+    # (`-Wonce`, `-Ximporttime`) or, if nothing follows them in it, the next word; so a letter inside an
+    # option's attached value is not read as `-c`/`-m`. Long options that take a value consume the next word.
     if re.fullmatch(r'python(?:3(?:\.\d+)?)?', b):
-        shell, stop, witharg = False, 'cm', ('-W', '-X')
+        shell, longarg = False, ('--check-hash-based-pycs',)
     elif b in ('bash', 'sh', 'dash', 'zsh'):
-        shell, stop, witharg = True, 'c', ('-o', '+o', '-O', '+O')
+        shell, longarg = True, ('--rcfile', '--init-file')
     else:
         return False
     i = 1
     while i < len(w) and len(w[i]) > 1 and (w[i][0] == '-' or (shell and w[i][0] == '+')):
-        if w[i] == '--':
+        x = w[i]
+        if x == '--':
             i += 1; break
-        if not w[i].startswith('--') and any(ch in stop for ch in w[i][1:]):
-            return False                  # -c / -m (also bundled: -ec): a program text or module, not a script
-        i += 2 if w[i] in witharg else 1
+        if x.startswith('--'):
+            i += 2 if x in longarg else 1; continue
+        extra = 0
+        for j, ch in enumerate(x[1:], 1):
+            if shell:
+                if ch == 'c':
+                    return False          # a program text, not a script
+                if ch in 'oO':
+                    extra += 1
+            else:
+                if ch in 'cm':
+                    return False          # a program text or a module, not a script
+                if ch in 'WX':
+                    extra = 0 if j + 1 < len(x) else 1
+                    break
+        i += 1 + extra
     return i < len(w) and missing_script(w[i], docdir)
 QSPAN = r'("[^"]*"|\'[^\']*\')'   # a quoted span (regex form, for the prose-shape tests below;
                                   # strip_opt/strip_comment/balanced/norm_cmd come from $HELP)
@@ -484,45 +503,117 @@ OPS_NAMES = OPS[OPS.index('(sudo'):OPS.rindex(')')+1]
 # a redirection target. Anything with `...`, $( ), <( ) or >( ), or that shlex cannot split, is denied as
 # before. The tool NAME rule (OPS) is unchanged.
 OPS_PATH = r'(?:^|[\s|&;(=])[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])'
+# Round 3 (Codex Q1159 R2 #4, #6, #9): shlex with punctuation_chars returns a QUOTED `;` or `|` as the same
+# string as a real one, and it keeps `>|` as one token that no rule read as a redirection, so `printf ';'
+# /usr/bin/curl` was cut into two commands and `cat >| /usr/bin/curl` excused the clobbered tool as a cat
+# operand. _sh_tokens is a small quote-aware splitter: it returns (text, is_op) pairs, an operator only when
+# it stands OUTSIDE quotes, with the quotes removed from words. `'...'`, `"..."` (backslash escapes of
+# $ ` " \ and newline), `$'...'` and a backslash outside quotes are honoured; a run of operator characters
+# from OPCH is one operator, except that ( and ) always stand alone; a word of digits written against a
+# redirection (`2>`) is part of that redirection. An unclosed quote raises ValueError (callers fail closed).
+def _sh_tokens(c, opch=';&|()<>\n'):
+    out, i, n = [], 0, len(c)
+    cur, have = [], False
+    def flush():
+        nonlocal cur, have
+        if have:
+            out.append((''.join(cur), False))
+        cur, have = [], False
+    while i < n:
+        ch = c[i]
+        if ch == '\\':
+            if i + 1 < n and c[i + 1] == '\n':
+                i += 2; continue
+            if i + 1 < n:
+                cur.append(c[i + 1]); have = True
+            i += 2; continue
+        if ch == "'":
+            j = c.find("'", i + 1)
+            if j < 0:
+                raise ValueError('unclosed single quote')
+            cur.append(c[i + 1:j]); have = True; i = j + 1; continue
+        if ch == '$' and i + 1 < n and c[i + 1] == "'":
+            j = i + 2
+            while j < n and c[j] != "'":
+                j += 2 if c[j] == '\\' else 1
+            if j >= n:
+                raise ValueError('unclosed $-quote')
+            cur.append(c[i + 2:j]); have = True; i = j + 1; continue
+        if ch == '"':
+            j, buf = i + 1, []
+            while j < n and c[j] != '"':
+                if c[j] == '\\' and j + 1 < n and c[j + 1] in '$`"\\\n':
+                    if c[j + 1] != '\n':
+                        buf.append(c[j + 1])
+                    j += 2; continue
+                buf.append(c[j]); j += 1
+            if j >= n:
+                raise ValueError('unclosed double quote')
+            cur.append(''.join(buf)); have = True; i = j + 1; continue
+        if ch in ' \t\r' or (ch == '\n' and '\n' not in opch):
+            flush(); i += 1; continue
+        if ch in opch:
+            if ch in '<>' and have and not any(x in "'\"" for x in cur) and ''.join(cur).isdigit() \
+                    and (i == 0 or c[i - 1] not in ' \t'):
+                cur, have = [], False          # `2>`: the fd number belongs to the redirection
+            else:
+                flush()
+            if ch in '()':
+                out.append((ch, True)); i += 1; continue
+            j = i
+            while j < n and c[j] in opch and c[j] not in '()':
+                j += 1
+            out.append((c[i:j], True)); i = j; continue
+        cur.append(ch); have = True; i += 1
+    flush()
+    return out
 OPS_INSPECT = {'cmp', 'diff', 'ls', 'file', 'stat', 'sha256sum', 'sha1sum', 'sha512sum', 'md5sum', 'b2sum',
-               'cksum', 'wc', 'readlink', 'realpath', 'du', 'test', '[', '[[', 'strings', 'od', 'xxd', 'hexdump',
-               'ldd', 'nm', 'objdump', 'readelf', 'head', 'tail', 'cat', 'grep', 'echo', 'printf', 'basename',
+               'cksum', 'wc', 'readlink', 'realpath', 'du', 'test', '[', '[[', 'strings', 'od', 'hexdump',
+               'nm', 'objdump', 'readelf', 'head', 'tail', 'cat', 'grep', 'echo', 'printf', 'basename',
                'dirname'}
+# Round 3 (Codex Q1159 R2 #5): `xxd -r IN OUT` WRITES its second operand, so `xxd` is no longer an inspector;
+# nor is `ldd`, which may run the program it inspects.
 _OPS_KW = {'if', 'then', 'do', 'else', 'elif', 'while', 'until', '!', '{', '}', 'time'}
+def _noquote(c):
+    """c with every quote character and backslash removed: the spelling the OPS_PATH regex then sees."""
+    return re.sub(r'[\'"\\]', '', c)
+def ops_path_named(c):
+    """Round 3 (Codex Q1159 R2 #3): OPS_PATH's left context and body exclude a quote, so `"/usr/bin/curl" x`
+    (also inside `bash -c '...'`) never matched, the exemption checker was never reached, and the lane RAN it.
+    An OPS path is now looked for in the text as written AND with its quotes removed."""
+    return re.search(OPS_PATH, c) is not None or re.search(OPS_PATH, _noquote(c)) is not None
 def _ops_path_excused(c):
     """True only if every OPS-tool path in c is an argument of a read-only inspector (see above)."""
     if '`' in c or '$(' in c or '<(' in c or '>(' in c:
         return False
     try:
-        lx = shlex.shlex(c, posix=True, punctuation_chars=';&|()<>\n')
-        lx.whitespace = ' \t\r'
-        lx.whitespace_split = True
-        toks = list(lx)
+        toks = _sh_tokens(c)
     except ValueError:
         return False
-    seen, seg, prev = 0, [], ''
+    seen, seg, redir = 0, [], False
     def judge(seg):
         n, k = 0, 0
-        while k < len(seg) and (re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', seg[k][1], re.S) or seg[k][1] in _OPS_KW):
+        while k < len(seg) and not seg[k][0] and (re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', seg[k][1], re.S) or seg[k][1] in _OPS_KW):
             k += 1
+        while k < len(seg) and seg[k][0]:
+            k += 1                                  # a redirection before the command word is not the command
         cmdw = os.path.basename(seg[k][1]) if k < len(seg) else ''
-        for i, (pv, w) in enumerate(seg):
+        for i, (target, w) in enumerate(seg):
             v = w.rsplit('=', 1)[-1]
             if '/' in v and re.fullmatch(OPS_NAMES, os.path.basename(v)):
-                if not (i > k and cmdw in OPS_INSPECT and not re.fullmatch(r'[0-9]*[<>&]+', pv or '')):
+                if not (i > k and cmdw in OPS_INSPECT and not target):
                     return None
                 n += 1
         return n
-    for t in toks + [';']:
-        if t and all(ch in ';&|()\n' for ch in t):
+    for t, isop in toks + [(';', True)]:
+        if isop and not any(ch in '<>' for ch in t):          # ; & | && || ( ) newline: a command boundary
             r = judge(seg)
             if r is None:
                 return False
-            seen += r; seg = []; prev = t; continue
-        if t and all(ch in '<>&' for ch in t):
-            prev = t; continue
-        seg.append((prev, t))
-        prev = t
+            seen += r; seg = []; redir = False; continue
+        if isop:                                              # a redirection (any spelling: > >| >> <& &> ...)
+            redir = True; continue
+        seg.append((redir, t)); redir = False
     return seen > 0
 def _ops_bodies(c):
     try:
@@ -538,7 +629,7 @@ def _ops_bodies(c):
             out.append(' '.join(w[k+1:]))
     return out
 def ops_deny(c, _depth=0):
-    if re.search(OPS_PATH, c) and not _ops_path_excused(c): return True
+    if ops_path_named(c) and not _ops_path_excused(c): return True
     if _depth < 4 and any(ops_deny(b, _depth + 1) for b in _ops_bodies(c)): return True
     if re.search(HOMEREF, c): return True
     if re.search(GIT_MUT, c): return True
@@ -602,20 +693,23 @@ def unbounded_branch(c):
     # bare `V=x`) count only when unconditional (at the start or after ; or a newline, and not piped or
     # backgrounded, which run in a subshell); `unset V` and `export -n V` always remove V. Any other way to
     # set the environment is not credited, so it can only read unbounded (a FAIL, never a silent RUN).
+    # Round 3 (Codex Q1159 R2 #7, #8, #9): (#9) the segments are cut by _sh_tokens, so a QUOTED `;` is a word
+    # (`printf "%s" ";" export L=10 ";"` exports nothing); (#7) an export or assignment that is CONDITIONAL
+    # (after && or ||, piped, backgrounded) or made by declare/typeset/local/readonly now REMOVES the credit of
+    # the names it touches instead of being ignored, so `export L=10; true && export L=; ./solve ...` reads
+    # unbounded; (#8) an export inside a compound command (if/while/until/for/case/select, { }, ( ), a
+    # function body) is never credited and removes the credit too. A misread nesting can only remove credit.
     try:
-        _lx = shlex.shlex(c, posix=True, punctuation_chars=';&|\n')
-        _lx.whitespace = ' \t\r'
-        _lx.whitespace_split = True
-        _toks = list(_lx)
+        _toks = _sh_tokens(c, ';&|\n')
     except ValueError:
         return False
     _segs, _cur, _i = [], [], 0          # (words, separator before, separator after)
     _sep = None
     while _i < len(_toks):
-        _t = _toks[_i]
-        if _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks):
-            _cur[-1] += '&' + _toks[_i + 1]; _i += 2; continue
-        if _t and all(ch in ';&|\n' for ch in _t):
+        _t, _isop = _toks[_i]
+        if _isop and _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks) and not _toks[_i + 1][1]:
+            _cur[-1] += '&' + _toks[_i + 1][0]; _i += 2; continue
+        if _isop:
             _segs.append((_cur, _sep, '\n' if '\n' in _t else _t)); _cur = []; _sep = '\n' if '\n' in _t else _t
             _i += 1; continue
         _cur.append(_t); _i += 1
@@ -623,23 +717,45 @@ def unbounded_branch(c):
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
     names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
     exported, shvars = {}, {}
+    _OPEN = ('if', 'while', 'until', 'for', 'case', 'select', '{')
+    _LEAD = ('then', 'do', 'else', 'elif', '!', '{', 'time')
+    depth = 0
     for _w, _before, _after in _segs:
         if not _w:
             continue
+        inside = depth > 0 or _w[0] in _OPEN or _w[0].startswith('(') or _w[0] in _LEAD
+        for x in _w:                       # nesting after this segment (words, as split here)
+            if x in _OPEN or (x.startswith('(') and not x.endswith(')')):
+                depth += 1
+            elif x in ('fi', 'done', 'esac', '}') or (x.endswith(')') and not x.endswith('()') and not x.startswith('(')):
+                depth = max(0, depth - 1)
         if names_solve(_w):
             if _unbounded_one(_w, exported, isasg):
                 return True
             continue
         uncond = _before in (None, ';', '\n') and _after in (None, ';', '\n', '&&')
+        k0 = 0
+        while k0 < len(_w) and (_w[k0] in _LEAD or _w[k0] in _OPEN or _w[k0] == '('):
+            k0 += 1
+        w0 = _w[k0] if k0 < len(_w) else ''
         if _w[0] == 'unset' or (_w[0] == 'export' and '-n' in _w[1:]):
             for nm_ in _w[1:]:
                 exported.pop(nm_, None); shvars.pop(nm_, None)
-        elif _w[0] == 'export' and uncond:
+        elif _w[0] == 'export' and uncond and not inside:
             for x in _w[1:]:
                 if isasg(x):
                     nm_, v_ = x.split('=', 1); exported[nm_] = v_; shvars[nm_] = v_
                 elif x in shvars:
                     exported[x] = shvars[x]
+        elif w0.lstrip('(') in ('export', 'declare', 'typeset', 'local', 'readonly', 'unset'):
+            for x in _w[k0 + 1:]:          # conditional, nested, or declare-style: the names lose any credit
+                nm_ = x.split('=', 1)[0]
+                exported.pop(nm_, None); shvars.pop(nm_, None)
+        elif inside and any(isasg(x) for x in _w):
+            for x in _w:
+                if isasg(x):
+                    nm_ = x.split('=', 1)[0]
+                    exported.pop(nm_, None); shvars.pop(nm_, None)
         elif all(isasg(x) for x in _w):
             for x in _w:
                 nm_, v_ = x.split('=', 1)
@@ -775,6 +891,7 @@ def _paths(c):
         w = c.split()
     while w and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', w[0]):
         w = w[1:]                                      # leading VAR=val assignments
+    prog = os.path.basename(w[0]) if w else ''
     w = w[1:]                                          # the program itself is not an artifact
     out = []
     nxt_out = False
@@ -800,6 +917,11 @@ def _paths(c):
         # Q-1159 (U6-11, Codex gpt-6-astra): a NUMBER is skipped as an operand (`head -n 5`, `0.5`), but not in
         # an OUTPUT position (`> 1` writes a file named 1), and an all-digit word is kept as a bare candidate,
         # which only ever matches a name an earlier step WROTE (`cmp README.md 1` after `> 1`).
+        # Round 3 (Codex Q1159 R2 #20): the numeric operand of a program that reads no file (`sleep 0.5`, `seq 5`)
+        # is a number, not a candidate, even when an earlier step wrote a file of that name.
+        if re.match(r'^[0-9.]+$', x) and not isout and prog in ('sleep', 'usleep', 'seq', 'expr', 'kill', 'exit',
+                                                                 'return', 'shift', 'ulimit', 'yes'):
+            continue
         if re.match(r'^[0-9.]+$', x):
             # Round 2 (Codex delta #16): a decimal-looking name (`> 1.0`, then `cmp README.md 1.0`) is kept as a
             # bare candidate too; as a bare word it links only to a name an earlier step wrote, so `head -n 5`
@@ -1346,11 +1468,24 @@ def _operands(b, a):
             i += 2 if x in takes else 1; continue
         ops.append(x); i += 1
     return ops, opts
+# Round 3 (Codex Q1159 R2 #18, #19): (#18) `<&0` re-reads the pipe and a `-` operand is the pipe, so `cat <&0`
+# and `cat README.md -` read the whole pipe (they were "not readers", so a real 141 before them PASSed); (#19)
+# od -N, xxd -l / -len, hexdump -n and head-like byte limits stop early, and a bundled sed option (`-ne1q`) can
+# carry the -e program, so those stages are no longer FULL readers (their SIGPIPE was a FAIL).
+_LIMIT = {'od': ('-N', '--read-bytes'), 'xxd': ('-l', '-len'), 'hexdump': ('-n', '--length')}
+def _limited(b, opts):
+    for o, _v in opts:
+        for lim in _LIMIT.get(b, ()):
+            if o == lim or o.startswith(lim + '=') or (len(lim) == 2 and o.startswith(lim) and len(o) > 2):
+                return True
+    return False
 def full_reader(st):
     w, i = [], 0
     while i < len(st):                 # redirections: `<`-type means stdin is not the pipe
         x = st[i]
         if x and all(ch in '<>&' for ch in x):
+            if x == '<&' and i + 1 < len(st) and st[i + 1] == '0':
+                i += 2; continue       # `<&0`: stdin stays the pipe
             if '<' in x: return False
             i += 2; continue
         w.append(x); i += 1
@@ -1373,7 +1508,9 @@ def full_reader(st):
     if b in _PIPE_ONLY: return True
     ops, opts = _operands(b, a)
     if b in FULL:
-        return not [x for x in ops if x != '-']
+        if _limited(b, opts):
+            return False
+        return not ops or '-' in ops
     if b == 'tail':
         return not any(re.match(r'^-[A-Za-z]*[fF]', o) or o.startswith('--follow') for o, _ in opts) \
                and not [x for x in ops if x != '-']
@@ -1383,22 +1520,35 @@ def full_reader(st):
             return False
         named = any(o in ('-e', '-f', '--regexp', '--file') or re.match(r'^-[ef].', o) or o.startswith(('--regexp=', '--file='))
                     for o, _ in opts)
-        return not [x for x in (ops if named else ops[1:]) if x != '-']
+        files = ops if named else ops[1:]
+        return not files or '-' in files
     if b == 'sed':
         progs = []
         for o, v in opts:
-            if o in ('-f', '--file') or o.startswith(('-f', '--file=')): return False
-            if o in ('-e', '--expression'): progs.append(v or '')
-            elif o.startswith('--expression='): progs.append(o.split('=', 1)[1])
-            elif o.startswith('-e'): progs.append(o[2:])
+            if o in ('-f', '--file') or o.startswith('--file='): return False
+            if o in ('-e', '--expression'): progs.append(v or ''); continue
+            if o.startswith('--expression='): progs.append(o.split('=', 1)[1]); continue
+            if o.startswith('--'): continue
+            for j, ch in enumerate(o[1:], 1):    # a bundle (`-ne1q`): e takes the rest, f is a program file
+                if ch == 'f': return False
+                if ch == 'e':
+                    if j + 1 < len(o):
+                        progs.append(o[j + 1:])
+                    elif v is not None:
+                        progs.append(v)
+                    elif ops:                    # `-ne PROG`: the bundle's e takes the next word
+                        progs.append(ops[0]); ops = ops[1:]
+                    else:
+                        progs.append('')
+                    break
         files = ops if progs else ops[1:]
         if not progs: progs = ops[:1]
-        if [x for x in files if x != '-']: return False
+        if files and '-' not in files: return False
         return not any(re.search(r'(?:^|[\d$/;{}\s])[qQ]', x) for x in progs)
     if b == 'awk':
         if any(o == '-f' or o.startswith('-f') for o, _ in opts): return False
-        files = [x for x in ops[1:] if x != '-' and not re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x)]
-        return not files and not any(re.search(r'\bexit\b', x) for x in ops[:1])
+        files = [x for x in ops[1:] if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x)]
+        return (not files or '-' in files) and not any(re.search(r'\bexit\b', x) for x in ops[:1])
     return False
 for k, v in enumerate(ps):
     if v == '141' and all(full_reader(st) for st in stages[k + 1:]):
@@ -1463,7 +1613,7 @@ run_one() {  # $1=class $2=gating $3=ctx $4=cwd $5=origins $6=sources $7=command
   # (`cmd & wait`) only when `wait` itself printed a diagnostic into wt.<IDX>. A child that really exits 127
   # prints nothing there (its stderr is the log, not that redirect), so its 127 is kept. No message text match.
   rm -f "$LOGDIR/ps.$IDX"; setsid bash -c "set -o pipefail; ulimit -S -s 8192 2>/dev/null; cd '$WS/$cwd' || { echo cdfail > '$LOGDIR/ps.$IDX'; exit 97; }; __lb=; __bgs=(); trap '[ \"\$!\" = \"\$__lb\" ] || { __lb=\$!; __bgs+=(\"\$!\"); }' DEBUG; $execmd
-__ps=(\"\${PIPESTATUS[@]}\"); trap - DEBUG; __bg=0; __seen=' '; for __j in \"\${__bgs[@]}\" \$(jobs -p); do case \"\$__seen\" in *\" \$__j \"*) continue ;; esac; __seen=\"\$__seen\$__j \"; wait \"\$__j\" 2>'$LOGDIR/wt.$IDX'; __s=\$?; [ \"\$__s\" = 127 ] && [ -s '$LOGDIR/wt.$IDX' ] && continue; [ \"\$__s\" = 0 ] || __bg=\$__s; done; rm -f '$LOGDIR/wt.$IDX'; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
+__ps=(\"\${PIPESTATUS[@]}\"); trap - DEBUG CHLD; __bg=0; __seen=' '; for __j in \"\${__bgs[@]}\" \$(jobs -p); do case \"\$__seen\" in *\" \$__j \"*) continue ;; esac; __seen=\"\$__seen\$__j \"; wait \"\$__j\" 2>'$LOGDIR/wt.$IDX'; __s=\$?; [ \"\$__s\" = 127 ] && [ -s '$LOGDIR/wt.$IDX' ] && continue; [ \"\$__s\" = 0 ] || __bg=\$__s; done; rm -f '$LOGDIR/wt.$IDX'; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
     </dev/null >>"$log" 2>&1 &
   local pid=$!; CUR_PGID=$pid; LAUNCHING=0   # setsid made $pid its own process-group leader (Q-457)
   local i=0 killed=0

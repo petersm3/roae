@@ -157,12 +157,18 @@ def _sp_param_subs(t, dq=False):
     # Round 2 (Codex delta #5): in an UNQUOTED ${...} a single-quoted span is literal (`${V:-'`x`'}` prints
     # `x` with its backticks), so it is skipped; inside double quotes (dq=True) a ' is an ordinary character
     # and the substitution in "${V:-'`x`'}" does run, so there nothing is skipped.
+    # Round 3 (Codex Q1159 R2 #11): the skip used only the OUTER flag, so a double-quoted part INSIDE an
+    # unquoted ${...} (`${V:-"'$(echo HIT >&2)'"}`, where bash runs the echo) had its ' read as a quote and
+    # the substitution was dropped. A " inside the expansion now toggles its own quoting; a ' is literal there.
     out, i, n = [], 2, len(t)
+    inq = dq
     while i < n:
         c = t[i]
         if c == '\\':
             i += 2; continue
-        if c == "'" and not dq:
+        if c == '"':
+            inq = not inq; i += 1; continue
+        if c == "'" and not inq:
             j = t.find("'", i + 1)
             if j < 0:
                 return out

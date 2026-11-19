@@ -740,13 +740,18 @@ def block(path, cap=MAXBLK):
     # Q-1159 (U3-13, Codex gpt-6-astra): a final `*` that sits inside an inline CODE SPAN is code, not the
     # italic's close. Spans pair across the lines of the paragraph the banner sits in (CommonMark), so they
     # are found on that paragraph, from its first line to the first blank line after the cap.
+    # Round 3 (Codex Q1159 R2 #13): the paragraph also ends where a line that interrupts a paragraph starts (an
+    # ATX heading, a code fence, a thematic break), not only at a blank line; the R2 scan paired a backtick
+    # across a following `# heading` and rejected a valid banner.
+    import re as _re
+    _brk = _re.compile(r' {0,3}(?:#{1,6}(?:[ \t]|$)|`{3,}|~{3,}|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)')
     p0 = i
-    while p0 > 0 and lines[p0 - 1].strip():
+    while p0 > 0 and lines[p0 - 1].strip() and not _brk.match(lines[p0 - 1]):
         p0 -= 1
     # Round 2 (Codex delta #9): to the paragraph's END, not the cap: a span closing after the cap was unmatched,
     # so a `*` inside it closed the banner early. Spans are only FOUND past the cap; the block is still capped.
-    p1 = i
-    while p1 < len(lines) and lines[p1].strip():
+    p1 = i + 1
+    while p1 < len(lines) and lines[p1].strip() and not _brk.match(lines[p1]):
         p1 += 1
     _para = '\n'.join(lines[p0:p1])
     _spans = md_code_spans(_para)

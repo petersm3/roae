@@ -803,20 +803,27 @@ def _md_span_runs(p, L):
     block-quote depth INCREASES. Round 2 (Codex delta #7): a `>` line starts a new block quote (it interrupts
     the paragraph), so a backtick before it never pairs with one inside it; an unquoted line after a quoted one
     is a lazy continuation of the same paragraph, so a decrease does not cut."""
+    # Round 3 (Codex Q1159 R2 #12): the cut compared each line with the PREVIOUS physical line, so a lazy line
+    # (fewer markers: a continuation of the same paragraph) followed by a marked one looked like a deeper quote
+    # starting, and cut one paragraph in two; and `>  >` (spaces between markers) counted one level. The depth
+    # compared now is the paragraph's own (the last line that was not lazy), and up to four blanks may stand
+    # between two markers (the optional space after `>` plus up to three of indentation).
     runs = []
     for b in p[2]:
         if b['kind'] not in ('para', 'heading') or b.get('shadow'):
             continue
         a, e = b['start'] - 1, b['end']
-        s0, dprev = a, None
+        s0, dpar = a, None
         for q in range(a, e):
-            m = _MD_BQ.match(L[q])
+            m = _MD_BQN.match(L[q])
             d = m.group(0).count('>') if m else 0
-            if dprev is not None and d > dprev:
+            if dpar is not None and d > dpar:
                 runs.append((s0, q)); s0 = q
-            dprev = d
+            if dpar is None or d >= dpar:
+                dpar = d
         runs.append((s0, e))
     return runs
+_MD_BQN = _mre.compile(r'^ {0,3}>(?:[ \t]{0,4}>)*')
 
 def md_block_spans(txt, parsed=None):
     p = parsed or md_parse(txt)
