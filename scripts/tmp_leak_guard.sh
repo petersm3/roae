@@ -29,7 +29,10 @@ BASE=${TMPDIR:-/tmp}
 G=$(mktemp -d "$BASE/roae_tmpguard.XXXXXX") || { echo "TMP_LEAK_GUARD=ERROR mktemp"; exit 2; }
 # Round 2 (Codex Q1158 #2): .pid is written whole (temp file, then rename), so another guard never reads an
 # empty or partial one.
-echo $$ > "$G/.pid.w" && mv -f -- "$G/.pid.w" "$G/.pid" || { echo "TMP_LEAK_GUARD=ERROR pid file"; rm -rf -- "${G:?}"; exit 2; }
+# Round 3 (Codex Q1158 R2 #2): the .pid row is "<pid> <pid-namespace id>"; the namespace id is empty where
+# /proc/<pid>/ns/pid cannot be read, and such a root is then never reaped by anyone.
+MYNS=$(readlink "/proc/$$/ns/pid" 2>/dev/null) || MYNS=
+echo "$$ $MYNS" > "$G/.pid.w" && mv -f -- "$G/.pid.w" "$G/.pid" || { echo "TMP_LEAK_GUARD=ERROR pid file"; rm -rf -- "${G:?}"; exit 2; }
 trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # Reap OUR OWN stale roots from killed runs: a root whose .pid names a dead process. Never any
 # other prefix, never a root without a .pid.
@@ -37,17 +40,37 @@ trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # real directory (not a symlink) owned by this user, its .pid is a regular file holding a positive integer, and
 # no process with that pid exists (/proc/<pid> absent; where /proc is not mounted, `ps -p` finds none). An
 # empty, partial or non-numeric .pid, a live pid of any owner (EPERM included), or anything unusual: skipped.
-_pid_alive() {
-  if [ -d /proc/self ]; then [ -e "/proc/$1" ]; else ps -p "$1" >/dev/null 2>&1; fi
+# Round 3 (Codex Q1158 R2 #2, #3): death must be PROVEN, never inferred from a failed lookup. _pid_dead
+# succeeds only when this guard can read its own pid namespace id, the .pid row names the SAME namespace, and
+# /proc/<pid> is absent. A row with no namespace (an older guard, no /proc), another namespace (a container
+# sharing TMPDIR), or no /proc at all: the root is kept. (The R2 `ps -p` fallback read a failing ps as death.)
+# A root that passes is first RENAMED into this guard's own root and checked again there, so the checks and
+# the chmod/rm act on the object just moved, not on whatever the old name points at by then; if the moved
+# entry is no longer a real directory owned by us it is moved back and left alone.
+# LIMIT: another process of THIS user can still swap entries inside our own root between the second check
+# and the chmod; a pid that has been reused keeps its stale root (fail-safe).
+_pid_dead() {
+  [ -n "$MYNS" ] && [ -d /proc/self ] || return 1
+  [ "$2" = "$MYNS" ] || return 1
+  [ ! -e "/proc/$1" ]
 }
+n=0
 for o in "$BASE"/roae_tmpguard.*; do
   [ "$o" = "$G" ] && continue
   [ -d "$o" ] && [ ! -L "$o" ] && [ -O "$o" ] || continue
   [ -f "$o/.pid" ] && [ ! -L "$o/.pid" ] || continue
   op=$(cat -- "$o/.pid" 2>/dev/null) || continue
+  ons=${op#* }; op=${op%% *}
+  [ "$ons" != "$op" ] || continue            # no namespace field: keep
   case "$op" in ''|*[!0-9]*|0*) continue ;; esac
-  _pid_alive "$op" && continue
-  chmod -R u+rwX -- "$o" 2>/dev/null; rm -rf -- "${o:?}"
+  _pid_dead "$op" "$ons" || continue
+  n=$((n + 1)); m="$G/reap.$n"
+  mv -T -- "$o" "$m" 2>/dev/null || continue
+  if [ -d "$m" ] && [ ! -L "$m" ] && [ -O "$m" ]; then
+    chmod -R u+rwX -- "$m" 2>/dev/null; rm -rf -- "${m:?}"
+  else
+    mv -T -- "$m" "$o" 2>/dev/null
+  fi
 done
 FIXED_TMP_RE='^(kc_|solve_selftest_resume_|g6v_|lc_selftest|lcs_scan|q908_join_|perf_bench_|kc_midn)'
 
@@ -63,8 +86,13 @@ guard_run() {
   TMPDIR="$tdir" "$@" > "$G/run.log" 2>&1; local rc=$?
   local -a pats=() left=()
   local row pat name hit r
-  if [ -e "$ALLOW" ]; then
-    [ -r "$ALLOW" ] || { echo "  [ERROR] allowlist $ALLOW is not readable"; return 2; }
+  # Round 3 (Codex Q1158 R2 #4): `[ -r ]` is true of a readable DIRECTORY, whose `read` then failed (EISDIR)
+  # with the loop's status unchecked, so the pattern list was empty and a clean run PASSed. The allowlist
+  # must now be a regular file, read whole by `cat` whose status is checked.
+  local body
+  if [ -e "$ALLOW" ] || [ -L "$ALLOW" ]; then
+    [ -f "$ALLOW" ] || { echo "  [ERROR] allowlist $ALLOW is not a regular file"; return 2; }
+    body=$(cat -- "$ALLOW") || { echo "  [ERROR] allowlist $ALLOW could not be read"; return 2; }
     while IFS= read -r row || [ -n "$row" ]; do
       case "$row" in '#'*|'') continue ;; esac
       pat=${row%%$'\t'*}
@@ -72,8 +100,12 @@ guard_run() {
       [[ x =~ $pat ]]; r=$?
       [ "$r" -le 1 ] || { echo "  [ERROR] allowlist row is not a valid ERE: $pat"; return 2; }
       pats+=("$pat")
-    done < "$ALLOW"
+    done <<< "$body"
   fi
+  # Round 3 (Codex Q1158 R2 #5): a command that renamed its TMPDIR and left a symlink in its place gave an
+  # empty census (`find` does not follow its starting link) and PASS. The dir handed out must still be that
+  # real directory.
+  [ -d "$tdir" ] && [ ! -L "$tdir" ] || { echo "  [ERROR] $tdir is no longer a real directory (moved, removed or replaced by a link)"; return 2; }
   find "$tdir" -mindepth 1 -maxdepth 1 -printf '%f\0' > "$G/census.$$" 2>"$G/census.err" \
     || { echo "  [ERROR] census of $tdir failed: $(head -c 300 "$G/census.err")"; return 2; }
   while IFS= read -r -d '' name; do
@@ -124,6 +156,12 @@ if [ "${1:-}" = "--selftest" ]; then
   out=$(ALLOW=$A; guard_run "$G/nl" sh -c 'mkdir "$TMPDIR/
 "'); rc=$?
   chk "a leftover named by a single newline is a leak" "$rc" 1
+  # Round 3 (Codex Q1158 R2 #4, #5): a directory as the allowlist, and a TMPDIR swapped for a link, are ERROR.
+  mkdir -p "$G/adir"
+  out=$(ALLOW=$G/adir; guard_run "$G/a4" true); rc=$?
+  chk "an allowlist that is a directory is ERROR, not PASS" "$rc" 2
+  out=$(ALLOW=$A; guard_run "$G/sw" sh -c 'mkdir "$TMPDIR/left" && mv "$TMPDIR" "$TMPDIR.saved" && ln -s "$TMPDIR.saved" "$TMPDIR"'); rc=$?
+  chk "a TMPDIR replaced by a link to itself is ERROR, not PASS" "$rc" 2
   # The mutant control (TMPDIR="$tdir" replaced, so the guard measures a dir the command does not
   # use) lives in tests.py TestTmpLeakGuardQ1158: this --selftest must then print FAIL.
   echo "TMP_LEAK_GUARD_SELFTEST=$([ "$ok" = 1 ] && echo PASS || echo FAIL)"

@@ -77296,12 +77296,26 @@ def _class_tmpdir(cls, prefix=None, **kw):
             except OSError:
                 pass
             return
-        if os.path.isdir(d):
+        # Q-1158 R3 (Codex Q1158 R2 #3): the checks and the chmod/rmtree resolved the path separately, so a
+        # swap in between reached another tree. The dir is now RENAMED to a fresh private name first, and the
+        # checks and operations act on that name (a renamed symlink is still a link: it is only unlinked).
+        # LIMIT: another process of this user can still swap the new name between the check and the chmod.
+        m = "%s.rm.%d" % (d, os.getpid())
+        try:
+            os.rename(d, m)
+        except OSError:
+            return
+        if os.path.islink(m) or not os.path.isdir(m):
             try:
-                subprocess.run(["chmod", "-R", "u+rwX", "--", d], capture_output=True)
+                os.unlink(m)
             except OSError:
                 pass
-            shutil.rmtree(d, ignore_errors=True)
+            return
+        try:
+            subprocess.run(["chmod", "-R", "u+rwX", "--", m], capture_output=True)
+        except OSError:
+            pass
+        shutil.rmtree(m, ignore_errors=True)
     cls.addClassCleanup(_rm)
     return d
 
@@ -77351,6 +77365,10 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         before = set(x for x in os.listdir(_sys_tmp) if x.startswith("planted_")) if os.path.isdir(_sys_tmp) else set()
         r = subprocess.run(["bash", mut, "--selftest"], cwd=d, capture_output=True, text=True, timeout=120, env=env)
         self.assertIn("TMP_LEAK_GUARD_SELFTEST=FAIL", r.stdout.splitlines(), r.stdout + r.stderr)
+        # Q-1158 R3 (Codex Q1158 R2 #9): any FAIL was accepted, including the one a planting command that
+        # never STARTS gives (rc 2). The positive control must have run cleanly (rc 0) and seen nothing.
+        self.assertIn("  FAIL positive control: a planted mkdtemp is a leak (got '0', want '1')", r.stdout.splitlines(),
+                      "the mutant's planting command did not run cleanly:\n" + r.stdout)
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual(os.listdir(base), [], "the mutant control left entries in its TMPDIR")
         after = set(x for x in os.listdir(_sys_tmp) if x.startswith("planted_")) if os.path.isdir(_sys_tmp) else set()
@@ -77396,9 +77414,85 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         self.assertFalse(os.path.lexists(t), "a top-level symlink was not unlinked")
         self.assertEqual(sorted(os.listdir(ext)), ["k"], "a symlink's target was touched")
 
+    def test_r3_solve_selftest_root_is_bound_not_resolved_again(self):
+        # Codex Q1158 R2 #1: the root was opened by its full path, and O_NOFOLLOW guards only the last component,
+        # so an ANCESTOR swapped for a symlink sent the walk into another tree. Bound after mkdtemp, the walk must
+        # empty the tree it made and leave the swapped-in one alone.
+        with open(os.path.join(self.ROOT, "solve.c"), encoding="utf-8", errors="replace") as fh:
+            src = fh.read()
+        i = src.index("static int solve_selftest_rmtree_at(int dfd, const char *name, int depth);")
+        fn = src[i:src.index("/* ===================== H3a", i)]
+        j = src.index("solve_selftest_bind(tempdir_template);")
+        self.assertLess(src.rindex("mkdtemp(tempdir_template)", 0, j), j, "precondition: the bind follows the mkdtemp")
+        self.assertLess(j, src.index('printf("[--selftest] Running in', j), "the bind must come before the child runs")
+        if not shutil.which("gcc"):
+            self.fail("gcc is a prerequisite (Q-1136 LOW-6)")
+        d = tempfile.mkdtemp(prefix="q1158bind_")
+        self.addCleanup(shutil.rmtree, d, True)
+        c = os.path.join(d, "h.c")
+        with open(c, "w") as fh:
+            fh.write("#define _GNU_SOURCE\n#include <stdio.h>\n#include <string.h>\n#include <errno.h>\n#include <fcntl.h>\n"
+                     "#include <unistd.h>\n#include <dirent.h>\n#include <sys/stat.h>\n" + fn +
+                     "\nint main(int c, char **v) { (void)c; solve_selftest_bind(v[1]);"
+                     " if (rename(v[2], v[3]) || symlink(v[4], v[2])) return 9; solve_selftest_rm(v[1]); return 0; }\n")
+        exe = os.path.join(d, "h")
+        b = subprocess.run(["gcc", "-O2", "-o", exe, c], capture_output=True, text=True, timeout=300)
+        self.assertEqual(b.returncode, 0, b.stderr[-1500:])
+        base, real, evil = (os.path.join(d, x) for x in ("base", "base.real", "evil"))
+        os.makedirs(os.path.join(base, "S", "sub")); os.makedirs(os.path.join(evil, "S"))
+        with open(os.path.join(base, "S", "sub", "f"), "w") as fh:
+            fh.write("x")
+        with open(os.path.join(evil, "S", "victim"), "w") as fh:
+            fh.write("keep")
+        r = subprocess.run([exe, os.path.join(base, "S"), base, real, evil], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(os.listdir(os.path.join(evil, "S")), ["victim"], "the walk followed a swapped ANCESTOR")
+        self.assertEqual(os.listdir(os.path.join(real, "S")), [], "the tree mkdtemp made was not emptied")
+        self.assertIn("WARN: --selftest dir kept", r.stderr, "a root whose path moved must be named, not silent")
+
+    def test_r3_python_fixture_helper_term_during_exit_cleanup(self):
+        # Codex Q1158 R2 #6, #7: SystemExit raised inside an atexit callback is ignored (exit 0, cleanup cut
+        # short), and a TERM before the cleanup was registered left the dir. The three scripts carry ONE helper;
+        # a TERM during the exit cleanup must still remove the root and end the process with 143.
+        import textwrap
+        blocks = []
+        for rel in ("scripts/tr8_merge_pool_integrity_gate.sh", "scripts/xa_exact_verdict_gate.sh",
+                    "scripts/correction_marker_inventory.sh"):
+            with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+                t = fh.read()
+            a, b = t.index("# >>> q1158-r3 private tmp"), t.index("# <<< q1158-r3 private tmp")
+            blocks.append(textwrap.dedent(t[a:b]))
+            self.assertNotIn("_q1158_private_tmp()", t[:a], "%s calls the helper before defining it" % rel)
+            self.assertIn("_q1158_private_tmp()", t[b:], "%s never calls the helper" % rel)
+        self.assertEqual(len(set(blocks)), 1, "the three copies of the helper differ")
+        priv = tempfile.mkdtemp(prefix="q1158hlp_")
+        self.addCleanup(shutil.rmtree, priv, True)
+        def run(prog):
+            return subprocess.run([sys.executable, "-I", "-c", "import os, sys\n" + blocks[0] + prog],
+                                  capture_output=True, text=True, timeout=60, env=dict(os.environ, TMPDIR=priv))
+        # 1) TERM sent by a callback that runs before the helper's (LIFO) 2) TERM arriving DURING its rmtree
+        during_exit = ("import atexit, signal, tempfile\nr = _q1158_private_tmp()\nos.mkdir(os.path.join(r, 'x'))\n"
+                       "atexit.register(lambda: (os.kill(os.getpid(), signal.SIGTERM), __import__('time').sleep(0.2)))\n")
+        during_rm = ("import shutil, signal\nr = _q1158_private_tmp()\nos.mkdir(os.path.join(r, 'x'))\n_rt = shutil.rmtree\n"
+                     "def _slow(p, *a, **k):\n    os.kill(os.getpid(), signal.SIGTERM); __import__('time').sleep(0.2); return _rt(p, *a, **k)\n"
+                     "shutil.rmtree = _slow\n")
+        body = "import signal, tempfile\nr = _q1158_private_tmp()\nos.mkdir(os.path.join(tempfile.mkdtemp(), 'y'))\nos.kill(os.getpid(), signal.SIGTERM)\nimport time; time.sleep(5)\n"
+        for name, prog in (("TERM during exit callbacks", during_exit), ("TERM during the rmtree", during_rm),
+                           ("TERM in the body, nested temp dir", body)):
+            with self.subTest(case=name):
+                r = run(prog)
+                self.assertEqual(r.returncode, 143, "%s: exit status %r\n%s" % (name, r.returncode, r.stderr[-800:]))
+                self.assertEqual(os.listdir(priv), [], "%s: the root was left" % name)
+        r = run("r = _q1158_private_tmp()\nos.mkdir(os.path.join(r, 'x'))\n")
+        self.assertEqual((r.returncode, os.listdir(priv)), (0, []), "negative control: a normal exit is 0 and clean")
+
     def _term_python_once_tmp_exists(self, script):
         """Run `bash script` under a private TMPDIR, SIGTERM its python3 (exact PID) once a temp entry exists,
-        and return (entries left, whether a TERM was sent)."""
+        and return (entries left, whether a TERM was sent, the gate's exit status).
+        Q-1158 R3 (Codex Q1158 R2 #8): only the gate's OWN python (parent = the bash) is signalled, never its
+        solver child; a process already a zombie is not counted as signalled; one gone before the kill is
+        retried, not an error; and the caller checks the exit status, so a TERM that changed nothing (the
+        gate then exits 0) cannot pass."""
         priv = tempfile.mkdtemp(prefix="q1158term_")
         self.addCleanup(shutil.rmtree, priv, True)
         p = subprocess.Popen(["bash", script], cwd=self.ROOT, env=dict(os.environ, TMPDIR=priv),
@@ -77416,30 +77510,36 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
                         except OSError:
                             continue
                         comm, rest = st[st.index("(") + 1:st.rindex(")")], st[st.rindex(")") + 2:].split()
-                        if comm.startswith("python3") and int(rest[3]) == p.pid:   # field 6: session id
-                            os.kill(int(pid), signal.SIGTERM); sent = True
+                        # rest[0] = field 3 (state), rest[1] = field 4 (ppid)
+                        if comm.startswith("python3") and int(rest[1]) == p.pid and rest[0] not in ("Z", "X"):
+                            try:
+                                os.kill(int(pid), signal.SIGTERM)
+                            except ProcessLookupError:
+                                continue
+                            sent = True
                 time.sleep(0.02)
             p.wait(timeout=180)
         finally:
             if p.poll() is None:
                 os.killpg(p.pid, signal.SIGKILL); p.wait()
-        return os.listdir(priv), sent
+        return os.listdir(priv), sent, p.returncode
 
     def test_r2_sigterm_still_removes_the_python_fixtures(self):
         # Codex Q1158 #9: Python's default SIGTERM skips `with` exits and atexit, so a TERM left the fixture
         for script in ("scripts/tr8_merge_pool_integrity_gate.sh", "scripts/xa_exact_verdict_gate.sh"):
             with self.subTest(script=script):
-                left, sent = self._term_python_once_tmp_exists(script)
+                left, sent, rc = self._term_python_once_tmp_exists(script)
                 self.assertTrue(sent, "precondition: the gate's python made a temp entry and was sent SIGTERM")
+                self.assertNotEqual(rc, 0, "precondition: the TERM reached a live gate python (its status shows it)")
                 self.assertEqual(left, [], "%s left its fixture after SIGTERM" % script)
 
     def test_r2_reaper_spares_live_partial_and_linked_roots(self):
         # Codex Q1158 #2, #3: an empty .pid, a live pid, and a root that is a SYMLINK must not be reaped (nor
         # their targets chmod-ed); a real root whose pid is dead must be.
         base = tempfile.mkdtemp(prefix="q1158reap_")
+        self.addCleanup(shutil.rmtree, base, True)   # Q-1158 R3 (Codex R2 #10): each right after its mkdtemp
         ext = tempfile.mkdtemp(prefix="q1158ext_")
-        for x in (base, ext):
-            self.addCleanup(shutil.rmtree, x, True)
+        self.addCleanup(shutil.rmtree, ext, True)
         p = subprocess.Popen(["true"]); p.wait()
         dead = str(p.pid)
         def root(name, pid):
@@ -77448,9 +77548,13 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
             with open(os.path.join(r, ".pid"), "w") as fh:
                 fh.write(pid)
             return r
-        empty, live, gone = root("empty", ""), root("live", str(os.getpid())), root("dead", dead + "\n")
+        # Q-1158 R3 (Codex Q1158 R2 #2): a row is "<pid> <pid-namespace>"; only a dead pid in OUR namespace
+        # is proof of death. A row without a namespace, or naming another one, is kept.
+        ns = os.readlink("/proc/self/ns/pid")
+        empty, live, gone = root("empty", ""), root("live", "%d %s" % (os.getpid(), ns)), root("dead", "%s %s\n" % (dead, ns))
+        oldfmt, otherns = root("oldfmt", dead + "\n"), root("otherns", "%s pid:[1]\n" % dead)
         with open(os.path.join(ext, ".pid"), "w") as fh:
-            fh.write(dead + "\n")
+            fh.write("%s %s\n" % (dead, ns))
         keep = os.path.join(ext, "keep")
         with open(keep, "w") as fh:
             fh.write("x")
@@ -77463,6 +77567,8 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         self.assertFalse(os.path.exists(gone), "positive control: a root whose pid is dead is reaped")
         self.assertTrue(os.path.isdir(empty), "a root with an empty .pid (being written) was reaped")
         self.assertTrue(os.path.isdir(live), "a root whose pid is alive was reaped")
+        self.assertTrue(os.path.isdir(oldfmt), "a root whose .pid names no pid namespace was reaped")
+        self.assertTrue(os.path.isdir(otherns), "a root whose .pid names another pid namespace was reaped")
         self.assertTrue(os.path.islink(os.path.join(base, "roae_tmpguard.link")), "a symlinked root was removed")
         self.assertEqual(os.stat(keep).st_mode & 0o777, 0o400, "chmod -R followed a symlinked root to its target")
 

@@ -24,6 +24,47 @@ import json, os, sys, tempfile, hashlib, subprocess, signal
 # gate left the TemporaryDirectory below. TERM now raises SystemExit, which runs the `with` exits. (SIGKILL
 # still cannot be cleaned up after, by anything.)
 signal.signal(signal.SIGTERM, lambda _s, _f: sys.exit(128 + _s))
+# >>> q1158-r3 private tmp (the same block in tr8_merge_pool_integrity_gate.sh, xa_exact_verdict_gate.sh and
+# correction_marker_inventory.sh; tests.py checks they match)
+# Q-1158 R3 (Codex Q1158 R2 #6, #7): R2 made SIGTERM raise SystemExit. Raised inside an atexit callback, that
+# is IGNORED and the process exits 0 with its cleanup cut short; and a TERM between mkdtemp and the
+# registration of its cleanup still left the dir. Now one private root holds every temp dir of the process
+# (tempfile.tempdir points into it), it is created and its cleanup registered with TERM BLOCKED, the TERM
+# handler removes the root itself and ends the process with 128+15, and the exit cleanup removes it with
+# TERM blocked, so a TERM during cleanup waits for the removal and then still ends the process with 143.
+# LIMIT: SIGKILL; a child process that outlives this one; TMPDIR of child processes is unchanged.
+def _q1158_private_tmp():
+    import atexit, shutil, signal, tempfile
+    st = {"root": None}
+    def _flush():
+        for f in (sys.stdout, sys.stderr):
+            try:
+                f.flush()
+            except Exception:
+                pass
+    def _on_term(signum, _frame):
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        if st["root"]:
+            shutil.rmtree(st["root"], True)
+        _flush()
+        os._exit(128 + signum)
+    def _at_exit():
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        if st["root"]:
+            shutil.rmtree(st["root"], True)
+        st["root"] = None
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)   # a TERM that came meanwhile runs _on_term now: rc 143
+    old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+    try:
+        st["root"] = tempfile.mkdtemp()
+        tempfile.tempdir = st["root"]
+        atexit.register(_at_exit)
+        signal.signal(signal.SIGTERM, _on_term)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
+    return st["root"]
+# <<< q1158-r3 private tmp
+_q1158_private_tmp()   # Q-1158 R3: replaces the R2 handler above; each case's TemporaryDirectory is made inside the root
 
 def digest(bank, marg, admitted):
     return hashlib.sha256("\n".join(

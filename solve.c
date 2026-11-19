@@ -25477,14 +25477,9 @@ static void kc_h_rm_rf(const char *dir) {   /* selftest scratch only */
  * openat(O_DIRECTORY|O_NOFOLLOW) relative to its parent's FD and removed with unlinkat, so a symlink
  * (planted or swapped in) is unlinked as an entry and never traversed, and a renamed ancestor cannot
  * redirect a later operation. (The top-level `dir` itself is opened by name once, also with O_NOFOLLOW.) */
-static int solve_selftest_rmtree_at(int dfd, const char *name, int depth) {
-    int fd = openat(dfd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0) {
-        if (errno == ENOENT) return 0;
-        if (errno == ENOTDIR || errno == ELOOP) return unlinkat(dfd, name, 0) == 0 || errno == ENOENT ? 0 : -1;
-        return -1;
-    }
-    if (depth > 32) { close(fd); return -1; }
+static int solve_selftest_rmtree_at(int dfd, const char *name, int depth);
+/* remove every entry below the directory open on fd; always closes fd */
+static int solve_selftest_rm_contents(int fd, int depth) {
     DIR *dp = fdopendir(fd);
     if (!dp) { close(fd); return -1; }
     int rc = 0;
@@ -25494,7 +25489,39 @@ static int solve_selftest_rmtree_at(int dfd, const char *name, int depth) {
         if (solve_selftest_rmtree_at(dirfd(dp), e->d_name, depth + 1) != 0) rc = -1;
     }
     closedir(dp);                                  /* closes fd */
+    return rc;
+}
+static int solve_selftest_rmtree_at(int dfd, const char *name, int depth) {
+    int fd = openat(dfd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) {
+        if (errno == ENOENT) return 0;
+        if (errno == ENOTDIR || errno == ELOOP) return unlinkat(dfd, name, 0) == 0 || errno == ENOENT ? 0 : -1;
+        return -1;
+    }
+    if (depth > 32) { close(fd); return -1; }
+    int rc = solve_selftest_rm_contents(fd, depth);   /* closes fd */
     return unlinkat(dfd, name, AT_REMOVEDIR) == 0 ? rc : -1;
+}
+/* Q-1158 R3 (Codex Q1158 R2 #1): the R2 walk opened the ROOT by its full path (AT_FDCWD), and O_NOFOLLOW
+ * guards only the LAST component, so an ancestor (TMPDIR) swapped for a symlink sent the whole walk into
+ * another tree, and the root's own removal resolved the path again. The root is now BOUND once, right after
+ * mkdtemp: solve_selftest_bind keeps an FD on it and its (st_dev, st_ino). Cleanup empties the tree through
+ * that FD, so the walk stays in the directory mkdtemp made whatever its path names later; the root itself is
+ * removed by path only while an lstat of the path still gives the same (dev, ino), else it is kept and named.
+ * LIMIT: the window between mkdtemp and the bind, and between the identity check and the final rmdir (which
+ * removes an EMPTY directory only), remain; the selftest child also works by path, so a swapped ancestor
+ * can still redirect the child's own writes. Without a bind, cleanup falls back to the by-path walk. */
+static int solve_selftest_root_fd = -1;
+static dev_t solve_selftest_root_dev;
+static ino_t solve_selftest_root_ino;
+static void solve_selftest_bind(const char *dir) {
+    struct stat st;
+    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return;
+    if (fstat(fd, &st) != 0) { close(fd); return; }
+    solve_selftest_root_fd = fd;
+    solve_selftest_root_dev = st.st_dev;
+    solve_selftest_root_ino = st.st_ino;
 }
 static int solve_selftest_rmtree(const char *path, int depth) {
     return solve_selftest_rmtree_at(AT_FDCWD, path, depth);
@@ -25502,6 +25529,17 @@ static int solve_selftest_rmtree(const char *path, int depth) {
 static void solve_selftest_rm(const char *dir) {
     struct stat st;
     if (!dir || !*dir) return;
+    if (solve_selftest_root_fd >= 0) {
+        int rfd = solve_selftest_root_fd; solve_selftest_root_fd = -1;
+        int d = dup(rfd), rc = d >= 0 ? solve_selftest_rm_contents(d, 0) : -1;
+        close(rfd);
+        int same = lstat(dir, &st) == 0 && S_ISDIR(st.st_mode)
+                   && st.st_dev == solve_selftest_root_dev && st.st_ino == solve_selftest_root_ino;
+        if (same && rmdir(dir) != 0) rc = -1;
+        if (!same) { fprintf(stderr, "WARN: --selftest dir kept (its path no longer names the dir mkdtemp made): %s\n", dir); return; }
+        if (rc != 0 || lstat(dir, &st) == 0) fprintf(stderr, "WARN: --selftest dir kept: %s\n", dir);
+        return;
+    }
     if (solve_selftest_rmtree(dir, 0) != 0 || lstat(dir, &st) == 0)
         fprintf(stderr, "WARN: --selftest dir kept: %s\n", dir);
 }
@@ -40804,6 +40842,7 @@ int main(int argc, char *argv[]) {
             fprintf(stderr, "ERROR: mkdtemp failed for %s: %s\n", tempdir_template, strerror(errno));
             return 10;
         }
+        solve_selftest_bind(tempdir_template);   /* Q-1158 R3 (Codex R2 #1): cleanup walks this FD, not the path */
         printf("[--selftest] Running in %s\n", tempdir_template);
         printf("[--selftest] Expected sha256: %s\n", expected_sha);
         const char *tool = sha256_tool();

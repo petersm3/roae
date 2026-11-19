@@ -97,6 +97,46 @@ MODE="${1:-write}"
 core() {  # core <mode> [args...] — the Python half; modes: list | ablate DIR | attribute BASE ABL
 python3 - "$@" <<'PY'
 import hashlib, json, os, re, subprocess, sys
+# >>> q1158-r3 private tmp (the same block in tr8_merge_pool_integrity_gate.sh, xa_exact_verdict_gate.sh and
+# correction_marker_inventory.sh; tests.py checks they match)
+# Q-1158 R3 (Codex Q1158 R2 #6, #7): R2 made SIGTERM raise SystemExit. Raised inside an atexit callback, that
+# is IGNORED and the process exits 0 with its cleanup cut short; and a TERM between mkdtemp and the
+# registration of its cleanup still left the dir. Now one private root holds every temp dir of the process
+# (tempfile.tempdir points into it), it is created and its cleanup registered with TERM BLOCKED, the TERM
+# handler removes the root itself and ends the process with 128+15, and the exit cleanup removes it with
+# TERM blocked, so a TERM during cleanup waits for the removal and then still ends the process with 143.
+# LIMIT: SIGKILL; a child process that outlives this one; TMPDIR of child processes is unchanged.
+def _q1158_private_tmp():
+    import atexit, shutil, signal, tempfile
+    st = {"root": None}
+    def _flush():
+        for f in (sys.stdout, sys.stderr):
+            try:
+                f.flush()
+            except Exception:
+                pass
+    def _on_term(signum, _frame):
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        if st["root"]:
+            shutil.rmtree(st["root"], True)
+        _flush()
+        os._exit(128 + signum)
+    def _at_exit():
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        if st["root"]:
+            shutil.rmtree(st["root"], True)
+        st["root"] = None
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)   # a TERM that came meanwhile runs _on_term now: rc 143
+    old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+    try:
+        st["root"] = tempfile.mkdtemp()
+        tempfile.tempdir = st["root"]
+        atexit.register(_at_exit)
+        signal.signal(signal.SIGTERM, _on_term)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
+    return st["root"]
+# <<< q1158-r3 private tmp
 
 HIT = re.compile(r'\[CORRECTED|\[CORRECTION|now reads|\[WITHDRAWN|\[RETRACTED|\[SUPERSEDED')
 # the parenthesised form (Q-935): `(` + the word, then a date in the same parenthesis within 40
@@ -1943,7 +1983,7 @@ elif mode == 'selftest':
     # a failed chdir back (checkout renamed or gone) no longer skips the rmtree, and SIGTERM raises
     # SystemExit so the atexit callback runs (this --selftest exits before the shell's own trap is set).
     _cwd0 = os.getcwd()
-    d = tempfile.mkdtemp()
+    d = _q1158_private_tmp()   # Q-1158 R3 (Codex R2 #6, #7): made and registered with TERM blocked; was tempfile.mkdtemp()
     def _rm_selftest_dir():
         try:
             os.chdir(_cwd0)
@@ -1953,8 +1993,8 @@ elif mode == 'selftest':
             except OSError:
                 pass
         shutil.rmtree(d, True)
-    atexit.register(_rm_selftest_dir)   # Q-1158 (L4): was never removed
-    signal.signal(signal.SIGTERM, lambda _s, _f: sys.exit(128 + _s))
+    atexit.register(_rm_selftest_dir)   # Q-1158 (L4): was never removed; R3: runs before the helper's own cleanup (LIFO)
+    # (R2's `signal.signal(SIGTERM, ... sys.exit(...))` is gone: the helper's handler removes the dir and exits 143.)
     os.chdir(d)
     subprocess.run(['git', 'init', '-q'], check=True)
     t += 'three *(Corrected 2026-09-02: z)* four\n'
