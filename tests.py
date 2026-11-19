@@ -36226,7 +36226,7 @@ class TestQ949Q950PrepushEnvAndRegistry(unittest.TestCase):
                # command line; RUN_SOLVE / RUN_ROOT are assigned empty at the top of d5_04 and set per call.
                "Q7M Q7X RUN_ROOT RUN_SOLVE "
                # Q-1032 (Q-1048 group 6): ADV_SID is assigned empty in pre_push_gate.sh before _adv_kill reads it.
-               "ADV_SID").split()
+               "ADV_SID PSREC").split()   # Q-1159 (U6-6): PSREC is set on the python3 command line of exec_lane.sh early_closer, as CMD is
     BUILTIN = ("BASH_VERSINFO",)
     SCOPE_EXCLUDE = ("tests.py", "perf_bench.sh")
     SCOPE_EXCLUDE_PREFIX = ("pre_commit_",)

@@ -323,17 +323,30 @@ def cmd_shaped(c, need_args):
         if missing_script(t): return True             # D1106: recognised, then classed FAIL-MISSING-SCRIPT
         return os.path.isfile(p) and os.access(p, os.X_OK)
     return shutil.which(t) is not None
-def missing_script(t):
+def missing_script(t, docdir=None):
     """Codex F05-010#11 (FV2 D1106): a repository-relative invocation whose target is missing was not
     command-shaped and vanished from the inventory, so a document naming `scripts/no_such_gate.sh`
     produced no verdict at all. The SHAPE is judged apart from availability: a .sh/.py path under a
     directory the tree really has (scripts/..., reports/evidence/...) that names no file is a command
     the reader cannot run. (Measured on the corpus when this landed: no such fenced or argument-bearing
     published line; a `ROOT/...` metavariable path is not under a real directory and stays prose.)"""
+    # Q-1159 (U6-4, Codex gpt-6-astra): a `./`-prefixed repository path (`./scripts/missing.sh`) is the same
+    # path and is judged the same way; `docdir` (the document's directory) is where a relative name can also
+    # resolve (pick_cwd runs it there), so a name found there is not missing.
+    if t and t.startswith('./'): t = t[2:]
     if not t or t.startswith(('/', './', '../', '~')) or '/' not in t: return False
     if not re.match(r'^[A-Za-z0-9_][A-Za-z0-9_./-]*\.(sh|py)$', t): return False
     top = t.split('/', 1)[0]
+    if docdir and os.path.exists(os.path.join(ROOT, docdir, t)): return False
     return os.path.isdir(os.path.join(ROOT, top)) and not os.path.exists(os.path.join(ROOT, t))
+def missing_target(c, docdir=None):
+    """Q-1159 (U6-4): the script a command runs -- its first word, or the first operand of an interpreter
+    (`bash scripts/x.sh`, `python3 scripts/x.py`) -- is a missing repository script (missing_script)."""
+    t = tok0(c) or ''
+    if missing_script(t, docdir): return True
+    args = re.sub(r'^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*', '', c).split()
+    return (t in ('python3', 'python', 'bash', 'sh') and len(args) > 1 and not args[1].startswith('-')
+            and missing_script(args[1], docdir))
 QSPAN = r'("[^"]*"|\'[^\']*\')'   # a quoted span (regex form, for the prose-shape tests below;
                                   # strip_opt/strip_comment/balanced/norm_cmd come from $HELP)
 def dequote(c):
@@ -435,7 +448,15 @@ HOMEREF = r'(?:(?:^|[\s"\'=,(:])~|\$HOME|\$\{HOME\}|/home)(?:/|\s|$)'
 # an OPS tool is denied wherever it stands as a word, and the body of `sh|bash|dash|zsh -c '...'` and of
 # `eval '...'` is judged by ops_deny itself (recursively, depth-bounded).
 OPS_NAMES = OPS[OPS.index('(sudo'):OPS.rindex(')')+1]
-OPS_PATH = r'(?:^|[\s|&;(=])[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])'
+# Q-1159 (U6-3, Codex gpt-6-astra): the path rule judged EVERY word, so an operand (`cmp /usr/bin/curl
+# /usr/bin/wget`) made a command that runs no OPS tool SKIP-OPS. It now judges a path in COMMAND position:
+# a command's start (after | & ; ( { ! ` or $( ), after a keyword (then do else if while until), after
+# prefix words (VAR=x, env, exec, command, nice, nohup, time, timeout, xargs, sudo, with their options and a
+# duration), or after find's -exec/-execdir/-ok. The tool NAME rule (OPS) is unchanged.
+_OPS_PREFIX = (r'(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|env|exec|command|builtin|nice|nohup|time|timeout|xargs|sudo'
+               r'|then|do|else|elif|if|while|until)\s+(?:-\S+\s+)*(?:\d[\d.]*[smhd]?\s+)?)*')
+OPS_PATH = (r'(?:^|[|&;({!`]|\$\(|\s-(?:exec|execdir|ok|okdir)\s)\s*' + _OPS_PREFIX
+            + r'["\']?[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])')
 def _ops_bodies(c):
     try:
         w = shlex.split(c.replace('\n', ' '))
@@ -502,6 +523,29 @@ def unbounded_branch(c):
         words = shlex.split(c)
     except ValueError:
         return False                      # unparseable: not a command the lane can run
+    # Q-1159 (U6-8, Codex gpt-6-astra): only the SIMPLE COMMAND that runs solve is read. An assignment in
+    # an earlier command (`SOLVE_NODE_LIMIT=10 true; ./solve --branch 24 0 0`) is not in solve's
+    # environment, and `true;` was one shell word, so its budget was credited. The words are split at
+    # ; & && | || (a redirection such as 2>&1 stays one word), and the command's own part is kept.
+    try:
+        _lx = shlex.shlex(c, posix=True, punctuation_chars=';&|')
+        _lx.whitespace_split = True
+        _toks = list(_lx)
+    except ValueError:
+        return False
+    _segs, _cur, _i = [], [], 0
+    while _i < len(_toks):
+        _t = _toks[_i]
+        if _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks):
+            _cur[-1] += '&' + _toks[_i + 1]; _i += 2; continue
+        if _t and all(ch in ';&|' for ch in _t):
+            _segs.append(_cur); _cur = []; _i += 1; continue
+        _cur.append(_t); _i += 1
+    _segs.append(_cur)
+    _own = next((sg for sg in _segs if any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w)
+                                          for w in sg)), None)
+    if _own is not None and len(_segs) > 1:
+        words = _own
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
     # the command word: the first `--branch`/`--sub-branch` flag's owner, else the first word named solve
     k = next((i for i, w in enumerate(words) if w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w)), len(words))
@@ -516,6 +560,8 @@ def unbounded_branch(c):
         if len(pos) < npos:
             return False
         tl = words[fi + 1 + npos] if fi + 1 + npos < len(words) else None
+        if tl == '':
+            tl = '0'                      # Q-1159 (U6-9): solve.c keeps an EMPTY time_limit as 0, as atoi read it
         if tl is None or not tl.isdigit():
             if not all(a.isdigit() for a in pos):
                 return False
@@ -527,12 +573,14 @@ def unbounded_branch(c):
         rest = words[lead:]
         if not rest or not re.fullmatch(r'(?:\./|/)?solve', rest[0]) or len(rest) > 3:
             return False
-        if len(rest) >= 2 and not rest[1].isdigit():
+        # Q-1159 (U6-9, Codex gpt-6-astra): an EMPTY positional (`./solve "" 1`) is accepted by solve.c and
+        # read as 0, so it is a number here too.
+        if len(rest) >= 2 and not (rest[1].isdigit() or rest[1] == ''):
             return False
         # threads: numeric, or an assignment-shaped word that bash passes to solve as an ARGUMENT
-        if len(rest) == 3 and not (rest[2].isdigit() or isasg(rest[2])):
+        if len(rest) == 3 and not (rest[2].isdigit() or rest[2] == '' or isasg(rest[2])):
             return False
-        tl = rest[1] if len(rest) >= 2 else '0'      # a MISSING time_limit defaults to 0 = unbounded
+        tl = (rest[1] or '0') if len(rest) >= 2 else '0'      # a MISSING time_limit defaults to 0 = unbounded
     # F04-021#7 / F05-016#3: a budget bounds the run only if solve.c reads it AND it is positive.
     # solve.c parses SOLVE_NODE_LIMIT, SOLVE_PER_TASK_NODE_LIMIT and SOLVE_PER_SUB_BRANCH_LIMIT with
     # atoll and enables each only when > 0, so `SOLVE_NODE_LIMIT=0` is the default "no limit", and
@@ -541,7 +589,7 @@ def unbounded_branch(c):
         nm = re.match(r'\s*\+?(\d+)', env.get(nmv, ''))
         if nm and int(nm.group(1)) > 0:
             return False      # a positive explicit budget bounds it
-    return tl == '0'
+    return tl.isdigit() and int(tl) == 0   # Q-1159 (U6-9): `00` is 0 to solve.c's argv_int, as `0` is
 def gating(f):
     if f == 'CLAUDE.md': return 0
     if f.startswith(('runs/','enumeration/')): return 0
@@ -571,7 +619,7 @@ def emit(f, ln, origin, raw, ulimit_ctx):
     if origin == 'fence' and fence_reject(c): return None
     t = tok0(c)
     cls = 'BUILD' if t in ('cc','gcc','clang','g++') else 'RUN'
-    if missing_script(t): cls = 'FAIL-MISSING-SCRIPT'
+    if missing_target(c, os.path.dirname(f)): cls = 'FAIL-MISSING-SCRIPT'
     elif ops_deny(c): cls = 'SKIP-OPS'
     elif placeholder(c): cls = 'SKIP-PLACEHOLDER'
     elif unbounded_branch(c): cls = 'FAIL-UNBOUNDED'
@@ -611,8 +659,13 @@ def emit(f, ln, origin, raw, ulimit_ctx):
 CHAIN_ROWS = []
 def _paths(c):
     """(path-like word, in-output-position) pairs of a command, judged outside quotes."""
+    # Q-1159 (U6-10, Codex gpt-6-astra): the words are cut at the shell's redirection and list operators
+    # (< > | & ;) outside quotes, as bash cuts them, so an operator ATTACHED to a word (`-<file`, `x>out`)
+    # still marks its operand; a quoted `<` (an awk `'$1<5'`) is not an operator.
     try:
-        w = shlex.split(c.replace('\n', ' '))
+        _lx = shlex.shlex(c.replace('\n', ' '), posix=True, punctuation_chars='<>|&;')
+        _lx.whitespace_split = True
+        w = list(_lx)
     except ValueError:
         w = c.split()
     while w and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', w[0]):
@@ -621,7 +674,7 @@ def _paths(c):
     out = []
     nxt_out = False
     for x in w:
-        if x in ('>', '>>', '-o', '--out', '--output'):
+        if x in ('>', '>>', '>|', '&>', '&>>', '-o', '--out', '--output'):
             nxt_out = True; continue
         if x == '<':
             nxt_out = False; continue                  # D1116: the next word is an input operand
@@ -637,7 +690,16 @@ def _paths(c):
             continue
         if os.path.basename(x) in ('solve', 'verify'):
             continue                                   # built by the BUILD phase, not by the block
-        if x in ('.', '..') or re.match(r'^[0-9.]+$', x):
+        if x in ('.', '..'):
+            continue
+        # Q-1159 (U6-11, Codex gpt-6-astra): a NUMBER is skipped as an operand (`head -n 5`, `0.5`), but not in
+        # an OUTPUT position (`> 1` writes a file named 1), and an all-digit word is kept as a bare candidate,
+        # which only ever matches a name an earlier step WROTE (`cmp README.md 1` after `> 1`).
+        if re.match(r'^[0-9.]+$', x):
+            if isout:
+                out.append((x, True, False))
+            elif x.isdigit():
+                out.append((x, False, True))
             continue
         # Codex F05-010#16 (FV2 D1112): a word in an OUTPUT position is an artifact however it is
         # spelled (`--out atlas`); an extensionless word elsewhere is kept as a candidate (bare=True)
@@ -1108,7 +1170,63 @@ sigpipe_only() { [ -n "$1" ] || return 1; case "$1" in *bg=*|cdfail) return 1 ;;
   set -- $1; [ $# -ge 2 ] || return 1; local seen=0
   while [ $# -gt 1 ]; do case "$1" in 0) ;; 141) seen=1 ;; *) return 1 ;; esac; shift; done
   [ "$1" = 0 ] && [ "$seen" = 1 ]; }
+# early_closer CMD PSREC -- Q-1159 (U6-6, Codex gpt-6-astra). sigpipe_only reads statuses only, so a producer that
+# exits 141 BY ITSELF (`sh -c 'exit 141' | cat`) read as SIGPIPE. A stage's 141 is now a SIGPIPE only if SOME
+# LATER stage of the last pipeline may stop reading early: any stage that is not a known FULL READER (cat, wc,
+# sort, uniq, tr, cut, tee, a checksum tool, tail without -f, a grep without -q/-m/-l/-L, a sed program with no
+# `q`, an awk program with no `exit`, ...). A stage this does not know keeps the status-only reading, and so does
+# a pipeline it cannot split into as many stages as the record has statuses (a subshell, a function).
+early_closer() {
+  CMD="$1" PSREC="$2" python3 - <<'PY'
+import os, re, shlex, sys
+cmd, ps = os.environ['CMD'], os.environ['PSREC'].split()
+try:
+    lx = shlex.shlex(cmd.replace('\n', ' ; '), posix=True, punctuation_chars=True)
+    lx.whitespace_split = True
+    toks = list(lx)
+except ValueError:
+    sys.exit(0)
+last, depth = [], 0
+for t in toks:
+    if t in ('(', '{'): depth += 1
+    elif t in (')', '}'): depth -= 1
+    if depth == 0 and t in (';', '&&', '||', '&', ';;'):
+        last = []; continue
+    last.append(t)
+stages, cur = [], []
+for t in last:
+    if t == '|':
+        stages.append(cur); cur = []
+    else:
+        cur.append(t)
+stages.append(cur)
+if len(stages) != len(ps) or any(t in ('(', ')', '{', '}') for st in stages for t in st):
+    sys.exit(0)
+FULL = {'cat', 'wc', 'sort', 'uniq', 'tr', 'cut', 'paste', 'nl', 'tac', 'rev', 'tee', 'base64', 'sha256sum',
+        'sha1sum', 'sha512sum', 'md5sum', 'b2sum', 'cksum', 'gzip', 'gunzip', 'zcat', 'xz', 'od', 'xxd',
+        'hexdump', 'column', 'fold', 'fmt', 'expand', 'unexpand'}
+def full_reader(st):
+    w = [x for x in st if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x)]
+    if not w: return False
+    b, a = os.path.basename(w[0]), w[1:]
+    if b in FULL: return True
+    if b == 'tail': return not any(re.match(r'^-[A-Za-z]*[fF]', x) or x.startswith('--follow') for x in a)
+    if b in ('grep', 'egrep', 'fgrep'):
+        return not any(re.match(r'^-[A-Za-z]*[qlLm]', x) or x.split('=')[0] in ('--quiet', '--silent', '--max-count',
+                       '--files-with-matches', '--files-without-match') for x in a if x.startswith('-'))
+    if b in ('sed', 'gsed'):
+        return not any(re.search(r'(?:^|[\d$/;{}\s])q', x) for x in a if not x.startswith('-'))
+    if b in ('awk', 'gawk', 'mawk', 'nawk'):
+        return not any(re.search(r'\bexit\b', x) for x in a)
+    return False
+for k, v in enumerate(ps):
+    if v == '141' and all(full_reader(st) for st in stages[k + 1:]):
+        sys.exit(1)
+sys.exit(0)
+PY
+}
 pipe_last_only() { local ps; ps=$(cat -- "$1" 2>/dev/null) || return 1; [ -n "$ps" ] || return 1
+  case "$ps" in *bg=*|cdfail) return 1 ;; esac   # Q-1159 (U6-2): a failed background job is never a no-match
   set -- $ps; [ $# -ge 1 ] || return 1; while [ $# -gt 1 ]; do [ "$1" = 0 ] || return 1; shift; done; return 0; }
 run_one() {  # $1=class $2=gating $3=ctx $4=cwd $5=origins $6=sources $7=command
   local cls="$1" gat="$2" ctx="$3" cwd="$4" org="$5" src="$6" cmd="$7"
@@ -1154,8 +1272,13 @@ run_one() {  # $1=class $2=gating $3=ctx $4=cwd $5=origins $6=sources $7=command
   # and that status is classified before any other rule. Codex F05-010#21 (FV2 D1117): a documented
   # `cmd &` returned at once and its failure was never seen; every background job is now waited for,
   # and a failing one makes the step's status (its rc is appended to the record as `bg=<rc>`).
-  rm -f "$LOGDIR/ps.$IDX"; setsid bash -c "set -o pipefail; ulimit -S -s 8192 2>/dev/null; cd '$WS/$cwd' || { echo cdfail > '$LOGDIR/ps.$IDX'; exit 97; }; $execmd
-__ps=(\"\${PIPESTATUS[@]}\"); __bg=0; for __j in \$(jobs -p); do wait \"\$__j\" || __bg=\$?; done; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
+  # Q-1159 (U6-1, Codex gpt-6-astra): `jobs -p` no longer lists a job that has already ENDED (`cmd & sleep 1`),
+  # so its failure was lost. A DEBUG trap records every new `$!` while the command runs; each recorded PID (and
+  # any job still listed) is waited for with `wait -p`, which names the PID only when bash still holds its
+  # status. A job the command itself already waited for (`cmd & wait`) is then skipped, not read as 127.
+  # Bash older than 5.1 has no `wait -p`; there only the jobs still listed are waited for (the D1117 reading).
+  rm -f "$LOGDIR/ps.$IDX"; setsid bash -c "set -o pipefail; ulimit -S -s 8192 2>/dev/null; cd '$WS/$cwd' || { echo cdfail > '$LOGDIR/ps.$IDX'; exit 97; }; __lb=; __bgs=(); trap '[ \"\$!\" = \"\$__lb\" ] || { __lb=\$!; __bgs+=(\"\$!\"); }' DEBUG; $execmd
+__ps=(\"\${PIPESTATUS[@]}\"); trap - DEBUG; __bg=0; if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then for __j in \"\${__bgs[@]}\" \$(jobs -p); do unset __w; wait -p __w \"\$__j\" 2>/dev/null && __s=0 || __s=\$?; [ -n \"\${__w:-}\" ] && [ \"\$__s\" != 0 ] && __bg=\$__s; done; else for __j in \$(jobs -p); do wait \"\$__j\" || __bg=\$?; done; fi; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
     </dev/null >>"$log" 2>&1 &
   local pid=$!; CUR_PGID=$pid; LAUNCHING=0   # setsid made $pid its own process-group leader (Q-457)
   local i=0 killed=0
@@ -1200,7 +1323,7 @@ $(tail -c 2000 "$ref")"; fi
   # the launcher's rc is the LAST non-zero stage (`false | yes | head -1` records "1 141 0" -> 141), and
   # a literal `|` in a string got the same exemption. The PIPESTATUS record must show a final stage of
   # 0 and every other stage 0 or 141.
-  elif [ $rc -eq 141 ] && sigpipe_only "$psrec"; then
+  elif [ $rc -eq 141 ] && sigpipe_only "$psrec" && early_closer "$execmd" "$psrec"; then   # Q-1159 (U6-6)
     outcome="PASS(exit 141 = SIGPIPE — a later pipeline stage closed early, e.g. head/grep -q)"
   elif [ $rc -eq 1 ] && grep -qxE 'grep|egrep|fgrep|pgrep' <<<"$lst" && ! grep -qiE "error|usage" <<<"$out" && pipe_last_only "$LOGDIR/ps.$IDX"; then
     outcome="PASS(exit 1 = no-match — documented result, not an error)"
@@ -1247,7 +1370,12 @@ $(tail -c 2000 "$ref")"; fi
   # Codex F05-010#20 (FV2 D1103): any output line naming the bare word "ulimit" (a NameError, a usage
   # note) read as the engine's documented stack refusal. The refusal is solve.c's own instruction,
   # `ulimit -s unlimited` or `ulimit -s <N>` (solve.c's stack preflight), so that is what must appear.
-  elif [ "$(grep -v '^# ' <<<"$out" | grep -cE "ulimit -s (unlimited|[0-9]+)")" -gt 0 ]; then
+  # Q-1159 (U6-5, Codex gpt-6-astra): and it must appear AS solve.c WRITES IT -- the instruction at the start of
+  # its own line (`Run: ulimit -s N`, `Re-run with:  ulimit -s unlimited`, or the bare indented line) together
+  # with solve.c's statement of the limit (RLIMIT_STACK, "stack limit"). An unrelated failure that merely
+  # quotes the instruction mid-line (an AssertionError message) is not the refusal.
+  elif [ "$(grep -v '^# ' <<<"$out" | grep -cE "^[[:space:]]*((Re-run with|Run):[[:space:]]+)?ulimit -s (unlimited|[0-9]+)([[:space:]]|\$)")" -gt 0 ] \
+       && [ "$(grep -v '^# ' <<<"$out" | grep -cE "RLIMIT_STACK|stack limit is")" -gt 0 ]; then
     if [ "$ctx" = "1" ]; then outcome="PASS(refused-as-documented: names a prereq the doc states)"
     else outcome="FAIL(refusal names a prereq the source doc does NOT state)"; fi
   elif grep -qiE "failed to allocate|cannot allocate|out of memory|bad_alloc|alloc.{0,16}fail|free disk in cwd|No space left on device" <<<"$out"; then
@@ -1267,7 +1395,11 @@ $(tail -c 2000 "$ref")"; fi
   # ordering -- a real out-of-space failure must still win over a slow-disk projection.
   # D1104: and only with main's refusal status 31, so a different failure whose output merely
   # mentions the override does not read as the IOPS refusal.
-  elif [ $rc -eq 31 ] && grep -qE "projected fsync-wait|SOLVE_ALLOW_SLOW_IOPS" <<<"$out"; then
+  # Q-1159 (U6-7, Codex gpt-6-astra): and only when every status the PIPESTATUS record holds is 0 or 31: `false |
+  # <IOPS refusal>` records `1 31`, and the upstream failure is a FAIL, not a host skip (a `bg=` line fails it too).
+  # Inline, not a helper: exec_lane_verdict_gate.sh runs this chain on its own. No record reads as the bare 31.
+  elif [ $rc -eq 31 ] && ! grep -qvxE '0|31' <<<"$(tr ' ' '\n' <<<"${psrec:-31}")" \
+       && grep -qE "projected fsync-wait|SOLVE_ALLOW_SLOW_IOPS" <<<"$out"; then
     outcome="SKIP-RESOURCE(disk-IOPS pre-check refused — host disk too slow, not claim)"
   elif grep -qiE "no such file|cannot open|cannot read|\[Errno 2\]|no .* files found" <<<"$out"; then
     # case-insensitive since 2026-09-02: `python3 sat.py --decode model.txt plain` (SAT_CLI.md:301)
