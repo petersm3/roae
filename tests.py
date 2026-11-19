@@ -74675,6 +74675,385 @@ class TestBatchQ1163R2(unittest.TestCase):
 # end class TestBatchQ1163R2
 
 
+# ---- Q-1159 (Codex Q-835 U3 + U6 findings) ----
+class TestQ1159Readers(unittest.TestCase):
+    """Q-1159, U3 shared readers (word_match.sh, md_normalise.sh, src_parse.sh): the confirmed findings of the
+    Codex (OpenAI gpt-6-astra) lens-A delta review of Q-835 unit U3. Findings by OpenAI Codex (gpt-6-astra)
+    review; fixes by Claude. Each test feeds the reader the input the finding names and requires the reading
+    bash or the rendered markdown gives; on 8582a11c's readers each test fails on its own assertion. Each also
+    keeps a control: the reading the earlier fix was made for."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _src = TestBatchFV2G1._src
+    _prelude = TestBatchFV2G1._prelude
+    _py = TestBatchFV2G1._py
+    _sp = TestBatchFV2G1._sp
+    _md = TestBatchFV2G1._md
+
+    def test_u3_7_a_negator_that_ends_the_parenthetical_is_read(self):
+        wm = self._prelude("word_match.sh", "_wm_prelude")
+        cases = [("The ladder build has, as yet not, completed.", "completed", True),
+                 ("The claim is, as yet not, withdrawn.", "withdrawn", True),
+                 ("The run has not, in fact, completed.", "completed", True),          # D1095, kept
+                 ("The run, in fact, completed.", "completed", False),
+                 ("KW sits at the C3 ceiling, not the floor, reaffirmed at 560T.", "reaffirmed", False),
+                 ("It is necessary, not sufficient, withdrawn.", "withdrawn", False)]
+        out = self._py(wm, "for t, w in %r:\n    print(wm_negated(t, t.index(w)))" % ([(t, w) for t, w, _ in cases],))
+        got = out[:len(cases)]
+        want = [str(v) for _, _, v in cases]
+        if got != want:
+            raise AssertionError("negation windows: %r" % list(zip([t for t, _, _ in cases], got)))
+
+    def test_u3_1_link_syntax_inside_a_wider_code_span_is_code(self):
+        out = self._md("for s in ('``[`x`](url \"Every claim is machine-verifiable\")``', "
+                       "'a ``b [`x`](u \"t\") c`` d [`y`](v \"w\") e'):\n    print(md_inline(s))")
+        if out[0] != '[`x`](url "Every claim is machine-verifiable")':
+            raise AssertionError("code text was removed as a link title: %r" % out[0])
+        if out[1] != 'a b [`x`](u "t") c d y e':
+            raise AssertionError("span text kept, the real link outside it still cleaned: %r" % out[1])
+
+    def test_u3_2_image_with_a_code_label_loses_its_title(self):
+        out = self._md("for s in ('![`x`](dest \"withdrawn\")', '[`x`](dest \"withdrawn\")', "
+                       "'![plain](dest \"withdrawn\")', '\\\\![`x`](d \"withdrawn\")'):\n    print(md_inline(s))")
+        if out[0] != "x":
+            raise AssertionError("an image's destination and title are still judged text: %r" % out[0])
+        # an escaped `!` is a literal before a LINK: it stays, and the link is cleaned as one
+        if out[1:3] != ["x", "plain"] or not out[3].startswith("!") or "withdrawn" in out[3]:
+            raise AssertionError("controls (link with code label, plain image, escaped bang): %r" % out[1:4])
+
+    def test_u3_3_leading_minus_in_a_code_span_keeps_its_sign(self):
+        out = self._md("for s in ('`\u2212 6.52 / 3.2 = \u00d72.04`', '\u2212 6.52 / 3.2 = \u00d72.04', "
+                       "'`a \u2212 6.52`'):\n    print(md_inline(s))")
+        if out[0] != "-6.52 / 3.2 = \u00d72.04":
+            raise AssertionError("a spaced U+2212 opening a code span became a list marker: %r" % out[0])
+        if out[1] != "-6.52 / 3.2 = \u00d72.04" or out[2] != "a - 6.52":
+            raise AssertionError("controls (plain text, a minus inside the span): %r" % out[1:3])
+
+    def test_u3_4_ansi_c_string_ends_at_a_nul(self):
+        out = self._sp("print([w.value for k, w, l in sp_sh_lex(\"echo $'run\\\\x00_gate'x $'a\\\\0b' $'\\\\x44OC'\\n\") "
+                       "if k == 'word'])")
+        if out[0] != str(["echo", "runx", "a", "DOC"]):
+            raise AssertionError("bash ends $'..' at a decoded NUL; the lexer named: %s" % out[0])
+
+    def test_u3_5_backtick_inside_a_parameter_expansion_is_a_command(self):
+        out = self._sp("for s in (': \"${V:-`echo Y=PASS`}\"\\n', ': \"${V:-$(echo `echo Z=PASS`)}\"\\n'):\n"
+                       "    print([[w.value for w in c] for _l, c in sp_sh_commands(s)])")
+        if "['echo', 'Y=PASS']" not in out[0]:
+            raise AssertionError("a backtick substitution in ${...} added no command: %s" % out[0])
+        if out[1].count("['echo', 'Z=PASS']") != 1:
+            raise AssertionError("a backtick inside a $( ) inside ${...} must be read once: %s" % out[1])
+
+    def test_u3_6_fstring_format_spec_expression_is_code(self):
+        out = self._sp("print(repr(sp_strip_comments('f\"{0:{emit(\\'W\\')}} tail\"\\nf\"{x:>{w}.{p()}f}\"\\n', 'py')))")
+        if "emit('W')" not in out[0] or "p()" not in out[0] or "tail" in out[0]:
+            raise AssertionError("format-spec expressions were blanked as string text: %s" % out[0])
+
+
+class TestQ1159DocGateModules(unittest.TestCase):
+    """Q-1159, U3 doc-gate modules 10/20/30/50: the confirmed findings of the Codex (OpenAI gpt-6-astra) lens-A
+    delta review of Q-835 unit U3. Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. A behaviour
+    test plants the finding's input (in a two-file scratch repo, or in a copy of the whole tracked tree for the
+    GATE 16 legs) and requires the cured verdict; on 8582a11c's modules each fails on its own assertion. The
+    GATE 16 plants are checked against an unplanted run of the same leg (green). U3-18 is the other way round:
+    its plant must NOT turn the leg red, since the text a non-literal sep prints is unknown. U3-10 is fixed by
+    stating the limit (a count cannot tell a swap): its test pins the statement."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    M10, M20, M30, M50 = TestBatchFV2G1.M10, TestBatchFV2G1.M20, TestBatchFV2G1.M30, TestBatchFV2G1.M50
+    M40, D = TestBatchFV2G1.M40, TestBatchFV2G1.D
+    _src = TestBatchFV2G1._src
+    _prelude = TestBatchFV2G1._prelude
+    _py = TestBatchFV2G1._py
+    _git_env = TestBatchFV2G1._git_env
+    _mini = TestBatchFV2G1._mini
+    _write = TestBatchFV2G1._write
+    _git = TestBatchFV2G1._git
+    _gate = TestBatchFV2G1._gate
+    _stub = TestBatchFV2G1._stub
+    _fixture = TestBatchFV2G1._fixture
+    _leg = TestBatchFV2G1._leg
+    tearDownClass = TestBatchFV2G1.tearDownClass
+
+    ANCHOR20 = '  local reg="documentation/RETRACTED_PHRASES.tsv"\n'
+    NEEDLE = "is 2 gates behind one exit code"
+    PLANTS = [   # (finding, leg, needle, edits): each turns the leg red on the cured modules
+        ("U3-15", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  [ "${1:-}" = quiet ] && return 1\n')]),
+        ("U3-16", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + '  "echo" "' + NEEDLE + '" >/dev/null\n')]),
+        ("U3-17", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\",\n      \"behind one exit code\")\n' >/dev/null\n")]),
+    ]
+    GREEN_PLANTS = [   # (finding, leg, edits): must stay green
+        ("U3-18", "collisions",
+         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
+           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=SEP)\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+    ]
+
+    # ------------------------------------------------------------------ GATE 16 (module 50), full-tree plants
+    def test_a_unplanted_tree_is_green_on_the_planted_leg(self):
+        rc, out = self._leg("collisions")
+        if rc != 0:
+            raise AssertionError("collisions is red on the unplanted tree:\n%s" % out[-3000:])
+
+    def test_b_u3_15_16_17_plants_turn_collisions_red(self):
+        for row, leg, needle, edits in self.PLANTS:
+            with self.subTest(row=row):
+                rc, out = self._leg(leg, edits)
+                if rc != 1 or not any(needle in l for l in out.split("\n")):
+                    raise AssertionError("%s: the %s leg passed over the plant (rc %d), or named no %r:\n%s"
+                                         % (row, leg, rc, needle, out[-3000:]))
+
+    def test_c_u3_18_a_non_literal_sep_predicts_no_joined_text(self):
+        for row, leg, edits in self.GREEN_PLANTS:
+            rc, out = self._leg(leg, edits)
+            if rc != 0:
+                raise AssertionError("%s: a print() whose sep is unknown was templated with an invented ' ' (rc %d):\n%s"
+                                     % (row, rc, out[-3000:]))
+
+    def test_u3_14_builder_through_a_parameter_expansion_form(self):
+        src = self._src(self.M50)
+        i = src.index("_BV = ") if "_BV = " in src else src.index("BUILD_SH = ")
+        defs = src[i:src.index("UNESCAPED_DQ", i)]
+        out = self._py("import re\n_CV = '(?:SRC_COPY)'\n" + defs,
+                       "for l in ('cat x > \"${SRC_COPY:?}\"', 'cat x > \"$SRC_COPY\"', 'cat x > \"${SRC_COPY}\"', "
+                       "'cat x > \"${OTHER:?}\"', \"open('${SRC_COPY:-y}', 'w')\", 'cat x > \"$SRC_COPY-x\"'):\n"
+                       "    print(bool(BUILD_SH.search(l) or BUILD_PY_LIT.search(l)))")
+        if out[:6] != ["True", "True", "True", "False", "True", "False"]:
+            raise AssertionError("builder census by copy variable: %r" % out[:6])
+
+    # ------------------------------------------------------------------ GATE 1 / GATE 2 (module 10)
+    def test_u3_8_a_failed_allowlist_comparison_is_not_every_value_listed(self):
+        files = {"a.md": "a 123456789012345\n", "b.md": "b 123456789012346\n",
+                 "documentation/DOC_GATE_NUMBER_ALLOWLIST.txt": "=123456789012345\n=123456789012346\n"}
+        d, env = self._mini(files)
+        rc0, out0 = self._gate(d, env, "numbers", 300)
+        if "[ok] no long integer disagrees" not in out0:
+            raise AssertionError("control: a fully allowlisted group is quiet (rc %d):\n%s" % (rc0, out0[-1500:]))
+        real = shutil.which("sort")
+        sd = self._stub("sort", '#!/bin/bash\nif [ "$#" = 1 ] && [ "$1" = -u ]; then IFS= read -r l; case "$l" in =*) exit 2;; esac\n'
+                        '  { printf "%%s\\n" "$l"; cat; } | exec %s -u; fi\nexec %s "$@"\n' % (real, real))
+        rc, out = self._gate(d, dict(env, PATH=sd + os.pathsep + env["PATH"]), "numbers", 300)
+        if "[FAIL] GATE 1" not in out or "[ok] no long integer disagrees" in out:
+            raise AssertionError("a sort that died in the allowlist comparison read as every value listed (rc %d):\n%s"
+                                 % (rc, out[-1500:]))
+
+    def test_u3_9_backslash_newline_between_literals_is_one_flag(self):
+        src = self._src(self.M10)
+        body = src[src.index("cat <<'CLIPY'\n") + len("cat <<'CLIPY'\n"):src.index("\nCLIPY\n")]
+        prog = self._prelude("word_match.sh", "_wm_prelude") + self._prelude("src_parse.sh", "_sp_prelude") + body
+        d = tempfile.mkdtemp(prefix="q1159cli_")
+        self.addCleanup(shutil.rmtree, d, True)
+        p = os.path.join(d, "x.c")
+        with open(p, "w") as fh:
+            fh.write('int main(void) {\n  if (!strcmp(a, "--kc-scan" \\\n      "-x")) return 1;\n'
+                     '  if (!strcmp(a, "--plain")) return 2;\n  return 0;\n}\n')
+        r = subprocess.run(["python3", "-c", prog, "c", p, "code"], capture_output=True, text=True, timeout=120)
+        flags = r.stdout.split()
+        if r.returncode != 0 or "--kc-scan-x" not in flags or "--kc-scan" in flags or "--plain" not in flags:
+            raise AssertionError("C flag extraction across a backslash-newline (rc %d): %r %s"
+                                 % (r.returncode, flags, r.stderr[-500:]))
+
+    # ------------------------------------------------------------------ GATES 3, 4, 4b (module 20)
+    def test_u3_10_the_count_binding_states_that_a_swap_passes(self):
+        head = self._src(self.M20).split("_g3_allowed() {")[0]
+        if "that SWAP passes" not in head or "caught only when the count changes" not in head:
+            raise AssertionError("the allowance header still claims more than a count can catch")
+
+    def test_u3_11_a_wrapped_code_span_hides_an_anchor_and_a_label(self):
+        d, env = self._mini({"README.md": "# T\n\nSee `x\n<a id=\"q1159ghost\"></a>` and [the note](#q1159ghost).\n\n"
+                                          "Text `opened here\n**Q1159 Label** closes` here.\n\n"
+                                          "The table is in README.md \u00a7\"Q1159 Label\".\n\n"
+                                          "Also `y` <a id=\"q1159real\"></a> and [real](#q1159real).\n"})
+        rc, out = self._gate(d, env, "links-internal", 300)
+        if "#q1159ghost" not in out or rc == 0:
+            raise AssertionError("an anchor inside a wrapped code span resolved a link (rc %d):\n%s" % (rc, out[-1500:]))
+        if "#q1159real" in out:
+            raise AssertionError("control: an anchor outside code still resolves:\n%s" % out[-1500:])
+        rc, out = self._gate(d, env, "secrefs", 300)
+        if "Q1159 Label" not in out or rc == 0:
+            raise AssertionError("a ** inside a wrapped code span opened a section label (rc %d):\n%s" % (rc, out[-1500:]))
+        out = self._py(self._prelude("md_normalise.sh", "_md_norm_prelude") + self._defn_prose(),
+                       "print(repr(md_prose('**Lab `a\\nb` c** x\\n')))")
+        if "a\\nb" not in out[0]:
+            raise AssertionError("a wrapped span INSIDE a label lost its text: %s" % out[0])
+
+    def _defn_prose(self):
+        src = self._src(self.M20)
+        i = src.index("def md_prose(txt):   # CX-36S-C: as GATE")
+        return "import re\n" + src[i:src.index("\nmds = ", i)] + "\n"
+
+    # ------------------------------------------------------------------ GATES 7, 9 (module 30)
+    def test_u3_12_a_sha_in_indented_code_attests_nothing(self):
+        h64 = "cd" * 32
+        files = {"docs/f%02d.md" % k: "# F\n\nfiller\n" for k in range(55)}   # GATE 7's population floor is 50
+        files.update({"documentation/CANONICAL_HASHES.md": "# Hashes\n\n## 9995T\n\n    " + h64 + "\n",
+                      "README.md": "# R\n\nSee the 9995T run for the detail.\n"})
+        d, env = self._mini(files)
+        rc, out = self._gate(d, env, "liveness", 300)
+        if "population is" in out:
+            raise AssertionError("precondition: the fixture meets GATE 7's population floor:\n%s" % out[-1500:])
+        if "9995T" not in out or rc == 0:
+            raise AssertionError("a sha in an indented code block marked 9995T REACHED (rc %d):\n%s" % (rc, out[-2000:]))
+        files["documentation/CANONICAL_HASHES.md"] = "# Hashes\n\n## 9995T\n\n" + h64 + "\n"
+        d2, env2 = self._mini(files)
+        rc2, out2 = self._gate(d2, env2, "liveness", 300)
+        if rc2 != 0:
+            raise AssertionError("control: the same sha as prose attests 9995T (rc %d):\n%s" % (rc2, out2[-2000:]))
+        out = self._py(self._prelude("md_normalise.sh", "_md_norm_prelude"),
+                       "for t in ('p\\n\\n    code\\n', 'p\\n    lazy\\n', '- i\\n\\n  cont\\n', '- i\\n\\n      code\\n'):\n"
+                       "    print([b.get('icode') for b in md_parse(t)[2]])")
+        if out[:4] != ["[None, [3]]", "[None]", "[None, None]", "[None, [3]]"]:
+            raise AssertionError("indented-code lines (prose continuation and list content are not code): %r" % out[:4])
+
+    def test_u3_13_a_final_star_inside_a_code_span_does_not_close_the_banner(self):
+        src = self._src(self.M30)
+        i = src.index("def block(path, cap=MAXBLK):")
+        prog = (self._prelude("md_normalise.sh", "_md_norm_prelude") + "MARK = 'not peer-reviewed'\nMAXBLK = 8\n"
+                + src[i:src.index("\ntrs = sorted", i)] + "\n")
+        d = tempfile.mkdtemp(prefix="q1159bn_")
+        self.addCleanup(shutil.rmtree, d, True)
+        cases = {"open.md": "# T\n\n*Report, not peer-reviewed. Run `x a*\nb` first, argued, not verified.*\nAfter.\n",
+                 "plain.md": "# T\n\n*Report, not peer-reviewed. Run x a*\nb first.*\nAfter.\n"}
+        for n, t in cases.items():
+            with open(os.path.join(d, n), "w") as fh:
+                fh.write(t)
+        out = self._py(prog, "import os\nfor n in ('open.md', 'plain.md'):\n    b = block(os.path.join(%r, n))\n"
+                             "    print(len(b[0].split(chr(10))) if b[0] else None)" % d)
+        if out[0] != "2":
+            raise AssertionError("a `*` inside an open code span closed the banner: %r" % out[:2])
+        if out[1] != "1":
+            raise AssertionError("control (D999): a `a*` outside code still closes it: %r" % out[:2])
+
+
+class TestQ1159ExecLane(unittest.TestCase):
+    """Q-1159, U6 (exec_lane.sh): the confirmed findings of the Codex (OpenAI gpt-6-astra) lens-A delta review of
+    Q-835 unit U6. Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Each test plants the input the
+    finding names, checks the plant reached the lane (a run or inventory row exists), and requires the cured
+    classification; on 8582a11c's exec_lane.sh each test fails on its own assertion. A control row keeps the
+    reading the finding did not question. Fixtures only: no network, no VM."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="q1159el_")
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        subprocess.run(["chmod", "-R", "u+rwX", cls.tmp], capture_output=True)
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    _r = TestBatchFV2R._r
+    _sp = TestBatchFV2R._sp
+    _d = TestBatchFV2R._d
+    _wr = TestBatchFV2R._wr
+    _env = TestBatchFV2R._env
+    _bash = TestBatchFV2R._bash
+    _git = TestBatchFV2R._git
+    _lane_fixture = TestBatchFV2R._lane_fixture
+    _lane = TestBatchFV2R._lane
+
+    def _rows(self, md, needles, extra=None, *args):
+        """Run (or, with args, list) the lane on a fixture; return {needle: its one row}."""
+        out = self._lane(self._lane_fixture("# t\n\n```bash\nprintf ok\n```\n\n" + md, extra), *args)
+        self.assertIn("printf ok", out, "precondition: the fixture ran: " + out[-1500:])
+        got = {}
+        for nd in needles:
+            rows = [l for l in out.split("\n") if l.rstrip().endswith(nd) and (args or re.match(r"^\s*\d+\.", l))]
+            self.assertEqual(len(rows), 1, "precondition: one row for %r: %s" % (nd, out[-2500:]))
+            got[nd] = rows[0]
+        return got, out
+
+    def test_u6_1_a_background_job_that_already_ended_is_waited_for(self):
+        fail, ok, waited = "sh -c 'exit 3' & sleep 1", "sh -c 'exit 0' & sleep 1", "sh -c 'exit 0' & wait"
+        rows, _ = self._rows("```bash\n%s\n```\n\n```bash\n%s\n```\n\n```bash\n%s\n```\n" % (fail, ok, waited),
+                             (fail, ok, waited))
+        self.assertNotIn("PASS", rows[fail], "a background job that failed before the trailer read PASS: " + rows[fail])
+        self.assertIn("FAIL", rows[fail], rows[fail])
+        self.assertIn("PASS", rows[ok], "control: a background job that succeeded is a PASS: " + rows[ok])
+        self.assertIn("PASS", rows[waited], "control: a job the command waited for itself is not a failure: " + rows[waited])
+
+    def test_u6_2_a_failed_background_job_is_not_a_grep_no_match(self):
+        # the grep MATCHES (rc 0), so the step's rc 1 is the background job's: the record is `0 0` then `bg=1`
+        cmd = "sh -c 'sleep 1; exit 1' & printf 'a\\n' | grep -c a"
+        ctl = "printf 'b\\n' | grep -c zz"
+        rows, _ = self._rows("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (cmd, ctl), (cmd, ctl))
+        self.assertNotIn("PASS", rows[cmd], "a failed background job plus grep rc 1 read as a no-match: " + rows[cmd])
+        self.assertIn("PASS", rows[ctl], "control: a plain grep with no match is still a no-match PASS: " + rows[ctl])
+        self.assertIn('case "$ps" in *bg=*|cdfail) return 1 ;; esac', self._r("scripts/exec_lane.sh"))
+
+    def _listed(self, md, needles, extra=None):
+        return self._rows(md, needles, extra, "--list")
+
+    def test_u6_3_an_ops_tool_path_as_an_operand_runs_nothing(self):
+        opnd, cmdp, envp = "cmp /usr/bin/curl /usr/bin/wget", "/usr/bin/curl http://127.0.0.1:1", "env -i /usr/bin/wget -q x"
+        rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n\n```bash\n%s\n```\n" % (opnd, cmdp, envp),
+                               (opnd, cmdp, envp))
+        self.assertTrue(rows[opnd].startswith("RUN"), "an OPS path as an OPERAND was denied: " + rows[opnd])
+        self.assertTrue(rows[cmdp].startswith("SKIP-OPS"), "control (D1108): an OPS path as the command: " + rows[cmdp])
+        self.assertTrue(rows[envp].startswith("SKIP-OPS"), "control: an OPS path after a prefix word: " + rows[envp])
+
+    def test_u6_4_missing_script_through_dot_slash_or_an_interpreter(self):
+        a, b, c = "./scripts/no_such_q1159.sh --x", "bash scripts/no_such_q1159.sh --x", "bash scripts/real.sh --x"
+        rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n\n```bash\n%s\n```\n" % (a, b, c), (a, b, c),
+                               {"scripts/real.sh": "#!/bin/sh\nexit 0\n"})
+        for k in (a, b):
+            self.assertTrue(rows[k].startswith("FAIL-MISSING-SCRIPT"), "a missing script ran as RUN: " + rows[k])
+        self.assertTrue(rows[c].startswith("RUN"), "control: an existing script still runs: " + rows[c])
+
+    def test_u6_5_quoted_stack_instruction_in_a_failure_is_not_the_refusal(self):
+        cmd = "python3 -c 'raise AssertionError(\"expected ulimit -s unlimited\")'"
+        rows, _ = self._rows("Run `ulimit -s unlimited` first.\n\n```bash\n%s\n```\n" % cmd, (cmd,))
+        self.assertNotIn("refused-as-documented", rows[cmd], "a failure quoting the instruction read as solve's refusal: " + rows[cmd])
+        self.assertIn("FAIL", rows[cmd])
+        ctl = ("printf 'WARNING: RLIMIT_STACK soft limit is 100 KB\\n         Run: ulimit -s 8192   (or x)\\n' >&2; exit 2")
+        rows2, _ = self._rows("Run `ulimit -s unlimited` first.\n\n```bash\n%s\n```\n" % ctl, (ctl,))
+        self.assertIn("refused-as-documented", rows2[ctl], "control: solve's own refusal shape still reads as the refusal: " + rows2[ctl])
+
+    def test_u6_6_a_producer_that_exits_141_into_a_full_reader_is_a_failure(self):
+        bad, ok = "sh -c 'exit 141' | cat", "yes | head -1"
+        rows, _ = self._rows("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (bad, ok), (bad, ok))
+        self.assertNotIn("PASS", rows[bad], "a self-inflicted 141 into cat read as SIGPIPE: " + rows[bad])
+        self.assertIn("PASS", rows[ok], "control (D1102): a real SIGPIPE into head still passes: " + rows[ok])
+
+    def test_u6_7_upstream_failure_before_an_iops_refusal_is_not_a_host_skip(self):
+        refuse = "sh -c 'echo \"ERROR: projected fsync-wait ~%sh\" >&2; exit 31'"
+        bad, ctl = "false | " + refuse % "9.0", refuse % "8.0"
+        rows, _ = self._rows("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (bad, ctl), (bad, ctl))
+        self.assertNotIn("SKIP-RESOURCE", rows[bad], "an upstream failure hid behind the IOPS refusal: " + rows[bad])
+        self.assertIn("FAIL", rows[bad])
+        self.assertIn("SKIP-RESOURCE", rows[ctl], "control (D1104): the bare refusal is still a host skip: " + rows[ctl])
+
+    def test_u6_8_budget_in_an_earlier_command_does_not_bound_solve(self):
+        bad, ok = "SOLVE_NODE_LIMIT=10 true; ./solve --branch 24 0 0", "SOLVE_NODE_LIMIT=10 ./solve --branch 24 0 0"
+        rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (bad, ok), (bad, ok))
+        self.assertTrue(rows[bad].startswith("FAIL-UNBOUNDED"), "an earlier command's budget bounded solve: " + rows[bad])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: solve's own budget bounds it: " + rows[ok])
+
+    def test_u6_9_empty_and_zero_padded_time_limit_are_unbounded(self):
+        a, b, c = './solve "" 1', './solve "00" 1', "./solve 3600 1"
+        rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n\n```bash\n%s\n```\n" % (a, b, c), (a, b, c))
+        for k in (a, b):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "solve.c reads this time_limit as 0: " + rows[k])
+        self.assertFalse(rows[c].startswith("FAIL-UNBOUNDED"), "control: a real time_limit bounds it: " + rows[c])
+
+    def _chain(self, md):
+        out = self._lane(self._lane_fixture("# t\n\n```bash\nprintf ok\n```\n\n" + md), "--list")
+        self.assertIn("printf ok", out, "precondition: the inventory was extracted: " + out[-1500:])
+        return out[out.index("== CHAINED"):] if "== CHAINED" in out else ""
+
+    def test_u6_10_attached_input_after_another_word_is_a_dependency(self):
+        chain = self._chain("```bash\nprintf hi > /tmp/q1159_in.txt\ncat -</tmp/q1159_in.txt\n```\n")
+        self.assertIn("deps=1:/tmp/q1159_in.txt", chain, "`-<file` lost its input operand: " + chain)
+
+    def test_u6_11_numeric_output_name_is_an_artifact(self):
+        chain = self._chain("```bash\nprintf bad > 1\ncmp README.md 1\n```\n")
+        self.assertIn("deps=1:1", chain, "a numeric output name linked no chain: " + chain)
+# end classes TestQ1159*
+
+
 def _q1065_skip_id(test):
     """Q-1065: the allowlist id of a skipped/xfailed test: `Class.method` (a subTest reports its
     parent method; a setUpClass skip is `Class.setUpClass`), without the `__main__.` prefix."""
