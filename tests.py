@@ -1761,7 +1761,7 @@ class TestCheckArtifactControls(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="c1_ctl_")
+        cls.tmp = _class_tmpdir(cls, prefix="c1_ctl_")
         cls.vbin = os.path.join(cls.tmp, "verify_ctl")
         r = subprocess.run(["gcc", "-O0", "-o", cls.vbin, "verify.c",
                             "-lz", "-lpthread", "-lm"],
@@ -2317,7 +2317,7 @@ class TestRevPartnerTwoInstruments(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="c4_revpartner_")
+        cls.tmp = _class_tmpdir(cls, prefix="c4_revpartner_")
         cls.vbin = os.path.join(cls.tmp, "verify_rp")
         r = subprocess.run(["gcc", "-O1", "-o", cls.vbin, "verify.c",
                             "-lz", "-lpthread", "-lm"],
@@ -3780,7 +3780,7 @@ class TestSolveVerifyKingWenScope(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="kwscope_")
+        cls.tmp = _class_tmpdir(cls, prefix="kwscope_")
         cls.sbin = os.path.join(cls.tmp, "solve_kwscope")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -5000,7 +5000,7 @@ class TestSolveCliHardeningTokens(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="clihard_")
+        cls.tmp = _class_tmpdir(cls, prefix="clihard_")
         cls.sbin = os.path.join(cls.tmp, "solve_clihard")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -5138,7 +5138,7 @@ class TestKnuthEstimatorOutputHonesty(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="knuthhonesty_")
+        cls.tmp = _class_tmpdir(cls, prefix="knuthhonesty_")
         cls.sbin = os.path.join(cls.tmp, "solve_knuth")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -5254,7 +5254,7 @@ class TestRequiredSidecarIsAttested(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="sidecar_")
+        cls.tmp = _class_tmpdir(cls, prefix="sidecar_")
         cls.sbin = os.path.join(cls.tmp, "solve_sidecar")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -5814,7 +5814,7 @@ class TestSection14OrientCouplingIsDeadOnDedupedInput(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="s14dead_")
+        cls.tmp = _class_tmpdir(cls, prefix="s14dead_")
         cls.sbin = os.path.join(cls.tmp, "solve_s14")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -6192,7 +6192,7 @@ class TestKcExtremalRecheckKillsACoordinatedCMutant(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="kcxmut_")
+        cls.tmp = _class_tmpdir(cls, prefix="kcxmut_")
         with open(os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"), encoding="utf-8") as fh:
             src = fh.read()
         cls.sites_ok = all(src.count(a) == 1 for a, _ in cls.MUT)
@@ -6285,7 +6285,7 @@ class TestF30KcxRecheckBindsTheUniverse(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import json
-        cls.tmp = tempfile.mkdtemp(prefix="f30kcx_")
+        cls.tmp = _class_tmpdir(cls, prefix="f30kcx_")
         cls.sbin = os.path.join(cls.tmp, "solve_f30")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -7791,7 +7791,7 @@ class TestP2GzipInputIsTheDocumentedInput(unittest.TestCase):
             import pyarrow  # noqa: F401
         except ImportError:
             raise unittest.SkipTest("pyarrow absent: --compute-stats and --check-t5-c3 need it")
-        cls.tmp = tempfile.mkdtemp(prefix="p2gz_")
+        cls.tmp = _class_tmpdir(cls, prefix="p2gz_")
         S = _load("solve")
         kw = ",".join(str(h) for h in S.binary_hexagrams)
         stream = os.path.join(cls.tmp, "kw.out")
@@ -7842,7 +7842,7 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="nocrash_")
+        cls.tmp = _class_tmpdir(cls, prefix="nocrash_")
         cls.missing = os.path.join(cls.tmp, "missing")
         cls.text = os.path.join(cls.tmp, "text.bin")
         with open(cls.text, "w") as fh:
@@ -8003,7 +8003,7 @@ class TestAtlasProbe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import tempfile, os
-        cls.tmp = tempfile.mkdtemp(prefix="atlasprobe_")
+        cls.tmp = _class_tmpdir(cls, prefix="atlasprobe_")
         cls.sbin = os.path.join(cls.tmp, "solve_probe")
         cls.atlas = os.path.join(cls.tmp, "atlas9.json")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -9264,7 +9264,7 @@ class TestQ767Q3TokenGateAndChunkFailLine(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q767_")
+        cls.tmp = _class_tmpdir(cls, prefix="q767_")
         cls.sbin = os.path.join(cls.tmp, "solve_q767")
         cls.atlas = os.path.join(cls.tmp, "atlas9.json")
         cls.fdir, cls.gdir, cls.tdir = (os.path.join(cls.tmp, x) for x in ("f", "g", "t"))
@@ -9366,7 +9366,7 @@ class TestQ553Q563KcArtifactDurabilityAndThreadGrant(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="q553_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="q553_"))
         cls.sbin = os.path.join(cls.tmp, "solve_q553")
         cls.fdir, cls.gdir, cls.tdir = (os.path.join(cls.tmp, x) for x in ("f", "g", "t"))
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -9537,7 +9537,7 @@ class TestQ42KcSelftestGatesCanFail(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q42ce_")
+        cls.tmp = _class_tmpdir(cls, prefix="q42ce_")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(src, encoding="utf-8") as fh:
             base = fh.read()
@@ -9627,7 +9627,7 @@ class TestQ782LadderShaRowChecksLayerIdentity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q782_")
+        cls.tmp = _class_tmpdir(cls, prefix="q782_")
         cls.sbin = os.path.join(cls.tmp, "solve_q782")
         cls.gdir = os.path.join(cls.tmp, "g")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -9796,7 +9796,7 @@ class TestEGIndependentLadderVerifierRowsWired(unittest.TestCase):
             cls.SRC = fh.read()
         m = re.search(r"(?ms)^indep_ladder_row\(\)\{.*?^\}$", cls.SRC)
         cls.fn = m.group(0) if m else None
-        cls.tmp = tempfile.mkdtemp(prefix="eg_indep_")
+        cls.tmp = _class_tmpdir(cls, prefix="eg_indep_")
         cls.sbin = os.path.join(cls.tmp, "solve_eg")
         cls.fdir, cls.gdir, cls.tdir = (os.path.join(cls.tmp, x) for x in ("f", "g", "t"))
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -10128,7 +10128,7 @@ class TestQ715KcSampleRefusesAnEmptyC15(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q715_")
+        cls.tmp = _class_tmpdir(cls, prefix="q715_")
         cls.sbin = os.path.join(cls.tmp, "solve_q715")
         cls.fdir = os.path.join(cls.tmp, "f")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -10366,7 +10366,7 @@ class TestQ699FieldRowGateAcceptsReducedN(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q699f_")
+        cls.tmp = _class_tmpdir(cls, prefix="q699f_")
         sbin = os.path.join(cls.tmp, "solve_q699f")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.HERE, "solve.c"))
         cls.n9 = os.path.join(cls.tmp, "out", "scan", "v1_field.tsv")
@@ -10613,7 +10613,7 @@ class TestCheckArrangementLabel(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q795_")
+        cls.tmp = _class_tmpdir(cls, prefix="q795_")
         cls.sbin = os.path.join(cls.tmp, "solve_q795")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -10865,7 +10865,7 @@ class TestQ732SidecarReaderHardenings(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q732_")
+        cls.tmp = _class_tmpdir(cls, prefix="q732_")
         cls.sbin = os.path.join(cls.tmp, "solve_q732")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -11356,7 +11356,7 @@ class TestBranchModeOutputHoldsTheShards(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q825_")
+        cls.tmp = _class_tmpdir(cls, prefix="q825_")
         cls.sbin = os.path.join(cls.tmp, "solve_q825")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -11466,7 +11466,7 @@ class TestV3A134BudgetGateAndSection25(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q623_")
+        cls.tmp = _class_tmpdir(cls, prefix="q623_")
         cls.sbin = os.path.join(cls.tmp, "solve_q623")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -11778,7 +11778,7 @@ class TestQ615RatioColumnsAtEveryN(unittest.TestCase):
     def setUpClass(cls):
         import tempfile
         cls.S = _load("solve")
-        cls.tmp = tempfile.mkdtemp(prefix="q615_")
+        cls.tmp = _class_tmpdir(cls, prefix="q615_")
         cls.atlas9 = os.path.join(cls.tmp, "atlas9.json")
         sbin = os.path.join(cls.tmp, "solve_q615")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -12318,7 +12318,7 @@ class TestQ520RecordPairIndexBounds(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import struct
-        cls.tmp = tempfile.mkdtemp(prefix="q520_")
+        cls.tmp = _class_tmpdir(cls, prefix="q520_")
         cls.sbin = os.path.join(cls.tmp, "solve_q520")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -12556,7 +12556,7 @@ class TestSolveVerifyFramingCountersAndIdentityQ619Q641(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q619_")
+        cls.tmp = _class_tmpdir(cls, prefix="q619_")
         cls.sbin = os.path.join(cls.tmp, "solve_q619")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src,
@@ -12836,7 +12836,7 @@ class TestAtlasProbeRefusesMalformedCounts(unittest.TestCase):
         cls.S = _load("solve")
         with open(cls.ATLAS31, encoding="utf-8") as fh:
             cls.A0 = json.load(fh)
-        cls.tmp = tempfile.mkdtemp(prefix="probecounts_")
+        cls.tmp = _class_tmpdir(cls, prefix="probecounts_")
 
     @classmethod
     def tearDownClass(cls):
@@ -12918,7 +12918,7 @@ class TestSolveVerifyC3CountDeterministic(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q836_")
+        cls.tmp = _class_tmpdir(cls, prefix="q836_")
         cls.sbin = os.path.join(cls.tmp, "solve_q836")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -13090,7 +13090,7 @@ class TestAtlasConsumerIsAsStrictAsTheProbe(unittest.TestCase):
         cls.S = _load("solve")
         with open(cls.ATLAS31, encoding="utf-8") as fh:
             cls.A0 = json.load(fh)
-        cls.tmp = tempfile.mkdtemp()
+        cls.tmp = _class_tmpdir(cls)
 
     @classmethod
     def tearDownClass(cls):
@@ -13324,7 +13324,7 @@ class TestUninitialisedReadsTestvecHooksAndAnalyzeQuadListEE(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="ee_uninit_")
+        cls.tmp = _class_tmpdir(cls, prefix="ee_uninit_")
         cls.sbin = os.path.join(cls.tmp, "solve_ee")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -13414,7 +13414,7 @@ class TestQ838Q839Q840PromotionListBranchesMergeIdentity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q838_")
+        cls.tmp = _class_tmpdir(cls, prefix="q838_")
         cls.sbin = os.path.join(cls.tmp, "solve_q838")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -13569,7 +13569,7 @@ class TestProvenanceAggregateCapacityIsLoud(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="provcap_")
+        cls.tmp = _class_tmpdir(cls, prefix="provcap_")
         cls.sbin = os.path.join(cls.tmp, "solve_provcap")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -13691,7 +13691,7 @@ class TestAtlasReadersAreAsStrictAsTheConsumer(unittest.TestCase):
         cls.S = _load("solve")
         with open(cls.ATLAS31, encoding="utf-8") as fh:
             cls.A0 = json.load(fh)
-        cls.tmp = tempfile.mkdtemp()
+        cls.tmp = _class_tmpdir(cls)
         cls._E = None
 
     @classmethod
@@ -14048,7 +14048,7 @@ int main(int argc, char **argv) {
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="ek_det_")
+        cls.tmp = _class_tmpdir(cls, prefix="ek_det_")
         src = os.path.abspath(os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"))
         cls.sbin = os.path.join(cls.tmp, "solve_ek")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -14176,7 +14176,7 @@ class TestProvenanceAbsentKeysAndPromotedOrphansEO(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="eo_prov_")
+        cls.tmp = _class_tmpdir(cls, prefix="eo_prov_")
         cls.sbin = os.path.join(cls.tmp, "solve_eo")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-ftrivial-auto-var-init=pattern",
@@ -14386,7 +14386,7 @@ class TestCX163FollowupPromotionBatchedDurability(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="cx163b_")
+        cls.tmp = _class_tmpdir(cls, prefix="cx163b_")
         cls.sbin = os.path.join(cls.tmp, "solve_cx163b")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -14589,7 +14589,7 @@ __attribute__((destructor)) static void fin(void) {
     @classmethod
     def setUpClass(cls):
         import json
-        cls.tmp = tempfile.mkdtemp(prefix="ep_prov_")
+        cls.tmp = _class_tmpdir(cls, prefix="ep_prov_")
         cls.sbin = os.path.join(cls.tmp, "solve_ep")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -14780,7 +14780,7 @@ class TestTr4BoundaryBandWithdrawn(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = os.path.dirname(os.path.abspath(__file__))
-        cls.tmp = tempfile.mkdtemp(prefix="ew_q842_")
+        cls.tmp = _class_tmpdir(cls, prefix="ew_q842_")
         with open(os.path.join(cls.root, cls.SSS), encoding="utf-8") as fh:
             cls.sss = fh.read()
 
@@ -14881,7 +14881,7 @@ class TestQ10aCensusColumnIsFlowDiv24NotOrbits(unittest.TestCase):
     def setUpClass(cls):
         import contextlib, io
         cls.S = _load("solve")
-        cls.tmp = tempfile.mkdtemp()
+        cls.tmp = _class_tmpdir(cls)
         out = os.path.join(cls.tmp, "out")
         with contextlib.redirect_stdout(io.StringIO()):
             cls.R = cls.S.atlas_queries(cls.ATLAS, out, quiet=False)
@@ -15101,7 +15101,7 @@ class TestQ839SiblingArgRefusal(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q839sib_")
+        cls.tmp = _class_tmpdir(cls, prefix="q839sib_")
         cls.sbin = os.path.join(cls.tmp, "solve_q839sib")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -15176,7 +15176,7 @@ class TestQ840MergeBuildShaVerdictAndWriterIdentity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q840fb_")
+        cls.tmp = _class_tmpdir(cls, prefix="q840fb_")
         cls.sbin = os.path.join(cls.tmp, "solve_q840fb")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -15324,7 +15324,7 @@ class TestQ843C3DistPairIndexBoundary(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import struct
-        cls.tmp = tempfile.mkdtemp(prefix="q843_")
+        cls.tmp = _class_tmpdir(cls, prefix="q843_")
         cls.sbin = os.path.join(cls.tmp, "solve_q843")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -15401,7 +15401,7 @@ class TestQ844BranchSubBranchBuildShaGuard(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q844fe_")
+        cls.tmp = _class_tmpdir(cls, prefix="q844fe_")
         cls.sbin = os.path.join(cls.tmp, "solve_q844fe")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src,
@@ -15560,7 +15560,7 @@ class TestQ845MoreArgRefusal(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q845_")
+        cls.tmp = _class_tmpdir(cls, prefix="q845_")
         cls.sbin = os.path.join(cls.tmp, "solve_q845")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -15653,7 +15653,7 @@ class TestQ846SolvePyPairIndexBounds(unittest.TestCase):
             import numpy  # noqa: F401
         except ImportError:
             raise unittest.SkipTest("numpy absent: the readers under test need it")
-        cls.tmp = tempfile.mkdtemp(prefix="q846_")
+        cls.tmp = _class_tmpdir(cls, prefix="q846_")
         cls.kw = bytes(i << 2 for i in range(32))       # King Wen: pairs 0..31 in order, orient 0
         cls.good = cls._write("kw.bin", [cls.kw, cls.kw])
         try:
@@ -15867,7 +15867,7 @@ chmod +x "$out"
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q847_")
+        cls.tmp = _class_tmpdir(cls, prefix="q847_")
         cls.bin = os.path.join(cls.tmp, "bin")
         cls.home = os.path.join(cls.tmp, "fakehost")
         os.makedirs(cls.bin); os.makedirs(cls.home)
@@ -15983,7 +15983,7 @@ class TestQ848BuildShaOneReader(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q848fi_")
+        cls.tmp = _class_tmpdir(cls, prefix="q848fi_")
         cls.sbin = os.path.join(cls.tmp, "solve_q848fi")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src,
@@ -16233,7 +16233,7 @@ class TestQ849ArgRefusalOuterModes(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q849_")
+        cls.tmp = _class_tmpdir(cls, prefix="q849_")
         cls.sbin = os.path.join(cls.tmp, "solve_q849")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -16361,7 +16361,7 @@ class TestQ850SolvePyGzNamesChunkCleanupReservedBit(unittest.TestCase):
             cls.have_pyarrow = True
         except ImportError:
             cls.have_pyarrow = False
-        cls.tmp = tempfile.mkdtemp(prefix="q850_")
+        cls.tmp = _class_tmpdir(cls, prefix="q850_")
         cls.kw = bytes(i << 2 for i in range(32))
 
     @classmethod
@@ -16632,7 +16632,7 @@ class TestQ853SolPidxScanReservedBit0(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import struct
-        cls.tmp = tempfile.mkdtemp(prefix="q853_")
+        cls.tmp = _class_tmpdir(cls, prefix="q853_")
         cls.sbin = os.path.join(cls.tmp, "solve_q853")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -16790,7 +16790,7 @@ exit 0
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q851_")
+        cls.tmp = _class_tmpdir(cls, prefix="q851_")
         cls.solve = os.path.join(cls.tmp, "solve_stub")
         with open(cls.solve, "w") as fh:
             fh.write(cls.STUB_SOLVE)
@@ -17029,7 +17029,7 @@ class TestViz1FigureFixesFO(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="viz1_fo_")
+        cls.tmp = _class_tmpdir(cls, prefix="viz1_fo_")
 
     @classmethod
     def tearDownClass(cls):
@@ -17235,7 +17235,7 @@ class TestQ855Q854ShowReservedBitAndUnreadableBuildSha(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q855fp_")
+        cls.tmp = _class_tmpdir(cls, prefix="q855fp_")
         cls.sbin = os.path.join(cls.tmp, "solve_q855fp")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -17539,7 +17539,7 @@ echo "s VERIFIED"
     @classmethod
     def setUpClass(cls):
         import shlex
-        cls.tmp = tempfile.mkdtemp(prefix="q856_")
+        cls.tmp = _class_tmpdir(cls, prefix="q856_")
         cls.old_fixed = []            # fixed /tmp paths a pre-fix script wrote; removed below
         # ---- (1) build_pgo.sh
         cls.pgo_bin = os.path.join(cls.tmp, "pgo_bin")
@@ -17802,7 +17802,7 @@ class TestQ857BankedN31ReceiptsAndQ10CensusFromTSidecars(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = os.path.dirname(os.path.abspath(__file__))
-        cls.tmp = tempfile.mkdtemp(prefix="q857_")
+        cls.tmp = _class_tmpdir(cls, prefix="q857_")
 
     @classmethod
     def tearDownClass(cls):
@@ -17937,7 +17937,7 @@ class TestQ852ArgRefusalLastRingAndShowIoSnapshot(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q852ga_")
+        cls.tmp = _class_tmpdir(cls, prefix="q852ga_")
         cls.sbin = os.path.join(cls.tmp, "solve_q852ga")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -18193,7 +18193,7 @@ class TestQ862VizGeneratorHygieneVC(unittest.TestCase):
         import ast
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.tree = ast.parse(fh.read())
-        cls.tmp = tempfile.mkdtemp(prefix="q862_vc_")
+        cls.tmp = _class_tmpdir(cls, prefix="q862_vc_")
 
     @classmethod
     def tearDownClass(cls):
@@ -18379,7 +18379,7 @@ exit 0
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q860q861_")
+        cls.tmp = _class_tmpdir(cls, prefix="q860q861_")
         cls.bin = os.path.join(cls.tmp, "bin")
         cls.badbin = os.path.join(cls.tmp, "badbin")
         os.makedirs(cls.bin); os.makedirs(cls.badbin)
@@ -18682,7 +18682,7 @@ class TestQ864Q865Q866RepeatedAndNumericArgsHostFingerprint(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q864ha_")
+        cls.tmp = _class_tmpdir(cls, prefix="q864ha_")
         cls.sbin = os.path.join(cls.tmp, "solve_q864ha")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -18899,7 +18899,7 @@ class TestQ867DocPointersAfterQ857(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q867_")
+        cls.tmp = _class_tmpdir(cls, prefix="q867_")
 
     @classmethod
     def tearDownClass(cls):
@@ -19098,7 +19098,7 @@ class TestLaneHESolveEnvValidation(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lanehe_env_")
+        cls.tmp = _class_tmpdir(cls, prefix="lanehe_env_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         cls.sbin = os.path.join(cls.tmp, "solve_lanehe")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
@@ -19274,7 +19274,7 @@ class TestLaneHFRedactReproOutCompileRatchet(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="laneHF_")
+        cls.tmp = _class_tmpdir(cls, prefix="laneHF_")
 
     @classmethod
     def tearDownClass(cls):
@@ -19471,7 +19471,7 @@ class TestLaneVFV4AlternativesBand(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vf_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vf_")
 
     @classmethod
     def tearDownClass(cls):
@@ -19708,7 +19708,7 @@ class TestQ858Tr5Tr7RenderersVE(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="q858_ve_")
+        cls.tmp = _class_tmpdir(cls, prefix="q858_ve_")
 
     @classmethod
     def tearDownClass(cls):
@@ -19920,7 +19920,7 @@ class TestLaneHIHEFollowups(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lanehi_env_")
+        cls.tmp = _class_tmpdir(cls, prefix="lanehi_env_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         cls.sbin = os.path.join(cls.tmp, "solve_lanehi")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
@@ -20090,7 +20090,7 @@ class TestLaneVGVizCommandsAndQ3Columns(unittest.TestCase):
             cls.py_flags = set(re.findall(r'add_argument\(\s*"(--[a-z0-9-]+)"', fh.read()))
         with open(os.path.join(cls.HERE, "solve.c"), encoding="utf-8", errors="replace") as fh:
             cls.c_flags = set(re.findall(r'"(--[a-z0-9-]+)"', fh.read()))
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vg_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vg_")
 
     @classmethod
     def tearDownClass(cls):
@@ -20298,7 +20298,7 @@ class TestLaneHHEnumerationPositionalArgs(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.hh_dir = tempfile.mkdtemp(prefix="lanehh_")
+        cls.hh_dir = _class_tmpdir(cls, prefix="lanehh_")
         cls.hh_bin = os.path.join(cls.hh_dir, "solve_lanehh")
         built = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.hh_bin,
                                 os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"), "-lm", "-lz"],
@@ -20406,7 +20406,7 @@ class TestLaneHLLabelsAndTimeoutLine(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lanehl_lbl_")
+        cls.tmp = _class_tmpdir(cls, prefix="lanehl_lbl_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         cls.sbin = os.path.join(cls.tmp, "solve_lanehl")
         r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
@@ -20535,7 +20535,7 @@ class TestLaneHMDocGateRegressions(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="laneHM_")
+        cls.tmp = _class_tmpdir(cls, prefix="laneHM_")
         with open(os.path.join(cls.ROOT, cls.MODULE), encoding="utf-8") as fh:
             mod = fh.read()
         m = re.search(r"<<'ATLAS_TOKENS_PY'\n(.*?)\nATLAS_TOKENS_PY\n", mod, re.S)
@@ -20815,7 +20815,7 @@ class TestLaneHOSubBranchDocsPipefailStraceRegex(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="laneHO_")
+        cls.tmp = _class_tmpdir(cls, prefix="laneHO_")
 
     @classmethod
     def tearDownClass(cls):
@@ -21037,7 +21037,7 @@ class TestLaneHNProveCascadeTimeoutFlag(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lanehn_pc_")
+        cls.tmp = _class_tmpdir(cls, prefix="lanehn_pc_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(cls.src, encoding="utf-8") as fh:
             cls.text = fh.read()
@@ -21252,7 +21252,7 @@ class TestQ798PrepushTreeKeyedReuse(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q798_")
+        cls.tmp = _class_tmpdir(cls, prefix="q798_")
         with open(cls.HOOK, encoding="utf-8") as fh:
             cls.hook_src = fh.read()
         with open(cls.HELPER, encoding="utf-8") as fh:
@@ -21677,7 +21677,7 @@ class TestLaneHPGrepQStraceSplitPerTaskDoc(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="laneHP_")
+        cls.tmp = _class_tmpdir(cls, prefix="laneHP_")
 
     @classmethod
     def tearDownClass(cls):
@@ -22053,7 +22053,7 @@ class TestLaneHRTrailingPositionalsPrePushGrep(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.ROOT = os.path.dirname(os.path.abspath(__file__))
-        cls.hr_dir = tempfile.mkdtemp(prefix="lanehr_")
+        cls.hr_dir = _class_tmpdir(cls, prefix="lanehr_")
         cls.hr_bin = os.path.join(cls.hr_dir, "solve_lanehr")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
         built = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.hr_bin, src, "-lm", "-lz"],
@@ -22176,7 +22176,7 @@ class TestLaneHQProveCascadeScope(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lanehq_pc_")
+        cls.tmp = _class_tmpdir(cls, prefix="lanehq_pc_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(cls.src, encoding="utf-8") as fh:
             cls.text = fh.read()
@@ -22393,7 +22393,7 @@ class TestLaneHVProveCascadeLabels(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.hvtmp = tempfile.mkdtemp(prefix="lanehv_pcl_")
+        cls.hvtmp = _class_tmpdir(cls, prefix="lanehv_pcl_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(cls.src, encoding="utf-8") as fh:
             cls.text = fh.read()
@@ -22500,7 +22500,7 @@ class TestLaneHWQ874SidecarRetrofitAndPerLegLadderRow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q874_")
+        cls.tmp = _class_tmpdir(cls, prefix="q874_")
         cls.sbin = os.path.join(cls.tmp, "solve_q874")
         cls.gdir = os.path.join(cls.tmp, "g")
         cls.fn = None
@@ -22771,7 +22771,7 @@ sleep 0.5; kill -TERM $p; wait $p
     @classmethod
     def setUpClass(cls):
         import shlex
-        cls.tmp = tempfile.mkdtemp(prefix="q828_")
+        cls.tmp = _class_tmpdir(cls, prefix="q828_")
         cls.stopper = os.path.join(cls.tmp, "stopper.sh")
         with open(cls.stopper, "w") as fh:
             fh.write(cls.STOPPER)
@@ -23014,7 +23014,7 @@ int fclose(FILE *s) { static int (*r)(FILE *); if (!r) r = dlsym(RTLD_NEXT, "fcl
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q875_")
+        cls.tmp = _class_tmpdir(cls, prefix="q875_")
         cls.sbin = os.path.join(cls.tmp, "solve_q875")
         cls.err = None
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
@@ -23390,7 +23390,7 @@ exit $rc
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q877_")
+        cls.tmp = _class_tmpdir(cls, prefix="q877_")
         cls.real = os.path.join(cls.tmp, "solve_q877")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.real, src, "-lm", "-lz"],
@@ -23675,7 +23675,7 @@ class TestLaneVR1VizRedraw(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vr1_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vr1_")
 
     @classmethod
     def tearDownClass(cls):
@@ -24066,7 +24066,7 @@ class TestLaneVR2VizGuardsDiscriminate(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vr2_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vr2_")
 
     @classmethod
     def tearDownClass(cls):
@@ -24670,7 +24670,7 @@ class TestLaneVR3VizReadingKeys(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vr3_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vr3_")
 
     @classmethod
     def tearDownClass(cls):
@@ -25111,7 +25111,7 @@ class TestLaneVR4VizHonesty(unittest.TestCase):
         with open(cls.GEN, encoding="utf-8") as fh:
             cls.src = fh.read()
         cls.tree = ast.parse(cls.src)
-        cls.tmp = tempfile.mkdtemp(prefix="lane_vr4_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_vr4_")
 
     @classmethod
     def tearDownClass(cls):
@@ -27126,7 +27126,7 @@ class TestQ883G1PlaceholderPopulation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = os.path.dirname(os.path.abspath(__file__))
-        cls.tmp = tempfile.mkdtemp(prefix="q883_g1_")
+        cls.tmp = _class_tmpdir(cls, prefix="q883_g1_")
 
     @classmethod
     def tearDownClass(cls):
@@ -27272,7 +27272,7 @@ class TestLaneHAFQ882SatC3AdderEmitsNoClause(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import contextlib, io, json
-        cls.tmp = tempfile.mkdtemp(prefix="q882_")
+        cls.tmp = _class_tmpdir(cls, prefix="q882_")
         cls.enc = {}
         for mode in ("none", "adder", "pb"):
             path = os.path.join(cls.tmp, mode + ".cnf")
@@ -27404,7 +27404,7 @@ class TestQ627UBCures(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q627_")
+        cls.tmp = _class_tmpdir(cls, prefix="q627_")
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(cls.src) as fh:
             cls.code = cls._code(fh.read())
@@ -27631,7 +27631,7 @@ sleep "${HAC_STOP_AFTER:-0.5}"; kill -TERM $p; wait $p
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="hac_")
+        cls.tmp = _class_tmpdir(cls, prefix="hac_")
         cls.stopper = os.path.join(cls.tmp, "stopper.sh")
         with open(cls.stopper, "w") as fh:
             fh.write(cls.STOPPER)
@@ -28059,7 +28059,7 @@ class TestLaneHAJ(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="haj_")
+        cls.tmp = _class_tmpdir(cls, prefix="haj_")
         cls.sbin = os.path.join(cls.tmp, "solve_haj")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -28732,7 +28732,7 @@ class TestLaneHAM(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="lane_ham_")
+        cls.tmp = _class_tmpdir(cls, prefix="lane_ham_")
         cls.vbin = os.path.join(cls.tmp, "verify_ham")
         src = os.environ.get("ROAE_TESTS_VERIFY_SRC", "verify.c")
         r = subprocess.run(["gcc", "-O2", "-o", cls.vbin, src, "-lz", "-lpthread", "-lm"],
@@ -29061,7 +29061,7 @@ class TestK28KcvTriageFixes(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="k28_")
+        cls.tmp = _class_tmpdir(cls, prefix="k28_")
         cls.vbin = os.path.join(cls.tmp, "verify_k28")
         cls.sbin = os.path.join(cls.tmp, "solve_k28")
         cls.fdir, cls.gdir = os.path.join(cls.tmp, "f"), os.path.join(cls.tmp, "g")
@@ -30175,7 +30175,7 @@ print("SUBPROC=" + (line[0].split("=", 1)[1] if line else "absent"))
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q885_")
+        cls.tmp = _class_tmpdir(cls, prefix="q885_")
         cls.token = "q885-%d" % os.getpid()
         with open(os.path.join(cls.ROOT, "solve.py"), encoding="utf-8") as fh:
             lines = fh.read().split("\n")
@@ -30258,7 +30258,7 @@ class TestQ887G2PopulationAndGrepRc(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = os.path.dirname(os.path.abspath(__file__))
-        cls.tmp = tempfile.mkdtemp(prefix="q887_g2_")
+        cls.tmp = _class_tmpdir(cls, prefix="q887_g2_")
         cls.shim = os.path.join(cls.tmp, "shim")
         os.makedirs(cls.shim)
         real = shutil.which("grep")
@@ -30687,7 +30687,7 @@ class TestQ435ExecLaneChainCarry(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q435_")
+        cls.tmp = _class_tmpdir(cls, prefix="q435_")
         with open(cls.LANE, encoding="utf-8") as fh:
             src = fh.read()
         gate = 'if [ -s "$CHAINS" ] && [ -z "$ONLY" ]; then'
@@ -30982,7 +30982,7 @@ class TestE31R12bFalseAcceptsPython(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.vpy = os.path.abspath(os.environ.get("ROAE_TESTS_VERIFYPY_SRC", "verify.py"))
-        cls.tmp = tempfile.mkdtemp(prefix="e31py_")
+        cls.tmp = _class_tmpdir(cls, prefix="e31py_")
 
     @classmethod
     def tearDownClass(cls):
@@ -31183,7 +31183,7 @@ class TestE31EngineResidueWorker(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="e31w_")
+        cls.tmp = _class_tmpdir(cls, prefix="e31w_")
         cls.sbin = os.path.join(cls.tmp, "solve_e31")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -31353,7 +31353,7 @@ sleep "${B31_STOP_AFTER:-1.0}"; kill -TERM $p; wait $p
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b31_")
+        cls.tmp = _class_tmpdir(cls, prefix="b31_")
         cls.stopper = os.path.join(cls.tmp, "stopper.sh")
         with open(cls.stopper, "w") as fh:
             fh.write(cls.STOPPER)
@@ -31605,7 +31605,7 @@ class TestC31KcQuerySurface(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="c31_")
+        cls.tmp = _class_tmpdir(cls, prefix="c31_")
         cls.sbin = os.path.join(cls.tmp, "solve_c31")
         cls.fdir, cls.gdir = os.path.join(cls.tmp, "f"), os.path.join(cls.tmp, "g")
         cls.err = ""
@@ -31999,7 +31999,7 @@ class TestQ916RedArmPreconditions(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q916c_")
+        cls.tmp = _class_tmpdir(cls, prefix="q916c_")
         cls.full = os.path.join(cls.tmp, "full")
         os.makedirs(cls.full)
         g = ["git", "-c", "user.name=q916", "-c", "user.email=q916@example.invalid",
@@ -32108,7 +32108,7 @@ class TestQ916MalformedPlHashIsItsOwnRefusal(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q916a_")
+        cls.tmp = _class_tmpdir(cls, prefix="q916a_")
         with open(_py_src("solve"), encoding="utf-8") as fh:
             src = fh.read()
         fixed = all(src.count(a) == 1 for a, _ in cls.MUTATIONS)
@@ -32667,7 +32667,7 @@ class TestQ918F1B0Override(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q918_b0_")
+        cls.tmp = _class_tmpdir(cls, prefix="q918_b0_")
         src = os.path.abspath(os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"))
         cls.sbin = os.path.join(cls.tmp, "solve_q918")
         err = _q918_build(src, cls.sbin).communicate()[1]
@@ -32774,7 +32774,7 @@ class TestQ918SyntheticBudgetExposesKernelMutants(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q918_mut_")
+        cls.tmp = _class_tmpdir(cls, prefix="q918_mut_")
         src = os.path.abspath(os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"))
         with open(src, encoding="utf-8") as fh:
             text = fh.read()
@@ -32897,7 +32897,7 @@ class TestQ918KcTransitionOracle(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q918_oracle_")
+        cls.tmp = _class_tmpdir(cls, prefix="q918_oracle_")
         cls.src = os.path.abspath(os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"))
         cls.vpy = os.path.abspath(os.environ.get("ROAE_TESTS_VERIFYPY_SRC", "verify.py"))
         with open(cls.src, encoding="utf-8") as fh:
@@ -33086,7 +33086,7 @@ class TestB33BudgetExhaustedToken(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b33_")
+        cls.tmp = _class_tmpdir(cls, prefix="b33_")
         cls.sbin = os.path.join(cls.tmp, "solve_b33")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -33326,7 +33326,7 @@ class TestB33CLegacyPromotedPartial(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b33c_")
+        cls.tmp = _class_tmpdir(cls, prefix="b33c_")
         cls.sbin = os.path.join(cls.tmp, "solve_b33c")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -33629,7 +33629,7 @@ class TestQ941RawOrphanStructure(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q941_")
+        cls.tmp = _class_tmpdir(cls, prefix="q941_")
         cls.sbin = os.path.join(cls.tmp, "solve_q941")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -34046,7 +34046,7 @@ class TestB34ACodexA11RDecoders(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b34a_")
+        cls.tmp = _class_tmpdir(cls, prefix="b34a_")
         cls.sbin = os.path.join(cls.tmp, "solve_b34a")
         cls.vbin = os.path.join(cls.tmp, "verify_b34a")
         cls.vpy = os.path.abspath(os.environ.get("ROAE_TESTS_VERIFYPY_SRC", "verify.py"))
@@ -34909,7 +34909,7 @@ class TestQ937LedgerAnchoredGates(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q937_")
+        cls.tmp = _class_tmpdir(cls, prefix="q937_")
         cls.repo = os.path.join(cls.tmp, "repo")
         os.makedirs(os.path.join(cls.repo, "docs"))
         os.makedirs(os.path.join(cls.repo, "documentation"))
@@ -35458,7 +35458,7 @@ class TestQ317CascadeSequenceSets(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q317_")
+        cls.tmp = _class_tmpdir(cls, prefix="q317_")
         src = os.path.join(cls.ROOT, os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c"))
         with open(src, encoding="utf-8") as fh:
             cls.src = fh.read()
@@ -35563,7 +35563,7 @@ class TestQ941MergeGateUnrecognizedStatus(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q941g_")
+        cls.tmp = _class_tmpdir(cls, prefix="q941g_")
         cls.sbin = os.path.join(cls.tmp, "solve_q941g")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -35691,7 +35691,7 @@ class TestSolveVerifyShardScope(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="shardscope_")
+        cls.tmp = _class_tmpdir(cls, prefix="shardscope_")
         cls.sbin = os.path.join(cls.tmp, "solve_shardscope")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src,
@@ -35789,7 +35789,7 @@ class TestQ418F1C3LayerSidecars(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q418_")
+        cls.tmp = _class_tmpdir(cls, prefix="q418_")
         cls.sbin = os.path.join(cls.tmp, "solve_q418")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -36238,7 +36238,7 @@ class TestQ949Q950PrepushEnvAndRegistry(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q949_")
+        cls.tmp = _class_tmpdir(cls, prefix="q949_")
         with open(os.environ.get("Q949_HOOK_SRC") or cls.HOOK, encoding="utf-8") as fh:
             cls.hook_src = fh.read()
         cls.n = 0
@@ -36588,7 +36588,7 @@ class TestQ954Q955SelftestLegsCanFail(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = os.path.dirname(os.path.abspath(__file__))
-        cls.tmp = tempfile.mkdtemp(prefix="q954_")
+        cls.tmp = _class_tmpdir(cls, prefix="q954_")
         with open(os.path.join(cls.root, cls.DG), encoding="utf-8") as fh:
             cls.dg = fh.read()
         with open(os.path.join(cls.root, cls.FO), encoding="utf-8") as fh:
@@ -37401,7 +37401,7 @@ class TestQ956PrepushRecordBindsItsLogs(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q956_")
+        cls.tmp = _class_tmpdir(cls, prefix="q956_")
         with open(cls.Q.HOOK, encoding="utf-8") as fh:
             cls.hook_src = fh.read()
         with open(cls.Q.HELPER, encoding="utf-8") as fh:
@@ -37754,7 +37754,7 @@ class TestQ959Q961PushPathB39C(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b39c_")
+        cls.tmp = _class_tmpdir(cls, prefix="b39c_")
         cls.n = 0
 
     @classmethod
@@ -38726,7 +38726,7 @@ class TestQ968NumberLexer(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q968_")
+        cls.tmp = _class_tmpdir(cls, prefix="q968_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -39112,7 +39112,7 @@ class TestQ967ClaimBinding(unittest.TestCase):
     # ------------------------------------------------------------------ harness
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q967_")
+        cls.tmp = _class_tmpdir(cls, prefix="q967_")
         cls.tree = os.path.join(cls.tmp, "tree")
         g = lambda *a, **k: subprocess.run(["git"] + list(a), capture_output=True, text=True, **k)
         head = g("-C", cls.ROOT, "rev-parse", "HEAD").stdout.strip()
@@ -39882,7 +39882,7 @@ class TestQ971WhatACheckBindsTo(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q971_")
+        cls.tmp = _class_tmpdir(cls, prefix="q971_")
         cls.n = 0
         with open(cls._src(cls.HOOK), encoding="utf-8") as fh:
             cls.hook_src = fh.read()
@@ -40393,7 +40393,7 @@ class TestQ970SourceAnalysers(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q970_")
+        cls.tmp = _class_tmpdir(cls, prefix="q970_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -40620,7 +40620,7 @@ class TestQ711BlockingStampLeg(unittest.TestCase):
     def setUpClass(cls):
         cls.Q = TestQ798PrepushTreeKeyedReuse
         cls.HOOK, cls.HELPER = cls.Q.HOOK, cls.Q.HELPER
-        cls.tmp = tempfile.mkdtemp(prefix="q711_")
+        cls.tmp = _class_tmpdir(cls, prefix="q711_")
         with open(cls.HOOK, encoding="utf-8") as fh:
             cls.hook_src = fh.read()
         with open(cls.HELPER, encoding="utf-8") as fh:
@@ -40823,7 +40823,7 @@ class TestQ982Q983Q985Batch42(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b42_")
+        cls.tmp = _class_tmpdir(cls, prefix="b42_")
         cls.n = 0
 
     @classmethod
@@ -42187,7 +42187,7 @@ class TestQoyScorer(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="qoy_")
+        cls.tmp = _class_tmpdir(cls, prefix="qoy_")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(src) as fh:
             cls.text = fh.read()
@@ -42860,7 +42860,7 @@ class TestQ987Q988Q989Batch45(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b45_")
+        cls.tmp = _class_tmpdir(cls, prefix="b45_")
         cls.n = 0
 
     @classmethod
@@ -43255,7 +43255,7 @@ class TestQ994Q995Batch47(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q994_")
+        cls.tmp = _class_tmpdir(cls, prefix="q994_")
         cls.n = 0
 
     @classmethod
@@ -43852,7 +43852,7 @@ class TestQ963Q953Q235Batch48(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q963_")
+        cls.tmp = _class_tmpdir(cls, prefix="q963_")
         cls.n = 0
         r = subprocess.run(["bash", "scripts/doc_gates.d/logical_source.sh"], capture_output=True, text=True, timeout=120)
         if r.returncode != 0:   # an explicit raise, not a bare assert (Q-373: python3 -O strips asserts)
@@ -44660,7 +44660,7 @@ class TestBatch49(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.S = _load("solve")
-        cls.tmp = tempfile.mkdtemp(prefix="b49_")
+        cls.tmp = _class_tmpdir(cls, prefix="b49_")
 
     @classmethod
     def tearDownClass(cls):
@@ -45137,7 +45137,7 @@ class TestC8Scorer(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="c8_")
+        cls.tmp = _class_tmpdir(cls, prefix="c8_")
         # Red-leg precondition: on a tree without the scorer every test here must FAIL on one stated
         # assertion (setUp below), not ERROR in this fixture on an AttributeError, so nothing that
         # needs solve.py's C8 block runs until it is known to be there.
@@ -45724,7 +45724,7 @@ class TestCleanupM1Followup(unittest.TestCase):
     # ----------------------------------------------------------- GATE 27, front-door leg, in a scratch repo
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="m1fu_")
+        cls.tmp = _class_tmpdir(cls, prefix="m1fu_")
         cls.repo = os.path.join(cls.tmp, "repo")
         for d in ("docs", "documentation", "reports"):
             os.makedirs(os.path.join(cls.repo, d))
@@ -45819,7 +45819,7 @@ class TestS5MidjoinQ822(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="s5mj_")
+        cls.tmp = _class_tmpdir(cls, prefix="s5mj_")
         cls.sbin = os.path.join(cls.tmp, "solve_s5mj")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -46169,7 +46169,7 @@ class TestS5MidjoinMutants(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="s5mjmut_")
+        cls.tmp = _class_tmpdir(cls, prefix="s5mjmut_")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
         with open(src, encoding="utf-8") as fh:
             cls.src = fh.read()
@@ -46346,7 +46346,7 @@ class TestBatch52(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.S = _load("solve")
-        cls.tmp = tempfile.mkdtemp(prefix="b52_")
+        cls.tmp = _class_tmpdir(cls, prefix="b52_")
         cls.n = 0
 
     @classmethod
@@ -48359,7 +48359,7 @@ class TestBatchFT3j(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="ft3j_")
+        cls.tmp = _class_tmpdir(cls, prefix="ft3j_")
         cls.src = os.environ.get("ROAE_TESTS_VERIFY_SRC", "verify.c")
         with open("verify.c", encoding="utf-8") as fh:
             cls.cur = fh.read()
@@ -48509,7 +48509,7 @@ class TestBatchG3(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g3_")
+        cls.tmp = _class_tmpdir(cls, prefix="g3_")
         cls.n = 0
 
     @classmethod
@@ -49591,7 +49591,7 @@ class TestQ1027FiveBoundaryPinCap(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1027_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1027_")
         cls.src = os.environ.get("ROAE_TESTS_VERIFY_SRC", "verify.c")
         cls.vbin = os.path.join(cls.tmp, "verify_q1027")
         cls.vcap8 = os.path.join(cls.tmp, "verify_q1027_cap8")
@@ -50579,7 +50579,7 @@ class TestBatchG5b(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g5b_")
+        cls.tmp = _class_tmpdir(cls, prefix="g5b_")
         cls._bins = {}
 
     @classmethod
@@ -52149,7 +52149,7 @@ class TestBatchG8L(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g8l_")
+        cls.tmp = _class_tmpdir(cls, prefix="g8l_")
 
     @classmethod
     def tearDownClass(cls):
@@ -55293,7 +55293,7 @@ class TestBatchG6(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g6_")
+        cls.tmp = _class_tmpdir(cls, prefix="g6_")
         cls.sbin = os.path.join(cls.tmp, "solve_g6")
         cls.vbin = os.path.join(cls.tmp, "verify_g6")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
@@ -56191,7 +56191,7 @@ class TestBatchFV2L(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="fv2l_")
+        cls.tmp = _class_tmpdir(cls, prefix="fv2l_")
 
     @classmethod
     def tearDownClass(cls):
@@ -57003,7 +57003,7 @@ class TestBatchFV2E1(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="fv2e1_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="fv2e1_"))
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
         cls.sbin = os.path.join(cls.tmp, "solve_fv2e1")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
@@ -57829,7 +57829,7 @@ class TestBatchQ54(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="q54_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="q54_"))
         cls.sbin = os.path.join(cls.tmp, "solve_q54")
         cls.vbin = os.path.join(cls.tmp, "verify_q54")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin,
@@ -58024,7 +58024,7 @@ class TestBatchQ1055(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="q1055_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="q1055_"))
         r = subprocess.run(["git", "-C", cls.ROOT, "show", cls.BASE + ":sat.py"], capture_output=True, text=True)
         cls.base_ok = r.returncode == 0
         if cls.base_ok:
@@ -58193,7 +58193,7 @@ class TestBatchFV2V(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="fv2v_")
+        cls.tmp = _class_tmpdir(cls, prefix="fv2v_")
         # verify.c: cured (this tree) and uncured (base G6)
         cls.vbin = os.path.join(cls.tmp, "verify_cured")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.vbin,
@@ -60496,7 +60496,7 @@ class TestBatchFV2E2(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="fv2e2_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="fv2e2_"))
         cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
         cls.sbin = os.path.join(cls.tmp, "solve_fv2e2")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
@@ -60932,7 +60932,7 @@ class TestBatchFV2R(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="fv2r_")
+        cls.tmp = _class_tmpdir(cls, prefix="fv2r_")
         cls.n = 0
 
     @classmethod
@@ -61570,7 +61570,7 @@ class TestBatchFV2P(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="fv2p_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="fv2p_"))
         p = os.environ.get("ROAE_TESTS_SOLVEPY_SRC") or os.path.join(cls.ROOT, "solve.py")
         cls.solve_py = os.path.abspath(p)
         argv, sys.argv = sys.argv, ["solve.py"]
@@ -63653,7 +63653,7 @@ class TestBatchEngine1(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="engine1_")
+        cls.tmp = _class_tmpdir(cls, prefix="engine1_")
         cls.S = _load("solve")
 
     @classmethod
@@ -64672,7 +64672,7 @@ class TestBatchTodo1PlacedPairCount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="todo1_")
+        cls.tmp = _class_tmpdir(cls, prefix="todo1_")
         cls.err = ""
         src = os.environ.get("ROAE_TESTS_VERIFY_SRC", "verify.c")
         cls.vbin = cls._gcc(src, "verify_todo1", [])
@@ -65520,7 +65520,7 @@ class TestBatchPerfBench(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="pbq1083_")
+        cls.tmp = _class_tmpdir(cls, prefix="pbq1083_")
         cls.n = 0
 
     @classmethod
@@ -66396,7 +66396,7 @@ class TestBatchFT3fCode(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = os.path.realpath(tempfile.mkdtemp(prefix="ft3fcode_"))
+        cls.tmp = os.path.realpath(_class_tmpdir(cls, prefix="ft3fcode_"))
         cls.sbin = os.path.join(cls.tmp, "solve_ft3f")
         cls.vbin = os.path.join(cls.tmp, "verify_ft3f")
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin,
@@ -66885,7 +66885,7 @@ exit 0
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1094_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1094_")
         cls.bin = os.path.join(cls.tmp, "bin")
         os.makedirs(cls.bin)
         real_py = os.path.realpath(sys.executable)
@@ -70407,7 +70407,7 @@ class TestD5OpsScriptsRequiredInputs(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="d5ops_")
+        cls.tmp = _class_tmpdir(cls, prefix="d5ops_")
         cls.bin = os.path.join(cls.tmp, "bin")
         os.makedirs(cls.bin)
         stubs = {
@@ -70949,7 +70949,7 @@ class TestQ1097IsClauseBridge(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1097_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1097_")
         cls.cnf = {}
         for n in cls.RUNGS:
             p = os.path.join(cls.tmp, "n%d.cnf" % n)
@@ -71676,7 +71676,7 @@ void *calloc(size_t a, size_t b) { if (want("calloc", a * b)) { errno = ENOMEM; 
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="eng2_")
+        cls.tmp = _class_tmpdir(cls, prefix="eng2_")
         cls.sbin = os.path.join(cls.tmp, "solve_eng2")
         src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
         r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
@@ -73297,7 +73297,7 @@ class TestQ1065SkipAllowlist(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1065s_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1065s_")
         with open(cls.Q.HOOK, encoding="utf-8") as fh:
             cls.hook_src = fh.read()
         with open(cls.Q.HELPER, encoding="utf-8") as fh:
