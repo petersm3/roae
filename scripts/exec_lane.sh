@@ -811,6 +811,67 @@ def _unbounded_one(words, exported, isasg):
         if nm and int(nm.group(1)) > 0:
             return False      # a positive explicit budget bounds it
     return tl.isdigit() and int(tl) == 0   # Q-1159 (U6-9): `00` is 0 to solve.c's argv_int, as `0` is
+# Q-1159 R4 (Codex gpt-6-astra, Q1159 R2 #1; orchestrator decision 2026-11-19). A BARE pipeline sent to the
+# background (`a | b &`) is a job whose stages are direct children of the step's shell, and `$!` is its LAST
+# stage. Once bash has reaped such a job, `wait %N` is "no such job" and `wait PID` returns only the last
+# stage's saved status; the earlier stages' statuses are not kept (measured on bash 5.1.16 and 5.2.21:
+# `sh -c 'exit 3' | cat & sleep .3` reads 0). No trailer can recover them, so such a step cannot be verified,
+# and a step that cannot be verified is never credited: it is classed FAIL-BG-PIPELINE, is never run, and
+# gates like any FAIL. The author's rewrite is a foreground step, a single command, or a group. A job that is
+# a GROUP, a subshell, or an and-or list (`{ a | b; } &`, `( a | b ) &`, `x && a | b &`) is one forked
+# subshell that inherits pipefail, so its status is whole (measured on both versions) and it is not this
+# class. The reading uses _sh_tokens, so a quoted `|` or `&` is a word. Fail-closed choices: `!` and `time`
+# before a backgrounded pipeline do not exempt it; inside `case`, parentheses are not tracked, so a
+# backgrounded subshell there is read as a bare pipeline. Stated limit (as K3): a pipeline backgrounded
+# inside a quoted program (`bash -c '...'`) is not seen here.
+_BG_OPEN = {'if', 'while', 'until', 'for', 'select', 'case', '{'}
+_BG_CLOSE = {'fi', 'done', 'esac', '}'}
+_BG_RESTART = {'then', 'do', 'else', 'elif', '!', 'time'}
+def bg_pipeline(c):
+    try:
+        toks = _sh_tokens(c)
+    except ValueError:
+        return False                       # bash itself rejects it when it runs: that is a FAIL already
+    stack = [{'pipe': False, 'andor': False, 'case': False}]
+    cmdpos = True
+    for t, isop in toks:
+        top = stack[-1]
+        if not isop:
+            if cmdpos and t in _BG_OPEN:
+                stack.append({'pipe': False, 'andor': False, 'case': t == 'case'}); continue
+            if cmdpos and t in _BG_CLOSE and len(stack) > 1:
+                stack.pop(); cmdpos = False; continue
+            if cmdpos and t in _BG_RESTART:
+                if t in ('!', 'time'):
+                    continue               # part of the pipeline that follows
+                top['pipe'] = top['andor'] = False; continue
+            if cmdpos and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?\+?=.*', t, re.S):
+                continue                   # an assignment before the command word
+            cmdpos = False
+            continue
+        o = t.replace('\n', '') or '\n'
+        if any(ch in '<>' for ch in o):
+            continue                       # a redirection (`2>&1`, `&>`, `>|`): its target follows
+        if o in ('(', ')') and top['case']:
+            cmdpos = True; continue
+        if o == '(':
+            stack.append({'pipe': False, 'andor': False, 'case': False}); cmdpos = True; continue
+        if o == ')':
+            if len(stack) > 1:
+                stack.pop()
+            cmdpos = False; continue
+        cmdpos = True
+        if o in ('|', '|&'):
+            top['pipe'] = True
+        elif o in ('&&', '||'):
+            top['andor'] = True
+        elif o == '&':
+            if top['pipe'] and not top['andor']:
+                return True
+            top['pipe'] = top['andor'] = False
+        else:                              # ; ;; ;& ;;& newline: the list ends
+            top['pipe'] = top['andor'] = False
+    return False
 def gating(f):
     if f == 'CLAUDE.md': return 0
     if f.startswith(('runs/','enumeration/')): return 0
@@ -844,6 +905,7 @@ def emit(f, ln, origin, raw, ulimit_ctx):
     elif ops_deny(c): cls = 'SKIP-OPS'
     elif placeholder(c): cls = 'SKIP-PLACEHOLDER'
     elif unbounded_branch(c): cls = 'FAIL-UNBOUNDED'
+    elif bg_pipeline(c): cls = 'FAIL-BG-PIPELINE'       # Q-1159 R4: unverifiable, never run (above)
     if cls == 'RUN':
         m2 = re.match(r'^(?:ulimit [^;]*;\s*)?(?:bash|sh)\s+(\S+)', c)
         if m2:
@@ -1803,6 +1865,10 @@ while IFS=$'\t' read -r cls gat ctx cwd org src cmd; do
       echo "FAIL(missing-script: the command names a repository script that does not exist)  $src  $cmd"
       if [ "$gat" = "1" ]; then NF=$((NF+1)); else NFN=$((NFN+1)); fi
       FAIL_LINES="${FAIL_LINES}FAIL(missing-script)$([ "$gat" = 1 ] || echo '[NONGATING]')  $src  $cmd"$'\n';;
+    FAIL-BG-PIPELINE)      # Q-1159 R4: a bare pipeline in the background; its upstream statuses are not kept
+      echo "FAIL(bg-pipeline: a backgrounded multi-stage pipeline cannot be verified; run it in the foreground, or as one command or a group)  $src  $cmd"
+      if [ "$gat" = "1" ]; then NF=$((NF+1)); else NFN=$((NFN+1)); fi
+      FAIL_LINES="${FAIL_LINES}FAIL(bg-pipeline)$([ "$gat" = 1 ] || echo '[NONGATING]')  $src  $cmd"$'\n';;
   esac
 done < "$INV"
 echo

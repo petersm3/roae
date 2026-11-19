@@ -74824,6 +74824,23 @@ class TestQ1159Readers(unittest.TestCase):
         if "emit('W')" not in out[0] or "p()" not in out[0] or "tail" in out[0]:
             raise AssertionError("format-spec expressions were blanked as string text: %s" % out[0])
 
+    def test_u3_1_r4_spans_and_links_come_from_one_reading(self):
+        # Codex Q1159 R2 #10: (a) a backtick in one link's TITLE paired with a later backtick and swallowed the NEXT
+        # link, so its `withdrawn` title stayed; (b) a span that opens in a label and closes past `]` (CommonMark
+        # example 342: the span wins, no link forms) had its code text deleted. Controls: U3-1's wider span keeps
+        # link-shaped code as written; a plain link with a code label still loses its title.
+        out = self._md("for s in ('[`x`](u \"t `\") [`y`](v \"withdrawn\") `z`', "
+                       "'![`x`](u \"t `\") ![`y`](v \"withdrawn\") `z`', "
+                       "'[`x](u \"withdrawn\") `', '[not a `link](/foo`)', "
+                       "'``[`x`](url \"Every claim is machine-verifiable\")``', '[`x`](dest \"withdrawn\")'):\n"
+                       "    print(md_inline(s))")
+        if out[0] != "x y z" or out[1] != "x y z":
+            raise AssertionError("an earlier title's backtick kept a later link's title: %r" % out[:2])
+        if out[2] != '[x](u "withdrawn")' or out[3] != "[not a link](/foo)":
+            raise AssertionError("code that crosses a label's `]` was deleted as link syntax: %r" % out[2:4])
+        if out[4] != '[`x`](url "Every claim is machine-verifiable")' or out[5] != "x":
+            raise AssertionError("controls (U3-1 wider span; a code-label link): %r" % out[4:6])
+
 
 class TestQ1159DocGateModules(unittest.TestCase):
     """Q-1159, U3 doc-gate modules 10/20/30/50: the confirmed findings of the Codex (OpenAI gpt-6-astra) lens-A
@@ -75408,6 +75425,32 @@ class TestQ1159ExecLane(unittest.TestCase):
         d = self._deps(chain)
         self.assertEqual(d.get("sleep 0.5"), "-", "a sleep duration was linked to a file: " + chain)
         self.assertEqual(d.get("cmp README.md 0.5"), "1:0.5", "control: a reader of the file still links: " + chain)
+
+    def test_r4_a_backgrounded_bare_pipeline_fails_closed(self):
+        # Codex Q1159 R2 #1, orchestrator decision 2026-11-19: once bash has reaped a backgrounded pipeline, only its
+        # LAST stage's status is left (`sh -c 'exit 3' | cat & sleep 1` read PASS), so such a step cannot be verified
+        # and is a gating FAIL that is never run. A group, a subshell or an and-or list is one forked subshell whose
+        # status is whole, so those still run (controls), as do a foreground pipeline and a quoted `|`. (A line that
+        # starts with `!` or `{` is not extracted at all, so those shapes follow a `true;`; a fence line with an unquoted
+        # `(` is rejected as a prose parenthetical, so the subshell form is not planted here.)
+        bad = ("sh -c 'exit 3' | cat & sleep 1", "sh -c 'exit 0' |& cat & wait", "true; ! sh -c 'exit 0' | cat & wait",
+               "x=1 printf a | cat 2>&1 & wait")
+        ok = ("true; { sh -c 'exit 0' | cat; } & wait",
+              "true && sh -c 'exit 0' | cat & wait", "printf '%s' '|' & wait", "printf a | cat")
+        md = "".join("```bash\n%s\n```\n\n" % c for c in bad + ok)
+        rows, _ = self._listed(md, bad + ok)
+        for k in bad:
+            self.assertTrue(rows[k].startswith("FAIL-BG-PIPELINE"), "a backgrounded pipeline was credited: " + rows[k])
+        for k in ok:
+            self.assertTrue(rows[k].startswith("RUN"), "control: a verifiable background job or a foreground pipeline: " + rows[k])
+        # run mode: the class is reported as a gating FAIL with its named reason, and the step is never executed
+        out = self._lane(self._lane_fixture("# t\n\n```bash\nprintf ok\n```\n\n```bash\n%s\n```\n" % bad[0]))
+        self.assertIn("printf ok", out, "precondition: the fixture ran: " + out[-1500:])
+        hits = [l for l in out.split("\n") if l.startswith("FAIL(bg-pipeline: ") and l.rstrip().endswith(bad[0])]
+        self.assertEqual(len(hits), 1, "no named bg-pipeline FAIL row: " + out[-2500:])
+        self.assertFalse([l for l in out.split("\n") if re.match(r"^\s*\d+\.", l) and l.rstrip().endswith(bad[0])],
+                         "the unverifiable step was executed: " + out[-2500:])
+        self.assertIn("EXEC_LANE=FAIL", out.split("\n"), "the bg-pipeline FAIL did not gate: " + out[-800:])
 # end classes TestQ1159*
 
 

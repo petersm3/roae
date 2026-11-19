@@ -480,33 +480,93 @@ def _md_inline_code(seg, fold):
 # are blanked the same way. Q-1159 (U3-1): the pass runs on the whole block, so it now keeps only a match that
 # starts and ends OUTSIDE the block's code spans; link-shaped text inside a wider span (``[`x`](u "t")``) is
 # code, and code is kept as written.
-_MD_CLINK = _mre.compile(r'(?<!\\)(!?)\[((?:[^\[\]\\`\n]|\\.|(`+)[^`]*?\3)*?`(?:[^\[\]\\\n]|\\.)*)\]'
-                         r'(\((?:[ \t]*(?:<[^<>\n]*>|(?:[^()\s\\]|\\.|\([^()\s]*\))*)'
-                         r'(?:[ \t]+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?[ \t]*)\))')
-def _md_codelabel_links(t):
-    if '`' not in t or '](' not in t:
-        return t
-    blank = lambda x: ''.join(c if c == '\n' else ' ' for c in x)
-    code = [(x, y) for c, x, y in _md_spans(t) if c]
-    def in_code(p, lo):
-        # Round 2 (Codex delta #4): a span that OPENS inside the link (a backtick in its title, paired with a
-        # later prose backtick) does not make the link code: the link is parsed first, as CommonMark renders
-        # `[`x`](u "t `") ... `z``; only a span opened before the link's start can contain it.
-        k = _mbisect.bisect_right(code, (p, float('inf'))) - 1
-        return k >= 0 and code[k][0] <= p < code[k][1] and code[k][0] < lo
-    def one(m):
-        if in_code(m.start(), m.start() + 1) or in_code(m.end() - 1, m.start()):
-            return m.group(0)
-        return blank(m.group(1)) + ' ' + m.group(2) + blank(']' + m.group(4))
-    return _MD_CLINK.sub(one, t)
+# Q-1159 R4 (Codex gpt-6-astra, Q1159 R2 #10): the pass above matched link-shaped text with a regex and then
+# asked the block's code spans (paired with no knowledge of links) whether the match sat in code. Two shapes
+# defeated that: a backtick in one link's TITLE paired with a later backtick and swallowed the NEXT link, so its
+# title stayed as text; and a span that opened inside a label and closed past `]` (CommonMark example 342: code
+# wins) was blanked as if a link had formed, deleting visible code text. The block is now read ONCE, left to
+# right, in CommonMark's order: a backtick run opens a span only if a run of the same length follows (else it is
+# a literal); a `[` (or `![`) is an opener; a `]` with an opener forms a link only when `(dest "title")` follows
+# at once, and then the destination and title are skipped (never scanned for backticks); a link inside a label
+# is the one that forms and the outer `[` stops being an opener (an image's does not). Code spans and links come
+# from that one reading, so they can no longer disagree. A link that holds a backtick anywhere (label, destination
+# or title) is blanked here; one without is left to _MD_LINKRX, as before. Stated limit, unchanged: a label does
+# not cross a line end.
+_MD_LTAIL = _mre.compile(r'\((?:[ \t]*(?:<[^<>\n]*>|(?:[^()\s\\]|\\.|\([^()\s]*\))*)'
+                         r'(?:[ \t]+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?[ \t]*)\)')
+def _md_inline_scan(t):
+    """One CommonMark-order pass over a block's text. Returns (codes, links): codes is [(content_start,
+    content_end, run)] for each code span; links is [(start, label_start, label_end, end)] for each link or
+    image that forms (start is the `!` of an image; label_end is the index of `]`; end is past `)`)."""
+    codes, links, openers = [], [], []          # opener: [pos, label_start, is_image]
+    i, n = 0, len(t)
+    while i < n:
+        c = t[i]
+        if c == '\\' and i + 1 < n:
+            i += 2; continue
+        if c == '`':
+            j = i
+            while j < n and t[j] == '`':
+                j += 1
+            run, k, close = j - i, j, -1
+            while k < n:
+                if t[k] != '`':
+                    k += 1; continue
+                e = k
+                while e < n and t[e] == '`':
+                    e += 1
+                if e - k == run:
+                    close = k; break
+                k = e
+            if close < 0:
+                i = j; continue
+            codes.append((j, close, run))
+            i = close + run; continue
+        if c == '!' and i + 1 < n and t[i + 1] == '[':
+            openers.append([i, i + 2, True]); i += 2; continue
+        if c == '[':
+            openers.append([i, i + 1, False]); i += 1; continue
+        if c == '\n':
+            openers = []                         # the stated limit: a label stays on one line
+            i += 1; continue
+        if c == ']' and openers:
+            o = openers.pop()
+            m = _MD_LTAIL.match(t, i + 1)
+            if m:
+                links.append((o[0], o[1], i, m.end()))
+                if not o[2]:
+                    openers = [x for x in openers if x[2]]
+                i = m.end(); continue
+        i += 1
+    return codes, links
+
+def _md_inline_parse(t):
+    """(text, segs): t with every backtick-holding link's syntax blanked IN PLACE (same length, newlines
+    kept, the label kept), and segs in _md_spans' form [(is_code, start, end)] taken from the same reading."""
+    codes, links = _md_inline_scan(t) if '`' in t else ([], [])
+    if links:
+        blank = lambda x: ''.join(ch if ch == '\n' else ' ' for ch in x)
+        b = list(t)
+        for s0, l0, l1, e in links:
+            if '`' not in t[s0:e]:
+                continue
+            b[s0:l0] = blank(t[s0:l0])
+            b[l1:e] = blank(t[l1:e])
+        t = ''.join(b)
+    segs, t0 = [], 0
+    for x, y, run in codes:
+        segs.append((False, t0, x - run))
+        segs.append((True, x, y))
+        t0 = y + run
+    segs.append((False, t0, len(t)))
+    return t, segs
 
 def md_inline_lines(lines, fold=True):
     """md_inline of each line of ONE block (a paragraph, a list item), with code spans paired
     across the line ends the way the block renders: a span opened on one line and closed on the
     next is code on both. Returns one folded string per line."""
     lines = list(lines)
-    joined = _md_codelabel_links('\n'.join(lines))
-    segs = _md_spans(joined)
+    joined, segs = _md_inline_parse('\n'.join(lines))
     res, off = [], 0
     for l in lines:
         a, b, parts = off, off + len(l), []
