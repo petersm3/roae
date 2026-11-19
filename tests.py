@@ -75557,6 +75557,43 @@ class TestQ1159ExecLane(unittest.TestCase):
         d = self._deps(chain)
         self.assertEqual(d.get("sleep 0.5; cmp README.md 0.5"), "1:0.5", "cmp's file operand linked nothing: " + chain)
         self.assertEqual(d.get("env sleep 0.5"), "-", "a sleep duration behind env was linked to a file: " + chain)
+
+    def test_r6_a_solve_inside_a_command_substitution_is_judged(self):
+        # Codex Q1159 R5 #1: R5 kept `$(...)` whole inside its word, so a solve run by a substitution named no solve
+        # word and an unbounded enumeration read RUN (R4: FAIL-UNBOUNDED). The body is judged under the exports
+        # credited before it, so a budget exported first still bounds it (control)
+        pre = "ulimit -s unlimited; "
+        dol, bq = pre + "printf '%s\\n' $(./solve --branch 24 0 0)", pre + "printf '%s\\n' `./solve --branch 24 0 0`"
+        par = pre + "printf '%s' \"$(./solve 0)\""
+        ok = pre + "export SOLVE_NODE_LIMIT=10; printf '%s\\n' $(./solve --branch 24 0 0)"
+        cmds = (dol, bq, par, ok)
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (dol, bq, par):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a solve inside a substitution was not judged: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: an earlier export bounds the body: " + rows[ok])
+
+    def test_r6_an_export_in_an_arithmetic_for_body_is_not_credited(self):
+        # Codex Q1159 R5 #2: the parentheses of `for ((...))` closed the loop's own frame, so an export in a zero-trip
+        # body was credited (RUN; R4: FAIL-UNBOUNDED). Also: a closer matching no open frame stops all later credit.
+        # The fenced form is not extracted (a fence line with `(` is refused), so these are inline spans
+        pre = "ulimit -s unlimited; "
+        arith = pre + "for ((i=0; i<0; i++)); do export SOLVE_NODE_LIMIT=10; done; ./solve --branch 24 0 0"
+        stray = pre + "true; done; export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0"
+        ok = pre + "for ((i=0; i<1; i++)); do true; done; export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0"
+        cmds = (arith, stray, ok)
+        rows, _ = self._listed("".join("Run `%s` here.\n\n" % x for x in cmds), cmds)
+        for k in (arith, stray):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "an export bash may never run was credited: " + rows[k])
+        self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: an export after the loop is credited: " + rows[ok])
+
+    def test_r6_a_wrapper_option_argument_is_not_the_program(self):
+        # Codex Q1159 R5 #3: R5 skipped `env -C` but took its DIR for the program, so the R4 chain on DIR was lost
+        chain = self._chain("```bash\nmkdir -p /tmp/q1159_r6_dir\nenv -C /tmp/q1159_r6_dir false\n"
+                            "env --chdir /tmp/q1159_r6_dir false\ntimeout -s KILL 5 cat /tmp/q1159_r6_dir/x\n```\n")
+        d = self._deps(chain)
+        for k in ("env -C /tmp/q1159_r6_dir false", "env --chdir /tmp/q1159_r6_dir false"):
+            self.assertEqual(d.get(k), "1:/tmp/q1159_r6_dir", "a wrapper option's argument was dropped as the program: " + chain)
+        self.assertTrue(d.get("timeout -s KILL 5 cat /tmp/q1159_r6_dir/x"), "precondition: the timeout step is in the chain: " + chain)
 # end classes TestQ1159*
 
 

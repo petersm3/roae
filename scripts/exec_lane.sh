@@ -745,6 +745,28 @@ def ops_deny(c, _depth=0):
     if re.search(r'>\s*/(proc|sys)/', c): return True
     if re.search(DEVREF, c): return True
     return re.search(OPS, c) is not None
+def _subst_bodies(w):
+    """Round 6: the bodies of the command substitutions in shell word w (raw text, as _sh_tokens keeps them),
+    nested ones within `${...}` included. A body that cannot be delimited is returned to its end (fail closed)."""
+    out, i, n = [], 0, len(w)
+    while i < n:
+        ch = w[i]
+        if ch == '\\':
+            i += 2; continue
+        if ch == '`' or (ch == '$' and i + 1 < n and w[i + 1] in '({'):
+            try:
+                j = _sh_subst_end(w, i)
+            except ValueError:
+                j = n + 1
+            if ch == '`':
+                out.append(re.sub(r'\\([$`\\])', r'\1', w[i + 1:j - 1]))
+            elif w[i + 1] == '(':
+                out.append(w[i + 2:j - 1])
+            else:
+                out.extend(_subst_bodies(w[i + 2:j - 1]))
+            i = j; continue
+        i += 1
+    return out
 def unbounded_branch(c):
     """LB-A6 (W2/Q-435). `./solve --branch 24 0 0` prints "No time limit -- running to
     completion": a reader who pastes it never gets the shell back, and a lane that runs it
@@ -812,14 +834,35 @@ def unbounded_branch(c):
     # operators, and a `case` is read as head / pattern list / clause body (a pattern's `)` closes nothing).
     # (#5) a clear that is not one of the spellings read above (`L= >/dev/null`, `command export L=`,
     # `eval ...`, `read L`) left the credit: now ANY later simple command that names a credited variable
-    # (other than as `$L` / `${L...}`) and is not itself a credited export removes that credit. Both can only
-    # remove credit, so a misreading is a FAIL-UNBOUNDED, never a silent RUN.
+    # (other than as `$L` / `${L...}`) and is not itself a credited export removes that credit.
+    # Round 6 (Codex Q1159 R5 #1, #2): R5's sentence here ("a misreading is a FAIL-UNBOUNDED, never a silent
+    # RUN") was false: the parentheses of `for ((i=0; i<0; i++))` closed the loop's own frame, and an export
+    # in the zero-trip body was credited. Now (a) an arithmetic `for ((...))` head is read to its matching
+    # `))` and then the body is inside the loop; (b) every closer must match the frame it closes (`)` a `(`,
+    # `fi` an `if`, `done` a loop, `}` a `{`, `esac` a case); a closer that does not, or that closes nothing,
+    # stops ALL later crediting, so a nesting this reader gets wrong can only take credit away; (c) an opener
+    # it does not know (`coproc`, `f() {`) is read as words of one command, which credits nothing. (#1) R5
+    # kept a substitution whole inside its word, so `printf "%s\n" $(./solve --branch 24 0 0)` named no solve
+    # word: the body of every `$(...)` and `` `...` `` in a word (also inside `${...}`) is now judged as a
+    # command of its own, under the exports credited so far, and one unbounded body makes the whole command so.
+    return _ub_scan(c, 0, None)
+def _ub_scan(c, _depth, _env):
+    """Round 6: unbounded_branch's reading, re-entered for the body of each command substitution with the
+    nesting depth and the exports credited before it."""
     try:
         _toks = _sh_tokens(c, ';&|()\n')
     except ValueError:
         return False
     _segs, _cur, _i = [], [], 0          # (words, separator before, separator after, inside a compound)
     _sep, _ins, cmdpos, stack = None, False, True, []
+    lost, arith = False, 0               # round 6: a closer that matched no frame; `for ((` depth
+    _CLOSES = {')': ('(',), 'fi': ('if',), 'done': ('while', 'until', 'for'), '}': ('{',), 'esac': ('case-body',)}
+    def _close(t):
+        nonlocal lost
+        if not stack or stack[-1] not in _CLOSES[t]:
+            lost = True
+        if stack:
+            stack.pop()
     def _end(after):
         nonlocal _cur, _sep, _ins
         _segs.append((_cur, _sep, after, _ins)); _cur, _sep, _ins = [], after, False
@@ -840,8 +883,16 @@ def unbounded_branch(c):
                 stack.pop(); cmdpos = False
             continue
         if top == 'for-head':
-            if _isop:
+            if _isop and _t == '(':
+                stack[-1] = 'for-arith'; arith = 1     # `for ((`: its parentheses are the head, not frames
+            elif _isop:
                 stack[-1] = 'for'; cmdpos = True; _sep = '\n' if '\n' in _t else _t
+            continue
+        if top == 'for-arith':
+            if _isop and _t in ('(', ')'):
+                arith += 1 if _t == '(' else -1
+                if arith == 0:
+                    stack[-1] = 'for'; cmdpos = True; _sep = ')'
             continue
         if _isop:
             o = '\n' if '\n' in _t else _t
@@ -851,8 +902,7 @@ def unbounded_branch(c):
                 stack.append('('); cmdpos = True; _sep = '('; continue
             if o == ')':
                 _end(')')
-                if stack:
-                    stack.pop()
+                _close(')')
                 cmdpos = False; continue
             _end(o)
             if top == 'case-body' and o in (';;', ';&', ';;&'):
@@ -868,20 +918,24 @@ def unbounded_branch(c):
             if _t in ('then', 'do', 'else', 'elif', '!', 'time'):
                 continue
             if _t in ('fi', 'done', '}') or (_t == 'esac' and top == 'case-body'):
-                if stack:
-                    stack.pop()
+                _close(_t)
                 cmdpos = False; continue
-            _ins = bool(stack)
+            _ins = bool(stack) or lost
             cmdpos = False
         _cur.append(_t)
     _end(None)
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
     isredir = lambda w: re.match(r'\d*(?:[<>]|&>)', w) is not None
     names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
-    exported, shvars = {}, {}
+    exported, shvars = dict(_env or {}), {}
     for _w, _before, _after, inside in _segs:
         if not _w:
             continue
+        for b in [b for x in _w for b in _subst_bodies(x)]:
+            if _depth >= 4 and 'solve' in b:
+                return True                # nested too deep to read: fail closed
+            if _depth < 4 and _ub_scan(b, _depth + 1, exported):
+                return True
         if names_solve(_w):
             if _unbounded_one(_w, exported, isasg):
                 return True
@@ -1136,15 +1190,26 @@ def _paths(c):
     # now the command word of each simple command (after leading VAR=x words; through env / nice / timeout /
     # command / exec / nohup / stdbuf / time, whose options and numbers are skipped), re-read after | & ; && ||.
     _WRAPPERS = ('env', 'nice', 'timeout', 'command', 'exec', 'nohup', 'stdbuf', 'time')
+    # Round 6 (Codex Q1159 R5 #3): R5 skipped a wrapper's option but took the option's ARGUMENT for the
+    # program, so in `env -C DIR false` DIR was dropped as "the program" and the R4 chain on DIR was lost. A
+    # wrapper option that takes a separate argument (as GNU coreutils spell them) now marks the next word as
+    # that argument: not the program, and still a path candidate as in R4.
+    _WRAP_ARG = {'env': ('-C', '--chdir', '-u', '--unset', '-S', '--split-string'),
+                 'timeout': ('-s', '--signal', '-k', '--kill-after'), 'nice': ('-n', '--adjustment'),
+                 'stdbuf': ('-i', '-o', '-e', '--input', '--output', '--error'), 'exec': ('-a',)}
     out = []
     nxt_out = False
-    prog, need_prog, first = '', True, True
+    prog, need_prog, first, optarg = '', True, True, False
     for x in w:
         if x in ('|', '||', '&', '&&', ';', ';;', '|&'):
-            prog, need_prog, nxt_out, first = '', True, False, False; continue
-        if need_prog:
+            prog, need_prog, nxt_out, first, optarg = '', True, False, False, False; continue
+        if need_prog and optarg:
+            optarg = False                             # the option's argument: a candidate, not the program
+        elif need_prog:
             if re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x):
                 continue                               # leading VAR=val assignments
+            if prog in _WRAPPERS and x in _WRAP_ARG.get(prog, ()):
+                optarg = True; continue
             if prog in _WRAPPERS and (x.startswith('-') or re.match(r'^[0-9.]+[smhd]?$', x)):
                 continue                               # a wrapper's option or number (`timeout 5`, `nice -n 5`)
             if not x.startswith(('<', '>')) and not re.match(r'^\d[<>]', x):
