@@ -29,7 +29,11 @@
 #   m6  `re.fullmatch` -> `re.match` in the factor parser    -> L17 ("1/1 " and "3/2x" now refused)
 set -uo pipefail
 cd "$(dirname "$0")/.." || { echo "Q433_XA_CERT=ERROR cannot reach repo root"; exit 2; }
-WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+WORK=$(mktemp -d) || { echo "Q433_XA_CERT=ERROR mktemp"; exit 2; }
+trap 'rm -rf -- "${WORK:?}"' EXIT
+# Q-1158 (L1): every nested tempfile (legs.py and each mutant run) lands under WORK, so the trap
+# above removes it. legs.py's own mkdtemp() used to sit beside WORK: 11 dirs per gate run.
+export TMPDIR="$WORK"
 fail(){ echo "  [ERROR] $*"; echo "Q433_XA_CERT=ERROR"; exit 2; }
 [ -f solve.py ] || fail "missing solve.py"
 
@@ -49,7 +53,9 @@ spec = importlib.util.spec_from_file_location("solve_under_test", src)
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 load = m._xa_node_mapping_load
+import atexit, shutil
 d = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, d, True)   # Q-1158 (L1)
 def w(name, obj):
     p = os.path.join(d, name)
     with open(p, "w", encoding="utf-8") as fh:

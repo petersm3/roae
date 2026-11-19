@@ -3824,6 +3824,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-649ccfa	2026-11-28	C3	corrections	git	9070b9db	-	Q-1161: the CORRECTIONS.md entry and HISTORY.md section for the U4b and U5 gate fixes (CX-37H-B)
 GIT-138bf93c	2026-11-23	C3	consistency	git	c39be8dc	-	Q-1161 R2: the thirteen findings of the Codex read of round 1 and F1/F2
 GIT-3617ff64	2026-11-23	C3	correction	git	e51f22fd	-	Q-1161 F1, F2: GATE 64 reads every count; a0_ls_w0 computes its bars; GATE 96
 GIT-1184ccdc	2026-11-19	C3	consistency	git	e7f119e8	-	Q-1161: fixes for the Codex findings of Q-835 U4b and U5
