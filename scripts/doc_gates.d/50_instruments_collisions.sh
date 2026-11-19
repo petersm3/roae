@@ -773,7 +773,8 @@ for name in sorted(defined):
 #          writes different bytes is outside it.
 # Q-1159 (U3-14, Codex gpt-6-astra): as _var_of (D1020), `${V:?}`, `${V:-x}`, `${V%...}` name the copy variable V,
 # so a write through `> "${V:?}"` (or `open('${V:?}', 'w')`) is a builder too.
-_BV = r"\$(?:\{(" + _CV + r")(?:[:%#/^,@-][^}]*)?\}|(" + _CV + r"))"   # the operator form only inside braces
+# Round 2 (Codex delta #10): the colon-less operators `${V?}`, `${V=x}`, `${V+x}` (and `${V-x}`) name V too.
+_BV = r"\$(?:\{(" + _CV + r")(?:[:%#/^,@?=+-][^}]*)?\}|(" + _CV + r"))"   # the operator form only inside braces
 BUILD_SH = re.compile(r">[ \t]*\"" + _BV + r"\"")      # Q-970: the copy variables by use (LEG 2)
 BUILD_PY_LIT = re.compile(r"open\([ \t]*'" + _BV + r"'[ \t]*,[ \t]*'w'")
 BUILD_PY_ENV = re.compile(
@@ -1545,10 +1546,13 @@ for _caller, _callee, _site in _nested:
     _echo_at = next((i for i, l in enumerate(_cb) if l.lstrip().startswith("echo ")), None)
     # Q-1159 (U3-15, Codex gpt-6-astra): the suppressing test must read the callee's positional `_pos` (the one
     # D1014 binds at the call site): `[ "${2:-}" = quiet ] && return` for position 2, not any `= quiet ]` line.
-    _posrx = re.compile(r'\$(?:%d(?![0-9])|\{%d(?:[:%%#/^,@-][^}]*)?\})' % (_pos, _pos))
-    _sup_at = next((i for i, l in enumerate(_cb)
-                    if ("= %s ]" % _arg) in l and "return" in l
-                    and _posrx.search(l.split("= %s ]" % _arg)[0])), None)
+    # Round 2 (Codex delta #11): "a `$N` somewhere before `= quiet ]`" let a LITERAL (`[ '${2:-}' = quiet ]`) and
+    # another positional (`: "$2"; [ "${1:-}" = quiet ]`) through. The test itself must be the comparison: a
+    # `[`/`[[` whose left operand is exactly $N / ${N} / ${N:-x} (unquoted or double-quoted, never single),
+    # whose right operand is the argument, and which is followed by `&& return`.
+    _suprx = re.compile(r'(?:^|[;&|\s])\[\[?\s+"?(?:\$%d(?![0-9])|\$\{%d(?::?[-=?+][^}]*)?\})"?\s+==?\s+"?%s"?\s+\]\]?'
+                        r'\s*&&\s*return\b' % (_pos, _pos, re.escape(_arg)))
+    _sup_at = next((i for i, l in enumerate(_cb) if _suprx.search(l)), None)
     if _echo_at is not None and (_sup_at is None or _sup_at > _echo_at):
         print("  [FAIL] %s() is called with '%s' from %s(), but its body no longer returns on"
               " '%s' before its first echo" % (_callee, _arg, _caller, _arg))
@@ -1998,12 +2002,17 @@ def _print_args(src):
         k = KW.match(abare)
         if not k:
             cur, seen = cur + lit, True
-        elif k.group(1) == "sep" and not abare[k.end():].strip():
-            sep = lit
+        elif k.group(1) == "sep" and not abare[k.end():].replace('""', '').strip():
+            # Round 2 (Codex delta #12): `sep="" " "` is ONE constant (implicit concatenation), so every
+            # adjacent literal is part of it, not only the first
+            sep = lit if not abare[k.end():].strip() else sep + lit
         abare += '""'
         pos = m.end()
     close_arg()
-    if re.search(r"(?:^|[,(\s])sep[ \t]*=[ \t]*(?![ \t]*[\"'])", STRLIT.sub('""', src)):
+    _nolit = STRLIT.sub('""', src)
+    if re.search(r"(?:^|[,(\s])sep[ \t]*=[ \t]*None(?![\w.])", _nolit):
+        sep = " "                               # round 2 (Codex delta #13): sep=None IS the default " "
+    elif re.search(r"(?:^|[,(\s])sep[ \t]*=[ \t]*(?![ \t]*[\"'])", _nolit):
         sep = None                              # sep= given, and not a string literal
     return args, sep
 
@@ -2068,6 +2077,9 @@ for _k, _v, _ln in _toks:
         # no joined text is predicted: each argument is its own template (no text between them is invented).
         _sk = [k for k in _c.keywords if k.arg == "sep"]
         _args = ["".join(t for _p, t in sorted(_strs(a))) for a in _c.args]
+        # Round 2 (Codex delta #13): `sep=None` is a constant too, and print() then uses the default " ".
+        if _sk and isinstance(_sk[0].value, ast.Constant) and _sk[0].value.value is None:
+            _sk = []
         if _sk and not (isinstance(_sk[0].value, ast.Constant) and isinstance(_sk[0].value.value, str)):
             for _t in _args:
                 templates.append((_first - 1 + _c.lineno, "print", norm(_t, True)))

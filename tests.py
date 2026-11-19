@@ -74831,6 +74831,38 @@ class TestQ1159DocGateModules(unittest.TestCase):
         if out[:6] != ["True", "True", "True", "False", "True", "False"]:
             raise AssertionError("builder census by copy variable: %r" % out[:6])
 
+    R2_PLANTS = [   # Codex delta review (round 2): (finding, leg, needle, edits); each must turn the leg red
+        ("#11 literal", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', "  [ '${2:-}' = quiet ] && return 1\n")]),
+        ("#11 other positional", "collisions", "no longer returns on",
+         [(D, "replace", '  [ "${2:-}" = quiet ] && return 1\n', '  : "$2"; [ "${1:-}" = quiet ] && return 1\n')]),
+        ("#12 sep concatenation", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=\"\" \" \")\n' >/dev/null\n")]),
+        ("#13 sep=None", "collisions", NEEDLE,
+         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
+           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=None)\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+    ]
+
+    def test_b2_r2_plants_turn_collisions_red(self):
+        for row, leg, needle, edits in self.R2_PLANTS:
+            with self.subTest(row=row):
+                rc, out = self._leg(leg, edits)
+                if rc != 1 or not any(needle in l for l in out.split("\n")):
+                    raise AssertionError("%s: the %s leg passed over the plant (rc %d), or named no %r:\n%s"
+                                         % (row, leg, rc, needle, out[-3000:]))
+
+    def test_u3_14_r2_colon_less_parameter_operators(self):
+        # Codex delta #10: `${V?}`, `${V=x}`, `${V+x}` name the copy variable V as `${V:?}` does
+        src = self._src(self.M50)
+        i = src.index("_BV = ")
+        defs = src[i:src.index("UNESCAPED_DQ", i)]
+        out = self._py("import re\n_CV = '(?:SRC_COPY)'\n" + defs,
+                       "for l in ('cat x > \"${SRC_COPY?}\"', 'cat x > \"${SRC_COPY=dest}\"', 'cat x > \"${SRC_COPY+dest}\"', "
+                       "'cat x > \"${OTHER?}\"', 'cat x > \"${OTHER=SRC_COPY}\"'):\n"
+                       "    print(bool(BUILD_SH.search(l)))")
+        if out[:5] != ["True", "True", "True", "False", "False"]:
+            raise AssertionError("colon-less operators in the builder census: %r" % out[:5])
+
     # ------------------------------------------------------------------ GATE 1 / GATE 2 (module 10)
     def test_u3_8_a_failed_allowlist_comparison_is_not_every_value_listed(self):
         files = {"a.md": "a 123456789012345\n", "b.md": "b 123456789012346\n",
