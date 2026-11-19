@@ -74952,9 +74952,9 @@ class TestQ1159DocGateModules(unittest.TestCase):
          [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=(\"\" \" \"))\n' >/dev/null\n")]),
         ("R2#15 u-prefixed concatenation", "collisions", NEEDLE,
          [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=u\"\" \" \")\n' >/dev/null\n")]),
+        # #16 is the LINE reader's (a `python3 -c` program); a here-document body is read by ast, which was right
         ("R2#16 sep=(None)", "collisions", NEEDLE,
-         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
-           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=(None))\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=(None))\n' >/dev/null\n")]),
     ]
     R3_GREEN = [   # and each of these must stay green
         ("R2#14 inverse form", "collisions",
@@ -74962,8 +74962,7 @@ class TestQ1159DocGateModules(unittest.TestCase):
         ("R2#15 sep=\"\" \" \"*0", "collisions",
          [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=\"\" \" \"*0)\n' >/dev/null\n")]),
         ("R2#16 sep=None or \"\"", "collisions",
-         [(M40, "replace", 'fns = [getattr(solve, "reg_" + r) for r in ids]\n',
-           'if not ids:\n    print("is 2 gates", "behind one exit code", sep=None or "")\nfns = [getattr(solve, "reg_" + r) for r in ids]\n')]),
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", sep=None or \"\")\n' >/dev/null\n")]),
     ]
 
     def test_b3_r3_plants_turn_collisions_red_and_controls_stay_green(self):
