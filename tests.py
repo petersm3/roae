@@ -20929,9 +20929,9 @@ class TestLaneHOSubBranchDocsPipefailStraceRegex(unittest.TestCase):
          "for k in $forbidden; do printf '%s\\n' \"$keys\" | grep -qx \"$k\" && hit=\"$hit $k\"; done"),
         ("if [ \"$grc\" -eq 0 ] && grep -qx \"$want\" <<<\"$out\"; then",
          "if [ \"$grc\" -eq 0 ] && printf '%s\\n' \"$out\" | grep -qx \"$want\"; then"),
-        # G5c (F04-016#2): the member status is read too; the grep still reads a here-string
-        ("if [ \"$_mrc\" -ne 0 ] || ! grep -qx 'MEMBER' <<<\"$_m\"; then",
-         "if [ \"$_mrc\" -ne 0 ] || ! printf '%s\\n' \"$_m\" | grep -qx 'MEMBER'; then"),
+        # G5c (F04-016#2): the member status is read too; the grep still reads a here-string. Q-1161 (Q835-U5 #8): the line also counts the verdict lines, from a here-string too
+        ("if [ \"$_mrc\" -ne 0 ] || ! grep -qx 'MEMBER' <<<\"$_m\" || [ \"$(grep -cxE 'MEMBER|NON-MEMBER' <<<\"$_m\")\" != 1 ]; then",
+         "if [ \"$_mrc\" -ne 0 ] || ! printf '%s\\n' \"$_m\" | grep -qx 'MEMBER' || [ \"$(grep -cxE 'MEMBER|NON-MEMBER' <<<\"$_m\")\" != 1 ]; then"),
         # Q-963 (batch 48): kc_first_last_witness now captures --kc-member's output AND status first.
         ("    local _kcm _kcmrc _kcp _kcprc; _kcm=$(\"$SOLVE\" --kc-member \"$FDIR\" \"$w\" 2>/dev/null); _kcmrc=$?; [ \"$_kcmrc\" -eq 0 ] && grep -qx 'MEMBER' <<<\"$_kcm\" \\",
          "    \"$SOLVE\" --kc-member \"$FDIR\" \"$w\" 2>/dev/null | grep -qx 'MEMBER' \\"),
@@ -61505,7 +61505,7 @@ int main(int argc, char **argv) {
 
     def test_d1272_mc_percentages_are_rederived(self):
         s = self._tr()
-        m = re.search(r"awk '(\{ if \(match\(\$0, /\[0-9\]\+ .*?END \{ exit bad \})' \"\$WORK/ls_w0_mc.out\"", s)
+        m = re.search(r"awk '(/%\\\)/ \{.*?exit bad \})' \"\$WORK/ls_w0_mc\.out\"", s)   # Q-1161 (2026-11-19) rewrote this row's awk program: it now opens with a guard on every percentage line and its END block counts the three rates, so the pattern follows the new text
         self.assertTrue(m, "D1272: the MC row does not re-derive its percentages")
         prog = m.group(1)
         d = self._d()
@@ -76423,6 +76423,422 @@ class TestBatchQ1140Operator(unittest.TestCase):
             "\n## 2026-11-19 — batch Q1140-OP: the wording audit's last operator questions\n"), 1)
 
 # end class TestBatchQ1140Operator
+
+
+def _q1161_read(path):
+    """Q-1161 tests: a file's text, closed after reading."""
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TestQ1161U4bDerivedFigures(unittest.TestCase):
+    """Q-1161: the confirmed Codex (gpt-6-astra) lens-A findings of Q-835 unit U4b in
+    doc_gates.d/95_derived_figures_scope.sh (GATEs 58/62/64/71/73/75/76/77) and doc_gates.sh GATE 11.
+    Each plant is a small scratch corpus run through the doc_gates.sh entry point; the parent tree
+    (8582a11c) passes it or false-fails the control, and this tree fails exactly the plant. Findings by
+    OpenAI Codex; tests and fixes by Claude (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _env = TestQ1048G5ScopeAndCitations._env
+    _mini = TestQ1048G5ScopeAndCitations._mini
+    _leg = TestQ1048G5ScopeAndCitations._leg
+    _fails = TestQ1048G5ScopeAndCitations._fails
+    _both = TestQ1048G5ScopeAndCitations._both
+    _ci = TestQ1048G5ScopeAndCitations._ci
+    _cd = TestQ1048G5ScopeAndCitations._cd
+    _para = TestQ1048G5ScopeAndCitations._para
+    NAMES = TestQ1048G5ScopeAndCitations.NAMES
+    DEP = TestQ1048G4DerivedFigures.DEP
+    CH = TestQ1048G4DerivedFigures.CH
+    BM = TestQ1048G4DerivedFigures.BM
+
+    def test_u4b_3_escaped_pipe_is_not_a_pipe(self):
+        # bash reads `tags.note\|length` as ONE word; the --name after it is this command's.
+        self._both("az-name-closure", {"documentation/DEPLOYMENT.md": self.DEP},
+                   {"documentation/DEPLOYMENT.md": self.DEP + "\n## S4\n\nRun `az vm show --query tags.note\\|length --name ghostP`.\n"},
+                   "ghostP (vm)")
+
+    def test_u4b_2_coordinated_subject_before_the_count(self):
+        ok = "Three independent paths validate 11.2T.\n\nUnlike 11.2T, 100T has nine independent paths.\n"
+        self._both("witness-count",
+                   {"documentation/CANONICAL_HASHES.md": self.CH, "doc/A.md": ok},
+                   {"documentation/CANONICAL_HASHES.md": self.CH, "doc/A.md": ok + "\n11.2T and 100T have nine independent paths.\n"},
+                   "states 'nine independent paths' for 11.2T")
+
+    def test_u4b_5_parenthesis_owns_its_count(self):
+        ctrl = "Compared with d3 10T, identifying boundaries beyond C1–C5 (five at d3 100T) are needed.\n"
+        rc, out = self._leg({"documentation/BOUNDARY_MINIMUM.md": self.BM, "doc/A.md": ctrl}, "identifying-set-arity")
+        self.assertEqual(rc, 0, "five at d3 100T is the 100T row's count, not 10T's\n" + out)
+        rc, out = self._leg({"documentation/BOUNDARY_MINIMUM.md": self.BM, "doc/A.md": ctrl.replace("five", "four")},
+                            "identifying-set-arity")
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("allowed counts for d3 100T" in l for l in self._fails(out)), out)
+
+    def test_u4b_4_multiplier_is_not_a_count(self):
+        ok = "At d3 100T, C1–C5 plus five boundaries identify KW.\n"
+        self._both("identifying-set-arity", {"documentation/BOUNDARY_MINIMUM.md": self.BM, "doc/A.md": ok},
+                   {"documentation/BOUNDARY_MINIMUM.md": self.BM,
+                    "doc/A.md": ok + "\nAt d3 100T, boundaries beyond C1–C5 (five hundred boundaries) are needed.\n"},
+                   "followed by a multiplier")
+
+    def _cit_ref(self):
+        links = ", ".join("[%s][fx]" % n if n == "Foxtrot" else "[%s](#%s)" % (n, n.lower()) for n in self.NAMES)
+        ent = "".join('<a id="%s"></a>\n- %s 1990, a book.\n\n' % (n.lower(), n) for n in self.NAMES)
+        return ("# C\n\n## The (Z/2)6 hexagram algebra — priority ceded\n\nEach independent arrival: %s → ROAE.\n\n"
+                "## Entries\n\n%s[fx]: #foxtrot\n" % (links, ent))
+
+    def test_u4b_6_reference_link_in_the_chain_is_an_arrival(self):
+        full = self._para(self.NAMES) * 2
+        self._both("arrivals-sync",
+                   {"documentation/CITATIONS.md": self._cit_ref(), "documentation/A.md": full},
+                   {"documentation/CITATIONS.md": self._cit_ref(), "documentation/A.md": full + self._para(self.NAMES[:5])},
+                   "never names Foxtrot")
+
+    def test_u4b_7_dotted_fragment_is_the_whole_fragment(self):
+        self._both("scorecard-attribution", self._cd("| CY | [y](CITATIONS.md#yuan) p. 99 | ok | [r](R.md) |\n"),
+                   self._cd("| CY | [y](CITATIONS.md#yuan.detail) p. 99 | ok | [r](R.md) |\n"),
+                   "credits CITATIONS.md#yuan.detail")
+
+    def test_u4b_8_without_exception_is_not_a_negation(self):
+        bs = "".join("Boundary %d is mandatory in every working set of the greedy search (%d).\n\n" % (i, i) for i in range(11))
+        rc, out = self._leg({"doc/A.md": bs + "Without exception, every greedy set makes boundary 15 mandatory.\n"},
+                            "boundary-scope")
+        self.assertEqual(rc, 0, "'Without exception,' is its own clause and negates nothing\n" + out)
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set, not only the greedy one.\n"},
+                            "boundary-scope")
+        self.assertNotEqual(rc, 0, "positive control: a negated scope word in its own clause still HITs\n" + out)
+
+    def test_u4b_9_a_narrated_denial_does_not_hide_a_later_one(self):
+        ms = {"solve.c": 'getenv("SOLVE_MERGE_MODE"); getenv("SOLVE_MERGE_CHUNK_GB");\n',
+              "documentation/SOLVE_C_CLI.md": "SOLVE_MERGE_MODE SOLVE_MERGE_CHUNK_GB\n"}
+        mf = "".join("External merge %d is provided by SOLVE_MERGE_MODE.\n\n" % i for i in range(21))
+        self._both("merge-semantics",
+                   dict(ms, **{"doc/A.md": mf + "The old text said external sort is not implemented.\n"}),
+                   dict(ms, **{"doc/A.md": mf + "The old text said external sort is not implemented. External merge is not implemented.\n"}),
+                   "doc/A.md:43")
+
+    def test_u4b_10_compound_arithmetic_writes_are_writes(self):
+        rc, out = self._ci("if (( CERT_FLOOR == 21 )); then :; fi\n")
+        self.assertEqual(rc, 0, "precondition: a comparison is not a write\n" + out)
+        for row, w in (("shift", "(( CERT_FLOOR >>= 4 ))\n"), ("or", "(( CERT_FLOOR |= 1 ))\n"), ("let", 'let "CERT_FLOOR <<= 1"\n')):
+            with self.subTest(row=row):
+                rc, out = self._ci(w)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("writes CERT_FLOOR 2 time(s)", out)
+
+    def test_u4b_1_gate11_only_leg_requires_the_surviving_figure(self):
+        # The 2b leg's invocation must carry the kept figure's [OPEN] line as its 5th (same-run) ERE.
+        src = _q1161_read(os.path.join(self.ROOT, "scripts", "doc_gates.sh"))
+        i = src.index('assert_fires_why "GATE 11 (figures, 2b)')
+        body = src[i:src.index("# CASE 4", i)]
+        self.assertIn("open(o,'w',encoding='utf-8').write(chr(10).join(L))\" \\\n"
+                      "'RF-[0-9a-f]+ \"a synthetic STILL-OPEN figure 7\\.77sigma\".*no ledger entry yet'\n", body)
+# end class TestQ1161U4bDerivedFigures
+
+
+class TestQ1161U4bHistoryAndRows(unittest.TestCase):
+    """Q-1161: Codex (gpt-6-astra) Q-835 U4b findings #11-#14 -- history_index.sh's comment blanker
+    (and the same blanker in history_currency_gate.sh), its M6/M7 selftest legs, and
+    row_assertion_gate.sh's discarded-subshell and command-substitution readings. Tests and fixes by
+    Claude (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _tmp(self):
+        d = tempfile.mkdtemp(prefix="q1161_")
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    QUOTED = "\nQuoted markup: `<!--`.\n\n## 2097-05-04 — a section between quoted delimiters\n\ntext\n\nQuoted markup: `-->`.\n"
+
+    def test_u4b_11_quoted_comment_markup_hides_no_section(self):
+        d = self._tmp(); hi = os.path.join(self.ROOT, "scripts", "history_index.sh")
+        shutil.copy(os.path.join(self.ROOT, "documentation", "HISTORY.md"), os.path.join(d, "H.md"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "history_currency_gate.sh"), os.path.join(d, "C.sh"))
+        args = ["--history", os.path.join(d, "H.md"), "--currency-gate", os.path.join(d, "C.sh")]
+        r = subprocess.run(["timeout", "300", "bash", hi, "--stdout"] + args, capture_output=True, text=True, timeout=330)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(d, "I.md"), "w", encoding="utf-8") as fh:
+            fh.write(r.stdout)
+        with open(os.path.join(d, "H.md"), "a", encoding="utf-8") as fh:
+            fh.write(self.QUOTED)
+        r = subprocess.run(["timeout", "300", "bash", hi, "--check", "--index", os.path.join(d, "I.md")] + args,
+                           capture_output=True, text=True, timeout=330)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("HISTORY_INDEX=STALE", r.stdout.splitlines())
+
+    def _blank(self, script, doc):
+        """Run the comment/fence blanker of `script` (extracted from its own source) over `doc`."""
+        src = _q1161_read(os.path.join(self.ROOT, "scripts", script))
+        a = src.index("_out, _fence, _cmt = [], None, False")
+        b = src.index("doc = '\\n'.join(_out)", a) + len("doc = '\\n'.join(_out)")
+        pre = src[src.index("def _open_at"):a] if "def _open_at" in src else ""
+        g = {"re": re, "doc": doc}
+        exec(pre + src[a:b], g)
+        return g["doc"]
+
+    def test_u4b_11_both_blankers_keep_a_section_between_quotes(self):
+        doc = "a\n" + self.QUOTED + "\n<!-- real\n## 2001-01-01 — commented\n-->\n## 2002-02-02 — after\n"
+        for script in ("history_index.sh", "history_currency_gate.sh"):
+            with self.subTest(script=script):
+                out = self._blank(script, doc).split("\n")
+                self.assertEqual(len(out), len(doc.split("\n")), "line count kept")
+                self.assertIn("## 2097-05-04 — a section between quoted delimiters", out)
+                self.assertNotIn("## 2001-01-01 — commented", out, "positive control: a real comment still blanks")
+                self.assertIn("## 2002-02-02 — after", out)
+
+    def test_u4b_12_m6_m7_read_the_generator_status(self):
+        src = _q1161_read(os.path.join(self.ROOT, "scripts", "history_index.sh"))
+        for leg, pat in (("M6", r"if gen_ok \"\$orc\" \"\$out\" && grep -q '\^- line"), ("M7", r"if gen_ok \"\$orc\" \"\$out\" && grep -q '\^\| \[0-9\]\* \| 2098")):
+            with self.subTest(leg=leg):
+                self.assertRegex(src, pat)
+        self.assertRegex(src, r"gen_ok\(\) \{ \[ \"\$1\" -eq 0 \] && ! grep -q '\^HISTORY_INDEX' <<<\"\$2\"; \}")
+        r = subprocess.run(["timeout", "600", "bash", "scripts/history_index.sh", "--selftest"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=660)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("HISTORY_INDEX_SELFTEST=PASS", r.stdout.splitlines())
+        self.assertIn("  [ok]   M8 a section between code-span <!-- and --> quotes, index not regenerated -> STALE",
+                      r.stdout.splitlines())
+
+    R13 = ("row_begin c_p\n(\n  echo \"k\tv\"\n  while read -r line; do echo \"$line\"; done < <(grep -o 'x' \"$A\")\n"
+           "  (\n    [ -s \"$W/x.tsv\" ] || exit 1\n  )%s || true\n) >>\"$RAW\" 2>&1; rc=$?\nrow_end PROBE $rc\n")
+    R14 = ("row_begin c_q\nv=PASS\nwhile read -r line; do echo \"$line\"; done < <(grep -o 'x' \"$A\")\n"
+           "if [ ! -s \"$A\" ]; then\n%s\nfi\nrow_end_val PROBE 0 \"$v\"\n")
+
+    def _row(self, text):
+        d = self._tmp(); p = os.path.join(d, "b.sh")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        r = subprocess.run(["timeout", "120", "bash", "scripts/row_assertion_gate.sh", "--battery", p, "--strict", "--list"],
+                           cwd=self.ROOT, capture_output=True, text=True, timeout=150)
+        rows = [l.split("\t") for l in r.stdout.splitlines() if l.startswith("ROW\t")]
+        self.assertEqual(len(rows), 1, r.stdout + r.stderr)
+        return rows[0][5], r.stdout
+
+    def test_u4b_13_redirect_before_or_true_still_discards(self):
+        self.assertEqual(self._row(self.R13 % "")[0], "UNASSERTED", "control: `) || true` discards")
+        for redir in (" >/dev/null", " >/dev/null 2>&1", ' 2>"$W/e"', " &>/dev/null"):
+            with self.subTest(redir=redir):
+                got, out = self._row(self.R13 % redir)
+                self.assertEqual(got, "UNASSERTED", out)
+
+    def test_u4b_14_value_inside_command_substitution_is_not_carried(self):
+        got, out = self._row(self.R14 % "  v=ERROR")
+        self.assertEqual(got, "ASSERTED", "positive control: the guard in the row's shell carries\n" + out)
+        got, out = self._row(self.R14 % "  ignored=$(\n    echo probe\n    v=ERROR\n  )")
+        self.assertEqual(got, "UNASSERTED", out)
+
+    def test_awk_program_text_is_not_a_shell_flag(self):
+        # Found while running this gate on the real tree (not a Codex finding): an `n++` inside a quoted awk
+        # program was read as the row's failure flag, the shell's `fails=1` after it was dropped, and
+        # a0_ls_w0_mc read "no failure path" -- ROW_ASSERTION=FAIL on public main 8582a11c.
+        row = ("row_begin c_w\n(\n  while read -r line; do echo \"$line\"; done < <(grep -o 'x' \"$A\")\n  fails=0\n"
+               "  awk '{ if ($1 > 3) n++ } END { exit n > 0 }' \"$W/x.tsv\" || fails=1\n  exit $fails\n"
+               ") >>\"$RAW\" 2>&1; rc=$?\nrow_end TR12_W $rc\n")
+        got, out = self._row(row)
+        self.assertEqual(got, "ASSERTED", out)
+        r = subprocess.run(["timeout", "300", "bash", "scripts/row_assertion_gate.sh", "--list"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=330)
+        self.assertIn("ROW_ASSERTION=PASS", r.stdout.splitlines(), r.stdout[-3000:])
+        self.assertTrue(any(l.startswith("ROW\ta0_ls_w0_mc\t") and "\tASSERTED\t" in l for l in r.stdout.splitlines()), r.stdout[-3000:])
+
+    def test_u4b_13_14_selftest_carries_both(self):
+        r = subprocess.run(["timeout", "300", "bash", "scripts/row_assertion_gate.sh", "--selftest"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=330)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for leg in ("redirdiscard\tok (FAIL)", "cmdsubval\tok (FAIL)", "shellval\tok (PASS)"):
+            self.assertIn("SELFTEST\t" + leg, r.stdout.splitlines())
+# end class TestQ1161U4bHistoryAndRows
+
+
+class TestQ1161U5PublishedConsistency(unittest.TestCase):
+    """Q-1161: Codex (gpt-6-astra) Q-835 U5 findings #1-#5 in gate_published_consistency.sh. One
+    clean run and one planted run of the whole gate (G1_ROOT, G3_REG, G9_FILE and a copied pin), and
+    the G4 propagation scanner run alone over a fixture ledger. Tests and fixes by Claude (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = "gate_published_consistency.sh"
+
+    def _tmp(self):
+        d = tempfile.mkdtemp(prefix="q1161_")
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _tree(self):
+        """A shared clone of this tree's HEAD (the gate cds to its own repo root), with this tree's
+        working copy of the gate, its pin and the shared matcher laid over it. Made once per class."""
+        if getattr(type(self), "_q1161_tree", None) is None:
+            t = tempfile.mkdtemp(prefix="q1161_tree_")
+            type(self)._q1161_tree = t
+            subprocess.run(["git", "clone", "-q", "--shared", self.ROOT, os.path.join(t, "r")], check=True,
+                           capture_output=True, timeout=600)
+            for rel in ("scripts/" + self.GATE, "scripts/gate_published_consistency.pin", "scripts/doc_gates.d/word_match.sh"):
+                shutil.copy(os.path.join(self.ROOT, rel), os.path.join(t, "r", rel))
+        return os.path.join(type(self)._q1161_tree, "r")
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "_q1161_tree", None):
+            shutil.rmtree(cls._q1161_tree, True)
+            cls._q1161_tree = None
+
+    def _run(self, plant):
+        d = self._tmp(); r0 = self._tree(); sd = os.path.join(r0, "scripts")
+        pin = _q1161_read(os.path.join(self.ROOT, "scripts", "gate_published_consistency.pin"))
+        row = "G4_EXEMPT=CX-28|README.md|"
+        self.assertEqual(pin.count("\n" + row), 1, "precondition: the CX-28 README exemption is pinned")
+        if plant:
+            pin = pin.replace("\n" + row, "\n# " + row)
+        with open(os.path.join(sd, "gate_published_consistency.pin"), "w", encoding="utf-8") as fh:
+            fh.write(pin)
+        g1 = os.path.join(d, "g1"); os.makedirs(os.path.join(g1, "reports"))
+        for i in range(205):
+            open(os.path.join(g1, "reports", "r%03d.md" % i), "w").close()
+        lines = ["Old names `[EXPECTED-Q1]..[EXPECTED-Q9], [EXPECTED-XA], …` are quoted here.\n"]
+        if plant:
+            lines += ["Run `git checkout [REPRO-TAG]` first.\n", "Run \\`[EXPECTED-Q2]\\` next.\n",
+                      "An odd `` [EXPECTED-Q3] ` span.\n"]
+        with open(os.path.join(g1, "README.md"), "w", encoding="utf-8") as fh:
+            fh.write("".join(lines))
+        claim = os.path.join(d, "claim.md")
+        with open(claim, "w", encoding="utf-8") as fh:
+            fh.write("no public artifact here\n")
+        reg = os.path.join(d, "reg.tsv")
+        with open(reg, "w", encoding="utf-8") as fh:
+            fh.write("%s\tno public artifact\t%s\n" % (claim, "command -- false" if plant else "test -f %s/absent" % d))
+        g9 = os.path.join(d, "LB.md")
+        with open(g9, "w", encoding="utf-8") as fh:
+            fh.write("SOLVE_NODE_LIMIT=5 ./solve --branch 24 0 0\n")
+        env = dict(os.environ, G1_ROOT=g1, G3_REG=reg, G9_FILE=g9)
+        if plant:
+            # a grep whose budget filter fails (rc 2), every other call the real grep
+            shim = os.path.join(d, "bin"); os.makedirs(shim)
+            real = shutil.which("grep")
+            with open(os.path.join(shim, "grep"), "w") as fh:
+                fh.write('#!/bin/sh\ncase "$*" in *SOLVE_PER_SUB_BRANCH_LIMIT*) exit 2;; esac\nexec %s "$@"\n' % real)
+            os.chmod(os.path.join(shim, "grep"), 0o755)
+            env["PATH"] = shim + os.pathsep + env["PATH"]
+        r = subprocess.run(["timeout", "900", "bash", os.path.join(sd, self.GATE)], cwd=self.ROOT, env=env,
+                           capture_output=True, text=True, timeout=960)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_u5_1_2_3_5_planted_and_clean(self):
+        rc, out = self._run(False)
+        self.assertEqual(rc, 0, "precondition: the clean fixtures pass\n" + out)
+        self.assertIn("PUBLISHED_CONSISTENCY=PASS-AT-PIN", out.splitlines())
+        rc, out = self._run(True)
+        self.assertEqual(rc, 0, "the gate exits 0 and speaks through its verdict token\n" + out)
+        self.assertIn("PUBLISHED_CONSISTENCY=FAIL", out.splitlines())
+        fails = [l for l in out.splitlines() if "[FAIL]" in l]
+        for finding, needle in (("U5-1 live command", "README.md:2:[REPRO-TAG]"),
+                                ("U5-1 escaped backticks", "README.md:3:[EXPECTED-Q2]"),
+                                ("U5-1 unequal delimiters", "README.md:4:[EXPECTED-Q3]"),
+                                ("U5-2 wrapped constant", "its probe is the constant 'command -- false'"),
+                                ("U5-3 commented exemption", "CX-28 names README.md"),
+                                ("U5-5 failed G9 filter", "G9: the budget filter failed (rc 2)")):
+            with self.subTest(finding=finding):
+                self.assertTrue(any(needle in l for l in fails), out)
+        self.assertFalse(any("[EXPECTED-Q1]" in l or "[EXPECTED-XA]" in l for l in fails),
+                         "a quotation of placeholder names is still exempt\n" + out)
+
+    def test_u5_4_angle_destination_with_a_space(self):
+        d = self._tmp(); os.makedirs(os.path.join(d, "documentation"))
+        with open(os.path.join(d, "documentation", "CORRECTIONS.md"), "w", encoding="utf-8") as fh:
+            fh.write("# L\n\n## CX-901\n\n- **Documents:** [r](<../reports/missing result.md>)\n\n"
+                     "## CX-902\n\n- **Documents:** [r](../reports/missing.md)\n")
+        src = _q1161_read(os.path.join(self.ROOT, "scripts", self.GATE))
+        py = src[src.index("<<'PYG4'\n") + len("<<'PYG4'\n"):src.index("\nPYG4\n")]
+        with open(os.path.join(d, "g4.py"), "w", encoding="utf-8") as fh:
+            fh.write(py)
+        cmd = ". %s; { _wm_prelude; cat g4.py; } | python3 -" % os.path.join(self.ROOT, "scripts", "doc_gates.d", "word_match.sh")
+        r = subprocess.run(["timeout", "120", "bash", "-c", cmd], cwd=d, capture_output=True, text=True, timeout=150)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("CX-902 names ../reports/missing.md, which resolves to no file", r.stdout, "control")
+        self.assertIn("CX-901 names ../reports/missing result.md, which resolves to no file", r.stdout)
+# end class TestQ1161U5PublishedConsistency
+
+
+class TestQ1161U5ReproRows(unittest.TestCase):
+    """Q-1161: Codex (gpt-6-astra) Q-835 U5 findings #7-#10 in scripts/tr12_repro.sh, each run as the
+    extracted row text against stubs (no solver build, no battery run). Tests and fixes by Claude
+    (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _src(self):
+        return _q1161_read(os.path.join(self.ROOT, "scripts", "tr12_repro.sh"))
+
+    def _tmp(self):
+        d = tempfile.mkdtemp(prefix="q1161_")
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _bash(self, script, d, **env):
+        p = os.path.join(d, "t.sh")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        return subprocess.run(["timeout", "120", "bash", p], cwd=d, env=dict(os.environ, **env),
+                              capture_output=True, text=True, timeout=150)
+
+    def test_u5_7_every_percentage_line_is_a_measurement(self):
+        src = self._src()
+        m = re.search(r"awk '(/%\\\)/ \{.*?exit bad \})' \"\$WORK/ls_w0_mc\.out\"", src)
+        self.assertIsNotNone(m, "the a0_ls_w0_mc percentage check")
+        gold = _q1161_read(os.path.join(self.ROOT, "scripts", "tr12_expected", "n9", "a0_ls_w0_mc.txt"))
+        d = self._tmp()
+        for name, text, want in (("golden", gold, 0), ("signed", gold.replace("(4.282400%)", "(-4.282400%)"), 1),
+                                 ("grouped", gold.replace("42824 / 1000000", "42,824 / 1000000"), 1),
+                                 ("absent", "no output\n", 1), ("wrong", gold.replace("(4.282400%)", "(4.282500%)"), 1)):
+            with self.subTest(case=name):
+                with open(os.path.join(d, "o.txt"), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                r = subprocess.run(["awk", m.group(1), os.path.join(d, "o.txt")], capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, want, r.stdout + r.stderr)
+
+    def _member_row(self, verdicts):
+        src = self._src()
+        a = src.index("row_begin a1_q8_member\n") + len("row_begin a1_q8_member\n")
+        b = src.index("row_end TR12_Q8_MEMBER $rc", a)
+        d = self._tmp()
+        with open(os.path.join(d, "q8_super.tsv"), "w") as fh:
+            fh.write("".join("%d\t5\t1,2,3\n" % i for i in range(3)))
+        with open(os.path.join(d, "solve"), "w") as fh:
+            fh.write("#!/bin/sh\nprintf '%s'\n" % verdicts)
+        os.chmod(os.path.join(d, "solve"), 0o755)
+        r = self._bash('SOLVE="%s/solve"; FDIR=x; ARTDIR="%s"; Q8K=3; RAW="%s/raw"\n%s\necho "ROWRC=$rc"\n'
+                       % (d, d, d, src[a:b]), d)
+        return r.stdout, _q1161_read(os.path.join(d, "raw"))
+
+    def test_u5_8_member_beside_non_member_is_a_failure(self):
+        out, raw = self._member_row("MEMBER\\n")
+        self.assertIn("ROWRC=0", out, "control: one MEMBER verdict passes\n" + raw)
+        out, raw = self._member_row("MEMBER\\nNON-MEMBER\\n")
+        self.assertIn("ROWRC=1", out, raw)
+        self.assertIn("q8_member_failures=3", raw)
+
+    def test_u5_9_a_killed_second_probe_is_broken_not_pending(self):
+        src = self._src()
+        line = next(l for l in src.split("\n") if l.startswith("elif _PYS_CON=$(py_import_state solve)"))
+        d = self._tmp(); shim = os.path.join(d, "bin"); os.makedirs(shim)
+        script = ('py_import_state(){ echo PRESENT; }; row_broken(){ echo "BROKEN:$3"; }\nREPO_ROOT="%s"\n'
+                  'if false; then :\n%s\n  echo RUN\nelse\n  echo PENDING\nfi\n' % (d, line))
+        for name, body, want in (("killed", "kill -9 $$\n", "BROKEN:"), ("yes", "echo ATLAS_QUERIES=YES\n", "RUN"),
+                                 ("no", "echo ATLAS_QUERIES=NO\n", "PENDING"), ("two", "echo ATLAS_QUERIES=YES; echo ATLAS_QUERIES=NO\n", "BROKEN:")):
+            with self.subTest(case=name):
+                with open(os.path.join(shim, "python3"), "w") as fh:
+                    fh.write("#!/bin/sh\n" + body)
+                os.chmod(os.path.join(shim, "python3"), 0o755)
+                r = self._bash(script, d, PATH=shim + os.pathsep + os.environ["PATH"])
+                self.assertTrue(r.stdout.strip().startswith(want), r.stdout + r.stderr)
+
+    def test_u5_10_metadata_writes_are_checked(self):
+        src = self._src()
+        a = src.index("{   # Q-1161 (Codex gpt-6-astra Q835-U5 #10)")
+        b = src.index('} >> "$VERD" || VHW=1\n', a) + len('} >> "$VERD" || VHW=1\n')
+        d = self._tmp()
+        pre = ('VERD="%s/v"; NROWS=3; NSKIP=0; MINTED=(); DEGEN=NO; VHW=0\n'
+               'printf(){ case "$1" in TR12_REPRO_ROWS*) [ -n "${FAILROWS:-}" ] && return 1;; esac; builtin printf "$@"; }\n' % d)
+        r = self._bash(pre + src[a:b] + 'echo "VHW=$VHW"\n', d)
+        self.assertIn("VHW=0", r.stdout, "control\n" + r.stderr)
+        r = self._bash(pre + src[a:b] + 'echo "VHW=$VHW"\n', d, FAILROWS="1")
+        self.assertIn("VHW=1", r.stdout, r.stderr)
+# end class TestQ1161U5ReproRows
 
 
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from

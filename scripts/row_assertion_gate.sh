@@ -156,7 +156,12 @@ ALLOW_EOF
 # and exits nonzero with an ERR line if the file does not parse as a battery.
 # ---------------------------------------------------------------------------------------------
 analyse(){ awk '
-BEGIN { SQ=sprintf("%c", 39) }
+BEGIN { SQ=sprintf("%c", 39)
+        # Q-1161 (Codex gpt-6-astra Q835-U4b #13): redirections may stand between a subshell'"'"'s `)` and the
+        # `|| true` that discards its status (`) >/dev/null || true`, `) 2>&1 || :`); the status is still
+        # discarded. REDIRS matches any run of them (a quoted target is already stripped to nothing in closesub).
+        REDIRS="([ \t]*[0-9]*(&>>|&>|>>|>&|<&|>[|]|>|<)[ \t]*[^ \t|;&<>)]*)*"
+        DISCARD="^" REDIRS "[ \t]*[|][|][ \t]*(true|:)([ \t;)]|$)" }
 function reset(   i){
     drv=0; pub=0; loop=0; nfail=0; nrcprop=0; valguard=0; emitted=0
     delete failvar; delete failkind; delete exited; delete guard; delete valvars; delete isbr
@@ -176,7 +181,7 @@ function closesub(s,   t, i, c, bal, rest, k){
             if (bal > 0) { bal--; continue }
             if (sdepth <= 0) continue
             rest=substr(t,i+1)
-            if (rest ~ /^[ \t]*\|\|[ \t]*(true|:)([ \t;)]|$)/) for (k=sopen[sdepth]; k<=nfail; k++) failkind[k]="discarded"
+            if (rest ~ DISCARD) for (k=sopen[sdepth]; k<=nfail; k++) failkind[k]="discarded"
             sdepth--
         }
     }
@@ -196,7 +201,11 @@ function rcprop(s){
     return (s ~ /(\$SOLVE|\$\{SOLVE\}|python3|solve\.py|verify\.py|^S |; *S ).*\|\|/ \
          || s ~ /^\( *cd .*\|\|/ || s ~ /^ *S .*\|\|/)
 }
+# Q-1161: a name is read OUTSIDE single-quoted text. In `awk <program> f || frc=1` the shell assigns frc,
+# while an `n++` inside the quoted program is the program'"'"'s own; reading that first hid the shell flag
+# (row a0_ls_w0_mc read "no failure path", and ROW_ASSERTION was FAIL on 8582a11c).
 function failname(s,   v){
+    gsub(SQ "[^" SQ "]*" SQ, "", s)
     if (match(s, /[A-Za-z_][A-Za-z0-9_]*\+\+/))          { v=substr(s,RSTART,RLENGTH-2); return v }
     if (match(s, /[A-Za-z_][A-Za-z0-9_]*=1([^0-9]|$)/))  { v=substr(s,RSTART,RLENGTH); sub(/=1.*/,"",v); return v }
     if (match(s, /[A-Za-z_][A-Za-z0-9_]*=\$\(\([A-Za-z_][A-Za-z0-9_]*\+1\)\)/)) { v=substr(s,RSTART,RLENGTH); sub(/=.*/,"",v); return v }
@@ -292,12 +301,16 @@ inb {
         rcg[depth] = (l ~ /(\|\||&&) *\{ *$/ && rcprop(l) && !testish(l)) ? 1 : (depth>1 ? rcg[depth-1] : 0) }
     else if (l ~ /^\}/) { if (depth>0 && isbr[depth]) depth-- }
     # --- subshells whose status is discarded (Q-970, A02#8) ---------------------------------
-    if (ob && b > 0) { sdepth++; sopen[sdepth]=nfail+1 }
+    # Q-1161 (Codex gpt-6-astra Q835-U4b #14): EVERY paren a line leaves open starts a child shell -- a
+    # `( ...`, and also a command substitution `x=$( ...` or a process substitution `<( ...` whose body
+    # the canonical form continues on later lines. Only a leading `(` was counted, so `v=ERROR` inside
+    # a multi-line `x=$( ... )` was credited to the row'"'"'s own shell as value-carried. One level per open.
+    if (b > 0) { for (k=0; k<b; k++) { sdepth++; sopen[sdepth]=nfail+1 } }
     else if (b < 0 && sdepth > 0) closeline=1    # closed by closesub() below, after this line'"'"'s failures
     # --- failure paths ----------------------------------------------------------------------
     skipval=0
     if (failish(l)) {
-        if (lo ~ /\(.*exit +[1-9].*\) *\|\| *(true|:)/) { nrcprop++; skipval=1 }  # ( ... exit N ) || true
+        if (lo ~ ("[(].*exit +[1-9].*[)]" REDIRS " *[|][|] *(true|:)")) { nrcprop++; skipval=1 }  # ( ... exit N ) [redirs] || true
         else if (rcprop(l) && !testish(l)) nrcprop++                          # Q-970 A02#7: an exit too
         else if (depth>0 && rcg[depth] && !testish(l)) nrcprop++              # D1227: inside a producer-status handler
         else if (testish(l) || (depth>0 && guard[depth]) || directexit(l)) {
@@ -318,7 +331,7 @@ inb {
         # D1226: the subshell depth of this assignment -- the enclosing levels, plus one when it sits
         # inside a `( ... )` opened earlier on this same line.
         sd=sdepth
-        if (match(lo, /[A-Za-z_][A-Za-z0-9_]*="?(ERROR|FAIL)/) && !(ob && b > 0) && pbal(substr(lo, 1, RSTART-1)) > 0) sd++
+        if (match(lo, /[A-Za-z_][A-Za-z0-9_]*="?(ERROR|FAIL)/) && !(b > 0) && pbal(substr(lo, 1, RSTART-1)) > 0) sd++
         if (!(v in valsd) || sd < valsd[v]) valsd[v]=sd
     }
     if (closeline) { closesub(lo); closeline=0 }
@@ -492,7 +505,34 @@ row_begin c_y
 ) >>"$RAW" 2>&1; rc=$?
 row_end TR12_Y $rc
 EOS
-    for f in bad:FAIL good:PASS noexit:FAIL rcprop:FAIL; do
+    # F6 (Q-1161, U4b #13) -- a checking subshell whose status a redirect-then-`|| true` discards. Must FAIL.
+    cat > "$T/redirdiscard.sh" <<'EOS'
+row_begin c_z
+(
+  echo "k	v"
+  while read -r line; do echo "$line"; done < <(grep -o 'x' "$A")
+  (
+    [ -s "$W/x.tsv" ] || exit 1
+  ) >/dev/null 2>&1 || true
+) >>"$RAW" 2>&1; rc=$?
+row_end TR12_Z $rc
+EOS
+    # F7 (Q-1161, U4b #14) -- an ERROR value raised inside a multi-line command substitution never
+    # reaches the row_end_val in the row's shell. Must FAIL; F8, the same guard in the row's shell, must PASS.
+    cat > "$T/cmdsubval.sh" <<'EOS'
+row_begin c_v
+v=PASS
+while read -r line; do echo "$line"; done < <(grep -o 'x' "$A")
+if [ ! -s "$A" ]; then
+  ignored=$(
+    echo probe
+    v=ERROR
+  )
+fi
+row_end_val TR12_V 0 "$v"
+EOS
+    sed -e '/^  ignored=\$($/d' -e '/^    echo probe$/d' -e '/^  )$/d' "$T/cmdsubval.sh" > "$T/shellval.sh"
+    for f in bad:FAIL good:PASS noexit:FAIL rcprop:FAIL redirdiscard:FAIL cmdsubval:FAIL shellval:PASS; do
         n=${f%%:*}; want=${f##*:}
         got=$("$0" --battery "$T/$n.sh" --strict 2>&1 | grep -E '^ROW_ASSERTION=' | tail -1)
         if [ "$got" = "ROW_ASSERTION=$want" ]; then echo "SELFTEST	$n	ok ($want)"

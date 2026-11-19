@@ -376,6 +376,18 @@ for f in files:
                             gap=s[aft[k][0]+len(aft[k][1]):aft[k+1][0]]
                             if not re.fullmatch(r"\s*(?:,\s*(?:and\s+)?|and\s+|&\s*|/\s*)(?:the\s+)?",gap): break
                             k+=1; owns.append(aft[k][1])
+                    # Q-1161 (Codex gpt-6-astra Q835-U4b #2): a coordinated subject BEFORE the count shares it
+                    # too -- "11.2T and 100T have nine independent paths" states nine for 11.2T. Walk back from
+                    # the owner over `and`/`&`/`/` links; a bare comma joins only once such a link has been
+                    # crossed (a list "10T, 11.2T and 100T"), so "Unlike 11.2T, 100T has ..." stays 100T's.
+                    if own is not None and cb:
+                        bef=[(p,d) for p,d in ds if p<mm.start()]
+                        k=len(bef)-1; joined=False
+                        while k>0:
+                            gap=s[bef[k-1][0]+len(bef[k-1][1]):bef[k][0]]
+                            if re.fullmatch(r"\s*(?:,\s*)?(?:and\s+|&\s*|/\s*)(?:the\s+)?",gap): joined=True
+                            elif not (joined and re.fullmatch(r"\s*,\s*(?:the\s+)?",gap)): break
+                            k-=1; owns.append(bef[k][1])
                     if not any(re.fullmatch(r"11\.2\s?T",o) for o in owns): continue
                     rest+=1
                     v=mm.group(1).lower(); v=int(v) if v.isdigit() else W[v]
@@ -649,12 +661,17 @@ def _cmd_end(tail):
     # or shell operator (&& || ; |) OUTSIDE quotes. Cutting at the first backtick anywhere hid a `--name`
     # after a quoted backtick (`--tags "x=`y`" --name ghost`), and reading to the end of the line gave a
     # later command's names to the first (`az disk create -n A && az vm show -n B` "created" B).
+    # Q-1161 (Codex gpt-6-astra Q835-U4b #3): OUTSIDE quotes a backslash makes the next character a
+    # literal word character, as bash reads it, so `tags.note\|length` is one word and a `--name`
+    # after it is still this command's. A backtick is the exception: it ends the markdown code span
+    # whatever precedes it (CommonMark code spans take no backslash escapes).
     q = None; i = 0
     while i < len(tail):
         c = tail[i]
         if q:
             if c == q: q = None
             elif c == "\\" and q == '"': i += 1
+        elif c == "\\" and i + 1 < len(tail) and tail[i + 1] != "`": i += 1
         elif c in "\"'": q = c
         elif c == "`" or c == ";" or (c in "&|" and tail[i:i+2] in ("&&", "||")) or c == "|":
             return tail[:i]
@@ -825,12 +842,16 @@ for line in reg.split("\n"):
 # Q-980 (batch 44; Codex gpt-6-astra Q964-D06#16): "100 T" is the 100T dataset -- unmatched, the claim fell
 # back to every dataset's pooled allowance. The budget is normalised to "<number>T".
 DSX=re.compile(r"\b(?:d([23])[ _-]?)?(\d+(?:\.\d+)?)\s?T\b")
-def own_sets(sent,pos):
+def own_sets(sent,pos,inner=None):
     """The (S, S7) of the dataset the claim at `pos` names: the last dataset before it in its
-    sentence, else the first after it; None when the sentence names no registry dataset."""
+    sentence, else the first after it; None when the sentence names no registry dataset.
+    Q-1161 (Codex gpt-6-astra Q835-U4b #5): `inner` is the (start, end) of the parenthesis the count
+    opens ("boundaries beyond C1–C5 (five at d3 100T)"); a dataset named inside it is the count's own
+    and comes first, ahead of a comparison dataset earlier in the sentence."""
     hits=[(m.start(),m.group(1),m.group(2)+"T") for m in DSX.finditer(sent)]
     before=[h for h in hits if h[0]<pos]; after=[h for h in hits if h[0]>pos]
-    for p,dep,bud in (before[::-1] or after):
+    within=[h for h in after if inner and inner[0]<=h[0]<inner[1]]
+    for p,dep,bud in (within or before[::-1] or after):
         keys=[k for k in BY if k[1]==bud and (dep is None or k[0]==dep)]
         if keys:
             return set().union(*[BY[k][0] for k in keys]), set().union(*[BY[k][1] for k in keys]), "/".join("d%s %s"%k for k in keys)
@@ -849,11 +870,19 @@ for f in files:
         for m in re.finditer(r"(?:C1[–-]C([57]) plus (?:the )?|boundaries beyond C1[–-]C([57]) \(?(?:the )?)(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?![.,]\d|\s?×)",flat):
             v=m.group(3).lower(); N=int(v) if v.isdigit() else W[v]; base=m.group(1) or m.group(2)
             n+=1
+            # Q-1161 (Codex gpt-6-astra Q835-U4b #4, the reading half): "five hundred" is not five. A count
+            # word followed by a multiplier is not a count this gate can read, and it is a HIT, never a pass.
+            if re.match(r"\s+(?:hundred|thousand|million|billion)\b",flat[m.end():],re.I):
+                print("HIT\t%s\t'%s' is followed by a multiplier -- not a boundary count this gate can judge"%(f,flat[m.start():m.end()+12].strip())); continue
             ss=0
             for b in re.finditer(r"(?<=[.!?])\s+(?=[A-Z])",flat[:m.start()]): ss=b.end()
             se=re.search(r"(?<=[.!?])\s+(?=[A-Z])",flat[m.end():])
             sent=flat[ss:m.end()+(se.start() if se else len(flat))]
-            own=own_sets(sent,m.start()-ss)
+            inner=None
+            if m.group(2) and "(" in m.group(0):
+                o=flat.index("(",m.start()); c=flat.find(")",o)
+                inner=(o-ss,(c if c>=0 else len(flat))-ss)
+            own=own_sets(sent,m.start()-ss,inner)
             sz,sz7,where=(own if own else (S,S7,"all datasets"))
             allowed=sz if base=="5" else sz7
             if N not in allowed: print("HIT\t%s\t'%s' — allowed counts for %s are %s (BOUNDARY_MINIMUM.md sizes %s%s)"%(f,m.group(0),where,sorted(allowed),sorted(sz),"" if base=="5" else ", minus the two that are C6/C7"))
@@ -1402,6 +1431,13 @@ anchors=sorted(set(re.findall(r"\]\(#([a-z0-9]+)\)",chain[0])))
 # Q-1048 (FV2-G2 D1064; Codex F05-005#8): the chain's links through the shared link reader (sp_md_links), so a
 # TITLED link `[x](#yuan "Yuan 1990")` is an arrival too; the bare regex dropped it and the floor still held.
 anchors=sorted(set(m.group(1) for _o, tg in sp_md_links(chain[0]) for m in [re.fullmatch(r"#([a-z0-9]+)", tg)] if m))
+# Q-1161 (Codex gpt-6-astra Q835-U4b #6): the chain's REFERENCE-STYLE links too (`[Yuan][probe-yuan]`, `[Yuan][]`),
+# their definitions read from all of CITATIONS.md, as the census below reads every other file's. The chain is
+# the authority the census is checked against, so an arrival it drops is an arrival nobody is held to.
+_crefs={m.group(1).strip().lower(): m.group(2) for m in _REFDEF.finditer(t)}
+for m in re.finditer(r"\[([^\]\n]+)\]\[([^\]\n]*)\]", chain[0]):
+    mm=re.fullmatch(r"#([a-z0-9]+)", _crefs.get((m.group(2) or m.group(1)).strip().lower(), ""))
+    if mm: anchors=sorted(set(anchors)|{mm.group(1)})
 keys={}
 for a in anchors: keys.setdefault(re.sub(r"\d{4}$","",a),set()).add(a)
 if len(keys)<5: print("ERROR\tthe chain paragraph names only %d distinct cited arrival(s) (floor 5)"%len(keys)); sys.exit(0)
@@ -1605,8 +1641,13 @@ CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([a-z0-9-]+)")
 # Q-1048 (FV2-G2 D1065; Codex F05-005#9): the WHOLE fragment, underscores included: `#yuan_1990` was read as
 # `#yuan` and so matched a report citing the shorter anchor.
 CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([a-z0-9_-]+)")
+# Q-1161 (Codex gpt-6-astra Q835-U4b #7): and every other character a fragment can hold -- `#davis2012.detail`
+# read as `#davis2012`. The fragment now runs to the first character no link target continues past (blank,
+# bracket, paren, angle, backtick, pipe, quote); sentence punctuation at its end is not part of it.
+CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([^\s()\[\]<>`|\"']+)")
+def _frag(a): return a.rstrip(".,;:!?")
 def cites(text, base):
-    return {(os.path.normpath(os.path.join(base, m.group(1))), m.group(2)) for m in CIT.finditer(text)}
+    return {(os.path.normpath(os.path.join(base, m.group(1))), _frag(m.group(2))) for m in CIT.finditer(text)}
 for r in rows:
     c=[x.strip() for x in re.split(r"(?<!\\)\|", r.strip("|"))]  # Q-525: escape-aware, as GATE 72
     if len(c)<3: continue
@@ -1626,7 +1667,7 @@ for r in rows:
         # appendix/CITATIONS.md's own `(#a)` backed a credit to documentation/CITATIONS.md#a. Each link is
         # resolved against the file it sits in; a local `(#a)` counts only inside the credited file itself.
         seen|=cites(cache[p], os.path.dirname(p))
-        seen|={(p, a) for a in re.findall(r"\]\(#([a-z0-9_-]+)\)",cache[p])}
+        seen|={(p, a) for a in re.findall(r"\]\(#([^\s()]+)\)",cache[p])}
     if not tgt: continue
     for cp, a in sorted(cites(src, D)):
         na+=1
@@ -1892,7 +1933,11 @@ for m in mds:
             for t in SCOPE:
                 k = ut.find(t)
                 while k >= 0:
-                    if not (set(re.findall(r"[a-z']+", ut[max(0, k - 40):k])[-3:])
+                    # Q-1161 (Codex gpt-6-astra Q835-U4b #8): only a negator in the scope word's own CLAUSE
+                    # negates it. "Without exception, every greedy set ..." reinforces the restriction; the
+                    # window now stops at the last , ; : dash or ( before the word.
+                    win = re.split(r"[,;:(—–]", ut[max(0, k - 40):k])[-1]
+                    if not (set(re.findall(r"[a-z']+", win)[-3:])
                             & {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}):
                         return True
                     k = ut.find(t, k + 1)
@@ -2058,7 +2103,7 @@ for m in mds:
         flat = u['text'].lower()
         if not any(n in flat for n in NOUN): continue
         npara += 1
-        poss = []
+        poss = []; narrated = False
         for n in NOUN:
             k = flat.find(n)
             while k >= 0:
@@ -2078,12 +2123,18 @@ for m in mds:
             # Q-1048 (FV2-G2 D1068; Codex F05-005#11): a narration WORD exempts only the clause it sits in;
             # "The old text read X. External sort is not implemented." narrated one sentence and denied in the
             # next, and the paragraph-wide test exempted the denial. (Markup markers are read on the unit.)
+            # Q-1161 (Codex gpt-6-astra Q835-U4b #9): a narrated clause is passed over, not the end of the
+            # paragraph -- "The old text said external sort is not implemented. External merge is not
+            # implemented." narrated the first denial and the `break` hid the second. The paragraph is
+            # counted once: a HIT if any clause denies live, else narrated if any clause narrated.
             if wm_any(clause, [x for x in NARR if x[:1].isalnum()]) or any(x in raw for x in NARR if not x[:1].isalnum()):
-                nnarr += 1
-            else:
-                nden += 1
-                print('HIT\t%s:%d\t%s' % (m, a + 1, flat[max(0, pos-100):pos+45]))
+                narrated = True
+                continue
+            nden += 1
+            print('HIT\t%s:%d\t%s' % (m, a + 1, flat[max(0, pos-100):pos+45]))
+            narrated = False
             break
+        if narrated: nnarr += 1
 print('POP\t%d\t%d\t%d' % (npara, nden, nnarr))
 PY
 } | python3 - ) || { echo "  [FAIL] GATE 76 scanner failed — NOTHING was checked."; return 1; }
@@ -2395,7 +2446,9 @@ sys.stdout.write(sp_strip_comments(open(sys.argv[1], encoding="utf-8").read(), "
     echo "CERT_INVENTORY=FAIL"; return 1; }
   # Q-1048 (FV2-G2 D1069; Codex F05-005#12): ARITHMETIC writes too -- `(( CERT_FLOOR = 1 ))`, `$(( CERT_FLOOR += 1 ))`,
   # `CERT_FLOOR++`, `--CERT_FLOOR` -- each set the running value the captured CERT_FLOOR=<int> no longer is.
-  writes=$(printf '%s\n' "$vs_code" | grep -noE '(^|[;&|({[:space:]])((export|readonly|local|declare|typeset)([[:space:]]+-[A-Za-z]+)*[[:space:]]+)?CERT_FLOOR\+?=|\$\{CERT_FLOOR:?[=]|(^|[;&|[:space:]])read([[:space:]]+-[A-Za-z]+)*[[:space:]][^;&|]*\bCERT_FLOOR\b|\(\([^)]*\bCERT_FLOOR[[:space:]]*([-+*/%]?=([^=]|$)|\+\+|--)|\bCERT_FLOOR(\+\+|--)|(\+\+|--)CERT_FLOOR\b'); frc=$?
+  # Q-1161 (Codex gpt-6-astra Q835-U4b #10): every compound arithmetic operator (`<<=`, `>>=`, `&=`, `^=`, `|=`
+  # as well as `+= -= *= /= %=`), and any `let` naming CERT_FLOOR (`let "CERT_FLOOR >>= 4"`), is a write.
+  writes=$(printf '%s\n' "$vs_code" | grep -noE '(^|[;&|({[:space:]])((export|readonly|local|declare|typeset)([[:space:]]+-[A-Za-z]+)*[[:space:]]+)?CERT_FLOOR\+?=|\$\{CERT_FLOOR:?[=]|(^|[;&|[:space:]])read([[:space:]]+-[A-Za-z]+)*[[:space:]][^;&|]*\bCERT_FLOOR\b|\(\([^)]*\bCERT_FLOOR[[:space:]]*(([-+*/%&^|]|<<|>>)?=([^=]|$)|\+\+|--)|\bCERT_FLOOR(\+\+|--)|(\+\+|--)CERT_FLOOR\b|(^|[;&|({[:space:]])let[[:space:]][^;&|]*\bCERT_FLOOR\b'); frc=$?
   if [ "$frc" -gt 1 ]; then
     echo "  [FAIL] grep failed (rc=$frc) reading $vs for writes to CERT_FLOOR; nothing judged."
     echo "CERT_INVENTORY=FAIL"; return 1

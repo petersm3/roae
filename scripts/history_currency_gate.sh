@@ -154,6 +154,41 @@ if doc is None:
 # F05-017#8: a heading inside a fenced block or an HTML comment is an example, not a narrated
 # section, and `\s+` crossed a newline (a bare `##` then a date on the next line). Fenced and
 # commented lines are blanked (line count kept) and the separator is spaces or tabs only.
+# Q-1161 (Codex gpt-6-astra Q835-U4b #11): a comment opens only at a `<!--` OUTSIDE every inline code
+# span. HISTORY.md quotes markup in backticks, and a quoted `<!--` ... `-->` pair used to blank the real
+# sections between them. A code span is a run of N backticks closed by the next run of exactly N on the
+# same line (CommonMark; spans that cross lines are not modelled, and a run with no closer is literal).
+# Inside a comment backticks mean nothing, so the closing `-->` is found raw. A line may hold several
+# comments; each one is cut out.
+def _open_at(s, start=0):
+    i, n = start, len(s)
+    while i < n:
+        if s[i] == '`':
+            j = i
+            while j < n and s[j] == '`': j += 1
+            run, k = j - i, j
+            while True:
+                c = s.find('`' * run, k)
+                if c < 0: k = -1; break
+                e = c
+                while e < n and s[e] == '`': e += 1
+                if e - c == run: k = e; break
+                k = e
+            if k < 0: i = j; continue
+            i = k; continue
+        if s.startswith('<!--', i): return i
+        i += 1
+    return -1
+def _blank_comments(l, in_cmt):
+    out, pos = [], 0
+    while True:
+        if in_cmt:
+            c = l.find('-->', pos)
+            if c < 0: return ''.join(out), True
+            pos = c + 3; in_cmt = False
+        o = _open_at(l, pos)
+        if o < 0: out.append(l[pos:]); return ''.join(out), False
+        out.append(l[pos:o]); pos = o + 4; in_cmt = True
 _out, _fence, _cmt = [], None, False
 for _l in doc.split('\n'):
     _keep = _l
@@ -161,11 +196,8 @@ for _l in doc.split('\n'):
         _fm = re.match(r'^\s{0,3}(`{3,}|~{3,})', _l)
         if _fm:
             _fence = _fm.group(1); _keep = ''
-        elif '<!--' in _l:
-            _pre, _rest = _l.split('<!--', 1)
-            _keep = _pre
-            if '-->' not in _rest:
-                _cmt = True
+        elif _open_at(_l) >= 0:
+            _keep, _cmt = _blank_comments(_l, False)
     elif _fence is not None:
         # CommonMark: the closer is the opener's character, at least as long, then only spaces or tabs
         # (Codex CX-35W-J, Fable triage G5c #9: a ``` line used to close a ```` fence early).
@@ -173,9 +205,7 @@ for _l in doc.split('\n'):
             _fence = None
         _keep = ''
     else:
-        _keep = ''
-        if '-->' in _l:
-            _cmt = False; _keep = _l.split('-->', 1)[1]
+        _keep, _cmt = _blank_comments(_l, True)
     _out.append(_keep)
 doc = '\n'.join(_out)
 

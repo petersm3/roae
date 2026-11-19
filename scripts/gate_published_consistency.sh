@@ -47,7 +47,32 @@ if [ "$_g1rc" -eq 0 ] && [ -n "$G1" ]; then
   G1=$(printf '%s\n' "$G1" | (cd "$_G1R" && python3 -c '
 import re, sys
 DATED = re.compile(r"^\s*\|\s*\**\s*(?:v\d+(?:\.\d+)+|\d{4}-\d{2}-\d{2})\b")
-SPAN = re.compile(r"`+[^`]*`+")
+# Q-1161 (Codex gpt-6-astra Q835-U5 #1): code spans as CommonMark reads them -- a run of N backticks closed by
+# the next run of exactly N, and a backslash-escaped backtick outside a span opens none. And a span exempts
+# only a QUOTATION of placeholder names: once its placeholders are removed it holds no letter or digit
+# (`[EXPECTED-Q1]..[EXPECTED-Q9], [EXPECTED-XA], …`). A span with words around the placeholder is a
+# command or an instruction a reader follows (`git checkout [REPRO-TAG]`), and its placeholder counts.
+PH = re.compile(r"\[(?:REPRO-TAG|EXPECTED-[A-Z0-9]+|STAGE-[FGT]-SHA-REGISTRY)\]")
+def code_spans(line):
+    out, i, n = [], 0, len(line)
+    while i < n:
+        c = line[i]
+        if c == "\\" and i + 1 < n: i += 2; continue
+        if c != "`": i += 1; continue
+        j = i
+        while j < n and line[j] == "`": j += 1
+        k = j; close = -1
+        while k < n:
+            if line[k] != "`": k += 1; continue
+            e = k
+            while e < n and line[e] == "`": e += 1
+            if e - k == j - i: close = e; break
+            k = e
+        if close < 0: i = j; continue
+        out.append((i, close, line[j:close - (j - i)])); i = close
+    return out
+def quoting(body):
+    return not re.search(r"[A-Za-z0-9]", PH.sub("", body))
 cache = {}
 for raw in sys.stdin.read().split("\n"):
     if not raw: continue
@@ -56,7 +81,7 @@ for raw in sys.stdin.read().split("\n"):
         cache[f] = open(f, encoding="utf-8", errors="replace").read().split("\n")
     line = cache[f][int(ln) - 1]
     if DATED.match(line): continue
-    spans = [(m.start(), m.end()) for m in SPAN.finditer(line)]
+    spans = [(a, b) for a, b, body in code_spans(line) if quoting(body)]
     outside = [m.start() for m in re.finditer(re.escape(tok), line) if not any(a <= m.start() < b for a, b in spans)]
     key = (f, ln, tok)
     cache.setdefault(key, 0); cache[key] += 1
@@ -159,7 +184,17 @@ else
     # FV2-G3a (Codex gpt-6-astra F05-005#13): `"true"`, `'true'`, `command true`, `env true`, `exec true`,
     # `builtin true`, `sh -c true` and `bash -c true` are the same constants; the quotes and those
     # prefixes are stripped before the word is read (hardening: no row of the registry has that shape).
-    _g3w=$(printf '%s' "$test_cmd" | sed -E 's/^[[:space:]!({]*//; s/^#.*//; s/^(((command|env|exec|builtin)[[:space:]]+|(sh|bash|dash)[[:space:]]+-c[[:space:]]+)+)//; s/^[[:space:]!({]*//; s/^["'"'"']//; s/[[:space:];&|()<>#"'"'"'].*//')
+    # Q-1161 (Codex gpt-6-astra Q835-U5 #2): the prefix is peeled to a FIXED POINT, and with it whatever a
+    # wrapper takes before its command -- options (`command -- false`, `env -i false`), `NAME=value`
+    # assignments (`env X=1 false`), and quotes opening a `sh -c` string (`sh -c 'command false'`). One pass
+    # left `--`, `-i` or `command` as the first word, and the constant ran as a live probe.
+    _g3w=$test_cmd
+    while :; do
+      _g3p=$_g3w
+      _g3w=$(printf '%s' "$_g3w" | sed -E 's/^[[:space:]!({"'"'"']+//; s/^#.*//; s/^(command|env|exec|builtin)([[:space:]]+|$)//; s/^(sh|bash|dash)[[:space:]]+-[A-Za-z]*c[A-Za-z]*([[:space:]]+|$)//; s/^-[^[:space:]]*([[:space:]]+|$)//; s/^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*([[:space:]]+|$)//')
+      [ "$_g3w" = "$_g3p" ] && break
+    done
+    _g3w=$(printf '%s' "$_g3w" | sed -E 's/[[:space:];&|()<>#"'"'"'].*//')
     case "$_g3w" in
       ''|false|true|:|exit|return)
         echo "   [FAIL] $f: \"$claim\" — its probe is the constant '${test_cmd}', which can never"
@@ -243,7 +278,11 @@ for e in re.split(r'\n(?=#{2,4} *CX-\d+)', s):
         # FV2-G3a (Codex gpt-6-astra F05-005#14): the DESTINATION is the first token of the link target --
         # `[x](../README.md "lead")` carries a title, which made isfile() fail and the target skip silently.
         # An `.md` destination that resolves to no file is a finding, not a skip.
-        p = link.strip().split()[0].strip('<>') if link.strip() else ''
+        # Q-1161 (Codex gpt-6-astra Q835-U5 #4): an <angle-bracket> destination may hold spaces
+        # (`<../reports/missing result.md>`); it runs to its `>`, and only a bare destination ends at a blank.
+        _l = link.strip()
+        _am = re.match(r'<([^<>\n]*)>', _l)
+        p = _am.group(1) if _am else (_l.split()[0] if _l else '')
         p = p.split('#')[0].strip()
         if not p or re.match(r'[a-z]+:', p): continue
         q = os.path.normpath(os.path.join('documentation', p))
@@ -267,18 +306,24 @@ PYG4
   G4_EXEMPT_STALE=0
   if [ "$_g4rc" -ne 0 ]; then echo "   [FAIL] G4: the propagation scan failed (rc $_g4rc) -- NOTHING was checked (F05-005#3)"; fail=1; G4_N=999; else
     _g4new=""; _g4pin=0
+    # Q-1161 (Codex gpt-6-astra Q835-U5 #3): an exemption is a pin line that BEGINS `G4_EXEMPT=` --
+    # the one reading the stale-row loop below uses. The lookup was an unanchored substring, so a
+    # commented-out `# G4_EXEMPT=...` row still exempted its miss. Both now read this one list, and a
+    # key matches only at the start of a row (CX|path|, so CX-2 is not CX-28 and a path is not a suffix).
+    _g4ex=$(sed -n 's/^G4_EXEMPT=//p' "$PIN")
     while IFS= read -r _b; do
       [ -n "$_b" ] || continue
       _bcx=${_b%% *}; _bq=$(printf '%s' "$_b" | sed -E 's/^[^ ]+ names ([^,]+),.*/\1/')
-      if grep -qF -- "G4_EXEMPT=${_bcx}|${_bq}|" "$PIN"; then
-        printf '   [pinned] %s -- %s\n' "$_b" "$(sed -n "s/^G4_EXEMPT=${_bcx}|$(printf '%s' "$_bq" | sed 's/[][\\.*^$/]/\\&/g')|//p" "$PIN" | head -1)"; _g4pin=$((_g4pin+1))
+      _g4why=$(awk -v k="${_bcx}|${_bq}|" 'index($0, k) == 1 { print substr($0, length(k) + 1); f = 1; exit } END { exit f ? 0 : 1 }' <<<"$_g4ex")
+      if [ $? -eq 0 ]; then
+        printf '   [pinned] %s -- %s\n' "$_b" "$_g4why"; _g4pin=$((_g4pin+1))
       else _g4new="${_g4new}${_b}"$'\n'; fi
     done <<<"$G4_OUT"
     while IFS='|' read -r _ecx _eq _er; do
       [ -n "$_ecx" ] || continue
       grep -qF -- "${_ecx} names ${_eq}," <<<"$G4_OUT" \
         || { echo "   [ok]   G4 exemption ${_ecx}|${_eq} no longer misses -- REMOVE THAT ROW from the pin in this same commit"; G4_EXEMPT_STALE=$((G4_EXEMPT_STALE+1)); }
-    done < <(sed -n 's/^G4_EXEMPT=//p' "$PIN")
+    done <<<"$_g4ex"
     if [ -n "$_g4new" ]; then
       printf '%s' "$_g4new" | sed 's/^/   [FAIL] /'
       G4_N=$(printf '%s' "$_g4new" | grep -c .)
@@ -431,8 +476,13 @@ if [ -r "$_G9F" ]; then
   if [ "$_r9" -ge 2 ]; then
     echo "  [FAIL] G9: grep could not read $_G9F (rc $_r9) -- this leg measured NOTHING"; G9=$((G9+1))
   else
-    _nb=$(printf '%s\n' "$_nbraw" | grep -v 'SOLVE_NODE_LIMIT\|SOLVE_PER_SUB_BRANCH_LIMIT\|REQUIRED' | grep . || true)
-    if [ -n "$_nb" ]; then
+    # Q-1161 (Codex gpt-6-astra Q835-U5 #5): the budget filter's own status is read too -- rc 1 is "every
+    # recipe carries a budget", rc >= 2 is a filter that measured nothing, never an empty clean scan.
+    _nb=$(printf '%s\n' "$_nbraw" | grep -v 'SOLVE_NODE_LIMIT\|SOLVE_PER_SUB_BRANCH_LIMIT\|REQUIRED'); _r9v=$?
+    _nb=$(printf '%s\n' "$_nb" | sed '/^$/d')
+    if [ "$_r9v" -ge 2 ]; then
+      echo "  [FAIL] G9: the budget filter failed (rc $_r9v) -- this leg measured NOTHING"; G9=$((G9+1))
+    elif [ -n "$_nb" ]; then
       echo "  [FAIL] G9: a published --branch recipe carries no budget; it will not return:"
       printf '%s\n' "$_nb" | head -3 | sed 's/^/         /'
       G9=$((G9+1))
@@ -467,6 +517,10 @@ if [ -r "$_ledger" ]; then
     _n=$(printf '%s' "$_id" | grep -oE '[0-9]+')
     _rows10=$(grep -E '^\|.*20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$_tr" 2>/dev/null); _r10=$?
     [ "$_r10" -le 1 ] || { echo "  [FAIL] G10: grep could not read $_tr (rc $_r10) -- this leg measured NOTHING"; G10=$((G10+1)); continue; }
+    # Q-1161 (Codex gpt-6-astra Q835-U5 #5): the re-scope filter runs here, not in a process substitution,
+    # so its status is read: rc 1 is "no re-scoping row", rc >= 2 measured nothing.
+    _rs10=$(printf '%s\n' "$_rows10" | grep -iE 're-scoped|rescoped|withdrawn|retracted'); _r10b=$?
+    [ "$_r10b" -le 1 ] || { echo "  [FAIL] G10: the re-scope filter failed on $_tr (rc $_r10b) -- this leg measured NOTHING"; G10=$((G10+1)); continue; }
     while IFS= read -r _row; do
       _d=$(printf '%s' "$_row" | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | head -1)
       [ -n "$_d" ] || continue
@@ -482,7 +536,7 @@ if [ -r "$_ledger" ]; then
         echo "  [FAIL] G10: $_id revision row dated $_d re-scopes/withdraws, with no ledger entry naming both"
         G10=$((G10+1))
       fi
-    done < <(printf '%s\n' "$_rows10" | grep -iE 're-scoped|rescoped|withdrawn|retracted' || true)
+    done <<<"$_rs10"
   done
   [ "$G10" -eq 0 ] && echo "  [ok]   G10: every re-scoping TR revision row is named in the corrections ledger"
 else

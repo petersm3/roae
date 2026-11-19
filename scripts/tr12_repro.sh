@@ -1298,7 +1298,7 @@ fi
 row_begin a0_ls_w0_mc
 ( echo "# NOT the TR-8 pair-only null (that is row a0_ls_w0 / TR12_LS_W0). This is the C2|C1 and C3|C1"
   echo "# conditional pass-rate Monte-Carlo over random pair-permutations, 10^6 draws, engine seed."
-  "$SOLVE" --null-pair-constrained 1000000 > "$WORK/ls_w0_mc.out" 2>&1; _r=$?; cat "$WORK/ls_w0_mc.out"; awk '{ if (match($0, /[0-9]+ \/ [0-9]+ +\([0-9.]+%\)/)) { s = substr($0, RSTART, RLENGTH); gsub(/[\/()%]/, " ", s); split(s, a, " "); k = index(a[3], "."); w = sprintf("%." (k ? length(a[3]) - k : 0) "f", (a[2] > 0 ? 100 * a[1] / a[2] : -1)); if (w != a[3]) { printf "MC_PCT_FAIL\t%s / %s is printed as %s%%, recomputed %s%%\n", a[1], a[2], a[3], w; bad = 1 } } } END { exit bad }' "$WORK/ls_w0_mc.out" || _r=1; exit $_r ) >>"$RAW" 2>&1; rc=$?   # FV2 D1272 (Codex F05-020#10): every printed percentage is re-derived from its numerator/denominator
+  "$SOLVE" --null-pair-constrained 1000000 > "$WORK/ls_w0_mc.out" 2>&1; _mcrc=$?; cat "$WORK/ls_w0_mc.out"; awk '/%\)/ { if (match($0, /(^|[^0-9,.+-])[0-9]+ \/ [0-9]+ +\([0-9]+\.[0-9]+%\)/)) { s = substr($0, RSTART, RLENGTH); sub(/^[^0-9]/, "", s); gsub(/[\/()%]/, " ", s); split(s, a, " "); k = index(a[3], "."); w = sprintf("%." (length(a[3]) - k) "f", (a[2] > 0 ? 100 * a[1] / a[2] : -1)); nm++; if (w != a[3]) { printf "MC_PCT_FAIL\t%s / %s is printed as %s%%, recomputed %s%%\n", a[1], a[2], a[3], w; bad = 1 } } else { printf "MC_PCT_FAIL\ta percentage line is not an unsigned <int> / <int> (<d>.<d>%%) measurement: %s\n", $0; bad = 1 } } END { if (nm != 3) { printf "MC_PCT_FAIL\t%d well-formed rate line(s); the C1, C2|C1 and C3|C1 rates are 3\n", nm; bad = 1 } exit bad }' "$WORK/ls_w0_mc.out" || _mcrc=1; exit $_mcrc ) >>"$RAW" 2>&1; rc=$?   # FV2 D1272 (Codex F05-020#10): every printed percentage is re-derived from its numerator/denominator. Q-1161 (Codex gpt-6-astra Q835-U5 #7): and every %) line must BE one (a signed, comma-grouped or bare percentage fails), and there must be exactly the three rates. Q-1161 also: the row's status flag is _mcrc, a failure-flag name row_assertion_gate.sh reads (as _r the analyser saw no failure path, and ROW_ASSERTION was FAIL on 8582a11c)
 row_end TR12_LS_W0_COND_MC $rc
 
 # ---- A0.5  Q4(b): ANSWERED 2026-09-05, not pending. -------------------------------------------
@@ -1752,7 +1752,7 @@ row_begin a1_q8_member
       # MEMBER and exit 0, both (Codex, gpt-6-astra, F04-016#2): the substitution used to discard the
       # producer's status, so MEMBER followed by a crash counted as a re-checked member.
       _m=$("$SOLVE" --kc-member "$FDIR" "$walk" 2>/dev/null); _mrc=$?
-      if [ "$_mrc" -ne 0 ] || ! grep -qx 'MEMBER' <<<"$_m"; then
+      if [ "$_mrc" -ne 0 ] || ! grep -qx 'MEMBER' <<<"$_m" || [ "$(grep -cxE 'MEMBER|NON-MEMBER' <<<"$_m")" != 1 ]; then   # Q-1161 (Codex gpt-6-astra Q835-U5 #8): and ONE verdict line; MEMBER beside NON-MEMBER is a contradiction, not a member (the a1_q2c/a1_q2d rule)
           echo "NON-MEMBER draw rank=$_rank walk=$walk (rc=$_mrc)"; bad=$((bad+1))
       fi
   done < "$ARTDIR/q8_super.tsv"
@@ -3602,7 +3602,7 @@ row_skip c_q10b   TR12_Q10B   "PENDING:--kc-coset-census" "PENDING:--kc-coset-ce
 # paragraph as covering "every atlas-derived number" either. (Q-615, 2026-09-26: each side's `p` cells are now re-derived from its own integers -- xcheck_shell_ratios, TR12_RATIO_COLUMNS -- and the shell anchor is compared with the consumer's King Wen at n=31; the two sides' `p` TEXTS are still never compared.)
 if [ "$SCAN_OK" -eq 0 ] || [ ! -s "$ATLAS" ]; then
     row_skip c_consumer TR12_ATLAS_CONSUMER "SKIP:no-atlas" "no atlas.json — Group B did not produce one, so there is nothing for the consumer to read"
-elif [ "$(py_import_state solve)" = BROKEN ]; then row_broken c_consumer TR12_ATLAS_CONSUMER "import solve"; elif PYTHONPATH="$REPO_ROOT" python3 -c 'import sys, solve; sys.exit(0 if hasattr(solve, "atlas_queries") else 1)' >/dev/null 2>&1; then   # Q-987 sibling (the probe CX-316 did not count): a crash in solve.py read as PENDING:atlas-consumer, "a pre-2026-08-22 checkout"; BROKEN now fails the row
+elif _PYS_CON=$(py_import_state solve); [ "$_PYS_CON" = BROKEN ]; then row_broken c_consumer TR12_ATLAS_CONSUMER "import solve"; elif [ "$_PYS_CON" = PRESENT ] && { _aq=$(PYTHONPATH="$REPO_ROOT" python3 -c 'import solve; print("ATLAS_QUERIES=" + ("YES" if hasattr(solve, "atlas_queries") else "NO"))' 2>/dev/null); _aqrc=$?; [ "$_aqrc" -ne 0 ] || [ "$(grep -c '^ATLAS_QUERIES=' <<<"$_aq")" != 1 ] || ! grep -qxE 'ATLAS_QUERIES=(YES|NO)' <<<"$_aq"; }; then row_broken c_consumer TR12_ATLAS_CONSUMER "import solve (the atlas_queries probe, rc=$_aqrc)"; elif [ "$_PYS_CON" = PRESENT ] && [ "$_aq" = ATLAS_QUERIES=YES ]; then   # Q-1161 (Codex gpt-6-astra Q835-U5 #9): the attribute probe answers YES or NO in a token, and any other end of that second interpreter (a kill, a crash) is BROKEN, not PENDING; ABSENT and NO stay PENDING. Q-987 sibling (the probe CX-316 did not count): a crash in solve.py read as PENDING:atlas-consumer, "a pre-2026-08-22 checkout"; BROKEN now fails the row
     row_begin c_consumer
     (
       crc=0
@@ -4196,14 +4196,14 @@ say "artifacts: $ARTDIR"
 [ "$KEEP" -eq 1 ] && say "work dir kept: $WORK"
 
 # ------------------------------------------------------------------------------- the verdict ---
-{
-  printf 'TR12_REPRO_ROWS=%d\n' "$NROWS"
-  printf 'TR12_REPRO_SKIPPED=%d\n' "$NSKIP"
-  if [ "$NSKIP" -eq 0 ]; then printf 'TR12_REPRO_COMPLETE=YES\n'; else printf 'TR12_REPRO_COMPLETE=NO\n'; fi
-  printf 'TR12_REPRO_MINTED=%d\n' "${#MINTED[@]}"
-  [ "${#MINTED[@]}" -gt 0 ] && printf 'TR12_REPRO_MINTED_ROWS=%s\n' "${MINTED[*]}"
-  printf 'TR12_C3_FILTER_DEGENERATE=%s\n' "$DEGEN"
-} >> "$VERD"
+{   # Q-1161 (Codex gpt-6-astra Q835-U5 #10): each metadata write, and the append that opens the file, sets VHW (D1291), which VWF inherits below
+  printf 'TR12_REPRO_ROWS=%d\n' "$NROWS" || VHW=1
+  printf 'TR12_REPRO_SKIPPED=%d\n' "$NSKIP" || VHW=1
+  if [ "$NSKIP" -eq 0 ]; then printf 'TR12_REPRO_COMPLETE=YES\n' || VHW=1; else printf 'TR12_REPRO_COMPLETE=NO\n' || VHW=1; fi
+  printf 'TR12_REPRO_MINTED=%d\n' "${#MINTED[@]}" || VHW=1
+  if [ "${#MINTED[@]}" -gt 0 ]; then printf 'TR12_REPRO_MINTED_ROWS=%s\n' "${MINTED[*]}" || VHW=1; fi
+  printf 'TR12_C3_FILTER_DEGENERATE=%s\n' "$DEGEN" || VHW=1
+} >> "$VERD" || VHW=1
 if [ "${#MINTED[@]}" -gt 0 ]; then
     say ""
     say "MINTED — ${#MINTED[@]} row(s) had NO expected block and were WRITTEN, not diffed: ${MINTED[*]}"

@@ -2830,7 +2830,10 @@ L=open(o,encoding='utf-8').read().split(chr(10))
 h=[i for i,x in enumerate(L) if x.startswith(gone+chr(9))]
 assert len(h)==1, 'the injection just seeded exactly one row for it; found %d' % len(h)
 del L[h[0]]
-open(o,'w',encoding='utf-8').write(chr(10).join(L))"
+open(o,'w',encoding='utf-8').write(chr(10).join(L))" \
+'RF-[0-9a-f]+ "a synthetic STILL-OPEN figure 7\.77sigma".*no ledger entry yet'
+  # Q-1161 (Codex gpt-6-astra Q835-U4b #1): the 5th argument is the "ONLY" half -- the same run must still
+  # hold the kept figure [OPEN], so a child that fails BOTH figures no longer passes this leg (as 59b does).
 
   # CASE 4 — the SILENT DROP. `while read` returns non-zero on an unterminated final line,
   # so a row appended without a trailing newline is registered and never checked, and the

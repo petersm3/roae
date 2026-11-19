@@ -59,6 +59,8 @@
 #      order and date order disagree (the detector can fire)
 #   M7 a section headed `## 🛑 <ISO date>: ...` appended: the fresh index must read it as `iso`,
 #      not `embedded` (the leading-symbol clause of the currency gate's grammar reaches this index)
+#   M8 a dated section appended between a backticked `<!--` and a backticked `-->`          -> STALE
+#      (an inline-code quote of comment markup opens no comment; Q-1161)
 set -uo pipefail
 cd "$(dirname "$0")/.." || { echo "HISTORY_INDEX=ERROR cannot reach the repo root"; exit 2; }
 
@@ -108,13 +110,19 @@ if [ "$MODE" = selftest ]; then
   reset; grep -v '^## ' "$T/H.md" > "$T/H2.md" && mv "$T/H2.md" "$T/H.md"
   expect "M5 no H2 headings" ERROR "$(run)"
   reset; printf '\n## 2001-02-03 — a mutant out-of-order section\n\ntext\n' >> "$T/H.md"
-  out=$(bash "$0" --stdout --history "$T/H.md" --currency-gate "$T/C.sh" 2>&1)
-  if grep -q '^- line [0-9]*: 2001-02-03 ' <<<"$out"; then echo "  [ok]   M6 appended out-of-order section is listed as a disagreement"
-  else echo "  [FAIL] M6 appended out-of-order section is NOT listed as a disagreement"; fails=$((fails+1)); fi
+  out=$(bash "$0" --stdout --history "$T/H.md" --currency-gate "$T/C.sh" 2>&1); orc=$?
+  # Q-1161 (Codex gpt-6-astra Q835-U4b #12): M6 and M7 read a generator's output, so they also need the
+  # generator to have finished cleanly -- rc 0 and no verdict line (a --stdout run prints none unless it
+  # failed). Before, a child that printed the expected row and then died read [ok].
+  gen_ok() { [ "$1" -eq 0 ] && ! grep -q '^HISTORY_INDEX' <<<"$2"; }
+  if gen_ok "$orc" "$out" && grep -q '^- line [0-9]*: 2001-02-03 ' <<<"$out"; then echo "  [ok]   M6 appended out-of-order section is listed as a disagreement"
+  else echo "  [FAIL] M6 appended out-of-order section is NOT listed as a disagreement (generator rc $orc)"; fails=$((fails+1)); fi
   reset; printf '\n## \xf0\x9f\x9b\x91 2098-07-06: a mutant symbol-led section\n\ntext\n' >> "$T/H.md"
-  out=$(bash "$0" --stdout --history "$T/H.md" --currency-gate "$T/C.sh" 2>&1)
-  if grep -q '^| [0-9]* | 2098-07-06 | iso | ' <<<"$out"; then echo "  [ok]   M7 a symbol-led ISO heading is read as iso"
-  else echo "  [FAIL] M7 a symbol-led ISO heading is NOT read as iso: $(grep '2098-07-06' <<<"$out" | head -1)"; fails=$((fails+1)); fi
+  out=$(bash "$0" --stdout --history "$T/H.md" --currency-gate "$T/C.sh" 2>&1); orc=$?
+  if gen_ok "$orc" "$out" && grep -q '^| [0-9]* | 2098-07-06 | iso | ' <<<"$out"; then echo "  [ok]   M7 a symbol-led ISO heading is read as iso"
+  else echo "  [FAIL] M7 a symbol-led ISO heading is NOT read as iso (generator rc $orc): $(grep '2098-07-06' <<<"$out" | head -1)"; fails=$((fails+1)); fi
+  reset; printf '\nQuoted markup: `<!--`.\n\n## 2097-05-04 — a mutant section between quoted delimiters\n\ntext\n\nQuoted markup: `-->`.\n' >> "$T/H.md"
+  expect "M8 a section between code-span <!-- and --> quotes, index not regenerated" STALE "$(run)"
   if [ "$fails" -eq 0 ]; then echo "HISTORY_INDEX_SELFTEST=PASS"; exit 0; fi
   echo "HISTORY_INDEX_SELFTEST=FAIL"; exit 1
 fi
@@ -165,6 +173,41 @@ def lineno(pos):
 # an example, not a section -- GATE 4's heading rule (md_parse) does not see it, so indexing it gave it an
 # anchor no renderer creates. The same blanking scripts/history_currency_gate.sh applies (line count
 # kept, so every line number below is the file's own) runs before the heading and `##` scans.
+# Q-1161 (Codex gpt-6-astra Q835-U4b #11): a comment opens only at a `<!--` OUTSIDE every inline code
+# span. HISTORY.md quotes markup in backticks, and a quoted `<!--` ... `-->` pair used to blank the real
+# sections between them. A code span is a run of N backticks closed by the next run of exactly N on the
+# same line (CommonMark; spans that cross lines are not modelled, and a run with no closer is literal).
+# Inside a comment backticks mean nothing, so the closing `-->` is found raw. A line may hold several
+# comments; each one is cut out.
+def _open_at(s, start=0):
+    i, n = start, len(s)
+    while i < n:
+        if s[i] == '`':
+            j = i
+            while j < n and s[j] == '`': j += 1
+            run, k = j - i, j
+            while True:
+                c = s.find('`' * run, k)
+                if c < 0: k = -1; break
+                e = c
+                while e < n and s[e] == '`': e += 1
+                if e - c == run: k = e; break
+                k = e
+            if k < 0: i = j; continue
+            i = k; continue
+        if s.startswith('<!--', i): return i
+        i += 1
+    return -1
+def _blank_comments(l, in_cmt):
+    out, pos = [], 0
+    while True:
+        if in_cmt:
+            c = l.find('-->', pos)
+            if c < 0: return ''.join(out), True
+            pos = c + 3; in_cmt = False
+        o = _open_at(l, pos)
+        if o < 0: out.append(l[pos:]); return ''.join(out), False
+        out.append(l[pos:o]); pos = o + 4; in_cmt = True
 _out, _fence, _cmt = [], None, False
 for _l in doc.split('\n'):
     _keep = _l
@@ -172,19 +215,14 @@ for _l in doc.split('\n'):
         _fm = re.match(r'^\s{0,3}(`{3,}|~{3,})', _l)
         if _fm:
             _fence = _fm.group(1); _keep = ''
-        elif '<!--' in _l:
-            _pre, _rest = _l.split('<!--', 1)
-            _keep = _pre
-            if '-->' not in _rest:
-                _cmt = True
+        elif _open_at(_l) >= 0:
+            _keep, _cmt = _blank_comments(_l, False)
     elif _fence is not None:
         if re.match(r'^\s{0,3}' + re.escape(_fence[0]) + '{%d,}[ \t]*$' % len(_fence), _l):
             _fence = None
         _keep = ''
     else:
-        _keep = ''
-        if '-->' in _l:
-            _cmt = False; _keep = _l.split('-->', 1)[1]
+        _keep, _cmt = _blank_comments(_l, True)
     _out.append(_keep)
 doc = '\n'.join(_out)
 
