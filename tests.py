@@ -77576,9 +77576,10 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         self.assertEqual(os.stat(keep).st_mode & 0o777, 0o400, "chmod -R followed a symlinked root to its target")
 
     def test_r4_reaper_keeps_every_root_where_proc_hides_processes(self):
-        # Codex Q1158 R3 #2: under hidepid=1|2 (or subset=pid) another user's live pid has no /proc/<pid>, so absence
-        # is no proof of death; with such a /proc mount (planted through TMP_LEAK_GUARD_MOUNTINFO) a root whose pid
-        # looks dead must be kept. Control: the same root under a mountinfo with no such option is reaped.
+        # Codex Q1158 R3 #2: under hidepid=invisible (2) another user's live pid has no /proc/<pid>, so absence is
+        # no proof of death; with such a /proc mount (planted through TMP_LEAK_GUARD_MOUNTINFO) a root whose pid
+        # looks dead must be kept. subset=pid hides the non-process top-level entries, not other users' pids; the
+        # guard keeps every root under it too, by choice (fail safe). Control: no such option, the root is reaped.
         with open("/proc/self/mountinfo") as fh:
             real = fh.read()
         procs = [l for l in real.splitlines() if l.split()[4:5] == ["/proc"]]
@@ -77602,6 +77603,46 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
                 self.assertIn("TMP_LEAK_GUARD=PASS", g.stdout.splitlines(), g.stdout + g.stderr)
                 self.assertEqual(not os.path.exists(r), reaped,
                                  "%s: a root whose pid looks dead was %s" % (opt or "no option", "kept" if reaped else "reaped"))
+
+    def test_r5_mountinfo_reader_keeps_every_root_unless_one_plain_proc_row(self):
+        # Codex Q1158 R4 #1-#3 (2026-11-19). Each planted mountinfo must KEEP a root whose pid looks dead, except the
+        # controls, which must reap it. Red at the R4 commit on the rows marked R4: two /proc rows with the unrestricted
+        # one last (R4 took the last row), a mount source spelled "-" (R4 split at the last lone "-"), and
+        # hidepid=0/off beside subset=pid or a second hidepid (R4's first-match case). Also kept: a /proc that is
+        # not procfs. Controls: one plain row, with and without optional fields.
+        ns = os.readlink("/proc/self/ns/pid")
+        p = subprocess.Popen(["true"]); p.wait()
+        plain = "30 28 0:25 / /proc rw,nosuid shared:5 - proc proc rw"
+        hid = "31 28 0:26 / /proc rw,nosuid - proc proc rw,hidepid=invisible"
+        cases = (
+            ("R4 two rows, plain last", hid + "\n" + plain, False),
+            ("two rows, plain first", plain + "\n" + hid, False),
+            ("R4 source named -", "30 28 0:25 / /proc rw - proc - rw,hidepid=invisible", False),
+            ("R4 hidepid=0,subset=pid", "30 28 0:25 / /proc rw - proc proc rw,hidepid=0,subset=pid", False),
+            ("R4 subset=pid,hidepid=off", "30 28 0:25 / /proc rw - proc proc rw,subset=pid,hidepid=off", False),
+            ("R4 hidepid=off then invisible", "30 28 0:25 / /proc rw - proc proc rw,hidepid=off,hidepid=invisible", False),
+            ("R4 not procfs", "30 28 0:25 / /proc rw - tmpfs tmpfs rw", False),
+            ("hidepid=ptraceable", "30 28 0:25 / /proc rw - proc proc rw,hidepid=ptraceable", False),
+            ("no separator", "30 28 0:25 / /proc rw proc proc rw", False),
+            ("control plain", plain, True),
+            ("control optional fields, hidepid=off", "30 28 0:25 / /proc rw shared:5 master:2 - proc proc rw,hidepid=off", True),
+        )
+        for name, text, reaped in cases:
+            with self.subTest(case=name):
+                base = tempfile.mkdtemp(prefix="q1158mi_")
+                self.addCleanup(shutil.rmtree, base, True)
+                mi = os.path.join(base, "mountinfo")
+                with open(mi, "w") as fh:
+                    fh.write("1 0 8:1 / / rw - ext4 /dev/root rw\n" + text + "\n")
+                r = os.path.join(base, "roae_tmpguard.stale")
+                os.makedirs(r)
+                with open(os.path.join(r, ".pid"), "w") as fh:
+                    fh.write("%d %s\n" % (p.pid, ns))
+                g = subprocess.run(["bash", self.GUARD, "--", "true"], cwd=self.ROOT, capture_output=True, text=True,
+                                   timeout=120, env=dict(os.environ, TMPDIR=base, TMP_LEAK_GUARD_MOUNTINFO=mi))
+                self.assertIn("TMP_LEAK_GUARD=PASS", g.stdout.splitlines(), g.stdout + g.stderr)
+                self.assertEqual(not os.path.exists(r), reaped,
+                                 "%s: a root whose pid looks dead was %s" % (name, "kept" if reaped else "reaped"))
 
     def test_r2_class_tmpdir_survives_missing_chmod_and_unlinks_a_link(self):
         # Codex Q1158 #7, #3: a chmod that cannot start must not stop the rmtree; a root replaced by a symlink

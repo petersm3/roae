@@ -50,19 +50,38 @@ trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # entry is no longer a real directory owned by us it is moved back and left alone.
 # LIMIT: another process of THIS user can still swap entries inside our own root between the second check
 # and the chmod; a pid that has been reused keeps its stale root (fail-safe).
-# Round 4 (Codex Q1158 R3 #2): /proc mounted with hidepid=1|2 (invisible / noaccess) or subset=pid hides the
-# processes of other users, so an absent /proc/<pid> proves nothing there. The guard reads the options of the
-# /proc mount (mountinfo; TMP_LEAK_GUARD_MOUNTINFO names another file, for the tests) and proves no death at
-# all when any such option is set or the mount cannot be read: every root is then kept.
+# Round 4 (Codex Q1158 R3 #2): where /proc is mounted with a hidepid= other than off, another user's live
+# process can be missing from /proc (hidepid=invisible, =ptraceable), so an absent /proc/<pid> proves nothing.
+# The guard reads the /proc mount from mountinfo (TMP_LEAK_GUARD_MOUNTINFO names another file, for the tests)
+# and, when it cannot show that every process is visible, proves no death at all: every root is then kept.
+# Round 5 (Codex Q1158 R4 #1-#3), what "can show" means. Exactly ONE mountinfo row has the mount point /proc
+# (two or more: mountinfo order is not stacking order, so the guard does not guess which one is visible, and
+# keeps every root); that row is split at its first " - " separator field after the six fixed fields and the
+# optional fields (a mount source or option spelled "-" is never taken for it), and the filesystem type after
+# it is "proc"; and no option in that row's mount or super options is a hidepid= other than 0/off, or any
+# subset=. The kernel takes the last of repeated options, and prints only one, non-default, hidepid; a row
+# naming hidepid more than once with any non-off value is kept rather than ordered. subset=pid hides the
+# top-level entries that are not about processes, not other users' processes; the guard keeps every root under
+# it all the same, as a reading of /proc it was not built for (fail safe, not a claim about what it hides).
 MOUNTINFO=${TMP_LEAK_GUARD_MOUNTINFO:-/proc/self/mountinfo}
 _proc_shows_all() {
+  # awk prints the joined mount and super options of the one /proc row, or exits 1 (none, several, malformed,
+  # not proc). Fields 1-6 are fixed; optional fields follow; the first lone "-" from field 7 on ends them.
   local opts
-  opts=$(awk '$5 == "/proc" { for (i = 7; i <= NF; i++) if ($i == "-") { o = $(i + 3); f = 1 } }
-              END { if (!f) exit 1; print o }' "$MOUNTINFO" 2>/dev/null) || return 1   # the last /proc mount wins
-  case ",$opts," in
-    *,hidepid=0,*|*,hidepid=off,*) ;;
-    *,hidepid=*|*,subset=*) return 1 ;;
-  esac
+  opts=$(awk '$5 == "/proc" {
+                n++; sep = 0
+                for (i = 7; i <= NF; i++) if ($i == "-") { sep = i; break }
+                if (!sep || sep + 3 != NF || $(sep + 1) != "proc") bad = 1
+                o = $6 "," $(sep + 3) }
+              END { if (n != 1 || bad) exit 1; print o }' "$MOUNTINFO" 2>/dev/null) || return 1
+  local -a list; local opt
+  IFS=, read -r -a list <<< "$opts"
+  for opt in "${list[@]}"; do
+    case "$opt" in
+      hidepid=0|hidepid=off) ;;
+      hidepid=*|subset=*) return 1 ;;
+    esac
+  done
   return 0
 }
 PROC_ALL=0; _proc_shows_all && PROC_ALL=1
