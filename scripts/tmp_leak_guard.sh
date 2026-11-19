@@ -40,6 +40,7 @@ trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # real directory (not a symlink) owned by this user, its .pid is a regular file holding a positive integer, and
 # no process with that pid exists (/proc/<pid> absent; where /proc is not mounted, `ps -p` finds none). An
 # empty, partial or non-numeric .pid, a live pid of any owner (EPERM included), or anything unusual: skipped.
+# (Round 4: "a live pid of any owner" holds only where /proc shows every process; see hidepid below.)
 # Round 3 (Codex Q1158 R2 #2, #3): death must be PROVEN, never inferred from a failed lookup. _pid_dead
 # succeeds only when this guard can read its own pid namespace id, the .pid row names the SAME namespace, and
 # /proc/<pid> is absent. A row with no namespace (an older guard, no /proc), another namespace (a container
@@ -49,7 +50,24 @@ trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # entry is no longer a real directory owned by us it is moved back and left alone.
 # LIMIT: another process of THIS user can still swap entries inside our own root between the second check
 # and the chmod; a pid that has been reused keeps its stale root (fail-safe).
+# Round 4 (Codex Q1158 R3 #2): /proc mounted with hidepid=1|2 (invisible / noaccess) or subset=pid hides the
+# processes of other users, so an absent /proc/<pid> proves nothing there. The guard reads the options of the
+# /proc mount (mountinfo; TMP_LEAK_GUARD_MOUNTINFO names another file, for the tests) and proves no death at
+# all when any such option is set or the mount cannot be read: every root is then kept.
+MOUNTINFO=${TMP_LEAK_GUARD_MOUNTINFO:-/proc/self/mountinfo}
+_proc_shows_all() {
+  local opts
+  opts=$(awk '$5 == "/proc" { for (i = 7; i <= NF; i++) if ($i == "-") { o = $(i + 3); f = 1 } }
+              END { if (!f) exit 1; print o }' "$MOUNTINFO" 2>/dev/null) || return 1   # the last /proc mount wins
+  case ",$opts," in
+    *,hidepid=0,*|*,hidepid=off,*) ;;
+    *,hidepid=*|*,subset=*) return 1 ;;
+  esac
+  return 0
+}
+PROC_ALL=0; _proc_shows_all && PROC_ALL=1
 _pid_dead() {
+  [ "$PROC_ALL" = 1 ] || return 1
   [ -n "$MYNS" ] && [ -d /proc/self ] || return 1
   [ "$2" = "$MYNS" ] || return 1
   [ ! -e "/proc/$1" ]
@@ -103,8 +121,9 @@ guard_run() {
     done <<< "$body"
   fi
   # Round 3 (Codex Q1158 R2 #5): a command that renamed its TMPDIR and left a symlink in its place gave an
-  # empty census (`find` does not follow its starting link) and PASS. The dir handed out must still be that
-  # real directory.
+  # empty census (`find` does not follow its starting link) and PASS. The path handed out must still hold a
+  # real directory. Round 4 (Codex Q1158 R3 #6, a stated limit): only the type is checked, not that it is the
+  # same directory (no device/inode is kept), so a command that swaps its TMPDIR for a new empty dir passes.
   [ -d "$tdir" ] && [ ! -L "$tdir" ] || { echo "  [ERROR] $tdir is no longer a real directory (moved, removed or replaced by a link)"; return 2; }
   find "$tdir" -mindepth 1 -maxdepth 1 -printf '%f\0' > "$G/census.$$" 2>"$G/census.err" \
     || { echo "  [ERROR] census of $tdir failed: $(head -c 300 "$G/census.err")"; return 2; }

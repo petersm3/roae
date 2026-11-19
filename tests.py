@@ -77530,7 +77530,10 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
             with self.subTest(script=script):
                 left, sent, rc = self._term_python_once_tmp_exists(script)
                 self.assertTrue(sent, "precondition: the gate's python made a temp entry and was sent SIGTERM")
-                self.assertNotEqual(rc, 0, "precondition: the TERM reached a live gate python (its status shows it)")
+                # Q-1158 R4 (Codex Q1158 R3 #7): any non-zero status was accepted, so a gate python that failed on
+                # its own (rc 1) and turned zombie between the state read and the kill passed. The status must be
+                # the TERM handler's own 128+15, which the gate passes on as its exit status.
+                self.assertEqual(rc, 143, "precondition: the TERM reached a live gate python (status 143, not %r)" % rc)
                 self.assertEqual(left, [], "%s left its fixture after SIGTERM" % script)
 
     def test_r2_reaper_spares_live_partial_and_linked_roots(self):
@@ -77571,6 +77574,34 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         self.assertTrue(os.path.isdir(otherns), "a root whose .pid names another pid namespace was reaped")
         self.assertTrue(os.path.islink(os.path.join(base, "roae_tmpguard.link")), "a symlinked root was removed")
         self.assertEqual(os.stat(keep).st_mode & 0o777, 0o400, "chmod -R followed a symlinked root to its target")
+
+    def test_r4_reaper_keeps_every_root_where_proc_hides_processes(self):
+        # Codex Q1158 R3 #2: under hidepid=1|2 (or subset=pid) another user's live pid has no /proc/<pid>, so absence
+        # is no proof of death; with such a /proc mount (planted through TMP_LEAK_GUARD_MOUNTINFO) a root whose pid
+        # looks dead must be kept. Control: the same root under a mountinfo with no such option is reaped.
+        with open("/proc/self/mountinfo") as fh:
+            real = fh.read()
+        procs = [l for l in real.splitlines() if l.split()[4:5] == ["/proc"]]
+        self.assertTrue(procs, "precondition: this host's mountinfo has a /proc mount")
+        self.assertNotRegex(procs[-1], r"hidepid=[^0o]|subset=", "precondition: this host's /proc shows every process")
+        ns = os.readlink("/proc/self/ns/pid")
+        p = subprocess.Popen(["true"]); p.wait()
+        for opt, reaped in (("hidepid=2", False), ("hidepid=invisible", False), ("subset=pid", False), ("", True)):
+            with self.subTest(opt=opt or "none"):
+                base = tempfile.mkdtemp(prefix="q1158hide_")
+                self.addCleanup(shutil.rmtree, base, True)
+                mi = os.path.join(base, "mountinfo")
+                with open(mi, "w") as fh:
+                    fh.write("30 28 0:25 / /proc rw,nosuid - proc proc rw%s\n" % ("," + opt if opt else ""))
+                r = os.path.join(base, "roae_tmpguard.stale")
+                os.makedirs(r)
+                with open(os.path.join(r, ".pid"), "w") as fh:
+                    fh.write("%d %s\n" % (p.pid, ns))
+                g = subprocess.run(["bash", self.GUARD, "--", "true"], cwd=self.ROOT, capture_output=True, text=True,
+                                   timeout=120, env=dict(os.environ, TMPDIR=base, TMP_LEAK_GUARD_MOUNTINFO=mi))
+                self.assertIn("TMP_LEAK_GUARD=PASS", g.stdout.splitlines(), g.stdout + g.stderr)
+                self.assertEqual(not os.path.exists(r), reaped,
+                                 "%s: a root whose pid looks dead was %s" % (opt or "no option", "kept" if reaped else "reaped"))
 
     def test_r2_class_tmpdir_survives_missing_chmod_and_unlinks_a_link(self):
         # Codex Q1158 #7, #3: a chmod that cannot start must not stop the rmtree; a root replaced by a symlink
