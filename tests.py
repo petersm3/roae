@@ -74770,9 +74770,18 @@ class TestQ1159DocGateModules(unittest.TestCase):
     _git = TestBatchFV2G1._git
     _gate = TestBatchFV2G1._gate
     _stub = TestBatchFV2G1._stub
-    _fixture = TestBatchFV2G1._fixture
+    # Round 2 (Codex delta #18): `TestBatchFV2G1._fixture` read through its class is a classmethod BOUND to
+    # TestBatchFV2G1, so this class used, and its teardown removed, FV2G1's fixture. The descriptors are taken
+    # from the class __dict__ instead, so `cls` is this class and its _fx is its own.
+    _fixture = TestBatchFV2G1.__dict__["_fixture"]
     _leg = TestBatchFV2G1._leg
-    tearDownClass = TestBatchFV2G1.tearDownClass
+    tearDownClass = TestBatchFV2G1.__dict__["tearDownClass"]
+
+    def test_r2_borrowed_fixture_is_bound_to_this_class(self):
+        # Codex delta #18: the borrowed classmethods must receive THIS class, so the fixture and its teardown
+        # are this class's own (red when they are read through TestBatchFV2G1, which binds them to it)
+        for nm in ("_fixture", "tearDownClass"):
+            self.assertIs(getattr(type(self), nm).__self__, type(self), "%s is bound to another class" % nm)
 
     ANCHOR20 = '  local reg="documentation/RETRACTED_PHRASES.tsv"\n'
     NEEDLE = "is 2 gates behind one exit code"
@@ -75036,6 +75045,17 @@ class TestQ1159ExecLane(unittest.TestCase):
             self.assertTrue(rows[k].startswith("FAIL-MISSING-SCRIPT"), "a missing script ran as RUN: " + rows[k])
         self.assertTrue(rows[c].startswith("RUN"), "control: an existing script still runs: " + rows[c])
 
+    def test_u6_4_r2_quoted_optioned_or_pathed_interpreter(self):
+        # Codex delta #14: a quoted target, an interpreter option, and an interpreter by path were RUN
+        a, b, c = 'bash "scripts/no_such_q1159.sh"', "bash -e scripts/no_such_q1159.sh", "/bin/bash scripts/no_such_q1159.sh"
+        d, e = "bash -e scripts/real.sh", "bash -c 'scripts/no_such_q1159.sh'"
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in (a, b, c, d, e)), (a, b, c, d, e),
+                               {"scripts/real.sh": "#!/bin/sh\nexit 0\n"})
+        for k in (a, b, c):
+            self.assertTrue(rows[k].startswith("FAIL-MISSING-SCRIPT"), "a missing script ran as RUN: " + rows[k])
+        self.assertTrue(rows[d].startswith("RUN"), "control: an existing script with an option still runs: " + rows[d])
+        self.assertFalse(rows[e].startswith("FAIL-MISSING-SCRIPT"), "control: a -c body is not a script operand: " + rows[e])
+
     def test_u6_5_quoted_stack_instruction_in_a_failure_is_not_the_refusal(self):
         cmd = "python3 -c 'raise AssertionError(\"expected ulimit -s unlimited\")'"
         rows, _ = self._rows("Run `ulimit -s unlimited` first.\n\n```bash\n%s\n```\n" % cmd, (cmd,))
@@ -75051,6 +75071,15 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertNotIn("PASS", rows[bad], "a self-inflicted 141 into cat read as SIGPIPE: " + rows[bad])
         self.assertIn("PASS", rows[ok], "control (D1102): a real SIGPIPE into head still passes: " + rows[ok])
 
+    def test_u6_6_r2_a_reader_of_a_file_or_a_quitting_sed_is_not_a_full_reader(self):
+        # Codex delta #15: by basename, `cat FILE` (it reads its file, not the pipe) and `sed -e1q` were full
+        # readers (a real SIGPIPE read FAIL), and `env cat` was unknown (a self-inflicted 141 read PASS)
+        f1, f2, p1 = "yes | cat README.md", "yes | sed -n -e1p -e1q", "sh -c 'exit 141' | env cat"
+        rows, _ = self._rows("".join("```bash\n%s\n```\n\n" % x for x in (f1, f2, p1)), (f1, f2, p1))
+        for k in (f1, f2):
+            self.assertIn("PASS", rows[k], "a real SIGPIPE into a non-reader of the pipe read FAIL: " + rows[k])
+        self.assertNotIn("PASS", rows[p1], "a self-inflicted 141 into `env cat` read as SIGPIPE: " + rows[p1])
+
     def test_u6_7_upstream_failure_before_an_iops_refusal_is_not_a_host_skip(self):
         refuse = "sh -c 'echo \"ERROR: projected fsync-wait ~%sh\" >&2; exit 31'"
         bad, ctl = "false | " + refuse % "9.0", refuse % "8.0"
@@ -75058,6 +75087,14 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertNotIn("SKIP-RESOURCE", rows[bad], "an upstream failure hid behind the IOPS refusal: " + rows[bad])
         self.assertIn("FAIL", rows[bad])
         self.assertIn("SKIP-RESOURCE", rows[ctl], "control (D1104): the bare refusal is still a host skip: " + rows[ctl])
+
+    def test_u6_7_r2_an_unrelated_upstream_31_is_not_a_host_skip(self):
+        # Codex delta #17: `31 31` passed the 0-or-31 test, so an independent upstream 31 was SKIP-RESOURCE
+        refuse = "sh -c 'echo \"ERROR: projected fsync-wait ~%sh\" >&2; exit 31'"
+        bad, ctl = "sh -c 'exit 31' | " + refuse % "9.5", "true | " + refuse % "8.5"
+        rows, _ = self._rows("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (bad, ctl), (bad, ctl))
+        self.assertNotIn("SKIP-RESOURCE", rows[bad], "an upstream 31 hid behind the IOPS refusal: " + rows[bad])
+        self.assertIn("SKIP-RESOURCE", rows[ctl], "control: the refusal after a clean stage is a host skip: " + rows[ctl])
 
     def test_u6_8_budget_in_an_earlier_command_does_not_bound_solve(self):
         bad, ok = "SOLVE_NODE_LIMIT=10 true; ./solve --branch 24 0 0", "SOLVE_NODE_LIMIT=10 ./solve --branch 24 0 0"
@@ -75095,6 +75132,27 @@ class TestQ1159ExecLane(unittest.TestCase):
     def test_u6_11_numeric_output_name_is_an_artifact(self):
         chain = self._chain("```bash\nprintf bad > 1\ncmp README.md 1\n```\n")
         self.assertIn("deps=1:1", chain, "a numeric output name linked no chain: " + chain)
+
+    def _deps(self, chain):
+        """{step command: its deps= field} of the chained blocks."""
+        got = {}
+        for l in chain.split("\n"):
+            m = re.search(r"deps=(\S*)\s+(.*)$", l)
+            if m:
+                got[m.group(2).strip()] = m.group(1)
+        return got
+
+    def test_u6_10_u6_11_r2_paired_controls(self):
+        # Codex delta #19: the dependency tests checked only that a dependency appears, so over-linking passed.
+        # Each block now has a consumer that must link and a step that must NOT (it names nothing written).
+        # Codex delta #16: a decimal-looking output name (`> 1.0`) links its consumer, as `> 1` does.
+        chain = self._chain("```bash\nprintf bad > 1.0\nsleep 0.5\ncmp README.md 1.0\n```\n\n"
+                            "```bash\nprintf hi > /tmp/q1159_in2.txt\nhead -n 5 README.md\ncat -</tmp/q1159_in2.txt\n```\n")
+        d = self._deps(chain)
+        self.assertEqual(d.get("cmp README.md 1.0"), "1:1.0", "a decimal output name linked no chain: " + chain)
+        self.assertEqual(d.get("cat -</tmp/q1159_in2.txt"), "1:/tmp/q1159_in2.txt", chain)
+        for k in ("sleep 0.5", "head -n 5 README.md"):
+            self.assertEqual(d.get(k), "-", "control: a step naming nothing written was linked: %r %s" % (k, chain))
 # end classes TestQ1159*
 
 

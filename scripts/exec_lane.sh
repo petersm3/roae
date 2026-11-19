@@ -341,12 +341,37 @@ def missing_script(t, docdir=None):
     return os.path.isdir(os.path.join(ROOT, top)) and not os.path.exists(os.path.join(ROOT, t))
 def missing_target(c, docdir=None):
     """Q-1159 (U6-4): the script a command runs -- its first word, or the first operand of an interpreter
-    (`bash scripts/x.sh`, `python3 scripts/x.py`) -- is a missing repository script (missing_script)."""
+    (`bash scripts/x.sh`, `python3 scripts/x.py`) -- is a missing repository script (missing_script).
+    Round 2 (Codex delta #14): the words were split on whitespace, the interpreter had to be a bare name and
+    its first operand could not be an option, so `bash "scripts/x.sh"`, `bash -e scripts/x.sh` and
+    `/bin/bash scripts/x.sh` were RUN. The words are now shell words (quotes removed), the interpreter is
+    judged by basename, and its options are skipped (with the argument of `-o`/`+o`, `-O`/`+O` for a shell,
+    `-W`/`-X` for python); `-c` (shell) and `-c`/`-m` (python) mean there is no script operand."""
     t = tok0(c) or ''
     if missing_script(t, docdir): return True
-    args = re.sub(r'^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*', '', c).split()
-    return (t in ('python3', 'python', 'bash', 'sh') and len(args) > 1 and not args[1].startswith('-')
-            and missing_script(args[1], docdir))
+    try:
+        w = shlex.split(c)
+    except ValueError:
+        w = c.split()
+    while w and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w[0], re.S):
+        w = w[1:]
+    if not w:
+        return False
+    b = os.path.basename(w[0])
+    if re.fullmatch(r'python(?:3(?:\.\d+)?)?', b):
+        shell, stop, witharg = False, 'cm', ('-W', '-X')
+    elif b in ('bash', 'sh', 'dash', 'zsh'):
+        shell, stop, witharg = True, 'c', ('-o', '+o', '-O', '+O')
+    else:
+        return False
+    i = 1
+    while i < len(w) and len(w[i]) > 1 and (w[i][0] == '-' or (shell and w[i][0] == '+')):
+        if w[i] == '--':
+            i += 1; break
+        if not w[i].startswith('--') and any(ch in stop for ch in w[i][1:]):
+            return False                  # -c / -m (also bundled: -ec): a program text or module, not a script
+        i += 2 if w[i] in witharg else 1
+    return i < len(w) and missing_script(w[i], docdir)
 QSPAN = r'("[^"]*"|\'[^\']*\')'   # a quoted span (regex form, for the prose-shape tests below;
                                   # strip_opt/strip_comment/balanced/norm_cmd come from $HELP)
 def dequote(c):
@@ -776,9 +801,12 @@ def _paths(c):
         # an OUTPUT position (`> 1` writes a file named 1), and an all-digit word is kept as a bare candidate,
         # which only ever matches a name an earlier step WROTE (`cmp README.md 1` after `> 1`).
         if re.match(r'^[0-9.]+$', x):
+            # Round 2 (Codex delta #16): a decimal-looking name (`> 1.0`, then `cmp README.md 1.0`) is kept as a
+            # bare candidate too; as a bare word it links only to a name an earlier step wrote, so `head -n 5`
+            # and `sleep 0.5` still link nothing unless a step wrote `5` or `0.5`.
             if isout:
                 out.append((x, True, False))
-            elif x.isdigit():
+            else:
                 out.append((x, False, True))
             continue
         # Codex F05-010#16 (FV2 D1112): a word in an OUTPUT position is an artifact however it is
@@ -1261,7 +1289,9 @@ early_closer() {
 import os, re, shlex, sys
 cmd, ps = os.environ['CMD'], os.environ['PSREC'].split()
 try:
-    lx = shlex.shlex(cmd.replace('\n', ' ; '), posix=True, punctuation_chars=True)
+    # (round 2) an fd number written against its redirection (`2>/dev/null`, `2>&1`) is dropped, so it is not
+    # read as an operand once the operator is split off
+    lx = shlex.shlex(re.sub(r'(?<![^\s|;&(])\d+(?=[<>])', '', cmd.replace('\n', ' ; ')), posix=True, punctuation_chars=True)
     lx.whitespace_split = True
     toks = list(lx)
 except ValueError:
@@ -1285,19 +1315,90 @@ if len(stages) != len(ps) or any(t in ('(', ')', '{', '}') for st in stages for 
 FULL = {'cat', 'wc', 'sort', 'uniq', 'tr', 'cut', 'paste', 'nl', 'tac', 'rev', 'tee', 'base64', 'sha256sum',
         'sha1sum', 'sha512sum', 'md5sum', 'b2sum', 'cksum', 'gzip', 'gunzip', 'zcat', 'xz', 'od', 'xxd',
         'hexdump', 'column', 'fold', 'fmt', 'expand', 'unexpand'}
+# Round 2 (Codex delta #15): the reading was by basename alone. `yes | cat README.md` (cat reads its FILE, not
+# the pipe, so yes's SIGPIPE is real) became a FAIL; `... | env cat` stayed a PASS (env unknown); `sed -n -e1p
+# -e1q` quits but its -e script was skipped as an option. A stage is a full reader of the PIPE only if, after
+# prefix wrappers (env, nice, stdbuf, timeout, command, exec, time, nohup) and redirections are removed, it has
+# no `<` input redirection and no FILE operand (tr and tee always read the pipe), and its programs (sed -e/-f,
+# awk -f, grep -e/-f) are known: a `-f` program file is unknown, so that stage keeps the status-only reading.
+_WRAP = {'env': ('-u', '-C', '-S', '--unset', '--chdir'), 'nice': ('-n', '--adjustment'), 'stdbuf': ('-i', '-o', '-e'),
+         'timeout': ('-s', '-k', '--signal', '--kill-after'), 'command': (), 'exec': ('-a',), 'time': ('-f', '-o'),
+         'nohup': ()}
+_ARGOPT = {'sort': '-k -t -o -S -T --key --field-separator --output --buffer-size --temporary-directory',
+           'cut': '-d -f -b -c --delimiter --fields --bytes --characters', 'uniq': '-f -s -w', 'paste': '-d',
+           'nl': '-b -d -f -h -i -l -n -s -v -w', 'tac': '-s', 'base64': '-w', 'od': '-A -j -N -S -t -w',
+           'xxd': '-c -g -l -s -o', 'hexdump': '-e -f -n -s', 'column': '-s -c -t -o', 'fold': '-w', 'fmt': '-w',
+           'expand': '-t', 'unexpand': '-t', 'tail': '-n -c -s --lines --bytes --sleep-interval',
+           'grep': '-e -f -m -A -B -C -d -D --regexp --file --max-count', 'sed': '-e -f -l --expression --file',
+           'awk': '-f -v -F'}
+_PIPE_ONLY = {'tr', 'tee'}
+def _operands(b, a):
+    """(operands, options) of command b with arguments a: option words, and the arguments of options that take
+    one (as a separate word), are not operands; `--` ends options; a lone `-` is the pipe, not a file."""
+    takes = set(_ARGOPT.get(b, '').split())
+    ops, opts, i = [], [], 0
+    while i < len(a):
+        x = a[i]
+        if x == '--':
+            ops += a[i + 1:]; break
+        if x.startswith('-') and x != '-':
+            opts.append((x, a[i + 1] if x in takes and i + 1 < len(a) else None))
+            i += 2 if x in takes else 1; continue
+        ops.append(x); i += 1
+    return ops, opts
 def full_reader(st):
-    w = [x for x in st if not re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x)]
-    if not w: return False
+    w, i = [], 0
+    while i < len(st):                 # redirections: `<`-type means stdin is not the pipe
+        x = st[i]
+        if x and all(ch in '<>&' for ch in x):
+            if '<' in x: return False
+            i += 2; continue
+        w.append(x); i += 1
+    while True:
+        while w and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', w[0]):
+            w = w[1:]
+        if not w: return False
+        b0 = os.path.basename(w[0])
+        if b0 not in _WRAP: break
+        takes, j = _WRAP[b0], 1
+        while j < len(w) and (w[j].startswith('-') or (b0 == 'env' and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', w[j]))):
+            j += 2 if w[j] in takes else 1
+        if b0 == 'timeout' and j < len(w):
+            j += 1                     # the DURATION
+        w = w[j:]
     b, a = os.path.basename(w[0]), w[1:]
-    if b in FULL: return True
-    if b == 'tail': return not any(re.match(r'^-[A-Za-z]*[fF]', x) or x.startswith('--follow') for x in a)
-    if b in ('grep', 'egrep', 'fgrep'):
-        return not any(re.match(r'^-[A-Za-z]*[qlLm]', x) or x.split('=')[0] in ('--quiet', '--silent', '--max-count',
-                       '--files-with-matches', '--files-without-match') for x in a if x.startswith('-'))
-    if b in ('sed', 'gsed'):
-        return not any(re.search(r'(?:^|[\d$/;{}\s])q', x) for x in a if not x.startswith('-'))
-    if b in ('awk', 'gawk', 'mawk', 'nawk'):
-        return not any(re.search(r'\bexit\b', x) for x in a)
+    if b in ('egrep', 'fgrep'): b = 'grep'
+    if b == 'gsed': b = 'sed'
+    if b in ('gawk', 'mawk', 'nawk'): b = 'awk'
+    if b in _PIPE_ONLY: return True
+    ops, opts = _operands(b, a)
+    if b in FULL:
+        return not [x for x in ops if x != '-']
+    if b == 'tail':
+        return not any(re.match(r'^-[A-Za-z]*[fF]', o) or o.startswith('--follow') for o, _ in opts) \
+               and not [x for x in ops if x != '-']
+    if b == 'grep':
+        if any(re.match(r'^-[A-Za-z]*[qlLm]', o) or o.split('=')[0] in ('--quiet', '--silent', '--max-count',
+               '--files-with-matches', '--files-without-match') for o, _ in opts):
+            return False
+        named = any(o in ('-e', '-f', '--regexp', '--file') or re.match(r'^-[ef].', o) or o.startswith(('--regexp=', '--file='))
+                    for o, _ in opts)
+        return not [x for x in (ops if named else ops[1:]) if x != '-']
+    if b == 'sed':
+        progs = []
+        for o, v in opts:
+            if o in ('-f', '--file') or o.startswith(('-f', '--file=')): return False
+            if o in ('-e', '--expression'): progs.append(v or '')
+            elif o.startswith('--expression='): progs.append(o.split('=', 1)[1])
+            elif o.startswith('-e'): progs.append(o[2:])
+        files = ops if progs else ops[1:]
+        if not progs: progs = ops[:1]
+        if [x for x in files if x != '-']: return False
+        return not any(re.search(r'(?:^|[\d$/;{}\s])[qQ]', x) for x in progs)
+    if b == 'awk':
+        if any(o == '-f' or o.startswith('-f') for o, _ in opts): return False
+        files = [x for x in ops[1:] if x != '-' and not re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x)]
+        return not files and not any(re.search(r'\bexit\b', x) for x in ops[:1])
     return False
 for k, v in enumerate(ps):
     if v == '141' and all(full_reader(st) for st in stages[k + 1:]):
@@ -1482,7 +1583,10 @@ $(tail -c 2000 "$ref")"; fi
   # Q-1159 (U6-7, Codex gpt-6-astra): and only when every status the PIPESTATUS record holds is 0 or 31: `false |
   # <IOPS refusal>` records `1 31`, and the upstream failure is a FAIL, not a host skip (a `bg=` line fails it too).
   # Inline, not a helper: exec_lane_verdict_gate.sh runs this chain on its own. No record reads as the bare 31.
+  # Round 2 (Codex delta #17): and exactly ONE status is 31: in `31 31` the other stage failed with the same
+  # number on its own (`sh -c 'exit 31' | <IOPS refusal>`), which is not the refusal either.
   elif [ $rc -eq 31 ] && ! grep -qvxE '0|31' <<<"$(tr ' ' '\n' <<<"${psrec:-31}")" \
+       && [ "$(tr ' ' '\n' <<<"${psrec:-31}" | grep -cx 31)" = 1 ] \
        && grep -qE "projected fsync-wait|SOLVE_ALLOW_SLOW_IOPS" <<<"$out"; then
     outcome="SKIP-RESOURCE(disk-IOPS pre-check refused — host disk too slow, not claim)"
   elif grep -qiE "no such file|cannot open|cannot read|\[Errno 2\]|no .* files found" <<<"$out"; then
