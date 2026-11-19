@@ -511,6 +511,83 @@ OPS_PATH = r'(?:^|[\s|&;(=])[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])'
 # $ ` " \ and newline), `$'...'` and a backslash outside quotes are honoured; a run of operator characters
 # from OPCH is one operator, except that ( and ) always stand alone; a word of digits written against a
 # redirection (`2>`) is part of that redirection. An unclosed quote raises ValueError (callers fail closed).
+# Round 5 (Codex Q1159 R4 #1, #4, #5): a `"` inside `$(...)` inside `"..."` closed the OUTER quote, so a
+# quoted `&&`, `|` or `; export V=10;` inside the substitution came back as a real operator; `$'...'` was
+# kept with its escapes undecoded, so `$'/usr/bin/cu\x72l'` was not the path bash runs; `$"..."` kept its
+# `$`. Now a command substitution `$(...)`, a parameter expansion `${...}` and a backquoted `` `...` `` are
+# each read to their matching end (with their own quotes and nesting) and kept whole, as raw text, inside
+# the word, quoted or not; `$'...'` is decoded as bash decodes it; `$"..."` is read as "...". An
+# unclosed substitution raises ValueError like an unclosed quote.
+_ANSI_C = {'a': '\a', 'b': '\b', 'e': '\x1b', 'E': '\x1b', 'f': '\f', 'n': '\n', 'r': '\r', 't': '\t',
+           'v': '\v', '\\': '\\', "'": "'", '"': '"', '?': '?'}
+def _ansi_c(body):
+    """The text bash makes of the body of $'...'."""
+    out, i, n = [], 0, len(body)
+    while i < n:
+        ch = body[i]
+        if ch != '\\' or i + 1 >= n:
+            out.append(ch); i += 1; continue
+        e = body[i + 1]
+        if e in _ANSI_C:
+            out.append(_ANSI_C[e]); i += 2; continue
+        m = (re.match(r'[0-7]{1,3}', body[i + 1:]) or
+             (e == 'x' and re.match(r'x([0-9A-Fa-f]{1,2})', body[i + 1:])) or
+             (e == 'u' and re.match(r'u([0-9A-Fa-f]{1,4})', body[i + 1:])) or
+             (e == 'U' and re.match(r'U([0-9A-Fa-f]{1,8})', body[i + 1:])))
+        if m:
+            v = int(m.group(0), 8) if e in '01234567' else int(m.group(1), 16)
+            out.append(chr(v & 0xFF) if e in '01234567x' else (chr(v) if v <= 0x10FFFF else '?'))
+            i += 1 + len(m.group(0)); continue
+        if e == 'c' and i + 2 < n:
+            out.append(chr(ord(body[i + 2]) & 0x1F)); i += 3; continue
+        out.append(body[i:i + 2]); i += 2
+    return ''.join(out)
+def _sh_subst_end(c, i):
+    """c[i:] starts `$(`, `${` or a backquote: the index just past its matching end."""
+    n = len(c)
+    if c[i] == '`':
+        j = i + 1
+        while j < n and c[j] != '`':
+            j += 2 if c[j] == '\\' else 1
+        if j >= n:
+            raise ValueError('unclosed backquote')
+        return j + 1
+    close, j, depth = (')' if c[i + 1] == '(' else '}'), i + 2, 1
+    while j < n:
+        ch = c[j]
+        if ch == '\\':
+            j += 2; continue
+        if ch == "'" and close == ')' :
+            k = c.find("'", j + 1)
+            if k < 0:
+                raise ValueError('unclosed single quote')
+            j = k + 1; continue
+        if ch == '"':
+            j = _sh_dq_end(c, j)[0]; continue
+        if ch == '`' or (ch == '$' and j + 1 < n and c[j + 1] in '({'):
+            j = _sh_subst_end(c, j); continue
+        if ch == ('(' if close == ')' else '{'):
+            depth += 1
+        elif ch == close:
+            depth -= 1
+            if depth == 0:
+                return j + 1
+        j += 1
+    raise ValueError('unclosed substitution')
+def _sh_dq_end(c, i):
+    """c[i] is an opening `"`: (index past the closing quote, the text bash keeps; substitutions raw)."""
+    j, n, buf = i + 1, len(c), []
+    while j < n and c[j] != '"':
+        if c[j] == '\\' and j + 1 < n and c[j + 1] in '$`"\\\n':
+            if c[j + 1] != '\n':
+                buf.append(c[j + 1])
+            j += 2; continue
+        if c[j] == '`' or (c[j] == '$' and j + 1 < n and c[j + 1] in '({'):
+            k = _sh_subst_end(c, j); buf.append(c[j:k]); j = k; continue
+        buf.append(c[j]); j += 1
+    if j >= n:
+        raise ValueError('unclosed double quote')
+    return j + 1, ''.join(buf)
 def _sh_tokens(c, opch=';&|()<>\n'):
     out, i, n = [], 0, len(c)
     cur, have = [], False
@@ -538,18 +615,15 @@ def _sh_tokens(c, opch=';&|()<>\n'):
                 j += 2 if c[j] == '\\' else 1
             if j >= n:
                 raise ValueError('unclosed $-quote')
-            cur.append(c[i + 2:j]); have = True; i = j + 1; continue
+            cur.append(_ansi_c(c[i + 2:j])); have = True; i = j + 1; continue
+        if ch == '$' and i + 1 < n and c[i + 1] == '"':
+            i += 1; continue                   # $"...": a locale string, read as "..."
+        if ch == '`' or (ch == '$' and i + 1 < n and c[i + 1] in '({'):
+            j = _sh_subst_end(c, i)
+            cur.append(c[i:j]); have = True; i = j; continue
         if ch == '"':
-            j, buf = i + 1, []
-            while j < n and c[j] != '"':
-                if c[j] == '\\' and j + 1 < n and c[j + 1] in '$`"\\\n':
-                    if c[j + 1] != '\n':
-                        buf.append(c[j + 1])
-                    j += 2; continue
-                buf.append(c[j]); j += 1
-            if j >= n:
-                raise ValueError('unclosed double quote')
-            cur.append(''.join(buf)); have = True; i = j + 1; continue
+            j, txt = _sh_dq_end(c, i)
+            cur.append(txt); have = True; i = j; continue
         if ch in ' \t\r' or (ch == '\n' and '\n' not in opch):
             flush(); i += 1; continue
         if ch in opch:
@@ -581,7 +655,39 @@ def ops_path_named(c):
     """Round 3 (Codex Q1159 R2 #3): OPS_PATH's left context and body exclude a quote, so `"/usr/bin/curl" x`
     (also inside `bash -c '...'`) never matched, the exemption checker was never reached, and the lane RAN it.
     An OPS path is now looked for in the text as written AND with its quotes removed."""
-    return re.search(OPS_PATH, c) is not None or re.search(OPS_PATH, _noquote(c)) is not None
+    if re.search(OPS_PATH, c) is not None or re.search(OPS_PATH, _noquote(c)) is not None:
+        return True
+    # Round 5 (Codex Q1159 R4 #4): `$'/usr/bin/cu\x72l'` is /usr/bin/curl to bash; the shell words as bash
+    # decodes them are looked at too. A command that cannot be split is judged on its text alone.
+    try:
+        toks = _sh_tokens(c)
+    except ValueError:
+        return False
+    return any(not op and '/' in w and re.fullmatch(OPS_NAMES, os.path.basename(w)) for w, op in toks)
+def ops_word_named(c):
+    """Round 5: the COMMAND word of a simple command, as bash decodes it (`"curl"`, `$'cu\x72l'`), is an OPS
+    tool name. The OPS regex reads the text as written, so a quoted or escaped name passed it."""
+    try:
+        toks = _sh_tokens(c)
+    except ValueError:
+        return False
+    cmdpos, target = True, False
+    for w, op in toks:
+        if op:
+            if any(ch in '<>' for ch in w):
+                target = True                 # a redirection: its target word is not the command
+            else:
+                cmdpos = True
+            continue
+        if target or not cmdpos:
+            target = False
+            continue
+        if w in _OPS_KW or re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S):
+            continue
+        if re.fullmatch(OPS_NAMES, w):
+            return True
+        cmdpos = False
+    return False
 def _ops_path_excused(c):
     """True only if every OPS-tool path in c is an argument of a read-only inspector (see above)."""
     if '`' in c or '$(' in c or '<(' in c or '>(' in c:
@@ -630,6 +736,7 @@ def _ops_bodies(c):
     return out
 def ops_deny(c, _depth=0):
     if ops_path_named(c) and not _ops_path_excused(c): return True
+    if ops_word_named(c): return True
     if _depth < 4 and any(ops_deny(b, _depth + 1) for b in _ops_bodies(c)): return True
     if re.search(HOMEREF, c): return True
     if re.search(GIT_MUT, c): return True
@@ -699,72 +806,124 @@ def unbounded_branch(c):
     # the names it touches instead of being ignored, so `export L=10; true && export L=; ./solve ...` reads
     # unbounded; (#8) an export inside a compound command (if/while/until/for/case/select, { }, ( ), a
     # function body) is never credited and removes the credit too. A misread nesting can only remove credit.
+    # Round 5 (Codex Q1159 R4 #5, #6): (#6) nesting was counted from EVERY word, so an argument `fi`
+    # (`printf fi`) closed an `if` and an export in its unexecuted body was credited, and an argument `if`
+    # opened one; reserved words now count only in COMMAND position, parentheses only where they are shell
+    # operators, and a `case` is read as head / pattern list / clause body (a pattern's `)` closes nothing).
+    # (#5) a clear that is not one of the spellings read above (`L= >/dev/null`, `command export L=`,
+    # `eval ...`, `read L`) left the credit: now ANY later simple command that names a credited variable
+    # (other than as `$L` / `${L...}`) and is not itself a credited export removes that credit. Both can only
+    # remove credit, so a misreading is a FAIL-UNBOUNDED, never a silent RUN.
     try:
-        _toks = _sh_tokens(c, ';&|\n')
+        _toks = _sh_tokens(c, ';&|()\n')
     except ValueError:
         return False
-    _segs, _cur, _i = [], [], 0          # (words, separator before, separator after)
-    _sep = None
+    _segs, _cur, _i = [], [], 0          # (words, separator before, separator after, inside a compound)
+    _sep, _ins, cmdpos, stack = None, False, True, []
+    def _end(after):
+        nonlocal _cur, _sep, _ins
+        _segs.append((_cur, _sep, after, _ins)); _cur, _sep, _ins = [], after, False
     while _i < len(_toks):
         _t, _isop = _toks[_i]
+        top = stack[-1] if stack else None
         if _isop and _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks) and not _toks[_i + 1][1]:
             _cur[-1] += '&' + _toks[_i + 1][0]; _i += 2; continue
+        _i += 1
+        if top == 'case-head':
+            if not _isop and _t == 'in':
+                stack[-1] = 'case-pat'
+            continue
+        if top == 'case-pat':
+            if _isop and _t == ')':
+                stack[-1] = 'case-body'; cmdpos = True; _sep = ')'
+            elif not _isop and _t == 'esac':
+                stack.pop(); cmdpos = False
+            continue
+        if top == 'for-head':
+            if _isop:
+                stack[-1] = 'for'; cmdpos = True; _sep = '\n' if '\n' in _t else _t
+            continue
         if _isop:
-            _segs.append((_cur, _sep, '\n' if '\n' in _t else _t)); _cur = []; _sep = '\n' if '\n' in _t else _t
-            _i += 1; continue
-        _cur.append(_t); _i += 1
-    _segs.append((_cur, _sep, None))
+            o = '\n' if '\n' in _t else _t
+            if o == '(':
+                if _cur:
+                    _end('(')
+                stack.append('('); cmdpos = True; _sep = '('; continue
+            if o == ')':
+                _end(')')
+                if stack:
+                    stack.pop()
+                cmdpos = False; continue
+            _end(o)
+            if top == 'case-body' and o in (';;', ';&', ';;&'):
+                stack[-1] = 'case-pat'
+            cmdpos = True; continue
+        if cmdpos:
+            if _t in ('if', 'while', 'until', '{'):
+                stack.append(_t); continue
+            if _t in ('for', 'select'):
+                stack.append('for-head'); continue
+            if _t == 'case':
+                stack.append('case-head'); continue
+            if _t in ('then', 'do', 'else', 'elif', '!', 'time'):
+                continue
+            if _t in ('fi', 'done', '}') or (_t == 'esac' and top == 'case-body'):
+                if stack:
+                    stack.pop()
+                cmdpos = False; continue
+            _ins = bool(stack)
+            cmdpos = False
+        _cur.append(_t)
+    _end(None)
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
+    isredir = lambda w: re.match(r'\d*(?:[<>]|&>)', w) is not None
     names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
     exported, shvars = {}, {}
-    _OPEN = ('if', 'while', 'until', 'for', 'case', 'select', '{')
-    _LEAD = ('then', 'do', 'else', 'elif', '!', '{', 'time')
-    depth = 0
-    for _w, _before, _after in _segs:
+    for _w, _before, _after, inside in _segs:
         if not _w:
             continue
-        inside = depth > 0 or _w[0] in _OPEN or _w[0].startswith('(') or _w[0] in _LEAD
-        for x in _w:                       # nesting after this segment (words, as split here)
-            if x in _OPEN or (x.startswith('(') and not x.endswith(')')):
-                depth += 1
-            elif x in ('fi', 'done', 'esac', '}') or (x.endswith(')') and not x.endswith('()') and not x.startswith('(')):
-                depth = max(0, depth - 1)
         if names_solve(_w):
             if _unbounded_one(_w, exported, isasg):
                 return True
             continue
         uncond = _before in (None, ';', '\n') and _after in (None, ';', '\n', '&&')
+        plain = []                         # the words without redirections (`L= >/dev/null`)
+        k = 0
+        while k < len(_w):
+            if isredir(_w[k]):
+                k += 2 if re.fullmatch(r'\d*(?:[<>]+[&|]?|&>>?)', _w[k]) else 1; continue
+            plain.append(_w[k]); k += 1
         k0 = 0
-        while k0 < len(_w) and (_w[k0] in _LEAD or _w[k0] in _OPEN or _w[k0] == '('):
+        while k0 < len(plain) and (plain[k0] in ('command', 'builtin') or (k0 and plain[k0].startswith('-') and plain[k0 - 1] in ('command', 'builtin'))):
             k0 += 1
-        w0 = _w[k0] if k0 < len(_w) else ''
+        w0 = plain[k0] if k0 < len(plain) else ''
+        credited = set()
         if _w[0] == 'unset' or (_w[0] == 'export' and '-n' in _w[1:]):
             for nm_ in _w[1:]:
                 exported.pop(nm_, None); shvars.pop(nm_, None)
         elif _w[0] == 'export' and uncond and not inside:
             for x in _w[1:]:
                 if isasg(x):
-                    nm_, v_ = x.split('=', 1); exported[nm_] = v_; shvars[nm_] = v_
+                    nm_, v_ = x.split('=', 1); exported[nm_] = v_; shvars[nm_] = v_; credited.add(nm_)
                 elif x in shvars:
-                    exported[x] = shvars[x]
-        elif w0.lstrip('(') in ('export', 'declare', 'typeset', 'local', 'readonly', 'unset'):
-            for x in _w[k0 + 1:]:          # conditional, nested, or declare-style: the names lose any credit
+                    exported[x] = shvars[x]; credited.add(x)
+        elif w0 in ('export', 'declare', 'typeset', 'local', 'readonly', 'unset'):
+            for x in plain[k0 + 1:]:       # conditional, nested, or declare-style: the names lose any credit
                 nm_ = x.split('=', 1)[0]
                 exported.pop(nm_, None); shvars.pop(nm_, None)
-        elif inside and any(isasg(x) for x in _w):
-            for x in _w:
-                if isasg(x):
-                    nm_ = x.split('=', 1)[0]
-                    exported.pop(nm_, None); shvars.pop(nm_, None)
-        elif all(isasg(x) for x in _w):
-            for x in _w:
+        elif plain and all(isasg(x) for x in plain):
+            for x in plain:
                 nm_, v_ = x.split('=', 1)
-                if uncond:
-                    shvars[nm_] = v_
+                if uncond and not inside:
+                    shvars[nm_] = v_; credited.add(nm_)
                     if nm_ in exported:
                         exported[nm_] = v_
                 else:
                     exported.pop(nm_, None); shvars.pop(nm_, None)   # a conditional assignment: not credited
+        txt = ' '.join(_w)
+        for nm_ in [x for x in list(exported) + list(shvars) if x not in credited]:
+            if re.search(r'(?<![A-Za-z0-9_${])' + re.escape(nm_) + r'(?![A-Za-z0-9_])', txt):
+                exported.pop(nm_, None); shvars.pop(nm_, None)
     return False
 def _unbounded_one(words, exported, isasg):
     """One simple command naming solve (see unbounded_branch); `exported` is what earlier commands exported."""
@@ -821,24 +980,39 @@ def _unbounded_one(words, exported, isasg):
 # a GROUP, a subshell, or an and-or list (`{ a | b; } &`, `( a | b ) &`, `x && a | b &`) is one forked
 # subshell that inherits pipefail, so its status is whole (measured on both versions) and it is not this
 # class. The reading uses _sh_tokens, so a quoted `|` or `&` is a word. Fail-closed choices: `!` and `time`
-# before a backgrounded pipeline do not exempt it; inside `case`, parentheses are not tracked, so a
-# backgrounded subshell there is read as a bare pipeline. Stated limit (as K3): a pipeline backgrounded
+# before a backgrounded pipeline do not exempt it (round 5: `case` patterns and parentheses in a clause body
+# are now read as such, see below). Stated limit (as K3): a pipeline backgrounded
 # inside a quoted program (`bash -c '...'`) is not seen here.
 _BG_OPEN = {'if', 'while', 'until', 'for', 'select', 'case', '{'}
 _BG_CLOSE = {'fi', 'done', 'esac', '}'}
 _BG_RESTART = {'then', 'do', 'else', 'elif', '!', 'time'}
+# Round 5 (Codex Q1159 R4 #2): a `case` PATTERN list (`x | y)`) set the pipe flag, so a single backgrounded
+# command in that clause read FAIL-BG-PIPELINE. A `case` frame now knows where it is: its head up to `in`,
+# a pattern list (where `|` separates patterns and `)` ends the list), or a clause body (ended by ;; ;& ;;&,
+# which starts the next pattern list, or by `esac`). Inside a clause body parentheses are tracked as
+# anywhere else, so a backgrounded subshell there is no longer read as a bare pipeline.
 def bg_pipeline(c):
     try:
         toks = _sh_tokens(c)
     except ValueError:
         return False                       # bash itself rejects it when it runs: that is a FAIL already
-    stack = [{'pipe': False, 'andor': False, 'case': False}]
+    frame = lambda case=None: {'pipe': False, 'andor': False, 'case': case}
+    stack = [frame()]
     cmdpos = True
     for t, isop in toks:
         top = stack[-1]
+        cs = top['case']                   # None, or 'head' / 'pat' / 'body'
         if not isop:
+            if cs == 'head':
+                if t == 'in':
+                    top['case'] = 'pat'
+                continue
+            if cs == 'pat':
+                if t == 'esac':
+                    stack.pop(); cmdpos = False
+                continue                   # a pattern word
             if cmdpos and t in _BG_OPEN:
-                stack.append({'pipe': False, 'andor': False, 'case': t == 'case'}); continue
+                stack.append(frame('head' if t == 'case' else None)); continue
             if cmdpos and t in _BG_CLOSE and len(stack) > 1:
                 stack.pop(); cmdpos = False; continue
             if cmdpos and t in _BG_RESTART:
@@ -850,12 +1024,16 @@ def bg_pipeline(c):
             cmdpos = False
             continue
         o = t.replace('\n', '') or '\n'
+        if cs == 'head':
+            continue                       # `case WORD` then newlines before `in`
+        if cs == 'pat':
+            if o == ')':
+                top['case'] = 'body'; top['pipe'] = top['andor'] = False; cmdpos = True
+            continue                       # `(`, `|` and newlines inside a pattern list
         if any(ch in '<>' for ch in o):
             continue                       # a redirection (`2>&1`, `&>`, `>|`): its target follows
-        if o in ('(', ')') and top['case']:
-            cmdpos = True; continue
         if o == '(':
-            stack.append({'pipe': False, 'andor': False, 'case': False}); cmdpos = True; continue
+            stack.append(frame()); cmdpos = True; continue
         if o == ')':
             if len(stack) > 1:
                 stack.pop()
@@ -870,6 +1048,8 @@ def bg_pipeline(c):
                 return True
             top['pipe'] = top['andor'] = False
         else:                              # ; ;; ;& ;;& newline: the list ends
+            if cs == 'body' and o in (';;', ';&', ';;&'):
+                top['case'] = 'pat'
             top['pipe'] = top['andor'] = False
     return False
 def gating(f):
@@ -951,13 +1131,28 @@ def _paths(c):
         w = list(_lx)
     except ValueError:
         w = c.split()
-    while w and re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', w[0]):
-        w = w[1:]                                      # leading VAR=val assignments
-    prog = os.path.basename(w[0]) if w else ''
-    w = w[1:]                                          # the program itself is not an artifact
+    # Round 5 (Codex Q1159 R4 #18): the program was taken once per STEP, so in `sleep 0.5; cmp README.md 0.5`
+    # cmp's file operand was dropped as sleep's number, and `env sleep 0.5` was judged as env's. The program is
+    # now the command word of each simple command (after leading VAR=x words; through env / nice / timeout /
+    # command / exec / nohup / stdbuf / time, whose options and numbers are skipped), re-read after | & ; && ||.
+    _WRAPPERS = ('env', 'nice', 'timeout', 'command', 'exec', 'nohup', 'stdbuf', 'time')
     out = []
     nxt_out = False
+    prog, need_prog, first = '', True, True
     for x in w:
+        if x in ('|', '||', '&', '&&', ';', ';;', '|&'):
+            prog, need_prog, nxt_out, first = '', True, False, False; continue
+        if need_prog:
+            if re.match(r'^[A-Za-z_][A-Za-z0-9_]*=', x):
+                continue                               # leading VAR=val assignments
+            if prog in _WRAPPERS and (x.startswith('-') or re.match(r'^[0-9.]+[smhd]?$', x)):
+                continue                               # a wrapper's option or number (`timeout 5`, `nice -n 5`)
+            if not x.startswith(('<', '>')) and not re.match(r'^\d[<>]', x):
+                prog = os.path.basename(x)
+                need_prog = prog in _WRAPPERS
+                if first:
+                    continue                           # the step's program itself is not an artifact
+                                                       # (a later command word stays a candidate, as before)
         if x in ('>', '>>', '>|', '&>', '&>>', '-o', '--out', '--output'):
             nxt_out = True; continue
         if x == '<':

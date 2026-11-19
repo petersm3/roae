@@ -160,15 +160,19 @@ def _sp_param_subs(t, dq=False):
     # Round 3 (Codex Q1159 R2 #11): the skip used only the OUTER flag, so a double-quoted part INSIDE an
     # unquoted ${...} (`${V:-"'$(echo HIT >&2)'"}`, where bash runs the echo) had its ' read as a quote and
     # the substitution was dropped. A " inside the expansion now toggles its own quoting; a ' is literal there.
+    # Round 5 (Codex Q1159 R4 #8): with the OUTER quotes (dq=True) the toggle started "on", so an inner `"`
+    # turned it off and the next ' hid a substitution bash runs (`"${V:-"'$(echo HIT >&2)'"}"`). Inside a
+    # double-quoted ${...} a ' is never a quote, whatever inner `"` it follows; the toggle is read only for an
+    # unquoted ${...}.
     out, i, n = [], 2, len(t)
-    inq = dq
+    inq = False
     while i < n:
         c = t[i]
         if c == '\\':
             i += 2; continue
         if c == '"':
             inq = not inq; i += 1; continue
-        if c == "'" and not inq:
+        if c == "'" and not inq and not dq:
             j = t.find("'", i + 1)
             if j < 0:
                 return out

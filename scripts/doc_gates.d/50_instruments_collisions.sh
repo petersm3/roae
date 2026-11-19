@@ -1991,6 +1991,25 @@ def literals(s):
                    for m in STRLIT.finditer(s))
 
 
+def _py_nocomment(src):
+    """Round 5 (Codex Q1159 R4 #14): src with each Python `#` comment (one outside a string literal) removed
+    to its line end. A `# sep=""` comment in a multi-line print( call was read as the call's sep= argument,
+    and the real `sep=None` after it was missed."""
+    out, i, n = [], 0, len(src)
+    while i < n:
+        c = src[i]
+        if c in "\"'":
+            m = STRLIT.match(src, i)
+            if m:
+                out.append(m.group(0)); i = m.end(); continue
+        if c == "#":
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
 def _print_args(src):
     """Q-1159 (U3-17, Codex gpt-6-astra): the line reader's print() call text (after `print(`) as its
     positional ARGUMENTS, each the join of its string literals ("" for an argument with none, as the
@@ -1998,6 +2017,7 @@ def _print_args(src):
     literal). D1019 did this for here-document bodies (ast); a `python3 -c` line joined every literal
     with nothing, so `print("a", "b")` was templated `ab`. A comma, a bracket or a parenthesis counts
     only OUTSIDE a literal; a keyword argument's literal (end=, file=) is not message text."""
+    src = _py_nocomment(src)
     KW = re.compile(r"[ \t\n]*([A-Za-z_]\w*)[ \t]*=(?!=)")
     args, cur, seen, abare, depth, pos, sep = [], "", False, "", 0, 0, " "
     def close_arg():

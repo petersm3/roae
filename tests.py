@@ -54008,10 +54008,29 @@ class TestBatchG5c(unittest.TestCase):
         """F04-021#7 / F05-016#3: SOLVE_NODE_LIMIT=0 is solve.c's default no-limit, and --sub-branch /
         --branch with the optional time_limit omitted default to 0 -- all unbounded."""
         src = self._r(os.path.join("scripts", "exec_lane.sh"))
-        fn = src[src.index("def unbounded_branch(c):"):src.index("def gating(f):")]
+        # Q-1159 R5 (Codex gpt-6-astra, Q1159 R4 #3): the slice `def unbounded_branch` .. `def gating` lost the
+        # helpers defined elsewhere (_sh_tokens), so the call died of a NameError. Take the function with every
+        # top-level def it reaches by name, each from its def line to the next column-0 line.
+        lines, defs = src.split("\n"), {}
+        for i, l in enumerate(lines):
+            m = re.match(r"def ([A-Za-z_][A-Za-z0-9_]*)\(", l)
+            if m:
+                j = i + 1
+                while j < len(lines) and (lines[j] == "" or lines[j][0] in " \t"):
+                    j += 1
+                defs.setdefault(m.group(1), []).append((i, "\n".join(lines[i:j])))
+        want, todo = set(), ["unbounded_branch"]
+        while todo:
+            nm = todo.pop()
+            if nm in want:
+                continue
+            self.assertEqual(len(defs.get(nm, [])), 1, "precondition: one def %s( in exec_lane.sh" % nm)
+            want.add(nm)
+            todo += [x for x in re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\(", defs[nm][0][1]) if x in defs]
+        fn = "\n".join(defs[x][0][1] for x in sorted(want, key=lambda x: defs[x][0][0]))
         self.assertIn("if (node_limit > 0)", self._r("solve.c"), "precondition: solve.c enables the node limit only when > 0")
         g = {"re": re}
-        exec("import re, shlex\n" + fn, g)
+        exec("import os, re, shlex\n" + fn, g)
         ub = g["unbounded_branch"]
         self.assertTrue(ub("./solve 0"), "precondition: the bare form is caught")
         self.assertFalse(ub("SOLVE_NODE_LIMIT=1000 ./solve 0"), "control: a positive budget bounds it")
@@ -74786,6 +74805,27 @@ class TestQ1159Readers(unittest.TestCase):
         if out[2] != 'a b [`x`](u "t") c d':
             raise AssertionError("control (U3-1): link text inside a wider span is code: %r" % out[2])
 
+    def test_r5_outer_double_quotes_keep_a_substitution_after_an_inner_quote(self):
+        # Codex Q1159 R4 #8: in `"${V:-"'$(echo HIT >&2)'"}"` bash runs the echo (a ' is literal inside a double-
+        # quoted ${...}); the R4 reader let the inner `"` turn quoting off and skipped it as a single-quoted span
+        cases = [': "${V:-"\'$(echo HIT=R5)\'"}"\n', ': "${V:-"a"\'$(echo HIT=R5B)\'"b"}"\n',
+                 ": ${V:-'$(echo Q=LIT5)'}\n"]
+        out = self._sp(body="for s in %r:\n    print([[w.value for w in c] for _l, c in sp_sh_commands(s)])" % (cases,))
+        if "['echo', 'HIT=R5']" not in out[0] or "['echo', 'HIT=R5B']" not in out[1]:
+            raise AssertionError("a substitution bash runs inside a double-quoted ${...} added no command: %r" % out[:2])
+        if "['echo'" in out[2]:
+            raise AssertionError("control: a single-quoted substitution in an unquoted ${...} is literal: %r" % out[2])
+
+    def test_r5_a_backtick_inside_raw_html_opens_no_code_span(self):
+        # Codex Q1159 R4 #9: CommonMark binds an HTML tag before a code span, so the ` in `title="`"` is not code;
+        # R4 opened a span there that crossed the link's `]`, and the link's title stayed in the judged text
+        out = self._md("for s in ('a [x <span title=\"`\">y</span>](u \"withdrawn\") `z`.', "
+                       "'a `b <i>` c [l](u \"t\")'):\n    print(md_inline(s))")
+        if "withdrawn" in out[0]:
+            raise AssertionError("a link title stayed as text after a backtick inside raw HTML: %r" % out[0])
+        if out[1] != "a b <i> c l":
+            raise AssertionError("control: a span that starts before a tag still holds it: %r" % out[1])
+
     def test_u3_11_r2_spans_do_not_pair_across_a_block_quote_or_between_spans(self):
         # Codex delta #7: a backtick before a `>` line paired with one inside the quote; and the per-line mask
         # paired one wrapped span's closer with the next one's opener, erasing the anchor between them
@@ -74994,6 +75034,24 @@ class TestQ1159DocGateModules(unittest.TestCase):
                 rc, out = self._leg(leg, edits)
                 if rc != 0:
                     raise AssertionError("%s: a valid form turned the %s leg red (rc %d):\n%s" % (row, leg, rc, out[-3000:]))
+
+    R5_PLANTS = [   # Codex Q1159 R4 review (round 5): a `# sep=""` COMMENT was read as the separator, so the real sep
+        # (None, or " ") after it was missed and the arguments were templated apart (the leg passed the collision)
+        ("R4#14 comment before sep=None", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", # sep=\"\"\n"
+                                     "      sep=None)\n' >/dev/null\n")]),
+        ("R4#14 comment before sep=\" \"", "collisions", NEEDLE,
+         [(M20, "replace", ANCHOR20, ANCHOR20 + "  python3 -c '\nprint(\"is 2 gates\", \"behind one exit code\", # sep=\"\"\n"
+                                     "      sep=\" \")\n' >/dev/null\n")]),
+    ]
+
+    def test_b5_r5_a_comment_is_not_the_separator(self):
+        for row, leg, needle, edits in self.R5_PLANTS:
+            with self.subTest(row=row):
+                rc, out = self._leg(leg, edits)
+                if rc != 1 or not any(needle in l for l in out.split("\n")):
+                    raise AssertionError("%s: the %s leg passed over the plant (rc %d), or named no %r:\n%s"
+                                         % (row, leg, rc, needle, out[-3000:]))
 
     def test_u3_13_r3_a_heading_ends_the_banner_paragraph(self):
         # Codex Q1159 R2 #13: span discovery ran to the next BLANK line, so a backtick after a following `# heading`
@@ -75451,6 +75509,54 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertFalse([l for l in out.split("\n") if re.match(r"^\s*\d+\.", l) and l.rstrip().endswith(bad[0])],
                          "the unverifiable step was executed: " + out[-2500:])
         self.assertIn("EXEC_LANE=FAIL", out.split("\n"), "the bg-pipeline FAIL did not gate: " + out[-800:])
+
+    # ---------------------------------------------------------------- round 5 (Codex Q1159 R4 review)
+    def test_r5_substitutions_inside_quotes_and_case_patterns(self):
+        # Codex Q1159 R4 #1: a `"` inside `$(...)` inside `"..."` closed the outer quote, so a quoted `&&` hid a
+        # backgrounded pipeline (RUN), a quoted `|` invented one (FAIL-BG-PIPELINE) and a printed `; export V=10;`
+        # was credited as a budget; #2: a case PATTERN's `|` was read as a pipe
+        hid = "sh -c 'exit 3' | printf \"%s\" \"$(printf \"%s\" \"a && b\")\" & sleep 1"
+        inv = "printf \"%s\" \"$(printf \"%s\" \"a | b\")\" & wait"
+        bud = "printf \"%s\" \"$(printf \"%s\" \"; export SOLVE_NODE_LIMIT=10;\")\"; ./solve --branch 24 0 0"
+        pat = "true; case x in x | y) printf ok & wait;; esac"
+        body = "true; case x in x) printf ok & wait;; y) sh -c 'exit 0' | cat & wait;; esac"
+        cmds = (hid, inv, bud, pat, body)
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (hid, body):
+            self.assertTrue(rows[k].startswith("FAIL-BG-PIPELINE"), "a backgrounded bare pipeline was credited: " + rows[k])
+        for k in (inv, pat):
+            self.assertTrue(rows[k].startswith("RUN"), "a single backgrounded command read as a pipeline: " + rows[k])
+        self.assertTrue(rows[bud].startswith("FAIL-UNBOUNDED"), "printed text was credited as a budget: " + rows[bud])
+
+    def test_r5_decoded_ops_spellings_and_budget_clears(self):
+        # Codex Q1159 R4 #4: `$'/usr/bin/cu\x72l'` (ANSI-C) is /usr/bin/curl to bash and was RUN; a quoted tool name
+        # in command position (`"curl"`) is the same neighbour. #5: three real clears kept the budget credited (RUN);
+        # #6: an ARGUMENT `fi` closed the if, so an unexecuted export was credited, and an argument `if` opened one
+        pre = "ulimit -s unlimited; "
+        ansi, qname = pre + "$'/usr/bin/cu\\x72l' http://127.0.0.1:1", pre + "\"curl\" http://127.0.0.1:1"
+        arg = "grep -c \"curl\" README.md"
+        ex = pre + "export SOLVE_NODE_LIMIT=10; "
+        c1, c2 = ex + "true && SOLVE_NODE_LIMIT= >/dev/null; ./solve --branch 24 0 0", \
+            ex + "true && command export SOLVE_NODE_LIMIT=; ./solve --branch 24 0 0"
+        c3 = ex + "true && $\"export\" SOLVE_NODE_LIMIT=; ./solve --branch 24 0 0"
+        fi_ = pre + "if false; then printf fi; export SOLVE_NODE_LIMIT=10; fi; ./solve --branch 24 0 0"
+        if_ = pre + "printf '%s' if; export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0"
+        cmds = (ansi, qname, arg, c1, c2, c3, fi_, if_)
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in cmds), cmds)
+        for k in (ansi, qname):
+            self.assertTrue(rows[k].startswith("SKIP-OPS"), "an OPS tool spelled with quotes or escapes would run: " + rows[k])
+        self.assertTrue(rows[arg].startswith("RUN"), "control: a tool name as a printed ARGUMENT runs: " + rows[arg])
+        for k in (c1, c2, c3, fi_):
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a budget bash does not export was credited: " + rows[k])
+        self.assertFalse(rows[if_].startswith("FAIL-UNBOUNDED"), "control: an argument `if` opens nothing: " + rows[if_])
+
+    def test_r5_each_simple_command_has_its_own_program(self):
+        # Codex Q1159 R4 #18: the numeric-operand exemption was chosen once per step, so `sleep 0.5; cmp README.md 0.5`
+        # dropped cmp's file too and the chain was lost; `env sleep 0.5` was judged as env's
+        chain = self._chain("```bash\nprintf bad > 0.5\nsleep 0.5; cmp README.md 0.5\nenv sleep 0.5\n```\n")
+        d = self._deps(chain)
+        self.assertEqual(d.get("sleep 0.5; cmp README.md 0.5"), "1:0.5", "cmp's file operand linked nothing: " + chain)
+        self.assertEqual(d.get("env sleep 0.5"), "-", "a sleep duration behind env was linked to a file: " + chain)
 # end classes TestQ1159*
 
 

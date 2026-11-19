@@ -494,6 +494,20 @@ def _md_inline_code(seg, fold):
 # not cross a line end.
 _MD_LTAIL = _mre.compile(r'\((?:[ \t]*(?:<[^<>\n]*>|(?:[^()\s\\]|\\.|\([^()\s]*\))*)'
                          r'(?:[ \t]+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?[ \t]*)\)')
+# Round 5 (Codex Q1159 R4 #9): a backtick inside raw HTML (`<span title="`">`) opened a code span that crossed
+# the link's `]`, so the title stayed as text. CommonMark binds an HTML tag or an autolink before a code span
+# that would start inside it, so the scan now steps over a raw HTML tag (open, closing, comment, processing
+# instruction, declaration, CDATA) or an autolink whole when it reaches its `<`.
+_MD_RAWHTML = _mre.compile(
+    r'<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"\'=<>`]+|\'[^\']*\'|"[^"]*"))?)*\s*/?>'
+    r'|</[A-Za-z][A-Za-z0-9-]*\s*>'
+    r'|<!-->|<!--->|<!--.*?-->'
+    r'|<\?.*?\?>'
+    r'|<![A-Za-z][^>]*>'
+    r'|<!\[CDATA\[.*?\]\]>'
+    r'|<[A-Za-z][A-Za-z0-9.+-]{1,31}:[^\s<>]*>'
+    r'|<[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+    r'(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*>', _mre.S)
 def _md_inline_scan(t):
     """One CommonMark-order pass over a block's text. Returns (codes, links): codes is [(content_start,
     content_end, run)] for each code span; links is [(start, label_start, label_end, end)] for each link or
@@ -504,6 +518,10 @@ def _md_inline_scan(t):
         c = t[i]
         if c == '\\' and i + 1 < n:
             i += 2; continue
+        if c == '<':
+            m = _MD_RAWHTML.match(t, i)
+            if m:
+                i = m.end(); continue
         if c == '`':
             j = i
             while j < n and t[j] == '`':

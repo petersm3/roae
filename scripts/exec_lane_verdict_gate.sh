@@ -175,7 +175,36 @@ echo "-- LEG B: unbounded_branch (D2: the BARE solve [time_limit] form must be c
 if [ "$(grep -c '^def unbounded_branch(c):' "$LANE")" != "1" ]; then
   err "leg B: 'def unbounded_branch(c):' is not unique in $LANE — cannot extract"
 else
-  awk '/^def unbounded_branch\(c\):/{f=1} f && /^def gating/{exit} f{print}' "$LANE" > "$TMP/ub.py"
+  # Q-1159 R5 (Codex gpt-6-astra, Q1159 R4 #3): the leg once cut the text from `def unbounded_branch` to
+  # `def gating` and so lost every helper defined elsewhere in the file; when unbounded_branch began to call
+  # _sh_tokens (defined above it) the case table died of a NameError and the leg read ERROR on the real
+  # tree. It now takes unbounded_branch together with every top-level `def` it reaches by name (followed
+  # through the helpers' own calls), each cut from its `def` line to the next line at column 0. A helper
+  # name defined more than once is refused (we could not say which one runs).
+  python3 - "$LANE" > "$TMP/ub.py" 2>"$TMP/ub.err" <<'PYEXTRACT' || err "leg B: helper extraction failed: $(tail -1 "$TMP/ub.err")"
+import re, sys
+lines = open(sys.argv[1], encoding='utf-8').read().split('\n')
+defs = {}
+for i, l in enumerate(lines):
+    m = re.match(r'def ([A-Za-z_][A-Za-z0-9_]*)\(', l)
+    if m:
+        j = i + 1
+        while j < len(lines) and (lines[j] == '' or lines[j][0] in ' \t'):
+            j += 1
+        defs.setdefault(m.group(1), []).append((i, '\n'.join(lines[i:j])))
+want, todo = set(), ['unbounded_branch']
+while todo:
+    nm = todo.pop()
+    if nm in want:
+        continue
+    if len(defs.get(nm, [])) != 1:
+        sys.exit('def %s( occurs %d times' % (nm, len(defs.get(nm, []))))
+    want.add(nm)
+    body = defs[nm][0][1]
+    todo += [x for x in re.findall(r'\b([A-Za-z_][A-Za-z0-9_]*)\(', body) if x in defs and x not in want]
+for nm in sorted(want, key=lambda x: defs[x][0][0]):
+    print(defs[nm][0][1])
+PYEXTRACT
   if [ ! -s "$TMP/ub.py" ]; then
     err "leg B: extracted an EMPTY unbounded_branch"
   else
