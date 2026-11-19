@@ -127,7 +127,11 @@ def _wm_head(text, pos):
         seg = [w.lower() for w in _WM_WORD.findall(head[c.end():])]
         if not seg and k >= 1:
             inner = [w.lower() for w in _WM_WORD.findall(head[cs[k - 1].end():c.start()])]
-            _neg_inner = bool(inner) and (inner[-1] in ('not', 'never') or inner[-1].endswith("n't"))
+            # Round 2 (Codex delta #6): a negator ANYWHERE after the aside's first word (`has, regrettably not
+            # yet, completed`) negates the word judged too; only a negator that OPENS the aside governs the
+            # aside alone (the K3 limit), so that aside is still skipped.
+            _isneg = lambda w: w in ('not', 'never') or w.endswith("n't")
+            _neg_inner = bool(inner) and (_isneg(inner[-1]) or any(_isneg(w) for w in inner[1:]))
             if 1 <= len(inner) <= 3 and not (set(inner) & _WM_COORD) and not _neg_inner:
                 head = head[:cs[k - 1].start()] + ' '
                 k -= 2

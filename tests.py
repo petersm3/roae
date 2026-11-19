@@ -74743,6 +74743,59 @@ class TestQ1159Readers(unittest.TestCase):
         if out[1].count("['echo', 'Z=PASS']") != 1:
             raise AssertionError("a backtick inside a $( ) inside ${...} must be read once: %s" % out[1])
 
+    def test_u3_5_r2_single_quoted_backticks_in_an_unquoted_expansion_are_literal(self):
+        # Codex delta #5: `${V:-'`echo ..`'}` unquoted prints the backticks literally (no command); inside double
+        # quotes the ' is an ordinary character and the substitution runs
+        out = self._sp("for s in (\": ${V:-'`echo Q=LIT`'}\\n\", \": \\\"${V:-'`echo Q=RUN`'}\\\"\\n\", "
+                       "\": ${V:-'$(echo Q=LIT2)'}\\n\"):\n"
+                       "    print([[w.value for w in c] for _l, c in sp_sh_commands(s)])")
+        if "['echo'" in out[0] or "['echo'" in out[2]:
+            raise AssertionError("a single-quoted substitution in an unquoted ${...} invented a command: %r" % out[:3])
+        if "['echo', 'Q=RUN']" not in out[1]:
+            raise AssertionError("control: inside double quotes the substitution runs: %s" % out[1])
+
+    def test_u3_7_r2_a_negator_inside_the_aside_is_read(self):
+        wm = self._prelude("word_match.sh", "_wm_prelude")
+        cases = [("The ladder build is in flight and has, regrettably not yet, completed.", "completed", True),
+                 ("The run has, regrettably, completed.", "completed", False),
+                 ("KW sits at the C3 ceiling, not the floor, reaffirmed at 560T.", "reaffirmed", False)]
+        out = self._py(wm, "for t, w in %r:\n    print(wm_negated(t, t.index(w)))" % ([(t, w) for t, w, _ in cases],))
+        if out[:3] != [str(v) for _, _, v in cases]:
+            raise AssertionError("negation windows: %r" % list(zip([t for t, _, _ in cases], out[:3])))
+
+    def test_u3_1_r2_a_backtick_in_a_link_title_does_not_make_the_link_code(self):
+        # Codex delta #4: the title's backtick paired with a later prose one, so the link read as "in code" and
+        # its title (`withdrawn`) stayed in the judged text; CommonMark renders the link (title not text)
+        out = self._md("for s in ('in flight [`x`](u \"withdrawn `\") after `z`.', "
+                       "'in flight ![`x`](u \"withdrawn `\") after `z`.', "
+                       "'a ``b [`x`](u \"t\") c`` d'):\n    print(md_inline(s))")
+        for k in (0, 1):
+            if "withdrawn" in out[k]:
+                raise AssertionError("a link/image title with a backtick stayed in the text: %r" % out[k])
+        if out[2] != 'a b [`x`](u "t") c d':
+            raise AssertionError("control (U3-1): link text inside a wider span is code: %r" % out[2])
+
+    def test_u3_11_r2_spans_do_not_pair_across_a_block_quote_or_between_spans(self):
+        # Codex delta #7: a backtick before a `>` line paired with one inside the quote; and the per-line mask
+        # paired one wrapped span's closer with the next one's opener, erasing the anchor between them
+        prog = self._prelude("md_normalise.sh", "_md_norm_prelude")
+        out = self._py(prog, "for t in ('Text `\\n> <a id=\"real\"></a>\\n> `end\\n', "
+                             "'Text `a\\nend` <a id=\"real\"></a> `again\\nend`\\n', "
+                             "'Text `a\\n<a id=\"ghost\"></a>` end\\n'):\n"
+                             "    print('<a id=' in '\\n'.join(md_prose_lines(t)))")
+        if out[:3] != ["True", "True", "False"]:
+            raise AssertionError("anchor visible as prose (quote boundary, between spans, inside a span): %r" % out[:3])
+
+    def test_u3_12_r2_indented_code_on_a_marker_line_in_a_row_and_with_tabs(self):
+        # Codex delta #8: `-     CODE` and a 4-space pipe row after a blank are indented code; `-\ttext` then
+        # `\t  x` is list prose (the tab takes the item's content to column 4), as its all-space form is
+        prog = self._prelude("md_normalise.sh", "_md_norm_prelude")
+        out = self._py(prog, "for t in ('-     code\\n', 'p\\n\\n    | a | b |\\n', '-\\ttext\\n\\n\\t  x\\n', "
+                             "'-   text\\n\\n      x\\n', 'p\\n\\n    code\\n'):\n"
+                             "    print(sorted(x for b in md_parse(t)[2] for x in b.get('icode', ())))")
+        if out[:5] != ["[1]", "[3]", "[]", "[]", "[3]"]:
+            raise AssertionError("indented-code lines (marker line, pipe row, tab list prose, space form, plain): %r" % out[:5])
+
     def test_u3_6_fstring_format_spec_expression_is_code(self):
         out = self._sp("print(repr(sp_strip_comments('f\"{0:{emit(\\'W\\')}} tail\"\\nf\"{x:>{w}.{p()}f}\"\\n', 'py')))")
         if "emit('W')" not in out[0] or "p()" not in out[0] or "tail" in out[0]:
@@ -74965,6 +75018,22 @@ class TestQ1159DocGateModules(unittest.TestCase):
             raise AssertionError("a `*` inside an open code span closed the banner: %r" % out[:2])
         if out[1] != "1":
             raise AssertionError("control (D999): a `a*` outside code still closes it: %r" % out[:2])
+
+    def test_u3_13_r2_a_span_closing_past_the_cap_is_still_a_span(self):
+        # Codex delta #9: span discovery stopped at the cap, so a span closing on line 9 looked unmatched and
+        # line 1's final `*` closed the banner; the banner must instead be reported as never closed
+        src = self._src(self.M30)
+        i = src.index("def block(path, cap=MAXBLK):")
+        prog = (self._prelude("md_normalise.sh", "_md_norm_prelude") + "MARK = 'not peer-reviewed'\nMAXBLK = 8\n"
+                + src[i:src.index("\ntrs = sorted", i)] + "\n")
+        d = tempfile.mkdtemp(prefix="q1159bn2_")
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "long.md"), "w") as fh:
+            fh.write("# T\n\n*Report, not peer-reviewed; argued, not verified. Run `x a*\nEvery claim is machine-verifiable.\n"
+                     + "".join("more %d\n" % k for k in range(6)) + "end` here.*\nAfter.\n")
+        out = self._py(prog, "import os\nb = block(os.path.join(%r, 'long.md'))\nprint(b[0] is None, b[1])" % d)
+        if out[0] != "True -1":
+            raise AssertionError("a span closing past the cap let its `*` close the banner: %r" % out[:1])
 
 
 class TestQ1159ExecLane(unittest.TestCase):

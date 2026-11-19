@@ -94,9 +94,10 @@ def sp_sh_canon(text, name='<source>'):
     return '\n'.join(l[4:] if l.startswith('    ') else l for l in L[2:-1]) + '\n'
 
 class SpWord(object):
-    __slots__ = ('raw', 'parts', 'quoted')
+    __slots__ = ('raw', 'parts', 'quoted', 'dqx')
     def __init__(self):
         self.raw, self.parts, self.quoted = '', [], False
+        self.dqx = set()      # Q-1159 R2: indices of the .parts expansions written inside double quotes
     @property
     def value(self):
         return ''.join(t for t, _ in self.parts)
@@ -148,16 +149,24 @@ def _sp_ansi_c(s, j):
         return v, j + 1 + m.end()
     return _SP_ESC.get(c, '\\' + c), j + 2
 
-def _sp_param_subs(t):
+def _sp_param_subs(t, dq=False):
     # CX-36S-G (D1089, Codex F05-004#14): the $( ) substitutions nested inside a parameter expansion
     # (`${V:-$(emit)}`) -- their bodies, for sp_sh_commands to recurse into. Q-1159 (U3-5, Codex
     # gpt-6-astra): a BACKTICK substitution there (`${V:-\`emit\`}`) runs too; its body is returned the same
     # way. One left-to-right scan, so a backtick inside a $( ) body is read once, by the recursion into it.
+    # Round 2 (Codex delta #5): in an UNQUOTED ${...} a single-quoted span is literal (`${V:-'`x`'}` prints
+    # `x` with its backticks), so it is skipped; inside double quotes (dq=True) a ' is an ordinary character
+    # and the substitution in "${V:-'`x`'}" does run, so there nothing is skipped.
     out, i, n = [], 2, len(t)
     while i < n:
         c = t[i]
         if c == '\\':
             i += 2; continue
+        if c == "'" and not dq:
+            j = t.find("'", i + 1)
+            if j < 0:
+                return out
+            i = j + 1; continue
         if c == '`':
             j = i + 1
             while j < n and t[j] != '`':
@@ -380,7 +389,7 @@ def sp_sh_lex(text):
                         add(s[k + 1], 'lit')
                     k += 2; continue
                 if ch == '$' and k + 1 < j and _sre.match(r'[({A-Za-z_0-9@*#?$!-]', s[k + 1]):
-                    e = _sp_expansion(s, k); add(s[k:e], 'exp'); k = e; continue
+                    e = _sp_expansion(s, k); add(s[k:e], 'exp'); cur.dqx.add(len(cur.parts) - 1); k = e; continue
                 if ch == '`':
                     e = s.find('`', k + 1)
                     _sp_bq_comments(s, k + 1, e)
@@ -475,14 +484,14 @@ def sp_sh_commands(text, sub=True, _off=0):
         if not cur and not v.quoted and v.value == 'esac' and case_in:
             case_in -= 1; continue
         if sub:
-            for t, k in v.parts:
+            for _pi, (t, k) in enumerate(v.parts):
                 for pre in ('$(', '<(', '>('):
                     if k == 'exp' and t.startswith(pre) and not t.startswith('$(('):
                         out.extend(sp_sh_commands(t[2:-1], True, ln - 1 + _off))
                 if k == 'exp' and t.startswith('`'):
                     out.extend(sp_sh_commands(t[1:-1], True, ln - 1 + _off))
                 if k == 'exp' and t.startswith('${') and ('$(' in t or '`' in t):
-                    for _body in _sp_param_subs(t):
+                    for _body in _sp_param_subs(t, _pi in v.dqx):
                         out.extend(sp_sh_commands(_body, True, ln - 1 + _off))
         if skip:
             skip = False

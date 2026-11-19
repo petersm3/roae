@@ -743,8 +743,10 @@ def block(path, cap=MAXBLK):
     p0 = i
     while p0 > 0 and lines[p0 - 1].strip():
         p0 -= 1
+    # Round 2 (Codex delta #9): to the paragraph's END, not the cap: a span closing after the cap was unmatched,
+    # so a `*` inside it closed the banner early. Spans are only FOUND past the cap; the block is still capped.
     p1 = i
-    while p1 < min(len(lines), i + cap) and lines[p1].strip():
+    while p1 < len(lines) and lines[p1].strip():
         p1 += 1
     _para = '\n'.join(lines[p0:p1])
     _spans = md_code_spans(_para)

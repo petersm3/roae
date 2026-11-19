@@ -488,11 +488,14 @@ def _md_codelabel_links(t):
         return t
     blank = lambda x: ''.join(c if c == '\n' else ' ' for c in x)
     code = [(x, y) for c, x, y in _md_spans(t) if c]
-    def in_code(p):
+    def in_code(p, lo):
+        # Round 2 (Codex delta #4): a span that OPENS inside the link (a backtick in its title, paired with a
+        # later prose backtick) does not make the link code: the link is parsed first, as CommonMark renders
+        # `[`x`](u "t `") ... `z``; only a span opened before the link's start can contain it.
         k = _mbisect.bisect_right(code, (p, float('inf'))) - 1
-        return k >= 0 and code[k][0] <= p < code[k][1]
+        return k >= 0 and code[k][0] <= p < code[k][1] and code[k][0] < lo
     def one(m):
-        if in_code(m.start()) or in_code(m.end() - 1):
+        if in_code(m.start(), m.start() + 1) or in_code(m.end() - 1, m.start()):
             return m.group(0)
         return blank(m.group(1)) + ' ' + m.group(2) + blank(']' + m.group(4))
     return _MD_CLINK.sub(one, t)
@@ -586,9 +589,25 @@ def _md_item(body, interrupts):
         if (o and int(o.group(1)) != 1) or not rest.strip():
             return None
     mk = m.group(0).rstrip(' \t')
-    sp = len(m.group(0)) - len(mk)
-    w = _md_indent(body) + len(mk.strip()) + (sp if 1 <= sp <= 4 and rest.strip() else 1)
+    col = _md_indent(body) + len(mk.strip())
+    sp = _md_ws_cols(m.group(0)[len(mk):], col)   # Round 2 (Codex delta #8): COLUMNS, a tab to its next stop
+    w = col + (sp if 1 <= sp <= 4 and rest.strip() else 1)
     return w
+
+def _md_ws_cols(ws, col):
+    c = col
+    for ch in ws:
+        c += 1 if ch == ' ' else 4 - c % 4
+    return c - col
+
+def _md_item_opens_code(body):
+    """Round 2 (Codex delta #8): a list item whose marker is followed by 5+ columns of white space and then
+    text (`-     code`) has content column marker+1, and that text is INDENTED CODE (CommonMark)."""
+    m = _MD_LIST.match(body)
+    if not m or _MD_HR.match(body) or not body[m.end():].strip():
+        return False
+    mk = m.group(0).rstrip(' \t')
+    return _md_ws_cols(m.group(0)[len(mk):], _md_indent(body) + len(mk.strip())) >= 5
 
 def md_parse(text):
     L = md_text(text).split('\n')
@@ -665,6 +684,11 @@ def md_parse(text):
                 stack.pop()
             stack.append(w)
             item.add(i)
+            if _md_item_opens_code(bi):
+                icode[i], prev_ic = True, True
+                prev_text = False
+                i += 1
+                continue
         prev_text = not lead
         i += 1
     for i in range(n):
@@ -739,6 +763,9 @@ def md_parse(text):
             blocks.append({'kind': 'table', 'start': i + 1, 'end': j, 'delim': delim,
                            'header': (i + 1, md_cells(L[i])), 'rows': rows,
                            'lines': [(x + 1, L[x]) for x in range(i, j)], 'shadow': shadow[i]})
+            _ic = [x + 1 for x in range(i, j) if icode[x]]   # Round 2 (Codex delta #8): a pipe row 4+ columns in
+            if _ic:                                          # after a blank line is indented code, not a table
+                blocks[-1]['icode'] = _ic
             i = j
             continue
         if k == 'hr':
@@ -771,6 +798,26 @@ def md_parse(text):
 # ('shadow'), are ''; the code spans are masked with 'x' (newlines and lengths kept). Q-1159 (U3-11, Codex
 # gpt-6-astra): GATE 4 masked spans one physical line at a time, so an `<a id=..>` inside a span that wraps
 # counted as an anchor; GATE 4b reads md_block_spans to tell a `**` inside a wrapped span from a label.
+def _md_span_runs(p, L):
+    """Line ranges [a, e) over which inline code spans pair: each paragraph or heading block, cut where the
+    block-quote depth INCREASES. Round 2 (Codex delta #7): a `>` line starts a new block quote (it interrupts
+    the paragraph), so a backtick before it never pairs with one inside it; an unquoted line after a quoted one
+    is a lazy continuation of the same paragraph, so a decrease does not cut."""
+    runs = []
+    for b in p[2]:
+        if b['kind'] not in ('para', 'heading') or b.get('shadow'):
+            continue
+        a, e = b['start'] - 1, b['end']
+        s0, dprev = a, None
+        for q in range(a, e):
+            m = _MD_BQ.match(L[q])
+            d = m.group(0).count('>') if m else 0
+            if dprev is not None and d > dprev:
+                runs.append((s0, q)); s0 = q
+            dprev = d
+        runs.append((s0, e))
+    return runs
+
 def md_block_spans(txt, parsed=None):
     p = parsed or md_parse(txt)
     L = txt.split('\n')
@@ -778,10 +825,7 @@ def md_block_spans(txt, parsed=None):
     for l in L:
         offs.append(acc); acc += len(l) + 1
     out = []
-    for b in p[2]:
-        if b['kind'] not in ('para', 'heading') or b.get('shadow'):
-            continue
-        a, e = b['start'] - 1, b['end']
+    for a, e in _md_span_runs(p, L):
         seg = '\n'.join(L[a:e])
         if '`' in seg:
             out.extend((offs[a] + x, offs[a] + y) for x, y in md_code_spans(seg))
@@ -792,7 +836,11 @@ def md_prose_lines(txt):
     L = txt.split('\n')
     cl = {i for i, k in enumerate(p[1]) if k in ('code', 'fence')}
     cl |= {x - 1 for b in p[2] if b.get('shadow') for x in range(b['start'], b['end'] + 1)}
-    ch = list('\n'.join(md_mask_code(l) for l in L))     # a table row, or any line outside a block: per line
+    # Round 2 (Codex delta #7): a line inside a paragraph/heading block is masked by its block's spans ONLY; the
+    # per-line mask on top paired the closer of one wrapped span with the opener of the next and erased what
+    # sat between them (`end` <a id="real"></a> `again`). Other lines (a table row, ...) are masked per line.
+    inblk = {q for a, e in _md_span_runs(p, L) for q in range(a, e)}
+    ch = list('\n'.join(l if i in inblk else md_mask_code(l) for i, l in enumerate(L)))
     for x, y in md_block_spans(txt, p):
         for q in range(x, y):
             if ch[q] != '\n':
