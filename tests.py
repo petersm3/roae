@@ -74975,6 +74975,28 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertIn("PASS", rows[ok], "control: a background job that succeeded is a PASS: " + rows[ok])
         self.assertIn("PASS", rows[waited], "control: a job the command waited for itself is not a failure: " + rows[waited])
 
+    def test_u6_1_r2_background_failures_without_wait_p(self):
+        # Round 2 (Codex delta #1): on bash 5.1 `wait -p VAR PID` leaves VAR unset, so a launcher that trusts VAR
+        # drops every background failure there. The launcher must not depend on `wait -p` at all, and a job still
+        # running at the trailer, a job that really exits 127, and a job the command reaped itself must each read
+        # right on the bash this suite runs under (run it with a 5.1 `bash` first on PATH to check 5.1).
+        lane = self._r("scripts/exec_lane.sh")
+        launch = lane[lane.index('setsid bash -c "set -o pipefail'):]
+        launch = launch[:launch.index("</dev/null")]
+        self.assertNotIn("wait -p", launch, "the launcher relies on `wait -p`, whose VAR bash 5.1 leaves unset")
+        self.assertNotIn("BASH_VERSINFO", launch, "the launcher's background reading depends on the bash version")
+        ended, running, r127 = "sh -c 'exit 3' & sleep 1", "sh -c 'sleep 1; exit 3' & true", "sh -c 'exit 127' & sleep 1"
+        reaped, ok = "sh -c 'exit 0' & wait", "sh -c 'sleep 1; exit 0' & true"
+        cmds = (ended, running, r127, reaped, ok)
+        rows, _ = self._rows("".join("```bash\n%s\n```\n\n" % c for c in cmds), cmds)
+        for k in (ended, running):
+            self.assertNotIn("PASS", rows[k], "a failed background job read PASS: " + rows[k])
+            self.assertIn("FAIL", rows[k], rows[k])
+        # a real 127 reaches the step's status (the ladder then reads 127 as a missing tool); it is not dropped
+        self.assertNotIn("PASS", rows[r127], "a background job's real exit 127 was read as already reaped: " + rows[r127])
+        for k in (reaped, ok):
+            self.assertIn("PASS", rows[k], "control: a reaped or succeeding background job is not a failure: " + rows[k])
+
     def test_u6_2_a_failed_background_job_is_not_a_grep_no_match(self):
         # the grep MATCHES (rc 0), so the step's rc 1 is the background job's: the record is `0 0` then `bg=1`
         cmd = "sh -c 'sleep 1; exit 1' & printf 'a\\n' | grep -c a"

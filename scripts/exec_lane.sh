@@ -1273,12 +1273,16 @@ run_one() {  # $1=class $2=gating $3=ctx $4=cwd $5=origins $6=sources $7=command
   # `cmd &` returned at once and its failure was never seen; every background job is now waited for,
   # and a failing one makes the step's status (its rc is appended to the record as `bg=<rc>`).
   # Q-1159 (U6-1, Codex gpt-6-astra): `jobs -p` no longer lists a job that has already ENDED (`cmd & sleep 1`),
-  # so its failure was lost. A DEBUG trap records every new `$!` while the command runs; each recorded PID (and
-  # any job still listed) is waited for with `wait -p`, which names the PID only when bash still holds its
-  # status. A job the command itself already waited for (`cmd & wait`) is then skipped, not read as 127.
-  # Bash older than 5.1 has no `wait -p`; there only the jobs still listed are waited for (the D1117 reading).
+  # so its failure was lost. A DEBUG trap records every new `$!` while the command runs, and each recorded PID
+  # (and any job still listed), once each, is waited for with plain `wait PID`, which on every bash returns the
+  # saved status of an ended child. Round 2 (U6-1 still OPEN in the Codex delta review): the first fix used
+  # `wait -p VAR PID` and trusted VAR, but bash 5.1.16 leaves VAR unset for an explicit PID (5.2 sets it), so
+  # on 5.1 every failure was dropped, including the still-running ones the D1117 code caught. No version test
+  # and no `wait -p` now. The one ambiguous status is 127: it is read as "not our child / already reaped"
+  # (`cmd & wait`) only when `wait` itself printed a diagnostic into wt.<IDX>. A child that really exits 127
+  # prints nothing there (its stderr is the log, not that redirect), so its 127 is kept. No message text match.
   rm -f "$LOGDIR/ps.$IDX"; setsid bash -c "set -o pipefail; ulimit -S -s 8192 2>/dev/null; cd '$WS/$cwd' || { echo cdfail > '$LOGDIR/ps.$IDX'; exit 97; }; __lb=; __bgs=(); trap '[ \"\$!\" = \"\$__lb\" ] || { __lb=\$!; __bgs+=(\"\$!\"); }' DEBUG; $execmd
-__ps=(\"\${PIPESTATUS[@]}\"); trap - DEBUG; __bg=0; if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then for __j in \"\${__bgs[@]}\" \$(jobs -p); do unset __w; wait -p __w \"\$__j\" 2>/dev/null && __s=0 || __s=\$?; [ -n \"\${__w:-}\" ] && [ \"\$__s\" != 0 ] && __bg=\$__s; done; else for __j in \$(jobs -p); do wait \"\$__j\" || __bg=\$?; done; fi; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
+__ps=(\"\${PIPESTATUS[@]}\"); trap - DEBUG; __bg=0; __seen=' '; for __j in \"\${__bgs[@]}\" \$(jobs -p); do case \"\$__seen\" in *\" \$__j \"*) continue ;; esac; __seen=\"\$__seen\$__j \"; wait \"\$__j\" 2>'$LOGDIR/wt.$IDX'; __s=\$?; [ \"\$__s\" = 127 ] && [ -s '$LOGDIR/wt.$IDX' ] && continue; [ \"\$__s\" = 0 ] || __bg=\$__s; done; rm -f '$LOGDIR/wt.$IDX'; echo \"\${__ps[*]}\" > '$LOGDIR/ps.$IDX'; [ \"\$__bg\" = 0 ] || echo \"bg=\$__bg\" >> '$LOGDIR/ps.$IDX'; __r=0; for __x in \"\${__ps[@]}\"; do [ \"\$__x\" = 0 ] || __r=\$__x; done; [ \"\$__r\" = 0 ] && __r=\$__bg; exit \$__r" \
     </dev/null >>"$log" 2>&1 &
   local pid=$!; CUR_PGID=$pid; LAUNCHING=0   # setsid made $pid its own process-group leader (Q-457)
   local i=0 killed=0
