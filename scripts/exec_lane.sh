@@ -449,14 +449,56 @@ HOMEREF = r'(?:(?:^|[\s"\'=,(:])~|\$HOME|\$\{HOME\}|/home)(?:/|\s|$)'
 # `eval '...'` is judged by ops_deny itself (recursively, depth-bounded).
 OPS_NAMES = OPS[OPS.index('(sudo'):OPS.rindex(')')+1]
 # Q-1159 (U6-3, Codex gpt-6-astra): the path rule judged EVERY word, so an operand (`cmp /usr/bin/curl
-# /usr/bin/wget`) made a command that runs no OPS tool SKIP-OPS. It now judges a path in COMMAND position:
-# a command's start (after | & ; ( { ! ` or $( ), after a keyword (then do else if while until), after
-# prefix words (VAR=x, env, exec, command, nice, nohup, time, timeout, xargs, sudo, with their options and a
-# duration), or after find's -exec/-execdir/-ok. The tool NAME rule (OPS) is unchanged.
-_OPS_PREFIX = (r'(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|env|exec|command|builtin|nice|nohup|time|timeout|xargs|sudo'
-               r'|then|do|else|elif|if|while|until)\s+(?:-\S+\s+)*(?:\d[\d.]*[smhd]?\s+)?)*')
-OPS_PATH = (r'(?:^|[|&;({!`]|\$\(|\s-(?:exec|execdir|ok|okdir)\s)\s*' + _OPS_PREFIX
-            + r'["\']?[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])')
+# /usr/bin/wget`) made a command that runs no OPS tool SKIP-OPS. Round 2 (Codex delta #2): the round-1 cure
+# judged "command position" by a regex of prefix words, and it failed OPEN on spellings it did not model
+# (`env -u x /usr/bin/curl`, `timeout -s 15 1 /usr/bin/curl`, a newline inside a `bash -c` body), all RUN.
+# The rule is now the D1108 rule (any word that is a path to an OPS tool denies) with ONE narrow exemption,
+# so an unmodelled shape falls back to deny: the command is split into simple commands (at ; & | ( ) and
+# newlines, quote-aware), and an OPS path is excused only as an ARGUMENT of a simple command whose command
+# word is a read-only inspector (OPS_INSPECT; leading VAR=x words and shell keywords are skipped), and not as
+# a redirection target. Anything with `...`, $( ), <( ) or >( ), or that shlex cannot split, is denied as
+# before. The tool NAME rule (OPS) is unchanged.
+OPS_PATH = r'(?:^|[\s|&;(=])[^\s|&;()\'"]*/' + OPS_NAMES + r'(?=$|[\s|&;)\'"])'
+OPS_INSPECT = {'cmp', 'diff', 'ls', 'file', 'stat', 'sha256sum', 'sha1sum', 'sha512sum', 'md5sum', 'b2sum',
+               'cksum', 'wc', 'readlink', 'realpath', 'du', 'test', '[', '[[', 'strings', 'od', 'xxd', 'hexdump',
+               'ldd', 'nm', 'objdump', 'readelf', 'head', 'tail', 'cat', 'grep', 'echo', 'printf', 'basename',
+               'dirname'}
+_OPS_KW = {'if', 'then', 'do', 'else', 'elif', 'while', 'until', '!', '{', '}', 'time'}
+def _ops_path_excused(c):
+    """True only if every OPS-tool path in c is an argument of a read-only inspector (see above)."""
+    if '`' in c or '$(' in c or '<(' in c or '>(' in c:
+        return False
+    try:
+        lx = shlex.shlex(c, posix=True, punctuation_chars=';&|()<>\n')
+        lx.whitespace = ' \t\r'
+        lx.whitespace_split = True
+        toks = list(lx)
+    except ValueError:
+        return False
+    seen, seg, prev = 0, [], ''
+    def judge(seg):
+        n, k = 0, 0
+        while k < len(seg) and (re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', seg[k][1], re.S) or seg[k][1] in _OPS_KW):
+            k += 1
+        cmdw = os.path.basename(seg[k][1]) if k < len(seg) else ''
+        for i, (pv, w) in enumerate(seg):
+            v = w.rsplit('=', 1)[-1]
+            if '/' in v and re.fullmatch(OPS_NAMES, os.path.basename(v)):
+                if not (i > k and cmdw in OPS_INSPECT and not re.fullmatch(r'[0-9]*[<>&]+', pv or '')):
+                    return None
+                n += 1
+        return n
+    for t in toks + [';']:
+        if t and all(ch in ';&|()\n' for ch in t):
+            r = judge(seg)
+            if r is None:
+                return False
+            seen += r; seg = []; prev = t; continue
+        if t and all(ch in '<>&' for ch in t):
+            prev = t; continue
+        seg.append((prev, t))
+        prev = t
+    return seen > 0
 def _ops_bodies(c):
     try:
         w = shlex.split(c.replace('\n', ' '))
@@ -471,7 +513,7 @@ def _ops_bodies(c):
             out.append(' '.join(w[k+1:]))
     return out
 def ops_deny(c, _depth=0):
-    if re.search(OPS_PATH, c): return True
+    if re.search(OPS_PATH, c) and not _ops_path_excused(c): return True
     if _depth < 4 and any(ops_deny(b, _depth + 1) for b in _ops_bodies(c)): return True
     if re.search(HOMEREF, c): return True
     if re.search(GIT_MUT, c): return True
@@ -520,36 +562,74 @@ def unbounded_branch(c):
     # (`./solve "0" 128` read bounded; `--branch 24 0 "3600"` read unbounded), and an assignment-shaped
     # ARGUMENT after the command counted as a budget (`./solve 0 SOLVE_NODE_LIMIT=10`).
     try:
-        words = shlex.split(c)
+        shlex.split(c)
     except ValueError:
         return False                      # unparseable: not a command the lane can run
     # Q-1159 (U6-8, Codex gpt-6-astra): only the SIMPLE COMMAND that runs solve is read. An assignment in
     # an earlier command (`SOLVE_NODE_LIMIT=10 true; ./solve --branch 24 0 0`) is not in solve's
     # environment, and `true;` was one shell word, so its budget was credited. The words are split at
-    # ; & && | || (a redirection such as 2>&1 stays one word), and the command's own part is kept.
+    # ; & && | || and newlines (a redirection such as 2>&1 stays one word).
+    # Round 2 (Codex delta #3): round 1 kept only the FIRST simple command naming solve, so
+    # `./solve --selftest && ./solve --branch 24 0 0` read bounded, and it dropped what earlier commands put
+    # in the environment, so `export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0` read unbounded. EVERY
+    # simple command naming solve is judged now, and the command is unbounded if any one is. Its environment
+    # is its own leading VAR=x words over what earlier commands EXPORTED: `export V=x` and `export V` (after a
+    # bare `V=x`) count only when unconditional (at the start or after ; or a newline, and not piped or
+    # backgrounded, which run in a subshell); `unset V` and `export -n V` always remove V. Any other way to
+    # set the environment is not credited, so it can only read unbounded (a FAIL, never a silent RUN).
     try:
-        _lx = shlex.shlex(c, posix=True, punctuation_chars=';&|')
+        _lx = shlex.shlex(c, posix=True, punctuation_chars=';&|\n')
+        _lx.whitespace = ' \t\r'
         _lx.whitespace_split = True
         _toks = list(_lx)
     except ValueError:
         return False
-    _segs, _cur, _i = [], [], 0
+    _segs, _cur, _i = [], [], 0          # (words, separator before, separator after)
+    _sep = None
     while _i < len(_toks):
         _t = _toks[_i]
         if _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks):
             _cur[-1] += '&' + _toks[_i + 1]; _i += 2; continue
-        if _t and all(ch in ';&|' for ch in _t):
-            _segs.append(_cur); _cur = []; _i += 1; continue
+        if _t and all(ch in ';&|\n' for ch in _t):
+            _segs.append((_cur, _sep, '\n' if '\n' in _t else _t)); _cur = []; _sep = '\n' if '\n' in _t else _t
+            _i += 1; continue
         _cur.append(_t); _i += 1
-    _segs.append(_cur)
-    _own = next((sg for sg in _segs if any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w)
-                                          for w in sg)), None)
-    if _own is not None and len(_segs) > 1:
-        words = _own
+    _segs.append((_cur, _sep, None))
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
+    names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
+    exported, shvars = {}, {}
+    for _w, _before, _after in _segs:
+        if not _w:
+            continue
+        if names_solve(_w):
+            if _unbounded_one(_w, exported, isasg):
+                return True
+            continue
+        uncond = _before in (None, ';', '\n') and _after in (None, ';', '\n', '&&')
+        if _w[0] == 'unset' or (_w[0] == 'export' and '-n' in _w[1:]):
+            for nm_ in _w[1:]:
+                exported.pop(nm_, None); shvars.pop(nm_, None)
+        elif _w[0] == 'export' and uncond:
+            for x in _w[1:]:
+                if isasg(x):
+                    nm_, v_ = x.split('=', 1); exported[nm_] = v_; shvars[nm_] = v_
+                elif x in shvars:
+                    exported[x] = shvars[x]
+        elif all(isasg(x) for x in _w):
+            for x in _w:
+                nm_, v_ = x.split('=', 1)
+                if uncond:
+                    shvars[nm_] = v_
+                    if nm_ in exported:
+                        exported[nm_] = v_
+                else:
+                    exported.pop(nm_, None); shvars.pop(nm_, None)   # a conditional assignment: not credited
+    return False
+def _unbounded_one(words, exported, isasg):
+    """One simple command naming solve (see unbounded_branch); `exported` is what earlier commands exported."""
     # the command word: the first `--branch`/`--sub-branch` flag's owner, else the first word named solve
     k = next((i for i, w in enumerate(words) if w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w)), len(words))
-    env = {}
+    env = dict(exported)
     for w in words[:k]:                   # assignments BEFORE the command (also after `env`); the last one wins
         if isasg(w):
             nm_, v_ = w.split('=', 1); env[nm_] = v_

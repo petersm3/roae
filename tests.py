@@ -75017,6 +75017,17 @@ class TestQ1159ExecLane(unittest.TestCase):
         self.assertTrue(rows[cmdp].startswith("SKIP-OPS"), "control (D1108): an OPS path as the command: " + rows[cmdp])
         self.assertTrue(rows[envp].startswith("SKIP-OPS"), "control: an OPS path after a prefix word: " + rows[envp])
 
+    def test_u6_3_r2_an_ops_path_after_prefix_options_or_a_newline_is_denied(self):
+        # Round 2 (Codex delta #2): a prefix option with an argument, a signal option, and a newline in a
+        # `bash -c` body each hid the OPS path from the round-1 command-position regex (RUN)
+        a, b = "env -u x /usr/bin/curl http://127.0.0.1:1", "timeout -s 15 1 /usr/bin/curl http://127.0.0.1:1"
+        opnd = "ls -l /usr/bin/curl && sha256sum /usr/bin/wget"
+        md = "".join("```bash\n%s\n```\n\n" % x for x in (a, b, opnd)) + "```bash\nbash -c 'true\n/usr/bin/curl http://127.0.0.1:1'\n```\n"
+        rows, _ = self._listed(md, (a, b, opnd, "/usr/bin/curl http://127.0.0.1:1'"))
+        for k in (a, b, "/usr/bin/curl http://127.0.0.1:1'"):
+            self.assertTrue(rows[k].startswith("SKIP-OPS"), "an OPS path in command position ran: " + rows[k])
+        self.assertTrue(rows[opnd].startswith("RUN"), "control: OPS paths as inspector operands still run: " + rows[opnd])
+
     def test_u6_4_missing_script_through_dot_slash_or_an_interpreter(self):
         a, b, c = "./scripts/no_such_q1159.sh --x", "bash scripts/no_such_q1159.sh --x", "bash scripts/real.sh --x"
         rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n\n```bash\n%s\n```\n" % (a, b, c), (a, b, c),
@@ -75053,6 +75064,17 @@ class TestQ1159ExecLane(unittest.TestCase):
         rows, _ = self._listed("```bash\n%s\n```\n\n```bash\n%s\n```\n" % (bad, ok), (bad, ok))
         self.assertTrue(rows[bad].startswith("FAIL-UNBOUNDED"), "an earlier command's budget bounded solve: " + rows[bad])
         self.assertFalse(rows[ok].startswith("FAIL-UNBOUNDED"), "control: solve's own budget bounds it: " + rows[ok])
+
+    def test_u6_8_r2_every_solve_command_is_judged_and_exports_count(self):
+        # Round 2 (Codex delta #3): round 1 judged only the FIRST command naming solve and dropped exports
+        # (a line starting `export` is not inventoried at all, so the exports follow a `ulimit`, as Codex's did)
+        later = "./solve --selftest && ./solve --branch 24 0 0"
+        exp = "ulimit -s unlimited; export SOLVE_NODE_LIMIT=10; ./solve --branch 24 0 0"
+        piped = "ulimit -s unlimited; export SOLVE_NODE_LIMIT=10 | true; ./solve --branch 24 0 0"
+        rows, _ = self._listed("".join("```bash\n%s\n```\n\n" % x for x in (later, exp, piped)), (later, exp, piped))
+        self.assertTrue(rows[later].startswith("FAIL-UNBOUNDED"), "a later unbounded solve was not judged: " + rows[later])
+        self.assertFalse(rows[exp].startswith("FAIL-UNBOUNDED"), "an exported positive budget was not credited: " + rows[exp])
+        self.assertTrue(rows[piped].startswith("FAIL-UNBOUNDED"), "control: an export in a pipe (a subshell) bounds nothing: " + rows[piped])
 
     def test_u6_9_empty_and_zero_padded_time_limit_are_unbounded(self):
         a, b, c = './solve "" 1', './solve "00" 1', "./solve 3600 1"
