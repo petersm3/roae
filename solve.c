@@ -20404,7 +20404,10 @@ static void kc_rm_dir_as(const char *dir, const char *pfx, int n) {
     }
     snprintf(p, sizeof(p), "%s/%s_manifest.txt", dir, pfx);
     unlink(p);
-    rmdir(dir);
+    snprintf(p, sizeof(p), "%s/%s_layer_sha.ledger", dir, pfx);   /* Q-1158 (L8): written by the OOC builder; */
+    unlink(p);                                                     /* left behind, it made rmdir fail silently */
+    if (rmdir(dir) != 0 && errno != ENOENT)
+        fprintf(stderr, "WARN: kc_rm_dir_as: %s not removed: %s\n", dir, strerror(errno));
 }
 
 static void kc_rm_dir(const char *dir, int n) { kc_rm_dir_as(dir, "f1c5", n); }
@@ -25462,6 +25465,34 @@ static void kc_h_rm_rf(const char *dir) {   /* selftest scratch only */
     char cmd[4 * PATH_MAX + 64]; const char *g6_q(const char *);
     if (snprintf(cmd, sizeof(cmd), "rm -rf -- %s", g6_q(dir)) >= (int)sizeof(cmd)) return;
     if (system(cmd) != 0) fprintf(stderr, "WARN: [kc-h] scratch cleanup failed: %s\n", dir);
+}
+
+/* Q-1158 (L10): remove the --selftest scratch dir on EVERY return after its mkdtemp, and say so
+ * when it is still there. The old single `system("rm -rf")` ran on the last path only, its status
+ * was discarded, and it needed `rm` on PATH. This walk is in-process (lstat: a symlink is unlinked,
+ * never followed), and the final lstat is the check: a dir that survives is named, never silent. */
+static int solve_selftest_rmtree(const char *path, int depth) {
+    struct stat st;
+    if (lstat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
+    if (!S_ISDIR(st.st_mode)) return unlink(path);
+    if (depth > 32) return -1;
+    int rc = 0;
+    DIR *dp = opendir(path);
+    if (!dp) return -1;
+    struct dirent *e; char sub[PATH_MAX];
+    while ((e = readdir(dp)) != NULL) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        if (snprintf(sub, sizeof(sub), "%s/%s", path, e->d_name) >= (int)sizeof(sub)) { rc = -1; continue; }
+        if (solve_selftest_rmtree(sub, depth + 1) != 0) rc = -1;
+    }
+    closedir(dp);
+    return rmdir(path) == 0 ? rc : -1;
+}
+static void solve_selftest_rm(const char *dir) {
+    struct stat st;
+    if (!dir || !*dir) return;
+    if (solve_selftest_rmtree(dir, 0) != 0 || lstat(dir, &st) == 0)
+        fprintf(stderr, "WARN: --selftest dir kept: %s\n", dir);
 }
 
 /* ===================== H3a — first-principles arrangement checker =====================
@@ -40765,14 +40796,14 @@ int main(int argc, char *argv[]) {
         printf("[--selftest] Running in %s\n", tempdir_template);
         printf("[--selftest] Expected sha256: %s\n", expected_sha);
         const char *tool = sha256_tool();
-        if (!tool) { require_sha256_tool(); return 30; }
+        if (!tool) { require_sha256_tool(); solve_selftest_rm(tempdir_template); return 30; }   /* Q-1158 (L10) */
         /* IMPORTANT: pass time_limit = 0 (no wall-clock cap). A non-zero time
          * limit interrupts sub-branches that haven't hit their node budget,
          * and which sub-branches are still running at the interrupt moment
          * depends on thread scheduling. The result: sha256 varies run-to-run
          * under load. Using node-limit only (per-sub-branch budgets) gives
          * byte-exact determinism across thread counts and machines. */
-        char q_dir[8500], q_solve[16500]; if (sh_squote(q_dir, sizeof q_dir, tempdir_template) != 0 || sh_squote(q_solve, sizeof q_solve, solve_path) != 0) { fprintf(stderr, "ERROR: --selftest path too long to quote\n"); return 10; } char cmd[32768]; /* both paths are ONE quoted shell word each: a path with a space split this command and the child never ran (Codex PKG-V1 finding 8) */
+        char q_dir[8500], q_solve[16500]; if (sh_squote(q_dir, sizeof q_dir, tempdir_template) != 0 || sh_squote(q_solve, sizeof q_solve, solve_path) != 0) { fprintf(stderr, "ERROR: --selftest path too long to quote\n"); solve_selftest_rm(tempdir_template); return 10; } char cmd[32768]; /* both paths are ONE quoted shell word each: a path with a space split this command and the child never ran (Codex PKG-V1 finding 8) */
         /* Task #105 (2026-05-27) + #113 (2026-05-29): scrub ALL SOLVE_* env
          * vars before invoking the selftest child, then set only the ones the
          * selftest needs. The earlier explicit denylist (#105) missed
@@ -40819,23 +40850,22 @@ int main(int argc, char *argv[]) {
                  q_dir, selftest_threads, q_solve, tool);
         FILE *fp = popen(cmd, "r");
         if (!fp) {
-            fprintf(stderr, "ERROR: popen failed\n");
+            fprintf(stderr, "ERROR: popen failed\n"); solve_selftest_rm(tempdir_template);   /* Q-1158 (L10) */
             return 30;
         }
         char actual_sha[128] = {0};
         if (fgets(actual_sha, sizeof(actual_sha), fp) == NULL) {
             pclose(fp);
             fprintf(stderr, "ERROR: selftest child produced no output\n"); selftest_relay_child_stderr(tempdir_template, 1);   /* Q-886 (3) */
+            solve_selftest_rm(tempdir_template);   /* Q-1158 (L10) */
             return 40;
         }
         int g5b_pst = pclose(fp);   /* G5b F04-022#4: a pipeline that did not exit clean is not a PASS */
         /* Strip trailing newline */
         for (char *p = actual_sha; *p; p++) if (*p == '\n') { *p = 0; break; }
         printf("[--selftest] Actual sha256:   %s\n", actual_sha); fflush(stdout); selftest_relay_child_stderr(tempdir_template, strcmp(actual_sha, expected_sha) != 0);   /* Q-886 (3): before the rm -rf below */
-        /* Cleanup temp dir */
-        char rm_cmd[8600];
-        snprintf(rm_cmd, sizeof(rm_cmd), "rm -rf -- %s", q_dir);  /* q_dir is already ONE single-quoted word (sh_squote), so this is not an unquoted interpolation */
-        int _rm = system(rm_cmd); (void)_rm;
+        /* Cleanup temp dir: checked, and on every return path above too (Q-1158 L10) */
+        solve_selftest_rm(tempdir_template);
         if (strcmp(actual_sha, expected_sha) == 0 && g5b_pst == 0) {
             printf("[--selftest] PASS — sha256 matches canonical baseline\n");
             return 0;
