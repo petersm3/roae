@@ -46,20 +46,22 @@ def build(dirpath, extra_shard=False, mutate_bank=False, declared=None):
            "admitted_bank_sha256": digest(BANK, MARG, ADMIT) if declared is None else declared[0]}
     def shard(i):
         return {"header": hdr, "shard": i, "hits": {"1": [0]}, "hb_hits": 0, "draws": 10}
-    json.dump(shard(0), open(os.path.join(dirpath, "shard_000.json"), "w"))
+    def dump(obj, name):                 # Q-1158 (L2): closed handles, no ResourceWarning
+        with open(os.path.join(dirpath, name), "w") as fh:
+            json.dump(obj, fh)
+    dump(shard(0), "shard_000.json")
     if extra_shard:                      # id outside the declared 0..0 range
-        json.dump(shard(5), open(os.path.join(dirpath, "shard_005.json"), "w"))
+        dump(shard(5), "shard_005.json")
     marg = [0.99] if mutate_bank else MARG      # shape preserved, value changed
-    json.dump({"bank": [{"family": BANK[0][0], "index": BANK[0][1],
-                         "comparator": BANK[0][2], "template": BANK[0][3],
-                         "marginal": marg[0], "admitted": True}]},
-              open(os.path.join(dirpath, "bank.json"), "w"))
+    dump({"bank": [{"family": BANK[0][0], "index": BANK[0][1],
+                    "comparator": BANK[0][2], "template": BANK[0][3],
+                    "marginal": marg[0], "admitted": True}]}, "bank.json")
 
 def run(**kw):
-    d = tempfile.mkdtemp()
-    build(d, **kw)
-    p = subprocess.run([sys.executable, "solve.py", "--tr8-dof-merge", d],
-                       capture_output=True, text=True, timeout=180)
+    with tempfile.TemporaryDirectory() as d:   # Q-1158 (L2): one dir per case, removed on return
+        build(d, **kw)
+        p = subprocess.run([sys.executable, "solve.py", "--tr8-dof-merge", d],
+                           capture_output=True, text=True, timeout=180)
     return p.returncode, (p.stdout + p.stderr)
 
 fails = 0

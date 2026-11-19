@@ -67,7 +67,10 @@ import solve
 # and MULTIPLIES every row by it. F = 1/1 and kind = exact keep the three boundary fixtures below
 # exactly where they were. `provenance.engine_git` starts "FIXTURE:", and the consumer echoes it
 # beside the priced table, so any xa_verdict.md this fixture ever reaches names itself.
-_CERT = os.path.join(tempfile.mkdtemp(), "node_mapping_cert.json")
+import atexit, shutil
+_CERT_DIR = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, _CERT_DIR, True)   # Q-1158 (L3): was never removed
+_CERT = os.path.join(_CERT_DIR, "node_mapping_cert.json")
 with open(_CERT, "w", encoding="utf-8") as _fh:
     json.dump({"type": "roae-w0d-node-mapping-certificate", "version": 1,
                "mapping": {"kind": "exact", "nodes_per_t_unit": "1/1", "residual": 0,

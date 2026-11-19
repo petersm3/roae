@@ -52,7 +52,11 @@ set -uo pipefail
 SOLVE="${SOLVE_BIN:-./solve}"
 VERIFY="${VERIFY_BIN:-./verify}"
 NS="${Q908_NS:-9 10}"
-WORK="${Q908_WORK:-$(mktemp -d /tmp/q908_join_XXXXXX)}"
+# Q-1158 (L6): honour TMPDIR, and remove WORK on exit only when this script made it (a caller's
+# Q908_WORK is theirs to keep). The hard-coded /tmp and the missing trap left one dir per run.
+if [ -n "${Q908_WORK:-}" ]; then WORK=$Q908_WORK; Q908_OWN=0
+else WORK=$(mktemp -d "${TMPDIR:-/tmp}/q908_join_XXXXXX") || { echo "Q908_JOIN_ACCEPT=ERROR"; exit 2; }; Q908_OWN=1; fi
+trap 'if [ "$Q908_OWN" = 1 ]; then rm -rf -- "${WORK:?}"; fi' EXIT
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$WORK"
 

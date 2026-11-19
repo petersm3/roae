@@ -57,8 +57,10 @@ mk(){ # mk <outfile> <verdict-the-producer-writes> [sampler-exit-status, default
       # SOLVE is the expensive-path tripwire: nothing else in the guard invokes it, and it leaves
       # its mark in a FILE rather than on stderr -- the guard redirects the draw loop's stderr into
       # $RAW, so a stderr tripwire is swallowed and every case reads as "did not spend".
+      # Q-1158 (L5): the probe's WORK carries the siblings' EXIT trap (d5_02/d5_03/d5_08); without it
+      # every probe left a tmp.* dir behind (40 per gate run).
   { echo '#!/usr/bin/env bash'; echo 'set -uo pipefail'
-    echo 'WORK=$(mktemp -d); ARTDIR=$WORK; RAW=$WORK/raw; : > "$RAW"'
+    echo 'WORK=$(mktemp -d); trap '"'"'rm -rf "$WORK"'"'"' EXIT; ARTDIR=$WORK; RAW=$WORK/raw; : > "$RAW"'
     echo 'FDIR=; GDIR=; Q1CM=1; SEED=1; C3MAX=1'
     printf 'printf "#!/bin/sh\\necho ran >> %s\\ncase \\"\\$1\\" in --kc-sample) printf %%s \\"5\\\\tcd=1\\\\t1,2,3\\\\n\\"; exit %s;; --kc-o3-rank) printf %%s \\"rank3\\\\t3\\\\n\\"; exit 0;; esac\\nexit 0\\n" > "$WORK/solve"; chmod +x "$WORK/solve"; SOLVE=$WORK/solve\n' "$MARK" "${3:-1}"
     echo 'row_begin(){ :; }'

@@ -18,8 +18,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 SOLVE=${SOLVE:-}
+SB=   # Q-1158 (L7): the build dir this gate makes when SOLVE is unset; removed by the EXIT trap
 if [ -z "$SOLVE" ]; then
-  SOLVE=$(mktemp -d)/solve
+  SB=$(mktemp -d) || { echo "ATLAS_PATH_PORTABLE=ERROR"; exit 2; }
+  trap 'rm -rf -- "${SB:?}"' EXIT
+  SOLVE=$SB/solve
   # FV2-G3a (Codex gpt-6-astra F09-A01#13): a build that fails compared nothing -- that is ERROR by this
   # file's own contract (above), not FAIL; the compiler diagnostic is shown instead of discarded.
   gcc -O2 -pthread -fopenmp -DGIT_HASH='"gate"' -o "$SOLVE" solve.c -lm -lz 2>"$SOLVE.cc.err" \
@@ -59,7 +62,7 @@ else
     fi
   fi
 fi
-W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+W=$(mktemp -d); trap 'rm -rf "$W"; [ -z "${SB:-}" ] || rm -rf -- "$SB"' EXIT   # Q-1158 (L7): and SB
 # Q-951 (Codex push-path review Q835, P-04, 2026-10-03): every solver status is READ. All four were
 # dropped, so a --kc-scan that wrote its atlas and then crashed, or a build that died half-way and
 # left two identical partial ladders, could still reach the byte comparison and PASS. Each step must

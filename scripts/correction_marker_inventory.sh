@@ -1938,8 +1938,9 @@ elif mode == 'selftest':
     chk('a reviewed population pair takes its verdict; an unreviewed one stays UNATTRIBUTED',
         ([l.split('\t')[4] for l in lines], ua), (['n/a', '3?'], [('== GATE 999: none ==', '-')]))
     t = 'one ⚠ **[CORRECTED 2026 — a\nb]** two\nthe text now reads y\n'
-    import tempfile
-    d = tempfile.mkdtemp(); os.chdir(d)
+    import tempfile, atexit, shutil
+    d = tempfile.mkdtemp(); _cwd0 = os.getcwd(); os.chdir(d)
+    atexit.register(lambda: (os.chdir(_cwd0), shutil.rmtree(d, True)))   # Q-1158 (L4): was never removed
     subprocess.run(['git', 'init', '-q'], check=True)
     t += 'three *(Corrected 2026-09-02: z)* four\n'
     open('A.md', 'w').write(t); open('HISTORY.md', 'w').write(t)
