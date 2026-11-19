@@ -38450,7 +38450,7 @@ class TestQ965MarkdownNormaliser(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q965_")
+        cls.tmp = _class_tmpdir(cls, prefix="q965_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -39355,7 +39355,7 @@ class TestQ966WordMatcher(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q966_")
+        cls.tmp = _class_tmpdir(cls, prefix="q966_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -39618,7 +39618,7 @@ class TestQ969RegistryPopulations(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q969_")
+        cls.tmp = _class_tmpdir(cls, prefix="q969_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -41631,7 +41631,7 @@ class TestQ976Q977Q978Batch43(unittest.TestCase):
     def setUpClass(cls):
         import hashlib
         cls.TSHA = hashlib.sha256(b"$ echo q964").hexdigest()[:12]
-        cls.tmp = tempfile.mkdtemp(prefix="b43_")
+        cls.tmp = _class_tmpdir(cls, prefix="b43_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -42477,7 +42477,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="b44_")
+        cls.tmp = _class_tmpdir(cls, prefix="b44_")
         cls.repo = os.path.join(cls.tmp, "repo")
         files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
                                check=True).stdout.decode("utf-8").split("\0")
@@ -49734,7 +49734,7 @@ class TestBatchG5a(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g5a_")
+        cls.tmp = _class_tmpdir(cls, prefix="g5a_")
 
     @classmethod
     def tearDownClass(cls):
@@ -52605,7 +52605,7 @@ class TestBatchG5c(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="g5c_")
+        cls.tmp = _class_tmpdir(cls, prefix="g5c_")
         cls.n = 0
 
     @classmethod
@@ -58787,7 +58787,7 @@ class TestBatchFV2G3a(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="fv2g3a_")
+        cls.tmp = _class_tmpdir(cls, prefix="fv2g3a_")
         cls.n = 0
 
     @classmethod
@@ -59308,7 +59308,7 @@ class TestBatchFV2G3b(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="fv2g3b_")
+        cls.tmp = _class_tmpdir(cls, prefix="fv2g3b_")
         cls.n = 0
 
     @classmethod
@@ -77278,6 +77278,127 @@ class TestQ1161Round4(unittest.TestCase):
 # end class TestQ1161Round4
 
 
+# Q-1158 (L9): a setUpClass temp dir that is removed even when setUpClass RAISES. unittest skips
+# tearDownClass after a failed setUpClass, so a failed repo copy, build or git step used to leave
+# the whole dir in TMPDIR (about 165 MB for each repo-copy class). addClassCleanup (Python >= 3.8)
+# runs on that path too. The existing tearDownClass rmtree stays; this cleanup is then a no-op.
+# chmod first: some fixtures copy read-only .git/objects files. A killed run is out of reach here;
+# the runner-level TMPDIR root (scripts/tmp_leak_guard.sh) covers that.
+def _class_tmpdir(cls, prefix=None, **kw):
+    d = tempfile.mkdtemp(prefix=prefix, **kw)
+    def _rm():
+        if os.path.isdir(d):
+            subprocess.run(["chmod", "-R", "u+rwX", d], capture_output=True)
+            shutil.rmtree(d, ignore_errors=True)
+    cls.addClassCleanup(_rm)
+    return d
+
+
+class TestTmpLeakGuardQ1158(unittest.TestCase):
+    """Q-1158 (2026-11-19): test and gate runs must leave their TMPDIR empty (audit: private
+    reviews/review_2026_09_27/TMP_LEAK_AUDIT.md, 15 sites; the orchestrator's root disk filled on
+    2026-11-18). scripts/tmp_leak_guard.sh runs a command under a fresh TMPDIR and names what it
+    left. This class is the guard's positive, negative and mutant controls, the four gates whose
+    normal path leaked (L1 q433, L2 tr8, L3 xa_exact, L5 d5_01), and L9's setUpClass-raises red
+    test. The guard is NOT wired into a leg yet: warn-only to start, per the gate-legs rule.
+    Developed with AI assistance (Claude, Anthropic)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GUARD = os.path.join("scripts", "tmp_leak_guard.sh")
+
+    def _guard(self, *cmd, timeout=600):
+        return subprocess.run(["bash", self.GUARD, "--"] + list(cmd), cwd=self.ROOT,
+                              capture_output=True, text=True, timeout=timeout)
+
+    def test_guard_selftest(self):
+        r = subprocess.run(["bash", self.GUARD, "--selftest"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=120)
+        self.assertIn("TMP_LEAK_GUARD_SELFTEST=PASS", r.stdout.splitlines(), r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_guard_mutant_measuring_another_dir_fails_its_selftest(self):
+        # The guard must measure the TMPDIR it handed the command. A copy whose command runs under a
+        # different TMPDIR must turn its own --selftest FAIL, never PASS.
+        with open(os.path.join(self.ROOT, self.GUARD), encoding="utf-8") as fh:
+            src = fh.read()
+        needle = 'TMPDIR="$tdir" "$@"'
+        self.assertEqual(src.count(needle), 1, "precondition: the guard runs the command under $tdir once")
+        d = tempfile.mkdtemp(prefix="q1158mut_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        mut = os.path.join(d, "scripts", "tmp_leak_guard.sh")
+        with open(mut, "w", encoding="utf-8") as fh:
+            fh.write(src.replace(needle, 'TMPDIR="$tdir.elsewhere" "$@"'))
+        r = subprocess.run(["bash", mut, "--selftest"], cwd=d, capture_output=True, text=True, timeout=120)
+        self.assertIn("TMP_LEAK_GUARD_SELFTEST=FAIL", r.stdout.splitlines(), r.stdout + r.stderr)
+        self.assertNotEqual(r.returncode, 0)
+
+    def _gate_leaves_nothing(self, script, token):
+        # Precondition inside the guarded command: the gate itself printed its PASS token, so an
+        # empty TMPDIR from a gate that died early is not read as clean.
+        log = os.path.join(tempfile.mkdtemp(prefix="q1158log_"), "gate.log")
+        self.addCleanup(shutil.rmtree, os.path.dirname(log), True)
+        r = self._guard("sh", "-c", 'bash "$1" > "$2" 2>&1; rc=$?; grep -qx "$3" "$2" || exit 7; exit $rc',
+                        "q1158", script, log, token)
+        gate_out = ""
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                gate_out = fh.read()
+        self.assertIn(token, gate_out.splitlines(), "precondition: %s did not print %s\n%s" % (script, token, gate_out[-600:]))
+        self.assertIn("TMP_LEAK_GUARD=PASS", r.stdout.splitlines(), "%s left entries in its TMPDIR:\n%s" % (script, r.stdout))
+
+    def test_q433_gate_leaves_nothing(self):        # L1: 11 dirs per run at 8582a11c
+        self._gate_leaves_nothing("scripts/q433_xa_cert_gate.sh", "Q433_XA_CERT=PASS")
+
+    def test_tr8_gate_leaves_nothing(self):         # L2: 6 dirs per run
+        self._gate_leaves_nothing("scripts/tr8_merge_pool_integrity_gate.sh", "TR8_MERGE_POOL_INTEGRITY=PASS")
+
+    def test_xa_exact_gate_leaves_nothing(self):    # L3: 1 dir per run
+        self._gate_leaves_nothing("scripts/xa_exact_verdict_gate.sh", "XA_EXACT_VERDICT=OK")
+
+    def test_d5_01_gate_leaves_nothing(self):       # L5: 40 tmp.* dirs per run
+        self._gate_leaves_nothing("scripts/d5_01_q1c_skip_gate.sh", "D5_01_Q1C_SKIP_GATE=PASS")
+
+    def test_setupclass_failure_cleans_up(self):
+        # L9's red test. A class whose setUpClass makes its dir and then RAISES: unittest skips
+        # tearDownClass, so the old pattern leaks the dir and _class_tmpdir must not.
+        priv = tempfile.mkdtemp(prefix="q1158l9_")
+        self.addCleanup(shutil.rmtree, priv, True)
+        made = []
+
+        def run(make):
+            class _Throwaway(unittest.TestCase):
+                @classmethod
+                def setUpClass(cls):
+                    cls.tmp = make(cls)
+                    made.append(cls.tmp)
+                    raise RuntimeError("q1158: setUpClass fails after its temp dir exists")
+
+                @classmethod
+                def tearDownClass(cls):
+                    shutil.rmtree(cls.tmp, ignore_errors=True)
+
+                def test_x(self):
+                    pass
+            old = tempfile.tempdir
+            tempfile.tempdir = priv
+            try:
+                unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(
+                    unittest.defaultTestLoader.loadTestsFromTestCase(_Throwaway))
+            finally:
+                tempfile.tempdir = old
+        import io
+        run(lambda cls: tempfile.mkdtemp(prefix="old_"))
+        self.assertEqual(len(made), 1, "precondition: setUpClass ran and made its dir")
+        self.assertEqual(os.path.dirname(made[0]), priv, "precondition: the dir is under the private TMPDIR")
+        self.assertEqual(sorted(os.listdir(priv)), [os.path.basename(made[0])],
+                         "positive control: the tearDownClass-only pattern leaks when setUpClass raises")
+        shutil.rmtree(made[0])
+        run(lambda cls: _class_tmpdir(cls, prefix="new_"))
+        self.assertEqual(len(made), 2, "precondition: the second setUpClass ran")
+        self.assertEqual(os.listdir(priv), [], "_class_tmpdir's class cleanup must remove the dir when setUpClass raises")
+
+
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from
 # dict(os.environ, ...). tests.py reads no SOLVE_* knob of its own, so each inherited one is removed
 # here and named on stderr. This runs at import, after every class is defined and before any test
@@ -78330,6 +78451,7 @@ class TestBatchQ1169TableRowsRender(unittest.TestCase):
         # rebuilt on a4ee1c28: the entry says how it relates to Q-1155's CX-37G-N..Q, whose test named these rows
         self.assertIn("**How this relates to CX-37G-N to CX-37G-Q.**", e)
         self.assertIn("This entry repairs 23 of those 27", e)
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

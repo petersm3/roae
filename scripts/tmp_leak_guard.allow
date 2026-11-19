@@ -1,0 +1,7 @@
+# scripts/tmp_leak_guard.allow -- Q-1158: top-level TMPDIR entries a run may leave ON PURPOSE.
+# One row per keep: "<ERE><TAB><reason>". Keep it short; each row is a hole in the guard.
+# verify.c keep-on-fail selftest dirs (audit L13) are NOT listed: a test that forces a FAIL must
+# clean up what it caused.
+^exec_lane_logs\.	L15: exec_lane.sh keeps its logs for the operator (echo "logs: $LOGDIR")
+^perf_bench_[0-9]+\.log$	L14: perf_bench.sh run log, an intended keep
+^perf_bench_.*_results\.	L14: perf_bench.sh results dir, an intended keep
