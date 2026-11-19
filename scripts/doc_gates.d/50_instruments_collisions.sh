@@ -771,8 +771,11 @@ for name in sorted(defined):
 #          What is declined is the cheap one, on the reasoning above rather than on cost.
 #   (xiv)  It sees the WRITE, not the CONTENT. A builder that asserts correctly and then
 #          writes different bytes is outside it.
-BUILD_SH = re.compile(r">[ \t]*\"\$\{?(" + _CV + r")\}?\"")      # Q-970: the copy variables by use (LEG 2)
-BUILD_PY_LIT = re.compile(r"open\([ \t]*'\$\{?(" + _CV + r")\}?'[ \t]*,[ \t]*'w'")
+# Q-1159 (U3-14, Codex gpt-6-astra): as _var_of (D1020), `${V:?}`, `${V:-x}`, `${V%...}` name the copy variable V,
+# so a write through `> "${V:?}"` (or `open('${V:?}', 'w')`) is a builder too.
+_BV = r"\$(?:\{(" + _CV + r")(?:[:%#/^,@-][^}]*)?\}|(" + _CV + r"))"   # the operator form only inside braces
+BUILD_SH = re.compile(r">[ \t]*\"" + _BV + r"\"")      # Q-970: the copy variables by use (LEG 2)
+BUILD_PY_LIT = re.compile(r"open\([ \t]*'" + _BV + r"'[ \t]*,[ \t]*'w'")
 BUILD_PY_ENV = re.compile(
     r"open\([ \t]*os\.environ\[[ \t]*'(" + _CV + r")'[ \t]*\][ \t]*,[ \t]*'w'")
 UNESCAPED_DQ = re.compile(r'(?<!\\)"')
@@ -796,7 +799,7 @@ for i in range(start + 1, end):
                       (BUILD_PY_ENV, "python-environ")):
         m = rx.search(uncommented(lines[i]))
         if m:
-            builders.append((i + 1, style, m.group(1)))
+            builders.append((i + 1, style, next(g for g in m.groups() if g)))
 
 if not builders:
     print("  [FAIL] LEG 4: zero copy BUILDERS found in the --selftest region (lines %d-%d)."
@@ -1540,8 +1543,12 @@ for _caller, _callee, _site in _nested:
         bad = 1
         continue
     _echo_at = next((i for i, l in enumerate(_cb) if l.lstrip().startswith("echo ")), None)
+    # Q-1159 (U3-15, Codex gpt-6-astra): the suppressing test must read the callee's positional `_pos` (the one
+    # D1014 binds at the call site): `[ "${2:-}" = quiet ] && return` for position 2, not any `= quiet ]` line.
+    _posrx = re.compile(r'\$(?:%d(?![0-9])|\{%d(?:[:%%#/^,@-][^}]*)?\})' % (_pos, _pos))
     _sup_at = next((i for i, l in enumerate(_cb)
-                    if ("= %s ]" % _arg) in l and "return" in l), None)
+                    if ("= %s ]" % _arg) in l and "return" in l
+                    and _posrx.search(l.split("= %s ]" % _arg)[0])), None)
     if _echo_at is not None and (_sup_at is None or _sup_at > _echo_at):
         print("  [FAIL] %s() is called with '%s' from %s(), but its body no longer returns on"
               " '%s' before its first echo" % (_callee, _arg, _caller, _arg))
@@ -1954,6 +1961,53 @@ def literals(s):
                    for m in STRLIT.finditer(s))
 
 
+def _print_args(src):
+    """Q-1159 (U3-17, Codex gpt-6-astra): the line reader's print() call text (after `print(`) as its
+    positional ARGUMENTS, each the join of its string literals ("" for an argument with none, as the
+    here-document path reads it), and the sep print() puts between them (None when `sep=` is not a
+    literal). D1019 did this for here-document bodies (ast); a `python3 -c` line joined every literal
+    with nothing, so `print("a", "b")` was templated `ab`. A comma, a bracket or a parenthesis counts
+    only OUTSIDE a literal; a keyword argument's literal (end=, file=) is not message text."""
+    KW = re.compile(r"[ \t\n]*([A-Za-z_]\w*)[ \t]*=(?!=)")
+    args, cur, seen, abare, depth, pos, sep = [], "", False, "", 0, 0, " "
+    def close_arg():
+        k = KW.match(abare)
+        if not k and seen:
+            args.append(cur)
+    for m in list(STRLIT.finditer(src)) + [None]:
+        bare = src[pos:m.start()] if m else src[pos:]
+        stop = False
+        for c in bare:
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+                if depth < 0:
+                    stop = True
+                    break
+            elif c == "," and depth == 0:
+                close_arg()
+                cur, seen, abare = "", False, ""
+                continue
+            abare += c
+            if not c.isspace():
+                seen = True
+        if stop or m is None:
+            break
+        lit = m.group(1) if m.group(1) is not None else m.group(2)
+        k = KW.match(abare)
+        if not k:
+            cur, seen = cur + lit, True
+        elif k.group(1) == "sep" and not abare[k.end():].strip():
+            sep = lit
+        abare += '""'
+        pos = m.end()
+    close_arg()
+    if re.search(r"(?:^|[,(\s])sep[ \t]*=[ \t]*(?![ \t]*[\"'])", STRLIT.sub('""', src)):
+        sep = None                              # sep= given, and not a string literal
+    return args, sep
+
+
 # Q-970 (A06#12, Q-835 Codex review; adjudicated Q-962): THE MESSAGES ARE READ BY PARSERS. The line
 # reader below counted parentheses INSIDE string literals, so `print(")"` closed the call on its first
 # line and the second line's text -- an existing fire-proof substring -- was never templated: a
@@ -1982,8 +2036,10 @@ warnings.filterwarnings("ignore", category=SyntaxWarning)
 templates, pycover = [], set()
 try:
     _toks = sp_sh_lex("\n".join(lines) + "\n")
+    # Q-1159 (U3-16, Codex gpt-6-astra): as LEG 1 since D1015, a QUOTED command word (`"echo" ...`) still runs
+    # echo, so it is censused here too.
     _echo = [(l, w) for l, w in sp_sh_commands("\n".join(lines) + "\n")
-             if not w[0].quoted and w[0].value == "echo"]
+             if w[0].value == "echo"]
 except SpError as exc:
     print("  [FAIL] LEG 3: %s could not be lexed (%s), so its messages are unknown" % (src, exc))
     sys.exit(1)
@@ -2008,9 +2064,16 @@ for _k, _v, _ln in _toks:
     for _c in _calls:
         # CX-36S-E (D1019, Codex F05-006#9): print() separates its ARGUMENTS with sep (default " "); the
         # literal parts inside one argument join with "".
-        _sep = next((k.value.value for k in _c.keywords if k.arg == "sep" and isinstance(k.value, ast.Constant)
-                     and isinstance(k.value.value, str)), " ")
-        _txt = _sep.join("".join(t for _p, t in sorted(_strs(a))) for a in _c.args)
+        # Q-1159 (U3-18, Codex gpt-6-astra): a sep that is NOT a string constant (`sep=sep`) is unknown here, so
+        # no joined text is predicted: each argument is its own template (no text between them is invented).
+        _sk = [k for k in _c.keywords if k.arg == "sep"]
+        _args = ["".join(t for _p, t in sorted(_strs(a))) for a in _c.args]
+        if _sk and not (isinstance(_sk[0].value, ast.Constant) and isinstance(_sk[0].value.value, str)):
+            for _t in _args:
+                templates.append((_first - 1 + _c.lineno, "print", norm(_t, True)))
+            continue
+        _sep = _sk[0].value.value if _sk else " "
+        _txt = _sep.join(_args)
         templates.append((_first - 1 + _c.lineno, "print", norm(_txt, True)))
 i = 0
 while i < len(lines):
@@ -2019,13 +2082,15 @@ while i < len(lines):
         buf, depth, j = "", 0, i
         while j < len(lines) and j - i < TPL_SPAN:
             seg = lines[j]
-            buf += literals(seg[seg.index("print(") + 6:] if j == i else seg)
+            buf += (seg[seg.index("print(") + 6:] if j == i else seg) + "\n"
             _bare = STRLIT.sub("", seg)
             depth += _bare.count("(") - _bare.count(")")
             if depth <= 0:
                 break
             j += 1
-        templates.append((i + 1, "print", norm(buf, True)))
+        _args, _sep = _print_args(buf)
+        for _t in ([_sep.join(_args)] if _sep is not None else _args):
+            templates.append((i + 1, "print", norm(_t, True)))
         i = j + 1
         continue
     i += 1

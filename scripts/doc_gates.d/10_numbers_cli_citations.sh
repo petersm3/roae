@@ -39,25 +39,46 @@ gate_numbers() {
   fi
   sort -u -o "$tmp" "$tmp" || { echo "  [FAIL] GATE 1: sort failed, so NOTHING was checked."; rm -f "$tmp"; return 1; }
 
-  local found=0
+  # Q-1159 (U3-8, Codex gpt-6-astra): the group keys, the reviewed values and each group's values are now
+  # produced with their status read. `! awk | sort -u | grep -vxF -f <(grep ...)` took ANY failure (a sort
+  # that died, an allowlist grep that could not read) as "every value is listed", and a key list read
+  # through `< <(...)` that failed was an empty loop; both printed the clean line having judged nothing.
+  local found=0 _g1_keys _g1_vals _g1_rc
+  if ! _g1_keys=$(cut -f1,2 "$tmp" | sort -u | cut -f1 | uniq -d); then
+    echo "  [FAIL] GATE 1: could not group the integers by key, so NOTHING was checked."; rm -f "$tmp"; return 1
+  fi
+  if [ -f "$allow" ]; then
+    grep '^=' "$allow" > "$tmp.allow"; _g1_rc=$?
+    if [ "$_g1_rc" -gt 1 ]; then
+      echo "  [FAIL] GATE 1: could not read $allow (grep rc $_g1_rc), so NOTHING was checked."; rm -f "$tmp" "$tmp.allow"; return 1
+    fi
+  fi
   while read -r key; do
     [ -z "$key" ] && continue
     # G5a (Codex F07-008#3, F07-014#1): a <length>:<prefix> key exempted EVERY integer of its group,
     # so an unreviewed transcription error sharing the prefix inherited the review. The allowlist now
     # lists the reviewed VALUES (`=<digits>`); a group is quiet only when every value in it is listed.
-    if [ -f "$allow" ] && ! awk -v K="$key" -F'\t' '$1==K {print "="$2}' "$tmp" | sort -u \
-         | grep -vxF -f <(grep '^=' "$allow") >/dev/null 2>&1; then continue; fi
+    if [ -f "$allow" ]; then
+      if ! _g1_vals=$(awk -v K="$key" -F'\t' '$1==K {print "="$2}' "$tmp" | sort -u) || [ -z "$_g1_vals" ]; then
+        echo "  [FAIL] GATE 1: could not list the values of key $key, so it was NOT checked."; rm -f "$tmp" "$tmp.allow"; return 1
+      fi
+      grep -vxF -f "$tmp.allow" <<<"$_g1_vals" >/dev/null 2>&1; _g1_rc=$?
+      if [ "$_g1_rc" -eq 1 ]; then continue; fi
+      if [ "$_g1_rc" -gt 1 ]; then
+        echo "  [FAIL] GATE 1: the allowlist comparison for key $key failed (grep rc $_g1_rc)."; rm -f "$tmp" "$tmp.allow"; return 1
+      fi
+    fi
     echo "  [WARN] near-twin long integers (same length, same 10-digit prefix) — key $key:"
     awk -v K="$key" -F'\t' '$1==K {print "      "$2"   <- "$3}' "$tmp" | sort -u
     found=1
-  done < <(cut -f1,2 "$tmp" | sort -u | cut -f1 | uniq -d)
+  done <<<"$_g1_keys"
 
   if [ "$found" -eq 0 ]; then
     echo "  [ok] no long integer disagrees with a same-length near-twin elsewhere"
   else
     echo "  (report-only: confirm each value is intentional, then add each reviewed integer to $allow as a line =<value> -- a key line silences nothing; CX-36S-B)"
   fi
-  rm -f "$tmp"
+  rm -f "$tmp" "$tmp.allow"
   return 0   # report-only gate — never blocks
 }
 
@@ -88,7 +109,9 @@ if kind == "code" and mode == "py":
             out |= {a.value for a in n.args if isinstance(a, ast.Constant) and isinstance(a.value, str)
                     and FLAG.match(a.value)}
 elif kind == "code":
-    out = {m.group(1) for m in re.finditer(r'"(--[a-z0-9][a-z0-9-]*)(?:"|=)', re.sub(r'"\s*"', '', code))}   # CX-36S-B: "--kc-" "scan" is one literal
+    # Q-1159 (U3-9, Codex gpt-6-astra): a backslash-newline is spliced out first, as the C preprocessor
+    # does, so `"--kc-scan" \<newline> "-x"` (or a splice inside a literal) is the one flag --kc-scan-x.
+    out = {m.group(1) for m in re.finditer(r'"(--[a-z0-9][a-z0-9-]*)(?:"|=)', re.sub(r'"\s*"', '', re.sub(r'\\\r?\n', '', code)))}   # CX-36S-B: "--kc-" "scan" is one literal
 elif mode == "py":
     out = {m.group(2) for m in re.finditer(r"add_argument\(\s*(['\"])(--[a-z0-9][a-z0-9_-]*)", cmt)}
 else:

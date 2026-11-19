@@ -418,6 +418,7 @@ _lines = reg.split('\n')
 _rp = md_parse(reg)
 _code_ln = {i + 1 for i, k in enumerate(_rp[1]) if k in ('code', 'fence')}
 _code_ln |= {x for b in _rp[2] if b.get('shadow') for x in range(b['start'], b['end'] + 1)}
+_code_ln |= {x for b in _rp[2] for x in b.get('icode', ())}   # Q-1159 (U3-12): indented code attests nothing either
 for _ln0, l in enumerate(_lines, 1):
     if _ln0 in _code_ln:
         continue
@@ -736,8 +737,24 @@ def block(path, cap=MAXBLK):
         return None, len(hits), 0
     i = hits[0]
     blk = []
+    # Q-1159 (U3-13, Codex gpt-6-astra): a final `*` that sits inside an inline CODE SPAN is code, not the
+    # italic's close. Spans pair across the lines of the paragraph the banner sits in (CommonMark), so they
+    # are found on that paragraph, from its first line to the first blank line after the cap.
+    p0 = i
+    while p0 > 0 and lines[p0 - 1].strip():
+        p0 -= 1
+    p1 = i
+    while p1 < min(len(lines), i + cap) and lines[p1].strip():
+        p1 += 1
+    _para = '\n'.join(lines[p0:p1])
+    _spans = md_code_spans(_para)
+    _off = sum(len(x) + 1 for x in lines[p0:i])
     for l in lines[i:i + cap]:
         blk.append(l)
+        _end = _off + len(l.rstrip()) - 1          # offset of the line's last visible character
+        _off += len(l) + 1
+        if any(a <= _end < b for a, b in _spans):
+            continue                              # the line ends inside a code span
         # Q-965 (A05#20): a line ending in a BOLD close (`**argued, not verified**`) does not close
         # the italic. Ending the block there let every line after it, the retracted over-claim
         # included, sit outside the block this gate compares and checks. Drop `**` runs first.

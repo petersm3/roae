@@ -4,7 +4,8 @@
 #@ split commentary and are not part of it. Run gates through the entry: bash scripts/doc_gates.sh <gate>
 # Q-1079 (D990, Codex F06-003#2) — AN ALLOWANCE IS BOUND TO A COUNT, not to a whole file. The allow column
 # exempted EVERY occurrence in the named file, so a second, bare use of a retracted phrase in a file that
-# quotes it once passed, and so did a re-assertion after the quotation itself was deleted. Now the
+# quotes it once passed, and so did a re-assertion after the quotation itself was deleted (now caught when
+# the count changes; see the SWAP note below). Now the
 # occurrences in an allowed file (counted on the same folded, whitespace-joined text the match reads) must
 # EQUAL the allowance: `<file>@<n>` in the allow column states n; a column without `@<n>` allows exactly
 # as many as that file held at the version floor (DG_VERSION_FLOOR, GATE 10's floor note in
@@ -14,6 +15,10 @@
 # after the floor for a file that only quotes it after the floor therefore states `@<n>`. A clone without
 # the floor (a fixture, a shallow clone) falls back to the file-wide rule for rows without `@<n>`, and
 # says so once. NOT COVERED: hashed rows (`sha256:`) keep the file-wide rule (the one there is allows no file).
+# NOT COVERED either (Q-1159, U3-10, Codex gpt-6-astra): the binding is a COUNT, not the quotations' places, so
+# a re-assertion after a deletion is caught only when the count changes. Delete the approved quotation and add
+# one live use elsewhere in the same file, and the count is equal: that SWAP passes. Binding each allowance to
+# the context of its quotation is a design choice left open (Q-1159), not something this gate claims.
 # _g3_allowed <file> <flattened-copy> <needle> <allow-column> prints a hit token and returns 1 when the
 # file's count differs from its allowance, returns 0 when it equals it, and 2 when it could not count.
 _g3_allowed() {
@@ -564,10 +569,7 @@ def slug(t):  # Q-816: GitHub's rule. Keep letters, marks, Nd/Nl digits, '_', ' 
     t = ''.join(c for c in t if c in ' -' or unicodedata.category(c)[0] in 'LM' or unicodedata.category(c) in ('Nd', 'Nl', 'Pc'))
     return t.replace(' ', '-')  # no collapsing: 'A — B' -> 'a--b'; superscripts (No) and emoji (So) drop out
 def md_prose(txt):   # CX-36S-C: the text a reader sees as prose -- code lines, shadow lines and code spans blanked
-    p = md_parse(txt)
-    cl = {i for i, k in enumerate(p[1]) if k in ('code', 'fence')}
-    cl |= {x - 1 for b in p[2] if b.get('shadow') for x in range(b['start'], b['end'] + 1)}
-    return '\n'.join('' if i in cl else md_mask_code(l) for i, l in enumerate(txt.split('\n')))
+    return '\n'.join(md_prose_lines(txt))   # Q-1159 (U3-11): a span that wraps is masked on every line it covers
 mds = [p for p in subprocess.run(['git','ls-files','*.md'],capture_output=True,text=True, check=True)
        .stdout.split()]
 anchors = {}
@@ -726,10 +728,22 @@ def norm(s):
     return s.strip().strip('.,;:').lower()
 
 def md_prose(txt):   # CX-36S-C: as GATE 4's -- code lines and shadow lines blanked (a bold label is read
-    p = md_parse(txt)    # at a line start, so an inline code span cannot open one and stays in the label)
+    # at a line start, so a span OPENED on that line stays in the label). Q-1159 (U3-11, Codex gpt-6-astra): a
+    # span opened on an EARLIER line of the paragraph can cover the next line's start; a `**` there is code,
+    # not a label opener, so that `**` (only) is blanked. A wrapped span INSIDE a label keeps its text.
+    p = md_parse(txt)
     cl = {i for i, k in enumerate(p[1]) if k in ('code', 'fence')}
     cl |= {x - 1 for b in p[2] if b.get('shadow') for x in range(b['start'], b['end'] + 1)}
-    return '\n'.join('' if i in cl else l for i, l in enumerate(txt.split('\n')))
+    ch = list(txt)
+    for x, y in md_block_spans(txt, p):
+        k = txt.find('\n', x)
+        while 0 <= k < y:
+            m = BOLD_OPEN.match(txt, k + 1)
+            if m and m.end() <= y:
+                ch[m.end() - 2:m.end()] = 'xx'
+            k = txt.find('\n', k + 1)
+    return '\n'.join('' if i in cl else l for i, l in enumerate(''.join(ch).split('\n')))
+BOLD_OPEN = re.compile(r'[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+|\d+\.[ \t]+)?\*\*')   # BOLD's opener, line start
 mds = subprocess.run(['git','ls-files','*.md'],capture_output=True,text=True, check=True).stdout.split()
 heads, bolds, bybase = {}, {}, {}
 for m in mds:
