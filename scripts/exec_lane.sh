@@ -588,16 +588,22 @@ def _sh_dq_end(c, i):
     if j >= n:
         raise ValueError('unclosed double quote')
     return j + 1, ''.join(buf)
-def _sh_tokens(c, opch=';&|()<>\n'):
+def _sh_tokens(c, opch=';&|()<>\n', spans=None):
+    # Round 8: when a list is passed as spans, it gets one (start, end) per token, in order: the slice of c
+    # the token was read from (a word's quotes and escapes included; an operator's characters).
     out, i, n = [], 0, len(c)
-    cur, have = [], False
+    cur, have, start = [], False, None
     def flush():
-        nonlocal cur, have
+        nonlocal cur, have, start
         if have:
             out.append((''.join(cur), False))
-        cur, have = [], False
+            if spans is not None:
+                spans.append((start, i))
+        cur, have, start = [], False, None
     while i < n:
         ch = c[i]
+        if start is None and not (ch in ' \t\r' or ch in opch or ch == '\n'):
+            start = i
         if ch == '\\':
             if i + 1 < n and c[i + 1] == '\n':
                 i += 2; continue
@@ -629,15 +635,21 @@ def _sh_tokens(c, opch=';&|()<>\n'):
         if ch in opch:
             if ch in '<>' and have and not any(x in "'\"" for x in cur) and ''.join(cur).isdigit() \
                     and (i == 0 or c[i - 1] not in ' \t'):
-                cur, have = [], False          # `2>`: the fd number belongs to the redirection
+                cur, have, start = [], False, None   # `2>`: the fd number belongs to the redirection
             else:
                 flush()
             if ch in '()':
-                out.append((ch, True)); i += 1; continue
+                out.append((ch, True))
+                if spans is not None:
+                    spans.append((i, i + 1))
+                i += 1; continue
             j = i
             while j < n and c[j] in opch and c[j] not in '()':
                 j += 1
-            out.append((c[i:j], True)); i = j; continue
+            out.append((c[i:j], True))
+            if spans is not None:
+                spans.append((i, j))
+            i = j; continue
         cur.append(ch); have = True; i += 1
     flush()
     return out
@@ -745,11 +757,13 @@ def ops_deny(c, _depth=0):
     if re.search(r'>\s*/(proc|sys)/', c): return True
     if re.search(DEVREF, c): return True
     return re.search(OPS, c) is not None
-def _subst_split(w):
-    """Round 7: (bodies, rest) for shell word w (raw text, as _sh_tokens keeps it). bodies: the command
-    substitutions `$(...)` and `` `...` `` in w, also those nested in `${...}`; a body that cannot be delimited
-    runs to the end of w. rest: w with those bodies cut out, which is what the walk reads as the word itself.
-    A `$(` or backquote after a backslash is not taken for a substitution, so it stays in rest."""
+def _subst_split(w, sep=' '):
+    """Round 7: (bodies, rest) for shell word w. bodies: the command substitutions `$(...)` and `` `...` `` in
+    w, also those nested in `${...}`; a body that cannot be delimited runs to the end of w. rest: w with each
+    of those substitutions replaced by sep (one space by default). A `$(` or backquote after a backslash is not taken for a
+    substitution, so it stays in rest. Round 8 (Codex Q1159 R7 #1): w is the word as written in the step (its
+    raw span), and a cut-out substitution leaves a space, not nothing, so `sol$(true)ve` leaves `sol ve`: the
+    text on either side of a body is never joined into a name the step's text does not hold."""
     out, rest, i, n = [], [], 0, len(w)
     while i < n:
         ch = w[i]
@@ -765,21 +779,48 @@ def _subst_split(w):
             elif w[i + 1] == '(':
                 out.append(w[i + 2:j - 1])
             else:
-                inner, irest = _subst_split(w[i + 2:j - 1])
-                out.extend(inner); rest.append('${' + irest + '}')
-            i = j; continue
+                inner, irest = _subst_split(w[i + 2:j - 1], sep)
+                out.extend(inner); rest.append('${' + irest + '}'); i = j; continue
+            rest.append(sep); i = j; continue
         rest.append(ch); i += 1
     return out, ''.join(rest)
 def _solve_count(t):
     """Round 7: how many times the name `solve` stands as a word or path tail in t (not inside a longer
     name: `solve.c`, `--solve`, `solve_main` do not count), after the spelling is flattened the way the
     shell may decode it: a backslash-newline is dropped, each `$'...'` is decoded, and every quote character
-    and backslash is removed. Used on the whole step and on each word the walk reads, so the two counts
-    are taken by one rule."""
+    and backslash is removed. Round 8: applied only to text as written, never to a word the tokenizer has
+    already decoded: to one word (_solve_word, _ub_scan), to the text between words, and, by _solve_step's
+    two fallbacks, to a whole text (one the tokenizer refuses, or a body more than 64 deep)."""
     t = t.replace('\\\n', '')
     t = re.sub(r"\$'((?:\\.|[^'\\])*)'", lambda m: _ansi_c(m.group(1)), t)
     t = re.sub(r'[\'"\\]', '', t)
     return len(re.findall(r'(?<![A-Za-z0-9_.+-])solve(?![A-Za-z0-9_.+-])', t))
+def _solve_word(raw, body_count):
+    """Round 8: the solve count of one word as written: its text with each substitution replaced by a space
+    (_subst_split), plus body_count(b) for each body b. _ub_scan counts a word it reads by these same terms,
+    except that it gives 0 for the rest of a word with a substitution left in it and for a body it does not
+    read (more than four deep, or one the tokenizer refuses)."""
+    bodies, rest = _subst_split(raw)
+    return _solve_count(rest) + sum(body_count(b) for b in bodies)
+def _solve_step(t, _depth=0):
+    """Round 8 (Codex Q1159 R7 #1): the solve count of a whole text, on the same spelling and by the same
+    rule as the walk's count: t is cut into tokens by the walk's own tokenizer call, each word is counted as
+    written (_solve_word), each substitution body by this function again, and the text outside every word
+    (blanks, operators) flat. A text the tokenizer refuses, or a body more than 64 deep, is counted flat."""
+    sp = []
+    try:
+        toks = _sh_tokens(t, ';&|()\n', sp)
+    except ValueError:
+        return _solve_count(t)
+    if _depth >= 64:
+        return _solve_count(t)
+    n, gap, last = 0, [], 0
+    for (w_, isop_), (s_, e_) in zip(toks, sp):
+        if not isop_:
+            gap.append(t[last:s_]); last = e_
+            n += _solve_word(t[s_:e_], lambda b: _solve_step(b, _depth + 1))
+    gap.append(t[last:])
+    return n + _solve_count(' '.join(gap))
 def unbounded_branch(c):
     """LB-A6 (W2/Q-435). `./solve --branch 24 0 0` prints "No time limit -- running to
     completion": a reader who pastes it never gets the shell back, and a lane that runs it
@@ -857,15 +898,32 @@ def unbounded_branch(c):
     # an escaped backslash (`"\\$(...)"`) was taken for an escaped `$` (#2); `coproc {` and `f() {` opened no
     # frame, so an export in their bodies was credited (#3); an `esac` with no case open was a plain word (#4).
     # Round 7 replaces "read every shape right" with two checks that do not depend on it.
-    # (1) Counting. _solve_count counts the `solve` names in the whole step (flattened: quotes and
-    # backslashes removed, `$'...'` decoded). The walk counts them with the same function in each word it
-    # reads: a word's substitution bodies are cut out and counted by the walk of each body; a word with a `$(`
-    # or backquote left in it after the cut counts none; a body nested more than four deep is not read and
-    # counts none. When the two counts differ, the step is FAIL-UNBOUNDED, bounded or not. Text the walk does
-    # not read as words (compound headers, case patterns, those leftover substitutions, deep nesting) is
-    # therefore failed, not passed, when it names solve. Not covered: a solve name inside a word the walk does
-    # read is judged as that word, so an argument (`pgrep -f 'solve ...'`, `bash -c './solve 0'`, `nice
-    # ./solve 0 128`) is not read as a command, and a name built at run time (`$x`, `${x:-solve}`) is not seen.
+    # (1) Counting. Two counts of the `solve` names (_solve_count: a word or path tail, after quotes and
+    # backslashes are removed and `$'...'` decoded) are compared, and any difference, in either direction,
+    # makes the step FAIL-UNBOUNDED, bounded or not. Round 7 took the step's count over the whole text and the
+    # walk's count over words the tokenizer had already decoded, so one word could count differently on the
+    # two sides, and an extra count from a harmless word cancelled a skipped solve (Codex Q1159 R7 #1:
+    # `"$'\\x73olve'"`, decoded twice on the walk's side; `sol$(true)ve`, joined into `solve` when its body was
+    # cut out). Round 8 takes both counts on the same spelling by the same terms: the step is cut into tokens
+    # by the walk's own tokenizer call, and each word is counted on its text as written in the step (its
+    # token span), with every substitution replaced by a space, plus the count of each substitution body,
+    # found again the same way (_solve_word). _solve_step adds these terms over every word of the step (and
+    # counts the text outside the words, blanks and operators, flat). The walk adds the same terms over the
+    # words it reads, and gives 0 for: a word it does not read (compound headers, case patterns, the `in` list
+    # of for/select), the rest of a word that still holds a `$(` or backquote after the cut, a body nested
+    # more than four deep, and a body the tokenizer refuses. Every term is 0 or more, and each of the walk's
+    # terms is at most the matching term of _solve_step (equal when that word or body was read in full), so
+    # the walk's count is never larger, and the two are equal only when every term the walk left out is 0:
+    # a solve name in any of that text fails the step. (A fuzz of 200,000
+    # random steps found no step where the walk's count was larger.) Round 8 also fails a read word in which
+    # cutting the substitutions out with nothing in their place makes more solve names than cutting them out
+    # with a space (`./sol$(true)ve 0`): bash joins those pieces when the body prints nothing; round 7 failed
+    # that word only through the extra count above. A step that only prints such a decoy (`printf %s
+    # sol$(true)ve`) therefore still fails (a false RED), while `printf %s "$'\\x73olve'"` alone now RUNs.
+    # Not covered: a solve name inside a word the walk does read is judged as that word, so an argument
+    # (`pgrep -f 'solve ...'`, `bash -c './solve 0'`, `nice ./solve 0 128`) is not read as a command, and a
+    # name built at run time (`$x`, `${x:-solve}`, `./solve$(true) 0`, whose count is the same on both sides)
+    # is not seen.
     # (2) Credit. An `export` (or a bare assignment later exported) is credited only when all of these hold:
     # it is a simple command whose first word (after `!` or `time`) is `export` without -n, or whose words are
     # all NAME=value; the separator before it is the start, `;` or a newline, and the one after it is the end,
@@ -877,17 +935,20 @@ def unbounded_branch(c):
     # Credit given before the flag is set is kept. A misreading outside this list is caught only by (1), and
     # only when it hides a solve name. A step that shlex cannot split is not judged at all (as before).
     bad, read = _ub_scan(c, 0, None)
-    return bad or read != _solve_count(c)
+    return bad or read != _solve_step(c)
 def _ub_scan(c, _depth, _env):
     """Round 6: unbounded_branch's reading, re-entered for the body of each command substitution with the
     nesting depth and the exports credited before it. Round 7: returns (unbounded, read): read is how many
-    `solve` names (by _solve_count) stand in the words this reading judged, bodies included; a text it
-    cannot tokenize reads none."""
+    `solve` names stand in the words this reading judged, bodies included; a text it cannot tokenize reads
+    none. Round 8: read is taken on each judged word as written in c (its token spans), by _solve_word's
+    terms, so it is _solve_step(c) less the terms of what was not read."""
+    _sp = []
     try:
-        _toks = _sh_tokens(c, ';&|()\n')
+        _toks = _sh_tokens(c, ';&|()\n', _sp)
     except ValueError:
         return False, 0
     _segs, _cur, _i = [], [], 0          # (words, separator before, separator after, inside a compound)
+    _raw = []                            # round 8: per word of _cur, the token spans it was read from
     _sep, _ins, cmdpos, stack = None, False, True, []
     lost, arith = False, 0               # round 6: a closer that matched no frame; `for ((` depth
     _CLOSES = {')': ('(',), 'fi': ('if',), 'done': ('while', 'until', 'for'), '}': ('{',), 'esac': ('case-body',)}
@@ -898,13 +959,13 @@ def _ub_scan(c, _depth, _env):
         if stack:
             stack.pop()
     def _end(after):
-        nonlocal _cur, _sep, _ins
-        _segs.append((_cur, _sep, after, _ins)); _cur, _sep, _ins = [], after, False
+        nonlocal _cur, _sep, _ins, _raw
+        _segs.append((_cur, _sep, after, _ins, _raw)); _cur, _sep, _ins, _raw = [], after, False, []
     while _i < len(_toks):
         _t, _isop = _toks[_i]
         top = stack[-1] if stack else None
         if _isop and _t == '&' and _cur and _cur[-1].endswith(('>', '<')) and _i + 1 < len(_toks) and not _toks[_i + 1][1]:
-            _cur[-1] += '&' + _toks[_i + 1][0]; _i += 2; continue
+            _cur[-1] += '&' + _toks[_i + 1][0]; _raw[-1] = _raw[-1] + [_sp[_i + 1]]; _i += 2; continue
         _i += 1
         if top == 'case-head':
             if not _isop and _t == 'in':
@@ -966,18 +1027,20 @@ def _ub_scan(c, _depth, _env):
             lost = True                        # round 7: a comment or a here-document: text the walk misreads
         if stack or lost:
             _ins = True
-        _cur.append(_t)
+        _cur.append(_t); _raw.append([_sp[_i - 1]])
     _end(None)
     isasg = lambda w: re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', w, re.S) is not None
     isredir = lambda w: re.match(r'\d*(?:[<>]|&>)', w) is not None
     names_solve = lambda sg: any(w in ('--branch', '--sub-branch') or re.fullmatch(r'(?:.*/)?solve', w) for w in sg)
     exported, shvars = dict(_env or {}), {}
     read = 0
-    for _w, _before, _after, inside in _segs:
+    for _w, _before, _after, inside, _wraw in _segs:
         if not _w:
             continue
-        for x in _w:
-            bodies, rest = _subst_split(x)
+        for x in [c[s_:e_] for r_ in _wraw for (s_, e_) in r_]:
+            bodies, rest = _subst_split(x)  # round 8: the word as written (its token span), as _solve_step
+            if _solve_count(_subst_split(x, '')[1]) > _solve_count(rest):
+                return True, read          # round 8: a substitution splits a solve name (`./sol$(true)ve`)
             if '$(' not in rest and '`' not in rest:
                 read += _solve_count(rest)  # round 7: a substitution left in rest was not read: counts none
             for b in bodies:

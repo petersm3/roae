@@ -75658,6 +75658,28 @@ class TestQ1159ExecLane(unittest.TestCase):
             self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a solve name outside the walk's words: " + rows[k])
         for k in (ok, arg):
             self.assertFalse(rows[k].startswith("FAIL-UNBOUNDED"), "control: every solve name was read: " + rows[k])
+
+    def test_r8_a_decoy_word_does_not_cancel_a_skipped_solve(self):
+        # Codex Q1159 R7 #1 (2026-11-19): R7 counted the step on its whole text but the walk on decoded words, so
+        # a harmless word that counted once more on the walk's side (`"$'\\x73olve'"`, decoded twice; `sol$(true)ve`,
+        # joined when its body was cut out) cancelled a solve the walk skipped. R8 counts both sides on each word
+        # as written. Each bad row reads RUN at round 7 except the split command word (FAIL there by the extra
+        # count, kept FAIL by R8's split-name rule)
+        p, dq, sp = self._R7_PRE, "printf '%s' \"$'\\\\x73olve'\"", "printf '%s' sol$(true)ve"
+        bad = (p + dq + '; : "$(: "$(: "$(: "$(: "$(./solve 0)")")")")"',
+               p + dq + "; for r in $(./solve 0); do true; done",
+               p + sp + "; for r in $(./solve 0); do true; done",
+               p + "./sol$(true)ve 0")
+        decoy_only, bounded = p + dq, p + dq + "; ./solve --branch 24 0 3600"
+        split_only = p + sp
+        rows = self._r7_classes(bad + (decoy_only, bounded, split_only))
+        for k in bad:
+            self.assertTrue(rows[k].startswith("FAIL-UNBOUNDED"), "a decoy word hid a skipped solve: " + rows[k])
+        # controls: the double-quoted `$'...'` decoy alone is a printed string, as bash reads it (R7: FAIL); a
+        # bounded solve after it is not failed; the split decoy alone stays FAIL (the rule's declared false RED)
+        for k in (decoy_only, bounded):
+            self.assertFalse(rows[k].startswith("FAIL-UNBOUNDED"), "control: a decoy with nothing skipped: " + rows[k])
+        self.assertTrue(rows[split_only].startswith("FAIL-UNBOUNDED"), "declared false RED: a split solve name: " + rows[split_only])
 # end classes TestQ1159*
 
 
