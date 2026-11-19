@@ -116,6 +116,10 @@ def _wm_head(text, pos):
     # CX-36S-G (D1095, Codex F05-007#14): a comma-delimited PARENTHETICAL of at most three words right
     # before the word judged (`has not, in fact, completed`) is skipped, not taken as the window's start:
     # cutting at its first comma lost the "not" before it.
+    # Q-1159 (U3-7, Codex gpt-6-astra): a parenthetical whose LAST word is an adverbial negator (`has, as
+    # yet not, completed`; not, never, an n't form) negates the word judged; it is not an aside, so it is
+    # kept and the window reads the negator. A negator that opens the aside (`at the ceiling, not the
+    # floor, reaffirmed`) governs the aside's own words, and the aside is still skipped.
     cs = list(_WM_COMMA.finditer(head))
     k = len(cs) - 1
     while k >= 0:
@@ -123,7 +127,8 @@ def _wm_head(text, pos):
         seg = [w.lower() for w in _WM_WORD.findall(head[c.end():])]
         if not seg and k >= 1:
             inner = [w.lower() for w in _WM_WORD.findall(head[cs[k - 1].end():c.start()])]
-            if 1 <= len(inner) <= 3 and not (set(inner) & _WM_COORD):
+            _neg_inner = bool(inner) and (inner[-1] in ('not', 'never') or inner[-1].endswith("n't"))
+            if 1 <= len(inner) <= 3 and not (set(inner) & _WM_COORD) and not _neg_inner:
                 head = head[:cs[k - 1].start()] + ' '
                 k -= 2
                 continue

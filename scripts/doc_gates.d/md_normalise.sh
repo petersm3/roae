@@ -67,6 +67,10 @@
 #     The list model is CommonMark's in outline: an item's content column is its marker's width plus
 #     1-4 spaces, a line indented less ends it unless it is a lazy paragraph continuation, and an
 #     ordered item other than 1 (or an empty item) cannot interrupt a paragraph.
+#     Q-1159 (U3-12, Codex gpt-6-astra): INDENTED CODE (a line 4+ columns past its container's content
+#     column that does not continue a paragraph, and the indented lines after it) stays kind 'text' and
+#     is still scanned as prose; its para block lists those lines under 'icode' (1-based; the key is
+#     absent when there are none), so a leg that HARVESTS (an attesting sha) can leave them out.
 #   * 🔴 AN UNCLOSED FENCE IS NOT A FENCE HERE. CommonMark renders it as code to end of file; a leg
 #     that exempts code would then silently exempt the whole rest of the document, and one stray
 #     ``` is all that takes. So the opener is returned in `unclosed` (its line number) and its lines
@@ -461,6 +465,8 @@ def _md_inline_text(s, fold):
 _MD_CODE_EMPH = _mre.compile(r'(?<![0-9A-Za-z])[*_]+|[*_]+(?![0-9A-Za-z])|~~')
 def _md_inline_code(seg, fold):
     seg = seg.replace('\\|', '|')        # GFM: a pipe escaped for a table cell renders as |
+    if fold and '\u2212' in seg:          # Q-1159 (U3-3): the D1081 leading-sign rule holds in a code span too
+        seg = _MD_SPM_LEAD.sub('-', seg)
     seg = _MD_DGRP.sub(',', seg)
     seg = _MD_CODE_EMPH.sub('', seg)
     return seg.translate(_MD_FOLD) if fold else seg
@@ -469,14 +475,27 @@ def _md_inline_code(seg, fold):
 # split at the span before the link rule ran, so its destination and title survived as text that could
 # carry an exemption word. Such a link is found on the whole block first; its brackets, destination and
 # title are blanked IN PLACE (same length, newlines kept), so every offset below still lines up.
-_MD_CLINK = _mre.compile(r'(?<![\\!])\[((?:[^\[\]\\`\n]|\\.|(`+)[^`]*?\2)*?`(?:[^\[\]\\\n]|\\.)*)\]'
+# Q-1159 (Codex gpt-6-astra, U3-2): an IMAGE with such a label (`![`x`](dest "title")`) renders its label as
+# alt text and its title as a tooltip, like a link; the `!` is now taken with it, so its destination and title
+# are blanked the same way. Q-1159 (U3-1): the pass runs on the whole block, so it now keeps only a match that
+# starts and ends OUTSIDE the block's code spans; link-shaped text inside a wider span (``[`x`](u "t")``) is
+# code, and code is kept as written.
+_MD_CLINK = _mre.compile(r'(?<!\\)(!?)\[((?:[^\[\]\\`\n]|\\.|(`+)[^`]*?\3)*?`(?:[^\[\]\\\n]|\\.)*)\]'
                          r'(\((?:[ \t]*(?:<[^<>\n]*>|(?:[^()\s\\]|\\.|\([^()\s]*\))*)'
                          r'(?:[ \t]+(?:"[^"\n]*"|\'[^\'\n]*\'|\([^()\n]*\)))?[ \t]*)\))')
 def _md_codelabel_links(t):
     if '`' not in t or '](' not in t:
         return t
     blank = lambda x: ''.join(c if c == '\n' else ' ' for c in x)
-    return _MD_CLINK.sub(lambda m: ' ' + m.group(1) + blank(']' + m.group(3)), t)
+    code = [(x, y) for c, x, y in _md_spans(t) if c]
+    def in_code(p):
+        k = _mbisect.bisect_right(code, (p, float('inf'))) - 1
+        return k >= 0 and code[k][0] <= p < code[k][1]
+    def one(m):
+        if in_code(m.start()) or in_code(m.end() - 1):
+            return m.group(0)
+        return blank(m.group(1)) + ' ' + m.group(2) + blank(']' + m.group(4))
+    return _MD_CLINK.sub(one, t)
 
 def md_inline_lines(lines, fold=True):
     """md_inline of each line of ONE block (a paragraph, a list item), with code spans paired
@@ -580,6 +599,7 @@ def md_parse(text):
     info, body, item = {}, {}, set()
     unclosed, shadow = [], [False] * n
     stack, sdep, prev_text = [], 0, False
+    icode, prev_ic = [False] * n, False     # Q-1159 (U3-12): indented-code lines; flags only, no flow change
     i = 0
     while i < n:
         d = DEP[i]
@@ -600,6 +620,8 @@ def md_parse(text):
         while stack and ind < stack[-1] and not (prev_text and not lead and _md_item(bi, not sib) is None):
             stack.pop()                     # the line is not indented into the item: the item ended
         base = stack[-1] if stack else 0
+        icode[i] = ind - base >= 4 and (not prev_text or prev_ic)
+        prev_ic = icode[i]
         # CX-36S-F (D1085, Codex F05-010#10): a fence can OPEN a list item (`- ```` ... ```` ``` ````): the
         # marker is read first, the item pushed, and the fence matched on the item's content.
         if m is None:
@@ -736,9 +758,46 @@ def md_parse(text):
             continue
         pb = md_para([(x + 1, L[x]) for x in range(i, j)])
         pb['shadow'] = shadow[i]
+        _ic = [x + 1 for x in range(i, j) if icode[x]]
+        if _ic:
+            pb['icode'] = _ic
         blocks.append(pb)
         i = j
     return L, kind, blocks, unclosed
+
+# md_block_spans(txt) -> [(x, y)]: the inline code spans of txt (offsets into txt, backticks included) as
+# each paragraph or heading BLOCK renders them, so a span may cross the line ends inside its block.
+# md_prose_lines(txt) -> the lines of txt as PROSE: code and fence lines, and lines under an unclosed fence
+# ('shadow'), are ''; the code spans are masked with 'x' (newlines and lengths kept). Q-1159 (U3-11, Codex
+# gpt-6-astra): GATE 4 masked spans one physical line at a time, so an `<a id=..>` inside a span that wraps
+# counted as an anchor; GATE 4b reads md_block_spans to tell a `**` inside a wrapped span from a label.
+def md_block_spans(txt, parsed=None):
+    p = parsed or md_parse(txt)
+    L = txt.split('\n')
+    offs, acc = [], 0
+    for l in L:
+        offs.append(acc); acc += len(l) + 1
+    out = []
+    for b in p[2]:
+        if b['kind'] not in ('para', 'heading') or b.get('shadow'):
+            continue
+        a, e = b['start'] - 1, b['end']
+        seg = '\n'.join(L[a:e])
+        if '`' in seg:
+            out.extend((offs[a] + x, offs[a] + y) for x, y in md_code_spans(seg))
+    return out
+
+def md_prose_lines(txt):
+    p = md_parse(txt)
+    L = txt.split('\n')
+    cl = {i for i, k in enumerate(p[1]) if k in ('code', 'fence')}
+    cl |= {x - 1 for b in p[2] if b.get('shadow') for x in range(b['start'], b['end'] + 1)}
+    ch = list('\n'.join(md_mask_code(l) for l in L))     # a table row, or any line outside a block: per line
+    for x, y in md_block_spans(txt, p):
+        for q in range(x, y):
+            if ch[q] != '\n':
+                ch[q] = 'x'
+    return ['' if i in cl else l for i, l in enumerate(''.join(ch).split('\n'))]
 
 def md_para(lines):
     parts, starts, lns, off = [], [], [], 0

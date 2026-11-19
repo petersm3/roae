@@ -150,19 +150,31 @@ def _sp_ansi_c(s, j):
 
 def _sp_param_subs(t):
     # CX-36S-G (D1089, Codex F05-004#14): the $( ) substitutions nested inside a parameter expansion
-    # (`${V:-$(emit)}`) -- their bodies, for sp_sh_commands to recurse into.
-    out, i = [], 2
-    while True:
-        i = t.find('$(', i)
-        if i < 0:
-            return out
+    # (`${V:-$(emit)}`) -- their bodies, for sp_sh_commands to recurse into. Q-1159 (U3-5, Codex
+    # gpt-6-astra): a BACKTICK substitution there (`${V:-\`emit\`}`) runs too; its body is returned the same
+    # way. One left-to-right scan, so a backtick inside a $( ) body is read once, by the recursion into it.
+    out, i, n = [], 2, len(t)
+    while i < n:
+        c = t[i]
+        if c == '\\':
+            i += 2; continue
+        if c == '`':
+            j = i + 1
+            while j < n and t[j] != '`':
+                j += 2 if t[j] == '\\' else 1
+            if j >= n:
+                return out
+            out.append(t[i + 1:j]); i = j + 1; continue
         if t.startswith('$((', i):
             i += 3; continue
-        try:
-            e = _sp_balanced(t, i + 2, '(', ')')
-        except SpError:
-            return out
-        out.append(t[i + 2:e - 1]); i = e
+        if t.startswith('$(', i):
+            try:
+                e = _sp_balanced(t, i + 2, '(', ')')
+            except SpError:
+                return out
+            out.append(t[i + 2:e - 1]); i = e; continue
+        i += 1
+    return out
 
 def _sp_balanced(s, i, op, cl):
     # s[i] is just past the opener; returns the index just past the matching closer. Inside $(..)
@@ -351,7 +363,10 @@ def sp_sh_lex(text):
             if cur is None:
                 cur = SpWord(); cur_line = line; cur_start = i
             cur.quoted = True
-            add(''.join(out), 'lit'); line += s.count('\n', i, j); i = j + 1; continue
+            # Q-1159 (U3-4, Codex gpt-6-astra): bash ends a $'...' string at a decoded NUL (\x00, \0, \u0000,
+            # \c@); the rest of that quoted string is not part of the word bash runs.
+            _txt = ''.join(out).split('\x00', 1)[0]
+            add(_txt, 'lit'); line += s.count('\n', i, j); i = j + 1; continue
         if c == '"':
             j = _sp_dq_end(s, i + 1)
             if cur is None:
@@ -466,7 +481,7 @@ def sp_sh_commands(text, sub=True, _off=0):
                         out.extend(sp_sh_commands(t[2:-1], True, ln - 1 + _off))
                 if k == 'exp' and t.startswith('`'):
                     out.extend(sp_sh_commands(t[1:-1], True, ln - 1 + _off))
-                if k == 'exp' and t.startswith('${') and '$(' in t:
+                if k == 'exp' and t.startswith('${') and ('$(' in t or '`' in t):
                     for _body in _sp_param_subs(t):
                         out.extend(sp_sh_commands(_body, True, ln - 1 + _off))
         if skip:
@@ -748,9 +763,18 @@ def sp_strip_comments(src, lang):
                 _sp_blank(out, _a, _b)
                 # CX-36S-G (D1094, Codex F05-004#12): an f-string statement's {...} EXPRESSIONS run; only
                 # its string segments are blanked (python 3.12 gives their exact positions).
+                # Q-1159 (U3-6, Codex gpt-6-astra): an expression inside a FORMAT SPEC (`f"{0:{call()}}"`) runs
+                # too; the spec is a JoinedStr of its own, so the values are gathered at every depth.
                 if isinstance(node.value, _sast.JoinedStr):
-                    for _fv in node.value.values:
-                        if isinstance(_fv, _sast.FormattedValue) and getattr(_fv.value, 'end_lineno', None):
+                    _fvs, _todo = [], [node.value]
+                    while _todo:
+                        for _fv in _todo.pop().values:
+                            if isinstance(_fv, _sast.FormattedValue):
+                                _fvs.append(_fv)
+                                if isinstance(_fv.format_spec, _sast.JoinedStr):
+                                    _todo.append(_fv.format_spec)
+                    for _fv in _fvs:
+                        if getattr(_fv.value, 'end_lineno', None):
                             _x, _y = at(_fv.value.lineno, _fv.value.col_offset), at(_fv.value.end_lineno, _fv.value.end_col_offset)
                             out[_x:_y] = _keep[_x - _a:_y - _a]
         return ''.join(out)
