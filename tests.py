@@ -77563,7 +77563,16 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
             fh.write("x")
         os.chmod(keep, 0o400)
         os.symlink(ext, os.path.join(base, "roae_tmpguard.link"))
-        env = dict(os.environ, TMPDIR=base)
+        # Q-1158 R6 (Codex Q1158 R5 #1): the positive control below needs a /proc the guard can read as showing
+        # every process. Since R5 that is a mountinfo with exactly one plain /proc row; a host with none or
+        # several (a sandbox that stacks a second procfs) made the guard keep every root and this test fail. The
+        # guard is pointed at a fixture holding one plain row, so the host's mount table no longer decides it.
+        mdir = tempfile.mkdtemp(prefix="q1158mi1_")
+        self.addCleanup(shutil.rmtree, mdir, True)
+        mi = os.path.join(mdir, "mountinfo")
+        with open(mi, "w") as fh:
+            fh.write("1 0 8:1 / / rw - ext4 /dev/root rw\n30 28 0:25 / /proc rw,nosuid - proc proc rw\n")
+        env = dict(os.environ, TMPDIR=base, TMP_LEAK_GUARD_MOUNTINFO=mi)
         r = subprocess.run(["bash", self.GUARD, "--", "true"], cwd=self.ROOT, capture_output=True, text=True,
                            timeout=120, env=env)
         self.assertIn("TMP_LEAK_GUARD=PASS", r.stdout.splitlines(), r.stdout + r.stderr)
@@ -77609,7 +77618,9 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
         # controls, which must reap it. Red at the R4 commit on the rows marked R4: two /proc rows with the unrestricted
         # one last (R4 took the last row), a mount source spelled "-" (R4 split at the last lone "-"), and
         # hidepid=0/off beside subset=pid or a second hidepid (R4's first-match case). Also kept: a /proc that is
-        # not procfs. Controls: one plain row, with and without optional fields.
+        # not procfs. Controls: one plain row with no optional fields, with one (shared:5), and with two
+        # (shared:5 master:2, hidepid=off). Q-1158 R6 (Codex Q1158 R5 #2): the no-optional-fields control was
+        # missing; the comment said it was there.
         ns = os.readlink("/proc/self/ns/pid")
         p = subprocess.Popen(["true"]); p.wait()
         plain = "30 28 0:25 / /proc rw,nosuid shared:5 - proc proc rw"
@@ -77624,6 +77635,7 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
             ("R4 not procfs", "30 28 0:25 / /proc rw - tmpfs tmpfs rw", False),
             ("hidepid=ptraceable", "30 28 0:25 / /proc rw - proc proc rw,hidepid=ptraceable", False),
             ("no separator", "30 28 0:25 / /proc rw proc proc rw", False),
+            ("control no optional fields", "30 28 0:25 / /proc rw,nosuid - proc proc rw", True),
             ("control plain", plain, True),
             ("control optional fields, hidepid=off", "30 28 0:25 / /proc rw shared:5 master:2 - proc proc rw,hidepid=off", True),
         )
