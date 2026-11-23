@@ -73782,7 +73782,7 @@ class TestQ1156GateFixes(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1156_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1156_")
         cls.n = 0
 
     @classmethod
@@ -75227,7 +75227,7 @@ class TestQ1159ExecLane(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="q1159el_")
+        cls.tmp = _class_tmpdir(cls, prefix="q1159el_")
         cls.n = 0
 
     @classmethod
@@ -77714,6 +77714,31 @@ class TestTmpLeakGuardQ1158(unittest.TestCase):
 
     def test_d5_01_gate_leaves_nothing(self):       # L5: 40 tmp.* dirs per run
         self._gate_leaves_nothing("scripts/d5_01_q1c_skip_gate.sh", "D5_01_Q1C_SKIP_GATE=PASS")
+
+    def test_no_setupclass_calls_mkdtemp_directly(self):
+        # The L9 census, kept current (Q-1158 rebuild on a4ee1c28 + Q-1159, 2026-11-23). Q-1156 (public since
+        # a4ee1c28) and Q-1159 each added a setUpClass whose temp dir came from tempfile.mkdtemp, which leaks
+        # when setUpClass raises (test_setupclass_failure_cleans_up). Read with the AST: a tempfile.mkdtemp
+        # call whose enclosing function is a setUpClass is a finding; the converted sites are counted.
+        import ast
+        with open(os.path.join(self.ROOT, "tests.py"), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        direct, conv = [], 0
+        def walk(node, cls, fn):
+            nonlocal conv
+            for ch in ast.iter_child_nodes(node):
+                c = ch.name if isinstance(ch, ast.ClassDef) else cls
+                f = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+                if isinstance(ch, ast.Call) and fn == "setUpClass":
+                    g = ch.func
+                    if isinstance(g, ast.Attribute) and g.attr == "mkdtemp" and getattr(g.value, "id", "") == "tempfile":
+                        direct.append("%s:%d" % (cls, ch.lineno))
+                    elif isinstance(g, ast.Name) and g.id == "_class_tmpdir":
+                        conv += 1
+                walk(ch, c, f)
+        walk(tree, None, None)
+        self.assertGreaterEqual(conv, 166, "precondition: the converted sites are read (164 at 8582a11c, 2 in this class's fixtures, + Q-1156, + Q-1159)")
+        self.assertEqual(direct, [], "setUpClass temp dirs not made with _class_tmpdir")
 
     def test_setupclass_failure_cleans_up(self):
         # L9's red test. A class whose setUpClass makes its dir and then RAISES: unittest skips
