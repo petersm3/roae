@@ -77136,7 +77136,7 @@ class TestQ1161Round2(unittest.TestCase):
         self.assertTrue(any("41 lines sum 1453" in l for l in self._fails(out)), out)
         rc, out = self._g96({"scripts/tr12_repro.sh": ("% float(b / v) if v < b else", "% 5.2 if v < b else")})
         self.assertNotEqual(rc, 0, out)
-        self.assertTrue(any("does not hold `% float(b / v) if v < b else` once" in l for l in self._fails(out)), out)
+        self.assertTrue(any("does not hold the pinned computing expression `% float(b / v) if v < b else` once" in l for l in self._fails(out)), out)
 
     # #11: a fragment in an explicit destination keeps its trailing punctuation
     def test_r2_11_gate73_explicit_destination_keeps_its_dot(self):
@@ -77168,6 +77168,85 @@ class TestQ1161Round2(unittest.TestCase):
         m = self._r("scripts/doc_gates.d/95_derived_figures_scope.sh")
         self.assertIn("is a write when no\n  # `;`, `&` or `|` stands between `let` and the name", m)
 # end class TestQ1161Round2
+
+
+class TestQ1161Round3(unittest.TestCase):
+    """Q-1161 round 3: the seven findings of the Codex (gpt-6-astra) delta read of round 2 (codex_q1161_r2),
+    A-G. Each test plants the finding's input and fails on the round-2 commit. Findings by OpenAI Codex;
+    tests and fixes by Claude (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _leg = TestQ1048G5ScopeAndCitations._leg
+    _mini = TestQ1048G5ScopeAndCitations._mini
+    _env = TestQ1048G5ScopeAndCitations._env
+    _fails = TestQ1048G5ScopeAndCitations._fails
+    _cd = TestQ1048G5ScopeAndCitations._cd
+    CH = TestQ1048G4DerivedFigures.CH
+    _r = TestQ1161Round2._r
+    _tmp = TestQ1161Round2._tmp
+    _g64 = TestQ1161Round2._g64
+    _g96 = TestQ1161Round2._g96
+
+    def _g58(self, line):
+        return self._leg({"documentation/CANONICAL_HASHES.md": self.CH,
+                          "doc/A.md": "Three independent paths validate 11.2T.\n\n" + line + "\n"}, "witness-count")
+
+    def test_r3_a_gate58_only_the_first_segment_is_the_comparison(self):
+        for name, line, charged in (("comparison then list", "Unlike 100T, 11.2T, 10T and 560T have nine independent paths.", True),
+                                    ("and after a comma", "11.2T and 10T, 100T and 560T have nine independent paths.", True),
+                                    ("compound comparison", "Unlike 11.2T and 10T, 100T and 560T have nine independent paths.", False),
+                                    ("round-2 case", "Unlike 11.2T, 100T and 560T have nine independent paths.", False)):
+            with self.subTest(case=name):
+                rc, out = self._g58(line)
+                if charged:
+                    self.assertNotEqual(rc, 0, out)
+                    self.assertTrue(any("for 11.2T" in l for l in self._fails(out)), out)
+                else:
+                    self.assertEqual(rc, 0, out)
+
+    def test_r3_b_gate75_open_parenthesis_is_its_own_clause(self):
+        bs = "".join("Boundary %d is mandatory in every working set of the greedy search (%d).\n\n" % (i, i) for i in range(11))
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set without exception (greedy sets only).\n"},
+                            "boundary-scope")
+        self.assertEqual(rc, 0, "an open parenthesis restricts the claim\n" + out)
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set, not (only) the greedy one.\n"},
+                            "boundary-scope")
+        self.assertNotEqual(rc, 0, "control: a closed parenthesis keeps the negation\n" + out)
+
+    def test_r3_c_d_gate64_sentence_10T_and_an_article(self):
+        rc, out = self._g64("At 10T, identifying boundaries beyond C1–C5 (four in total).")
+        self.assertEqual(rc, 0, "a valid 10T claim is judged, not a scanner failure\n" + out)
+        bm = self._r("documentation/BOUNDARY_MINIMUM.md")
+        row = next(l for l in bm.split("\n") if l.startswith("| d3 10T (706M) | **4** |"))
+        rc, out = self._g64("At 10T, identifying boundaries beyond C1–C5 (the four in total).",
+                            bm.replace(row, row.replace("| **4** |", "| **5** |", 1)))
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("allowed counts for d3 10T are [5]" in l for l in self._fails(out)), out)
+
+    def test_r3_e_gate73_equivalent_explicit_destinations(self):
+        cd = self._cd("| CY | [y](CITATIONS.md#yuan.) p. 99 | ok | [r](R.md) |\n")
+        self.assertEqual(cd["documentation/R.md"].count("[y](CITATIONS.md#yuan)"), 1, "precondition")
+        cd["documentation/R.md"] = cd["documentation/R.md"].replace("[y](CITATIONS.md#yuan)", "[y](<CITATIONS.md#yuan.>)")
+        rc, out = self._leg(cd, "scorecard-attribution")
+        self.assertEqual(rc, 0, "the same destination in angle brackets backs the Source\n" + out)
+        rc, out = self._leg(self._cd("| CY | [y]( CITATIONS.md#yuan.) p. 99 | ok | [r](R.md) |\n"), "scorecard-attribution")
+        self.assertNotEqual(rc, 0, "a blank after `](` is still an explicit destination\n" + out)
+
+    def test_r3_f_gate96_blanks_in_the_expression(self):
+        rc, out = self._g96({"scripts/tr12_repro.sh": ("% float(b / v) if v < b else", "% float(b/v) if v < b else")})
+        self.assertEqual(rc, 0, "the same computation with other spacing\n" + out)
+        rc, out = self._g96({"scripts/tr12_repro.sh": ("% float(b / v) if v < b else", "% 5.2 if v < b else")})
+        self.assertNotEqual(rc, 0, out)
+
+    def test_r3_g_mc_percentage_before_a_measurement(self):
+        src = self._r("scripts/tr12_repro.sh")
+        m = re.search(r"awk '(/%\\\)/ \{.*?exit bad \})' \"\$WORK/ls_w0_mc\.out\"", src)
+        gold = self._r("scripts/tr12_expected/n9/a0_ls_w0_mc.txt")
+        d = self._tmp()
+        with open(os.path.join(d, "o.txt"), "w") as fh:
+            fh.write(gold.replace("42824 / 1000000", "(999.000000%) 42824 / 1000000"))
+        r = subprocess.run(["awk", m.group(1), os.path.join(d, "o.txt")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+# end class TestQ1161Round3
 
 
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from

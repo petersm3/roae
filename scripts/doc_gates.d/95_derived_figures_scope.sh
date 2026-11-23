@@ -385,17 +385,22 @@ for f in files:
                     # from ...) opens it: in "Unlike 11.2T, 100T and 560T have ..." the comma ends the comparison.
                     if own is not None and cb:
                         bef=[(p,d) for p,d in ds if p<mm.start()]
-                        k=len(bef)-1; joined=False; viacomma=[]
+                        # Round 3 (Codex Q1161-R2 A): the comparison phrase is the chain's FIRST comma-delimited
+                        # segment only -- "Unlike 100T, 11.2T, 10T and 560T have ..." compares 100T alone, and
+                        # "Unlike 11.2T and 10T, 100T ..." compares both; an `and` after a comma still joins.
+                        k=len(bef)-1; joined=False; kinds=[]
                         while k>0:
                             gap=s[bef[k-1][0]+len(bef[k-1][1]):bef[k][0]]
-                            if re.fullmatch(r"\s*(?:,\s*)?(?:and\s+|&\s*|/\s*)(?:the\s+)?",gap) and not viacomma: joined=True
-                            elif not (joined and re.fullmatch(r"\s*,\s*(?:the\s+)?",gap)): break
-                            else: viacomma.append(bef[k-1][1])
+                            if re.fullmatch(r"\s*(?:,\s*)?(?:and\s+|&\s*|/\s*)(?:the\s+)?",gap): joined=True; kinds.append("and")
+                            elif joined and re.fullmatch(r"\s*,\s*(?:the\s+)?",gap): kinds.append("comma")
+                            else: break
                             k-=1; owns.append(bef[k][1])
-                        if viacomma:
+                        if "comma" in kinds:
                             head=re.split(r"[.;:!?(—–]",s[:bef[k][0]])[-1]
                             if re.search(r"(?i)\b(?:unlike|than|compared (?:with|to)|versus|vs\.?|besides|except(?: for)?|apart from|like|as with|from)\s+$",head):
-                                owns=[o for o in owns if o not in viacomma]
+                                chain=owns[::-1]; lk=kinds[::-1]   # left to right; lk[i] joins chain[i] to chain[i+1]
+                                cut=lk.index("comma")+1
+                                owns=chain[cut:]
                     if not any(re.fullmatch(r"11\.2\s?T",o) for o in owns): continue
                     rest+=1
                     v=mm.group(1).lower(); v=int(v) if v.isdigit() else W[v]
@@ -886,7 +891,7 @@ def rows_for(ds):
     if not dm: return []
     return [kk for kk in BY if kk[1]==dm.group(2)+"T" and (dm.group(1) is None or kk[0]==dm.group(1))]
 def judge_inner(f,txt,base0,first_keys):
-    mode=base0; ds5=[]; j=0; lead=len(txt)-len(txt.lstrip())
+    mode=base0; ds5=[]; j=0; lead=re.match(r"\s*(?:the\s+)?",txt,re.I).end()   # round 3 (R2 D): "(the four …"
     def judge(it,N,mode,keys):
         nonlocal j
         for kk in sorted(keys):
@@ -952,7 +957,7 @@ for f in files:
             allowed=sz if base=="5" else sz7
             if N not in allowed: print("HIT\t%s\t'%s' — allowed counts for %s are %s (BOUNDARY_MINIMUM.md sizes %s%s)"%(f,m.group(0),where,sorted(allowed),sorted(sz),"" if base=="5" else ", minus the two that are C6/C7"))
             if inner:
-                fk=[tuple(x) for x in re.findall(r"d([23]) (\S+)",where)] if own else list(BY)
+                fk=[tuple(x) for x in re.findall(r"d([23]) (\d+(?:\.\d+)?T)",where)] if own else list(BY)
                 k+=judge_inner(f,flat[ss+inner[0]+1:ss+inner[1]],base,fk)
 print("POP\t%d\t%d\t%s\t%s\t%d"%(n,len(files),",".join(map(str,sorted(S))),",".join(map(str,sorted(S7))),k))
 PY
@@ -1714,11 +1719,14 @@ CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([a-z0-9_-]+)")
 # bracket, paren, angle, backtick, pipe, quote); sentence punctuation at its end is not part of it.
 CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([^\s()\[\]<>`|\"']+)")
 # Round 2 (Codex gpt-6-astra Q1161-F #11): inside an explicit link destination, `[x](CITATIONS.md#yuan.)`, the
-# trailing punctuation IS part of the fragment; it is dropped only from a bare reference in running text.
+# trailing punctuation IS part of the fragment. Round 3 (R2 E): a destination is explicit when `](` precedes it,
+# with optional blanks and an optional `<` (`[x]( CITATIONS.md#yuan.)`, `[x](<CITATIONS.md#yuan.>)`); everywhere
+# else the trailing punctuation is dropped.
 def _frag(a): return a.rstrip(".,;:!?")
+def _explicit(text, i): return re.search(r"\]\(\s*<?$", text[max(0, i - 40):i]) is not None
 def cites(text, base):
     return {(os.path.normpath(os.path.join(base, m.group(1))),
-             m.group(2) if text[max(0, m.start() - 2):m.start()] == "](" else _frag(m.group(2))) for m in CIT.finditer(text)}
+             m.group(2) if _explicit(text, m.start()) else _frag(m.group(2))) for m in CIT.finditer(text)}
 for r in rows:
     c=[x.strip() for x in re.split(r"(?<!\\)\|", r.strip("|"))]  # Q-525: escape-aware, as GATE 72
     if len(c)<3: continue
@@ -2009,6 +2017,10 @@ for m in mds:
                     # window now stops at the last , ; : or dash before the word. Round 2 (Codex gpt-6-astra
                     # Q1161-F #3): not at `(`, which ends no clause -- "not (only) the greedy one" is negated.
                     win = re.split(r"[,;:—–]", ut[max(0, k - 40):k])[-1]
+                    # Round 3 (Codex Q1161-R2 B): a parenthesis still OPEN at the scope word starts its own clause
+                    # ("without exception (greedy sets only)"); a closed one before it ("not (only) the") does not.
+                    if win.rfind("(") > win.rfind(")"):
+                        win = win[win.rfind("(") + 1:]
                     if not (set(re.findall(r"[a-z']+", win)[-3:])
                             & {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}):
                         return True
@@ -2657,8 +2669,10 @@ fz, ro = int(cs[0][0]), int(cs[0][1])
 # no longer holds the three computing expressions (a number typed in place of `float(b / v)` passed).
 lit = re.findall(r"0\.05/\d+ = \d|\d\.\dx (?:below|above)", row)
 if lit: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0 types a Bonferroni reading as a literal (%s): compute it from the constants" % ", ".join(sorted(set(lit))))
+# Round 3 (R2 F): blanks are ignored, and the message says what is known: the pinned spelling is missing.
+_rn = re.sub(r"\s+", "", row)
 for ex in ("b = fractions.Fraction(1, 20) / n", "% float(b / v) if v < b else", "% float(v / b))"):
-    if row.count(ex) != 1: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0's reading() does not hold `%s` once: the bar, the factor or the verdict is no longer computed from n and p" % ex)
+    if _rn.count(re.sub(r"\s+", "", ex)) != 1: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0's reading() does not hold the pinned computing expression `%s` once (blanks ignored): re-pin it, or restore the computation" % ex)
 crit = rd("documentation/CRITIQUE.md")
 i = crit.find("\n## The observable roster — the itemization of record")
 if i < 0: print("ERROR\tCRITIQUE.md has no '## The observable roster — the itemization of record' section"); raise SystemExit
