@@ -482,8 +482,10 @@ if [ -r "$_G9F" ]; then
     # recipe carries a budget", rc >= 2 is a filter that measured nothing, never an empty clean scan.
     _nb=$(printf '%s\n' "$_nbraw" | grep -v 'SOLVE_NODE_LIMIT\|SOLVE_PER_SUB_BRANCH_LIMIT\|REQUIRED'); _r9v=$?
     _nb=$(printf '%s\n' "$_nb" | sed '/^$/d'); _r9s=$?   # round 2 (Codex Q1161-F #5): this filter's status too
-    if [ "$_r9v" -ge 2 ] || [ "$_r9s" -ne 0 ]; then
-      echo "  [FAIL] G9: the budget filter failed (grep rc $_r9v, sed rc $_r9s) -- this leg measured NOTHING"; G9=$((G9+1))
+    if [ "$_r9v" -ge 2 ]; then
+      echo "  [FAIL] G9: the budget filter failed (rc $_r9v) -- this leg measured NOTHING"; G9=$((G9+1))
+    elif [ "$_r9s" -ne 0 ]; then
+      echo "  [FAIL] G9: the budget filter's blank-line pass failed (sed rc $_r9s) -- this leg measured NOTHING"; G9=$((G9+1))
     elif [ -n "$_nb" ]; then
       echo "  [FAIL] G9: a published --branch recipe carries no budget; it will not return:"
       printf '%s\n' "$_nb" | head -3 | sed 's/^/         /'
