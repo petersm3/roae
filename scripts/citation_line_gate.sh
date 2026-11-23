@@ -268,8 +268,8 @@ PYEOF
 # The gate's matching is unchanged: no anchor rule or window was widened. The two rows left were
 # tr12_repro.sh row_skip text (the a1_q5 wave-3 reason).
 # DRAINED 2 -> 0, 2026-09-25 (Opus BC, batch 14). That reason now names `kc_open` on the cited span
-# solve.c:38150-38151 (the call, then the `fkc->ooc != NULL` refusal) and `KC_MEM_MAX_PAIRS` on
-# :20692, so both citations are CHECKED. The row_skip branch runs only at n>=31, so the n=9
+# solve.c:38230-38231 (the call, then the `fkc->ooc != NULL` refusal) and `KC_MEM_MAX_PAIRS` on
+# :20695, so both citations are CHECKED. The row_skip branch runs only at n>=31, so the n=9
 # expected blocks do not carry the text. Only the ATTESTED rows below remain in this table.
 # A LANDS row still has leg A behind it: a shift under it fails leg A regardless of this pin.
 ALL_PINS_DEFAULT=$(cat <<'PINS'
@@ -541,7 +541,7 @@ def is_unreadable(t):
 # ---- the citation grammar -------------------------------------------------------------------
 # `solve.c:N`, `solve.c:N-M` (en dash too, and the abbreviated `:19133-19151`), and a bare `:N`
 # continuation, which belongs to the most recent `<name>.<ext>:N` citation on the same line and
-# counts only when that one is solve.c ("(solve.c:39335, :42507)", "solve.c:24144/:24775").
+# counts only when that one is solve.c ("(solve.c:39415, :42587)", "solve.c:24147/:24778").
 # (F05-011#9) any run of spaces around the range dash; (F05-011#8, --all-targets) an extensionless
 # tracked name (SHA256SUMS, lean-toolchain) is a file name too.
 _XL = ("|(?:[\\w\\-./]*/)?(?:%s)" % "|".join(re.escape(x) for x in EXTLESS)) if (EXTLESS and os.environ["ALLT"] == "1") else ""
@@ -693,7 +693,7 @@ def cites(line, citer, prev=(), quiet=False):
                 # `Codex v3 solve.c:12:` id on a line used to drop every other citation of that line
                 # from validation, so a stale `solve.c:999` beside it was never checked. dated-row stays
                 # line-wide: it is a property of the row, not of one citation.
-                # the id's citation may continue with glued ranges (`solve.c:10395-10461/:27118-:27381`):
+                # the id's citation may continue with glued ranges (`Codex v2 solve.c:10395-10461/:27118-:27381`):
                 # the excluded span runs to the end of that digit/dash/colon/separator run.
                 spans = [(mm.start(), mm.end() + len(re.match(r'[\d\-\u2013:/,; ]*', line[mm.end():]).group(0)))
                          for mm in rx.finditer(line)]
@@ -810,7 +810,7 @@ def candidates(line, tname="solve.c"):
 def context(lines, li, ismd):
     """The citing line plus its paragraph neighbours (<= 3 lines each way, never across a blank
     line). Hard-wrapped prose puts the symbol on the line BEFORE the number as often as on the
-    same line (`...\n  `long long fail_c1 ...` (`solve.c:44352-44353`)`), and a comment block in a
+    same line (`...\n  `long long fail_c1 ...` (`solve.c:44432-44433`)`), and a comment block in a
     script is one sentence spread over several `#` lines. A markdown TABLE ROW is its own unit:
     the next row is a different claim, so a table row takes no neighbours; nor does a heading."""
     line = lines[li - 1]

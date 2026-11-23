@@ -12005,7 +12005,7 @@ phase1_done:
 
 /* ---------- JSON output ---------- */
 
-/* 🔴 Codex v2 `solve.c:11432` + `solve.c:24253`, fixed 2026-09-04. Three DIFFERENT sizes were
+/* 🔴 Codex v2 `solve.c:11432` + Codex v2 `solve.c:24253`, fixed 2026-09-04. Three DIFFERENT sizes were
    all being reported as one number, "bytes":
      records  = n * SOL_RECORD_SIZE            -- the record stream alone
      logical  = SOL_HEADER_SIZE + records      -- what the file decompresses to, and what the
@@ -12215,7 +12215,7 @@ static void write_json(const char *filename, const char *status,
     fprintf(f, "    \"solutions_bin_records\": %lld,\n", unique_count);
     fprintf(f, "    \"solutions_bin_record_size\": %d,\n", SOL_RECORD_SIZE);
     fprintf(f, "    \"solutions_bin_header_size\": %d,\n", SOL_HEADER_SIZE);
-    /* 🔴 VALUE CORRECTED 2026-09-04 (Codex v2 `solve.c:11432`, `solve.c:24253`; see
+    /* 🔴 VALUE CORRECTED 2026-09-04 (Codex v2 `solve.c:11432`, Codex v2 `solve.c:24253`; see
        documentation/CORRECTIONS.md). solutions_bin_bytes previously held the RECORD-STREAM
        size while its name asserted the file size -- always exactly SOL_HEADER_SIZE (32) short
        of the framing-check formula. It now holds the LOGICAL size (header + records), which is
@@ -29743,7 +29743,7 @@ static void kc_h_scan_tail_checks(const KC *fkc, KcScanTab *T, int want_raw) {
      * not help: its arm below sits inside the ok[i]==0 branch, so an un-run check never reaches
      * it. The consumer ALREADY refuses "not-run" (solve.py atlas_load), so the fix is not a new
      * mechanism -- it is to stop laundering the un-run state through a word nothing checks.
-     * Unreachable at n<=13 (want_raw is forced at :30600 and :31337), so no golden moves. */
+     * Unreachable at n<=13 (want_raw is forced at :30680 and :31417), so no golden moves. */
     int tail_notrun = 0;
     for (int i = 0; i < KC_SCAN_NTC; i++) {
         strcpy(T->tail_report[i], ok[i] < 0 ? "not-run" : (ok[i] ? "PASS" : "FAIL"));
@@ -32429,12 +32429,12 @@ static int kc_h_par_tab_eq(const KcScanTab *A, const KcScanTab *B, int n) {
             !f1_eq(&A->hist[i].mw, &B->hist[i].mw) || !f1_eq(&A->hist[i].mworb, &B->hist[i].mworb))
             return 0;
     /* 🔴 L6a `kw` AND L7' `rid_mass` (Codex KCP5 #2, adjudicated by Fable 2026-09-12).
-     * Both are per-thread accumulators reduced at :28687-28691 and both are PERSISTED --
-     * `kwrank` at :28332/:28338, `rid_mass` at :28348/:28352 -- yet neither appeared in this
+     * Both are per-thread accumulators reduced at :28767-28771 and both are PERSISTED --
+     * `kwrank` at :28412/:28418, `rid_mass` at :28428/:28432 -- yet neither appeared in this
      * comparator, so a difference confined to either could not fail the thread-count or
      * in-core/OOC equality it backs. The gates do not close the gap: L6a's bins are
-     * invariant under an lt/gt swap (:29502), and L7' checks only 1-D marginals of the rid
-     * joint (:29526), so a 2x2 marginal-preserving move also passes. */
+     * invariant under an lt/gt swap (:29582), and L7' checks only 1-D marginals of the rid
+     * joint (:29606), so a 2x2 marginal-preserving move also passes. */
     if (A->kw_ok != B->kw_ok || A->R != B->R) return 0;
     for (int i = 0; i < n * 15; i++)
         if (A->kw[i].cnt != B->kw[i].cnt || A->kw[i].orb != B->kw[i].orb ||
@@ -39132,7 +39132,7 @@ static int kc_ed_tok_done = 0;  /* FV2-E2 D1391: set once KC_ENUM_DESC=<verdict>
             kval = strtol(ks, &kend, 10);
             /* SYNTAX only. The RANGE check belongs to kc_g_check_layer_main, which
              * already tests k against the REAL ladder (`k < 0 || k > fkc->n`,
-             * solve.c:23642) and so knows the bound this dispatch does not. Duplicating
+             * solve.c:23645) and so knows the bound this dispatch does not. Duplicating
              * it here with a constant would be a second source of truth that drifts. */
             if (ks[0] == '\0' || kend == ks || *kend != '\0' ||
                 errno == ERANGE || kval < INT_MIN || kval > INT_MAX) {

@@ -42928,3 +42928,88 @@ Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with A
 claude-opus-5-5 reproduced the findings and designed and built the fixes and tests; the findings are Codex's
 (gpt-6-astra), triaged in an Opus lane; the rulings on U4b-4 and U5-6 are by claude-fable-5-2; the row-assertion defect
 was found while building.
+
+## CX-37H-C — ten test and gate paths that left directories in the temporary directory, a warn-only leak guard, and its tokens documented (scripts/q433_xa_cert_gate.sh; scripts/tr8_merge_pool_integrity_gate.sh; scripts/xa_exact_verdict_gate.sh; scripts/correction_marker_inventory.sh; scripts/d5_01_q1c_skip_gate.sh; scripts/q908_join_accept.sh; scripts/atlas_path_portability_gate.sh; solve.c; tests.py; scripts/tmp_leak_guard.sh; scripts/tmp_leak_guard.allow; documentation/DEVELOPMENT.md; documentation/SOLVE_C_CLI.md)
+
+**2026-11-23.** **Source.** Backlog Q-1158, from an Opus lane's read-only audit of tests.py, the shell scripts and the
+C selftests that tests drive (2026-11-19, on 8582a11c), after test and gate runs were found leaving directories
+behind. Then seven Codex (gpt-6-astra) reads of the fix: the first closed 5 of the 11 sites and called 5 partial and the
+guard open, and the reads found 11, 11, 9, 3, 2, 0 and 3 defects. Every one is fixed, or listed below as an accepted
+residual. Triaged in Opus lanes.
+
+- **What leaked, and what it does now.** Each site was run once under a private `TMPDIR`, and what it left was
+  counted. `q433_xa_cert_gate.sh` left 11 directories (4,840 KB); `tr8_merge_pool_integrity_gate.sh` 6;
+  `xa_exact_verdict_gate.sh` 1; `correction_marker_inventory.sh --selftest` 1; `d5_01_q1c_skip_gate.sh` 40;
+  `atlas_path_portability_gate.sh`'s build arm 1; `q908_join_accept.sh` 1, under a hard-coded `/tmp`;
+  solve's `--kc-g-selftest` 2 under `/tmp`, each holding only `g_layer_sha.ledger`; `solve --selftest` 1 on each of
+  two failure paths (one of 14,640 KB); and a test class whose `setUpClass` raised left its directory. After the fix
+  every one leaves nothing, with the same verdict. Each script removes what it made, on exit and on SIGTERM for the
+  three Python fixtures (which exit 143 when signalled). `solve.c` removes its `--selftest` directory in-process on
+  all five returns after `mkdtemp`: it keeps a descriptor and the (device, inode) of the directory it made, empties
+  the tree through that descriptor (`openat` with `O_NOFOLLOW`, `unlinkat`), and removes the directory by path only
+  while the path still names it; otherwise it keeps it and prints `WARN: --selftest dir kept`. `kc_rm_dir_as` also
+  removes the ledger file. In tests.py a helper `_class_tmpdir` registers a class cleanup, and every
+  `tempfile.mkdtemp` inside a `setUpClass` uses it.
+- **The guard.** `scripts/tmp_leak_guard.sh` runs a command with `TMPDIR` set to a private directory and prints
+  `TMP_LEAK_GUARD=PASS|FAIL|ERROR`. It is not wired into any leg, so it decides nothing yet. Its reaper removes an
+  old private root only when the root's `.pid` row names a process in this guard's own pid namespace that no longer
+  exists, and only when `/proc` is mounted once, as type `proc`, with no `hidepid=` option other than `0` or `off`
+  and no `subset=` option, so that a missing
+  `/proc/<pid>` proves the process is gone; otherwise it keeps every root. A root to reap is first moved into the
+  guard's own root and checked again there. An unreadable directory, an allowlist that is not a regular file, an
+  invalid pattern, or a `TMPDIR` path that no longer holds a real directory is ERROR, not an empty census.
+- **Two tokens documented.** The guard's two tokens were undocumented, so the emitted-surface gate (GATE 89) failed
+  on the round-1 tree. documentation/DEVELOPMENT.md gains an end section, "Verdict tokens added 2026-11-19
+  (Q-1158)", with one row saying what each value rests on. GATE 89 now passes, with neither token undocumented.
+- **Line citations.** solve.c is 80 lines longer, so `solve.c` line citations past the changed lines no longer
+  pointed at their lines (the citation gate, GATE 2c, counted 93 stale in documentation/SOLVE_C_CLI.md alone). 193
+  citation numbers are moved, each by the line map of this batch's solve.c change and by nothing else: 100 in
+  documentation/SOLVE_C_CLI.md and 93 in 27 other files, among them comments in solve.c itself, QUERY_INVENTORY.md,
+  solve.py, scripts/tr12_repro.sh and tests.py. Each points at the same line of code as on the parent, and the move
+  changes digits only. All four modes of the citation gate pass against the parent. Four of the 193 are bare
+  `:N` numbers after a named `solve.c` that the gate does not read; a separate check found them. They were already
+  wrong on the parent and stay wrong in the same way: three example `return 50` sites in SOLVE_C_CLI.md's exit-code
+  table and one number in a dated note in scripts/citation_line_gate.sh. Three more numbers that the gate asked to be
+  moved are not moved, because each is part of a Codex finding id, which names a line in Codex's snapshot and not in
+  this tree: the second number of a v2 id in two solve.c comments (this ledger records the same id in its 2026-09-04
+  entry on solutions_bin_bytes) and one number of a v2 id quoted as an example in scripts/citation_line_gate.sh. Each
+  of the three now has the words Codex v2 directly before it, which is how the gate tells an id from a citation. Four
+  reviewed marker lines whose only change is a moved number are re-keyed in scripts/correction_marker_inventory.sh,
+  each re-read with the same verdict.
+
+**Left open.** Paths that still write to a hard-coded `/tmp`, and so are not seen by a `TMPDIR` guard: the solve.c kc
+selftest templates, verify.c's `g6v_mkdtemp`, `scripts/perf_bench.sh` and `scripts/kc_midn_validate.sh`; the guard
+lists them as warnings. `solve --selftest` has no signal handler, so a killed run can still leave its directory; the
+scripts' cover is SIGTERM only, and SIGKILL cannot be covered. The guard is warn-only until it is wired into the record
+host's test leg. **Accepted residuals (2026-11-19 and 2026-11-23; all Low by the triage, and Codex graded the first two
+High and the next three Medium).** solve.c falls back to the by-path walk,
+without a warning, if the descriptor cannot be opened; the guard checks a root's `.pid` before the move and not after,
+and its move back is not checked against what now sits at the old path (same-user races); the helper's fixed cleanup
+name can collide with a planted sibling; the `TMPDIR` handed out is not checked by (device, inode); the window before
+the helper masks SIGTERM is not tested; the SIGTERM test can fail spuriously, never pass vacuously; under a bash 5.1.16
+build first on `PATH` that test fails its own precondition; and the `setUpClass` census below reads only a literal
+`tempfile.mkdtemp` call written inside a `setUpClass`, so a helper it calls, `from tempfile import mkdtemp` or an alias
+is not seen (none is in tests.py). Codex also named two suspicions that it did not show (the guard's own `/proc`
+entry under an inherited outer procfs; inode reuse after the bound descriptor closes); they were not pursued.
+
+**Sibling search.** In tests.py, an AST pass over every `tempfile.mkdtemp` call inside a `setUpClass`: 164 sites on
+8582a11c, all converted. Rebuilt on a4ee1c28 with Q-1159 below it, the pass found two more, `TestQ1156GateFixes` (from
+CX-37G-R's batch) and `TestQ1159ExecLane`, both converted: 168 converted, none direct (two of the 168 are in this
+batch's own test fixtures). A new test,
+`test_no_setupclass_calls_mkdtemp_directly`, makes that pass a check. One more class allocated a second directory
+outside `setUpClass` (`TestBatchQ1094._lake`); it was converted. For hard-coded `/tmp` prefixes, the guard prints a
+census on every run.
+
+**Not changed.** No canonical sha, count, verdict or published figure. `solve --selftest` still prints PASS with the
+canonical sha `403f7202…`.
+
+**Tests.** `TestTmpLeakGuardQ1158` (16 tests): the guard's selftest, a guard that measures another directory and must
+fail its own selftest, four gates that must leave nothing (each checks its own PASS token before it counts), a class
+whose `setUpClass` raises, the `setUpClass` census, the reaper's live, empty, dead, symlinked and hidden-process roots
+and its `/proc` reader, the helper without `chmod`, the selftest walk's descriptor binding, and SIGTERM to two gates'
+Python fixtures. The four gate tests fail on 8582a11c with the gate's own `[LEAK]` list; the census test fails on the
+rebuilt series before its last commit and names the two sites.
+
+Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with AI assistance (Claude, Anthropic): the
+audit was written in an Opus lane; claude-opus-5-5 built the fixes, the guard and the tests; the review findings are
+Codex's (gpt-6-astra), triaged in Opus lanes.

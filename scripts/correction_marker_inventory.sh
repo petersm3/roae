@@ -800,7 +800,7 @@ REVIEWED = {
     ('documentation/SOLVE_C_CLI.md', '2338b84a23d6'):
         ('1', 'reviewed:dated-label;bullet-already-reads-correctly'),
     # re-keyed batch 35 (was 2cfd795d413c): only a line-number cite on the line moved; re-read, same verdict.
-    ('documentation/SOLVE_C_CLI.md', 'b68e82867526'):  # re-keyed FV2-E2 (was 8edc57212467): only the solve.c line cite moved; re-read, same verdict
+    ('documentation/SOLVE_C_CLI.md', '5400b5dccd0a'):  # re-keyed FV2-E2 (was 8edc57212467): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was b68e82867526): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('1', 'reviewed:line-already-gives-the-256-ceiling'),
     ('documentation/SOLVE_C_CLI.md', '45051dcbdad8'):
         ('1', 'reviewed:rule-already-sized-from-input-bytes'),
@@ -887,7 +887,7 @@ REVIEWED = {
         ('1', 'reviewed:paragraph-above-already-omits-F5'),
     # re-keyed batch 35 (was d929e80c48aa): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed (was fc0c83cdf4eb): batch 49: only a line-number cite on the line moved; re-read, same verdict.
-    ('documentation/SOLVE_PY_CLI.md', '727006a07012'):
+    ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7'):  # re-keyed 2026-11-23, CX-37H-C (was 727006a07012): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('2', 'reviewed:only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw'),
     ('documentation/SOLVE_SUMMARY.md', '17330333a03e'):
         ('1', 'reviewed:bullet-already-withdraws-the-superlative-in-its-own-words'),
@@ -985,7 +985,7 @@ REVIEWED = {
     # re-keyed batch 46 (was 945a371c2c4b; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict. Re-keyed FV2-E2 (was 90a94005650f): only the solve.c line cite moved; re-read, same verdict.
     # re-keyed 2026-11-19, CX-37G-L (was 8628a4b667a1; the banner's opening reworded and a dated note appended; the {25, 27}
     # sentence and its CORRECTED marker are unchanged; verdict re-read, stands).
-    ('enumeration/LEADERBOARD.md', '773b0030412e'):
+    ('enumeration/LEADERBOARD.md', 'a0e134559143'):  # re-keyed 2026-11-23, CX-37H-C (was 773b0030412e): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('1', 'reviewed:sentence-already-calls-it-an-overlap-ratio'),
     ('enumeration/LEADERBOARD.md', '8ff0ea958479'):
         ('1', 'reviewed:qualifier-already-uses-0-based-pair-numbers'),
@@ -1309,7 +1309,7 @@ REVIEWED = {
         ('1', 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'),
     # re-keyed batch 35 (was eaf5abc0b734): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed batch 46 (was 597d3234e446; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict.
-    ('documentation/CRITIQUE.md', 'e7a0456a1486'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict
+    ('documentation/CRITIQUE.md', '47f90dbe9546'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was e7a0456a1486): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('1', 'reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007'),
     ('documentation/CRITIQUE.md', '14f8e15eb91d'):
         ('1', 'reviewed:paragraph-already-closes-order-64-Costas-by-construction-and-C1'),
@@ -1492,7 +1492,7 @@ REVIEWED = {
     ('-', 'pop:GATE 94 (ADVISORY)'):
         ('n/a', 'reviewed:advisory-live-count-falls-with-phrasings-quoted-inside-deleted-spans;CAMPAIGN_METHODOLOGY-GUIDE-viz_kc_river-runs'),
     # batch 50 (CX-354 item 5): "now reads" narration in the c8screen bundle README describing a
-    # code-comment edit between the pinned instrument and the committed scorer (solve.c:52280); the
+    # code-comment edit between the pinned instrument and the committed scorer (solve.c:52360); the
     # frozen digest 486cac40... is stated beside the amended 529fb27a..., so nothing withdrawn can be
     # re-derived and no public claim rests on the phrase.
     ('reports/evidence/c8screen/README.md', '0b049652ee25'):

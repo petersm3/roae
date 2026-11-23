@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 12 place(s) over all 296 dated sections, 11 of them among the 220 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 297 dated sections, 12 of them among the 221 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -22,6 +22,7 @@
 - line 12390: 2026-11-08 ([section](HISTORY.md#2026-11-08--push-group-n12pub-the-certified-n12-and-n3-4-6-7-counts-published-with-their-code-and-scope)), below line 12373: 2026-11-12
 - line 12456: 2026-10-15 ([section](HISTORY.md#2026-10-1517--codexs-final-review-as-a-whole-255-of-255-runs-at-fee25e0b-four-triage-rounds-no-show-stopper)), below line 12422: 2026-11-10
 - line 12745: 2026-11-14 ([section](HISTORY.md#2026-11-14--fv2-held-residue-tests-that-could-not-fail-and-the-extraction-null-draw-checked-as-orderings)), below line 12724: 2026-11-17
+- line 13198: 2026-11-23 ([section](HISTORY.md#2026-11-23--batch-q1158-tests-and-gates-clean-up-their-temporary-directories)), below line 13183: 2026-11-28
 
 ## Dated sections, in date order
 
@@ -315,14 +316,15 @@
 | 286 | 2026-11-23 | iso | 13062 | [open](HISTORY.md#2026-11-23--batch-q1163-notes-from-the-codex-review-of-q-1133-to-q-1135) 2026-11-23 — batch Q1163: notes from the Codex review of Q-1133 to Q-1135 |
 | 287 | 2026-11-23 | iso | 13073 | [open](HISTORY.md#2026-11-23--batch-q1163-code-row-roaepy---trials-and-the-checkpoint-loader) 2026-11-23 — batch Q1163 code row: roae.py `--trials` and the checkpoint loader |
 | 288 | 2026-11-23 | iso | 13082 | [open](HISTORY.md#2026-11-23--batch-q1163-f3-tr-12s-exchangeability-bound-note-corrected) 2026-11-23 — batch Q1163 (F3): TR-12's exchangeability-bound note corrected |
-| 289 | 2026-11-24 | iso | 13089 | [open](HISTORY.md#2026-11-24--citationcff-restored-to-the-operators-original-version) 2026-11-24 — CITATION.cff restored to the operator's original version |
-| 290 | 2026-11-24 | iso | 13098 | [open](HISTORY.md#2026-11-24--batch-lean-q1096-the-five-small-rung-counts-in-lean-and-tr-11s-u1-count-for-the-first-time) 2026-11-24 — batch LEAN-Q1096: the five small rung counts in Lean, and TR-11's U1 count for the first time |
-| 291 | 2026-11-24 | iso | 13117 | [open](HISTORY.md#2026-11-24--the-decomposition-driver-runs-both-verified-checkers-on-every-piece-by-default-q-1093) 2026-11-24 — the decomposition driver runs both verified checkers on every piece by default (Q-1093) |
-| 292 | 2026-11-24 | iso | 13133 | [open](HISTORY.md#2026-11-24--batch-lean-q1099-the-source-pins-of-the-two-lean-checkers) 2026-11-24 — batch LEAN-Q1099: the source pins of the two Lean checkers |
-| 293 | 2026-11-24 | iso | 13141 | [open](HISTORY.md#2026-11-24--batch-lean-q1098-a-second-verified-checker-on-every-piece-with-no-models) 2026-11-24 — batch LEAN-Q1098: a second verified checker on every piece with no models |
-| 294 | 2026-11-24 | iso | 13149 | [open](HISTORY.md#2026-11-24--batch-q1169-ten-table-rows-and-two-table-headers-whose-text-the-rendered-page-did-not-show) 2026-11-24 — batch Q1169: ten table rows and two table headers whose text the rendered page did not show |
-| 295 | 2026-11-24 | iso | 13166 | [open](HISTORY.md#2026-11-24--batch-q1159-the-doc-gate-readers-four-gate-modules-and-the-exec-lane-from-codexs-delta-review) 2026-11-24 — batch Q1159: the doc-gate readers, four gate modules and the exec lane, from Codex's delta review |
-| 296 | 2026-11-28 | iso | 13183 | [open](HISTORY.md#2026-11-28--batch-q1161-derived-figure-history-and-reproduction-row-gates-from-codexs-delta-review-two-rulings-built-the-row-assertion-gate-passes-again) 2026-11-28 — batch Q1161: derived-figure, history and reproduction-row gates from Codex's delta review; two rulings built; the row-assertion gate passes again |
+| 289 | 2026-11-23 | iso | 13198 | [open](HISTORY.md#2026-11-23--batch-q1158-tests-and-gates-clean-up-their-temporary-directories) 2026-11-23 — batch Q1158: tests and gates clean up their temporary directories |
+| 290 | 2026-11-24 | iso | 13089 | [open](HISTORY.md#2026-11-24--citationcff-restored-to-the-operators-original-version) 2026-11-24 — CITATION.cff restored to the operator's original version |
+| 291 | 2026-11-24 | iso | 13098 | [open](HISTORY.md#2026-11-24--batch-lean-q1096-the-five-small-rung-counts-in-lean-and-tr-11s-u1-count-for-the-first-time) 2026-11-24 — batch LEAN-Q1096: the five small rung counts in Lean, and TR-11's U1 count for the first time |
+| 292 | 2026-11-24 | iso | 13117 | [open](HISTORY.md#2026-11-24--the-decomposition-driver-runs-both-verified-checkers-on-every-piece-by-default-q-1093) 2026-11-24 — the decomposition driver runs both verified checkers on every piece by default (Q-1093) |
+| 293 | 2026-11-24 | iso | 13133 | [open](HISTORY.md#2026-11-24--batch-lean-q1099-the-source-pins-of-the-two-lean-checkers) 2026-11-24 — batch LEAN-Q1099: the source pins of the two Lean checkers |
+| 294 | 2026-11-24 | iso | 13141 | [open](HISTORY.md#2026-11-24--batch-lean-q1098-a-second-verified-checker-on-every-piece-with-no-models) 2026-11-24 — batch LEAN-Q1098: a second verified checker on every piece with no models |
+| 295 | 2026-11-24 | iso | 13149 | [open](HISTORY.md#2026-11-24--batch-q1169-ten-table-rows-and-two-table-headers-whose-text-the-rendered-page-did-not-show) 2026-11-24 — batch Q1169: ten table rows and two table headers whose text the rendered page did not show |
+| 296 | 2026-11-24 | iso | 13166 | [open](HISTORY.md#2026-11-24--batch-q1159-the-doc-gate-readers-four-gate-modules-and-the-exec-lane-from-codexs-delta-review) 2026-11-24 — batch Q1159: the doc-gate readers, four gate modules and the exec lane, from Codex's delta review |
+| 297 | 2026-11-28 | iso | 13183 | [open](HISTORY.md#2026-11-28--batch-q1161-derived-figure-history-and-reproduction-row-gates-from-codexs-delta-review-two-rulings-built-the-row-assertion-gate-passes-again) 2026-11-28 — batch Q1161: derived-figure, history and reproduction-row gates from Codex's delta review; two rulings built; the row-assertion gate passes again |
 
 ## Sections with no date in the heading, in file order
 

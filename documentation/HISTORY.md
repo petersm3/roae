@@ -13194,3 +13194,17 @@ line number in either file moves. Both sets of reproductions were run again on t
   row's failure flag. The analyser now skips quoted program text, and the gate passes.
 - No canonical sha, count, golden file or published figure changed. The `TestQ1161*` classes hold the fixes and fail
   on the parent tree. Found by Codex (gpt-6-astra); triaged and built in Opus lanes.
+
+## 2026-11-23 — batch Q1158: tests and gates clean up their temporary directories
+
+- **Ten leaking paths (CX-37H-C).** Measured one run at a time under a private `TMPDIR`: one gate left 40
+  directories, another 11, and `solve --selftest` left a 14.6 MB directory when it failed. Each now leaves nothing,
+  with the same verdict. Every temporary directory a `setUpClass` makes in tests.py is removed by a class cleanup, even
+  when `setUpClass` raises, including the two classes added since the audit; a test now checks that.
+- **A leak guard, warn-only.** `scripts/tmp_leak_guard.sh` runs a command under a private `TMPDIR` and names what it
+  left. It is not wired into any leg yet. Its tokens are documented in a DEVELOPMENT.md end section. Codex
+  (gpt-6-astra) read the fix seven times; among what it found was a reaper that could remove a live run's directory.
+  All its findings are fixed or listed as accepted residuals.
+- Paths that write to a hard-coded `/tmp` are listed as warnings, not fixed. No canonical sha, count or verdict
+  changed. The `solve.c` line citations in 28 files follow the lines that moved. `TestTmpLeakGuardQ1158` holds the
+  fixes and fails on the parent tree. Audit and build in Opus lanes.

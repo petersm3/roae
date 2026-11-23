@@ -1998,7 +1998,7 @@ row_begin a1_q2b
   # walk three times -- passed. The REL rank/unrank pair has an inverse that costs one extra ladder
   # descent per probe: `--kc-rank FDIR <walk>` must return the r that was unranked. That is the
   # same certificate `--kc-bracket` supplies for O3 in row a2_q2 (--kc-bracket is O3-ONLY,
-  # solve.c:38981, so it cannot be used here). ⚠ THE PLAIN WALK LINE IS THE ONE THAT ROUND-TRIPS,
+  # solve.c:39061, so it cannot be used here). ⚠ THE PLAIN WALK LINE IS THE ONE THAT ROUND-TRIPS,
   # not the `record` line: measured 2026-09-11 at n=9, r=0 -> the plain line ranks 0 and the
   # `record m=32` line ranks 21, because the record form is a different representative of the
   # orbit. The solver's output is captured and cat'd rather than written straight to the row
@@ -2106,7 +2106,7 @@ kc_first_last_witness() {
 #   * 36 random ranks below 10^18 gave ZERO with cd<=387 (per-bin minima 767 / 739 / 599).
 #     The first passing sample appears near rank 5.1e29 (cd=355).
 #   * At the measured emission rate, reaching rank 10^18 is ~2.5e5 years; 10^29 is ~1e17 years.
-#     No budget reaches it, and neither does more parallelism: kc_enum_rec (solve.c:21412) is a
+#     No budget reaches it, and neither does more parallelism: kc_enum_rec (solve.c:21415) is a
 #     plain recursive DFS with no OpenMP, so 64 idle cores buy exactly nothing.
 # ⚠ THIS IS A BOUND, NOT A PROOF OF NON-EXISTENCE, and the row must not be recorded as one.
 #   Walks with cd<=387 are COMMON: 30 uniform-random ranks gave 4 (13.3%, min cd 355), agreeing
@@ -2214,14 +2214,14 @@ _PYS_Q5=$(py_import_state solve); if [ "$N_PAIRS" -ge 31 ] && [ "$WAVE3" -eq 0 ]
     # 🔴 CODEX R5 FINDING 5 (2026-09-11). This said "Pass --wave3 to run it anyway", which is an
     # instruction that CANNOT WORK at n=31 and it is published in the battery an operator reads.
     # Control-flow proof, verified here: kc_open returns OUT-OF-CORE whenever n > KC_MEM_MAX_PAIRS
-    # (solve.c:20991, reached via the kc_open wrapper at :20996), and kc_extremal_main refuses an out-of-core f ladder immediately
-    # (solve.c:38151) -- BEFORE the invariance gate, the extremal DP, the null-vs-g check, the
+    # (solve.c:20994, reached via the kc_open wrapper at :20999), and kc_extremal_main refuses an out-of-core f ladder immediately
+    # (solve.c:38231) -- BEFORE the invariance gate, the extremal DP, the null-vs-g check, the
     # witness and the certificate: "v1 is IN-MEMORY ONLY ... the streaming, eviction-resumable OOC
     # extremal builder is a SEPARATE, UNBUILT item ... it is the full-31 enabler". So --wave3 at
     # n=31 exits 2 with that diagnostic and computes nothing. The refusal is correct and loud; the
     # DESCRIPTION was wrong, and "not budgeted" and "cannot run" are different facts about what
     # ships. Budget is an operator decision; an unbuilt builder is not.
-    row_skip a1_q5 TR12_Q5 "SKIP:wave3-not-budgeted" "wave3-not-budgeted (§7 operator ruling): one full Stage-F-shaped pass per functional, several machine-hours each. NOTE: --wave3 does NOT enable this at n=31 -- the extremal builder is IN-MEMORY ONLY (the kc_open call and its out-of-core refusal, solve.c:38150-38151) and an n=31 f ladder always opens out-of-core (n > KC_MEM_MAX_PAIRS, :20991), so --wave3 exits 2 and computes nothing. The OOC extremal builder is unbuilt; budget is not the only gate."
+    row_skip a1_q5 TR12_Q5 "SKIP:wave3-not-budgeted" "wave3-not-budgeted (§7 operator ruling): one full Stage-F-shaped pass per functional, several machine-hours each. NOTE: --wave3 does NOT enable this at n=31 -- the extremal builder is IN-MEMORY ONLY (the kc_open call and its out-of-core refusal, solve.c:38230-38231) and an n=31 f ladder always opens out-of-core (n > KC_MEM_MAX_PAIRS, :20994), so --wave3 exits 2 and computes nothing. The OOC extremal builder is unbuilt; budget is not the only gate."
 elif ! "$SOLVE" --kc-extremal list >/dev/null 2>&1; then
     row_skip a1_q5 TR12_Q5 "PENDING:--kc-extremal" "PENDING:--kc-extremal — this binary does not accept it"
 elif [ -f "$REPO_ROOT/solve.py" ] && [ "$_PYS_Q5" = BROKEN ]; then row_broken a1_q5 TR12_Q5 "import solve"   # Q-983; FV2 D1295: one probe for both arms
@@ -3122,7 +3122,7 @@ else
       "$SOLVE" --kc-scan "$FDIR" "$GDIR" "$WORK/chunk0.json" --kc-tdir "$TDIR" --kc-raw --kc-layers 0 "$half" || exit 1
       "$SOLVE" --kc-scan "$FDIR" "$GDIR" "$WORK/chunk1.json" --kc-tdir "$TDIR" --kc-raw --kc-layers "$half" "$N_PAIRS" || exit 1
       # 🔴 CODEX KCP1 FINDING 6 (2026-09-11). Both --kc-scan calls above carry --kc-raw; this
-      # merge did not. solve.c:31337 auto-enables want_raw ONLY when n <= 13, and :31448 then
+      # merge did not. solve.c:31417 auto-enables want_raw ONLY when n <= 13, and :31528 then
       # REQUIRES the merge's want_raw to agree with each chunk's. So at n=31 the chunks are raw=1
       # and the merge is raw=0, the identity check fails, and the battery REJECTS CORRECT CHUNKS
       # after paying for a second full scan. Invisible at n<=13, where the auto-enable makes them
