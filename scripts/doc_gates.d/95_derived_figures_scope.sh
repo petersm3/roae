@@ -1,5 +1,5 @@
 #@ scripts/doc_gates.d/95_derived_figures_scope.sh -- sourced by scripts/doc_gates.sh (Q-797 split, 2026-09-25); not runnable on its own.
-#@ GATES 56-77 and 80: derived figures, arithmetic, vocabulary, scope and inventory gates.
+#@ GATES 56-77, 80 and 96: derived figures, arithmetic, vocabulary, scope and inventory gates.
 #@ Lines 18147-20311 of the logical source (`bash scripts/doc_gates.d/logical_source.sh`); `#@` lines are
 #@ split commentary and are not part of it. Run gates through the entry: bash scripts/doc_gates.sh <gate>
 # GATE 56 — figures a document attributes to an analyze-log section are the log's own figures
@@ -857,6 +857,51 @@ def own_sets(sent,pos,inner=None):
             return set().union(*[BY[k][0] for k in keys]), set().union(*[BY[k][1] for k in keys]), "/".join("d%s %s"%k for k in keys)
     return None
 if not S: print("ERROR\t%s has no '| d? … | **size** | … |' result rows — the registry cannot be read"%R); sys.exit(0)
+# Q-1161 F1 (Fable ruling Q1161_F1=OPTION_A_COUNTS_CONFIRMED; Codex gpt-6-astra Q835-U4b #4, the claim half):
+# the parenthesis "(five at 100T and 560T, four at 10T — two of them being C6 and C7, so three beyond C1–C7
+# at 100T and 560T, two at 10T; …)" states SIX counts; the first-count reading judged one. Every
+# "<count> at <dataset>[ and <dataset>]" and every "<count> beyond C1–C7[ at …]" in it is judged against
+# EACH registry row its dataset names. A count before the first "beyond C1–C7" is a C1–C5 size; from there
+# on, a C1–C7 one. A C1–C7 count naming no dataset takes the C1–C5 counts' datasets. "two of them being
+# C6 and C7" needs every such dataset's row to carry ✓ in its last column (read, not assumed).
+CWD=r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+DS1=r"(?:d[23][ _-]?)?\d+(?:\.\d+)?\s?T\b"
+ITEM=re.compile(r"(?<![\w.,])"+CWD+r"\b(?![.,]\d|\s?×)(\s+beyond C1[–-]C([57]))?(?:\s+at\s+(?:the\s+)?("+DS1+r"(?:\s+and\s+(?:the\s+)?"+DS1+r")*))?",re.I)
+MEMB=re.compile(r"\btwo of them (?:being|are) (?:C6 and C7|C7 and C6)\b",re.I)
+def rows_for(ds):
+    dm=DSX.match(ds.strip())
+    if not dm: return []
+    return [kk for kk in BY if kk[1]==dm.group(2)+"T" and (dm.group(1) is None or kk[0]==dm.group(1))]
+def judge_inner(f,txt,base0,first_where):
+    txt=txt.split(";")[0]; mode=base0; ds5=[]; j=0; first=True
+    for it in ITEM.finditer(txt):
+        if not (it.group(2) or it.group(4)): continue
+        v=it.group(1).lower(); N=int(v) if v.isdigit() else W[v]
+        if it.group(3): mode=it.group(3)
+        if it.group(4): dss=re.findall(DS1,it.group(4))
+        elif mode=="7" and ds5: dss=list(ds5)
+        else: dss=[]
+        if mode=="5": ds5+=[d for d in dss if d not in ds5]
+        for d in dss:
+            keys=rows_for(d)
+            if not keys:
+                print("HIT\t%s\t'%s' in the parenthesis names %s, which has no BOUNDARY_MINIMUM.md row -- the count cannot be judged"%(f,it.group(0),d)); j+=1; continue
+            for kk in sorted(keys):
+                kn="d%s %s"%kk
+                if first and mode==base0 and kn in first_where.split("/"): continue
+                j+=1
+                allowed=BY[kk][0] if mode=="5" else BY[kk][1]
+                if N not in allowed:
+                    print("HIT\t%s\t'%s' in the parenthesis — allowed counts for %s are %s (BOUNDARY_MINIMUM.md size %s%s)"%(f,it.group(0),kn,sorted(allowed),sorted(BY[kk][0]),"" if mode=="5" else ", minus the two that are C6/C7; empty when the row's last column is not ✓"))
+        first=False
+    if MEMB.search(txt):
+        for d in ds5:
+            for kk in sorted(rows_for(d)):
+                j+=1
+                if not BY[kk][1]:
+                    print("HIT\t%s\t'%s' — but %s's row in BOUNDARY_MINIMUM.md has no ✓ in its '{25, 27} in greedy set?' column"%(f,MEMB.search(txt).group(0),"d%s %s"%kk))
+    return j
+k=0
 files=[f for f in subprocess.run(["git","ls-files","*.md"],capture_output=True,text=True, check=True).stdout.split() if not (f.endswith("CORRECTIONS.md") or f.endswith("HISTORY.md"))]
 n=0
 for f in files:
@@ -886,14 +931,15 @@ for f in files:
             sz,sz7,where=(own if own else (S,S7,"all datasets"))
             allowed=sz if base=="5" else sz7
             if N not in allowed: print("HIT\t%s\t'%s' — allowed counts for %s are %s (BOUNDARY_MINIMUM.md sizes %s%s)"%(f,m.group(0),where,sorted(allowed),sorted(sz),"" if base=="5" else ", minus the two that are C6/C7"))
-print("POP\t%d\t%d\t%s\t%s"%(n,len(files),",".join(map(str,sorted(S))),",".join(map(str,sorted(S7)))))
+            if inner: k+=judge_inner(f,flat[ss+inner[0]+1:ss+inner[1]],base,where)
+print("POP\t%d\t%d\t%s\t%s\t%d"%(n,len(files),",".join(map(str,sorted(S))),",".join(map(str,sorted(S7))),k))
 PY
 ) || { echo "  [FAIL] GATE 64 scanner failed — NOTHING was checked."; return 1; }
   local err; err=$(printf '%s\n' "$out" | awk -F'\t' '$1=="ERROR"{print $2}')
   if [ -n "$err" ]; then echo "  [FAIL] GATE 64 could not judge its subject: $err"; return 1; fi
-  local pn pf s s7
-  IFS=$'\t' read -r pn pf s s7 < <(printf '%s\n' "$out" | awk -F'\t' '$1=="POP"{print $2"\t"$3"\t"$4"\t"$5; exit}')
-  if ! grep -qxE '[0-9]+' <<<"${pn:-}"; then echo "  [FAIL] GATE 64 printed no population census."; return 1; fi
+  local pn pf s s7 pk
+  IFS=$'\t' read -r pn pf s s7 pk < <(printf '%s\n' "$out" | awk -F'\t' '$1=="POP"{print $2"\t"$3"\t"$4"\t"$5"\t"$6; exit}')
+  if ! grep -qxE '[0-9]+' <<<"${pn:-}" || ! grep -qxE '[0-9]+' <<<"${pk:-}"; then echo "  [FAIL] GATE 64 printed no population census."; return 1; fi
   if [ "$pn" -lt 1 ]; then echo "  [FAIL] GATE 64 found no 'C1–C5/C1–C7 plus N' claim across $pf docs (floor 1) — the grammar moved; nothing judged."; return 1; fi
   local rc=0 tag f msg
   while IFS=$'\t' read -r tag f msg; do
@@ -901,7 +947,7 @@ PY
     echo "  [FAIL] $f: $msg"; rc=1
   done < <(printf '%s\n' "$out")
   if [ "$rc" -ne 0 ]; then echo "         C6 and C7 ARE boundaries 27 and 25, inside every greedy set ($R) — 'C1–C7 plus' must not count them twice."; return 1; fi
-  echo "  [ok] GATE 64: $pn identifying-set claim(s) across $pf docs agree with $R (greedy sizes {$s}; beyond C1–C7: {$s7})"
+  echo "  [ok] GATE 64: $pn identifying-set claim(s) across $pf docs agree with $R (greedy sizes {$s}; beyond C1–C7: {$s7}); $pk further count(s) inside their parentheses judged per dataset row"
   return 0
 }
 
@@ -2540,3 +2586,89 @@ sys.stdout.write(sp_strip_comments(open(sys.argv[1], encoding="utf-8").read(), "
   return 0
 }
 
+
+# ─────────────────────────────────────────────────────────────────────────────────────────────
+# GATE 96 — the two family sizes row a0_ls_w0 computes its Bonferroni readings from are the sizes
+# their documents state (`family-constants`). Q-1161 F2, 2026-11-23.
+#
+# QUEUED AS: Fable ruling Q1161_F2=DERIVE_ARITHMETIC_PLUS_DOC_BINDING on Codex gpt-6-astra Q835-U5 #6.
+# Row a0_ls_w0 (scripts/tr12_repro.sh) printed the bars 5.5e-4 / 3.4e-5 and the factors 5.2x / 3.1x
+# as literals. It now holds the sizes as constants (FAM_FROZEN, FAM_ROSTER) and computes the bars,
+# the factors and the verdict words from them and from p. It does not parse CRITIQUE.md (Group A0 is
+# n-independent and self-contained); this gate binds the constants instead:
+#   (a) FAM_ROSTER == CRITIQUE.md §"The observable roster" stated "Total, derived from the lines
+#       above" == the sum of its terms == the sum of the roster table's count column;
+#   (b) FAM_FROZEN == METHODS.md's "frozen at exactly N" == TR-8's "frozen at N observables";
+#   (c) the n=9 golden's correction_family line names both sizes, and QUERY_INVENTORY.md's LS-w0 row
+#       quotes the golden's two bar readings verbatim.
+# When the roster grows, (a) fails until the constant moves; then d5_03 (golden byte-equality) and
+# (c) fail until the golden and the quoted readings move with it. All three move together.
+# MEASURED BEFORE LANDING (2026-11-23, a4ee1c28 + Q-1161): 40 roster lines summing to 1,452 = the
+# stated total = the 13 shown terms; 91 at both ledger sentences; golden and QUERY_INVENTORY agree.
+gate_family_constants() {
+  echo "== GATE 96: row a0_ls_w0's family sizes are the roster total and the frozen ledger count =="
+  local f out
+  for f in scripts/tr12_repro.sh documentation/CRITIQUE.md reports/METHODS.md reports/TR8_REORDERING_REVISITED.md \
+           scripts/tr12_expected/n9/a0_ls_w0.txt documentation/QUERY_INVENTORY.md; do
+    require_tracked "$f" || { [ $? -eq 2 ] && return 1; echo "  [FAIL] GATE 96 input $f is absent -- nothing was checked"; return 1; }
+  done
+  out=$(python3 - <<'PY'
+import io, re
+def rd(p): return io.open(p, encoding="utf-8").read()
+def flat(t): return " ".join(t.replace("*", "").split())
+def num(x): return int(x.replace(",", ""))
+src = rd("scripts/tr12_repro.sh")
+a = src.find("    row_begin a0_ls_w0\n"); b = src.find("row_end TR12_LS_W0 $rc", a)
+if a < 0 or b < 0: print("ERROR\trow a0_ls_w0 not found in scripts/tr12_repro.sh (anchors moved)"); raise SystemExit
+row = src[a:b]
+cs = re.findall(r"^(?:import fractions; )?FAM_FROZEN, FAM_ROSTER = (\d+), (\d+)\s*$", row, re.M)
+if len(cs) != 1: print("ERROR\trow a0_ls_w0 must assign FAM_FROZEN, FAM_ROSTER exactly once (found %d)" % len(cs)); raise SystemExit
+fz, ro = int(cs[0][0]), int(cs[0][1])
+# a literal reading in the row is the defect Q-1161 F2 removed: the readings are computed, never typed
+lit = re.findall(r"0\.05/\d+ = \d|\d\.\dx (?:below|above)", row)
+if lit: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0 types a Bonferroni reading as a literal (%s): compute it from the constants" % ", ".join(sorted(set(lit))))
+crit = rd("documentation/CRITIQUE.md")
+i = crit.find("\n## The observable roster — the itemization of record")
+if i < 0: print("ERROR\tCRITIQUE.md has no '## The observable roster — the itemization of record' section"); raise SystemExit
+j = crit.find("\n## ", i + 1); sec = crit[i:j if j > 0 else len(crit)]
+rows = [m for m in (re.match(r"^\| (\d+) \| `[^`]+` \| .*? \| ([\d,]+) \| .* \|$", l) for l in sec.split("\n")) if m]
+if not rows: print("ERROR\tCRITIQUE.md's roster table has no '| n | `id` | registration | count | note |' rows"); raise SystemExit
+lines_sum = sum(num(m.group(2)) for m in rows)
+st = re.findall(r"\*\*Total, derived from the lines above: ([\d,]+)\*\* = ([\d ,+]+)\.", sec)
+if len(st) != 1: print("ERROR\tCRITIQUE.md's roster states %d 'Total, derived from the lines above' line(s), not 1" % len(st)); raise SystemExit
+stated = num(st[0][0]); terms = sum(num(x) for x in st[0][1].split(" + "))
+if not (ro == stated == terms == lines_sum):
+    print("HIT\tdocumentation/CRITIQUE.md\troster: row constant FAM_ROSTER = %d, stated total %d, shown terms sum %d, %d lines sum %d -- all four must agree" % (ro, stated, terms, len(rows), lines_sum))
+for p, rx in (("reports/METHODS.md", r"enterprise-wide observable count is frozen at exactly (\d+)\b"),
+              ("reports/TR8_REORDERING_REVISITED.md", r"enterprise-wide observable ledger is frozen at (\d+) observables")):
+    hits = re.findall(rx, flat(rd(p)))
+    if len(hits) != 1: print("ERROR\t%s: the frozen-ledger sentence matched %d time(s), not 1" % (p, len(hits))); raise SystemExit
+    if int(hits[0]) != fz: print("HIT\t%s\tthe frozen ledger is %s there; row constant FAM_FROZEN = %d" % (p, hits[0], fz))
+g = [l for l in rd("scripts/tr12_expected/n9/a0_ls_w0.txt").split("\n") if l.startswith("correction_family\t")]
+if len(g) != 1: print("ERROR\tthe n=9 golden a0_ls_w0.txt has %d correction_family line(s), not 1" % len(g)); raise SystemExit
+rd_ = re.findall(r"bar 0\.05/(\d+) = [0-9.]+e-\d+, (?:NOT )?cleared \(\d+\.\dx (?:below|above)\)", g[0])
+full = re.findall(r"bar 0\.05/\d+ = [0-9.]+e-\d+, (?:NOT )?cleared \(\d+\.\dx (?:below|above)\)", g[0])
+if [int(x) for x in rd_] != [fz, ro] or ("registered family now %s " % format(ro, ",")) not in g[0]:
+    print("HIT\tscripts/tr12_expected/n9/a0_ls_w0.txt\tthe golden's readings are for %s, not the row constants (%d, %d): regold" % (rd_, fz, ro))
+qi = [l for l in rd("documentation/QUERY_INVENTORY.md").split("\n") if l.startswith("| **LS-w0** |")]
+if len(qi) != 1: print("ERROR\tQUERY_INVENTORY.md has %d '| **LS-w0** |' row(s), not 1" % len(qi)); raise SystemExit
+for r in full:
+    if r not in qi[0]: print("HIT\tdocumentation/QUERY_INVENTORY.md\tthe LS-w0 row does not quote the golden's reading '%s'" % r)
+print("POP\t%d\t%d\t%d\t%d" % (len(rows), ro, fz, len(full)))
+PY
+) || { echo "  [FAIL] GATE 96 scanner failed — NOTHING was checked."; return 1; }
+  local err; err=$(printf '%s\n' "$out" | awk -F'\t' '$1=="ERROR"{print $2}')
+  if [ -n "$err" ]; then echo "  [FAIL] GATE 96 could not judge its subject: $err"; return 1; fi
+  local nr ro fz nq
+  IFS=$'\t' read -r nr ro fz nq < <(printf '%s\n' "$out" | awk -F'\t' '$1=="POP"{print $2"\t"$3"\t"$4"\t"$5; exit}')
+  if ! grep -qxE '[0-9]+' <<<"${nr:-}"; then echo "  [FAIL] GATE 96 printed no population census."; return 1; fi
+  if [ "$nq" -ne 2 ]; then echo "  [FAIL] GATE 96 read $nq bar reading(s) in the golden, not 2 -- nothing like the row's output was judged."; return 1; fi
+  local rc=0 tag f msg
+  while IFS=$'\t' read -r tag f msg; do
+    [ "$tag" = HIT ] || continue
+    echo "  [FAIL] $f: $msg"; rc=1
+  done < <(printf '%s\n' "$out")
+  if [ "$rc" -ne 0 ]; then echo "         The roster total, the row constant, the n=9 golden and QUERY_INVENTORY.md's quoted readings move together (Q-1161 F2)."; return 1; fi
+  echo "  [ok] GATE 96: FAM_ROSTER $ro = the roster's stated total = its $nr lines; FAM_FROZEN $fz = METHODS and TR-8; the golden's 2 readings are quoted in QUERY_INVENTORY.md"
+  return 0
+}

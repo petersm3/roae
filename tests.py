@@ -63463,7 +63463,10 @@ class TestBatchQ1037b(unittest.TestCase):
                 "(the observable roster in documentation/CRITIQUE.md, Q-1007): bar 0.05/1452 = 3.4e-5, NOT cleared "
                 "(3.1x above)")
         sh = self._r("scripts/tr12_repro.sh")
-        self.assertIn('print("%s")' % line.replace("\t", "\\t"), sh)
+        # Q-1161 F2 (Fable Q1161_F2=DERIVE_ARITHMETIC_PLUS_DOC_BINDING): the row now COMPUTES this line from
+        # its two named family sizes; the printed text is pinned through the golden below, not as a literal.
+        self.assertIn("FAM_FROZEN, FAM_ROSTER = 91, 1452\n", sh)
+        self.assertNotIn('print("%s")' % line.replace("\t", "\\t"), sh)
         self.assertNotIn("cleared by ~5x", sh)
         g = self._r("scripts/tr12_expected/n9/a0_ls_w0.txt")
         self.assertEqual(g.split("\n")[8], line)
@@ -67448,7 +67451,8 @@ class TestBatchQ1007(unittest.TestCase):
         lab = "registered family now 1,452 (the observable roster in documentation/CRITIQUE.md, Q-1007): bar 0.05/1452 = 3.4e-5, NOT cleared (3.1x above)"
         r, b = F(47, 445740), F(1, 20) / 1452
         self.assertEqual(("%.1e" % b, "%.1f" % (r / b)), ("3.4e-05", "3.1"))
-        self.assertIn(lab, self._r("scripts/tr12_repro.sh"))
+        # Q-1161 F2: the row computes the label from FAM_ROSTER (bound to the roster by GATE 96); the golden carries it
+        self.assertIn("FAM_FROZEN, FAM_ROSTER = 91, 1452\n", self._r("scripts/tr12_repro.sh"))
         self.assertIn(lab, self._r("scripts/tr12_expected/n9/a0_ls_w0.txt"))
         self.assertIn("bar 0.05/1452 = 3.4e-5, NOT cleared (3.1x above)", self._r("documentation/QUERY_INVENTORY.md"))
 
@@ -76839,6 +76843,152 @@ class TestQ1161U5ReproRows(unittest.TestCase):
         r = self._bash(pre + src[a:b] + 'echo "VHW=$VHW"\n', d, FAILROWS="1")
         self.assertIn("VHW=1", r.stdout, r.stderr)
 # end class TestQ1161U5ReproRows
+
+
+class TestQ1161FableRulingsF1F2(unittest.TestCase):
+    """Q-1161, Fable's rulings on the two questions the round-1 fixes held (FABLE_WORDING_RULINGS_POSTRESET
+    §6.2-6.3, Claude Fable 5.2). F1 = OPTION_A_COUNTS_CONFIRMED: GATE 64 judges EVERY count in the
+    "boundaries beyond C1–C5 (…)" parenthesis, each against its own BOUNDARY_MINIMUM.md row, and reads the
+    C6/C7 membership from the table's last column. F2 = DERIVE_ARITHMETIC_PLUS_DOC_BINDING: row a0_ls_w0
+    computes its two Bonferroni readings from named family sizes, and GATE 96 (`family-constants`) binds
+    those sizes to CRITIQUE.md's roster total and the frozen-ledger sentences. Red on the round-1 commit
+    (built on a4ee1c28), green here. Findings by OpenAI Codex (gpt-6-astra, Q835-U4b #4, U5 #6);
+    rulings by Fable; tests and fixes by Claude (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _env = TestQ1048G5ScopeAndCitations._env
+    _mini = TestQ1048G5ScopeAndCitations._mini
+    _leg = TestQ1048G5ScopeAndCitations._leg
+    _fails = TestQ1048G5ScopeAndCitations._fails
+
+    def _r(self, rel):
+        return _q1161_read(os.path.join(self.ROOT, rel))
+
+    # ---------------------------------------------------------------- F1: GATE 64, every count
+    def _f1(self, readme=None, bm=None):
+        files = {"documentation/BOUNDARY_MINIMUM.md": bm if bm is not None else self._r("documentation/BOUNDARY_MINIMUM.md"),
+                 "README.md": readme if readme is not None else self._r("README.md")}
+        return self._leg(files, "identifying-set-arity")
+
+    SENT = ("(five at 100T and 560T, four at 10T — two of them being C6 and C7, so three beyond C1–C7 at 100T "
+            "and 560T, two at 10T)")
+
+    def test_f1_control_the_published_parenthesis_is_green_and_fully_read(self):
+        self.assertIn(self.SENT, self._r("README.md"), "precondition: README.md carries the Q-1153 wording")
+        rc, out = self._f1()
+        self.assertEqual(rc, 0, out)
+        m = re.search(r"; (\d+) further count\(s\) inside their parentheses judged per dataset row", out)
+        self.assertIsNotNone(m, out)
+        # 560T (the first count's second dataset), 10T on both rows, membership on 4 rows, C1–C7 on 2 + 2 rows
+        self.assertEqual(int(m.group(1)), 11, out)
+
+    def test_f1_mutants_each_fail(self):
+        rm = self._r("README.md")
+        bm = self._r("documentation/BOUNDARY_MINIMUM.md")
+        self.assertEqual(rm.count(self.SENT), 1, "precondition: one site in README.md")
+        row = next(l for l in bm.split("\n") if l.startswith("| d3 10T (706M) | **4** |"))
+        self.assertTrue(row.rstrip().endswith("| ✓ |"), "precondition: the d3 10T row carries ✓")
+        cases = (("nine at 10T", rm.replace(self.SENT, self.SENT.replace("four at 10T", "nine at 10T")), bm,
+                  "'nine at 10T' in the parenthesis — allowed counts for d2 10T are [4]"),
+                 ("four beyond C1–C7 at 100T", rm.replace(self.SENT, self.SENT.replace("three beyond C1–C7", "four beyond C1–C7")),
+                  bm, "'four beyond C1–C7 at 100T and 560T' in the parenthesis — allowed counts for d3 100T are [3]"),
+                 ("five at 560T only", rm.replace(self.SENT, self.SENT.replace("five at 100T and 560T", "five at 100T and four at 560T")),
+                  bm, "allowed counts for d3 560T are [5]"),
+                 ("greedy set lacks 25", rm, bm.replace(row, row.rstrip()[:-len("| ✓ |")] + "| ✗ |"),
+                  "but d3 10T's row in BOUNDARY_MINIMUM.md has no ✓"))
+        for name, r, b, needle in cases:
+            with self.subTest(mutant=name):
+                rc, out = self._f1(r, b)
+                self.assertNotEqual(rc, 0, out)
+                self.assertTrue(any(needle in l for l in self._fails(out)), out)
+
+    def test_f1_a_c1_c7_count_with_no_dataset_takes_the_c1_c5_datasets(self):
+        s = "\nKing Wen needs boundaries beyond C1–C5 (five at the 560T canonical — two of them being C6 and C7, so %s beyond C1–C7).\n"
+        rc, out = self._f1(readme="# R\n" + s % "three")
+        self.assertEqual(rc, 0, out)
+        rc, out = self._f1(readme="# R\n" + s % "two")
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("allowed counts for d3 560T are [3]" in l for l in self._fails(out)), out)
+
+    # ---------------------------------------------------------------- F2: row a0_ls_w0 computes, GATE 96 binds
+    def _row(self):
+        src = self._r("scripts/tr12_repro.sh")
+        a = src.index("    row_begin a0_ls_w0\n")
+        return src[a:src.index("row_end TR12_LS_W0 $rc", a)]
+
+    def _run_row(self, solve_py):
+        d = tempfile.mkdtemp(prefix="q1161f2_")
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "solve.py"), "w", encoding="utf-8") as fh:
+            fh.write(solve_py)
+        sh = ("row_begin(){ :; }\nRAW=%s/raw.txt; : > \"$RAW\"\nREPO_ROOT=%s\n%s\ncat \"$RAW\"; exit $rc\n"
+              % (d, d, self._row()))
+        r = subprocess.run(["timeout", "120", "bash", "-c", sh], capture_output=True, text=True, timeout=150)
+        return r.returncode, r.stdout
+
+    STUB = ("from fractions import Fraction\nbinary_hexagrams = list(range(64))\n"
+            "def pair_null_gender_le2_exact(): return Fraction(%d, 445740)\ndef rc4_violations(seq): return (2, [])\n")
+
+    def test_f2_the_row_types_no_reading(self):
+        row = self._row()
+        self.assertEqual(re.findall(r"0\.05/\d+ = \d|\d\.\dx (?:below|above)", row), [], "a typed Bonferroni reading")
+        self.assertIn("FAM_FROZEN, FAM_ROSTER = 91, 1452\n", row)
+
+    def test_f2_stub_reproduces_the_golden_line_and_a_perturbed_p_moves_both_factors(self):
+        gold = self._r("scripts/tr12_expected/n9/a0_ls_w0.txt").split("\n")[8]
+        rc, out = self._run_row(self.STUB % 47)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual([l for l in out.split("\n") if l.startswith("correction_family\t")], [gold],
+                         "the computed line is byte-identical to the golden at p = 47/445740")
+        rc, out = self._run_row(self.STUB % 94)
+        self.assertEqual(rc, 0, out)
+        line = [l for l in out.split("\n") if l.startswith("correction_family\t")]
+        self.assertEqual(len(line), 1, out)
+        self.assertIn("bar 0.05/91 = 5.5e-4, cleared (2.6x below)", line[0])
+        self.assertIn("bar 0.05/1452 = 3.4e-5, NOT cleared (6.1x above)", line[0])
+        rc, out = self._run_row(self.STUB % 4700)
+        self.assertIn("bar 0.05/91 = 5.5e-4, NOT cleared (19.2x above)", out, "the verdict word is computed too")
+
+    def _g96(self, edits=None):
+        rels = ("scripts/tr12_repro.sh", "documentation/CRITIQUE.md", "reports/METHODS.md",
+                "reports/TR8_REORDERING_REVISITED.md", "scripts/tr12_expected/n9/a0_ls_w0.txt",
+                "documentation/QUERY_INVENTORY.md")
+        files = {r: self._r(r) for r in rels}
+        for rel, (old, new) in (edits or {}).items():
+            self.assertEqual(files[rel].count(old), 1, "precondition: %r occurs once in %s" % (old, rel))
+            files[rel] = files[rel].replace(old, new)
+        return self._leg(files, "family-constants")
+
+    def test_f2_gate96_control_is_green(self):
+        rc, out = self._g96()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("[ok] GATE 96: FAM_ROSTER 1452 = the roster's stated total = its 40 lines; FAM_FROZEN 91", out)
+
+    def test_f2_gate96_mutants_each_fail(self):
+        lit = ('print("correction_family\\tfrozen %d-observable ledger',
+               'print("x\\tbar 0.05/91 = 5.5e-4, cleared (5.2x below)")\nprint("correction_family\\tfrozen %d-observable ledger')
+        cases = (("constant 1452 -> 1453", {"scripts/tr12_repro.sh": ("FAM_FROZEN, FAM_ROSTER = 91, 1452\n", "FAM_FROZEN, FAM_ROSTER = 91, 1453\n")},
+                  "row constant FAM_ROSTER = 1453, stated total 1452"),
+                 ("factor literal reintroduced", {"scripts/tr12_repro.sh": lit}, "types a Bonferroni reading as a literal"),
+                 ("roster line count moved", {"documentation/CRITIQUE.md": ("| 39 | `repr:*` | `PREREG_REPR_COST_VS_T_2026_08_18.md` | 3 |",
+                                                                                "| 39 | `repr:*` | `PREREG_REPR_COST_VS_T_2026_08_18.md` | 4 |")},
+                  "40 lines sum 1453"),
+                 ("frozen ledger moved", {"reports/METHODS.md": ("count is **frozen at exactly 91**", "count is **frozen at exactly 92**")},
+                  "the frozen ledger is 92 there"),
+                 ("quoted reading stale", {"documentation/QUERY_INVENTORY.md": ("bar 0.05/1452 = 3.4e-5, NOT cleared (3.1x above)",
+                                                                                     "bar 0.05/1452 = 3.4e-5, NOT cleared (3.0x above)")},
+                  "does not quote the golden's reading 'bar 0.05/1452 = 3.4e-5, NOT cleared (3.1x above)'"))
+        for name, ed, needle in cases:
+            with self.subTest(mutant=name):
+                rc, out = self._g96(ed)
+                self.assertNotEqual(rc, 0, out)
+                self.assertTrue(any(needle in l for l in self._fails(out)), out)
+
+    def test_f2_gate96_is_wired(self):
+        src = self._r("scripts/doc_gates.sh")
+        self.assertIn("  family-constants) gate_family_constants || RC=1 ;;\n", src)
+        self.assertIn("           echo; gate_family_constants || RC=1  # GATE 96, Q-1161 F2\n", src)
+        self.assertIn("|family-constants|all}", src)
+# end class TestQ1161FableRulingsF1F2
 
 
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from

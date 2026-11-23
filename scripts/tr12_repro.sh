@@ -1277,13 +1277,13 @@ print("pair_null_gender_le2_exact\t%d/%d" % (v.numerator, v.denominator))
 print("decimal\t%.6e" % float(v))
 print("kw_rc4_violations\t%d" % kw)
 print("event_is_kw_level\t%s" % ("YES" if kw == 2 else "NO"))
-# F-5 D15 (2026-09-08): two labels that must travel with the number (F-5 review 5). The tail is taken
-# AT the level KW itself realises (the ordinary p-value construction, not definitional circularity;
-# TR-8 is the authority that rc4 was not read off KW), and a 1e-4 tail is read against the suite-wide
-# family it belongs to, not against 0.05: TR-8 "Look-elsewhere context (F-32)" freezes that ledger at 91.
-# (This block sits inside a single-quoted shell string: no apostrophes here.)
+# F-5 D15 (2026-09-08): two labels travel with the number. The tail is taken AT the level KW itself realises (TR-8 is the authority that rc4 was not read off KW); a 1e-4 tail is read against its suite-wide family, not 0.05.
+# Q-1161 F2 (Fable ruling Q1161_F2=DERIVE_ARITHMETIC_PLUS_DOC_BINDING): the two family sizes are named constants, 91 (TR-8 F-32, frozen) and 1452 (the CRITIQUE.md roster total;
+# doc_gates.sh family-constants, GATE 96, binds both to their documents). Both bars, both factors and both verdict words are computed from them and v. No apostrophes here (single-quoted shell string).
+import fractions; FAM_FROZEN, FAM_ROSTER = 91, 1452
+def reading(n): b = fractions.Fraction(1, 20) / n; m, e = ("%.1e" % float(b)).split("e"); return "bar 0.05/%d = %se%d, " % (n, m, int(e)) + ("cleared (%.1fx below)" % float(b / v) if v < b else "NOT cleared (%.1fx above)" % float(v / b))
 print("threshold_label\tKW-anchored: the event level 2 is the rc4_violations value of KW itself (tail at the observed value)")
-print("correction_family\tfrozen 91-observable ledger (TR-8 F-32; METHODS.md Global observable ledger): Bonferroni bar 0.05/91 = 5.5e-4, cleared (5.2x below); registered family now 1,452 (the observable roster in documentation/CRITIQUE.md, Q-1007): bar 0.05/1452 = 3.4e-5, NOT cleared (3.1x above)")
+print("correction_family\tfrozen %d-observable ledger (TR-8 F-32; METHODS.md Global observable ledger): Bonferroni %s; registered family now %s (the observable roster in documentation/CRITIQUE.md, Q-1007): %s" % (FAM_FROZEN, reading(FAM_FROZEN), format(FAM_ROSTER, ","), reading(FAM_ROSTER)))
 ' ) >>"$RAW" 2>&1; rc=$?
     row_end TR12_LS_W0 $rc
 elif [ -f "$REPO_ROOT/solve.py" ] && [ "$_PYS_LSW" = BROKEN ]; then row_broken a0_ls_w0 TR12_LS_W0 "import solve"; else   # Q-983

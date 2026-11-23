@@ -3823,6 +3823,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-1184ccdc	2026-11-19	C3	consistency	git	e7f119e8	-	Q-1161: fixes for the Codex findings of Q-835 U4b and U5
 GIT-2d29e50b	2026-11-24	C3	corrections	git	af7a2a06	-	Q-1159: the CORRECTIONS.md entry and HISTORY.md section for the reader, doc-gate and exec-lane fixes (CX-37H-A)
 GIT-2566348d	2026-11-18	C1	retract	git	db00af7f	-	Q-1159 fold: module 20's header states where the swap passes (U3-10)
 GIT-11d8c44f	2026-08-24	C1	withdrawn	git	be609011	-	Q-1169: ten table rows and two table headers whose text the rendered page did not show (CX-37G-Z)
