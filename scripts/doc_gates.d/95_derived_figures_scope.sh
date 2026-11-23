@@ -399,7 +399,11 @@ for f in files:
                             head=re.split(r"[.;:!?(—–]",s[:bef[k][0]])[-1]
                             if re.search(r"(?i)\b(?:unlike|than|compared (?:with|to)|versus|vs\.?|besides|except(?: for)?|apart from|like|as with|from)\s+$",head):
                                 chain=owns[::-1]; lk=kinds[::-1]   # left to right; lk[i] joins chain[i] to chain[i+1]
-                                cut=lk.index("comma")+1
+                                # Round 4 (Codex Q1161-R3): a comparison that is itself a list ends at the first comma
+                                # AFTER its `and` ("Unlike 100T, 11.2T, and 10T, 560T ..."); otherwise at the first comma.
+                                ia=lk.index("and") if "and" in lk else len(lk)
+                                after=[x for x in range(ia+1,len(lk)) if lk[x]=="comma"]
+                                cut=(after[0] if after and lk.index("comma")<ia else lk.index("comma"))+1
                                 owns=chain[cut:]
                     if not any(re.fullmatch(r"11\.2\s?T",o) for o in owns): continue
                     rest+=1
@@ -2020,7 +2024,11 @@ for m in mds:
                     # Round 3 (Codex Q1161-R2 B): a parenthesis still OPEN at the scope word starts its own clause
                     # ("without exception (greedy sets only)"); a closed one before it ("not (only) the") does not.
                     if win.rfind("(") > win.rfind(")"):
+                        _pre = re.findall(r"[a-z']+", win[:win.rfind("(")])
                         win = win[win.rfind("(") + 1:]
+                        # round 4 (Codex Q1161-R3): a negator right before the paren governs it: "not (only the greedy one)"
+                        if _pre and _pre[-1] in {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}:
+                            win = _pre[-1] + " " + win
                     if not (set(re.findall(r"[a-z']+", win)[-3:])
                             & {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}):
                         return True

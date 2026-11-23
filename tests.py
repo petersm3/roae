@@ -77249,6 +77249,35 @@ class TestQ1161Round3(unittest.TestCase):
 # end class TestQ1161Round3
 
 
+class TestQ1161Round4(unittest.TestCase):
+    """Q-1161 round 4: the two Low regressions the Codex (gpt-6-astra) delta read of round 3 found
+    (codex_q1161_r3). Each fails on the round-3 commit. Findings by OpenAI Codex; tests and fixes by Claude
+    (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _leg = TestQ1048G5ScopeAndCitations._leg
+    _mini = TestQ1048G5ScopeAndCitations._mini
+    _env = TestQ1048G5ScopeAndCitations._env
+    _fails = TestQ1048G5ScopeAndCitations._fails
+    CH = TestQ1048G4DerivedFigures.CH
+    _g58 = TestQ1161Round3._g58
+
+    def test_r4_gate58_a_comparison_that_is_a_list(self):
+        rc, out = self._g58("Unlike 100T, 11.2T, and 10T, 560T and 742M have nine independent paths.")
+        self.assertEqual(rc, 0, "11.2T is inside the comparison list\n" + out)
+        rc, out = self._g58("Unlike 100T, 11.2T, 10T and 560T have nine independent paths.")
+        self.assertNotEqual(rc, 0, "control (round 3 A): 11.2T is the subject's\n" + out)
+
+    def test_r4_gate75_negator_right_before_an_open_paren(self):
+        bs = "".join("Boundary %d is mandatory in every working set of the greedy search (%d).\n\n" % (i, i) for i in range(11))
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set, not (only the greedy one).\n"},
+                            "boundary-scope")
+        self.assertNotEqual(rc, 0, out)
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set without exception (greedy sets only).\n"},
+                            "boundary-scope")
+        self.assertEqual(rc, 0, "control (round 3 B)\n" + out)
+# end class TestQ1161Round4
+
+
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from
 # dict(os.environ, ...). tests.py reads no SOLVE_* knob of its own, so each inherited one is removed
 # here and named on stderr. This runs at import, after every class is defined and before any test
