@@ -32613,8 +32613,8 @@ for m in "${MUTANTS[@]}"; do id=${m%%|*}; done
         # carry `\\|C1∩C2∩C4\\|`; GATE 72/73 read its Claim and Source cells by position.
         # Batch 40 (Q-965): two of module 95's five escape-aware splits (GATE 56's §[6] tables) now read
         # cells from the shared normaliser's md_parse/md_cells, whose splitter is the same escape-aware
-        # regex; so 95 holds 4 direct splits plus that table reader, and the normaliser is pinned too.
-        pins = {"scripts/doc_gates.d/95_derived_figures_scope.sh": 4,
+        # regex; so 95 held 4 direct splits plus that table reader, and the normaliser is pinned too. Q-1161 R2: 5, GATE 96's roster reader cells() is the fifth.
+        pins = {"scripts/doc_gates.d/95_derived_figures_scope.sh": 5,
                 "scripts/doc_gates.d/20_retract_links_status.sh": 2,
                 "scripts/doc_gates.d/md_normalise.sh": 1}
         for f, n in pins.items():
@@ -76876,10 +76876,11 @@ class TestQ1161FableRulingsF1F2(unittest.TestCase):
         self.assertIn(self.SENT, self._r("README.md"), "precondition: README.md carries the Q-1153 wording")
         rc, out = self._f1()
         self.assertEqual(rc, 0, out)
-        m = re.search(r"; (\d+) further count\(s\) inside their parentheses judged per dataset row", out)
+        m = re.search(r"; (\d+) count\(s\) inside their parentheses judged per dataset row", out)
         self.assertIsNotNone(m, out)
-        # 560T (the first count's second dataset), 10T on both rows, membership on 4 rows, C1–C7 on 2 + 2 rows
-        self.assertEqual(int(m.group(1)), 11, out)
+        # 100T and 560T (the first count, round 2: no longer skipped), 10T on both rows, membership on 4 rows,
+        # C1–C7 on 2 + 2 rows
+        self.assertEqual(int(m.group(1)), 12, out)
 
     def test_f1_mutants_each_fail(self):
         rm = self._r("README.md")
@@ -76989,6 +76990,184 @@ class TestQ1161FableRulingsF1F2(unittest.TestCase):
         self.assertIn("           echo; gate_family_constants || RC=1  # GATE 96, Q-1161 F2\n", src)
         self.assertIn("|family-constants|all}", src)
 # end class TestQ1161FableRulingsF1F2
+
+
+class TestQ1161Round2(unittest.TestCase):
+    """Q-1161 round 2: the thirteen confirmed findings of the Codex (gpt-6-astra) delta read of round 1 and
+    the F1/F2 build (codex_q1161_f). #1-#5 were regressions against the parent; each test plants
+    the finding's input and fails on the F1/F2 commit. #6-#9, #11 and #13 are closed in code; #10 and #12 by
+    stating the limit where the code is described. Findings by OpenAI Codex; tests and fixes by Claude
+    (claude-opus-5-5)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _env = TestQ1048G5ScopeAndCitations._env
+    _mini = TestQ1048G5ScopeAndCitations._mini
+    _leg = TestQ1048G5ScopeAndCitations._leg
+    _fails = TestQ1048G5ScopeAndCitations._fails
+    _cd = TestQ1048G5ScopeAndCitations._cd
+    _blank = TestQ1161U4bHistoryAndRows._blank
+    CH = TestQ1048G4DerivedFigures.CH
+
+    def _r(self, rel):
+        return _q1161_read(os.path.join(self.ROOT, rel))
+
+    def _tmp(self):
+        d = tempfile.mkdtemp(prefix="q1161r2_")
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _bash(self, script, d, **env):
+        p = os.path.join(d, "t.sh")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        return subprocess.run(["timeout", "120", "bash", p], cwd=d, env=dict(os.environ, **env),
+                              capture_output=True, text=True, timeout=150)
+
+    # #1 (Medium, regression): a diagnostic line beside the YES token must not read as PENDING
+    def test_r2_1_consumer_probe_with_a_diagnostic_line_runs(self):
+        src = self._r("scripts/tr12_repro.sh")
+        line = next(l for l in src.split("\n") if l.startswith("elif _PYS_CON=$(py_import_state solve)"))
+        d = self._tmp(); shim = os.path.join(d, "bin"); os.makedirs(shim)
+        script = ('py_import_state(){ echo PRESENT; }; row_broken(){ echo "BROKEN:$3"; }\nREPO_ROOT="%s"\n'
+                  'if false; then :\n%s\n  echo RUN\nelse\n  echo PENDING\nfi\n' % (d, line))
+        for name, body, want in (("yes", "echo ATLAS_QUERIES=YES\n", "RUN"),
+                                 ("notice+yes", "echo module notice; echo ATLAS_QUERIES=YES\n", "RUN"),
+                                 ("notice+no", "echo module notice; echo ATLAS_QUERIES=NO\n", "PENDING"),
+                                 ("two", "echo ATLAS_QUERIES=YES; echo ATLAS_QUERIES=NO\n", "BROKEN:")):
+            with self.subTest(case=name):
+                with open(os.path.join(shim, "python3"), "w") as fh:
+                    fh.write("#!/bin/sh\n" + body)
+                os.chmod(os.path.join(shim, "python3"), 0o755)
+                r = self._bash(script, d, PATH=shim + os.pathsep + os.environ["PATH"])
+                self.assertTrue(r.stdout.strip().startswith(want), name + ": " + r.stdout + r.stderr)
+
+    # #2 (regression): a comparison before the comma is not a coordinate of the subject
+    def test_r2_2_gate58_comparison_head_is_not_a_coordinate(self):
+        base = "Three independent paths validate 11.2T.\n\n"
+        rc, out = self._leg({"documentation/CANONICAL_HASHES.md": self.CH,
+                             "doc/A.md": base + "Unlike 11.2T, 100T and 560T have nine independent paths.\n"}, "witness-count")
+        self.assertEqual(rc, 0, "the comparison's 11.2T is not charged with nine\n" + out)
+        rc, out = self._leg({"documentation/CANONICAL_HASHES.md": self.CH,
+                             "doc/A.md": base + "10T, 11.2T and 100T have nine independent paths.\n"}, "witness-count")
+        self.assertNotEqual(rc, 0, "positive control: a real list still charges 11.2T\n" + out)
+        self.assertTrue(any("states 'nine independent paths' for 11.2T" in l for l in self._fails(out)), out)
+
+    # #3 (regression): a parenthesis ends no clause for the negator window
+    def test_r2_3_gate75_negation_through_a_parenthesis(self):
+        bs = "".join("Boundary %d is mandatory in every working set of the greedy search (%d).\n\n" % (i, i) for i in range(11))
+        rc, out = self._leg({"doc/A.md": bs}, "boundary-scope")
+        self.assertEqual(rc, 0, "precondition: the control corpus is green\n" + out)
+        rc, out = self._leg({"doc/A.md": bs + "Boundary 15 is mandatory in every working set, not (only) the greedy one.\n"},
+                            "boundary-scope")
+        self.assertNotEqual(rc, 0, out)
+
+    # #4 (regression): an escaped backtick opens no code span in either comment blanker
+    def test_r2_4_escaped_backticks_open_no_span(self):
+        doc = "a\n## 2097-05-04 — visible \\`<!-- secret \\` -->\n## 2002-02-02 — after\n"
+        for script in ("history_index.sh", "history_currency_gate.sh"):
+            with self.subTest(script=script):
+                out = self._blank(script, doc).split("\n")
+                self.assertEqual(len(out), len(doc.split("\n")), "line count kept")
+                self.assertFalse(any("secret" in l for l in out), "the comment is blanked: %r" % out)
+                self.assertIn("## 2002-02-02 — after", out)
+        out = self._blank("history_index.sh", "x\nQuoted: `<!--` and `-->`.\n## 2003-03-03 — kept\n").split("\n")
+        self.assertIn("## 2003-03-03 — kept", out, "control: a real code span still quotes the markers")
+
+    # #5 (regression): G9's second filter has its status read
+    def test_r2_5_g9_sed_failure_measures_nothing(self):
+        src = self._r("scripts/gate_published_consistency.sh")
+        a = src.index("G9=0\n_G9F="); b = src.index('  [ "$G9" -eq 0 ] && echo', a)
+        b = src.index("\nfi\n", b) + len("\nfi\n")
+        d = self._tmp(); g9 = os.path.join(d, "LB.md")
+        with open(g9, "w") as fh:
+            fh.write("./solve --branch 24 0 0\n")
+        shim = os.path.join(d, "bin"); os.makedirs(shim); real = shutil.which("sed")
+        with open(os.path.join(shim, "sed"), "w") as fh:
+            fh.write('#!/bin/sh\ncase "$*" in "/^\\$/d") exit 2;; esac\nexec %s "$@"\n' % real)
+        os.chmod(os.path.join(shim, "sed"), 0o755)
+        pre = 'gpc_q(){ grep -q "$@"; }\n'
+        r = self._bash(pre + src[a:b] + 'echo "G9=$G9"\n', d, G9_FILE=g9)
+        self.assertIn("G9=1", r.stdout, "control: the unbudgeted recipe is a finding\n" + r.stdout + r.stderr)
+        r = self._bash(pre + src[a:b] + 'echo "G9=$G9"\n', d, G9_FILE=g9, PATH=shim + os.pathsep + os.environ["PATH"])
+        self.assertIn("G9=1", r.stdout, r.stdout + r.stderr)
+        self.assertIn("this leg measured NOTHING", r.stdout)
+
+    # #6, #7: GATE 64 reads every count, the first included, through `;`, nested parens and comma lists
+    def _g64(self, text, bm=None):
+        files = {"documentation/BOUNDARY_MINIMUM.md": bm if bm is not None else self._r("documentation/BOUNDARY_MINIMUM.md"),
+                 "doc/A.md": "# A\n\n" + text + "\n"}
+        return self._leg(files, "identifying-set-arity")
+
+    def test_r2_6_7_gate64_counts_it_used_to_skip(self):
+        rc, out = self._g64("King Wen needs identifying boundaries beyond C1–C5 (five at 100T and 560T, four at 10T).")
+        self.assertEqual(rc, 0, "control\n" + out)
+        for name, text, needle in (
+                ("bare first, then a count", "Identifying boundaries beyond C1–C5 (five in total, nine at 100T).", "allowed counts for d3 100T are [5]"),
+                ("after a semicolon", "Identifying boundaries beyond C1–C5 (five at 100T; nine at 10T).", "allowed counts for d3 10T are [4]"),
+                ("after a nested paren", "Identifying boundaries beyond C1–C5 (five at 100T (canonical), nine at 10T).", "allowed counts for d3 10T are [4]"),
+                ("comma list", "Identifying boundaries beyond C1–C5 (five at 100T, 560T and 10T).", "allowed counts for d3 10T are [4]"),
+                ("sentence dataset", "At 100T, identifying boundaries beyond C1–C5 (five — two of them being C6 and C7, so four beyond C1–C7).",
+                 "allowed counts for d3 100T are [3]")):
+            with self.subTest(case=name):
+                rc, out = self._g64(text)
+                self.assertNotEqual(rc, 0, out)
+                self.assertTrue(any(needle in l for l in self._fails(out)), out)
+        bm = self._r("documentation/BOUNDARY_MINIMUM.md")
+        row = next(l for l in bm.split("\n") if l.startswith("| d3 10T (706M) | **4** |"))
+        rc, out = self._g64("Identifying boundaries beyond C1–C5 (four at 10T).", bm.replace(row, row.replace("| **4** |", "| **5** |", 1)))
+        self.assertNotEqual(rc, 0, "the first count is judged per row, not against 10T's pooled sizes\n" + out)
+        self.assertTrue(any("allowed counts for d3 10T are [5]" in l for l in self._fails(out)), out)
+
+    # #8, #9: GATE 96 reads the roster as a table, and the computing expressions are pinned
+    def _g96(self, edits):
+        rels = ("scripts/tr12_repro.sh", "documentation/CRITIQUE.md", "reports/METHODS.md",
+                "reports/TR8_REORDERING_REVISITED.md", "scripts/tr12_expected/n9/a0_ls_w0.txt",
+                "documentation/QUERY_INVENTORY.md")
+        files = {r: self._r(r) for r in rels}
+        for rel, (old, new) in edits.items():
+            self.assertEqual(files[rel].count(old), 1, "precondition: %r once in %s" % (old[:40], rel))
+            files[rel] = files[rel].replace(old, new)
+        return self._leg(files, "family-constants")
+
+    def test_r2_8_9_gate96_tight_row_and_typed_factor(self):
+        crit = self._r("documentation/CRITIQUE.md")
+        r40 = next(l for l in crit.split("\n") if l.startswith("| 40 | `decoy:*` |"))
+        rc, out = self._g96({"documentation/CRITIQUE.md": (r40 + "\n", r40 + "\n|41| `extra:1` | `PREREG_EXTRA.md` | 1 | one extra |\n")})
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("41 lines sum 1453" in l for l in self._fails(out)), out)
+        rc, out = self._g96({"scripts/tr12_repro.sh": ("% float(b / v) if v < b else", "% 5.2 if v < b else")})
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("does not hold `% float(b / v) if v < b else` once" in l for l in self._fails(out)), out)
+
+    # #11: a fragment in an explicit destination keeps its trailing punctuation
+    def test_r2_11_gate73_explicit_destination_keeps_its_dot(self):
+        rc, out = self._leg(self._cd("| CY | [y](CITATIONS.md#yuan) p. 99 | ok | [r](R.md) |\n"), "scorecard-attribution")
+        self.assertEqual(rc, 0, "control\n" + out)
+        rc, out = self._leg(self._cd("| CY | [y](CITATIONS.md#yuan.) p. 99 | ok | [r](R.md) |\n"), "scorecard-attribution")
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("credits CITATIONS.md#yuan." in l for l in self._fails(out)), out)
+
+    # #13: every percentage on a line is a measurement
+    def test_r2_13_mc_second_percentage_on_a_line(self):
+        src = self._r("scripts/tr12_repro.sh")
+        m = re.search(r"awk '(/%\\\)/ \{.*?exit bad \})' \"\$WORK/ls_w0_mc\.out\"", src)
+        self.assertIsNotNone(m)
+        gold = self._r("scripts/tr12_expected/n9/a0_ls_w0_mc.txt")
+        d = self._tmp()
+        for name, text, want in (("golden", gold, 0), ("extra", gold.replace("(4.282400%)", "(4.282400%) (999.000000%)"), 1)):
+            with self.subTest(case=name):
+                with open(os.path.join(d, "o.txt"), "w") as fh:
+                    fh.write(text)
+                r = subprocess.run(["awk", m.group(1), os.path.join(d, "o.txt")], capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, want, r.stdout + r.stderr)
+
+    # #10, #12: the limits are stated where the code is described
+    def test_r2_10_12_limits_are_stated(self):
+        g = self._r("scripts/gate_published_consistency.sh")
+        self.assertIn("NOT peeled (round 2, Codex Q1161-F #10): an option's operand", g)
+        self.assertNotIn("whatever a\n    # wrapper takes before its command -- options", g)
+        m = self._r("scripts/doc_gates.d/95_derived_figures_scope.sh")
+        self.assertIn("is a write when no\n  # `;`, `&` or `|` stands between `let` and the name", m)
+# end class TestQ1161Round2
 
 
 # Q-1136 M3: a SOLVE_* variable exported in the caller's shell reached every solver run built from

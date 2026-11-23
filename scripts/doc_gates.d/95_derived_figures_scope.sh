@@ -380,14 +380,22 @@ for f in files:
                     # too -- "11.2T and 100T have nine independent paths" states nine for 11.2T. Walk back from
                     # the owner over `and`/`&`/`/` links; a bare comma joins only once such a link has been
                     # crossed (a list "10T, 11.2T and 100T"), so "Unlike 11.2T, 100T has ..." stays 100T's.
+                    # Q-1161 round 2 (Codex gpt-6-astra Q1161-F #2): a comma-joined head of such a list is not the
+                    # subject's when a comparison word (unlike, than, compared with, versus, besides, except, like,
+                    # from ...) opens it: in "Unlike 11.2T, 100T and 560T have ..." the comma ends the comparison.
                     if own is not None and cb:
                         bef=[(p,d) for p,d in ds if p<mm.start()]
-                        k=len(bef)-1; joined=False
+                        k=len(bef)-1; joined=False; viacomma=[]
                         while k>0:
                             gap=s[bef[k-1][0]+len(bef[k-1][1]):bef[k][0]]
-                            if re.fullmatch(r"\s*(?:,\s*)?(?:and\s+|&\s*|/\s*)(?:the\s+)?",gap): joined=True
+                            if re.fullmatch(r"\s*(?:,\s*)?(?:and\s+|&\s*|/\s*)(?:the\s+)?",gap) and not viacomma: joined=True
                             elif not (joined and re.fullmatch(r"\s*,\s*(?:the\s+)?",gap)): break
+                            else: viacomma.append(bef[k-1][1])
                             k-=1; owns.append(bef[k][1])
+                        if viacomma:
+                            head=re.split(r"[.;:!?(—–]",s[:bef[k][0]])[-1]
+                            if re.search(r"(?i)\b(?:unlike|than|compared (?:with|to)|versus|vs\.?|besides|except(?: for)?|apart from|like|as with|from)\s+$",head):
+                                owns=[o for o in owns if o not in viacomma]
                     if not any(re.fullmatch(r"11\.2\s?T",o) for o in owns): continue
                     rest+=1
                     v=mm.group(1).lower(); v=int(v) if v.isdigit() else W[v]
@@ -860,46 +868,54 @@ if not S: print("ERROR\t%s has no '| d? … | **size** | … |' result rows — 
 # Q-1161 F1 (Fable ruling Q1161_F1=OPTION_A_COUNTS_CONFIRMED; Codex gpt-6-astra Q835-U4b #4, the claim half):
 # the parenthesis "(five at 100T and 560T, four at 10T — two of them being C6 and C7, so three beyond C1–C7
 # at 100T and 560T, two at 10T; …)" states SIX counts; the first-count reading judged one. Every
-# "<count> at <dataset>[ and <dataset>]" and every "<count> beyond C1–C7[ at …]" in it is judged against
-# EACH registry row its dataset names. A count before the first "beyond C1–C7" is a C1–C5 size; from there
-# on, a C1–C7 one. A C1–C7 count naming no dataset takes the C1–C5 counts' datasets. "two of them being
-# C6 and C7" needs every such dataset's row to carry ✓ in its last column (read, not assumed).
+# "<count> at <dataset>[, <dataset>][ and <dataset>]" and every "<count> beyond C1–C7[ at …]" in it, the first
+# count included, is judged against EACH registry row its datasets name. A count before the first "beyond
+# C1–C7" is a C1–C5 size; from there on, a C1–C7 one. A bare count at the very start of the parenthesis, and a
+# C1–C7 count naming no dataset, take the datasets of the C1–C5 counts, or, when those name none, the
+# dataset(s) the older path gave the claim (its sentence's, else every row). "two of them being C6 and C7"
+# needs each such row to carry ✓ in its last column (read, not assumed). The parenthesis runs to its own
+# closing paren (nested ones included). Other bare counts ("two of them") are not counts of boundaries.
+# Q-1161 round 2 (Codex gpt-6-astra Q1161-F #6, #7): the first count is no longer skipped (the older path
+# pools 10T's two rows), and counts after a `;`, after a nested `( … )` or in a comma list are read.
 CWD=r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
 DS1=r"(?:d[23][ _-]?)?\d+(?:\.\d+)?\s?T\b"
-ITEM=re.compile(r"(?<![\w.,])"+CWD+r"\b(?![.,]\d|\s?×)(\s+beyond C1[–-]C([57]))?(?:\s+at\s+(?:the\s+)?("+DS1+r"(?:\s+and\s+(?:the\s+)?"+DS1+r")*))?",re.I)
+ITEM=re.compile(r"(?<![\w.,])"+CWD+r"\b(?![.,]\d|\s?×)(\s+beyond C1[–-]C([57]))?(?:\s+at\s+(?:the\s+)?("+DS1+r"(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:the\s+)?"+DS1+r")*))?",re.I)
 MEMB=re.compile(r"\btwo of them (?:being|are) (?:C6 and C7|C7 and C6)\b",re.I)
 def rows_for(ds):
     dm=DSX.match(ds.strip())
     if not dm: return []
     return [kk for kk in BY if kk[1]==dm.group(2)+"T" and (dm.group(1) is None or kk[0]==dm.group(1))]
-def judge_inner(f,txt,base0,first_where):
-    txt=txt.split(";")[0]; mode=base0; ds5=[]; j=0; first=True
+def judge_inner(f,txt,base0,first_keys):
+    mode=base0; ds5=[]; j=0; lead=len(txt)-len(txt.lstrip())
+    def judge(it,N,mode,keys):
+        nonlocal j
+        for kk in sorted(keys):
+            j+=1
+            allowed=BY[kk][0] if mode=="5" else BY[kk][1]
+            if N not in allowed:
+                print("HIT\t%s\t'%s' in the parenthesis — allowed counts for d%s %s are %s (BOUNDARY_MINIMUM.md size %s%s)"%(f,it.group(0).strip(),kk[0],kk[1],sorted(allowed),sorted(BY[kk][0]),"" if mode=="5" else ", minus the two that are C6/C7; empty when the row's last column is not ✓"))
     for it in ITEM.finditer(txt):
-        if not (it.group(2) or it.group(4)): continue
+        bare=not (it.group(2) or it.group(4))
+        if bare and it.start()!=lead: continue
         v=it.group(1).lower(); N=int(v) if v.isdigit() else W[v]
         if it.group(3): mode=it.group(3)
-        if it.group(4): dss=re.findall(DS1,it.group(4))
-        elif mode=="7" and ds5: dss=list(ds5)
-        else: dss=[]
-        if mode=="5": ds5+=[d for d in dss if d not in ds5]
-        for d in dss:
-            keys=rows_for(d)
-            if not keys:
-                print("HIT\t%s\t'%s' in the parenthesis names %s, which has no BOUNDARY_MINIMUM.md row -- the count cannot be judged"%(f,it.group(0),d)); j+=1; continue
-            for kk in sorted(keys):
-                kn="d%s %s"%kk
-                if first and mode==base0 and kn in first_where.split("/"): continue
-                j+=1
-                allowed=BY[kk][0] if mode=="5" else BY[kk][1]
-                if N not in allowed:
-                    print("HIT\t%s\t'%s' in the parenthesis — allowed counts for %s are %s (BOUNDARY_MINIMUM.md size %s%s)"%(f,it.group(0),kn,sorted(allowed),sorted(BY[kk][0]),"" if mode=="5" else ", minus the two that are C6/C7; empty when the row's last column is not ✓"))
-        first=False
-    if MEMB.search(txt):
-        for d in ds5:
-            for kk in sorted(rows_for(d)):
-                j+=1
-                if not BY[kk][1]:
-                    print("HIT\t%s\t'%s' — but %s's row in BOUNDARY_MINIMUM.md has no ✓ in its '{25, 27} in greedy set?' column"%(f,MEMB.search(txt).group(0),"d%s %s"%kk))
+        if it.group(4):
+            keys=[]
+            for d in re.findall(DS1,it.group(4)):
+                kd=rows_for(d)
+                if not kd:
+                    print("HIT\t%s\t'%s' in the parenthesis names %s, which has no BOUNDARY_MINIMUM.md row -- the count cannot be judged"%(f,it.group(0).strip(),d)); j+=1
+                keys+=[kk for kk in kd if kk not in keys]
+        else:
+            keys=list(ds5 or first_keys)
+        if mode=="5" and it.group(4): ds5+=[kk for kk in keys if kk not in ds5]
+        judge(it,N,mode,keys)
+    mm=MEMB.search(txt)
+    if mm:
+        for kk in sorted(ds5 or first_keys):
+            j+=1
+            if not BY[kk][1]:
+                print("HIT\t%s\t'%s' — but d%s %s's row in BOUNDARY_MINIMUM.md has no ✓ in its '{25, 27} in greedy set?' column"%(f,mm.group(0),kk[0],kk[1]))
     return j
 k=0
 files=[f for f in subprocess.run(["git","ls-files","*.md"],capture_output=True,text=True, check=True).stdout.split() if not (f.endswith("CORRECTIONS.md") or f.endswith("HISTORY.md"))]
@@ -925,13 +941,19 @@ for f in files:
             sent=flat[ss:m.end()+(se.start() if se else len(flat))]
             inner=None
             if m.group(2) and "(" in m.group(0):
-                o=flat.index("(",m.start()); c=flat.find(")",o)
-                inner=(o-ss,(c if c>=0 else len(flat))-ss)
+                o=flat.index("(",m.start()); c=o; dep=0
+                while c<len(flat):
+                    dep+=(flat[c]=="(")-(flat[c]==")")
+                    if dep==0: break
+                    c+=1
+                inner=(o-ss,c-ss)
             own=own_sets(sent,m.start()-ss,inner)
             sz,sz7,where=(own if own else (S,S7,"all datasets"))
             allowed=sz if base=="5" else sz7
             if N not in allowed: print("HIT\t%s\t'%s' — allowed counts for %s are %s (BOUNDARY_MINIMUM.md sizes %s%s)"%(f,m.group(0),where,sorted(allowed),sorted(sz),"" if base=="5" else ", minus the two that are C6/C7"))
-            if inner: k+=judge_inner(f,flat[ss+inner[0]+1:ss+inner[1]],base,where)
+            if inner:
+                fk=[tuple(x) for x in re.findall(r"d([23]) (\S+)",where)] if own else list(BY)
+                k+=judge_inner(f,flat[ss+inner[0]+1:ss+inner[1]],base,fk)
 print("POP\t%d\t%d\t%s\t%s\t%d"%(n,len(files),",".join(map(str,sorted(S))),",".join(map(str,sorted(S7))),k))
 PY
 ) || { echo "  [FAIL] GATE 64 scanner failed — NOTHING was checked."; return 1; }
@@ -947,7 +969,7 @@ PY
     echo "  [FAIL] $f: $msg"; rc=1
   done < <(printf '%s\n' "$out")
   if [ "$rc" -ne 0 ]; then echo "         C6 and C7 ARE boundaries 27 and 25, inside every greedy set ($R) — 'C1–C7 plus' must not count them twice."; return 1; fi
-  echo "  [ok] GATE 64: $pn identifying-set claim(s) across $pf docs agree with $R (greedy sizes {$s}; beyond C1–C7: {$s7}); $pk further count(s) inside their parentheses judged per dataset row"
+  echo "  [ok] GATE 64: $pn identifying-set claim(s) across $pf docs agree with $R (greedy sizes {$s}; beyond C1–C7: {$s7}); $pk count(s) inside their parentheses judged per dataset row"
   return 0
 }
 
@@ -1691,9 +1713,12 @@ CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([a-z0-9_-]+)")
 # read as `#davis2012`. The fragment now runs to the first character no link target continues past (blank,
 # bracket, paren, angle, backtick, pipe, quote); sentence punctuation at its end is not part of it.
 CIT=re.compile(r"([^\s()\[\]<>`|]*CITATIONS\.md)#([^\s()\[\]<>`|\"']+)")
+# Round 2 (Codex gpt-6-astra Q1161-F #11): inside an explicit link destination, `[x](CITATIONS.md#yuan.)`, the
+# trailing punctuation IS part of the fragment; it is dropped only from a bare reference in running text.
 def _frag(a): return a.rstrip(".,;:!?")
 def cites(text, base):
-    return {(os.path.normpath(os.path.join(base, m.group(1))), _frag(m.group(2))) for m in CIT.finditer(text)}
+    return {(os.path.normpath(os.path.join(base, m.group(1))),
+             m.group(2) if text[max(0, m.start() - 2):m.start()] == "](" else _frag(m.group(2))) for m in CIT.finditer(text)}
 for r in rows:
     c=[x.strip() for x in re.split(r"(?<!\\)\|", r.strip("|"))]  # Q-525: escape-aware, as GATE 72
     if len(c)<3: continue
@@ -1981,8 +2006,9 @@ for m in mds:
                 while k >= 0:
                     # Q-1161 (Codex gpt-6-astra Q835-U4b #8): only a negator in the scope word's own CLAUSE
                     # negates it. "Without exception, every greedy set ..." reinforces the restriction; the
-                    # window now stops at the last , ; : dash or ( before the word.
-                    win = re.split(r"[,;:(—–]", ut[max(0, k - 40):k])[-1]
+                    # window now stops at the last , ; : or dash before the word. Round 2 (Codex gpt-6-astra
+                    # Q1161-F #3): not at `(`, which ends no clause -- "not (only) the greedy one" is negated.
+                    win = re.split(r"[,;:—–]", ut[max(0, k - 40):k])[-1]
                     if not (set(re.findall(r"[a-z']+", win)[-3:])
                             & {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}):
                         return True
@@ -2493,7 +2519,9 @@ sys.stdout.write(sp_strip_comments(open(sys.argv[1], encoding="utf-8").read(), "
   # Q-1048 (FV2-G2 D1069; Codex F05-005#12): ARITHMETIC writes too -- `(( CERT_FLOOR = 1 ))`, `$(( CERT_FLOOR += 1 ))`,
   # `CERT_FLOOR++`, `--CERT_FLOOR` -- each set the running value the captured CERT_FLOOR=<int> no longer is.
   # Q-1161 (Codex gpt-6-astra Q835-U4b #10): every compound arithmetic operator (`<<=`, `>>=`, `&=`, `^=`, `|=`
-  # as well as `+= -= *= /= %=`), and any `let` naming CERT_FLOOR (`let "CERT_FLOOR >>= 4"`), is a write.
+  # as well as `+= -= *= /= %=`), and a `let` naming CERT_FLOOR (`let "CERT_FLOOR >>= 4"`) is a write when no
+  # `;`, `&` or `|` stands between `let` and the name (round 2, Codex Q1161-F #12: a `|` inside an earlier
+  # quoted operand, `let "x = 1 | 2" "CERT_FLOOR = 1"`, is not read; no such line is in verify_all.sh).
   writes=$(printf '%s\n' "$vs_code" | grep -noE '(^|[;&|({[:space:]])((export|readonly|local|declare|typeset)([[:space:]]+-[A-Za-z]+)*[[:space:]]+)?CERT_FLOOR\+?=|\$\{CERT_FLOOR:?[=]|(^|[;&|[:space:]])read([[:space:]]+-[A-Za-z]+)*[[:space:]][^;&|]*\bCERT_FLOOR\b|\(\([^)]*\bCERT_FLOOR[[:space:]]*(([-+*/%&^|]|<<|>>)?=([^=]|$)|\+\+|--)|\bCERT_FLOOR(\+\+|--)|(\+\+|--)CERT_FLOOR\b|(^|[;&|({[:space:]])let[[:space:]][^;&|]*\bCERT_FLOOR\b'); frc=$?
   if [ "$frc" -gt 1 ]; then
     echo "  [FAIL] grep failed (rc=$frc) reading $vs for writes to CERT_FLOOR; nothing judged."
@@ -2624,16 +2652,32 @@ row = src[a:b]
 cs = re.findall(r"^(?:import fractions; )?FAM_FROZEN, FAM_ROSTER = (\d+), (\d+)\s*$", row, re.M)
 if len(cs) != 1: print("ERROR\trow a0_ls_w0 must assign FAM_FROZEN, FAM_ROSTER exactly once (found %d)" % len(cs)); raise SystemExit
 fz, ro = int(cs[0][0]), int(cs[0][1])
-# a literal reading in the row is the defect Q-1161 F2 removed: the readings are computed, never typed
+# a literal reading in the row is the defect Q-1161 F2 removed: the readings are computed, never typed.
+# Round 2 (Codex gpt-6-astra Q1161-F #9): a reading typed as text is a HIT, and so is a row whose reading()
+# no longer holds the three computing expressions (a number typed in place of `float(b / v)` passed).
 lit = re.findall(r"0\.05/\d+ = \d|\d\.\dx (?:below|above)", row)
 if lit: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0 types a Bonferroni reading as a literal (%s): compute it from the constants" % ", ".join(sorted(set(lit))))
+for ex in ("b = fractions.Fraction(1, 20) / n", "% float(b / v) if v < b else", "% float(v / b))"):
+    if row.count(ex) != 1: print("HIT\tscripts/tr12_repro.sh\trow a0_ls_w0's reading() does not hold `%s` once: the bar, the factor or the verdict is no longer computed from n and p" % ex)
 crit = rd("documentation/CRITIQUE.md")
 i = crit.find("\n## The observable roster — the itemization of record")
 if i < 0: print("ERROR\tCRITIQUE.md has no '## The observable roster — the itemization of record' section"); raise SystemExit
 j = crit.find("\n## ", i + 1); sec = crit[i:j if j > 0 else len(crit)]
-rows = [m for m in (re.match(r"^\| (\d+) \| `[^`]+` \| .*? \| ([\d,]+) \| .* \|$", l) for l in sec.split("\n")) if m]
-if not rows: print("ERROR\tCRITIQUE.md's roster table has no '| n | `id` | registration | count | note |' rows"); raise SystemExit
-lines_sum = sum(num(m.group(2)) for m in rows)
+# Round 2 (Codex gpt-6-astra Q1161-F #8): the table is read as a table -- from its header row to the first line
+# that is not a row -- and every row must have a line number and a count, however its bars are spaced.
+L = sec.split("\n")
+def cells(l): return [c.strip() for c in re.split(r"(?<!\\)\|", l.strip().strip("|"))]
+h = [i for i, l in enumerate(L) if l.lstrip().startswith("|") and [c.lower() for c in cells(l)] == ["line", "id", "registration", "count", "note"]]
+if len(h) != 1: print("ERROR\tCRITIQUE.md's roster has %d '| line | id | registration | count | note |' header(s), not 1" % len(h)); raise SystemExit
+rows = []
+for l in L[h[0] + 2:]:
+    if not l.lstrip().startswith("|"): break
+    c = cells(l)
+    if len(c) != 5 or not re.fullmatch(r"\d+", c[0]) or not re.fullmatch(r"\d{1,3}(?:,\d{3})*|\d+", c[3]):
+        print("ERROR\tCRITIQUE.md's roster row is not '| n | id | registration | count | note |': %s" % l[:80]); raise SystemExit
+    rows.append(c)
+if not rows: print("ERROR\tCRITIQUE.md's roster table has no rows"); raise SystemExit
+lines_sum = sum(num(c[3]) for c in rows)
 st = re.findall(r"\*\*Total, derived from the lines above: ([\d,]+)\*\* = ([\d ,+]+)\.", sec)
 if len(st) != 1: print("ERROR\tCRITIQUE.md's roster states %d 'Total, derived from the lines above' line(s), not 1" % len(st)); raise SystemExit
 stated = num(st[0][0]); terms = sum(num(x) for x in st[0][1].split(" + "))

@@ -184,10 +184,12 @@ else
     # FV2-G3a (Codex gpt-6-astra F05-005#13): `"true"`, `'true'`, `command true`, `env true`, `exec true`,
     # `builtin true`, `sh -c true` and `bash -c true` are the same constants; the quotes and those
     # prefixes are stripped before the word is read (hardening: no row of the registry has that shape).
-    # Q-1161 (Codex gpt-6-astra Q835-U5 #2): the prefix is peeled to a FIXED POINT, and with it whatever a
-    # wrapper takes before its command -- options (`command -- false`, `env -i false`), `NAME=value`
-    # assignments (`env X=1 false`), and quotes opening a `sh -c` string (`sh -c 'command false'`). One pass
-    # left `--`, `-i` or `command` as the first word, and the constant ran as a live probe.
+    # Q-1161 (Codex gpt-6-astra Q835-U5 #2): the prefix is peeled to a FIXED POINT, and with it the words a
+    # wrapper takes before its command that are options with no operand (`command -- false`, `env -i false`),
+    # `NAME=value` words with no blank in the value (`env X=1 false`), and quotes opening a `sh -c` string
+    # (`sh -c 'command false'`). One pass left `--`, `-i` or `command` as the first word, and the constant ran
+    # as a live probe. NOT peeled (round 2, Codex Q1161-F #10): an option's operand (`env -u NAME`, `exec -a
+    # NAME`) and a quoted value with a blank (`env X='a b'`); such a probe is read by its remaining first word.
     _g3w=$test_cmd
     while :; do
       _g3p=$_g3w
@@ -479,9 +481,9 @@ if [ -r "$_G9F" ]; then
     # Q-1161 (Codex gpt-6-astra Q835-U5 #5): the budget filter's own status is read too -- rc 1 is "every
     # recipe carries a budget", rc >= 2 is a filter that measured nothing, never an empty clean scan.
     _nb=$(printf '%s\n' "$_nbraw" | grep -v 'SOLVE_NODE_LIMIT\|SOLVE_PER_SUB_BRANCH_LIMIT\|REQUIRED'); _r9v=$?
-    _nb=$(printf '%s\n' "$_nb" | sed '/^$/d')
-    if [ "$_r9v" -ge 2 ]; then
-      echo "  [FAIL] G9: the budget filter failed (rc $_r9v) -- this leg measured NOTHING"; G9=$((G9+1))
+    _nb=$(printf '%s\n' "$_nb" | sed '/^$/d'); _r9s=$?   # round 2 (Codex Q1161-F #5): this filter's status too
+    if [ "$_r9v" -ge 2 ] || [ "$_r9s" -ne 0 ]; then
+      echo "  [FAIL] G9: the budget filter failed (grep rc $_r9v, sed rc $_r9s) -- this leg measured NOTHING"; G9=$((G9+1))
     elif [ -n "$_nb" ]; then
       echo "  [FAIL] G9: a published --branch recipe carries no budget; it will not return:"
       printf '%s\n' "$_nb" | head -3 | sed 's/^/         /'

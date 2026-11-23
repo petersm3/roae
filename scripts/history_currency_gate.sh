@@ -157,12 +157,14 @@ if doc is None:
 # Q-1161 (Codex gpt-6-astra Q835-U4b #11): a comment opens only at a `<!--` OUTSIDE every inline code
 # span. HISTORY.md quotes markup in backticks, and a quoted `<!--` ... `-->` pair used to blank the real
 # sections between them. A code span is a run of N backticks closed by the next run of exactly N on the
-# same line (CommonMark; spans that cross lines are not modelled, and a run with no closer is literal).
+# same line (CommonMark; spans that cross lines are not modelled, a run with no closer is literal, and a
+# backslash-escaped backtick or `<` outside a span opens nothing).
 # Inside a comment backticks mean nothing, so the closing `-->` is found raw. A line may hold several
 # comments; each one is cut out.
 def _open_at(s, start=0):
     i, n = start, len(s)
     while i < n:
+        if s[i] == '\\': i += 2; continue   # Q-1161 round 2 (Codex Q1161-F #4): an escaped character opens no span
         if s[i] == '`':
             j = i
             while j < n and s[j] == '`': j += 1
