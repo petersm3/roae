@@ -63996,6 +63996,270 @@ class TestBatchN12Pub2(unittest.TestCase):
 
 # end class TestBatchN12Pub2 (N12PUB-2: certified n=10 and the verified-checker results; CX-37A-A)
 
+
+class TestBatchQ1093(unittest.TestCase):
+    """Q-1093: the decomposition driver runs the two formally verified Lean checkers on every leaf by default
+    (scripts/decomp_certify_v3.py and its _pipe variant). These legs need no SAT tool and no Lean: the verdict
+    parsers, the memory-admission rule and the proofs.tsv census are called directly, and the whole driver is run
+    on a four-variable CNF with MOCK tools (one Python file that answers as d4, cpog-gen, cpog-check, cadical,
+    drat-trim, checker and lratcheck). The mock run certifies nothing; it pins the plumbing: nine proofs.tsv
+    columns, the result line's LEAN fields, --no-lean, the resume rule, the fail-closed paths, and leg 8 of
+    scripts/n12_postcheck.sh. The real checkers were run through the same code on the n=7 CNF (38,016).
+    Every test fails on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DRIVERS = ("scripts/decomp_certify_v3.py", "scripts/decomp_certify_v3_pipe.py")
+    NEEDS = ("/usr/bin/time", "timeout", "prlimit")
+    MOCK = r'''#!/usr/bin/env python3
+import itertools, os, sys
+me, a = os.path.basename(sys.argv[0]), sys.argv[1:]
+mode = os.environ.get("Q1093_MOCK", "")
+def count(p):
+    cl, nv = [], 0
+    for ln in open(p):
+        if ln.startswith("p cnf"):
+            nv = int(ln.split()[2]); continue
+        if ln.strip() and ln[0] != "c":
+            cl.append([int(t) for t in ln.split()[:-1]])
+    return sum(all(any((l > 0) == bits[abs(l) - 1] for l in c) for c in cl)
+               for bits in itertools.product((False, True), repeat=nv))
+if me == "d4":
+    open(a[2].split("=", 1)[1], "w").write("mock nnf\n"); print("s %d" % count(a[1]))
+elif me == "cpog-gen":
+    open(a[2], "w").write("mock cpog %d\n" % count(a[0]))
+elif me == "cpog-check":
+    print("CHECK: FULL-PROOF SUCCESS"); print("CHECK: Regular model count = %d" % count(a[0]))
+elif me == "cadical":
+    open(a[-1], "w").write("mock proof\n"); sys.exit(20)
+elif me == "drat-trim":
+    print("s VERIFIED")
+elif me == "checker":
+    if mode == "cpog_failed":
+        print("PROOF FAILED"); sys.exit(1)
+    print("PROOF SUCCESSFUL"); print("Model count: %d" % (count(a[1]) + (1 if mode == "cpog_wrong_count" else 0)))
+elif me == "lratcheck":
+    if mode == "lrat_rejected":
+        print("LRAT_LEAN=REJECTED"); sys.exit(1)
+    print("LRAT_LEAN=VERIFIED")
+'''
+
+    def _p(self, rel):
+        return os.path.join(self.ROOT, rel)
+
+    def _mod(self, rel, name):
+        spec = importlib.util.spec_from_file_location(name, self._p(rel))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def _fixture(self, d, drop=()):
+        """f.cnf: x1 + x2 + x3 = 1, the x3 branch contradictory, x4 free -> 4 models; cut on clause 1 gives two
+        pieces with 2 models and one with none. bin/: the mock under each tool name."""
+        os.makedirs(d, exist_ok=True)
+        cnf = os.path.join(d, "f.cnf")
+        with open(cnf, "w") as fh:
+            fh.write("p cnf 4 6\n1 2 3 0\n-1 -2 0\n-1 -3 0\n-2 -3 0\n-3 4 0\n-3 -4 0\n")
+        b = os.path.join(d, "bin")
+        os.makedirs(b)
+        for t in ("d4", "cpog-gen", "cpog-check", "cadical", "drat-trim", "checker", "lratcheck"):
+            if t in drop:
+                continue
+            with open(os.path.join(b, t), "w") as fh:
+                fh.write(self.MOCK)
+            os.chmod(os.path.join(b, t), 0o755)
+        return cnf, b
+
+    def _drive(self, rel, cnf, b, work, *extra, mock=""):
+        env = dict(os.environ, Q1093_MOCK=mock)
+        for k in ("SATCERT_BIN", "SATCERT_LEAN_CPOG", "SATCERT_LEAN_LRAT", "SATCERT_PIECE_TMP"):
+            env.pop(k, None)
+        return subprocess.run([sys.executable, self._p(rel), cnf, "--bin", b, "--expect", "4", "--jobs", "2",
+                               "--vcap-kb", "4194304", "--timeout", "60", "--force-split-depth", "1",
+                               "--lean-headroom-mb", "1", "--lean-margin-mb", "1", "--workdir", work] + list(extra),  # a mock run must not wait on the host's free memory
+                              capture_output=True, text=True, timeout=300, env=env)
+
+    def _need_wrappers(self):
+        for t in self.NEEDS:
+            if not (os.path.exists(t) or shutil.which(t)):
+                self.skipTest("the driver runs every tool under /usr/bin/time, timeout and prlimit; %s is absent" % t)
+
+    def test_docstring_states_the_defaults(self):
+        for rel in self.DRIVERS:
+            doc = self._mod(rel, "q1093_doc_" + os.path.basename(rel)[:-3]).__doc__
+            for s in ("STRONGEST CHECKING BY DEFAULT", "LEAN_CPOG", "LEAN_LRAT", "DEFAULTS", "--no-lean",
+                      "<bin>/checker", "<bin>/lratcheck", "$SATCERT_LEAN_CPOG", "$SATCERT_LEAN_LRAT",
+                      "--lean-rss-factor (3.7)", "--lean-margin-mb (512)", "8 % of MemTotal, at least 2048 MB",
+                      "--lean-lrat-factor (16)", "LEAN=SKIPPED", "drat-trim is NOT in the LRAT path",
+                      "NINE columns"):
+                self.assertIn(s, doc, (rel, s))
+
+    def test_argparse_defaults_are_the_documented_ones(self):
+        for rel in self.DRIVERS:
+            with open(self._p(rel), encoding="utf-8") as fh:
+                src = fh.read()
+            for s in ('"--lean-rss-factor", type=float, default=3.7', '"--lean-lrat-factor", type=float, default=16.0',
+                      '"--lean-margin-mb", type=int, default=512', 'max(2048, meminfo_b("MemTotal") * 8 // 100 // 1000000)',
+                      '"--no-lean", action="store_true"'):
+                self.assertIn(s, src, (rel, s))
+
+    def test_cpog_verdict_parser(self):
+        v = self._mod(self.DRIVERS[0], "q1093_v").lean_cpog_verdict
+        ok = "Parsing CNF..\ndone.\nParsing CPOG..\ndone.\nChecking proof..\nPROOF SUCCESSFUL\nModel count: 80512\n"
+        self.assertEqual(v(ok, 0, 80512), "PASS")
+        self.assertEqual(v(ok.replace("\n", "\r\n"), 0, 80512), "PASS")
+        for out, rc, exp in ((ok, 0, 80513), (ok, 1, 80512), ("PROOF SUCCESSFUL\n", 0, 5),
+                             ("PROOF SUCCESSFUL\nModel count: 7\nModel count: 7\n", 0, 7),
+                             ("xPROOF SUCCESSFUL\nModel count: 5\n", 0, 5),
+                             ("PROOF SUCCESSFUL\nModel count: 5\nPROOF FAILED\n", 0, 5),
+                             ("Checking proof..\nPROOF FAILED\n", 1, 5), ("Parsing CNF..\ndone.\n", 1, 5), ("", 0, 5)):
+            self.assertEqual(v(out, rc, exp), "FAIL", (out, rc, exp))
+        for out, rc in (("Parsing CNF..\n", 124), ("Parsing CNF..\n", 137), ("", -99),
+                        ("INTERNAL PANIC: out of memory\n", 1)):
+            self.assertEqual(v(out, rc, 5), "RETRY", (out, rc))
+
+    def test_lrat_verdict_parser(self):
+        v = self._mod(self.DRIVERS[0], "q1093_w").lean_lrat_verdict
+        self.assertEqual(v("c vars=4 clauses=7 lrat_actions=3\nLRAT_LEAN=VERIFIED\nTIMERSSKB=9\n", 0), "PASS")
+        for out, rc in (("LRAT_LEAN=VERIFIED\n", 1), ("LRAT_LEAN=VERIFIED\nLRAT_LEAN=VERIFIED\n", 0),
+                        ("LRAT_LEAN=VERIFIED extra\n", 0), ("xLRAT_LEAN=VERIFIED\n", 0), ("LRAT_LEAN=REJECTED\n", 1),
+                        ("LRAT_LEAN=ERROR x\n", 2), ("", 0), ("", 1), ("LRAT_LEAN=REJECTED\n", 137)):
+            self.assertEqual(v(out, rc), "FAIL", (out, rc))
+        for out, rc in (("", 124), ("", 137), ("INTERNAL PANIC: out of memory\n", 1)):
+            self.assertEqual(v(out, rc), "RETRY", (out, rc))
+
+    def test_memory_admission_rule(self):
+        import threading, time
+        m = self._mod(self.DRIVERS[0], "q1093_gate")
+        mem = {"MemTotal": 10 * 10 ** 9, "MemAvailable": 6 * 10 ** 9}
+        m.meminfo_b = lambda k: mem[k]
+        m.proc_tree_rss = lambda roots: {r: 0 for r in roots}
+        g = m.LeanGate(10 ** 9, poll_s=0.05)                       # headroom 1 GB
+        self.assertEqual(g.acquire("big", 9 * 10 ** 9 + 1, 0.2), "NEVER", "larger than MemTotal - headroom")
+        self.assertEqual(g.acquire("a", 3 * 10 ** 9, 0.2), "OK")   # 3 <= 6 - 1
+        self.assertEqual(g.acquire("b", 3 * 10 ** 9, 0.2), "TIMEOUT", "3 > 6 - 1 - 3: a's reservation is unrealised")
+        got = []
+        t = threading.Thread(target=lambda: got.append(g.acquire("c", 3 * 10 ** 9, 20)))
+        t.start()
+        time.sleep(0.3)
+        self.assertEqual(got, [], "c must wait while a holds its reservation")
+        g.release("a")
+        t.join(20)
+        self.assertEqual(got, ["OK"], "c is admitted when a releases")
+        g.set_pid("c", 4242)                                       # c's 3 GB are now resident: counted once
+        m.proc_tree_rss = lambda roots: {4242: 3 * 10 ** 9}
+        mem["MemAvailable"] = 3 * 10 ** 9
+        self.assertEqual(g.unrealised(), 0)
+        self.assertEqual(g.acquire("d", 2 * 10 ** 9, 0.2), "OK")
+
+    def test_lean_census_needs_the_right_column_per_route(self):
+        c = self._mod(self.DRIVERS[0], "q1093_census").lean_census
+        led = {"p1": ("CPOG", 2), "p2": ("CPOG", 2), "p3": ("DRAT0", 0)}
+        good = {"p1": ("CPOG", "PASS", "-"), "p2": ("CPOG", "PASS", "-"), "p3": ("DRAT0", "-", "PASS")}
+        self.assertEqual(c(led, good), (2, 2, 1, 1, []))
+        self.assertEqual(c(led, dict(good, p2=("CPOG", "SKIPPED", "-")))[4], ["p2"])
+        self.assertEqual(c(led, dict(good, p3=("DRAT0", "PASS", "-")))[4], ["p3"], "a PASS in the other route's column")
+        self.assertEqual(c(led, dict(good, p1=("DRAT0", "-", "PASS")))[4], ["p1"], "a row of the other route")
+        self.assertEqual(c(led, {})[4], ["p1", "p2", "p3"])
+        self.assertEqual(c({"q": ("D4ONLY", 5)}, {})[4], ["q"])
+
+    def test_mock_run_default_checks_both_legs_and_postcheck_reads_them(self):
+        self._need_wrappers()
+        for rel in self.DRIVERS:
+            d = tempfile.mkdtemp(prefix="q1093_pos_")
+            try:
+                cnf, b = self._fixture(d)
+                w = os.path.join(d, "work")
+                r = self._drive(rel, cnf, b, w)
+                lines = r.stdout.split("\n")
+                self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
+                self.assertIn("DECOMP_RESULT=PASS (certified total matches expected 4; "
+                              "LEAN_CPOG=PASS 2/2 LEAN_LRAT=PASS 1/1)", lines, rel)
+                self.assertEqual(sum(l.startswith("TOOL_SHA256 checker=") or l.startswith("TOOL_SHA256 lratcheck=")
+                                     for l in lines), 2, "the run log names both Lean binaries by sha256")
+                with open(os.path.join(w, "proofs.tsv")) as fh:
+                    rows = sorted(l.rstrip("\n").split("\t") for l in fh)
+                self.assertEqual([(x[0], x[1], x[2], x[7], x[8]) for x in rows],
+                                 [("p1", "CPOG", "2", "PASS", "-"), ("p2", "CPOG", "2", "PASS", "-"),
+                                  ("p3", "DRAT0", "0", "-", "PASS")])
+                self.assertTrue(all(len(x) == 9 for x in rows))
+                self.assertFalse(os.path.exists(os.path.join(w, "p3", "piece.lrat")), "the LRAT is deleted with the piece")
+                log = os.path.join(d, "run.log")
+                with open(log, "w") as fh:
+                    fh.write(r.stdout)
+                post = lambda: subprocess.run(["bash", self._p("scripts/n12_postcheck.sh"), cnf, w, log, "4"],
+                                              capture_output=True, text=True, timeout=300)
+                p = post()
+                self.assertIn("N12_LEAN_TAILS=PASS", p.stdout.split("\n"), p.stdout[-800:] + p.stderr[-400:])
+                self.assertIn("N12_POSTCHECK=PASS", p.stdout.split("\n"), p.stdout[-800:])
+                tail = os.path.join(w, "p1", "lean.tail")           # mutant: the kept verdict line is gone
+                with open(tail) as fh:
+                    body = fh.read()
+                self.assertIn("PROOF SUCCESSFUL\n", body, "precondition: the positive run kept the verdict line")
+                with open(tail, "w") as fh:
+                    fh.write(body.replace("PROOF SUCCESSFUL\n", "PROOF FAILED\n"))
+                p = post()
+                self.assertIn("N12_LEAN_TAILS=FAIL", p.stdout.split("\n"), p.stdout[-800:])
+                self.assertIn("N12_POSTCHECK=FAIL", p.stdout.split("\n"))
+                self.assertNotEqual(p.returncode, 0)
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def test_mock_run_no_lean_says_skipped_and_cannot_be_resumed_as_checked(self):
+        self._need_wrappers()
+        d = tempfile.mkdtemp(prefix="q1093_skip_")
+        try:
+            cnf, b = self._fixture(d, drop=("checker", "lratcheck"))     # --no-lean needs neither binary
+            w = os.path.join(d, "work")
+            r = self._drive(self.DRIVERS[0], cnf, b, w, "--no-lean")
+            lines = r.stdout.split("\n")
+            self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
+            self.assertIn("DECOMP_RESULT=PASS (certified total matches expected 4; LEAN=SKIPPED)", lines)
+            self.assertIn("LEAN=SKIPPED (--no-lean)", lines)
+            self.assertFalse(any("LEAN_CPOG=PASS" in l for l in lines if l.startswith("DECOMP_RESULT")))
+            with open(os.path.join(w, "proofs.tsv")) as fh:
+                self.assertEqual(sorted((x.split("\t")[7], x.rstrip("\n").split("\t")[8]) for x in fh),
+                                 [("-", "SKIPPED"), ("SKIPPED", "-"), ("SKIPPED", "-")])
+            log = os.path.join(d, "run.log")
+            with open(log, "w") as fh:
+                fh.write(r.stdout)
+            p = subprocess.run(["bash", self._p("scripts/n12_postcheck.sh"), cnf, w, log, "4"],
+                               capture_output=True, text=True, timeout=300)
+            self.assertIn("N12_LEAN_TAILS=SKIPPED", p.stdout.split("\n"), p.stdout[-800:] + p.stderr[-400:])
+            shutil.rmtree(b)
+            cnf, b = self._fixture(os.path.join(d, "second"))            # both Lean mocks present this time
+            r = self._drive(self.DRIVERS[0], cnf, b, w)
+            self.assertEqual(r.returncode, 2, r.stdout[-800:])
+            self.assertIn("recorded leaves have no Lean PASS in proofs.tsv", r.stdout)
+            self.assertFalse(any(l.startswith("DECOMP_RESULT=PASS") for l in r.stdout.split("\n")))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_mock_run_fails_closed(self):
+        self._need_wrappers()
+        for mock, drop, rc, needle in (("cpog_failed", (), 1, "DECOMP_RESULT=FAIL (soundness alarm; no total claimed)"),
+                                       ("cpog_wrong_count", (), 1, "DECOMP_RESULT=FAIL (soundness alarm; no total claimed)"),
+                                       ("lrat_rejected", (), 1, "DECOMP_RESULT=FAIL (soundness alarm; no total claimed)"),
+                                       ("", ("lratcheck",), 2, None), ("", ("checker",), 2, None)):
+            d = tempfile.mkdtemp(prefix="q1093_neg_")
+            try:
+                cnf, b = self._fixture(d, drop=drop)
+                w = os.path.join(d, "work")
+                r = self._drive(self.DRIVERS[0], cnf, b, w, mock=mock)
+                lines = r.stdout.split("\n")
+                self.assertEqual(r.returncode, rc, (mock, drop, r.stdout[-600:]))
+                self.assertFalse(any(l.startswith("DECOMP_RESULT=PASS") or l.startswith("DECOMP_TOTAL=") for l in lines),
+                                 (mock, drop))
+                if needle:
+                    self.assertIn(needle, lines, (mock, drop))
+                else:
+                    self.assertIn("missing Lean checker " + drop[0], r.stdout)
+                    self.assertFalse(os.path.exists(os.path.join(w, "ledger.tsv")), "stops before any piece is tried")
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+# end class TestBatchQ1093 (Q-1093: strongest checking by default in the decomposition driver)
+
 class TestBatchQ1037c(unittest.TestCase):
     """Batch Q1037c (CX-37B-A..CX-37B-F): the last held rows of Q-1037 (Codex, gpt-6-astra, fix-verification round;
     Fable's slice triage and adjudication). TR-4's k ≈ 28 is bounded by k = 23 from the pin structure; the Shangbo
@@ -69213,8 +69477,9 @@ class TestBatchQ1135(unittest.TestCase):
     # line counts at the parent (fadfc575): every edit is line-neutral. SOLVE_PY_CLI.md is 1805 + 5: the Q-1134
     # batch (CX-37C-V), combined into the same commit, adds 5 lines to the --atlas-probe token list.
     # Since Q-1096 (CX-37G-W): VERIFY.md is 1532 + 2 (a dated note and its blank line under the Target 2 table) and
-    # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1113}
+    # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet); since Q-1093, + 87 (a new
+    # NOTES bullet and three dated notes on the driver).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1200}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -74448,7 +74713,7 @@ class TestBatchQ1140R1(unittest.TestCase):
     def test_q1140_r1_wording(self):
         t = self._r("CLAUDE.md")
         self.assertEqual(self._problems(t), [])
-        self.assertEqual(t.count("\n"), 463)
+        self.assertEqual(t.count("\n"), 467)   # 463 until Q-1093 (2026-11-24), which adds a 4-line dated note
 
     def test_q1140_r1_red_on_old(self):
         t = self._r("CLAUDE.md")

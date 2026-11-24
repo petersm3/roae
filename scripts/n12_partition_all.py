@@ -184,9 +184,12 @@ def main():
             seen = {}
             for ln, line in enumerate(open(proofs), 1):
                 p = line.rstrip("\n").split("\t")
-                if len(p) != 7:
+                # 7 columns, or 9 since 2026-11-22: the driver appends LEAN_CPOG and LEAN_LRAT
+                # (Q-1093).  This check reads the first seven; the two Lean columns are checked
+                # against the kept tails by n12_postcheck.sh.
+                if len(p) not in (7, 9):
                     fail("proofs.tsv line %d malformed" % ln); continue
-                tag, route, count, cnf_sha, proof_sha, nbytes, wall = p
+                tag, route, count, cnf_sha, proof_sha, nbytes, wall = p[:7]
                 if tag in seen and seen[tag][:3] != (route, count, cnf_sha):
                     fail("proofs.tsv tag %s has conflicting duplicate lines" % tag)
                 seen[tag] = (route, count, cnf_sha, proof_sha)

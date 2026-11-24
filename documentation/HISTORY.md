@@ -13113,3 +13113,19 @@ line number in either file moves. Both sets of reproductions were run again on t
   `VERIFY.md`, `METHODS.md` and `CLAUDE.md`; floors in `verify_all.sh`; row 13 of `CLAIM_TO_ARTIFACT.md` is
   re-cited. No published figure changes. The Lean file and its read are by Fable lanes of this project; these
   are checks by AI model lanes, not independent examination.
+
+## 2026-11-24 — the decomposition driver runs both verified checkers on every piece by default (Q-1093)
+
+- **What changed.** `scripts/decomp_certify_v3.py` and its `_pipe` variant now run a formally verified Lean 4
+  checker on every piece before recording it: CPOG's `checker --count` on pieces with models, and
+  `cadical --lrat` followed by `scripts/lratcheck/` on pieces with none. Both are on by default; `--no-lean`
+  turns them off and the result line then says `LEAN=SKIPPED`. `proofs.tsv` gains two columns, `LEAN_CPOG` and
+  `LEAN_LRAT`, and `scripts/n12_postcheck.sh` gains a leg that re-reads them (`N12_LEAN_TAILS`).
+- **Why.** At n=12 and n=10 the verified checks were separate passes made after the run, on pieces rebuilt from
+  the source CNF. A new run should not be able to print PASS without them.
+- **Validated at n=7 only** (2026-11-22, one host): run whole, the certificate has the published sha256
+  (`cd972c67…`) and the verified checker accepted it; cut into 196 pieces, 72 of 72 and 124 of 124 passed, the
+  total was 38,016, and every piece's certificate matched the unchanged driver's.
+- **What did not change.** No count, sha or verdict. The n=12 and n=10 runs were made by the earlier driver and
+  were not repeated; their published commands now need `--no-lean` to run as they did (SAT_CLI.md NOTES;
+  CORRECTIONS.md entry Q-1093).

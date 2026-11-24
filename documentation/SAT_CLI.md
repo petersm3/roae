@@ -952,6 +952,13 @@ traceback after the build.
   hashes are in the run's ledger files, which are not in this repository.
   The count has been produced by one run on one host.
 
+  ⚠ **[UPDATED 2026-11-24 (Q-1093)** — this compared the files as shipped
+  on 2026-11-08. Since 2026-11-24 the shipped driver also runs the two
+  verified checkers on every piece (the bullet "The driver now runs both
+  verified checkers itself"), and `n12_partition_all.py` and
+  `n12_postcheck.sh` read its new columns, so all three differ from the
+  copies that ran in code as well; `835250de` has the earlier copies.**]**
+
   ```
   python3 sat.py --emit-cnf f1c5 n12.cnf --f1-pairs 12        # sha256 4ef27df3…
   python3 scripts/k37_isclause_port.py 12 n12.cnf              # K37_BRIDGE_N12=MATCH
@@ -968,6 +975,14 @@ traceback after the build.
   above: it rebuilds the clause set from the constructors of
   `lean/SatEncodingFidelity.lean` (a Python port, not Lean) and compares it
   with the clauses in the emitted file; it matched at n=3, 4, 6, 7, 9 and 12.
+
+  ⚠ **[UPDATED 2026-11-24 (Q-1093)** — with the driver as shipped since
+  2026-11-24, the `decomp_certify_v3.py` command above also needs `checker`
+  and `lratcheck` in `DIR`; it then runs the two verified checks as it
+  goes, which the n=12 run did not do. To repeat the run as it was made,
+  add `--no-lean`: the result line then ends `LEAN=SKIPPED`, and the
+  verified checks are the separate passes described below. The same
+  holds for the n=10 command and for the n=3, 4, 6 and 7 runs.**]**
 - **What a certified count covers.** A certified count (n=3, 4, 6, 7, 9 and 12
   above) is a model count of the emitted CNF. The certificate does not
   show that the CNF encodes the problem; that step is the Lean model
@@ -999,6 +1014,11 @@ traceback after the build.
   The command below is the resumed run's (the first 15 minutes used
   `--jobs 28 --vcap-kb 8388608 --disk-gate-mb 6000`). A fresh run may
   cut the CNF differently; the total it must reach is the same.
+
+  ⚠ **[UPDATED 2026-11-24 (Q-1093)** — true of the variant as shipped on
+  2026-11-10; since 2026-11-24 it carries the same in-line Lean checks as
+  the driver. `tests.py` still requires the two files to differ in
+  `run` and `attempt_piece` only.**]**
 
   ```
   python3 sat.py --emit-cnf f1c5 n10.cnf --f1-pairs 10        # sha256 271e80a6…
@@ -1100,6 +1120,73 @@ traceback after the build.
   `verify_all.sh` §3d (the checker on the 24 archived certificates, above).
   `Main.lean`, the program that ran for these pieces, is unchanged
   (sha256 `3341ef7a…`, pinned by `tests.py`).**]**
+- **The driver now runs both verified checkers itself, by default**
+  (driver change of 2026-11-24; validated at n=7 on 2026-11-22; no count
+  changed). Before this change the driver checked each piece with
+  `cpog-check` or `drat-trim`, and the two formally verified Lean 4
+  checkers were run afterwards by separate runners (the bullet above).
+  `scripts/decomp_certify_v3.py` and `scripts/decomp_certify_v3_pipe.py`
+  now run them on every piece, before the piece is recorded:
+
+  - a piece with models: after `cpog-check` accepts the certificate,
+    `checker --count piece.cnf piece.cpog` (the checker shipped with
+    CPOG) must exit 0 and print `PROOF SUCCESSFUL` and one
+    `Model count:` line equal to the count (`LEAN_CPOG`);
+  - a piece with no models: after `drat-trim` prints `s VERIFIED`,
+    `cadical --no-binary --lrat --unsat` makes a second proof in LRAT
+    form and `lratcheck piece.cnf piece.lrat` (`scripts/lratcheck/`)
+    must exit 0 and print `LRAT_LEAN=VERIFIED` (`LEAN_LRAT`).
+    `drat-trim` is not used to make the LRAT proof: its `-L` output
+    numbers the steps with gaps, which this checker does not accept.
+
+  The defaults: both checks are on. The driver looks for the two
+  binaries as `checker` and `lratcheck` in `--bin DIR` (or
+  `--lean-cpog PATH` / `--lean-lrat PATH`, or `$SATCERT_LEAN_CPOG` /
+  `$SATCERT_LEAN_LRAT`) and stops before the first piece if one is
+  missing. A Lean check starts only when its memory reservation fits:
+  3.7 × the certificate's size plus 512 MB for `LEAN_CPOG`
+  (`--lean-rss-factor`, `--lean-margin-mb`), 16 × the LRAT proof's size
+  plus 512 MB for `LEAN_LRAT` (`--lean-lrat-factor`), with 8 % of the
+  host's memory (at least 2,048 MB) left free (`--lean-headroom-mb`).
+  A piece whose Lean check cannot fit the host, or is killed for time
+  or memory, is cut further, like any other piece that is too big. A
+  piece whose Lean check rejects the proof stops the run:
+  `DECOMP_RESULT=FAIL`, and no total is printed.
+
+  `proofs.tsv` has nine columns: the seven it had, then `LEAN_CPOG`
+  and `LEAN_LRAT` (`PASS`, `SKIPPED`, or `-` for the other kind of
+  piece). The result line reads
+  `DECOMP_RESULT=PASS (certified total matches expected N; LEAN_CPOG=PASS a/a LEAN_LRAT=PASS b/b)`;
+  the driver counts a and b from `proofs.tsv` against its ledger.
+  `--no-lean` turns both checks off, and the line then reads
+  `… ; LEAN=SKIPPED)`. A work directory made with `--no-lean`, or by
+  the driver before this change, cannot be resumed as a checked run:
+  the driver stops and says so. `scripts/n12_postcheck.sh` has an
+  eighth leg, `N12_LEAN_TAILS`: it re-reads every piece's kept Lean
+  output and the two new columns, and prints `N12_LEAN_TAILS=SKIPPED`
+  for a run without the checks.
+
+  *Validation, n=7 only.* On the n=7 CNF (sha256
+  `49e36aa7cb7fade701d4b52b69895afc35a8057459b23ddb3ee893a385602403`,
+  38,016 models) the changed driver, run whole, produced the certificate
+  with the sha256 given above for n=7 (`cd972c67…`), and the verified
+  checker accepted it in-line (16.8 s, 1.6 GB of memory, for a 447 MB
+  certificate). Cut two levels on purpose (196 pieces: 72 with models,
+  124 with none), every piece passed its Lean check, the total was
+  38,016, and each piece's certificate had the same sha256 as the one
+  the unchanged driver made. `N12_POSTCHECK=PASS` both times. One host,
+  one run of each. The pieces with no models are tiny at n=7 (the
+  largest LRAT proof is 2,425 bytes), so this run does not show how the
+  `LEAN_LRAT` leg behaves on large proofs; the n=12 and n=10 passes
+  above do, through `scripts/lrat_run.py`. No n=9, 10 or 12 run was
+  repeated with the changed driver.
+
+  ```
+  (cd scripts/lratcheck && lake build)        # Lean v4.31.0; then copy or link lratcheck and CPOG's checker into DIR
+  python3 scripts/decomp_certify_v3.py n7.cnf --bin DIR --expect 38016 --jobs 2 \
+      --vcap-kb 6291456 --timeout 3600 --force-split-depth 0 --workdir n7_work > n7_run.log 2>&1
+  bash scripts/n12_postcheck.sh n7.cnf n7_work n7_run.log 38016   # N12_LEAN_TAILS=PASS, N12_POSTCHECK=PASS
+  ```
 - `sat.py` imports `solve.py` as `solve`; if you change constraint
   semantics, change them in `solve.py` — never re-encode them here.
 

@@ -6,13 +6,13 @@ INL-e80c1a1	-	C4	caveat	inline	CLAUDE.md	104	reverted (with reasoning) or shippe
 INL-3181ec19	-	C3	corrections	inline	CLAUDE.md	296	at all" ([CORRECTIONS.md](documentation/CORRECTIONS.md)). Folding it into
 INL-31110d6f	-	C3	corrections	inline	CLAUDE.md	303	[SAT_CLI.md](documentation/SAT_CLI.md) NOTES, CORRECTIONS.md CX-36Z-A).
 INL-9cbd54b	-	C3	corrections	inline	CLAUDE.md	314	separate checker; [SAT_CLI.md](documentation/SAT_CLI.md) NOTES, CORRECTIONS.md CX-37A-A).
-INL-f40693b	2026-11-12	C3	renumber	inline	CLAUDE.md	318	- **`scripts/lratcheck/renumber_lrat.py`** (2026-11-12; operator approval 2026-11-12, Q-1094) — the
-INL-2ec14a99	-	C3	renumbering	inline	CLAUDE.md	319	consecutive-id renumbering between `drat-trim -L` and the Lean 4 LRAT checker in
-INL-35cb1d0a	2026-09-04	C3	corrected	inline	CLAUDE.md	325	alongside the results they produced. ⚠ **[CORRECTED 2026-09-04 — this read
-INL-164aed96	-	C3	correction	inline	CLAUDE.md	327	Measured at the time of the correction, `git ls-files 'reports/evidence/**/*.py'`
-INL-2c463233	2026-09-02	C3	corrected	inline	CLAUDE.md	353	exist precisely to be separate. Corrected 2026-09-02; the retired wording is
-INL-fbd6c2f	-	C1	retracted	inline	CLAUDE.md	355	[RETRACTED_PHRASES.tsv](documentation/RETRACTED_PHRASES.tsv) and recorded in
-INL-34b4f157	-	C3	corrections	inline	CLAUDE.md	356	[CORRECTIONS.md](documentation/CORRECTIONS.md).
+INL-f40693b	2026-11-12	C3	renumber	inline	CLAUDE.md	322	- **`scripts/lratcheck/renumber_lrat.py`** (2026-11-12; operator approval 2026-11-12, Q-1094) — the
+INL-2ec14a99	-	C3	renumbering	inline	CLAUDE.md	323	consecutive-id renumbering between `drat-trim -L` and the Lean 4 LRAT checker in
+INL-35cb1d0a	2026-09-04	C3	corrected	inline	CLAUDE.md	329	alongside the results they produced. ⚠ **[CORRECTED 2026-09-04 — this read
+INL-164aed96	-	C3	correction	inline	CLAUDE.md	331	Measured at the time of the correction, `git ls-files 'reports/evidence/**/*.py'`
+INL-2c463233	2026-09-02	C3	corrected	inline	CLAUDE.md	357	exist precisely to be separate. Corrected 2026-09-02; the retired wording is
+INL-fbd6c2f	-	C1	retracted	inline	CLAUDE.md	359	[RETRACTED_PHRASES.tsv](documentation/RETRACTED_PHRASES.tsv) and recorded in
+INL-34b4f157	-	C3	corrections	inline	CLAUDE.md	360	[CORRECTIONS.md](documentation/CORRECTIONS.md).
 INL-aef0f45	-	C2	scope note	inline	README.md	43	> (scope notes below). Detail: [§"The enumeration slices (560T)"](#the-enumeration-slices-560t).
 INL-37b14bda	-	C4	caveats	inline	README.md	51	> certificates) are each scoped to the space their statement names, with the caveats stated where each appears. Each headline in §"What was found" ends with
 INL-17ecca65	-	C2	scope note	inline	README.md	54	**What this does — and does not — mean.** Four scope notes worth carrying from the start:
@@ -1408,6 +1408,7 @@ INL-15134747	-	C4	hedge	inline	documentation/HISTORY.md	13056	- No count, figure
 INL-9e00838	-	C2	scope note	inline	documentation/HISTORY.md	13057	re-aimed at the new section: the third scope note's slice list and the scale figure's caption. The
 INL-36ba9436	-	C4	hedges	inline	documentation/HISTORY.md	13058	identifying-boundary sentence and the scope-note hedges stay where they were. Raised by the operator; the
 INL-2a1bdc8a	2026-11-23	C3	corrected	inline	documentation/HISTORY.md	13082	## 2026-11-23 — batch Q1163 (F3): TR-12's exchangeability-bound note corrected
+INL-26a78e0f	-	C3	corrections	inline	documentation/HISTORY.md	13131	CORRECTIONS.md entry Q-1093).
 INL-5fecc7a	2026-04-23	C3	correction	inline	documentation/HISTORY_INDEX.md	49	| 20 | 2026-04-23 | prose | 629 | [open](HISTORY.md#april-23-2026-late-evening--pass-1-α-correction-solvec-observability-hardening-1000t-exhaustion-attempt) April 23, 2026 late-evening — Pass 1 α correction, solve.c observability hardening, 1000T exhaustion attempt |
 INL-24d4704	2026-05-30	C3	off-by	inline	documentation/HISTORY_INDEX.md	95	| 66 | 2026-05-30 | prose | 4711 | [open](HISTORY.md#may-30-2026-utc--100t-re-validation-pass--off-by-one-record-count-correction) May 30, 2026 UTC — 100T re-validation PASS + off-by-one record-count correction |
 INL-19156c66	2026-07-02	C3	corrected	inline	documentation/HISTORY_INDEX.md	106	| 77 | 2026-07-02 | prose | 5196 | [open](HISTORY.md#july-2-2026--the-constraint-system-has-a-symmetry-group-after-all-b-order-48-and-a-published-negative-result-is-corrected) July 2, 2026 — The constraint system has a symmetry group after all: B₃ (order 48), and a published negative result is corrected |
@@ -1446,7 +1447,7 @@ INL-26a6f788	2026-11-14	C3	corrected	inline	documentation/HISTORY_INDEX.md	286	|
 INL-2c4c46ce	2026-11-19	C3	correction	inline	documentation/HISTORY_INDEX.md	302	| 273 | 2026-11-19 | iso | 12886 | [open](HISTORY.md#2026-11-19--batch-q1147-o1-a-citing-note-that-its-sources-correction-left-behind) 2026-11-19 — batch Q1147-O1: a citing note that its source's correction left behind |
 INL-1c9db212	2026-11-21	C3	corrections	inline	documentation/HISTORY_INDEX.md	310	| 281 | 2026-11-21 | iso | 12995 | [open](HISTORY.md#2026-11-21--batch-q1155-two-corrections-to-its-own-entries-after-a-codex-review) 2026-11-21 — batch Q1155: two corrections to its own entries, after a Codex review |
 INL-38de2738	2026-11-23	C3	corrected	inline	documentation/HISTORY_INDEX.md	317	| 288 | 2026-11-23 | iso | 13082 | [open](HISTORY.md#2026-11-23--batch-q1163-f3-tr-12s-exchangeability-bound-note-corrected) 2026-11-23 — batch Q1163 (F3): TR-12's exchangeability-bound note corrected |
-INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	326	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
+INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	327	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
 INL-50dd000	2026-09-01	C3	corrected	inline	documentation/KING_WEN_PROVENANCE.md	32	arrangement (Shaughnessy 2022, ch. 11). *(Corrected 2026-09-01: this previously described Xiping as
 INL-154b7ffc	-	C4	hedges	inline	documentation/KING_WEN_PROVENANCE.md	43	why this repository hedges whenever it refers to the sequence's age.
 INL-1b430e04	-	C3	typo	inline	documentation/KING_WEN_PROVENANCE.md	52	| **西仁村 pottery paddles** (長安, Shaanxi) | late Western Zhou at the latest — the excavator's typological date for surface finds; the numerals were incised before firing (曹瑋 2002) | Six numeral hexagrams on two paddles, surface-collected in 2001 from a kiln site since destroyed, which — read odd = yang / even = yin, with one numeral restored — give #7·8·9·10 and #63·64: two runs consecutive in the r [...truncated]
@@ -1966,7 +1967,7 @@ INL-24cfc0f	2026-10-23	C2	propagation	inline	documentation/SAT_CLI.md	574	| `KW_
 INL-112d5b2	-	C2	propagate	inline	documentation/SAT_CLI.md	576	| `KW_CONTROL_FORM=direct` / `closure(<base>)` | a `-noY` subset's clauses name no ordering variable, so KW's literals propagate nothing there; the control then evaluates KW's unit-propagation closure on the full base formula minus the expected families (conflict-free, hence unique) against the subset |
 INL-16cee924	-	C3	corrections	inline	documentation/SAT_CLI.md	636	than the certificate covers; CORRECTIONS.md CX-36Z-A.)*
 INL-2cb10fdc	2026-11-10	C3	corrections	inline	documentation/SAT_CLI.md	681	when parseable; a disagreement is a hard error. *(Reworded 2026-11-10: this read "it is trusted because the certificate is checked independently of the compiler", which claimed more than the check gives; CORRECTIONS.md CX-37A-B.)*
-INL-1856614f	-	C3	renumber	inline	documentation/SAT_CLI.md	1099	`lakefile.toml`) and the helper `renumber_lrat.py`, for
+INL-1856614f	-	C3	renumber	inline	documentation/SAT_CLI.md	1119	`lakefile.toml`) and the helper `renumber_lrat.py`, for
 INL-1ee321ba	2026-08-24	C1	withdrawn	inline	documentation/SEARCH_SPACE_SIZE.md	3	**Result:** The total number of hexagram orderings satisfying constraints C1–C5 is **estimated at ≈1.3×10³⁸** (raw), or **≈3×10³⁷ distinct canonical orderings** after orientation-deduplication — the quantity the published enumerations count. This is a **statistical estimate** from an unbiased Monte-Carlo tree-size estimator (Knuth 1975), validated to **<1%** against exact subtree counts; it is **n [...truncated]
 INL-2b60ebe8	-	C4	caveat	inline	documentation/SEARCH_SPACE_SIZE.md	5	This closes the long-standing "the total count of C1–C5 orderings is not yet known" caveat carried in [`enumeration/LEADERBOARD.md`](../enumeration/LEADERBOARD.md), [`CANONICAL_HASHES.md`](CANONICAL_HASHES.md), and [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md) — replacing "not yet known" with "known to ≈1% as an estimate, still astronomically unexhaustible."
 INL-163e9d5c	2026-08-24	C3	corrections	inline	documentation/SEARCH_SPACE_SIZE.md	11	This document measures the **total un-budgeted size** of the C1–C5 backtracking tree directly, without enumerating it, as the **raw (orientation-explicit)** count the probe estimator samples. That is not the number the budgeted counts converge toward: the records are canonical (one representative per pair ordering; [SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Deduplication), so their limit is the d [...truncated]

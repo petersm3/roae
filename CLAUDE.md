@@ -315,6 +315,10 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   Shipped because a published result needs its code in the same change; they are frozen run
   instruments: `n10lean_run.py` pins `n12lean_run.py` by sha256, and `cover_cert_check.py`
   must share no code with `cover_cert_emit.py`, so neither can be folded into `sat.py`.
+  ⚠ **[UPDATED 2026-11-24 (Q-1093):** `decomp_certify_v3.py` and `decomp_certify_v3_pipe.py` are no longer
+  byte-frozen: they gained the in-line Lean checks (on by default; `--no-lean` gives the earlier behaviour),
+  and `n12_partition_all.py` / `n12_postcheck.sh` read the two new `proofs.tsv` columns. The copies that ran
+  n=12 and n=10 are at commit `835250de` and earlier.**]**
 - **`scripts/lratcheck/renumber_lrat.py`** (2026-11-12; operator approval 2026-11-12, Q-1094) — the
   consecutive-id renumbering between `drat-trim -L` and the Lean 4 LRAT checker in
   `reports/certificates/verify_all.sh` §3d, beside the Lake project's second executable

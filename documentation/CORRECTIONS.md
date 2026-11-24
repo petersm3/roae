@@ -42529,3 +42529,41 @@ tree. The Lean legs themselves run wherever `verify_all.sh` runs with Lean.
 
 Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 wrote and read the Lean file;
 claude-opus-5-5 drafted the Q-1154 paragraph and assembled the landing.
+
+## Q-1093 — SAT_CLI.md and CLAUDE.md said the shipped decomposition drivers are the copies that ran, apart from docstring and comment lines; they now also run the two verified checkers (documentation/SAT_CLI.md; CLAUDE.md; scripts/decomp_certify_v3.py; scripts/decomp_certify_v3_pipe.py; scripts/n12_partition_all.py; scripts/n12_postcheck.sh)
+
+**2026-11-24.** **Source.** Backlog row Q-1093: at n=12 and n=10 the two formally verified Lean 4 checkers were
+separate passes made after the run. The driver now runs them itself, on every piece, by default. The four files
+are edited in place (operator decision 2026-11-22).
+
+**Before.** [SAT_CLI.md](SAT_CLI.md) NOTES, on the n=12 run (published 2026-11-08): "the shipped copy differs
+from it only in five lines of its opening docstring (names of internal notes and of the host were taken out; no
+code changed)", and "The copies of `n12_partition_all.py` and `n12_postcheck.sh` that ran also differ from the
+shipped ones in docstring or comment lines only". On the n=10 variant (2026-11-10): "the shipped copy differs
+from it in docstring and comment lines only". The public CLAUDE.md lists the four files among the approved
+separates as "frozen run instruments". The n=12 and n=10 commands in SAT_CLI.md were published as the commands
+of those runs.
+
+**Why it went stale.** This change edits the four files in code. `decomp_certify_v3.py` and
+`decomp_certify_v3_pipe.py` run CPOG's `checker --count` on every piece with models, and `cadical --lrat` then
+`scripts/lratcheck/` on every piece with none, before the piece is recorded. `proofs.tsv` gains two columns;
+`n12_partition_all.py` accepts seven or nine columns; `n12_postcheck.sh` gains an eighth leg and accepts the
+new split reasons. With the default settings the published commands also need the two checker binaries, and
+the driver stops before the first piece if one is missing.
+
+**After.** Dated notes at the three SAT_CLI.md passages and in CLAUDE.md say so. The copies that match the
+runs except for docstring and comment lines are those at commit `835250de` and earlier. To repeat a published
+run as it was made, add `--no-lean`; the result line then ends `LEAN=SKIPPED`. A new NOTES bullet, "The driver
+now runs both verified checkers itself, by default", gives the checks, their defaults and the n=7 validation.
+
+**Scope.** No count, sha, certificate or verdict changed. The n=12, n=10 and n=3, 4, 6 and 7 results stand as
+published: the earlier copies made them, and no n=9, 10 or 12 run was repeated with the changed driver. The
+change was validated at n=7 only (2026-11-22, one host, one run of each form). `drat-trim` is still the checker
+of each piece's DRAT proof; the Lean LRAT check is of a second proof that `cadical` writes.
+
+**Tests.** `TestBatchQ1093` (nine tests, with mock tools; no SAT tool and no Lean is run): the documented
+defaults, the two verdict parsers, the memory admission rule, the per-route column census, and mock runs that
+pass with both checks, fail closed, and refuse to resume a `--no-lean` work directory as a checked run.
+
+Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 (the driver change, the tests and this
+entry); claude-opus-5-5 assembled the landing.
