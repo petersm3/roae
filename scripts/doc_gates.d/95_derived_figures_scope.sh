@@ -2026,7 +2026,9 @@ for m in mds:
                     if win.rfind("(") > win.rfind(")"):
                         _pre = re.findall(r"[a-z']+", win[:win.rfind("(")])
                         win = win[win.rfind("(") + 1:]
-                        # round 4 (Codex Q1161-R3): a negator right before the paren governs it: "not (only the greedy one)"
+                        # round 4: when the last word before the open paren is a negator it is kept ("not (only the
+                        # greedy one)"). Read by word, so an idiom ("believe it or not (greedy sets only)") or a `not`
+                        # inside an earlier closed paren also counts (accepted residual, 2026-11-24; the parent fails both).
                         if _pre and _pre[-1] in {'not', 'never', 'no', 'without', 'nor', 'beyond', "isn't", "aren't"}:
                             win = _pre[-1] + " " + win
                     if not (set(re.findall(r"[a-z']+", win)[-3:])
