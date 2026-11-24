@@ -13129,3 +13129,11 @@ line number in either file moves. Both sets of reproductions were run again on t
 - **What did not change.** No count, sha or verdict. The n=12 and n=10 runs were made by the earlier driver and
   were not repeated; their published commands now need `--no-lean` to run as they did (SAT_CLI.md NOTES;
   CORRECTIONS.md entry Q-1093).
+
+## 2026-11-24 — batch LEAN-Q1099: the source pins of the two Lean checkers
+
+- **reports/certificates/README.md (CX-37G-X).** A new section, "Lean checker source pins", gives the sources,
+  toolchains and Lake package revisions of the LRAT checker run by `scripts/lratcheck/` and of CPOG's
+  `VerifiedChecker/`, each measured on 2026-11-22, with a warning that one package revision (LeanSAT) is on no
+  upstream branch. The pins add no check. `TestLeanCheckerPinsQ1099` recomputes the five file hashes. No
+  published figure changes.

@@ -68665,6 +68665,70 @@ class TestRungAnchorsLean(unittest.TestCase):
 # end class TestRungAnchorsLean
 
 
+class TestLeanCheckerPinsQ1099(unittest.TestCase):
+    """Q-1099 (CX-37G-X): the "Lean checker source pins" section of reports/certificates/README.md. The sha256 of
+    every scripts/lratcheck/ file the table names is recomputed here and must equal the table; the toolchain line
+    must equal scripts/lratcheck/lean-toolchain; the one binary id must be the LRATCHECK_PADDED_ID published
+    elsewhere in the README. A mutant row must fail. Fails on the parent tree (no section).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    P = "reports/certificates/README.md"
+    HEAD = "### Lean checker source pins"
+    FILES = ("Main.lean", "MainPad.lean", "lakefile.toml", "lake-manifest.json", "renumber_lrat.py")
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _section(self, text):
+        self.assertEqual(text.count("\n" + self.HEAD + "\n"), 1, "one section")
+        sec = text.split("\n" + self.HEAD + "\n", 1)[1]
+        self.assertNotIn("\n## ", sec, "the section is under Checker coverage, at the end of the file")
+        self.assertNotIn("\n### ", sec, "the section is the last one")
+        return sec
+
+    def _problems(self, sec):
+        prob = []
+        rows = [l for l in sec.split("\n") if l.startswith("| `scripts/lratcheck/")]
+        for f in self.FILES:
+            r = [l for l in rows if l.startswith("| `scripts/lratcheck/%s` sha256" % f)]
+            if len(r) != 1:
+                prob.append("row %s" % f); continue
+            with open(os.path.join(self.ROOT, "scripts", "lratcheck", f), "rb") as fh:
+                h = hashlib.sha256(fh.read()).hexdigest()
+            if not r[0].rstrip().endswith("| `%s` |" % h):
+                prob.append("sha %s" % f)
+        tc = self._r("scripts/lratcheck/lean-toolchain").strip()
+        if not [l for l in rows if l.startswith("| `scripts/lratcheck/lean-toolchain` | `%s`, Lean commit `" % tc)]:
+            prob.append("toolchain")
+        return prob
+
+    def test_section_and_file_hashes(self):
+        sec = self._section(self._r(self.P))
+        self.assertIn("*(Added 2026-11-24, Q-1099, CX-37G-X.)*", sec)
+        self.assertEqual(self._problems(sec), [])
+        row = [l for l in sec.split("\n") if l.startswith("| `scripts/lratcheck/Main.lean` sha256")][0]
+        h = row.rstrip()[-67:-3]
+        m = sec.replace(h, h[:-1] + ("0" if h[-1] != "0" else "1"), 1)
+        self.assertEqual(self._problems(m), ["sha Main.lean"], "mutant: one hex digit changed")
+
+    def test_binary_id_is_the_published_one(self):
+        t = self._r(self.P)
+        sec = self._section(t)
+        ids = re.findall(r"LRATCHECK_PADDED_ID=([0-9a-f]{8,64})", t.split("\n" + self.HEAD + "\n", 1)[0])
+        self.assertTrue(ids, "precondition: the README publishes LRATCHECK_PADDED_ID before the section")
+        r = [l for l in sec.split("\n") if l.startswith("| `lratcheck_padded` binary of the 2026-11-12 run")]
+        self.assertEqual(len(r), 1)
+        full = re.findall(r"`([0-9a-f]{64})`", r[0])
+        self.assertEqual(len(full), 1)
+        self.assertTrue(all(full[0].startswith(i) for i in ids), (ids, full))
+        self.assertIn("a build identity, not an anchor", r[0])
+        self.assertIn("is on no branch of its upstream repository", sec)
+
+# end class TestLeanCheckerPinsQ1099
+
+
 class TestQ1150ClosureCensus(unittest.TestCase):
     """Q-1150 (CX-37G-G): the closure census shipped in reports/evidence/q735_two_adic/ (LeanClosureCensus.lean.in,
     lean_closure_census.py, EXPECTED_TOKENS_LEAN_CLOSURE.txt), in the form with the list of 57 and the two probe

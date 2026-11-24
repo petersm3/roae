@@ -42567,3 +42567,37 @@ pass with both checks, fail closed, and refuse to resume a `--no-lean` work dire
 
 Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 (the driver change, the tests and this
 entry); claude-opus-5-5 assembled the landing.
+
+## CX-37G-X — The source pins of the two Lean checkers are published beside the cake_lpr table (reports/certificates/README.md; tests.py)
+
+**2026-11-24.** **Source.** Backlog Q-1099: the results of `CLAIM_TO_ARTIFACT.md` rows 19 and 21 name two
+formally verified Lean 4 checkers (the LRAT checker shipped with Lean 4, run by `scripts/lratcheck/`, and the
+CPOG checker `VerifiedChecker/`), but the public tree gave their source and toolchain pins in pieces, and not
+the Lake packages of the CPOG checker at all.
+
+**What is added.** A section "Lean checker source pins" at the end of `reports/certificates/README.md`, under
+"Checker coverage" beside the cake_lpr table: the sha256 of five of the six files of `scripts/lratcheck/` (the
+four that define the LRAT checker's build, and the renumbering helper), the toolchain named by the sixth and
+the Lean commit of that tag; the build identity
+`LRATCHECK_PADDED_ID` that the README already published; the CPOG commit, the git tree of `VerifiedChecker/`
+at it, its manifest's sha256, its toolchain and Lean commit, and the seven Lake package revisions of that
+manifest. Each value was measured on 2026-11-22 from the public files and from the upstream repositories. One
+warning is stated: the LeanSAT revision is on no branch of its upstream repository, only under a pull-request
+ref, so a replicator should check that it still resolves.
+
+**Scope.** The pins say which checker sources and toolchains are meant. They add no check and change no scope:
+each checker judges a certificate against the CNF it is handed. No binary sha is given as an anchor; the one
+binary id the section names was already public and is marked as a build identity.
+
+**Not changed.** No published figure, count, certificate, verdict or canonical sha changes.
+
+**Who.** Drafted and measured in an Opus lane (claude-opus-5-5); checks by AI model lanes of this project, not
+independent examination. The batch is HISTORY.md batch LEAN-Q1099.
+
+**Tests.** `TestLeanCheckerPinsQ1099` pins the section heading once, at the end of the file; recomputes the
+sha256 of the five `scripts/lratcheck/` files the table names and compares them with the table; checks that
+the toolchain line equals `scripts/lratcheck/lean-toolchain`; and checks that the `LRATCHECK_PADDED_ID` value
+is the one published elsewhere in the README. A mutant table row with one hex digit changed must fail. It
+fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic): claude-opus-5-5.

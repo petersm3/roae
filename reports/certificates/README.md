@@ -295,3 +295,36 @@ The fourth core's *content* — that S25–28 entails the
 gender rule's exceptions at stations 25/26 — is also checkable by hand in constant time
 ([TR-2](../TR2_THE_RULES_CONFLICT.md) §Extension), which is why it is classified as definitional rather
 than discovered; the certificate machine-checks only that no exception-free ordering satisfies S25–28; the locus itself is checked by hand.
+
+### Lean checker source pins
+
+*(Added 2026-11-24, Q-1099, CX-37G-X.)* Two formally verified Lean 4 checkers appear in this repository's results: the
+LRAT checker shipped with Lean 4, run by `scripts/lratcheck/` (the fourth column of the table above, and
+[CLAIM_TO_ARTIFACT.md](../../documentation/CLAIM_TO_ARTIFACT.md) row 21), and the CPOG checker `VerifiedChecker/`
+([Bryant, Nawrocki, Avigad & Heule 2023](../../documentation/CITATIONS.md#cpog2023); rows 19 and 21). As with
+cake_lpr above, a verdict line names nothing by itself and a binary sha depends on the build, so the values a
+replicator should pin are the sources and toolchains below. Each was measured on 2026-11-22.
+
+| item | measured value |
+|---|---|
+| `scripts/lratcheck/Main.lean` sha256 (the `lratcheck` executable; unchanged since it landed in `4ab338b9` with row 21's results) | `3341ef7ab578a3de600f2cb8a3658c9089efc96dcdf4f321d7d27970d0fa709a` |
+| `scripts/lratcheck/MainPad.lean` sha256 (the `lratcheck_padded` executable, `verify_all.sh` §3d) | `5ba3ea8093867341a4da5affc75343d7e0dd821c6884345f0bf044d5c2b210d4` |
+| `scripts/lratcheck/lakefile.toml` sha256 | `1e591d63de39f191ee798fe9553da98c0e786e954bcfb311f6663e501d3bb838` |
+| `scripts/lratcheck/lake-manifest.json` sha256 (no packages) | `99bdcb453c2470068b036e8463449466c7935f2fa691fef778503ee89a909698` |
+| `scripts/lratcheck/lean-toolchain` | `leanprover/lean4:v4.31.0`, Lean commit `68218e876d2a38b1985b8590fff244a83c321783` |
+| `scripts/lratcheck/renumber_lrat.py` sha256 (untrusted preprocessing, see the Lean 4 column paragraph) | `4a40dc4b5a40f6fff8462e9ef2fd5001310ffe285b0deb6a48c6dac735376d07` |
+| `lratcheck_padded` binary of the 2026-11-12 run (`LRATCHECK_PADDED_ID`) — a build identity, not an anchor | `4ddfb9871d43445b668d0f1d1b303c59e798c43f166d12e09028edb7325f83a9` |
+| CPOG commit (github.com/rebryant/cpog; `main` and tag `v1.1.0` on 2026-11-22) | `a97ed8543d8368a234f715cf8b1a7aa38bc96c3d` |
+| `VerifiedChecker/` git tree at that commit | `2f4b4c28ee0342757af72e60a1de1f692fd23389` |
+| `VerifiedChecker/lake-manifest.json` sha256 | `eefc8f3ffb986ff27330205e8c21f858c157fbf412f0ec38b8ae046c18d40a36` |
+| `VerifiedChecker/lean-toolchain` | `leanprover/lean4:v4.4.0-rc1`, Lean commit `b0fe9d6cdca82723134d61f8fe23a8c674f308b7` |
+| its Lake packages, as pinned in that manifest | std4 `9dd24a3493cceefa2bede383f21e4ef548990b68`; quote4 (Qq) `ccba5d35d07a448fab14c0e391c8105df6e2564c`; aesop `3141402ba5a5f0372d2378fd75a481bc79a74ecf`; ProofWidgets4 `909febc72b4f64628f8d35cd0554f8a90b6e0749`; lean4-cli `39229f3630d734af7d9cfb5937ddc6b41d3aa6aa`; mathlib4 `e851153f5f010e15a4af4913d9503e622a51273b`; LeanSAT `1e13508a3f8d035175e86f4eaeda0193945f0eeb` |
+
+⚠ **LeanSAT `1e13508a` is on no branch of its upstream repository.** On 2026-11-22 `git ls-remote` lists it only
+under a pull-request ref (`refs/pull/8/head`). Lake fetches it by the full sha in the manifest, which works today; a
+replicator should check that it still resolves. The two Lean commits are the targets of the upstream tags
+`v4.31.0` and `v4.4.0-rc1` on that date.
+
+These pins say which checker sources and toolchains are meant. They add no check, and they do not change the scope
+stated above: each checker judges a certificate against the CNF it is handed, and the CNF and the step from the CNF
+to the orderings stay in the trust base.

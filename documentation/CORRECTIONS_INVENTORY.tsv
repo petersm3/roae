@@ -1447,7 +1447,7 @@ INL-26a6f788	2026-11-14	C3	corrected	inline	documentation/HISTORY_INDEX.md	286	|
 INL-2c4c46ce	2026-11-19	C3	correction	inline	documentation/HISTORY_INDEX.md	302	| 273 | 2026-11-19 | iso | 12886 | [open](HISTORY.md#2026-11-19--batch-q1147-o1-a-citing-note-that-its-sources-correction-left-behind) 2026-11-19 — batch Q1147-O1: a citing note that its source's correction left behind |
 INL-1c9db212	2026-11-21	C3	corrections	inline	documentation/HISTORY_INDEX.md	310	| 281 | 2026-11-21 | iso | 12995 | [open](HISTORY.md#2026-11-21--batch-q1155-two-corrections-to-its-own-entries-after-a-codex-review) 2026-11-21 — batch Q1155: two corrections to its own entries, after a Codex review |
 INL-38de2738	2026-11-23	C3	corrected	inline	documentation/HISTORY_INDEX.md	317	| 288 | 2026-11-23 | iso | 13082 | [open](HISTORY.md#2026-11-23--batch-q1163-f3-tr-12s-exchangeability-bound-note-corrected) 2026-11-23 — batch Q1163 (F3): TR-12's exchangeability-bound note corrected |
-INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	327	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
+INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	328	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
 INL-50dd000	2026-09-01	C3	corrected	inline	documentation/KING_WEN_PROVENANCE.md	32	arrangement (Shaughnessy 2022, ch. 11). *(Corrected 2026-09-01: this previously described Xiping as
 INL-154b7ffc	-	C4	hedges	inline	documentation/KING_WEN_PROVENANCE.md	43	why this repository hedges whenever it refers to the sequence's age.
 INL-1b430e04	-	C3	typo	inline	documentation/KING_WEN_PROVENANCE.md	52	| **西仁村 pottery paddles** (長安, Shaanxi) | late Western Zhou at the latest — the excavator's typological date for surface finds; the numerals were incised before firing (曹瑋 2002) | Six numeral hexagrams on two paddles, surface-collected in 2001 from a kiln site since destroyed, which — read odd = yang / even = yin, with one numeral restored — give #7·8·9·10 and #63·64: two runs consecutive in the r [...truncated]
@@ -3533,6 +3533,7 @@ INL-1785a75e	-	C3	renumber	inline	reports/certificates/README.md	194	with Lean 4
 INL-2ece3688	-	C3	renumbered	inline	reports/certificates/README.md	195	→ `lratcheck_padded <cnf> <renumbered lrat>` (the second executable `lake build` makes in `scripts/lratcheck/`) → `LRAT_LEAN=VERIFIED`, the
 INL-1399cf90	-	C3	renumbering	inline	reports/certificates/README.md	214	above the CNF's maximum variable and the library checker drops such steps; the id renumbering between
 INL-1bfad410	-	C3	renumber	inline	reports/certificates/README.md	215	drat-trim and Lean (`scripts/lratcheck/renumber_lrat.py`) and the reading of drat-trim's hint-less
+INL-26715261	-	C3	renumber	inline	reports/certificates/README.md	315	| `scripts/lratcheck/renumber_lrat.py` sha256 (untrusted preprocessing, see the Lean 4 column paragraph) | `4a40dc4b5a40f6fff8462e9ef2fd5001310ffe285b0deb6a48c6dac735376d07` |
 INL-eab82c2	-	C3	correction	inline	reports/evidence/c8screen/PREREGISTRATION.md	30	§5.2 candidate-gate conventions, and with the one design correction that run exposed (validation bands sized from the
 INL-44dbe3e	-	C3	correction	inline	reports/evidence/c8screen/PREREGISTRATION.md	42	anything is measured**, fixes a family-wise two-sided correction at α = 0.01, the same three null populations as the Q-OY1/Q-992
 INL-3a337e62	-	C3	correction	inline	reports/evidence/c8screen/PREREGISTRATION.md	49	counted in advance, distinguish King Wen after a multiplicity correction?
@@ -3819,6 +3820,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-eab554d	2026-11-22	C3	corrections	git	f5e70ec2	-	Q-1093: the decomposition driver runs both formally verified checkers on every piece by default
 GIT-26138446	2026-08-08	C3	corrections	git	daf087e1	-	CITATION.cff: restored byte for byte to the operator's original April version (CX-37G-V)
 GIT-232319ea	2026-11-24	C3	corrected	git	e27130ef	-	Q-1183: four gate sentences say what the code does; checked skip counts; no claimed order or survival for advisory versions
 GIT-26f3a4b2	2026-11-24	C3	corrected	git	b0600537	-	Q-1182: GATE 20 matches the draft-heading phrases in any case; GATE 81 reads a final row with no newline
