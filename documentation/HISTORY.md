@@ -13137,3 +13137,11 @@ line number in either file moves. Both sets of reproductions were run again on t
   `VerifiedChecker/`, each measured on 2026-11-22, with a warning that one package revision (LeanSAT) is on no
   upstream branch. The pins add no check. `TestLeanCheckerPinsQ1099` recomputes the five file hashes. No
   published figure changes.
+
+## 2026-11-24 — batch LEAN-Q1098: a second verified checker on every piece with no models
+
+- **SAT_CLI.md NOTES and CLAIM_TO_ARTIFACT.md row 21 (CX-37G-Y).** The 5,083 + 10,454 pieces with no models at
+  n=12 and n=10 were also accepted by cake_lpr, whose correctness proof covers reading the CNF, on new
+  `cadical` LRAT proofs, all on the first attempt (run 2026-11-22, once, on one host). The runner ships as
+  `scripts/cake_lpr_run.py`, the copy that ran. The pieces with models and the cut tree keep their scope. No
+  published figure changes.

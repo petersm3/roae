@@ -42601,3 +42601,56 @@ is the one published elsewhere in the README. A mutant table row with one hex di
 fails on the parent tree.
 
 Developed with AI assistance (Claude, Anthropic): claude-opus-5-5.
+
+## CX-37G-Y — Every piece with no models at n=12 and n=10 is also accepted by cake_lpr (documentation/SAT_CLI.md; documentation/CLAIM_TO_ARTIFACT.md; scripts/cake_lpr_run.py; CLAUDE.md; tests.py)
+
+**2026-11-24.** **Source.** Backlog Q-1098: the 15,537 pieces with no models (5,083 at n=12, 10,454 at n=10)
+had been accepted by one formally verified checker, the LRAT checker shipped with Lean 4 (CX-37A-A). That
+checker trusts a hand-written DIMACS parser of about 70 lines.
+
+**What is added.** A dated paragraph in SAT_CLI.md NOTES, in the item "The n=12 and n=10 pieces, checked again
+by formally verified checkers": every one of the 15,537 pieces was also accepted by cake_lpr (pin `a36874a8`,
+`cake_lpr.S` sha256 `2f3af32d…`, built with gcc 13.3.0, binary sha256 `1822ca1e…`), the checker this
+repository already uses for its 24 archived certificates. Each piece was rebuilt from the source CNF and had
+to match the run's recorded sha256; `cadical` 3.0.1 wrote a new LRAT proof; cake_lpr had to print the whole
+line `s VERIFIED UNSAT`, and its exit status was not used. All were accepted on the first attempt, on
+2026-11-22. The runner ships as `scripts/cake_lpr_run.py`, byte for byte the copy that ran, with its command
+in SAT_CLI.md. `CLAIM_TO_ARTIFACT.md` row 21 gains the claim, the runner and a dated status note; `CLAUDE.md`
+lists the runner among the approved separates.
+
+**Scope.** cake_lpr's correctness proof covers reading the CNF file as well as checking the proof, and it
+shares no code with the Lean checker, so for these pieces the hand-written parser is no longer the only link.
+It covers the pieces with no models only. The pieces with models (the CPOG checker only), the cut tree, the
+Python that builds each piece, and the step from the CNF to the orderings keep the scope stated before. The
+`.S` file is upstream's compiled artifact (its HOL4 proof was not re-run); gcc assembled it and compiled the
+unverified `basis_ffi.c`. The pass ran once, on one host. The `CAKE_LPR_ID` printed by `verify_all.sh` for the
+archived certificates is a different build of the same pin (gcc 11.4.0); the `.S` sha is the same. The
+runner's file is unchanged from the run, so its opening comment still calls it `cake_run.py`, and one comment
+says its piece-building code was copied from a copy of `lrat_run.py` that it names by the start of a sha256.
+That copy was the one on the run's host. The repository does not hold it, and its sha256 is not that of the
+published `scripts/lrat_run.py` (`96dd415a5576e369d7bb0bc7407aa1622b83bc1a2ccd56ca568a19edef0812af`). The three
+functions concerned (`read_cnf`, `tag_units`, `piece_text`) are the same text in the runner and in the
+published file.
+
+**Controls (run before the full passes, on the same binary).** cake_lpr accepted the largest n=12 piece's proof
+and rejected eight mutants of that same accepted proof or CNF (the last line dropped, a middle line dropped, a
+literal flipped, the last hint dropped, hints emptied, the proof against another piece, against the source
+CNF, and the CNF with a unit clause removed); each rejection exited 0, which is why the exit status is not
+used. The runner scored a 20-piece pilot 20/20, and 0/20 on that pilot with the last proof line dropped and
+with the wrong CNF; it
+refused a stub that prints `s VERIFIED UNSAT` by its sha pin, and scored a checker that prints nothing 0/20.
+
+**Not changed.** No published figure, count, certificate, verdict or canonical sha changes.
+
+**Who.** Built and run by a Fable lane of this project (claude-fable-5-2); assembled in an Opus lane
+(claude-opus-5-5). Checks by AI model lanes of this project, not independent examination. The batch is
+HISTORY.md batch LEAN-Q1098.
+
+**Tests.** `TestCakeLprLeavesQ1098` pins the runner's sha256 (the copy that ran), its verdict rule (one line,
+whole, `s VERIFIED UNSAT`; the exit status not read), the SAT_CLI paragraph and command, and row 21's note; it
+runs the runner against a stub checker and stub `cadical` on a two-piece fixture: one that prints the verdict
+line passes, one that prints nothing or prints the line twice fails, and a wrong input sha is refused before
+the first piece. It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 ran the pass; claude-opus-5-5 assembled the
+landing.

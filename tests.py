@@ -68729,6 +68729,116 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
 # end class TestLeanCheckerPinsQ1099
 
 
+class TestCakeLprLeavesQ1098(unittest.TestCase):
+    """Q-1098 (CX-37G-Y): scripts/cake_lpr_run.py, the runner of the cake_lpr pass over the n=12 and n=10 pieces
+    with no models, and its public text. Pins the runner's sha256 (the copy that ran; its run log records it), its
+    verdict rule, the SAT_CLI paragraph and command, and row 21's note; runs the runner against stub `cadical` and
+    stub cake_lpr on a two-piece fixture. Fails on the parent tree (no runner, no text).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; the runner is by claude-fable-5-2.
+    Not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    RUNNER = "scripts/cake_lpr_run.py"
+    SHA = "0a5b4fcb72fdfff22d5ba363641c8a673ad0d384bf83e9633c9bae017dee1958"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_runner_is_the_copy_that_ran(self):
+        p = os.path.join(self.ROOT, self.RUNNER)
+        self.assertTrue(os.path.isfile(p), "runner missing")
+        with open(p, "rb") as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), self.SHA)
+        t = self._r(self.RUNNER)
+        self.assertIn('VERDICT = "s VERIFIED UNSAT"', t)
+        self.assertIn("if nv == 1 and len(lines) == 1:", t)
+        self.assertIn("NEVER consulted (cake_lpr exits 0 on rejection)", t)
+
+    def test_public_text(self):
+        s = " ".join(self._r("documentation/SAT_CLI.md").split())
+        para = ("*(Added 2026-11-24, Q-1098, CX-37G-Y.)* Every piece with no models (5,083 at n=12, 10,454 at n=10) "
+                "was also accepted by a second formally verified checker, cake_lpr")
+        self.assertEqual(s.count(para), 1)
+        for want in ("cake_lpr had to print the whole line `s VERIFIED UNSAT` (its exit status is not used)",
+                     "All 15,537 were accepted on the first attempt (run 2026-11-22).", "This pass ran once, on one host.",
+                     "It covers only the pieces with no models", "python3 scripts/cake_lpr_run.py --run-name n12",
+                     "--expect-leaves 5083", "CAKE_LPR_LEAVES_n12=5083/5083 status=PASS"):
+            self.assertIn(want, s, want)
+        r21 = [l for l in self._r("documentation/CLAIM_TO_ARTIFACT.md").split("\n") if l.startswith("| 21 | ")]
+        self.assertEqual(len(r21), 1)
+        c = r21[0].split("|")
+        self.assertIn("every piece with no models is also accepted by cake_lpr (2026-11-22; CX-37G-Y)", c[2])
+        self.assertIn("`scripts/cake_lpr_run.py` (since 2026-11-24)", c[4])
+        self.assertIn("**[ADDED 2026-11-24, Q-1098, CX-37G-Y:**", c[6])
+        self.assertIn("- **`scripts/cake_lpr_run.py`** (2026-11-24; operator approval 2026-11-24, Q-1098)",
+                      self._r("CLAUDE.md"))
+
+    def _fixture(self, d, cake_mode):
+        # source CNF (x1 or x2); two pieces with no models (units -1 -2 and -2 -1) and one CPOG row the runner skips
+        src = "p cnf 2 1\n1 2 0\n"
+        with open(os.path.join(d, "src.cnf"), "w") as fh:
+            fh.write(src)
+        rows = []
+        for tag, units in (("pm1_m2", (-1, -2)), ("pm2_m1", (-2, -1))):
+            text = "p cnf 2 %d\n1 2 0\n" % (1 + len(units)) + "".join("%d 0\n" % u for u in units)
+            rows.append("\t".join([tag, "DRAT0", "0", hashlib.sha256(text.encode()).hexdigest(), "-", "10", "-"]))
+        rows.append("\t".join(["p1", "CPOG", "1", "0" * 64, "-", "99", "-"]))
+        with open(os.path.join(d, "proofs.tsv"), "w") as fh:
+            fh.write("\n".join(rows) + "\n")
+        with open(os.path.join(d, "cadical"), "w") as fh:
+            fh.write('#!/bin/bash\necho "1 -1 0 0" > "$6"\nexit 20\n')
+        out = {"ok": 'echo "s VERIFIED UNSAT"', "silent": "true", "twice": 'echo "s VERIFIED UNSAT"; echo "s VERIFIED UNSAT"'}[cake_mode]
+        with open(os.path.join(d, "cake"), "w") as fh:
+            fh.write("#!/bin/bash\n%s\nexit 0\n" % out)
+        for f in ("cadical", "cake"):
+            os.chmod(os.path.join(d, f), 0o755)
+
+    def _run(self, d, wrong_sha=False):
+        def sha(f):
+            with open(os.path.join(d, f), "rb") as fh:
+                return hashlib.sha256(fh.read()).hexdigest()
+        argv = [sys.executable, os.path.join(self.ROOT, self.RUNNER), "--run-name", "t", "--out", os.path.join(d, "out"),
+                "--work", os.path.join(d, "work"), "--expect-leaves", "2", "--estimate-s", "60"]
+        for k, f in (("proofs", "proofs.tsv"), ("source", "src.cnf"), ("cadical", "cadical"), ("cake", "cake")):
+            argv += ["--" + k, os.path.join(d, f), "--%s-sha" % k, ("0" * 64) if (wrong_sha and k == "cake") else sha(f)]
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+        with open(os.path.join(d, "out", "run.log")) as fh:
+            log = fh.read().strip().split("\n")
+        return r.returncode, log
+
+    def test_stub_runs(self):
+        p = os.path.join(self.ROOT, self.RUNNER)
+        self.assertTrue(os.path.isfile(p), "runner missing")
+        # the runner wraps every tool in `prlimit --as=8 GiB` (its default --cap-kb); a host whose hard
+        # address-space limit is lower cannot run it at all, so that host skips by name
+        if subprocess.run(["prlimit", "--as=%d" % (8 << 30), "true"], capture_output=True).returncode != 0:
+            self.skipTest("prlimit --as=8GiB is refused on this host (hard RLIMIT_AS below 8 GiB)")
+        for mode, rc_want, tok in (("ok", 0, "CAKE_LPR_LEAVES_t=2/2 status=PASS non_accept=none"),
+                                   ("silent", 1, "CAKE_LPR_LEAVES_t=0/2 status=FAIL non_accept=FAIL_CAKE_REJECT:2"),
+                                   ("twice", 1, "CAKE_LPR_LEAVES_t=0/2 status=FAIL non_accept=FAIL_CAKE_REJECT:2")):
+            with self.subTest(mode=mode):
+                d = tempfile.mkdtemp()
+                try:
+                    self._fixture(d, mode)
+                    rc, log = self._run(d)
+                    self.assertEqual(rc, rc_want, log[-3:])
+                    self.assertIn(tok, log[-1])
+                finally:
+                    shutil.rmtree(d, ignore_errors=True)
+        d = tempfile.mkdtemp()
+        try:
+            self._fixture(d, "ok")
+            rc, log = self._run(d, wrong_sha=True)
+            self.assertEqual(rc, 3)
+            self.assertIn("CAKE_LPR_LEAVES_t=0/0 status=FAIL reason=pin_mismatch", log[-1])
+            self.assertFalse(os.path.exists(os.path.join(d, "out", "results.tsv")), "refused before the first piece")
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+# end class TestCakeLprLeavesQ1098
+
+
 class TestQ1150ClosureCensus(unittest.TestCase):
     """Q-1150 (CX-37G-G): the closure census shipped in reports/evidence/q735_two_adic/ (LeanClosureCensus.lean.in,
     lean_closure_census.py, EXPECTED_TOKENS_LEAN_CLOSURE.txt), in the form with the list of 57 and the two probe
@@ -69542,8 +69652,9 @@ class TestBatchQ1135(unittest.TestCase):
     # batch (CX-37C-V), combined into the same commit, adds 5 lines to the --atlas-probe token list.
     # Since Q-1096 (CX-37G-W): VERIFY.md is 1532 + 2 (a dated note and its blank line under the Target 2 table) and
     # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet); since Q-1093, + 87 (a new
-    # NOTES bullet and three dated notes on the driver).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1200}
+    # NOTES bullet and three dated notes on the driver); since Q-1098, + 29 (a dated paragraph, a command and a
+    # paragraph on the cake_lpr build).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1229}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -74777,7 +74888,7 @@ class TestBatchQ1140R1(unittest.TestCase):
     def test_q1140_r1_wording(self):
         t = self._r("CLAUDE.md")
         self.assertEqual(self._problems(t), [])
-        self.assertEqual(t.count("\n"), 467)   # 463 until Q-1093 (2026-11-24), which adds a 4-line dated note
+        self.assertEqual(t.count("\n"), 472)   # 463 until Q-1093 (2026-11-24, a 4-line dated note); 467 until Q-1098 (2026-11-24, the 5-line cake_lpr_run.py bullet)
 
     def test_q1140_r1_red_on_old(self):
         t = self._r("CLAUDE.md")

@@ -1036,6 +1036,20 @@ traceback after the build.
   and the counts it printed sum to 133,118,976 and 123,677,568. Every
   piece with no models (5,083 at n=12, 10,454 at n=10) was also accepted
   by the formally verified LRAT checker shipped with Lean 4 (v4.31.0).
+  *(Added 2026-11-24, Q-1098, CX-37G-Y.)* Every piece with no models
+  (5,083 at n=12, 10,454 at n=10) was also accepted by a second formally
+  verified checker, cake_lpr (pin `a36874a8b750b43fe4b385b8ddbf5b033e46a3fa`,
+  `cake_lpr.S` sha256 `2f3af32d…`, built with gcc 13.3.0, binary sha256
+  `1822ca1e…`). Each piece was rebuilt from the source CNF and had to
+  match the run's recorded sha256; `cadical` 3.0.1 wrote a new LRAT proof;
+  cake_lpr had to print the whole line `s VERIFIED UNSAT` (its exit status
+  is not used). All 15,537 were accepted on the first attempt (run
+  2026-11-22). cake_lpr's correctness proof covers reading the CNF file as
+  well as checking the proof, and it shares no code with the Lean checker.
+  This pass ran once, on one host. It covers only the pieces with no
+  models; the pieces with models and the cut tree are checked as described
+  here. The runner is `scripts/cake_lpr_run.py` (command below the one
+  for `lrat_run.py`).
   The cut tree has its own certificate (below). Every piece was accepted
   on its first attempt (the n=10 LRAT pass had one false start, with a
   time cap set too low, that checked no piece). Each pass ran once, on
@@ -1095,12 +1109,27 @@ traceback after the build.
   (cd scripts/lratcheck && lake build)                                        # Lean v4.31.0, no packages
   python3 scripts/lrat_run.py --run-name n12 --source n12.cnf --proofs n12_work/proofs.tsv \
       --bin DIR --lean scripts/lratcheck/.lake/build/bin/lratcheck --out lrat12  # UNSAT_LEAN_FULL=PASS
+  python3 scripts/cake_lpr_run.py --run-name n12 --out cake12 --work /dev/shm/cake12 \
+      --source n12.cnf --source-sha 4ef27df3622dbf82be5a1f22fbbe61d73e19082fea315cd32e0713a815427025 \
+      --proofs n12_work/proofs.tsv --proofs-sha "$(sha256sum < n12_work/proofs.tsv | cut -c1-64)" --expect-leaves 5083 \
+      --cadical DIR/cadical --cadical-sha 37198263f4323d102964874d63672266be5e3e5d428e5b7a1cde207712aa807b \
+      --cake CAKE/cake_lpr --cake-sha 1822ca1e5d0f925e8f3b73047941a8261bee65eef6ccb0e33bb49f92821a09ca \
+      --estimate-s 900          # last line of cake12/run.log: CAKE_LPR_LEAVES_n12=5083/5083 status=PASS ...
   python3 scripts/cover_cert_emit.py --cnf n12.cnf --ledger n12_work/ledger.tsv --out cover12
   scripts/lratcheck/.lake/build/bin/lratcheck cover12/cover.cnf cover12/cover.lrat \
       > cover12/lratcheck.out; echo $? > cover12/lratcheck.rc                # LRAT_LEAN=VERIFIED
   python3 scripts/cover_cert_check.py --cnf n12.cnf --ledger n12_work/ledger.tsv \
       --dir cover12 --label n12                                               # COVER_CERT_n12=PASS
   ```
+
+  `CAKE` is a build of cake_lpr at the pin above (`make` in a checkout of
+  github.com/tanyongkiam/cake_lpr at `a36874a8`; with gcc 13.3.0 the
+  binary's sha256 is the one given, and another compiler gives another
+  sha, so pass that build's sha256). `cake_lpr_run.py` checks the sha256
+  of each of its four inputs before the first piece and refuses on a
+  mismatch, and the number of pieces with no models must equal
+  `--expect-leaves`. The n=10 command is the same with n10 names and
+  `--expect-leaves 10454`.
 
   `VC` is CPOG's `VerifiedChecker/.lake/build/bin`. The n=12 runner's
   token is `N12_LEAN_FULL=PASS`; the LRAT runner's is the last line of

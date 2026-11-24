@@ -324,6 +324,11 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   `reports/certificates/verify_all.sh` §3d, beside the Lake project's second executable
   `scripts/lratcheck/MainPad.lean` (`lratcheck_padded`; `Main.lean` unchanged). Untrusted preprocessing
   the checker judges (a defect can only cause a rejection), tested on its own in `tests.py`.
+- **`scripts/cake_lpr_run.py`** (2026-11-24; operator approval 2026-11-24, Q-1098) — the published code behind the cake_lpr
+  result for the n=12 and n=10 pieces with no models ([SAT_CLI.md](documentation/SAT_CLI.md) NOTES,
+  CORRECTIONS.md CX-37G-Y). Shipped byte for byte as it ran, because a published result needs its code
+  in the same change; a frozen run instrument (its run log records its own sha256), so it is not folded
+  into `sat.py`.
 - **`reports/evidence/**/*.py`** (**29** files; was 28 before 2026-11-20, CX-37G-G; was 27 before 2026-11-17, CX-37G-F; under `c8screen/`, `f1/`, `f5/`, `f11/`, `qoy1_q992/`,
   `r11/`, `q374_se_replicates/`, `reports/evidence/q7_witnesses/`, `reports/evidence/q735_two_adic/` and `reports/evidence/tr12/`) — evidence instruments shipped and frozen
   alongside the results they produced. ⚠ **[CORRECTED 2026-09-04 — this read
