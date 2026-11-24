@@ -42456,3 +42456,76 @@ METHODS.md and README.md is unchanged.
 
 Developed with AI assistance (Claude, Anthropic): decided by the operator; built by an Opus lane
 (claude-opus-5-5).
+
+## CX-37G-W — The five small rung counts are proved in Lean from the constraint predicates, and TR-11's U1 count for the first time; the bridge note of SatEncodingFidelity.lean (lean/RungAnchors.lean; lean/SatEncodingFidelity.lean; lean/README.md; documentation/SAT_CLI.md; reports/certificates/verify_all.sh; tests.py)
+
+**2026-11-24.** **Source.** Backlog Q-1096 (Lean anchors for the rung counts 48 and 144, widened to n = 6, 7 and
+9 and to a test of C2) and Q-1154 (the header of `lean/SatEncodingFidelity.lean` does not name the measured
+clause-set bridge of `TestQ1097IsClauseBridge`).
+
+**What is added (Q-1096).** `lean/RungAnchors.lean`, the seventeenth Lean module: one standalone file, core
+Lean 4, kernel-only, no imports. For the rungs n = 3, 4, 6, 7 and 9 of `solve.c`'s `f1c5_unions[]` it proves
+the counts 48, 144, 1,920, 38,016 and 26,112 (`rung3_card` to `rung9_card`) from the constraint predicates
+over orderings of the hexagrams; no SAT encoding is involved. Each count is a duplicate-free list whose members
+are exactly the valid orderings, and its length. The kernel evaluates a counter, and structural proofs show
+that its value is that length. C2 is tested without C5, because C5 implies C2: at n = 6 it cuts 46,080 to
+23,040 (`rung6_c142_card`), on the six-pair orbit union 3.0 ∪ 3.2, which is not a rung, 46,080 to 27,264
+(`inner_c142_card`), and at n = 9 exactly 63,366,144 orderings satisfy C1, C2 and C4 (`rung9_c142_card`).
+63,366,144 is TR-11 §4a's validation union U1 (also `VERIFY.md` Target 2). Until now it had been recounted by
+programs only (TR-11, `verify.py`, the enumerator); this is its first kernel-checked proof. `lean/README.md`
+gains a section at the end of the file and a dated count note;
+`documentation/SAT_CLI.md` gains a dated paragraph at the end of the bullet "Certified counts at n=3, 4, 6 and
+7"; TR-11 and `VERIFY.md` each gain a dated note under the table that holds U1.
+
+**Scope, as the texts state it.** This module's `c2ok` tests the between-pair boundaries only, unlike
+`KingWen.lean`'s, which tests every transition. The two agree wherever C1 holds, because a within-pair distance
+is even, and every count that uses `c2ok` also requires C1; the file says so and does not restate that
+agreement as a theorem. The pair lists are computed in the file as orbit unions; which orbits make a rung, the
+King Wen sequence and the budgets are constants, and the budgets are checked against a Lean restatement of
+`derive_b0`. The counts 48 to 26,112 were already certified as model counts of the SAT encoding; for them this
+file is a further route, not a first one. The n = 10 count is not in the file; only that rung's pair list and
+budget are (`pl10_eq`, `deriveB0_rung10`).
+
+**What is added (Q-1154).** A dated paragraph in the opening comment of `lean/SatEncodingFidelity.lean`, after
+the second support of the bridge and before "A Lean theorem about `IsClause E` …": for the rung CNFs that
+`sat.py --emit-cnf f1c5 --f1-pairs N` writes, the bridge from the file's model to the shipping encoder is now
+also measured as a clause-set identity at N = 3, 4, 6, 7, 9, 10 and 12, by `TestQ1097IsClauseBridge` (since
+`f13505fb`, CX-37G-B), with two negative controls. The paragraph says that the bridge stays not
+machine-checked, and that the full-31 `build()` family is not covered. Nothing in the file was reworded; no
+declaration, theorem or `#print axioms` directive changed.
+
+**Counts that follow the new module.** `reports/certificates/verify_all.sh`: `LEAN_FILES_MIN` 17 (was 16),
+`LEAN_CENSUS_CONSTANTS_MIN` 2984 (was 2660; 2,660 + 324), the source census's module floor 17 (was 16), each
+with a dated comment. `lean/README.md`, `reports/METHODS.md` and `CLAUDE.md` gain dated count notes (seventeen
+modules; 738 `#print axioms` directives; 2,984 census constants). `documentation/CLAIM_TO_ARTIFACT.md` row 13
+says seventeen modules and 2,984 constants, and its Status column is re-cited to a run of the Lean legs of
+`verify_all.sh` on this commit's `lean/` sources; the 16-module record of 2026-11-20 stays in the cell as the
+superseded one.
+
+**Runs (Lean 4.31.0).** `lean RungAnchors.lean`: exit 0, 144 `#print axioms` reports (14 with no axioms, 69
+`[propext]`, 23 `[propext, Quot.sound]`, 38 with all three), no warning;
+`LEAN_AXIOM_CENSUS_RungAnchors=PASS constants=324`. All seventeen modules, legs (B), (D) and (C) of
+`verify_all.sh` section 4 run on their own on 2026-11-24 (`CLAIM_TO_ARTIFACT.md` row 13 gives the figures):
+`LEAN_FILES=17`, 17 `LEAN_MODULE_<Module>=PASS`, `LEAN_AXIOM_CENSUS_CONSTANTS=2984`, `LEAN_SOURCE_CENSUS=PASS
+n=0`.
+
+**Not changed.** No published figure, count of orderings, digest of an existing data file, verdict or canonical
+sha changes. The other sixteen Lean modules are byte for byte as before, except the comment paragraph added to
+`SatEncodingFidelity.lean`.
+
+**Who.** The Lean file is by a Fable lane of this project (claude-fable-5-2). A second Fable lane read it
+blind, rebuilt it, and wrote one of its theorems (`inner_opening_boundary_not_5`); the builder applied that
+read's fixes, re-ran eighteen mutants and the controls, and cross-checked 63,366,144 against TR-11, `VERIFY.md`,
+`verify.py` and a fresh build of the enumerator. The Q-1154 paragraph was drafted in an Opus lane
+(claude-opus-5-5). These are checks by AI model lanes of this project, not independent examination. The batch
+is HISTORY.md batch LEAN-Q1096.
+
+**Tests.** `TestRungAnchorsLean` pins the module's sha256, the absence of `import`, its 144 live `#print
+axioms` lines, the statement of each count theorem, the count notes and floors, the ledger pair, the SAT_CLI
+paragraph and the Q-1154 paragraph's place in `SatEncodingFidelity.lean`; the directive, statement and
+paragraph checks have mutants that must fail. `TestSuperspaceDivisibilityLean` and
+`TestQ1133CorePairWitnesses` follow the new floors and row 13's re-cite. Every new test fails on the parent
+tree. The Lean legs themselves run wherever `verify_all.sh` runs with Lean.
+
+Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 wrote and read the Lean file;
+claude-opus-5-5 drafted the Q-1154 paragraph and assembled the landing.

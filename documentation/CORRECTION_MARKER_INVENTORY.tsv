@@ -634,13 +634,13 @@ documentation/VERIFY.md	76	marker	CORRECTED	1	-	reviewed:row-already-attributes-
 documentation/VERIFY.md	76	marker	Corrected	1	-	reviewed:row-already-attributes-to-Yu-Fan-and-scopes-the-12-16-band	9afbbe585ef3
 documentation/VERIFY.md	78	marker	Corrected	1	-	reviewed:dated-label;row-already-cites-Lemma-1	ccc7478b2a31
 documentation/VERIFY.md	157	marker	CORRECTED	2	-	reviewed:the-sentence-it-withdraws-still-stands-immediately-above-it	b0831baa9ed2
-documentation/VERIFY.md	690	marker	Corrected	1	-	reviewed:text-already-gives-9-15-7	453d2b32b175
-documentation/VERIFY.md	956	marker	CORRECTED	1	-	reviewed:paragraph-already-says-no-instrument-here-counts-C3-conditioned	fa839526f832
-documentation/VERIFY.md	1021	marker	CORRECTED	1	-	reviewed:text-already-compares-the-Actual-sha256-line	51e29f0a7e61
-documentation/VERIFY.md	1233	ledger-link	CORRECTION	n/a	-	not-a-marker	9690cbc0bc97
-documentation/VERIFY.md	1283	ledger-link	CORRECTION	n/a	-	not-a-marker	643fc4077a58
-documentation/VERIFY.md	1342	ledger-link	CORRECTION	n/a	-	not-a-marker	5323f5a21fba
-documentation/VERIFY.md	1428	marker	Corrected	2	-	reviewed:paragraph-above-still-says-the-witness-row-does-not-exist	4b56db87bbf7
+documentation/VERIFY.md	692	marker	Corrected	1	-	reviewed:text-already-gives-9-15-7	453d2b32b175
+documentation/VERIFY.md	958	marker	CORRECTED	1	-	reviewed:paragraph-already-says-no-instrument-here-counts-C3-conditioned	fa839526f832
+documentation/VERIFY.md	1023	marker	CORRECTED	1	-	reviewed:text-already-compares-the-Actual-sha256-line	51e29f0a7e61
+documentation/VERIFY.md	1235	ledger-link	CORRECTION	n/a	-	not-a-marker	9690cbc0bc97
+documentation/VERIFY.md	1285	ledger-link	CORRECTION	n/a	-	not-a-marker	643fc4077a58
+documentation/VERIFY.md	1344	ledger-link	CORRECTION	n/a	-	not-a-marker	5323f5a21fba
+documentation/VERIFY.md	1430	marker	Corrected	2	-	reviewed:paragraph-above-still-says-the-witness-row-does-not-exist	4b56db87bbf7
 enumeration/LEADERBOARD.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	7ea8d3dc0dfd
 enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	773b0030412e
 enumeration/LEADERBOARD.md	7	marker	CORRECTED	1	-	reviewed:sentence-already-calls-it-an-overlap-ratio	773b0030412e
@@ -667,6 +667,7 @@ lean/README.md	343	marker	CORRECTED	1	-	reviewed:sentence-already-reads-fifteen	
 lean/README.md	395	marker	CORRECTED	1	-	reviewed:table-already-carries-the-re-measured-figures	826d33dcd3dd
 lean/README.md	733	marker	CORRECTED	1	-	reviewed:sentence-above-already-says-definitional	5b5a41a13f81
 lean/README.md	767	ledger-link	CORRECTION	n/a	-	not-a-marker	daf85ff1ad62
+lean/README.md	893	ledger-link	CORRECTION	n/a	-	not-a-marker	00c1e8869f58
 reports/CAPSTONE_GUIDE.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	e9a5687d5cf6
 reports/CAPSTONE_GUIDE.md	300	marker	Corrected	1	-	reviewed:dated-note-CX-37C-T;the-sentence-already-gives-the-covered-fraction-bounds	4a0a9b4a4056
 reports/CAPSTONE_GUIDE.md	377	marker	Corrected	1	-	reviewed:dated-note-CX-37C-T;the-sentence-already-names-the-tested-number	e987385a80da
@@ -715,14 +716,14 @@ reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	360	marker	Corrected	1	-	rev
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	417	ledger-link	CORRECTION	n/a	-	not-a-marker	ad8e3c9de24e
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	531	marker	CORRECTED	1	-	reviewed:text-already-separates-plain-and-storage-mode-agreement	b03da3a55d6e
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	608	ledger-link	CORRECTION	n/a	-	not-a-marker	ae1f6e2fa790
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	803	changelog	now reads	keep	-	revision-row	50fb5594f016
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	815	changelog	now reads	keep	-	revision-row	0dc0a9f7647a
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	819	changelog	now reads	keep	-	revision-row	e6d09b7caec1
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	824	changelog	CORRECTION	keep	-	revision-row	ab93778c33ff
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	825	changelog	CORRECTION	keep	-	revision-row	dd7365a391d6
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	828	changelog	now reads	keep	-	revision-row	97583c22fb13
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	834	changelog	now reads	keep	-	revision-row	3aa7edcec799
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	836	changelog	now reads	keep	-	revision-row	43f588033a0f
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	805	changelog	now reads	keep	-	revision-row	50fb5594f016
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	817	changelog	now reads	keep	-	revision-row	0dc0a9f7647a
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	821	changelog	now reads	keep	-	revision-row	e6d09b7caec1
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	826	changelog	CORRECTION	keep	-	revision-row	ab93778c33ff
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	827	changelog	CORRECTION	keep	-	revision-row	dd7365a391d6
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	830	changelog	now reads	keep	-	revision-row	97583c22fb13
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	836	changelog	now reads	keep	-	revision-row	3aa7edcec799
+reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	838	changelog	now reads	keep	-	revision-row	43f588033a0f
 reports/TR12_QUERY_PROGRAM.md	23	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	a4b968ed7849
 reports/TR12_QUERY_PROGRAM.md	43	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	6bacba7328b3
 reports/TR12_QUERY_PROGRAM.md	57	marker	Corrected	1	-	reviewed:sentence-already-says-witnesses-are-pinned	d1990517891c

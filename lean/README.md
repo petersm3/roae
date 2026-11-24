@@ -779,6 +779,11 @@ measurement. The per-file command for this module is `lean SuperspaceDivisibilit
 its 398 `#print axioms` reports and exit 0. It takes about 7 minutes and 4.8 GB of memory, less than
 `Automorphism.lean` (9.6 GB), so the host guidance above does not change.
 
+*(Dated note, 2026-11-24, Q-1096, CX-37G-W.)* The figures of the paragraph above and of the last paragraph of
+this section were true of sixteen modules. Since 2026-11-24 there are seventeen (`git ls-files 'lean/*.lean' |
+wc -l` returns 17), with 738 `#print axioms` directives and 2,984 census constants: `RungAnchors.lean` adds
+144 and 324 (its section is the last of this file).
+
 **The boundary counts (Part 1 of the file).** Take every ordering of the 64 hexagrams that satisfies C1, C4
 and C5 (C2 follows from C5; C3 is **not** imposed). For a boundary k = 0..30 (the step from the second
 hexagram of pair k to the first hexagram of pair k+1, where pair 0 is the opening pair 63, 0) and a Hamming
@@ -882,3 +887,77 @@ sixteen modules (`LEAN_FILES=16`), 594 `#print axioms` directives (196 before) a
 4.78 GB peak resident memory while two other builds ran on the same host, so it does not raise the memory
 needed for this directory (`Automorphism.lean`, 9.6 GB); `verify_all.sh` checks each module twice (legs (B)
 and (D)), so its Lean phase grows by about 13 minutes.
+
+## RungAnchors.lean (2026-11-24): the small rung counts, from the constraint predicates
+
+*Added 2026-11-24 (backlog Q-1096; [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37G-W). The Lean file
+was written by a Fable lane of this project (Claude Fable 5.2) and read blind by a second Fable lane, which
+rebuilt it and wrote one of its theorems (`inner_opening_boundary_not_5`); the builder applied that read's
+fixes. These are checks by AI
+model lanes of this project, not independent examination. The file has the same author as the enumerator and
+the encoder. Developed with AI assistance (Claude, Anthropic).*
+
+**What it proves.** A rung is a reduced instance of the problem: the opening pair (63, 0) and the n pairs of
+one row of `solve.c`'s `f1c5_unions[]`. Every count below has the same form: there is a duplicate-free list
+whose members are exactly the orderings `l` of the rung's hexagrams (`l.Perm (seqHex pl)`) that pass the
+test, and its length is N. "Valid" is `validSeq`: C1, C4, C2 and C5 with the rung's budget.
+
+| theorem | instance | test | N |
+|---|---|---|---|
+| `rung3_card` | n = 3, pairs 3, 7, 11 | valid, budget (1,2,0,0,0) | 48 |
+| `rung4_card` | n = 4, pairs 5, 8, 26, 31 | valid, budget (0,2,1,1,0) | 144 |
+| `rung6_card` | n = 6, pairs 3, 7, 11, 4, 6, 21 | valid, budget (1,4,0,1,0) | 1,920 |
+| `rung7_card` | n = 7, pairs 3, 7, 11, 5, 8, 26, 31 | valid, budget (1,5,0,1,0) | 38,016 |
+| `rung9_card` | n = 9, pairs 3, 7, 11, 4, 6, 21, 13, 14, 30 | valid, budget (2,5,0,2,0) | 26,112 |
+| `rung6_c14_card` | n = 6 | C1 and C4 only | 46,080 |
+| `rung6_c142_card` | n = 6 | C1, C4 and C2 | 23,040 |
+| `rung6_c14not2_card` | n = 6 | C1 and C4, C2 false | 23,040 |
+| `inner_c14_card` | orbits 3.0 ∪ 3.2 (six pairs, not a rung) | C1 and C4 only | 46,080 |
+| `inner_c142_card` | orbits 3.0 ∪ 3.2 | C1, C4 and C2 | 27,264 |
+| `inner_c14not2_card` | orbits 3.0 ∪ 3.2 | C1 and C4, C2 false | 18,816 |
+| `rung9_c142_card` | n = 9 | C1, C4 and C2 (no C5) | 63,366,144 |
+
+`rung9_c142_cnt` is the counter's value behind `rung9_c142_card`. `inner_opening_boundary_not_5` says that on
+orbits 3.0 ∪ 3.2 no ordering that satisfies C1 and C4 has distance 5 at its opening boundary, so each of the
+18,816 orderings C2 removes there has its distance-5 boundary between two placed pairs. 63,366,144 is the count
+TR-11 §4a gives for its validation union U1 (`3.0,3.1,3.2@0`, the same nine pairs), also `VERIFY.md` Target 2;
+until this file it had been recounted by programs only.
+
+**How "exactly N" is proved.** The kernel evaluates a counter that walks the tree of orderings with a small
+state in place of the prefix; structural proofs (`cntH_eq`, `cntZ_eq`, `finW_foldl`, `bacc_c5`, `card_of_cntW`)
+show that the counter's value is the length of the list, and that its state machine accepts exactly what the
+predicates accept. At n = 3 and 4 the kernel also evaluates the length of a pruned candidate list, and the
+two give the same numbers. The pair lists are computed in the file as orbit unions (`pl3_eq` … `pl12_eq`) and
+the budgets are checked against a Lean restatement of `derive_b0`. Typed in as constants: which orbits make a
+rung, the King Wen sequence, and the budgets.
+
+**What the counts test, and what they do not.**
+- At n = 3 every ordering that satisfies C1 and C4 also satisfies C2 and C5. At n = 4 it is C5 that cuts 384
+  to 144, and a second budget also gives 144, so 144 does not identify the budget; at n = 6, 1,920 does
+  identify it among the seventeen budgets the file lists.
+- C5 implies C2, so the counts with C5 do not test C2. C2 is tested without C5: at n = 6 it cuts 46,080 to
+  23,040, all at the opening boundary; on orbits 3.0 ∪ 3.2 it cuts 46,080 to 27,264, none at the opening
+  boundary; at n = 9 it leaves 63,366,144.
+- **`c2ok` in this file is between-pair only**, unlike `KingWen.lean`'s `c2ok`, which tests every transition.
+  The two agree wherever C1 holds, because a within-pair distance is even (`KingWen.lean`, `within_even`);
+  every count here that uses `c2ok` also requires C1. That agreement is not restated in this file. "C1, C2
+  and C4" above has the reduced-rung meaning TR-11 §4a uses.
+- The proofs do not rely on how the kernel evaluates, but the cost does: the counter is cheap because this
+  kernel evaluates a repeated subterm once. Another Lean version could be slower.
+- The two routes at n = 3 and 4 rest on the same definitions; they are not two parties. The counts 48, 144,
+  1,920, 38,016 and 26,112 were already certified as model counts of the SAT encoding (SAT_CLI.md NOTES and
+  `CLAIM_TO_ARTIFACT.md`); this file is a further route to them, with no SAT encoding involved.
+- The n = 10 count is not in the file; only that rung's pair list and budget are (`pl10_eq`,
+  `deriveB0_rung10`). The count already has a certificate, and the memory a Lean proof would need was
+  projected at more than twice what the whole Lean phase needs.
+
+**Trust base, counts and cost (measured 2026-11-23 and 2026-11-24, Lean 4.31.0).** Core Lean 4 only, no
+imports, no `native_decide`, no `sorry`, no `axiom`. `lean RungAnchors.lean` prints exactly its 144
+`#print axioms` reports and exits 0: 14 with no axioms, 69 `[propext]`, 23 `[propext, Quot.sound]` and 38
+`[propext, Classical.choice, Quot.sound]`. The module-wide census of `verify_all.sh` leg (D) covers 324
+non-internal constants with 0 outside `[propext, Classical.choice, Quot.sound]`
+(`LEAN_AXIOM_CENSUS_RungAnchors=PASS constants=324`). One check takes about 2 minutes and 5.7 GB of
+memory, less than `Automorphism.lean` (9.6 GB) and `KingWen.lean` (8.04 GB), so the host guidance above does not
+change. With this module the directory holds seventeen modules (`LEAN_FILES=17`), 738 `#print axioms`
+directives (594 before) and 2,984 census constants (2,660 before; `LEAN_AXIOM_CENSUS_CONSTANTS=2984`).
+`CLAIM_TO_ARTIFACT.md` row 13 records the run. The per-file command is `cd lean && lean RungAnchors.lean`.

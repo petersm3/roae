@@ -25,6 +25,23 @@
     generic total-model enumeration over all 450 variables of the emitted n=9
     CNF decodes to exactly the clean-room walk set, bijectively.
 
+  Added 2026-11-24 (Q-1154): for the rung CNFs that
+  `sat.py --emit-cnf f1c5 --f1-pairs N` writes, the bridge is now also
+  MEASURED, as a clause-set identity, at every certified rung N = 3, 4, 6,
+  7, 9, 10 and 12. `tests.py` `TestQ1097IsClauseBridge` (since f13505fb)
+  runs `scripts/k37_isclause_port.py`, which re-emits the sixteen
+  `IsClause` constructors of this file in Python (it takes only the rung's
+  parameters from sat.py, never its emitter), and requires
+  `K37_BRIDGE_N<N>=MATCH` modulo the two differences the audit table below
+  declares (order; pairwise clauses per unordered vs ordered pair). Two
+  negative controls, the n=12 file with one clause removed and the n=12
+  constructors against the n=10 file, must print MISMATCH. The bridge stays
+  NOT machine-checked: the port and sat.py are unverified Python, the
+  variable numbering is read off sat.py's allocation order, and the
+  identity is measured at those seven rungs only. The full-31 `build()`
+  family, which emits the CNFs the DRAT certificates refute, is not
+  covered.
+
   A Lean theorem about `IsClause E` becomes a statement about the CNF sat.py
   actually writes only via that unchecked (but auditable and empirically
   exercised) correspondence — exactly the trust posture of

@@ -881,6 +881,28 @@ traceback after the build.
   (n=7); they were regenerated on 2026-11-08 with the same hashes. The n=3,
   4, 6 and 7 certificates were also accepted by the formally verified Lean 4
   checker shipped with CPOG (`VerifiedChecker/`, built at Lean v4.4.0-rc1).
+  *(Added 2026-11-24, Q-1096, CX-37G-W.)* At n = 3, 4, 6, 7 and 9 the counts
+  48, 144, 1,920, 38,016 and 26,112 are also proved in Lean 4
+  (`lean/RungAnchors.lean`, `rung3_card` to `rung9_card`) from the
+  constraint predicates over orderings of the hexagrams, with no SAT
+  encoding involved. At n = 6, 7 and 9 the kernel evaluates a counter, and
+  structural proofs show that its value is the number of valid orderings;
+  at n = 3 and 4 it evaluates the length of a pruned candidate list, and the
+  counter gives the same two numbers. The pair lists are computed in the
+  same file as orbit unions; which orbits make a rung, the King Wen sequence
+  and the budgets are constants of that file, and the budgets are checked
+  against a Lean restatement of `derive_b0`. What the counts test: at n = 3
+  every ordering that satisfies C1 and C4 also satisfies C2 and C5; at n = 4
+  it is C5 that cuts 384 to 144, and a second budget also gives 144; C5
+  implies C2, so C2 is tested separately, without C5. At n = 6 C2 cuts
+  46,080 orderings to 23,040, all at the opening boundary. Between placed
+  pairs it is tested on a six-pair orbit union that is not a rung, where it
+  cuts 46,080 to 27,264 and removes none at the opening boundary. At n = 9,
+  a rung that contains that union, exactly 63,366,144 orderings satisfy C1,
+  C2 and C4 (`rung9_c142_card`). That number is TR-11 §4a's validation
+  union U1 (also `VERIFY.md` Target 2), and this is its first
+  kernel-checked proof. The file has the same author as the enumerator and
+  the encoder.
 - **Certified count at n=12: 133,118,976** (run finished 2026-11-07;
   published 2026-11-08). The count is a certified model count of the CNF
   `sat.py --emit-cnf f1c5 n12.cnf --f1-pairs 12` emits (sha256

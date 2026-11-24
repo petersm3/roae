@@ -343,6 +343,8 @@ computed by the method named; ✓ = exact match.
 | U2 closed form 12!·2¹² | 1,961,990,553,600 | 1,961,990,553,600 | ✓ | closed form |
 | U3 = 13 pairs {3.0,4.0,6.2}@63 | 39,239,811,072,000 | 39,239,811,072,000 | ✓ | counting recurrence |
 
+⚠ *(Dated note, added 2026-11-24, Q-1096, CX-37G-W.)* U1's 63,366,144 is also proved in Lean 4 (`lean/RungAnchors.lean`, `rung9_c142_card`). That proof is not a row of this table: `verify.py` does not run Lean.
+
 **Result: every quantity RE-COUNTED HERE reproduced its published target EXACTLY,
 0 mismatch** (rerun `python3 verify.py --recount` to regenerate the full table; exit 0
 requires every re-counted target to match AND at least one target to have been

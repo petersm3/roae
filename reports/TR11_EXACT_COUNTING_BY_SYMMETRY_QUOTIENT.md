@@ -691,6 +691,8 @@ Counts are `|C1 ∩ C2 ∩ C4|` restricted to the union (no C5 tracking):
 | U2 | `6.0,6.1@0` | 12 | {1,2,9,12,16,17,18,19,22,24,25,28} | 1,961,990,553,600 (= 12!·2¹²) |
 | U3 | `3.0,4.0,6.2@63` | 13 | {3,5,7,8,10,11,15,20,23,26,27,29,31} | 39,239,811,072,000 |
 
+⚠ *(Dated note, added 2026-11-24, Q-1096, CX-37G-W.)* U1's 63,366,144 is also proved in Lean 4: `lean/RungAnchors.lean`, `rung9_c142_card` (the n = 9 rung, whose nine pairs are U1's, counted with C1, C2 and C4 and without C5). The counts in this table are unchanged.
+
 **4b. The C1∩C2∩C4∩C5 out-of-core ladder (`solve.c` `f1c5_unions`).**
 Counts are `|C1 ∩ C2 ∩ C4 ∩ C5|` restricted to the union, all with `@0` (Kun exit). These are the rungs
 the out-of-core mode reproduced digit-for-digit against the in-RAM DP (§8). ⚠ *(Added 2026-09-25, Codex v3 review, V3B-02#23: `--f1-pairs` also accepts ten sizes this table omits: nine have no published count, and the tenth, 31, is the full run (§9). Their unions, from `solve.c`'s `f1c5_unions[]`, all `@0`: 3 `3.0`; 4 `4.0`; 6 `3.0,3.1`; 7 `3.0,4.0`; 10 `3.0,3.1,4.0`; 12 `3.0,3.1,6.0`; 15 `3.0,3.1,3.2,6.0`; 21 `3.0,3.1,3.2,6.0,6.1`; 22 `3.0,3.1,4.0,6.0,6.1`; and 31, the full run.)*

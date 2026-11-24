@@ -13094,3 +13094,22 @@ line number in either file moves. Both sets of reproductions were run again on t
   CX-37G-V. A dated note in reports/README.md §"Living documents" says so, and that paragraph is not reworded.
 - No result, count, canonical sha or report version changed. The citation rule (cite `main` and the sha you read)
   is unchanged. Decided by the operator; built in an Opus lane.
+
+## 2026-11-24 — batch LEAN-Q1096: the five small rung counts in Lean, and TR-11's U1 count for the first time
+
+- **lean/RungAnchors.lean (CX-37G-W).** The seventeenth Lean module, kernel-only, no imports. It proves the
+  rung counts 48, 144, 1,920, 38,016 and 26,112 (n = 3, 4, 6, 7, 9) from the constraint predicates, with no
+  SAT encoding involved, and tests C2 without C5: 46,080 to 23,040 at n = 6, 46,080 to 27,264 on a six-pair
+  orbit union that is not a rung, and exactly 63,366,144 orderings with C1, C2 and C4 at n = 9. That number
+  is TR-11 §4a's validation union U1, until now recounted by programs only. This module's `c2ok` is
+  between-pair only; it agrees with `KingWen.lean`'s wherever C1 holds.
+- **Runs (Lean 4.31.0).** `lean RungAnchors.lean`: exit 0, 144 `#print axioms` reports, no warning; the
+  census gives 324 constants with 0 outside the three standard axioms. The Lean legs of `verify_all.sh` on all
+  seventeen modules: `LEAN_FILES=17`, `LEAN_AXIOM_CENSUS_CONSTANTS=2984`, `LEAN_SOURCE_CENSUS=PASS n=0`.
+- **lean/SatEncodingFidelity.lean (Q-1154).** A dated paragraph in its opening comment names the measured
+  clause-set bridge of `TestQ1097IsClauseBridge` at seven rungs, and says that the bridge stays not
+  machine-checked. No declaration changed.
+- **Dated notes.** `lean/README.md` (a section at the end, a count note), SAT_CLI.md, TR-11,
+  `VERIFY.md`, `METHODS.md` and `CLAUDE.md`; floors in `verify_all.sh`; row 13 of `CLAIM_TO_ARTIFACT.md` is
+  re-cited. No published figure changes. The Lean file and its read are by Fable lanes of this project; these
+  are checks by AI model lanes, not independent examination.

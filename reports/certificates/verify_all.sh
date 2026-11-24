@@ -1071,6 +1071,7 @@ lean_module_check() {   # $1 = <Module>.lean relative to lean/; runs from INSIDE
 #       price of leaving leg (A)'s command untouched (it adds `-o`; stdout is unchanged by it).
 #       [2026-11-20: the floor LEAN_CENSUS_CONSTANTS_MIN is 2660, not 1500, since the sixteenth module,
 #        SuperspaceDivisibility.lean, arrived with 1,160 non-internal constants.]
+#       [2026-11-24: it is 2984, since the seventeenth module, RungAnchors.lean, arrived with 324.]
 #       Positive control, executed on both attested runs: a module with one `sorry` theorem and
 #       one `native_decide` theorem gives `hits=2` (`sorryAx`, `_native.native_decide.ax_*`).
 #       tests.py `TestBatchG8L` runs this function against an elan-like stub `lean` (it refuses
@@ -1150,7 +1151,8 @@ LEAN_PIN_FILE=lean/lean-toolchain
 # is silently removed, which is precisely what the floor exists to catch.
 # 15 -> 16 on 2026-11-20: `SuperspaceDivisibility.lean` (Q-1150) is the sixteenth module. Raised for the
 # reason given above for 14 -> 15: a floor below reality passes while a file is removed.
-LEAN_FILES_MIN=${LEAN_FILES_MIN:-16}
+# 16 -> 17 on 2026-11-24: `RungAnchors.lean` (Q-1096) is the seventeenth module. Raised for the same reason.
+LEAN_FILES_MIN=${LEAN_FILES_MIN:-17}
 if [ "$HAVE_LEAN" = "0" ]; then
   echo "LEAN_ID=ABSENT"        | tee -a "$LOG"
   echo "LEAN_PIN_MATCH=ABSENT" | tee -a "$LOG"
@@ -1191,7 +1193,9 @@ else
   LEAN_CENSUS_TEMPLATE=lean/AxiomCensus.lean.in
   # 1500 -> 2660 on 2026-11-20: SuperspaceDivisibility.lean adds 1,160 non-internal constants (measured by this leg
   # on the sixteen modules, Lean 4.31.0: LEAN_AXIOM_CENSUS_CONSTANTS=2660).
-  LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2660}
+  # 2660 -> 2984 on 2026-11-24: RungAnchors.lean (Q-1096) adds 324 non-internal constants (measured by this leg
+  # on the seventeen modules, Lean 4.31.0: LEAN_AXIOM_CENSUS_CONSTANTS=2984).
+  LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2984}
   if [ "$LEAN_PIN_MATCH" != PASS ]; then
     echo "LEAN_AXIOM_CENSUS_CONSTANTS=NOT_RUN (kernel identity did not match $LEAN_PIN_FILE; see LEAN_PIN_MATCH)" | tee -a "$LOG"
   else
@@ -1367,9 +1371,9 @@ def strip_comments(src):
     _scan(st, 0, False)
     return ''.join(st.out), st.ok
 files = sorted(glob.glob('lean/*.lean'))
-if len(files) < 16:
+if len(files) < 17:
     print('LEAN_SOURCE_CENSUS=FAIL n=NO_SOURCES')
-    raise SystemExit('FAIL: the census saw %d lean/*.lean files (needs >= 16); an empty census is not a pass' % len(files))
+    raise SystemExit('FAIL: the census saw %d lean/*.lean files (needs >= 17); an empty census is not a pass' % len(files))
 hits = []
 for f in files:
     text, ok = strip_comments(open(f, encoding='utf-8').read())

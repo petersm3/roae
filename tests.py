@@ -52270,7 +52270,8 @@ class TestBatchG8L(unittest.TestCase):
         self.assertNotIn(".lean.in", " ".join(sorted(f for f in os.listdir(os.path.join(self.ROOT, "lean")) if f.endswith(".lean"))),
                          "the template must not be a lean/*.lean module (it would enter the module loop and the count)")
         src = self._read("reports/certificates/verify_all.sh")
-        for want in ("LEAN_CENSUS_TEMPLATE=lean/AxiomCensus.lean.in", "LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2660}",
+        # Q-1096 (CX-37G-W): the floor is 2984 since the seventeenth module (was 2660)
+        for want in ("LEAN_CENSUS_TEMPLATE=lean/AxiomCensus.lean.in", "LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2984}",
                      'echo "LEAN_AXIOM_CENSUS_CONSTANTS=$_tot" | tee -a "$LOG"', "LEAN_AXIOM_CENSUS_CONSTANTS=NOT_RUN"):
             self.assertIn(want, src, want)
         fn = self._census_fn()
@@ -68129,10 +68130,16 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
     def test_count_notes(self):
         cx, _ = self._ledger_cx()
         n = subprocess.run(["git", "ls-files", "lean/*.lean"], cwd=self.ROOT, capture_output=True, text=True).stdout.split()
+        # Q-1096 (CX-37G-W) added the seventeenth module, lean/RungAnchors.lean, and raised both floors; the 594
+        # this entry quotes is the sixteen modules other than that one (TestRungAnchorsLean pins 17 and 738).
+        self.assertIn(self.LEAN, n)
+        n = [f for f in n if f != "lean/RungAnchors.lean"]
         self.assertEqual(len(n), 16, "precondition: sixteen modules")
         va = self._r("reports/certificates/verify_all.sh")
-        self.assertIn("LEAN_FILES_MIN=${LEAN_FILES_MIN:-16}", va)
-        self.assertIn("LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2660}", va)
+        self.assertIn("# 15 -> 16 on 2026-11-20: `SuperspaceDivisibility.lean` (Q-1150) is the sixteenth module.", va)
+        self.assertIn("# 1500 -> 2660 on 2026-11-20: SuperspaceDivisibility.lean adds 1,160 non-internal constants", va)
+        self.assertIn("LEAN_FILES_MIN=${LEAN_FILES_MIN:-17}", va)
+        self.assertIn("LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2984}", va)
         live = lambda text: sum(1 for l in self._lean_code(text).split("\n") if re.match(r"\s*#print\s+axioms\b", l))
         d = sum(live(self._r(f)) for f in n)
         self.assertEqual(d, 594, "the directive count the ledger quotes (comment-free text, any indentation; gate-D4 F3)")
@@ -68144,7 +68151,7 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
                             r"`lean/SuperspaceDivisibility\.lean` was added\.\)\*" % re.escape(cx))
         cl = " ".join(self._r("CLAUDE.md").split())
         self.assertRegex(cl, r"takes it to fifteen; `SuperspaceDivisibility\.lean` landed \d{4}-\d{2}-\d{2} and takes it to "
-                             r"sixteen \(%s\) —" % re.escape(cx))
+                             r"sixteen \(%s\)(?:; `RungAnchors\.lean` landed \d{4}-\d{2}-\d{2} and takes it to seventeen \(CX-[0-9A-Z-]+\))? —" % re.escape(cx))
         t = self._r("reports/TR12_QUERY_PROGRAM.md")
         note = [l for l in t.split("\n") if "(Dated note, added 2026-11-13, v1.42; Q-1128.)" in l]
         self.assertEqual(len(note), 1)
@@ -68169,12 +68176,16 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
     def test_row13_recited_in_column_6(self):
         r = self._row13()
         c = r.split("|")
-        m = re.search(r"\(15 until (\d{4}-\d{2}-\d{2})\)", c[2])
+        m = re.search(r"\(15 until (\d{4}-\d{2}-\d{2})\)|, 15 until (\d{4}-\d{2}-\d{2})\)", c[2])
         self.assertIsNotNone(m, c[2])
-        self.assertEqual(c[2].strip(), "16 Lean modules are kernel-clean (15 until %s), no `native_decide`" % m.group(1))
+        # Q-1096 (CX-37G-W) re-cited the row to seventeen modules; the 16-module record of this entry is kept in
+        # column 6 as the superseded one, and its text from "on the `lean/` sources" on is unchanged.
+        self.assertIn(c[2].strip(), ("16 Lean modules are kernel-clean (15 until %s), no `native_decide`" % m.group(1),
+                                     "17 Lean modules are kernel-clean (16 until 2026-11-24, 15 until %s), no `native_decide`" % m.group(2)))
         self.assertIn("; 16 since `SuperspaceDivisibility.lean`, ", c[4])
         self.assertIn("the 1,500-constant census (2,660 constants since ", c[5])
-        self.assertTrue(c[6].strip().startswith("KERNEL — **16/16 executed "), c[6][:120])
+        self.assertTrue(c[6].strip().startswith(("KERNEL — **16/16 executed ", "KERNEL — **17/17 executed ")), c[6][:120])
+        self.assertIn("**16/16 executed 2026-11-20** on the `lean/` sources and the `verify_all.sh` of ", c[6])
         self.assertIn("16 `LEAN_MODULE_<Module>=PASS`", c[6])
         self.assertIn("Superseded record: **15/15 executed 2026-11-15** at `c6e36d5e`", c[6])
 
@@ -68182,9 +68193,212 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
         """Red until fill_row13.py has written the 16-module verify_all.sh run on the committed tree into the row."""
         r = self._row13()
         self.assertEqual(re.findall(r"⟦[A-Z0-9_]+⟧", r), [], "row 13 still carries placeholders: run fill_row13.py")
-        self.assertRegex(r, r"KERNEL — \*\*16/16 executed \d{4}-\d{2}-\d{2}\*\*")
+        self.assertRegex(r, r"KERNEL — \*\*1[67]/1[67] executed \d{4}-\d{2}-\d{2}\*\*")
+        self.assertRegex(r, r"\*\*16/16 executed 2026-11-20\*\*")
 
 # end class TestSuperspaceDivisibilityLean
+
+
+class TestRungAnchorsLean(unittest.TestCase):
+    """Q-1096 and Q-1154 (CX-37G-W): lean/RungAnchors.lean, the seventeenth Lean module, and the dated bridge
+    paragraph of lean/SatEncodingFidelity.lean. Pins, without Lean: the module's sha256 (the bytes the Lean legs
+    ran on); no `import`; 144 live `#print axioms` lines; the statement of each count theorem; the floors and
+    count notes; the ledger pair; the SAT_CLI paragraph; the Q-1154 paragraph's place in the header. The
+    directive, statement and paragraph checks each have mutants that must fail. Every test fails on the parent
+    tree (the file, the notes and the entries are absent). The Lean legs themselves run in verify_all.sh.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5 wrote these tests; the Lean file is by
+    claude-fable-5-2. Not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    LEAN = "lean/RungAnchors.lean"
+    SHA = "1203c02f00a33d2a04c46581f3c7094c6840c87ea500c3f7e68672514a748ecf"
+    CX = "CX-37G-W"
+    # (theorem, membership test, N): each theorem's statement is the three lines
+    #   theorem NAME :
+    #       ∃ L : List (List Nat), L.Nodup ∧
+    #         (∀ l, l ∈ L ↔ (l.Perm (seqHex PL) ∧ TEST l = true)) ∧ L.length = N :=
+    CARDS = (("rung3_card", "pl3", "validSeq 3 b03", 48), ("rung4_card", "pl4", "validSeq 4 b04", 144),
+             ("rung6_card", "pl6", "validSeq 6 b06", 1920), ("rung7_card", "pl7", "validSeq 7 b07", 38016),
+             ("rung9_card", "pl9", "validSeq 9 b09", 26112), ("rung6_c14_card", "pl6", "c14 6", 46080),
+             ("rung6_c142_card", "pl6", "c142 6", 23040), ("rung6_c14not2_card", "pl6", "c14not2 6", 23040),
+             ("inner_c14_card", "plInner", "c14 6", 46080), ("inner_c142_card", "plInner", "c142 6", 27264),
+             ("inner_c14not2_card", "plInner", "c14not2 6", 18816),
+             ("rung9_c142_card", "pl9", "c142 9", 63366144))
+    OTHER = ("theorem rung9_c142_cnt : cntC142 (rungHex pl9) = 63366144 := by",
+             "theorem inner_opening_boundary_not_5 (l : List Nat) (hp : l.Perm (seqHex plInner))",
+             "    (h14 : c14 6 l = true) : (ham 0 (l.getD 2 99) != 5) = true := by",
+             "def c2ok (n : Nat) (l : List Nat) : Bool := (boundaries n l).all (· != 5)",
+             "theorem pl9_eq : pl9 = [3, 7, 11, 4, 6, 21, 13, 14, 30] := by")
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _lean(self):
+        p = os.path.join(self.ROOT, self.LEAN)
+        self.assertTrue(os.path.isfile(p), "the seventeenth module is missing")
+        return self._r(self.LEAN)
+
+    def test_module_bytes(self):
+        self._lean()
+        with open(os.path.join(self.ROOT, self.LEAN), "rb") as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), self.SHA,
+                             "the module is not the one the Lean legs and the second read ran on")
+
+    def _card_problems(self, text):
+        lines = text.split("\n")
+        prob = []
+        for name, pl, test, n in self.CARDS:
+            want = ["theorem %s :" % name, "    ∃ L : List (List Nat), L.Nodup ∧",
+                    "      (∀ l, l ∈ L ↔ (l.Perm (seqHex %s) ∧ %s l = true)) ∧ L.length = %d :=" % (pl, test, n)]
+            hits = [i for i in range(len(lines) - 2) if lines[i:i + 3] == want]
+            if len(hits) != 1:
+                prob.append(name)
+        for s in self.OTHER:
+            if sum(1 for l in lines if l == s) != 1:
+                prob.append(s[:40])
+        return prob
+
+    def test_statement_lines(self):
+        t = self._lean()
+        self.assertEqual(self._card_problems(t), [])
+        m = t.replace("L.length = 63366144 :=", "L.length = 63366143 :=", 1)
+        self.assertEqual(self._card_problems(m), ["rung9_c142_card"], "mutant: the U1 count off by one")
+        m = t.replace("(l.Perm (seqHex pl6) ∧ c142 6 l = true)) ∧ L.length = 23040", "(l.Perm (seqHex pl6) ∧ c14 6 l = true)) ∧ L.length = 23040", 1)
+        self.assertEqual(self._card_problems(m), ["rung6_c142_card"], "mutant: C2 dropped from the n = 6 test")
+
+    def _standalone_problems(self, text):
+        code = TestSuperspaceDivisibilityLean._lean_code(text).split("\n")
+        p = []
+        if any(re.match(r"\s*import\b", l) for l in code):
+            p.append("import")
+        d = [l for l in code if re.match(r"\s*#print\s+axioms\b", l)]
+        if len(d) != 144:
+            p.append("directives=%d" % len(d))
+        return p
+
+    def test_standalone_and_144_directives(self):
+        t = self._lean()
+        self.assertEqual(self._standalone_problems(t), [])
+        self.assertEqual(self._standalone_problems("import Lean\n" + t), ["import"])
+        self.assertEqual(self._standalone_problems(t + "  #print axioms rung3_card\n"), ["directives=145"])
+        first = [l for l in t.split("\n") if l.startswith("#print axioms ")][0]
+        self.assertEqual(t.count("\n" + first + "\n"), 1, "precondition: the first directive's line occurs once")
+        self.assertEqual(self._standalone_problems(t.replace("\n" + first + "\n", "\n-- " + first + "\n", 1)),
+                         ["directives=143"], "mutant: a directive in a line comment")
+
+    def test_count_notes_and_floors(self):
+        n = subprocess.run(["git", "ls-files", "lean/*.lean"], cwd=self.ROOT, capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(n), 17, "precondition: seventeen modules")
+        self.assertIn(self.LEAN, n)
+        live = lambda text: sum(1 for l in TestSuperspaceDivisibilityLean._lean_code(text).split("\n")
+                                if re.match(r"\s*#print\s+axioms\b", l))
+        self.assertEqual(sum(live(self._r(f)) for f in n), 738, "the directive count the notes quote")
+        va = self._r("reports/certificates/verify_all.sh")
+        for want in ("LEAN_FILES_MIN=${LEAN_FILES_MIN:-17}", "LEAN_CENSUS_CONSTANTS_MIN=${LEAN_CENSUS_CONSTANTS_MIN:-2984}",
+                     "if len(files) < 17:", "(needs >= 17); an empty census is not a pass",
+                     "# 16 -> 17 on 2026-11-24: `RungAnchors.lean` (Q-1096) is the seventeenth module.",
+                     "# 2660 -> 2984 on 2026-11-24: RungAnchors.lean (Q-1096) adds 324 non-internal constants"):
+            self.assertIn(want, va, want)
+        rd = " ".join(self._r("lean/README.md").split())
+        self.assertIn("*(Dated note, 2026-11-24, Q-1096, %s.)* The figures of the paragraph above and of the last "
+                      "paragraph of this section were true of sixteen modules." % self.CX, rd)
+        self.assertIn("seventeen modules (`LEAN_FILES=17`), 738 `#print axioms` directives (594 before) and 2,984 "
+                      "census constants (2,660 before; `LEAN_AXIOM_CENSUS_CONSTANTS=2984`)", rd)
+        self.assertIn("**`c2ok` in this file is between-pair only**", rd)
+        self.assertRegex(" ".join(self._r("reports/METHODS.md").split()),
+                         r"\*\(Dated note, \d{4}-\d{2}-\d{2}, %s: seventeen modules and 2,984 constants since "
+                         r"`lean/RungAnchors\.lean` was added\.\)\*" % re.escape(self.CX))
+        self.assertRegex(" ".join(self._r("CLAUDE.md").split()),
+                         r"`RungAnchors\.lean` landed \d{4}-\d{2}-\d{2} and takes it to seventeen \(%s\) —" % re.escape(self.CX))
+        for p in ("reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md", "documentation/VERIFY.md"):
+            notes = [l for l in self._r(p).split("\n") if "Q-1096, %s" % self.CX in l]
+            self.assertEqual(len(notes), 1, p)
+            self.assertIn("U1's 63,366,144 is also proved in Lean 4", notes[0])
+            self.assertIn("`rung9_c142_card`", notes[0])
+
+    def test_sat_cli_paragraph(self):
+        s = " ".join(self._r("documentation/SAT_CLI.md").split())
+        para = "*(Added 2026-11-24, Q-1096, %s.)* At n = 3, 4, 6, 7 and 9 the counts 48, 144, 1,920, 38,016 and 26,112" % self.CX
+        self.assertEqual(s.count(para), 1)
+        tail = s.split(para, 1)[1].split("- **Certified count at n=12", 1)[0]
+        for want in ("with no SAT encoding involved", "C5 implies C2, so C2 is tested separately, without C5",
+                     "removes none at the opening boundary", "exactly 63,366,144 orderings satisfy C1, C2 and C4 (`rung9_c142_card`)",
+                     "this is its first kernel-checked proof", "The file has the same author as the enumerator and the encoder."):
+            self.assertIn(want, tail, want)
+
+    def test_ledger_pair(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        m = [s for s in c.split("\n## ") if s.startswith(self.CX + " — The five small rung counts are proved in Lean")]
+        self.assertEqual(len(m), 1, "one CX entry")
+        body = " ".join(m[0].split())
+        h = self._r("documentation/HISTORY.md")
+        sec = [s for s in h.split("\n## ") if s.split("\n", 1)[0].endswith("batch LEAN-Q1096: the five small rung counts in Lean, and TR-11's U1 count for the first time")]
+        self.assertEqual(len(sec), 1, "one HISTORY section")
+        self.assertIn("(%s)" % self.CX, sec[0])
+        self.assertIn("HISTORY.md batch LEAN-Q1096", body)
+        for t in (body, " ".join(sec[0].split())):
+            self.assertIn("not independent examination", t)
+        self.assertIn("No published figure, count of orderings, digest of an existing data file, verdict or canonical sha changes.", body)
+        src = self._r("tests.py")
+        for name in re.findall(r"`(Test[A-Za-z0-9]+)`", m[0] + sec[0]):
+            self.assertIn("\nclass %s(" % name, src, name)
+
+    PARA_HEAD = "  Added 2026-11-24 (Q-1154): for the rung CNFs that"
+
+    def _q1154_problems(self, text):
+        lines = text.split("\n")
+        i = [k for k, l in enumerate(lines) if l == self.PARA_HEAD]
+        if len(i) != 1:
+            return ["paragraph count %d" % len(i)]
+        i = i[0]
+        p = []
+        if not (lines[i - 2].strip() == "CNF decodes to exactly the clean-room walk set, bijectively." and lines[i - 1] == ""):
+            p.append("not after the second support")
+        blk = []
+        for l in lines[i:]:
+            if l == "":
+                break
+            blk.append(l)
+        nxt = lines[i + len(blk) + 1] if i + len(blk) + 1 < len(lines) else ""
+        if not nxt.startswith("  A Lean theorem about `IsClause E` becomes a statement about the CNF sat.py"):
+            p.append("not before the 'A Lean theorem' sentence")
+        b = " ".join(" ".join(blk).split())
+        for want in ("`TestQ1097IsClauseBridge`", "`scripts/k37_isclause_port.py`", "N = 3, 4, 6, 7, 9, 10 and 12",
+                     "must print MISMATCH", "The bridge stays NOT machine-checked", "is not covered."):
+            if want not in b:
+                p.append("missing: " + want)
+        head = text.split("-/", 1)[0]
+        if self.PARA_HEAD not in head:
+            p.append("outside the opening comment")
+        return p
+
+    def test_q1154_bridge_paragraph(self):
+        t = self._r("lean/SatEncodingFidelity.lean")
+        self.assertEqual(self._q1154_problems(t), [])
+        self.assertIn("\nclass TestQ1097IsClauseBridge(", self._r("tests.py"))
+        self.assertTrue(os.path.isfile(os.path.join(self.ROOT, "scripts", "k37_isclause_port.py")))
+        self.assertEqual(self._q1154_problems(t.replace("The bridge stays\n  NOT machine-checked", "The bridge is\n  now machine-checked", 1)),
+                         ["missing: The bridge stays NOT machine-checked"], "mutant: the scope sentence")
+        self.assertTrue(self._q1154_problems(t.replace(self.PARA_HEAD + "\n", "", 1)), "mutant: the paragraph removed")
+
+    def test_row13_recited(self):
+        rows = [l for l in self._r("documentation/CLAIM_TO_ARTIFACT.md").split("\n") if l.startswith("| 13 | ")]
+        self.assertEqual(len(rows), 1)
+        c = rows[0].split("|")
+        self.assertTrue(c[2].strip().startswith("17 Lean modules are kernel-clean (16 until 2026-11-24, 15 until 2026-11-20)"), c[2])
+        self.assertIn("; 17 since `RungAnchors.lean`, 2026-11-24)", c[4])
+        self.assertIn("2,984 since 2026-11-24", c[5])
+        s = c[6].strip()
+        self.assertTrue(s.startswith("KERNEL — **17/17 executed 2026-11-24** "), s[:120])
+        for want in ("17 `LEAN_MODULE_<Module>=PASS`", "738 `#print axioms` report lines",
+                     "`LEAN_AXIOM_CENSUS_CONSTANTS=2984` over 17 passing modules with 0 hits",
+                     "**[RE-CITED 2026-11-24, Q-1096, %s" % self.CX, "Superseded record: **16/16 executed 2026-11-20**",
+                     "Superseded record: **15/15 executed 2026-11-15** at `c6e36d5e`"):
+            self.assertIn(want, s, want)
+        self.assertEqual(re.findall(r"@@[A-Z0-9_]+@@|⟦[A-Z0-9_]+⟧", rows[0]), [])
+
+# end class TestRungAnchorsLean
 
 
 class TestQ1150ClosureCensus(unittest.TestCase):
@@ -68998,7 +69212,9 @@ class TestBatchQ1135(unittest.TestCase):
     )
     # line counts at the parent (fadfc575): every edit is line-neutral. SOLVE_PY_CLI.md is 1805 + 5: the Q-1134
     # batch (CX-37C-V), combined into the same commit, adds 5 lines to the --atlas-probe token list.
-    LINES = {SP: 1810, VF: 1532, RP: 869, SC: 1091}
+    # Since Q-1096 (CX-37G-W): VERIFY.md is 1532 + 2 (a dated note and its blank line under the Target 2 table) and
+    # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1113}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -70387,8 +70603,10 @@ class TestQ1133CorePairWitnesses(unittest.TestCase):
                       "`reports/evidence/core_pair_witnesses/rhythm-ccn8.txt`", rows["8"])
         self.assertIn("each witness is an existence result for that one ordering", rows["8"])
         r13 = rows["13"]
-        # Q-1150 (CX-37G-G) re-cited the cell to the 16-module run; the 2026-11-15 record stays as the superseded one
-        self.assertTrue(r13.split("|")[6].strip().startswith("KERNEL — **16/16 executed "), r13[:300])
+        # Q-1150 (CX-37G-G) re-cited the cell to the 16-module run; the 2026-11-15 record stays as the superseded one.
+        # Q-1096 (CX-37G-W) re-cited it to the 17-module run; the 16-module record stays as the superseded one.
+        self.assertTrue(r13.split("|")[6].strip().startswith("KERNEL — **17/17 executed "), r13[:300])
+        self.assertIn("Superseded record: **16/16 executed 2026-11-20**", r13)
         self.assertIn("Superseded record: **15/15 executed 2026-11-15** at `c6e36d5e`", r13)
         self.assertIn("Superseded record: **15/15 executed 2026-09-10** at `9f91cc70` on", r13)
         self.assertNotIn("the 15/15 figure above is the current attestation", r13)
