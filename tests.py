@@ -75107,10 +75107,28 @@ class TestQ1159DocGateModules(unittest.TestCase):
                                  % (r.returncode, flags, r.stderr[-500:]))
 
     # ------------------------------------------------------------------ GATES 3, 4, 4b (module 20)
+    # Fable's U3-10 ruling (ACCEPT_LIMIT_WITH_SCOPE_FIX): the header states the swap's real extent, the files
+    # that are not an append-only ledger; in CORRECTIONS.md and HISTORY.md GATE 10a/10b refuse the deleted line.
+    _U3_10_SCOPE = ("NOT COVERED: a SWAP in a file that is not an append-only ledger.",
+                    "GATE 10a/10b refuse the deleted line.")
+    _U3_10_OLD = ("# NOT COVERED either (Q-1159, U3-10, Codex gpt-6-astra): the binding is a COUNT, not the quotations' "
+                  "places, so\n# a re-assertion after a deletion is caught only when the count changes. Delete the "
+                  "approved quotation and add\n# one live use elsewhere in the same file, and the count is equal: that "
+                  "SWAP passes.\n")
+
+    def _u3_10_states_the_scope(self, head):
+        flat = re.sub(r"\s*\n#\s*", " ", head)
+        return all(p in flat for p in self._U3_10_SCOPE) and "elsewhere in the same file" not in flat
+
     def test_u3_10_the_count_binding_states_that_a_swap_passes(self):
         head = self._src(self.M20).split("_g3_allowed() {")[0]
-        if "that SWAP passes" not in head or "caught only when the count changes" not in head:
-            raise AssertionError("the allowance header still claims more than a count can catch")
+        if not self._u3_10_states_the_scope(head):
+            raise AssertionError("the allowance header does not state where the swap passes (Fable U3-10)")
+        k = head.index("# NOT COVERED: a SWAP")
+        e = head.index("is not done.\n", k) + len("is not done.\n")
+        mutant = head[:k] + self._U3_10_OLD + head[e:]   # the earlier text: the swap in any file with an allowance
+        if self._u3_10_states_the_scope(mutant):
+            raise AssertionError("mutant: a header that puts the swap in any allowed file still passes")
 
     def test_u3_11_a_wrapped_code_span_hides_an_anchor_and_a_label(self):
         d, env = self._mini({"README.md": "# T\n\nSee `x\n<a id=\"q1159ghost\"></a>` and [the note](#q1159ghost).\n\n"

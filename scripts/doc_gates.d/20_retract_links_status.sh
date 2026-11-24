@@ -15,10 +15,9 @@
 # after the floor for a file that only quotes it after the floor therefore states `@<n>`. A clone without
 # the floor (a fixture, a shallow clone) falls back to the file-wide rule for rows without `@<n>`, and
 # says so once. NOT COVERED: hashed rows (`sha256:`) keep the file-wide rule (the one there is allows no file).
-# NOT COVERED either (Q-1159, U3-10, Codex gpt-6-astra): the binding is a COUNT, not the quotations' places, so
-# a re-assertion after a deletion is caught only when the count changes. Delete the approved quotation and add
-# one live use elsewhere in the same file, and the count is equal: that SWAP passes. Binding each allowance to
-# the context of its quotation is a design choice left open (Q-1159), not something this gate claims.
+# NOT COVERED: a SWAP in a file that is not an append-only ledger. Delete the approved quotation and add one
+# live use, and the count is unchanged, so this gate passes. In CORRECTIONS.md and HISTORY.md the swap is
+# stopped elsewhere: GATE 10a/10b refuse the deleted line. Binding an allowance to its quotation is not done.
 # _g3_allowed <file> <flattened-copy> <needle> <allow-column> prints a hit token and returns 1 when the
 # file's count differs from its allowance, returns 0 when it equals it, and 2 when it could not count.
 _g3_allowed() {
