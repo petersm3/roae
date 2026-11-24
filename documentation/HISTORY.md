@@ -13162,3 +13162,20 @@ line number in either file moves. Both sets of reproductions were run again on t
   table test now names only the 4 left. A Codex (gpt-6-astra) review of the change found a stale inventory, a test
   that did not check a table's header row, and five sentences that said more than the change; all are fixed. Built in
   an Opus lane (claude-opus-5-5).
+
+## 2026-11-24 — batch Q1159: the doc-gate readers, four gate modules and the exec lane, from Codex's delta review
+
+- **Readers and doc gates (CX-37H-A).** Codex (gpt-6-astra) found 18 defects in the Markdown and shell readers and
+  the gate modules that use them, and 11 in the exec lane; its seven reads of the fix found more, each fixed or
+  listed. Examples: link syntax inside a wider code span was cleaned as a link; `$'…'` kept the text after a NUL;
+  GATE 1 read a failed comparison as "every value listed"; GATE 16 joined `print()` arguments with nothing. The
+  Markdown reader now takes links and code spans from one reading, in CommonMark order. GATE 4's header says where
+  an equal-count swap of a retracted phrase still passes.
+- **The exec lane.** A background job that had already ended is waited for, under bash 5.1 and 5.2; a bare
+  pipeline put in the background fails, because its earlier stages' statuses are lost; a budget in an earlier
+  command no longer bounds solve; an empty or `00` time limit is unbounded; and a step fails when the solve names
+  the lane read do not match the solve names in the step. A missing script given to `bash` is FAIL-MISSING-SCRIPT,
+  so four rows that name scripts not in this tree now read FAIL; three of them are in frozen pre-registration files.
+- No canonical sha, count, certificate or verdict changed. `TestQ1159Readers`, `TestQ1159DocGateModules` and
+  `TestQ1159ExecLane` hold the fixes and fail on the scripts they replace. Found by Codex (gpt-6-astra); triaged
+  and built in Opus lanes.

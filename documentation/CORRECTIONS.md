@@ -42723,3 +42723,123 @@ PREREG_CLASSA_QUERY_SET.md; with the old list it fails here once for each of the
 
 Developed with AI assistance (Claude, Anthropic): claude-opus-5-5 made the change. Found by the Q-1155 lane; a Codex
 (gpt-6-astra) review of that batch prompted the fix to its row rule.
+
+## CX-37H-A — twenty-nine findings from Codex's delta review of the Markdown and shell readers, four doc-gate modules and the exec lane, and what its seven reads of the fix found (scripts/doc_gates.d/word_match.sh; scripts/doc_gates.d/md_normalise.sh; scripts/doc_gates.d/src_parse.sh; scripts/doc_gates.d/10_numbers_cli_citations.sh; scripts/doc_gates.d/20_retract_links_status.sh; scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh; scripts/doc_gates.d/50_instruments_collisions.sh; scripts/exec_lane.sh; scripts/exec_lane_verdict_gate.sh; tests.py)
+
+**2026-11-24.** **Source.** Codex (gpt-6-astra), a delta review of the scripts that changed after the tree it had
+reviewed before, units U3 (18 findings) and U6 (11) of backlog Q-835, all confirmed in triage. Then seven
+reads of the fix. The read of round 1 closed 10 of the 29, left 18 partial and 1 open, and found 19 more defects. The
+read of round 2 found 20 more, the read of rounds 3 and 4 found 19, and the reads of rounds 5, 6 and 7 found 3, 4 and
+1. The read of round 8 found one comment sentence that said more than the code does. Each was triaged in an Opus lane.
+Backlog Q-1159. The batch is seventeen commits: four for round 1, five for round 2, two for round 3, one each for
+rounds 4 to 8, and one that applies the wording ruling on U3-10 (below). This entry and its HISTORY.md section are an
+eighteenth. Every finding was reproduced before it was fixed.
+
+- **The readers (U3-1 to U3-7).** A link-shaped match that started or ended inside a code span was cleaned as a link,
+  so code text was lost (U3-1); an image with a code label kept its destination and title, as did a link after an
+  escaped `!` (U3-2); the leading-sign rule did not hold in a code span (U3-3). In the shell reader, `$'…'` kept a
+  NUL and the text after it, where bash ends the string (U3-4); a backtick substitution inside `${…}` added no
+  command (U3-5); a Python f-string's format-spec expressions were blanked as text (U3-6). The negation reader
+  deleted a negator that ended a skipped aside, so `has, as yet not, completed` read as affirmed (U3-7). Each now
+  reads as the format does. Later rounds: a backtick in a link title does not make the link code (round 2, checked
+  against a CommonMark renderer); a `"` inside `${…}` has its own quoting state, and inside a double-quoted `${…}` a
+  `'` is never a quote (rounds 3 and 5); a negator anywhere after an aside's opening word negates the judged word
+  (round 2). Round 4 replaced the Markdown reader's regex pre-scan for links: links and code spans now come from one
+  left-to-right reading in CommonMark order, so a backtick in an earlier link's title or destination no longer opens
+  a span. Round 5: that reading steps over a raw HTML tag or an autolink whole.
+- **The doc-gate modules (U3-8 to U3-18).** GATE 1 read a failed comparison, or a failed key pipeline, as "every
+  value listed"; each step's status is now read and a failure to run is a `[FAIL]` (U3-8). GATE 2 missed a flag
+  split by a backslash-newline between two literals (U3-9). GATE 4 and 4b read a wrapped code span line by line
+  (U3-11). GATE 7 took a sha in indented code as a budget REACHED (U3-12). GATE 9 let a `*` inside an open code
+  span close a banner (U3-13). GATE 16 missed a builder writing through `"${V:?}"` (U3-14), accepted any `= quiet ]`
+  line whatever positional it tested (U3-15), skipped a quoted `"echo"` (U3-16), joined `print()` arguments with
+  nothing (U3-17) and predicted a non-literal `sep=` as a space (U3-18). Later rounds fixed the neighbouring shapes
+  the reads named: a banner paragraph also ends at a heading, a fence or a thematic break; GATE 16's suppression line
+  must open a command and be found as a command by the shell lexer; the whole `sep=` expression is read as a Python
+  literal, and anything else is unknown; Python comments are removed before the `print(` call is read.
+- **GATE 4's count binding (U3-10), stated, not changed.** The binding is a count. In a file that is not an
+  append-only ledger, deleting an approved quotation and adding one live use keeps the count, so that swap passes;
+  in CORRECTIONS.md and HISTORY.md the deleted line is refused by GATE 10a/10b. The module header said the deletion
+  case was caught; it now says this, in the words of the pre-publication wording ruling.
+- **The exec lane (U6-1 to U6-11).** A background job that had already ended was never waited for, so its failure
+  passed (U6-1); `bg=<rc>` passed through the pipe rule (U6-2). Round 2 rebuilt U6-1 so it does not rely on
+  `wait -p`, which under bash 5.1.16 returns the status but leaves its variable unset; it was measured under 5.1.16
+  and 5.2.21. An OPS tool's path given as an operand was skipped as OPS (U6-3); round 2 went back to denying any
+  OPS path, with one exemption for an argument of a listed read-only inspector. A missing `./scripts/missing.sh`,
+  run by path or given to `bash`, was not FAIL-MISSING-SCRIPT (U6-4). An unrelated failure that quoted `ulimit -s
+  unlimited` read as the documented refusal (U6-5). A producer that exits 141 by itself read as SIGPIPE (U6-6).
+  A failed stage piped into the IOPS refusal was SKIP-RESOURCE (U6-7). A budget set in an earlier command bounded
+  solve (U6-8). A solve command whose time limit is written `""` or `"00"` was not FAIL-UNBOUNDED (U6-9). Two
+  chain-dependency readings split words wrongly (U6-10, U6-11).
+- **The exec lane, rounds 3 to 8.** Round 3: a quote-aware splitter replaces shlex in the OPS exemption and the
+  budget model, so a quoted `;` or `|` is a word, and a redirection target is never excused; only an unconditional
+  top-level `export` credits a budget, and a conditional or nested one, or a `declare`, removes the credit;
+  interpreter option bundles are read letter by letter. Round 4: a bare pipeline put in the background is
+  FAIL-BG-PIPELINE, because once bash has reaped it the statuses of its earlier stages are not kept, so the step
+  cannot be checked; a group, a subshell or an and-or list in the background still runs. Round 5: the verdict gate's
+  leg B and `TestBatchG5c` take every helper `unbounded_branch` uses (round 3's helpers had made leg B stop with a
+  NameError); substitutions are kept whole inside a word; a `case` pattern's `|` is not a pipe; a decoded command
+  word that names an OPS tool is SKIP-OPS. Round 6: a command substitution is judged as a command, and a closer that
+  matches no open frame stops all later credit. Rounds 7 and 8: the unbounded verdict fails closed by a count. The
+  `solve` names the lane's walk reads must equal the `solve` names in the whole step, each counted on the word as
+  written, so whatever the walk skips (a compound header, a `case` pattern, a substitution it does not read) fails
+  the step when it names solve; a substitution that splits a solve name (`./sol$(true)ve`) fails too. Round 8's
+  last fix is one docstring sentence on where that count is applied.
+
+**What a reader of the lane sees.** `exec_lane.sh --tree . --list` prints as many lines on this batch's top as on
+its parent, and four rows differ: two were RUN and two were SKIP-PLACEHOLDER, and all four are now
+FAIL-MISSING-SCRIPT (U6-4). Each names a script that is not in this tree: documentation/QUERY_INVENTORY.md:247, and
+four lines in three pre-registration files under reports/evidence/ (c8screen/PREREGISTRATION.md :68 and :182,
+c8screen/PREREGISTRATION_AMENDMENT_1.md :92, qoy1_q992/PREREGISTRATION.md :71; the lane lists :68 and :71, which
+hold the same command, as one row). This batch changes none of those lines: the pre-registration files are frozen
+and pinned by digest, and the QUERY_INVENTORY.md line is left for a later wording batch. So a full run of the lane
+in run mode reports four more FAIL rows than on the parent: the three pre-registration rows until an exemption for
+the frozen files is built, and the QUERY_INVENTORY.md row until that line is corrected. No row is
+FAIL-BG-PIPELINE, and the FAIL-UNBOUNDED rows are the parent's, unchanged. This entry and its HISTORY.md section
+add no row. The lane reads an inline code span in either file as a documented command, so the failing inputs are
+given here in words or cut to one word; the tests hold them whole.
+
+**Accepted residuals (2026-11-24).** The read of rounds 3 and 4 found 19 defects; round 5 fixed ten. The other nine
+are left as they are; each is a gate that can refuse a valid input, or an input shape no real file uses. A clear of
+a budget that has no effect (an `export L=` that a failed `&&` list never reaches, or one inside `( )`) removes a
+valid credit, and so does any later mention of a credited name. The link-tail reader refuses an escaped quote in a
+title, nested parentheses in a destination and a line break before a title. Two tabs between quote markers count as
+a deeper quote. A one-line fenced form ends a banner paragraph, while lists, quotes and HTML blocks do not. GATE
+16's regex and its lexer need not see the same suppression line. After `-so pipefail`, `bash` reads its commands
+from standard input, and after `-Wonce --help`, `python3` only prints its help, but the lane takes the next word
+for a script and fails the row when that file is missing. An output operand of `uniq` reads as input, and a bundled
+limit such as the `-vN1` of `od` is not seen. One test of the lane's trailer has no positive control. The code also
+states these limits: a negator that opens an aside governs only the aside; a background job started inside a
+function or subshell of a documented command is seen only while it runs; a job the command waited for by PID is
+waited for again, and its failure counts; the OPS exemption covers only the listed inspectors; a substitution
+inside single quotes is still scanned; the lane's splitter can end a substitution early at a `)` in a `case`
+pattern or a `#` comment inside `$(…)`; and a quoted OPS name behind a wrapper (`"curl"` after `env`) is not seen as
+a command word, though the unquoted name there is denied. A `solve` name inside a word the walk reads is judged as
+that word, so an argument is not read as a command (a solve command inside the string given to `bash` with `-c`),
+and a wrapper before a bare solve is not seen: the row at documentation/PERFORMANCE_HISTORY.md:963, where `numactl`
+with `--interleave=all` comes before `./solve`, reads RUN on the parent and on this batch's top. A name built at
+run time (`$x`) is not seen. Two costs of failing closed: a solve name in a compound header or a `case` pattern
+fails the step even when it is bounded, and a split name that is only an argument (`sol$(true)ve` after `printf`)
+reads FAIL-UNBOUNDED.
+
+**Sibling search.** U3-7: a census of 805 asides with a negator directly before a word, of which 27 end in a
+negator before the judged word; none of those 27 precedes a word any gate judges. U3-2: the escaped-`!` form was
+found by the same probe and fixed with it. U3-8: the key list's `done < <(…)` read, a sibling at the same site, is
+fixed too. For the exec-lane shell-model class the round-2 read named: `grep -nE 'shlex|OPS_PATH|punctuation_chars'
+scripts/exec_lane.sh` returns 18 lines on this batch's top (10 on the parent). The OPS exemption and the budget model
+were repaired; the other shlex sites (the missing-script, placeholder and balance checks, the OPS body reader, the
+unbounded check's split test, the chain-dependency reader and one closer test) were not reviewed one by one in this
+batch, so this class is not closed.
+
+**Not changed.** No canonical sha, count, certificate, verdict, registry row or published figure. The lane rows that
+change are the four above.
+
+**Tests.** `TestQ1159Readers` (17 tests), `TestQ1159DocGateModules` (17) and `TestQ1159ExecLane` (36). They plant
+each finding's input, most of them with a control for the reading the earlier fix was made for. Each round's tests
+were run against the previous round's scripts, put back for the run, and failed there. `TestQ1159ExecLane` passes
+under bash 5.1.16 and 5.2.21. `TestBatchG5c` and `exec_lane_verdict_gate.sh` take the lane's helpers by name.
+
+Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with AI assistance (Claude, Anthropic):
+claude-opus-5-5 reproduced the findings and designed and built the fixes and tests; the findings are Codex's
+(gpt-6-astra), in its delta review and its seven reads of the fix, triaged in Opus lanes. The U3-10 header text is
+from a wording ruling by claude-fable-5-2.
