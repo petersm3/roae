@@ -75621,7 +75621,7 @@ class TestBatchQ1155TableShape(unittest.TestCase):
     # a new malformed row that only shares a pinned row's opening is not taken for it. Kinds: "excess" (cells past
     # the header, dropped on the page), "short" (cells missing), "lazy" (a line with no leading bar, shown as a row
     # of the table), "header" (header wider than its separator, so the table is not shown as one).
-    KNOWN = (
+    KNOWN_Q1155 = (
         ("reports/TR5_SYMMETRY.md", "lazy", 'the time was corrected in v2.12) a "', "456b56d92835f901"),
         ("reports/evidence/wrap_mass_reseed/README.md", "header", "| class | replicate A (seed 20260904", "ab7eff2dd0d38080"),
         ("reports/evidence/wrap_mass_reseed/README.md", "header", "| class | |A−B| | `se·√2` |", "3ae16fe69673987f"),
@@ -75650,6 +75650,10 @@ class TestBatchQ1155TableShape(unittest.TestCase):
         ("documentation/SOLVE_C_CLI.md", "excess", "| `SOLVE_PER_TASK_NODE_LIMIT` |", "9ff63678cabd8d65"),
         ("documentation/SOLVE_C_CLI.md", "excess", "| `SOLVE_FSYNC_BATCH_SIZE` |", "49c882b47e19c302"),
     )
+    # Q-1169 (CX-37G-Z, 2026-11-24) repaired 23 of the 27 rows and tables above (the list as Q-1155 left it on a4ee1c28,
+    # kept for the count checks of its ledger entries). The four left are in PREREG_CLASSA_QUERY_SET.md, a
+    # pre-registration whose digest is published, so not edited; they are the rows that must still be malformed.
+    KNOWN = tuple(k for k in KNOWN_Q1155 if k[0] == "documentation/PREREG_CLASSA_QUERY_SET.md")
     _BAR = re.compile(r"(?<!\\)\|")
     _END_BAR = re.compile(r"(?<!\\)\|$")
     _SEP = re.compile(r"^\|?\s*:?-+:?\s*(?:(?<!\\)\|\s*:?-+:?\s*)*\|?$")
@@ -75862,9 +75866,11 @@ class TestBatchQ1155TableShape(unittest.TestCase):
         self.assertIn("The scan ended a table at the first line that did not start with a bar", add2)
         self.assertIn("26 rows whose cell count differs from their table's header", add2)
         self.assertIn("2 tables whose header has more cells than its separator", add2)
-        self.assertEqual(len(self.KNOWN), 27)
-        self.assertEqual(sum(k == "header" for _, k, _, _ in self.KNOWN), 2)
-        self.assertEqual(len({rel for rel, _, _, _ in self.KNOWN} | {self.FROZEN}), 9)
+        self.assertEqual(len(self.KNOWN_Q1155), 27)
+        self.assertEqual(sum(k == "header" for _, k, _, _ in self.KNOWN_Q1155), 2)
+        self.assertEqual(len({rel for rel, _, _, _ in self.KNOWN_Q1155} | {self.FROZEN}), 9)
+        # Q-1169 (CX-37G-Z): 23 of the 27 repaired; the 4 left are PREREG_CLASSA_QUERY_SET.md's
+        self.assertEqual((len(self.KNOWN), len(self.KNOWN_Q1155) - len(self.KNOWN)), (4, 23))
         self.assertEqual(h.count("\n## 2026-11-21 — batch Q1155: the table test reads a table to its end, after a second Codex review\n"), 1)
         # round 4 (Codex review of the four-commit batch): CX-37G-Q narrows CX-37G-P and that HISTORY section (F1, F9,
         # F10, F11) and lists the shapes left as they are; the earlier entries stay as written
@@ -75876,7 +75882,7 @@ class TestBatchQ1155TableShape(unittest.TestCase):
                   "It checked three of the four",
                   "**Accepted residuals (2026-11-21).**"):
             self.assertIn(t, add3)
-        self.assertEqual(18, sum(1 for rel, kind, _, _ in self.KNOWN if kind != "short" and (rel, kind) not in (
+        self.assertEqual(18, sum(1 for rel, kind, _, _ in self.KNOWN_Q1155 if kind != "short" and (rel, kind) not in (
             ("documentation/DEVELOPMENT.md", "excess"), ("documentation/LARGE_SCALE_CAMPAIGNS.md", "excess"),
             ("documentation/SEARCH_SPACE_SIZE.md", "excess"), ("documentation/SOLVE_C_CLI.md", "excess"))),
             "the 18 pinned rows beyond CX-37G-O's nine")
@@ -76250,6 +76256,201 @@ class TestQ1183GateSentencesGDelta1123(unittest.TestCase):
         self.assertIn("awk rc 2", r.stdout)
 # end class TestQ1183GateSentencesGDelta1123 (Q-1183)
 
+
+
+class TestBatchQ1169TableRowsRender(unittest.TestCase):
+    """Batch Q1169 (CX-37G-Z): ten published table rows and two table headers whose text GitHub did not show. A GitHub
+    table row shows as many cells as the table's header has and drops the rest, a non-blank line in a table that does
+    not start with a bar is shown as a row of its own (a line that begins another block -- a heading, quote, list
+    item or fence -- ends the table instead; CX-37G-Q), and a header with more cells than its separator row is not
+    a table at all. Six rows had a last cell past the header's count, each a dated note (one of them the 2026-08-24
+    withdrawal note on SEARCH_SPACE_SIZE.md's distinct-canonical row); three QUERY_INVENTORY.md rows and TR-5's v2.7
+    revision row were broken across lines; two headers in reports/evidence/wrap_mass_reseed/README.md had bare bars
+    in |A−B|. Each note now sits, verbatim, in a cell the header allows; each broken row is one line; the bars are
+    escaped.
+    How a row is read here (standard library only): its cells are the pieces between unescaped bars, a bar inside a
+    code span included, less the empty piece after a trailing bar; the header's count is the separator row's; the
+    rendered cells are that many, from the left. Each row must have exactly that many cells, the line after it must not be a
+    stray row (a non-blank line with no leading bar), and the pinned text must be in the pinned rendered cell.
+    Red on a4ee1c28, the tree this batch was built on (first measured on 8582a11c): all ten rows and both headers. Found by the Q-1155 lane; a Codex (gpt-6-astra)
+    review of that batch prompted the row-rule fix that found them.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    _BAR = re.compile(r"(?<!\\)\|")
+    _END_BAR = re.compile(r"(?<!\\)\|$")
+    _SEP = re.compile(r"^\|\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$")
+    _SEP_BARE = re.compile(r"^:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$")
+    _BLOCK = re.compile(r"^(?:#{1,6}(?:\s|$)|>|[-+*]\s|\d{1,9}[.)]\s|`{3,}|~{3,})")
+    # (file, the row's opening text, [(rendered cell index, text that must render there)], relocated note or None)
+    # A relocated note is (its opening words, sha256 of the note from those words to the end of the cell): the
+    # sha is of the note as it stood on 8582a11c, so a reworded note fails.
+    ROWS = (
+        ("documentation/DEVELOPMENT.md", "| `MISSING_SHARD_MERGE` |",
+         [(2, "so its verdict and its exit 20 are unchanged.)*")],
+         ("*(2026-10-01, Q-888 (3):", "fe52cfa01a631bc2")),
+        ("documentation/LARGE_SCALE_CAMPAIGNS.md", "| `per_task_stats.csv` (one row per",
+         [(2, "so a capped task counted as completed.)*")],
+         ("*(2026-10-01, Q-317 (2):", "78379969d24b8f37")),
+        ("documentation/SEARCH_SPACE_SIZE.md", "| — distinct canonical (after ~4× orientation-dedup) |",
+         [(1, "**≈3.3×10³⁷** ⚠ **[WITHDRAWN 2026-08-24 — ")],
+         ("⚠ **[WITHDRAWN 2026-08-24", "ecd962652bfe54e2")),
+        ("documentation/SOLVE_C_CLI.md", "| `KC_SCAN_TAILCHECK` |",
+         [(2, "`[kc-scan] TAIL-CHECK <name>: PASS\\|FAIL\\|n/a`"), (2, "closes the banking gate with no consumer change.")],
+         ("— `NOT-RUN` added 2026-09-12 (Q-547):", "3d4e63a0a6e2384f")),
+        ("documentation/SOLVE_C_CLI.md", "| `SOLVE_PER_TASK_NODE_LIMIT` |",
+         [(2, "The resume still skips a capped task.)*")],
+         ("*(2026-10-01, Q-317 (2), lane B31:", "c140fca4ea3f2017")),
+        ("documentation/SOLVE_C_CLI.md", "| `SOLVE_FSYNC_BATCH_SIZE` |",
+         [(2, "The refusal leaves the shard in place in either case.)*")],
+         ("*(2026-10-01, Q-888 (5), lane B31:", "f83df32c43bdec49")),
+        ("documentation/QUERY_INVENTORY.md", "| **Q4a/c** |",
+         [(1, "priced and declined on **cost**, not ruled out structurally (TR-11 §10(ii) v1.5)."),
+          (2, "`$SOLVE --kc-sample "), (6, "`TR12_Q4AC=PASS`")], None),
+        ("documentation/QUERY_INVENTORY.md", "| **XA-c/d** |",
+         [(1, "audit missed it because the numeral sat inside a strikethrough.)*"),
+          (2, "`PENDING:atlas-consumer --xa-cost`"), (6, "`TR12_XA_CD=PENDING:W0-D-node-mapping`")], None),
+        ("documentation/QUERY_INVENTORY.md", "| A3.2 |",
+         [(1, "and read its output. **Independent second instrument (added 2026-09-26):**"), (2, "SCAN-class"),
+          (3, "`KCT_CHECK=PASS`")], None),
+        ("reports/TR5_SYMMETRY.md", "| v2.7 | 2026-08-01 |",
+         [(2, "the label carried at the time was corrected in v2.12) a \"22-pair prefix\"."), (2, "No count or claim changed")],
+         None),
+    )
+    # The two headers that wrote |A−B| with bare bars: (opening text, its cell count, which must be the separator's).
+    HEADERS = (("| class | replicate A (seed 20260904) |", 5), ("| class | \\|A−B\\| | `se·√2` |", 4))
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @classmethod
+    def _cells(cls, st):
+        parts = cls._BAR.split(st)[1:]
+        return parts[:-1] if cls._END_BAR.search(st) else parts
+
+    @classmethod
+    def _render(cls, text, head):
+        """The row that opens with `head`: (header cell count, its cell count, its rendered cells, whether the next
+        line would show as a stray row)."""
+        lines = text.split("\n")
+        hits = [i for i, l in enumerate(lines) if l.startswith(head)]
+        if len(hits) != 1:
+            return None
+        i = hits[0]
+        j = i
+        while j > 0 and lines[j - 1].strip().startswith("|") and not cls._SEP.match(lines[j].strip()):
+            j -= 1
+        if not cls._SEP.match(lines[j].strip()):
+            return None
+        hdr = len(cls._cells(lines[j].strip()))
+        # round 2 (Codex Q1169 #2): a table is a header row AND its separator; a separator with no header row
+        # above it, or a header of another width, is no table, and the row is not rendered as one.
+        # round 3 (Codex Q1169-R2): GFM makes the leading and trailing bars optional. Round 4 (Codex Q1169-R3): this
+        # helper takes the line above the separator as the header row only when it holds an unescaped bar, is not
+        # separator-shaped (with or without outer bars), does not open like another block (a heading, quote, list
+        # item or fence), and has the separator's cell count; it reads it as if it had a leading bar. That is
+        # stricter than GFM: a header whose text is itself separator-shaped, or that opens with an inline code span
+        # of three backticks, is refused (accepted residual, 2026-11-24; no tracked file has either).
+        h = lines[j - 1].strip() if j > 0 else ""
+        if not h or cls._SEP.match(h) or cls._SEP_BARE.match(h) or cls._BLOCK.match(h) or not cls._BAR.search(h) \
+                or len(cls._cells(h if h.startswith("|") else "|" + h)) != hdr:
+            return None
+        cells = cls._cells(lines[i].strip())
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        stray = bool(nxt) and not nxt.startswith(("|", "#", ">", "```"))
+        return hdr, len(cells), [c.strip() for c in cells[:hdr]], stray
+
+    def _check(self, text, head, want, note):
+        """[] when the row renders whole, else what is wrong with it."""
+        got = self._render(text, head)
+        if got is None:
+            return ["row or its table not found"]
+        hdr, n, cells, stray = got
+        bad = []
+        if n != hdr:
+            bad.append("%d cells under a %d-cell header" % (n, hdr))
+        if stray:
+            bad.append("the next line shows as a stray row")
+        for k, s in want:
+            if k >= len(cells) or s not in cells[k]:
+                bad.append("cell %d does not render %r" % (k, s[:40]))
+        if note is not None:
+            start, sha = note
+            hit = [c for c in cells if start in c]
+            if len(hit) != 1:
+                bad.append("the note does not render")
+            elif hashlib.sha256(hit[0][hit[0].index(start):].encode("utf-8")).hexdigest()[:16] != sha:
+                bad.append("the note's text is not the text it had")
+        return bad
+
+    @classmethod
+    def _header_ok(cls, text, head, width):
+        """True when the line opening with `head` is a header of `width` cells over a separator of as many."""
+        lines = text.split("\n")
+        hits = [i for i, l in enumerate(lines) if l.startswith(head)]
+        return (len(hits) == 1 and hits[0] + 1 < len(lines) and bool(cls._SEP.match(lines[hits[0] + 1].strip()))
+                and len(cls._cells(lines[hits[0]].strip())) == width == len(cls._cells(lines[hits[0] + 1].strip())))
+
+    def test_q1169_headers_render_as_tables(self):
+        t = self._r("reports/evidence/wrap_mass_reseed/README.md")
+        for head, width in self.HEADERS:
+            with self.subTest(header=head):
+                self.assertTrue(self._header_ok(t, head, width))
+        self.assertFalse(self._header_ok("| a | |A−B| |\n|---|---|\n| 1 | 2 |\n", "| a |", 2), "control: bare bars")
+        self.assertTrue(self._header_ok("| a | \\|A−B\\| |\n|---|---|\n| 1 | 2 |\n", "| a |", 2), "control: escaped")
+
+    def test_q1169_rows_render_whole(self):
+        self.assertEqual(len(self.ROWS), 10)
+        for rel, head, want, note in self.ROWS:
+            with self.subTest(row=(rel, head)):
+                self.assertEqual(self._check(self._r(rel), head, want, note), [])
+
+    def test_q1169_withdrawal_marker_beside_its_figure(self):
+        t = self._r("documentation/SEARCH_SPACE_SIZE.md")
+        hdr, n, cells, _ = self._render(t, "| — distinct canonical (after ~4× orientation-dedup) |")
+        self.assertEqual((hdr, n), (4, 4))
+        self.assertTrue(cells[1].startswith("**≈3.3×10³⁷** ⚠ **[WITHDRAWN 2026-08-24 — the ≈3×10³⁷ distinct-canonical figure"
+                                            " on this line exceeds its own 31! ≈ 8.2228×10³³ ceiling by ~4,013×;"), cells[1][:80])
+        self.assertEqual(cells[2:], ["—", "—"])
+
+    def test_q1169_check_can_fail(self):
+        # The control runs _check, the function the corpus test uses, on planted rows of each defect shape.
+        head = "| a | b | c |\n|---|---|---|\n"
+        note = ("*(2026-01-01, X:", hashlib.sha256(b"*(2026-01-01, X: n.)*").hexdigest()[:16])
+        cases = (
+            ("whole", head + "| r | 2 | 3 *(2026-01-01, X: n.)* |\n", [(2, "3")], note, 0),
+            ("note in a dropped cell", head + "| r | 2 | 3 | *(2026-01-01, X: n.)*\n", [(2, "3")], note, 2),
+            ("note reworded", head + "| r | 2 | 3 *(2026-01-01, X: m.)* |\n", [(2, "3")], note, 1),
+            ("bar in a code span", head + "| r | 2 | `a|b` |\n", [(2, "`a|b`")], None, 2),
+            ("escaped bar in a code span", head + "| r | 2 | `a\\|b` |\n", [(2, "`a\\|b`")], None, 0),
+            ("row broken across lines", head + "| r | 2 starts\nends | 3 |\n", [(2, "3")], None, 3),
+            ("blank line after the row", head + "| r | 2 | 3 |\n\nprose\n", [(2, "3")], None, 0),
+            ("text in the wrong cell", head + "| r | 3 | 2 |\n", [(2, "3")], None, 1),
+            ("no header row", "|---|---|---|\n| r | 2 | 3 |\n", [(2, "3")], None, 1),
+            ("header of another width", "| a | b |\n|---|---|---|\n| r | 2 | 3 |\n", [(2, "3")], None, 1),
+            ("header with no leading bar", "a | b | c |\n|---|---|---|\n| r | 2 | 3 |\n", [(2, "3")], None, 0),
+            ("header with no outer bars", "a | b | c\n|---|---|---|\n| r | 2 | 3 |\n", [(2, "3")], None, 0),
+            ("a heading is no header", "# a | b | c\n|---|---|---|\n| r | 2 | 3 |\n", [(2, "3")], None, 1),
+            ("a bare separator is no header", "| a | b | c | d |\n|---|---|---|---|\n---|---|---\n|---|---|---|\n| r | 2 | 3 |\n",
+             [(2, "3")], None, 1),
+        )
+        for name, text, want, nt, nbad in cases:
+            with self.subTest(case=name):
+                self.assertEqual(len(self._check(text, "| r |", want, nt)), nbad, self._check(text, "| r |", want, nt))
+
+    def test_q1169_ledger_and_history_entries(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        h = self._r("documentation/HISTORY.md")
+        self.assertEqual(c.count("\n## CX-37G-Z — ten table rows and two table headers whose text the rendered page did not"
+                                 " show"), 1)
+        self.assertEqual(h.count("\n## 2026-11-24 — batch Q1169: ten table rows and two table headers whose text the"
+                                 " rendered page did not show\n"), 1)
+        e = " ".join(c.split("\n## CX-37G-Z — ten table rows", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("The notes were in the source all along; the page did not show them.", e)
+        self.assertIn("Backlog Q-1169.", e)
+        # rebuilt on a4ee1c28: the entry says how it relates to Q-1155's CX-37G-N..Q, whose test named these rows
+        self.assertIn("**How this relates to CX-37G-N to CX-37G-Q.**", e)
+        self.assertIn("This entry repairs 23 of those 27", e)
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

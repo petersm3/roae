@@ -445,7 +445,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-scoped-to-observed-reproduction'),
     ('documentation/DEVELOPMENT.md', 'ab81fe2c391b'):
         ('1', 'reviewed:passage-above-already-gives-10-h-single-threaded'),
-    ('documentation/DEVELOPMENT.md', 'bb11bb8bf16c'):
+    ('documentation/DEVELOPMENT.md', 'ad03ebd98448'):  # re-keyed 2026-11-24, Q-1169 (was bb11bb8bf16c; the row's dropped last cell, a dated Q-888 (3) note, moved verbatim into the cell before it; verdict re-read, stands)
         ('2', 'reviewed:the-dated-note-is-what-says-the-rest-of-the-row-predates-the-Q-317-change'),
     ('documentation/DEVELOPMENT.md', 'c510c83c79d4'):
         ('1', 'reviewed:paragraph-already-says-sub_ckpt_load-restores-state'),
@@ -609,7 +609,7 @@ REVIEWED = {
         ('1', 'reviewed:cell-already-names-the-landed-consumer'),
     ('documentation/QUERY_INVENTORY.md', '5153589a8057'):
         ('1', 'reviewed:item-already-reads-priced-and-declined'),
-    ('documentation/QUERY_INVENTORY.md', 'f6d6a86e800e'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands)
+    ('documentation/QUERY_INVENTORY.md', '48bcbad36931'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands); re-keyed 2026-11-24, Q-1169 (was f6d6a86e800e; the Q4a/c row, broken across three lines, joined onto one; verdict re-read, stands)
         ('1', 'reviewed:stale-narrowing-is-already-struck-through'),
     # re-keyed batch 35 (was 85bc4c72984a): only a line-number cite on the line moved; re-read, same verdict.
     ('documentation/QUERY_INVENTORY.md', 'cf2bca4dc9eb'):
@@ -786,7 +786,7 @@ REVIEWED = {
         ('1', 'reviewed:bare-dated-tag;paragraph-already-reads-correctly'),
     ('documentation/SOLVE_C_CLI.md', 'aa7908b7e52b'):
         ('1', 'reviewed:cell-already-says-priced-and-declined'),
-    ('documentation/SOLVE_C_CLI.md', '9ff63678cabd'):
+    ('documentation/SOLVE_C_CLI.md', '7ba3368e8df7'):  # re-keyed 2026-11-24, Q-1169 (was 9ff63678cabd; the row's dropped last cell, a dated Q-317 (2) note, moved verbatim into the cell before it; verdict re-read, stands)
         ('1', 'reviewed:cell-already-says-per-depth-5-task'),
     ('documentation/SOLVE_C_CLI.md', 'abdc61332614'):
         ('1', 'reviewed:box-already-says-the-list-is-a-stale-subset-and-no-date'),

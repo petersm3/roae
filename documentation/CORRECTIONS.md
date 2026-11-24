@@ -42654,3 +42654,72 @@ the first piece. It fails on the parent tree.
 
 Developed with AI assistance (Claude, Anthropic): claude-fable-5-2 ran the pass; claude-opus-5-5 assembled the
 landing.
+
+## CX-37G-Z — ten table rows and two table headers whose text the rendered page did not show: dated notes in a dropped cell, rows broken across lines, and bare bars in a header (documentation/DEVELOPMENT.md; documentation/LARGE_SCALE_CAMPAIGNS.md; documentation/QUERY_INVENTORY.md; documentation/SEARCH_SPACE_SIZE.md; documentation/SOLVE_C_CLI.md; reports/TR5_SYMMETRY.md; reports/evidence/wrap_mass_reseed/README.md; scripts/citation_line_gate.sh; scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; scripts/correction_marker_inventory.sh; tests.py)
+
+**2026-11-24.** **Source.** Found by the Q-1155 lane: a Codex (gpt-6-astra) review of that batch prompted the fix to
+its table-row rule, and the fixed rule found these rows. Backlog Q-1169.
+
+- **How this relates to CX-37G-N to CX-37G-Q.** Those four entries (batch Q1155) repaired two rows and built the
+  table-shape scan; CX-37G-P and CX-37G-Q count what the scan then found and did not repair: 26 rows and 2 tables in
+  nine files, the frozen pre-registration row exempt and the other 27 named in `TestBatchQ1155TableShape` as known.
+  This entry repairs 23 of those 27: the six rows with a cell past the header, the three QUERY_INVENTORY.md rows
+  with cells missing and their 11 broken-off lines, TR-5's broken-off line, and the two headers. The 4 left are in
+  PREREG_CLASSA_QUERY_SET.md (below). The defect is the one CX-37G-O describes: a row is cut short on the page.
+
+- **What was wrong.** The notes were in the source all along; the page did not show them. A GitHub table row shows as
+  many cells as the table's header has and drops the rest; a non-blank line inside a table that does not start with
+  a bar is shown as a row of its own, unless it begins another block (a heading, quote, list item or fence), which
+  ends the table (CX-37G-Q); and a header with more cells than the separator row under it is not a table.
+  - Six rows had a last cell past the header's count, so that cell was dropped, and each dropped cell was a dated
+    note. Five of them: DEVELOPMENT.md, token row `MISSING_SHARD_MERGE` (the 2026-10-01 Q-888 (3) note);
+    LARGE_SCALE_CAMPAIGNS.md, row `per_task_stats.csv` (the 2026-10-01 Q-317 (2) note); SOLVE_C_CLI.md, rows
+    `KC_SCAN_TAILCHECK` (the 2026-09-12 Q-547 note on `NOT-RUN`), `SOLVE_PER_TASK_NODE_LIMIT` (the 2026-10-01
+    Q-317 (2) note) and `SOLVE_FSYNC_BATCH_SIZE` (the 2026-10-01 and 2026-10-02 Q-888 (5) and Q-941 notes). In the
+    `KC_SCAN_TAILCHECK` row, the two bars of `PASS|FAIL|n/a` inside a code span also split the row.
+  - The sixth is the serious one. In SEARCH_SPACE_SIZE.md's estimates table, the distinct-canonical row's dropped
+    cell was its `⚠ **[WITHDRAWN 2026-08-24 …]**` note. The page showed the estimate that was withdrawn on 2026-08-24
+    (its entry is in this file under that date) with no withdrawal marker beside it. A reader of the source saw the
+    withdrawal; a reader of the page did not.
+  - Four rows were written across several lines: QUERY_INVENTORY.md's Q4a/c, XA-c/d and A3.2, and TR-5's v2.7
+    revision row. Each rendered row ended where its source line ended, and the rest showed as stray rows, so the
+    later cells of the three QUERY_INVENTORY.md rows did not appear under their headers.
+  - Both tables in reports/evidence/wrap_mass_reseed/README.md wrote `|A−B|` in the header with bare bars, so each
+    header had two cells more than its separator (7 against 5, and 6 against 4) and neither table rendered as a
+    table.
+- **What it does now.** Each note moves, with its date and its words unchanged, into a cell the header allows in the
+  same row: the last one in five rows; in SEARCH_SPACE_SIZE.md, the estimate cell (the second of four), directly
+  after the figure it withdraws. The bars in `PASS|FAIL|n/a` and in the two `|A−B|` headers are escaped, so they now
+  show as bars: the `KC_SCAN_TAILCHECK` code span shows whole, and both headers render as tables. Each broken row is
+  joined onto one line. In QUERY_INVENTORY.md, blank lines after each of the three tables keep every later line of
+  the file at its number; inside two of those tables, rows below a joined row move up: Q4b to Q9 by two lines, XA-24
+  by six. The one live line citation that pointed at a moved row (`scripts/doc_gates.d/80_repro_reach_claim_shapes.sh`,
+  QUERY_INVENTORY.md:278 for XA-24) now reads :272, and its attested pin in `scripts/citation_line_gate.sh` says so.
+  One citation in this ledger also points into a moved row: CX-256 cites QUERY_INVENTORY.md:248 for Q5, which is
+  now line 246 (line 248 is Q7). The ledger is append-only and the citation gate does not read ledger entries, so it
+  is not edited; this sentence records the move.
+  In TR-5 the revision table runs to the end of the file, so the rows below v2.7 each move up one line; TR-5 gains a
+  v2.29 revision row for the join.
+- **Not changed.** No figure, verdict, count, canonical sha, or word of any note. Three sets of rows are left as they
+  are. The pre-flight row of DEVELOPMENT.md and TR-12's v1.32 revision row were repaired by CX-37G-N. The
+  frozen c8screen pre-registration is not edited. PREREG_CLASSA_QUERY_SET.md's N/24 row (broken across lines) and
+  its "C3, and G" row (bars inside code spans) are not edited either: that file's sha256 digest is published in
+  PREREGISTRATION_ESCROW.md and held by a test, so a change to its bytes is a further revision of a pre-registration,
+  which is a separate decision.
+
+**Tests.** `TestBatchQ1169TableRowsRender` (5 tests). Each of the ten rows must have exactly as many cells as its
+header, must not be followed by a stray row, and must show its pinned text in its pinned cell. Each relocated note
+must match, by sha256, the note as it stood on the parent tree. The withdrawal marker must sit in the figure's cell.
+Each of the two headers must have as many cells as its separator. A row counts as rendered only under a header row
+of its separator's width; a separator with no header row above it is no table. Controls run the same checks on
+planted rows and headers of each defect shape. On a4ee1c28, the public tree this batch was built on, all ten rows,
+both headers and the marker test fail. A Codex (gpt-6-astra) review of this change found that the header row itself was not checked
+(Medium) and five sentences above that said more than the change (Low); each is fixed here. Its later reads of the fix found
+the header rule too strict, then too loose, then too strict again, on made-up tables. **Accepted residuals (2026-11-24).** The test's header
+rule is stricter than GitHub's: it refuses a header whose text is itself separator-shaped, and a header that opens
+with an inline code span of three backticks. No tracked file has either.
+`TestBatchQ1155TableShape` named these rows as known and malformed, so its known list now holds only the 4 rows of
+PREREG_CLASSA_QUERY_SET.md; with the old list it fails here once for each of the 23 repaired rows and tables.
+
+Developed with AI assistance (Claude, Anthropic): claude-opus-5-5 made the change. Found by the Q-1155 lane; a Codex
+(gpt-6-astra) review of that batch prompted the fix to its row rule.

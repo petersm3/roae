@@ -28,7 +28,7 @@ An artifact with no such line contributes nothing to that count, which is why th
 
 ## Result — the `se=` TR-7 records as missing
 
-| class | replicate A (seed 20260904) | replicate B (seed 20260905) | mean | |A−B| |
+| class | replicate A (seed 20260904) | replicate B (seed 20260905) | mean | \|A−B\| |
 |---|---|---|---:|---:|
 | d=1 | 17.4533 % ± 0.0109 pp | 17.4761 % ± 0.0109 pp | 17.4647 % | 0.0228 pp |
 | d=3 | 65.1502 % ± 0.0135 pp | 65.1506 % ± 0.0135 pp | 65.1504 % | 0.0004 pp |
@@ -37,7 +37,7 @@ An artifact with no such line contributes nothing to that count, which is why th
 **Between-replicate check.** For two independent estimates of equal precision the difference
 has SE = `se·√2`, so the standardised gaps are:
 
-| class | |A−B| | `se·√2` | gap in σ |
+| class | \|A−B\| | `se·√2` | gap in σ |
 |---|---:|---:|---:|
 | d=1 | 0.0228 pp | 0.0154 pp | **1.48 σ** |
 | d=3 | 0.0004 pp | 0.0191 pp | **0.02 σ** |

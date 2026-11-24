@@ -13145,3 +13145,20 @@ line number in either file moves. Both sets of reproductions were run again on t
   `cadical` LRAT proofs, all on the first attempt (run 2026-11-22, once, on one host). The runner ships as
   `scripts/cake_lpr_run.py`, the copy that ran. The pieces with models and the cut tree keep their scope. No
   published figure changes.
+
+## 2026-11-24 — batch Q1169: ten table rows and two table headers whose text the rendered page did not show
+
+- **Dated notes the page dropped (CX-37G-Z).** Six published table rows had a last cell past their header's count, and
+  GitHub drops such a cell. Each of those cells was a dated note. In SEARCH_SPACE_SIZE.md the dropped cell was the
+  2026-08-24 withdrawal note, so the withdrawn distinct-canonical estimate showed with no marker beside it. Four rows
+  broken across lines (three in QUERY_INVENTORY.md, one in TR-5's revision table) showed cut short, and two headers
+  with bare bars in `|A−B|` kept two evidence tables from rendering. Each note now sits, with its words and date
+  unchanged, in a cell the header allows (the withdrawal note directly after its figure), each broken row is one line,
+  and the bars are escaped. Blank lines after the QUERY_INVENTORY.md tables keep later line numbers; the one live
+  citation of a moved row was re-pointed, and one old ledger citation into a moved row is recorded, not edited.
+- No figure, verdict, count, canonical sha or note text changed. `TestBatchQ1169TableRowsRender` (5 tests) holds the
+  rows and headers and fails on the parent tree. Found by the Q-1155 lane; a Codex (gpt-6-astra) review of that batch
+  prompted the row-rule fix. These are 23 of the 27 rows and tables that CX-37G-P counted and left; the Q-1155
+  table test now names only the 4 left. A Codex (gpt-6-astra) review of the change found a stale inventory, a test
+  that did not check a table's header row, and five sentences that said more than the change; all are fixed. Built in
+  an Opus lane (claude-opus-5-5).
