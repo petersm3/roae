@@ -42843,3 +42843,88 @@ Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with A
 claude-opus-5-5 reproduced the findings and designed and built the fixes and tests; the findings are Codex's
 (gpt-6-astra), in its delta review and its seven reads of the fix, triaged in Opus lanes. The U3-10 header text is
 from a wording ruling by claude-fable-5-2.
+
+## CX-37H-B — twenty-four delta-review findings in the derived-figure, history, row-assertion and published-consistency gates, the two that needed a ruling, and the row-assertion gate's FAIL on its own tree (scripts/doc_gates.d/95_derived_figures_scope.sh; scripts/doc_gates.sh; scripts/history_index.sh; scripts/history_currency_gate.sh; scripts/row_assertion_gate.sh; scripts/gate_published_consistency.sh; scripts/tr12_repro.sh; tests.py)
+
+**2026-11-28.** **Source.** Codex (gpt-6-astra), a delta review of the scripts that changed after the tree it had
+reviewed before, units U4b (14 findings) and U5 (10) of backlog Q-835, all confirmed in triage by an Opus
+lane. Backlog Q-1161. Two findings asked which published value is the authority; Fable ruled on both (U4b-4, U5-6). Then four Codex
+(gpt-6-astra) reads of the fix found 13, 7, 2 and 2 further points: one Medium (a consumer probe that printed a
+diagnostic line before its `ATLAS_QUERIES=YES` token read as PENDING; fixed), regressions in the fixes themselves, and
+sentences in gate comments and commit messages that said more than the code. Each is fixed in the code or closed by
+narrowing the sentence to what the code does; the inputs the gates still do not read are listed under "Accepted
+residuals" below.
+
+- **Six that the reviewed tree caught and 8582a11c did not.** GATE 62 read a backslash-escaped `|` as a pipe
+  (U4b-3). The history index's comment blanker opened a comment at a `<!--` inside a code span, so a section between
+  two quoted markers vanished; the same blanker in `history_currency_gate.sh`, which its header says is the same code,
+  had the same defect and is fixed with it (U4b-11). The row-assertion gate lost a discarded status when redirections
+  stood between `)` and `|| true` (U4b-13), and carried a value raised inside a command substitution to the row
+  (U4b-14). G4 of the published-consistency gate took its exemption list from any line that mentioned it (U5-3).
+  `a1_q8_member` accepted MEMBER beside NON-MEMBER (U5-8).
+- **The derived-figure and scope gates (module 95).** GATE 58 gave a count to the wrong one of two coordinated
+  datasets (U4b-2). GATE 64 read "five hundred" as N = 5 (U4b-4) and let an earlier comparison dataset take a count
+  whose own dataset sat inside its parenthesis (U4b-5). GATE 71 did not resolve reference-style links in the chain
+  (U4b-6). GATE 73 cut a fragment at its dot (U4b-7). GATE 75 let a negator outside the clause negate a scope word
+  (U4b-8). GATE 76 stopped at a narrated denial and missed a later live one (U4b-9). GATE 77 did not see `<<=`, `|=`
+  or `let` writes to CERT_FLOOR (U4b-10).
+- **GATE 64 now reads every count in the parenthesis (U4b-4; Fable's ruling, option (a)).** README.md, reports/README.md
+  and three TR-4 lines say "(five at 100T and 560T, four at 10T — two of them being C6 and C7, so three beyond C1–C7
+  at 100T and 560T, two at 10T)" or a shorter form; the gate judged only the first count. It now judges each count
+  against each BOUNDARY_MINIMUM.md row its dataset names, and requires each such row to carry ✓ in the table's
+  "{25, 27} in greedy set?" column for "two of them being C6 and C7". Fable checked the counts against that table:
+  all are right, and the gate passes on them (51 counts inside the parentheses judged, the first included). It also
+  reads counts after a `;`, inside nested parentheses and in comma lists of datasets.
+- **Row `a0_ls_w0` computes its Bonferroni readings (U5-6; Fable's ruling).** The row printed the bars 5.5e-4 and
+  3.4e-5 and the factors 5.2x and 3.1x as fixed text. It now holds the two family sizes as named constants (91, the
+  frozen ledger; 1,452, the roster total in CRITIQUE.md) and computes the bars, the factors and the words "cleared" and
+  "NOT cleared" from them and from p. Its output is byte for byte the same. A new doc gate, GATE 96
+  (`doc_gates.sh family-constants`), requires 1,452 to be CRITIQUE.md's stated roster total, the sum of the terms it
+  shows and the sum of the roster's 40 lines, and 91 to be the count in METHODS.md's and TR-8's ledger sentences; and
+  it requires the n = 9 golden and QUERY_INVENTORY.md to quote the same two readings. When the roster grows, the gate
+  fails until the constant, the golden and the quoted readings are updated together.
+- **The other gates.** GATE 11's same-run pattern now requires the kept figure's `[OPEN]` line, as its sibling does
+  (U4b-1). The history index's M6 and M7 legs read the generator's exit status (U4b-12). In the published-consistency
+  gate, G1 reads CommonMark code spans and exempts only a span that quotes placeholder names (U5-1), G3 peels wrapper
+  prefixes such as `command --`, `env` with `-i` and `sh` with `-c` to a fixed point (U5-2), G4 reads an
+  angle-bracket destination with a space (U5-4), and G9 and G10 read their filters' status (U5-5). In
+  `tr12_repro.sh`, `a0_ls_w0_mc` requires
+  every percentage line to be an unsigned measurement and exactly three rates (U5-7), a killed second probe is a
+  broken row, not PENDING (U5-9), and each metadata write is checked (U5-10). `tr12_repro.sh` keeps its line count,
+  because public documents cite its line numbers, and the n = 9 goldens do not change.
+- **Found while building: the row-assertion gate failed on 8582a11c.** `row_assertion_gate.sh --list` gave
+  `ROW_ASSERTION_NEW=1`: row `a0_ls_w0_mc` read "no failure path of any kind". An awk check added to that row (D1272)
+  holds `bad = 1` inside its quoted program; the analyser took that for the row's failure flag and then dropped it, so
+  it never saw the shell's `|| _r=1`. The pre-push leg is advisory, so pushes only warned. The analyser now reads names
+  outside single-quoted text, and the row's flag is `_mcrc`. The gate passes again, and no other row's class moved.
+
+**Real tree.** GATE 58, 62, 71, 73, 75, 76 and 77 give the same output before and after; GATE 64 passes and now
+judges 51 counts in the parentheses; the history index and currency gates are unchanged apart from one more selftest line; the
+published-consistency gate is unchanged (PASS-AT-PIN); the row-assertion gate goes from FAIL to PASS, with only
+`a0_ls_w0_mc` moving; GATE 96 passes. No published sentence goes from passing to failing.
+
+**Left open.** A failure flag set inside `$( … )` and tested outside is still credited (U4b-14 covers values only).
+Codex's two unverified suspicions about MIDJOIN at n = 7 and 10 are not touched. Fable's ruling lists a follow-up:
+`a2_q7_ranks` does not pin the published witness rank 1,969,309,902,352 (TR-12 §Q7). **Accepted residuals
+(2026-11-24).** GATE 75 keeps a negator that is the last word before an open parenthesis, so an idiom ("believe it or
+not (greedy sets only)") or a `not` inside an earlier closed parenthesis also reads as negating the scope word. The
+parent tree reads both the same way, and no tracked file has either shape. The published-consistency gate's G3 does
+not peel an option's operand (`env -u NAME`) or a quoted value with a blank, and GATE 77 does not count a `let` with a
+`;`, `&` or `|` between `let` and the name; both limits are stated in the code.
+
+**Not changed.** No canonical sha, count, golden file, certificate or published figure.
+
+**Tests.** `TestQ1161U4bDerivedFigures`, `TestQ1161U4bHistoryAndRows`, `TestQ1161U5PublishedConsistency` and
+`TestQ1161U5ReproRows` (23 tests) plant each finding's input and fail on 8582a11c. `TestQ1161FableRulingsF1F2`
+(8 tests) holds the two rulings: the published parenthesis is read whole; "nine at 10T", "four beyond C1–C7 at 100T",
+"four at 560T" and a d3 10T row without its ✓ each fail; the row's computed line equals the golden, and a stand-in p
+moves both factors; and GATE 96 fails when the constant, a roster line, the frozen count or a quoted reading moves, or
+when a reading is typed into the row again. It fails on the round-1 tree (15 failures). `TestQ1161Round2`,
+`TestQ1161Round3` and `TestQ1161Round4` (10, 6 and 2 tests) plant the inputs of the first three reads of the fix; each
+class fails on the commit before its round (16, 7 and 2 failures). Two older tests that pinned the row's printed line
+now pin its constants.
+
+Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with AI assistance (Claude, Anthropic):
+claude-opus-5-5 reproduced the findings and designed and built the fixes and tests; the findings are Codex's
+(gpt-6-astra), triaged in an Opus lane; the rulings on U4b-4 and U5-6 are by claude-fable-5-2; the row-assertion defect
+was found while building.

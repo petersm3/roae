@@ -13179,3 +13179,18 @@ line number in either file moves. Both sets of reproductions were run again on t
 - No canonical sha, count, certificate or verdict changed. `TestQ1159Readers`, `TestQ1159DocGateModules` and
   `TestQ1159ExecLane` hold the fixes and fail on the scripts they replace. Found by Codex (gpt-6-astra); triaged
   and built in Opus lanes.
+
+## 2026-11-28 — batch Q1161: derived-figure, history and reproduction-row gates from Codex's delta review; two rulings built; the row-assertion gate passes again
+
+- **Gate fixes (CX-37H-B).** Codex (gpt-6-astra) found 24 defects in the gates that judge derived figures and scope,
+  the history index, the row-assertion and published-consistency gates, and three `tr12_repro.sh` rows. Six were
+  caught by the tree it had reviewed before and not by 8582a11c. Examples: "five hundred" read as a count of five; a
+  comment marker inside a code span hid a HISTORY section; a killed probe read as PENDING.
+- **Two rulings built.** GATE 64 now checks every count in the sentence that gives the identifying-set sizes at 10T,
+  100T and 560T, not only the first; all are right. Row `a0_ls_w0` computes its two Bonferroni readings from the
+  family sizes 91 and 1,452 instead of printing them as text, and a new gate, GATE 96, ties those sizes to CRITIQUE.md
+  and METHODS.md. Both rulings are Fable's.
+- **The row-assertion gate failed on its own tree.** An awk program inside one row held text the analyser read as that
+  row's failure flag. The analyser now skips quoted program text, and the gate passes.
+- No canonical sha, count, golden file or published figure changed. The `TestQ1161*` classes hold the fixes and fail
+  on the parent tree. Found by Codex (gpt-6-astra); triaged and built in Opus lanes.
