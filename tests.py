@@ -56988,7 +56988,7 @@ class TestBatchFV2H(unittest.TestCase):
 
 class TestBatchFV2E1(unittest.TestCase):
     """Push group FV2-E1: the first half of the solve.c rows of Codex's fix-verification round (Fable's slice-2
-    triage, rows D1308..D1390, plus D1474), CX-36I-A..CX-36I-F. Every behavioural test drives a binary built
+    triage, rows D1308..D1390, plus D1474), CX-36I-A..CX-36I-D. Every behavioural test drives a binary built
     from ROAE_TESTS_SOLVE_SRC (default: this tree's solve.c) and names the defect it reproduces on 0df730cb
     (built from that commit's solve.c the class fails test by test); the structural tests read the same source
     and say so in their docstrings. Nothing here changes a canonical output: the --selftest and
@@ -73758,9 +73758,15 @@ class TestQ1065SkipAllowlist(unittest.TestCase):
 class TestQ1156GateFixes(unittest.TestCase):
     """Q-1156 (2026-11-18): fixes for the 16 findings of the Q-835 U2 and U4a lens-A delta reviews. Findings by
     OpenAI Codex (gpt-6-astra) review; fixes and these tests by Claude. Each test plants the input the finding
-    describes and requires the fixed script to refuse it, with a positive control that the plant reached the
-    site; each red case passed (or the count/verdict was wrong) on the scripts before the fix (measured on
-    the parent 835250de; roae-private reviews/review_2026_09_27/Q1156_LANDING_R6.md).
+    describes. Most require the fixed script to refuse it, or to accept it where the defect was a false refusal
+    (N2, N6, R1, R5 and S6's first loop); four of them do so by reading the gate's own selftest lines. Not every
+    test reads a verdict of the whole script: test_u2_6, test_n10 and test_r8 run its own sentence_of() helper on
+    the plant and check the sentence the helper returns; test_u2_9 and test_n11 run an extracted count step and
+    read the BAD=[...] list it prints; the three _ci_leg tests (R4, R5, S6) run the extracted destination-list leg
+    and read the BASES and WHY values it prints. Most carry a positive control or a precondition check that
+    the plant reached the site; test_u2_4, test_n10 and test_r3_r6_r7 have none of their own. Each red case
+    passed (or the count, verdict or returned sentence was wrong) on the scripts before the fix (measured on the
+    parent 835250de; roae-private reviews/review_2026_09_27/Q1156_LANDING_R6.md).
       U4a-1  GATE 10: a cost or cloud marker may not stand for a word that only CONTAINS a cost stem, or for a
              standard_ verdict token;     U4a-2  GATE 10b: a NUL byte in an OLDER ledger version;
       U4a-3  a backticked or bold section title;     U4a-4/5  GATE 8 coverage: a trailing-space name, a failed sort;
@@ -74291,7 +74297,7 @@ class TestQ1156GateFixes(unittest.TestCase):
         out, c1, c2 = self._ci_leg(inherit=True, env_entry=True)
         self.assertIn("BASES=[%s] WHY=[]" % c1, out, "an inherited GIT_CONFIG_KEY_0 entry was dropped:\n" + out)
 
-    def test_r4_s6_every_count_form_git_accepts_is_read_as_git_reads_it(self):
+    def test_r4_s6_signed_spaced_and_zero_led_counts_are_read_as_git_reads_them(self):
         # round 4 (Codex S6): git reads GIT_CONFIG_COUNT with strtoul, so `+1`, ` 1` and `01` are the count 1
         for c in ("+1", " 1", "01"):
             with self.subTest(count=c):

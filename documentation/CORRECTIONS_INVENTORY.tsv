@@ -3825,6 +3825,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-4e5a824	2026-12-02	C3	corrections	git	27f2b895	-	Q-1166: TR-12 Open Problems rows 2, 4 and 9, the legend and row 5's last cell carry dated notes (CX-37H-E, TR-12 v1.49)
 GIT-13a1be1b	2026-12-02	C3	corrections	git	63e0ef50	-	Q-1164: TR-12 Open Problems row 5's heading and class cell carry dated notes (CX-37H-D, TR-12 v1.48)
 GIT-28b34b91	2026-11-23	C3	corrections	git	e416986b	-	Q-1158: the CORRECTIONS.md entry and HISTORY.md section for the temp-dir fixes (CX-37H-C)
 GIT-239ea0cf	2026-11-19	C3	corrected	git	6c79495b	-	Q-1158 R5: the /proc reader keeps every root unless one plain proc row shows all
