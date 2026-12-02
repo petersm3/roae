@@ -13208,3 +13208,31 @@ line number in either file moves. Both sets of reproductions were run again on t
 - Paths that write to a hard-coded `/tmp` are listed as warnings, not fixed. No canonical sha, count or verdict
   changed. The `solve.c` line citations in 28 files follow the lines that moved. `TestTmpLeakGuardQ1158` holds the
   fixes and fails on the parent tree. Audit and build in Opus lanes.
+
+## 2026-12-02 — batch smallfix: TR-12 Open Problems notes, eight line pointers and the CX cross-links
+
+- **TR-12 §Open Problems (CX-37H-D, CX-37H-E).** Row 5's heading and class cell said the V3 battery row was missing
+  after the row's own notes recorded it built and measured; both now carry dated notes. Rows 4 and 9 were answered on
+  2026-11-13 but still classed as open; they are labelled **answered; kept for the record**, row 2's obstruction is
+  scoped to the two-sided verdict, and the legend and row 5 say so. Nothing was reworded. TR-12 v1.48 and v1.49.
+- **A count and eight line pointers (CX-37H-F).** SOLVE_C_CLI.md said `solve.c` has 19 `return 50` sites and named
+  three lines that are not; there are 26, and two real sites are named. Two more SOLVE_C_CLI.md citations, a gate
+  comment and two pointers in the f1 evidence README now land on what they cite. The citation gate still does not
+  read the two bare `:N` forms these numbers had (backlog Q-1188, open), and after one Codex label it still judges
+  the second of two `solve.c` numbers joined by `+` as live, as at `solve.c` line 8472 (backlog Q-1187, open; the
+  comma form is not claimed, and a slash pair is excluded); its grammar is not changed in this batch.
+- **Cross-links (CX-37H-H).** One appended entry links 23 ledger entries to 59 dated sites whose notes do not name
+  the entry that made them (34 keyed on a backlog or review id, 18 on a date or a TR-12 revision (CX-349), 5 on a
+  dated phrase with no id, 2 on a sentence naming another entry), and lists notes in files their entries do not name.
+  The marker inventory's header now states what it does not read, and its `--list` fails loudly outside a work tree.
+  Two test docstrings and one test name now say what the tests do.
+- No canonical sha, count of solutions, verdict or measured result changed. Two published counts were corrected:
+  the number of `return 50` lines in `solve.c` (19 to 26, CX-37H-F) and the number of TR-12 Open Problems rows that
+  carry a label outside the four classes (six to eight, CX-37H-E). Entries CX-37H-D, CX-37H-E, CX-37H-F and
+  CX-37H-H. Findings by Claude Fable 5.2 pre-publication reads and Opus audit lanes, with OpenAI Codex (gpt-6-astra)
+  reviewing the TR-12 wording and OpenAI Codex (gpt-6.2-astra) reviewing five drafts of the whole batch (20
+  findings on the first, 16 on the second, 7 on the third, 7 on the fourth, 14 on the fifth); a citation-gate change
+  in the drafts was held back on the second review, on the fourth the three new test classes were narrowed to what
+  exact text can show, and on the fifth four rows of the cross-link table were re-pointed to the notes their entries
+  made and the tests' descriptions were narrowed to what the tests check (ruled by Claude Fable 5.2). Built in Opus
+  lanes.
