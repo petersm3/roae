@@ -43013,3 +43013,44 @@ rebuilt series before its last commit and names the two sites.
 Findings by OpenAI Codex (gpt-6-astra) review; fixes by Claude. Developed with AI assistance (Claude, Anthropic): the
 audit was written in an Opus lane; claude-opus-5-5 built the fixes, the guard and the tests; the review findings are
 Codex's (gpt-6-astra), triaged in Opus lanes.
+
+## CX-37H-D — TR-12 §Open Problems row 5's heading and class cell were left behind by the row's own updates (reports/TR12_QUERY_PROGRAM.md; tests.py)
+
+**2026-12-02.** Origin: the close-out of a private queue-run log (backlog Q-940, then Q-1164). The row has been headed
+"cannot clear by measurement: no battery row runs the V3 join" since 2026-09-24, and its class cell described the
+battery row as still to be built. On 2026-09-25 the row `c_v3_join` was added to `scripts/tr12_repro.sh` (n=9 pin
+`TR12_V3_FIG=SKIP:reduced-universe`), and the battery's V3 rows were run standalone at n=31 with `TR12_V3_FIG=PASS`
+(`reports/evidence/tr12/v3_rows_n31_20260925/`). Both updates were appended to the row's last cell. The heading
+and class cell were not revisited. Both now carry dated notes, and neither is reworded. The 2026-09-22 receipt's
+`PENDING` token is unchanged, because that is what that run printed. TR-12's v1.48 row records the change.
+
+- **Sibling search:** the construction is a heading or class cell that says something is missing, unbuilt,
+  unmeasured or undecided while a later dated note in the same row says it was built, run or measured. Command,
+  run on the 14 rows of TR-12 §Open Problems (lines 2655-2668 at e416986b): `git show
+  e416986b:reports/TR12_QUERY_PROGRAM.md | sed -n 2655,2668p | python3 -I -c 'import re,sys;
+  N=r"\b(no|not|never|cannot|unmeasured|unpriced|missing|unbuilt|absent)\b";
+  U=r"20\d\d-\d\d-\d\d.{0,200}?\b(built|landed|exists|added|measured|PASS|DONE|now)\b"; [print(c[0].strip())
+  for c in (re.split(r"(?<!\\)\|", l)[1:-1] for l in sys.stdin) if re.search(N, c[1] + c[2], re.I) and
+  re.search(U, "|".join(c[3:]))]'`. It printed 3 rows (4, 5 and 9); all 14 rows were then read by hand, and the
+  hand read added row 2. 4 sites (rows 2, 4, 5 and 9); 1 repaired here (row 5).
+
+**Not changed here** (follow-up Q-1166). Row 4's class cell ("research direction — a contract decision") predates
+the row's own 2026-09-25 note (CX-93) that the decision is taken and the row built, and that note's "which no run
+has computed yet" predates the n = 31 rank published on 2026-11-13 (§Q7, CX-37C-L): row 4 is answered. Row 9's
+class cell ("unpriced computation") predates its notes that the three follow-ups were run on 2026-09-25 and
+published on 2026-11-13 (CX-37C-L): row 9 is answered. Row 2's class cell keeps **obstruction**, but its
+"a missing certificate" predates the one-sided verdict published on 2026-10-11 (§3); what remains obstructed is
+the two-sided verdict only.
+
+**Not changed.** No figure, token, count, golden file or verdict.
+
+**Tests.** `TestQ940Row5DatedNotes` holds the battery row's function and its guarded call in `scripts/tr12_repro.sh`
+as exact text (one block: its lines' text, each read as ending in a newline, pinned by sha256); it does not check that
+the script runs them or that the n=31 guard is ever true. It requires the four V3 verdict lines of the n=31 receipt
+and the n=9 expected-skip line as exact lines, and one battery line that starts, after leading blanks, with the n=9
+`row_skip` text (the rest of that line is not compared). It requires both notes as exact strings at their places in
+the one line of TR-12 that starts with row 5's heading, and that removing them gives back the row's text; where that
+line sits in the report is not checked. It fails on the parent tree.
+
+Found in an Opus lane's close-out read; the wording of the notes was reviewed by OpenAI Codex (gpt-6-astra), and
+Claude Fable 5.2 (claude-fable-5-2) ruled on the sibling rows. Developed with AI assistance (Claude, Anthropic).

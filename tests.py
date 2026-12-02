@@ -62531,7 +62531,7 @@ class TestBatchQ1056(unittest.TestCase):
         # Q1049R (CX-37C-A) appended v1.38 and moved the marker; v1.37 stays the row after v1.36 either way
         # (Q-1065 appended v1.41 and moved it again)
         self.assertEqual(len(cur), 1, cur)
-        self.assertIn(cur[0], ("| v1.37 *(current)* |", "| v1.38 *(current)* |", "| v1.39 *(current)* |", "| v1.40 *(current)* |", "| v1.41 *(current)* |", "| v1.42 *(current)* |", "| v1.43 *(current)* |", "| v1.44 *(current)* |", "| v1.45 *(current)* |", "| v1.46 *(current)* |", "| v1.47 *(current)* |"))  # Q-1113 (CX-37C-G) appended v1.39; v1.40: Q-1120 (CX-37C-J); v1.41: Q-1065 (CX-37C-L); v1.42: Q-1128 (CX-37C-M); v1.43: Q-1134 (CX-37C-V); v1.44: cloud sweep B7 (Q-1140); v1.46: Q-1155 (CX-37G-M)
+        self.assertIn(cur[0], ("| v1.37 *(current)* |", "| v1.38 *(current)* |", "| v1.39 *(current)* |", "| v1.40 *(current)* |", "| v1.41 *(current)* |", "| v1.42 *(current)* |", "| v1.43 *(current)* |", "| v1.44 *(current)* |", "| v1.45 *(current)* |", "| v1.46 *(current)* |", "| v1.47 *(current)* |", "| v1.48 *(current)* |"))  # Q-1113 (CX-37C-G) appended v1.39; v1.40: Q-1120 (CX-37C-J); v1.41: Q-1065 (CX-37C-L); v1.42: Q-1128 (CX-37C-M); v1.43: Q-1134 (CX-37C-V); v1.44: cloud sweep B7 (Q-1140); v1.46: Q-1155 (CX-37G-M); v1.48: Q-1164 (CX-37H-D)
         self.assertRegex(t, r"\| v1\.37(?: \*\(current\)\*)? \| 2026-11-05 \| \*\*Two items of §10, this report's DONE-contract section")
         self.assertIn("| v1.36 | 2026-11-01 |", t)
         self.assertNotIn("| v1.36 *(current)* |", t)
@@ -68452,7 +68452,7 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
         r45 = [l for l in t.split("\n") if l.startswith(("| v1.45 *(current)* | 2026-11-20 |", "| v1.45 | 2026-11-20 |"))]
         self.assertEqual(len(r45), 1)
         self.assertIn("machine-checked in Lean (backlog Q-1127 and Q-1150, %s).**" % cx, r45[0])
-        self.assertTrue(cur[0] == r45[0] or cur[0].startswith(("| v1.46 *(current)* | 2026-11-21 |", "| v1.47 *(current)* | 2026-11-23 |")), cur[0][:60])   # v1.47: Q-1163
+        self.assertTrue(cur[0] == r45[0] or cur[0].startswith(("| v1.46 *(current)* | 2026-11-21 |", "| v1.47 *(current)* | 2026-11-23 |", "| v1.48 *(current)* | 2026-12-02 |")), cur[0][:60])   # v1.47: Q-1163; v1.48: Q-1164
         self.assertTrue(t.endswith(cur[0] + "\n"), "the current row is the last line")
 
     def _row13(self):
@@ -69448,8 +69448,12 @@ class TestBatchQ1163TV(unittest.TestCase):
                       "and are right as written.", row[0])
         cur = [l for l in t.split("\n") if l.startswith("| v1.") and "*(current)*" in l]
         self.assertEqual(len(cur), 1)
-        self.assertTrue(cur[0].startswith("| v1.47 *(current)* | 2026-11-23 | **Open Problems row 7's note on the "
-                                          "exchangeability bound corrected (backlog Q-1163, CX-37G-U;"), cur[0][:120])
+        # Q-1164 (CX-37H-D) appended v1.48, so the v1.47 row is found with or without the current marker
+        r47 = [l for l in t.split("\n") if l.startswith(("| v1.47 *(current)* | 2026-11-23 | ", "| v1.47 | 2026-11-23 | "))]
+        self.assertEqual(len(r47), 1)
+        self.assertIn(" | 2026-11-23 | **Open Problems row 7's note on the exchangeability bound corrected (backlog Q-1163,"
+                      " CX-37G-U;", r47[0], r47[0][:120])
+        self.assertTrue(cur[0] == r47[0] or cur[0].startswith("| v1.48 *(current)* | 2026-12-02 |"), cur[0][:60])
         cap = self._r(self.CAP)
         self.assertEqual(cap.count("the largest layer's exact value being 0.0415012, CX-36J-D) *(2026-11-23, Q-1163: "
                                    "0.0415012 is that value to seven decimals; the exact value is the rational in TR-12 "
@@ -78832,6 +78836,341 @@ class TestBatchQ1169TableRowsRender(unittest.TestCase):
         # rebuilt on a4ee1c28: the entry says how it relates to Q-1155's CX-37G-N..Q, whose test named these rows
         self.assertIn("**How this relates to CX-37G-N to CX-37G-Q.**", e)
         self.assertIn("This entry repairs 23 of those 27", e)
+
+
+class TestQ940Row5DatedNotes(unittest.TestCase):
+    """Backlog Q-1164 (CORRECTIONS CX-37H-D; TR-12 v1.48): TR-12 §Open Problems row 5 was still headed "no battery row
+    runs the V3 join" and its class cell still priced that row as unbuilt, while the row's own 2026-09-25/26 notes say
+    the row `c_v3_join` exists and the V3 rows measured PASS standalone at n=31. Two dated notes were appended inside
+    the row; nothing was reworded. The test holds:
+      1. the text of the battery row in scripts/tr12_repro.sh, the function `v3_join_row()` and its guarded call, as
+         one block: from the one raw line that opens the function through the first raw line after it that is exactly
+         `fi` (lines 3989-4005 at e416986b), the text of those lines, each followed by a newline, must hash to
+         BLOCK_SHA (so whether the block's last line ends in a newline in the file is not seen). Nothing is
+         stripped, so a changed guard, a `&&` made `||`, a space after a continuation backslash, a line put between
+         the function and the `if`, or a commented producer, row_begin or call each change the hash;
+      2. exactly one line of the report that starts with row 5's heading text, found anywhere in the report (that it
+         sits in the Open Problems table, and that no other row is numbered 5, are not checked);
+      3. append-only, whole line: removing the two notes once each gives back the parent's row-5 line, its line end
+         aside, byte for byte (sha256 held below; the Q-1166 note on the row's last cell, when present, is removed
+         too);
+      4. each note as an exact string in its place (the heading note right after the heading, the class note at the
+         end of the class cell), and the facts they state held to the tree as exact verdict LINES: the standalone n=31
+         receipt's four V3 keys (`TR12_V3_TSV`, `TR12_V3_FIG`, `TR12_VIZ` and the aggregate `TR12_V3`), each `=PASS`
+         once and with no other verdict line for that key, the n=9 pin's `TR12_V3_FIG=SKIP:reduced-universe` line
+         in the committed expected-skip file, and the 2026-09-22 receipt's unchanged `PENDING` line. The battery's
+         n=9 row_skip is only counted: one raw line that starts, after leading blanks, with ROW_SKIP (what follows
+         that text on the line is not compared);
+      5. the v1.48 revision row, word for word (with or without the current marker), found by its version anywhere
+         in the report; exactly one line carrying the current marker in the form `| vN.M *(current)* |` (other
+         spellings are not read), and it the report's last line; and CORRECTIONS.md has the entry once, with its
+         sibling-search record.
+    Stated limit: item 1 holds the text of the function and of its guarded call as one block. It does not show that
+    the script reaches the block, that nothing earlier redefines or skips it, or that the guard (N_PAIRS >= 31, the
+    consumer directory, TR12_V3_TSV=PASS, numpy) is ever true at run time. A `false &&` line put directly above the
+    block leaves this test green, and test_q1164_block_mutants_fail asserts that, so the edge is in view. The run that
+    would show the row runs is the full-31 battery run, which is deferred; this test does not claim it. When the
+    block changes, the test fails with one label: re-read TR-12 row 5's notes against the new block, then re-pin.
+    Each check is also run on planted mutants and must fail there; each substitution is made on the line it targets,
+    with the text it changes held once on that line (one mutant deletes the located call line, and one appends a row
+    at the end of the report), and the row and ledger mutants also fail on a control tree in which a later revision
+    row quotes row 5's notes (the control itself is green). OpenAI Codex review SMALLFIX-20261202, F13
+    and F14: the producer call and the exact verdict lines are held, and the revision row's summary cannot be
+    emptied. Review SMALLFIX_R2-20261202, finding 12: all four receipt keys are held. Reviews SMALLFIX_R3-20261202
+    (findings 1 and 3) and SMALLFIX_R4-20261202 (findings 2 and 4): a line-by-line reading of the guard missed a
+    changed continuation line, then a line ending in `&&` above the `if` and a space after a backslash, and two
+    mutants edited the first match in the whole script; the reading was replaced by the pinned block (ruled by
+    Claude Fable 5.2) and no mutant edits the first match in the script. Review SMALLFIX_R5-20261203 (findings 3, 4, 5, 10
+    and 12): this docstring said more than the checks do (the row's place in the table, the file's bytes, the
+    row_skip line, the parent fixture, how every mutant is made); it now says what they check. Fails on the parent
+    tree (no notes).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    T12, REPRO, CX = "reports/TR12_QUERY_PROGRAM.md", "scripts/tr12_repro.sh", "documentation/CORRECTIONS.md"
+    HEAD = "| 5 | **`TR12_V3_FIG` cannot clear by measurement: no battery row runs the V3 join.**"
+    A = (" ⚠ *[heading qualified 2026-12-02, v1.48: this heading predates the row's own updates below. The battery row"
+         " `c_v3_join` has existed since 2026-09-25, and the V3 rows were measured `PASS` standalone at n=31 the same"
+         " day. What is still unmeasured is a full-31 battery run that executes the row.]*")
+    B = (" ⚠ *[class qualified 2026-12-02, v1.48: the battery row and the n=9 pin are built (2026-09-25, Q-430), so the"
+         " remaining computation is one full-31 battery run, deferred.]*")
+    CLASS_END = "plus the n=9 golden re-mint and re-stamp it forces; an operator gate"
+    LATER = ()   # exact notes later batches append to row 5 (removed before the hash); Q-1166 adds its own
+    PARENT_SHA = "693c64f67793f70ed30acdbbdd132445d34f34f03bd606615c8e5cdbf62f82c6"   # row 5 at 8582a11c and e416986b
+    V148 = (" | 2026-12-02 | **§Open Problems row 5: its heading and class cell carry dated notes saying they predate the"
+            " row's 2026-09-25/26 updates (CX-37H-D).** The battery row `c_v3_join` exists and the V3 rows measured"
+            " `PASS` standalone at n=31; only a full-31 battery run that executes the row remains. No figure, token or"
+            " count changes. |")
+    # scripts/tr12_repro.sh at e416986b, lines 3989-4005: `v3_join_row(){` through the `fi` after its one guarded call
+    # (17 lines, 1,077 bytes; `git show e416986b:scripts/tr12_repro.sh | sed -n 3989,4005p | sha256sum`)
+    BLOCK_SHA = "77023a3756519054a10753c834388c4eacf7065009cdc8f42cdbab7f773071ed"
+    BLOCK_CHANGED = "V3_JOIN_BLOCK_CHANGED: this block changed; re-read TR-12 row 5's notes against it, then re-pin"
+    RECEIPT = "reports/evidence/tr12/v3_rows_n31_20260925/VERDICTS.txt"
+    V3_KEYS = ("TR12_V3_TSV", "TR12_V3_FIG", "TR12_VIZ", "TR12_V3")   # the standalone n=31 receipt's V3 rows
+    FACTS = (   # (file, exact line that must occur once)
+        (RECEIPT, "TR12_V3_FIG=PASS"),
+        ("scripts/tr12_expected/n9/_EXPECTED_SKIPS.txt", "TR12_V3_FIG=SKIP:reduced-universe"),
+        ("reports/evidence/tr12/VERDICTS_n31_20260922.txt", "TR12_V3_FIG=PENDING:viz-v3-spectrum"),
+        (RECEIPT, "TR12_V3_TSV=PASS"),
+        (RECEIPT, "TR12_VIZ=PASS"),
+        (RECEIPT, "TR12_V3=PASS"),
+    )
+    ROW_SKIP = 'row_skip c_v3_fig TR12_V3_FIG "SKIP:reduced-universe"'   # the n=9 pin's row in the battery
+
+    def _r(self, rel):
+        # newline="": a \r stays in the line it ends (no \r\n folding); the block hash joins lines with \n, so whether
+        # the block's last line ends in a newline is not seen
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8", newline="") as f:
+            return f.read()
+
+    @staticmethod
+    def _block_span(repro):
+        """(first, last) line index of the block: the one raw line matching `^v3_join_row\\(\\)\\s*\\{` through the first
+        raw line after it that is exactly `fi`; None when there is not exactly one such opener or no such `fi`."""
+        lines = repro.split("\n")
+        defs = [i for i, l in enumerate(lines) if re.match(r"^v3_join_row\(\)\s*\{", l)]
+        if len(defs) != 1:
+            return None
+        end = next((j for j in range(defs[0] + 1, len(lines)) if lines[j] == "fi"), None)
+        return None if end is None else (defs[0], end)
+
+    def _block_problems(self, repro):
+        span = self._block_span(repro)
+        if span is None:
+            return [self.BLOCK_CHANGED]
+        block = "".join(l + "\n" for l in repro.split("\n")[span[0]:span[1] + 1])
+        if hashlib.sha256(block.encode("utf-8")).hexdigest() != self.BLOCK_SHA:
+            return [self.BLOCK_CHANGED]
+        return []
+
+    def _on_line(self, text, i, old, new):
+        """text with `old` replaced by `new` on line i only; `old` must occur there once (a mutant is made on the
+        line it targets, never on the first match in the whole file: Codex SMALLFIX_R3 finding 3, SMALLFIX_R4
+        finding 4)."""
+        ls = text.split("\n")
+        self.assertEqual(ls[i].count(old), 1, "precondition: line %d holds %r once" % (i + 1, old))
+        ls[i] = ls[i].replace(old, new)
+        return "\n".join(ls)
+
+    def _line_of(self, text, pred, what):
+        """The index of the one line of text for which pred holds."""
+        hits = [i for i, l in enumerate(text.split("\n")) if pred(l)]
+        self.assertEqual(len(hits), 1, "precondition: one line %s, found %d" % (what, len(hits)))
+        return hits[0]
+
+    def _problems(self, t12, repro, cx):
+        bad = self._block_problems(repro)
+        rows = [l for l in t12.split("\n") if l.startswith(self.HEAD)]
+        if len(rows) != 1:
+            return bad + ["ROW5_COUNT_%d" % len(rows)]
+        row = rows[0]
+        rest = row
+        for lit in (self.A, self.B) + tuple(x for x in self.LATER if x in row):
+            if rest.count(lit) != 1:
+                bad.append("NOTE_NOT_ONCE")
+                break
+            rest = rest.replace(lit, "", 1)
+        if hashlib.sha256(rest.encode("utf-8")).hexdigest() != self.PARENT_SHA:
+            bad.append("ROW5_NOT_APPEND_ONLY")
+        if not row.startswith(self.HEAD + self.A + " The figure itself is delivered."):
+            bad.append("HEADING_NOTE_NOT_IN_PLACE")
+        if (self.CLASS_END + self.B + " | ") not in row:
+            bad.append("CLASS_NOTE_NOT_IN_PLACE")
+        cur = re.findall(r"(?m)^\| v[\d.]+ \*\(current\)\* \|.*$", t12)
+        if len(cur) != 1:
+            bad.append("CURRENT_ROWS_%d" % len(cur))
+        elif not t12.rstrip("\n").endswith(cur[0]):
+            bad.append("CURRENT_ROW_NOT_LAST")
+        # the v1.48 row word for word, located by its version whatever its marker (a later row may take the marker)
+        v148 = [l for l in t12.split("\n") if re.match(r"\| v1\.48(?: \*\(current\)\*)? \| ", l)]
+        if len(v148) != 1 or re.sub(r"^\| v1\.48(?: \*\(current\)\*)?", "", v148[0]) != self.V148:
+            bad.append("REVISION_ROW_V148")
+        if cx.count("\n## CX-37H-D — ") != 1:
+            bad.append("LEDGER_HEADING")
+        else:
+            e = " ".join(cx.split("\n## CX-37H-D — ", 1)[1].split("\n## ", 1)[0].split())
+            for k in ("Sibling search:", "Row 2", "Row 4", "Row 9", "4 sites (rows 2, 4, 5 and 9); 1 repaired here (row 5)"):
+                if k not in e:
+                    bad.append("LEDGER_LACKS " + k)
+        return bad
+
+    def test_q1164_battery_row_text_is_held(self):
+        self.assertEqual(self._block_problems(self._r(self.REPRO)), [])
+
+    def test_q1164_block_mutants_fail(self):
+        # Each mutant is made on a line of the located block and must give the one block label (Codex SMALLFIX_R2
+        # finding 12, SMALLFIX_R3 finding 1, SMALLFIX_R4 findings 2 and 4).
+        repro = self._r(self.REPRO)
+        self.assertEqual(self._block_problems(repro), [], "precondition: the real block holds")
+        a, b = self._block_span(repro)
+
+        def at(sub):   # the one line of the block that holds sub
+            hits = [i for i in range(a, b + 1) if sub in repro.split("\n")[i]]
+            self.assertEqual(len(hits), 1, "precondition: one block line holds %r" % sub)
+            return hits[0]
+        g1, g2, g3 = at('if [ "$N_PAIRS" -ge 31 ]'), at("   && command -v python3"), at("   && case ")
+        prod, beg = at('python3 "$REPO_ROOT/solve.py" --v3-spectrum'), at("row_begin c_v3_join")
+        call = at('    v3_join_row "$ARTDIR/v3_rel_grid.tsv" "$ARTDIR/consumer"')
+        L = self._on_line
+        dropped = repro.split("\n")
+        self.assertEqual(dropped[call], '    v3_join_row "$ARTDIR/v3_rel_grid.tsv" "$ARTDIR/consumer"')
+        del dropped[call]
+        moved = L(L(repro, call, '    v3_join_row "$ARTDIR/v3_rel_grid.tsv" "$ARTDIR/consumer"', "    true"), b, "fi",
+                  'fi\nv3_join_row "$ARTDIR/v3_rel_grid.tsv" "$ARTDIR/consumer"')
+        cases = (
+            ("n=31 guard -ge 31 made -gt 31", L(repro, g1, "-ge 31", "-gt 31")),
+            ("guard line 1, first && made ||", L(repro, g1, "-ge 31 ] && [ -d", "-ge 31 ] || [ -d")),
+            ("guard line 1, second && made ||", L(repro, g1, 'consumer" ] && [', 'consumer" ] || [')),
+            ("guard line 2, leading && made ||", L(repro, g2, "   && command", "   || command")),
+            ("guard line 2, inner && made ||", L(repro, g2, "2>&1 && [ -f", "2>&1 || [ -f")),
+            ("guard line 3, leading && made ||", L(repro, g3, "   && case", "   || case")),
+            # Codex SMALLFIX_R4 finding 2: a space after a continuation backslash ends the command there
+            ("space after the first backslash", L(repro, g1, "= PASS ] \\", "= PASS ] \\ ")),
+            ("space after the second backslash", L(repro, g2, 'solve.py" ] \\', 'solve.py" ] \\ ')),
+            # Codex SMALLFIX_R4 finding 2: a line ending in && directly above the `if` (inside the block)
+            ("a -gt 31 && line above the if", L(repro, g1, "if [", '[ "$N_PAIRS" -gt 31 ] &&\nif [')),
+            ("n=31 guard dropped", L(repro, g1, '[ "$N_PAIRS" -ge 31 ] && ', "")),
+            ("continuation adds -gt 31", L(repro, g2, '[ -f "$REPO_ROOT/solve.py" ] \\',
+                                           '[ -f "$REPO_ROOT/solve.py" ] && [ "$N_PAIRS" -gt 31 ] \\')),
+            ("producer commented", L(repro, prod, "    python3", "    # python3")),
+            ("row_begin commented", L(repro, beg, "    row_begin", "    # row_begin")),
+            ("call commented", L(repro, call, "    v3_join_row", "    # v3_join_row")),
+            ("call deleted", "\n".join(dropped)),
+            ("call moved out of the guard", moved),
+            ("function renamed", L(repro, a, "v3_join_row(){", "v3_join_row_old(){")),
+        )
+        for name, m in cases:
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, repro, "precondition: the mutant changed something")
+                self.assertEqual(self._block_problems(m), [self.BLOCK_CHANGED], name)
+        # The stated limit, asserted so that it is seen: a `false &&` line put directly above the block (bash then
+        # skips the function's definition, and the call fails) is outside the pinned text, and the test stays green.
+        # Only the deferred full-31 battery run can show that the row runs.
+        above = L(repro, a, "v3_join_row(){", "false &&\nv3_join_row(){")
+        self.assertNotEqual(above, repro)
+        self.assertEqual(self._block_problems(above), [], "the stated limit: an edit above the block is not seen")
+
+    def test_q1164_row5_notes_exact_and_append_only(self):
+        self.assertEqual(self._problems(self._r(self.T12), self._r(self.REPRO), self._r(self.CX)), [])
+
+    def _facts(self, text_of, repro):
+        """The facts the notes state, as exact lines: `text_of(rel)` gives each FACTS file's text."""
+        bad = []
+        for rel, want in self.FACTS:
+            if text_of(rel).split("\n").count(want) != 1:
+                bad.append("FACT_LINE " + want)
+        # one verdict per V3 key in the n=31 receipt: no second line for the key, whatever its value
+        lines = text_of(self.RECEIPT).split("\n")
+        for k in self.V3_KEYS:
+            if sum(l.startswith(k + "=") for l in lines) != 1:
+                bad.append("FACT_KEY_NOT_ONCE " + k)
+        # raw lines; a commented-out row_skip does not start with it
+        if sum(l.lstrip().startswith(self.ROW_SKIP) for l in repro.split("\n")) != 1:
+            bad.append("FACT_N9_ROW_SKIP")
+        return bad
+
+    def test_q1164_facts_the_notes_state(self):
+        self.assertEqual(self._facts(self._r, self._r(self.REPRO)), [])
+
+    def test_q1164_fact_mutants_fail(self):
+        # Codex F13: the n=9 pin changed to PASS, the n=31 receipt changed to FAIL; each must turn a check red. Codex
+        # SMALLFIX_R2 finding 12: each of the receipt's other three V3 keys changed to FAIL, and a second verdict line
+        # for a key. (The producer call and the n=31 guard are in the pinned block: test_q1164_block_mutants_fail.)
+        repro = self._r(self.REPRO)
+        real = {rel: self._r(rel) for rel, _ in self.FACTS}
+
+        def swap(rel, old, new):   # the one line equal to old, replaced whole
+            d = dict(real)
+            self.assertEqual(d[rel].split("\n").count(old), 1, "precondition: %s holds %s once" % (rel, old))
+            d[rel] = "\n".join(new if l == old else l for l in d[rel].split("\n"))
+            return d.__getitem__
+        skip = self._line_of(repro, lambda l: l.lstrip().startswith(self.ROW_SKIP), "holding the n=9 row_skip")
+        cases = (
+            ("n=9 pin reads PASS", self._facts(swap(self.FACTS[1][0], self.FACTS[1][1], "TR12_V3_FIG=PASS"), repro)),
+            ("n=31 receipt reads FAIL", self._facts(swap(self.FACTS[0][0], "TR12_V3_FIG=PASS", "TR12_V3_FIG=FAIL"), repro)),
+            ("09-22 receipt hand-edited", self._facts(swap(self.FACTS[2][0], self.FACTS[2][1], "TR12_V3_FIG=PASS"), repro)),
+            ("n=9 row_skip commented", self._facts(real.__getitem__, self._on_line(repro, skip, "row_skip c_v3_fig",
+                                                                                   "# row_skip c_v3_fig"))),
+            ("n=31 TR12_V3_TSV reads FAIL", self._facts(swap(self.RECEIPT, "TR12_V3_TSV=PASS", "TR12_V3_TSV=FAIL"), repro)),
+            ("n=31 TR12_VIZ reads FAIL", self._facts(swap(self.RECEIPT, "TR12_VIZ=PASS", "TR12_VIZ=FAIL"), repro)),
+            ("n=31 TR12_V3 reads FAIL", self._facts(swap(self.RECEIPT, "TR12_V3=PASS", "TR12_V3=FAIL"), repro)),
+            ("n=31 TR12_V3 also FAIL", self._facts(swap(self.RECEIPT, "TR12_V3=PASS", "TR12_V3=PASS\nTR12_V3=FAIL"),
+                                                   repro)),
+        )
+        for name, bad in cases:
+            with self.subTest(mutant=name):
+                self.assertNotEqual(bad, [], name)
+
+    def _controls(self, t12, cx):
+        """A legitimate later append, in memory: a revision row that quotes row 5's heading, both notes and the class
+        tail takes the current marker, and a later ledger entry quotes CX-37H-D's sibling record. Every check must
+        stay green on it, and every row and ledger mutant must still fail."""
+        cur = self._line_of(t12, lambda l: re.match(r"\| v[\d.]+ \*\(current\)\* \|", l), "with the current marker")
+        t = self._on_line(t12, cur, " *(current)* |", " |")
+        t = (t.rstrip("\n") + "\n| v1.99 *(current)* | 2026-12-31 | **A later row (control).** It quotes row 5: "
+             + self.HEAD[len("| 5 | "):] + self.A + " The figure itself is delivered. … " + self.CLASS_END + self.B
+             + " |\n")
+        c = (cx.rstrip("\n") + "\n\n## CX-99Z-Z — a later entry (control)\n\nIt quotes CX-37H-D: **Sibling search:**"
+             " 4 sites (rows 2, 4, 5 and 9); 1 repaired here (row 5).\n")
+        return t, c
+
+    def _row_cases(self, t12, repro, cx):
+        """The row and ledger mutants of t12 and cx, each made on its located line."""
+        L = self._on_line
+        r5 = self._line_of(t12, lambda l: l.startswith(self.HEAD), "starting with row 5's heading")
+        v47 = self._line_of(t12, lambda l: re.match(r"\| v1\.47(?: \*\(current\)\*)? \| 2026-11-23 \| ", l), "v1.47")
+        v48 = self._line_of(t12, lambda l: re.match(r"\| v1\.48(?: \*\(current\)\*)? \| ", l), "v1.48")
+        h = self._line_of(cx, lambda l: l.startswith("## CX-37H-D — "), "heading CX-37H-D")
+        lines = cx.split("\n")
+        end = next((j for j in range(h + 1, len(lines)) if lines[j].startswith("## ")), len(lines))
+        sib = [j for j in range(h + 1, end) if "**Sibling search:**" in lines[j]]
+        self.assertEqual(len(sib), 1, "precondition: the entry has one sibling-search line")
+
+        def row(old, new):
+            return L(t12, r5, old, new), repro, cx
+        return (
+            ("delete (a)",) + row(self.A, ""),
+            ("delete (b)",) + row(self.B, ""),
+            ("one word of (a)",) + row("predates the row's own", "predates the row's"),
+            ("date of (a)",) + row("heading qualified 2026-12-02", "heading qualified 2026-12-03"),
+            ("heading clause dropped",) + row(": no battery row runs the V3 join.**", ".**"),
+            ("heading emptied",) + row("**`TR12_V3_FIG` cannot clear by measurement: no battery row runs the V3 join.**",
+                                       "****"),
+            ("class tail deleted",) + row(", plus the n=9 golden re-mint and re-stamp it forces; an operator gate", ""),
+            ("later cell changed",) + row("The figure itself is delivered.", "The figure itself is delivered!"),
+            ("v1.47 kept current", L(t12, v47, "| v1.47 |", "| v1.47 *(current)* |"), repro, cx),
+            ("v1.48 summary emptied", L(t12, v48, self.V148, " | 2026-12-02 | **(CX-37H-D).** |"), repro, cx),
+            ("v1.48 summary one word", L(t12, v48, "measured `PASS` standalone", "measured `PASS` alone"), repro, cx),
+            ("current row not last", t12.rstrip("\n") + "\n\n| v0.0 | 2026-01-01 | stray row |\n", repro, cx),
+            ("ledger heading deleted", t12, repro, L(cx, h, "## CX-37H-D — ", "## CX-37H-X — ")),
+            ("sibling line removed", t12, repro, L(cx, sib[0], "**Sibling search:**", "**Search:**")),
+        )
+
+    def test_q1164_mutants_fail(self):
+        t12, repro, cx = self._r(self.T12), self._r(self.REPRO), self._r(self.CX)
+        ct, cc = self._controls(t12, cx)
+        self.assertEqual(self._problems(ct, repro, cc), [], "control: a later row quoting row 5's notes is clean")
+        for tree, (t, c) in (("real", (t12, cx)), ("control", (ct, cc))):
+            for name, a, b, c2 in self._row_cases(t, repro, c):
+                with self.subTest(mutant=name, tree=tree):
+                    self.assertNotEqual((a, b, c2), (t, repro, c), "precondition: the mutant changed something")
+                    self.assertNotEqual(self._problems(a, b, c2), [], name)
+
+    def test_q1164_parent_shape_is_red_with_the_block_green(self):
+        # The parent's row 5 (its notes removed) put into this tree's report; the revision rows and the ledger stay
+        # this tree's, so this is not a run on e416986b (there the v1.48 row and the CX-37H-D entry are absent too).
+        # The block holds, so the HEADING_NOTE_NOT_IN_PLACE label comes from the row.
+        t12, repro, cx = self._r(self.T12), self._r(self.REPRO), self._r(self.CX)
+        r5 = self._line_of(t12, lambda l: l.startswith(self.HEAD), "starting with row 5's heading")
+        row = t12.split("\n")[r5]
+        parent_row = row
+        for x in (self.A, self.B) + tuple(x for x in self.LATER if x in row):
+            self.assertEqual(parent_row.count(x), 1)
+            parent_row = parent_row.replace(x, "")
+        self.assertEqual(hashlib.sha256(parent_row.encode("utf-8")).hexdigest(), self.PARENT_SHA)
+        p = self._problems(self._on_line(t12, r5, row, parent_row), repro, cx)
+        self.assertEqual(self._block_problems(repro), [])
+        self.assertIn("HEADING_NOTE_NOT_IN_PLACE", p)
 
 
 if __name__ == "__main__":
