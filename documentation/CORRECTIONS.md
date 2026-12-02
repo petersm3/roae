@@ -43054,3 +43054,34 @@ line sits in the report is not checked. It fails on the parent tree.
 
 Found in an Opus lane's close-out read; the wording of the notes was reviewed by OpenAI Codex (gpt-6-astra), and
 Claude Fable 5.2 (claude-fable-5-2) ruled on the sibling rows. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-E — TR-12 §Open Problems rows 4 and 9 were answered but still classed as open; row 2's class and row 5's "eleven rows" predate later updates (reports/TR12_QUERY_PROGRAM.md; tests.py)
+
+**2026-12-02.** **Source.** The sibling search of CX-37H-D (backlog Q-1166); the labels were ruled by Claude Fable 5.2
+(claude-fable-5-2), and the notes are its text.
+
+**What was published, and what it says now.** Row 4's class cell read "**research direction** — a *contract*
+decision", but the row's 2026-09-25 note (CX-93) says the decision was taken and the row built, and the n = 31 rank
+was published on 2026-11-13 (§Q7, CX-37C-L). Row 9's class cell read "**unpriced computation**", but its three
+follow-ups were run on 2026-09-25 and published on 2026-11-13 (§12.7, CX-37C-L). Each class cell now ends with a
+dated note giving the label **answered; kept for the record**; row 4's note also marks its CX-93 note's "which no
+run has computed yet" as out of date. Row 2 keeps **obstruction**: its class cell gains a dated note that the
+one-sided verdict is published (2026-10-11) and only the two-sided verdict is obstructed. The legend above the table
+gains a dated sentence (eight rows now carry a label outside the four; it read "six"), and row 5's last cell a dated
+note that its "the other eleven rows … remain open" predates rows 13 and 14 and the answering of rows 4 and 9. No
+existing word is changed. TR-12's v1.49 row records the change.
+
+- **Sibling search:** the search is the one recorded in CX-37H-D (rows 2, 4, 5 and 9 of the 14 rows). With this
+  entry all 4 sites carry notes: row 5 by CX-37H-D, rows 2, 4 and 9 here.
+
+**Changed.** One count: the number of rows carrying a label outside the four classes, which the legend's dated
+sentence now gives as eight (it read "six"). **Not changed.** No figure, token, golden file or verdict.
+
+**Tests.** `TestQ1166Row249Notes` requires the notes on rows 2, 4 and 9 and the legend each as an exact string, once,
+at its place in its line, and that removing it gives back the line's text as it stood before (line endings are not
+compared); row 5's note must close row 5's last cell. Rows, the v1.49 revision row among them, are lines found by their
+opening cells anywhere in the report (that a row sits in the Open Problems table is not checked); the legend is a
+line inside the section's introduction. It holds the v1.49 row word for word. It fails on the parent tree.
+
+Found in an Opus lane's sibling search; the labels and the text of the notes are Claude Fable 5.2's. Developed with
+AI assistance (Claude, Anthropic).

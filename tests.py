@@ -62531,7 +62531,7 @@ class TestBatchQ1056(unittest.TestCase):
         # Q1049R (CX-37C-A) appended v1.38 and moved the marker; v1.37 stays the row after v1.36 either way
         # (Q-1065 appended v1.41 and moved it again)
         self.assertEqual(len(cur), 1, cur)
-        self.assertIn(cur[0], ("| v1.37 *(current)* |", "| v1.38 *(current)* |", "| v1.39 *(current)* |", "| v1.40 *(current)* |", "| v1.41 *(current)* |", "| v1.42 *(current)* |", "| v1.43 *(current)* |", "| v1.44 *(current)* |", "| v1.45 *(current)* |", "| v1.46 *(current)* |", "| v1.47 *(current)* |", "| v1.48 *(current)* |"))  # Q-1113 (CX-37C-G) appended v1.39; v1.40: Q-1120 (CX-37C-J); v1.41: Q-1065 (CX-37C-L); v1.42: Q-1128 (CX-37C-M); v1.43: Q-1134 (CX-37C-V); v1.44: cloud sweep B7 (Q-1140); v1.46: Q-1155 (CX-37G-M); v1.48: Q-1164 (CX-37H-D)
+        self.assertIn(cur[0], ("| v1.37 *(current)* |", "| v1.38 *(current)* |", "| v1.39 *(current)* |", "| v1.40 *(current)* |", "| v1.41 *(current)* |", "| v1.42 *(current)* |", "| v1.43 *(current)* |", "| v1.44 *(current)* |", "| v1.45 *(current)* |", "| v1.46 *(current)* |", "| v1.47 *(current)* |", "| v1.48 *(current)* |", "| v1.49 *(current)* |"))  # Q-1113 (CX-37C-G) appended v1.39; v1.40: Q-1120 (CX-37C-J); v1.41: Q-1065 (CX-37C-L); v1.42: Q-1128 (CX-37C-M); v1.43: Q-1134 (CX-37C-V); v1.44: cloud sweep B7 (Q-1140); v1.46: Q-1155 (CX-37G-M); v1.48: Q-1164 (CX-37H-D); v1.49: Q-1166 (CX-37H-E)
         self.assertRegex(t, r"\| v1\.37(?: \*\(current\)\*)? \| 2026-11-05 \| \*\*Two items of §10, this report's DONE-contract section")
         self.assertIn("| v1.36 | 2026-11-01 |", t)
         self.assertNotIn("| v1.36 *(current)* |", t)
@@ -68452,7 +68452,7 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
         r45 = [l for l in t.split("\n") if l.startswith(("| v1.45 *(current)* | 2026-11-20 |", "| v1.45 | 2026-11-20 |"))]
         self.assertEqual(len(r45), 1)
         self.assertIn("machine-checked in Lean (backlog Q-1127 and Q-1150, %s).**" % cx, r45[0])
-        self.assertTrue(cur[0] == r45[0] or cur[0].startswith(("| v1.46 *(current)* | 2026-11-21 |", "| v1.47 *(current)* | 2026-11-23 |", "| v1.48 *(current)* | 2026-12-02 |")), cur[0][:60])   # v1.47: Q-1163; v1.48: Q-1164
+        self.assertTrue(cur[0] == r45[0] or cur[0].startswith(("| v1.46 *(current)* | 2026-11-21 |", "| v1.47 *(current)* | 2026-11-23 |", "| v1.48 *(current)* | 2026-12-02 |", "| v1.49 *(current)* | 2026-12-02 |")), cur[0][:60])   # v1.47: Q-1163; v1.48: Q-1164; v1.49: Q-1166
         self.assertTrue(t.endswith(cur[0] + "\n"), "the current row is the last line")
 
     def _row13(self):
@@ -69448,12 +69448,13 @@ class TestBatchQ1163TV(unittest.TestCase):
                       "and are right as written.", row[0])
         cur = [l for l in t.split("\n") if l.startswith("| v1.") and "*(current)*" in l]
         self.assertEqual(len(cur), 1)
-        # Q-1164 (CX-37H-D) appended v1.48, so the v1.47 row is found with or without the current marker
+        # Q-1164 (CX-37H-D) appended v1.48 and Q-1166 (CX-37H-E) v1.49, so the v1.47 row is found with or without it
         r47 = [l for l in t.split("\n") if l.startswith(("| v1.47 *(current)* | 2026-11-23 | ", "| v1.47 | 2026-11-23 | "))]
         self.assertEqual(len(r47), 1)
         self.assertIn(" | 2026-11-23 | **Open Problems row 7's note on the exchangeability bound corrected (backlog Q-1163,"
                       " CX-37G-U;", r47[0], r47[0][:120])
-        self.assertTrue(cur[0] == r47[0] or cur[0].startswith("| v1.48 *(current)* | 2026-12-02 |"), cur[0][:60])
+        self.assertTrue(cur[0] == r47[0] or cur[0].startswith(("| v1.48 *(current)* | 2026-12-02 |",
+                                                               "| v1.49 *(current)* | 2026-12-02 |")), cur[0][:60])
         cap = self._r(self.CAP)
         self.assertEqual(cap.count("the largest layer's exact value being 0.0415012, CX-36J-D) *(2026-11-23, Q-1163: "
                                    "0.0415012 is that value to seven decimals; the exact value is the rational in TR-12 "
@@ -78895,7 +78896,9 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
     B = (" ⚠ *[class qualified 2026-12-02, v1.48: the battery row and the n=9 pin are built (2026-09-25, Q-430), so the"
          " remaining computation is one full-31 battery run, deferred.]*")
     CLASS_END = "plus the n=9 golden re-mint and re-stamp it forces; an operator gate"
-    LATER = ()   # exact notes later batches append to row 5 (removed before the hash); Q-1166 adds its own
+    # exact notes later batches append to row 5 (removed before the hash): Q-1166 (CX-37H-E), on the last cell
+    LATER = (" ⚠ *[noted 2026-12-02, Q-1166: \"the other eleven rows … remain open\" predates rows 13 and 14 and the"
+             " answering of rows 4 and 9; see those rows' class cells.]*",)
     PARENT_SHA = "693c64f67793f70ed30acdbbdd132445d34f34f03bd606615c8e5cdbf62f82c6"   # row 5 at 8582a11c and e416986b
     V148 = (" | 2026-12-02 | **§Open Problems row 5: its heading and class cell carry dated notes saying they predate the"
             " row's 2026-09-25/26 updates (CX-37H-D).** The battery row `c_v3_join` exists and the V3 rows measured"
@@ -79171,6 +79174,182 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
         p = self._problems(self._on_line(t12, r5, row, parent_row), repro, cx)
         self.assertEqual(self._block_problems(repro), [])
         self.assertIn("HEADING_NOTE_NOT_IN_PLACE", p)
+
+
+class TestQ1166Row249Notes(unittest.TestCase):
+    """Backlog Q-1166 (CORRECTIONS CX-37H-E; TR-12 v1.49; labels and text ruled by Claude Fable 5.2): TR-12 §Open
+    Problems rows 4 and 9 were answered (CX-93, CX-37C-L) but still classed as open; row 2's "a missing certificate"
+    predates the one-sided verdict of 2026-10-11; the legend's count and row 5's "the other eleven rows … remain open"
+    predate both. Five dated notes were appended (rows 2, 4 and 9's class cells, the legend, row 5's last cell);
+    nothing was reworded. The notes on rows 2, 4 and 9 and the legend must each occur once, as an exact string, at
+    their place in the line, and removing each must give back that line's text as it stood on e416986b (sha256 held
+    below; the file is read with line endings normalised, so they are not compared). Row 5's note is checked here
+    only for its place at the end of row 5's last cell; TestQ940Row5DatedNotes, whose LATER names it, removes it
+    with the two v1.48 notes before comparing row 5 with e416986b. Rows, and the v1.49 revision row, are lines
+    found by their opening cells anywhere in the report: that a row sits in the Open Problems table, and that no
+    other row has its number, are not checked. The legend is found inside the Open Problems introduction only,
+    between the section heading and the table's header row. The v1.49 revision row is held word for word, located
+    by its version whatever its marker (Codex review SMALLFIX-20261202, F14: a summary cut to its
+    date and CX id passed, and a mutant keyed on the current marker became a no-op once a later row took it).
+    Planted mutants must fail; each is made on the line it targets, with the text it changes held once on that line,
+    and each also fails on a control tree in which a later revision row quotes the legend's sentence, row 4's note
+    and row 5's note (the control itself is green for this class and for TestQ940Row5DatedNotes). OpenAI Codex review
+    SMALLFIX_R4-20261202, findings 4 and 5: the legend was found by a fragment searched over the whole report, so a
+    later row quoting it turned the test red, and the mutants edited the first match in the whole report. Review
+    SMALLFIX_R5-20261203, findings 3, 4 and 10: this docstring claimed the rows' place in the table, bytes and an
+    e416986b comparison for row 5; it now says what is checked. Fails on the parent tree (no notes).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    T12 = "reports/TR12_QUERY_PROGRAM.md"
+    R4 = (" ⚠ *[class corrected 2026-12-02, Q-1166: this row is no longer open, so none of the four classes describes it."
+          " The contract decision was taken and the row built on 2026-09-25 (next cell, CX-93), and the pinned witness's"
+          " n = 31 rank was computed and published on 2026-11-13 (§Q7, CX-37C-L). The next cell's \"what remains open is"
+          " the n = 31 rank itself, which no run has computed yet\" is therefore out of date too. Label now: **answered;"
+          " kept for the record**. Not computed, and not promised by this row: the class rank (§Q7).]*")
+    R9 = (" ⚠ *[class corrected 2026-12-02, Q-1166: this row is no longer open, so \"unpriced computation\" no longer"
+          " describes it. All three follow-ups were run and, on 2026-11-13, published with their outputs, commands and"
+          " scope (next cell; §12.7, CX-37C-L). Label now: **answered; kept for the record**. The v1.15 note in the next"
+          " cell (\"the class stands as unpriced\") was written before the runs were disclosed or published.]*")
+    R2 = (" ⚠ *[scope noted 2026-12-02, Q-1166: since 2026-10-11 a lower-bound certificate exists and the verdict is"
+          " published one-sided, every branch INFEASIBLE (next cell; §3). The obstruction that remains is the two-sided"
+          " verdict only: nothing certifies the mapping from above, so no branch can be called EXHAUSTIBLE and the token"
+          " cannot read PASS.]*")
+    LEG = (" (2026-12-02, Q-1166: rows 4 and 9 are answered and carry the label **answered; kept for the record**, so"
+           " eight rows now carry a label outside the four; row 2 keeps **obstruction**, for the two-sided verdict only."
+           " This sentence then read \"six\".)")
+    V149 = (" | 2026-12-02 | **§Open Problems rows 2, 4 and 9, the legend above the table and row 5's last cell carry"
+            " dated notes (backlog Q-1166, CX-37H-E; ruled by Fable).** Rows 4 and 9 are answered and labelled"
+            " **answered; kept for the record**; row 2 keeps **obstruction**, scoped to the two-sided verdict; row 5's"
+            " \"the other eleven rows … remain open\" is marked out of date. One count changes, in the legend's dated"
+            " sentence: the rows carrying a label outside the four classes go from six to eight. No figure, token or"
+            " verdict changes. |")
+    SECTION, HEADER = "## Open Problems", "| # | Open question |"   # the introduction lies between these two lines
+    # (row selector, or None for the legend; note; the text the note must directly follow; what must directly
+    # follow it; parent sha256)
+    SITES = (
+        ("| 2 | **The Exhaustion Atlas verdict**", "R2", "**obstruction** (a missing certificate, not a missing number)",
+         " | ", "3f504b8cf3d25c13c1f589fe719bf6eebaee17ca55cede1249d6d53f8fc234e7"),
+        ("| 4 | **Q7 historical-arrangement witnesses**", "R4",
+         "**research direction** — a *contract* decision, NOT the tooling gap it looks like", " | ",
+         "c1fac22fd0b5952bbe74cf061476d42a95363ae921732ea52b5a7352f633d9e3"),
+        ("| 9 | **Three atlas follow-ups**", "R9",
+         "**unpriced computation** (each is a point lookup or a small tally, not a re-scan)", " | ",
+         "a155c93f68672d29560f66d2796fcd687dc29749c454ee253709e06c51c892c1"),
+        (None, "LEG", 'this sentence then read "four".)', "*",
+         "e3fdc4f1c82d8cd5c9b30d2a1726d86591dff50ef6cc250c42725cdb95a798f5"),
+    )
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def _on_line(self, text, i, old, new):
+        """text with `old` replaced by `new` on line i only; `old` must occur there once (Codex SMALLFIX_R4
+        finding 4: no mutant edits the first match in the whole report)."""
+        ls = text.split("\n")
+        self.assertEqual(ls[i].count(old), 1, "precondition: line %d holds %r once" % (i + 1, old))
+        ls[i] = ls[i].replace(old, new)
+        return "\n".join(ls)
+
+    def _hits(self, lines, sel, before):
+        """Indexes of the lines a site selects: a row by its opening cells; the legend (sel None) by the text its note
+        follows, inside the Open Problems introduction only (Codex SMALLFIX_R4 finding 5)."""
+        if sel is not None:
+            return [i for i, l in enumerate(lines) if l.startswith(sel)]
+        heads = [i for i, l in enumerate(lines) if l == self.SECTION]
+        if len(heads) != 1:
+            return []
+        end = next((j for j in range(heads[0] + 1, len(lines)) if lines[j].startswith(self.HEADER)), heads[0] + 1)
+        return [j for j in range(heads[0] + 1, end) if before in lines[j]]
+
+    def _problems(self, t12):
+        bad = []
+        lines = t12.split("\n")
+        for sel, key, before, after, sha in self.SITES:
+            note = getattr(self, key)
+            hit = self._hits(lines, sel, before)
+            if len(hit) != 1:
+                bad.append("%s_LINE_COUNT_%d" % (key, len(hit)))
+                continue
+            l = lines[hit[0]]
+            if l.count(note) != 1:
+                bad.append(key + "_NOT_ONCE")
+                continue
+            if (before + note + after) not in l:
+                bad.append(key + "_NOT_IN_PLACE")
+            if hashlib.sha256(l.replace(note, "", 1).encode("utf-8")).hexdigest() != sha:
+                bad.append(key + "_NOT_APPEND_ONLY")
+        r5 = [l for l in lines if l.startswith(TestQ940Row5DatedNotes.HEAD)]
+        if len(r5) != 1 or not r5[0].endswith(" — §2 and [viz/README.md](../viz/README.md)."
+                                              + TestQ940Row5DatedNotes.LATER[0] + " |"):
+            bad.append("R5_NOT_IN_PLACE")
+        v149 = [l for l in lines if re.match(r"\| v1\.49(?: \*\(current\)\*)? \| ", l)]
+        if len(v149) != 1 or re.sub(r"^\| v1\.49(?: \*\(current\)\*)?", "", v149[0]) != self.V149:
+            bad.append("REVISION_ROW_V149")
+        return bad
+
+    def test_q1166_notes_exact_in_place_and_append_only(self):
+        self.assertEqual(self._problems(self._r(self.T12)), [])
+
+    def test_q1166_ledger_entry(self):
+        cx = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(cx.count("\n## CX-37H-E — "), 1)
+        e = " ".join(cx.split("\n## CX-37H-E — ", 1)[1].split("\n## ", 1)[0].split())
+        self.assertIn("**answered; kept for the record**", e)
+        self.assertIn("**Sibling search:**", e)
+
+    def _control(self, t12):
+        """A legitimate later append, in memory: a revision row that quotes the legend's sentence (as Codex
+        SMALLFIX_R4 finding 5 did), row 4's note and row 5's note takes the current marker."""
+        lines = t12.split("\n")
+        cur = [i for i, l in enumerate(lines) if re.match(r"\| v[\d.]+ \*\(current\)\* \|", l)]
+        self.assertEqual(len(cur), 1, "precondition: one current row")
+        t = self._on_line(t12, cur[0], " *(current)* |", " |")
+        return (t.rstrip("\n") + "\n| v1.99 *(current)* | 2026-12-31 | **A later row (control).** The legend preserves"
+                " the wording `this sentence then read \"four\".)`, and its dated sentence reads" + self.LEG + " Row 4's"
+                " note says" + self.R4 + " Row 9's class read **unpriced computation** (each is a point lookup or a"
+                " small tally, not a re-scan). Row 5's note:" + TestQ940Row5DatedNotes.LATER[0] + " |\n")
+
+    def _cases(self, t):
+        """The mutants of t, each made on its located line."""
+        lines = t.split("\n")
+        at = {}
+        for sel, key, before, _, _ in self.SITES:
+            hit = self._hits(lines, sel, before)
+            self.assertEqual(len(hit), 1, "precondition: one line for %s" % key)
+            at[key] = hit[0]
+        r5 = [i for i, l in enumerate(lines) if l.startswith(TestQ940Row5DatedNotes.HEAD)]
+        v149 = [i for i, l in enumerate(lines) if re.match(r"\| v1\.49(?: \*\(current\)\*)? \| ", l)]
+        self.assertEqual((len(r5), len(v149)), (1, 1), "precondition: one row 5 and one v1.49 row")
+        L = self._on_line
+        cases = [("delete " + k, L(t, at[k], getattr(self, k), "")) for k in ("R2", "R4", "R9", "LEG")]
+        cases += [
+            ("delete row 5 note", L(t, r5[0], TestQ940Row5DatedNotes.LATER[0], "")),
+            ("reword a note", L(t, at["R4"], "so none of the four classes describes it", "so no class describes it")),
+            ("reword the old class", L(t, at["R9"], "**unpriced computation** (each is a point lookup",
+                                       "**unpriced** (each is a point lookup")),
+            ("note moved to the next cell", L(t, at["R2"], self.R2 + " | ", " | " + self.R2.lstrip() + " ")),
+            ("revision row renumbered", L(t, v149[0], "| v1.49", "| v1.50")),
+            ("revision row summary emptied", L(t, v149[0], self.V149, " | 2026-12-02 | **(CX-37H-E).** |")),
+            ("revision row count sentence dropped", L(t, v149[0], " One count changes, in the legend's dated sentence:"
+                                                      " the rows carrying a label outside the four classes go from"
+                                                      " six to eight.", "")),
+        ]
+        return cases
+
+    def test_q1166_mutants_fail(self):
+        t = self._r(self.T12)
+        c = self._control(t)
+        self.assertEqual(self._problems(c), [], "control: a later row quoting the legend and the notes is clean")
+        q940 = TestQ940Row5DatedNotes()
+        self.assertEqual(q940._problems(c, q940._r(q940.REPRO), q940._r(q940.CX)), [],
+                         "control: TestQ940Row5DatedNotes is green on it too")
+        for tree, text in (("real", t), ("control", c)):
+            for name, m in self._cases(text):
+                with self.subTest(mutant=name, tree=tree):
+                    self.assertNotEqual(m, text, "precondition: the mutant changed something")
+                    self.assertNotEqual(self._problems(m), [], name)
 
 
 if __name__ == "__main__":
