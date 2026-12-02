@@ -269,7 +269,7 @@ PYEOF
 # tr12_repro.sh row_skip text (the a1_q5 wave-3 reason).
 # DRAINED 2 -> 0, 2026-09-25 (Opus BC, batch 14). That reason now names `kc_open` on the cited span
 # solve.c:38230-38231 (the call, then the `fkc->ooc != NULL` refusal) and `KC_MEM_MAX_PAIRS` on
-# :20695, so both citations are CHECKED. The row_skip branch runs only at n>=31, so the n=9
+# :20994, so both citations are CHECKED. The row_skip branch runs only at n>=31, so the n=9
 # expected blocks do not carry the text. Only the ATTESTED rows below remain in this table.
 # A LANDS row still has leg A behind it: a shift under it fails leg A regardless of this pin.
 ALL_PINS_DEFAULT=$(cat <<'PINS'
@@ -431,6 +431,7 @@ tests.py	sat.py	db7bca64f2aa	CORRECT: sat.py line 696 is `if k < 0:`, the guard 
 viz/report_figures.py	solve.py	77684f824c39	CORRECT: solve.py line 32 is 'Bit 0 = bottom line, bit 5 = top', the bit convention the comment cites; `binary_hexagrams` is on line 33 (reviewed 2026-10-02, batch 32; re-hashed 2026-10-08, literature batch: line 32 lengthened in place, still the bit convention; re-hashed 2026-11-01, FV2-H CX-36J-I: the line's source wording now reads 'Matches OEIS A102241', still the bit convention)
 documentation/QUERY_INVENTORY.md	solve.c	103d8d916555	CORRECT: solve.c line 32476 is `if (argc < 5) {`, the guard that opens the --kc-profile usage block the row cites; the flag itself is printed in the usage string two lines below (reviewed 2026-10-22, G5c: surfaced when `--kc-profile` stopped matching inside `--kc-profile-selftest`, F05-011#4)
 documentation/SOLVE_C_CLI.md	solve.c	68d79f053232	CORRECT: solve.c lines 40166-40167 are the snprintf that assembles `layer_root`/`layer_names[li]` into the layer path, which is what 'the target is assembled at' cites; flagged because the assembled names are arguments of a print call wrapped over two lines (reviewed 2026-10-22, G5c, F05-011#14)
+documentation/SOLVE_C_CLI.md	solve.c	69965b0f0b04	CORRECT: solve.c lines 43453-43456 are the --regression-test full-enumeration phase's failure branch, ending in the `return 50` the exit-code row names; `dir_full` is the printf argument naming that phase's directory, so a print line is the right anchor (reviewed 2026-12-02, Q-1186, CX-37H-F)
 PINS
 )
 CONTENT_PINS="${CITGATE_CONTENT_PINS-$CONTENT_PINS_DEFAULT}"

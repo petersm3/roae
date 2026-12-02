@@ -43085,3 +43085,50 @@ line inside the section's introduction. It holds the v1.49 row word for word. It
 
 Found in an Opus lane's sibling search; the labels and the text of the notes are Claude Fable 5.2's. Developed with
 AI assistance (Claude, Anthropic).
+
+## CX-37H-F — a wrong count, and eight line pointers in six places that did not land on what they cite (documentation/SOLVE_C_CLI.md; scripts/citation_line_gate.sh; reports/evidence/f1/README.md)
+
+**2026-12-02.** **Source.** Claude Fable 5.2's (claude-fable-5-2) pre-publication read of the Q-1158 rebuild (backlog
+Q-1186, Q-1189), and an Opus lane's read-only link and line-citation audit (2026-11-14, backlog Q-1138).
+
+**What was published, and what it says now.**
+- SOLVE_C_CLI.md, exit code 50 row: "`solve.c` has 19 `return 50` sites; e.g. :41056, :41230, :41990". None of the
+  three lines is a `return 50` (they are an audit comment, a `printf` and `char c = *p;`), and `grep -c 'return 50;'
+  solve.c` gives 26 on this tree. The row now says 26 lines, keeps the old wording in a dated note, and names two
+  real sites by content: the `--regression-test` full-enumeration phase's failure (`solve.c` lines 43453-43456) and
+  the `e2_kw_pin` King Wen self-check (`solve.c` line 44329). Q-518 had quoted the same sentence at an older tree;
+  when the count was last right, if ever, was not established.
+- scripts/citation_line_gate.sh, a comment on its drained pin table: `KC_MEM_MAX_PAIRS` "on :20695". That line is
+  an LRU-cache comment; the test is at 20994, which is what the `tr12_repro.sh` text the comment describes already
+  says. Now :20994.
+- SOLVE_C_CLI.md, `--selftest`: exit 40 on a sha mismatch cited `solve.c` lines 40830-40838, which resolve
+  `/proc/self/exe` (between the argument check at 40829 and the temp-dir setup at 40840). Now
+  lines 40919-40927, the comparison and the `return 40; /* validation mismatch */` the sentence quotes.
+- SOLVE_C_CLI.md, `--regression-test`: `strcmp(sha_full, sha_56)` cited `solve.c` line 43470. It is at 43544, in the
+  `--regression-test` branch; now 43544.
+- reports/evidence/f1/README.md: `FH1_RESIDUAL_DOMINANCE.md` "line 82" for the "ANY forward scheme" sentence, which
+  an edit on 2026-09-29 moved to lines 85-86; and `f3_rung_b0_cleanroom.py` "line 46" for the "currently publishes
+  the SORTED index sets" sentence, which has been on line 48 since publication (line 46 is the as-of note above
+  it). Now lines 85-86 and line 48. These two are pointer repairs: nothing they point at was wrong.
+
+The four `:N` numbers in the first two items are bare forms that the citation gate does not read: a `:N` after
+`solve.c` named without a number in the same clause (the first item), and a `:N` at the start of a line that
+continues a `solve.c:N` above it (the second). The gate still does not read these two bare forms (backlog Q-1188,
+open). After one Codex label it still judges the second of two `solve.c` numbers joined by `+` as live, as at
+`solve.c` line 8472 (backlog Q-1187, open); the comma form is not claimed, and a slash pair is excluded. Its grammar is
+not changed by this entry. The two `SOLVE_C_CLI.md` near-misses were the same on the tree before the Q-1158 rebuild.
+Every `solve.c` line number in this entry is a line of `solve.c` at e416986b; this entry does not change `solve.c`.
+
+- **Sibling search:** a draft extension of the citation gate that reads the two bare forms (not published;
+  Q-1188) was run in all three modes (`scripts/citation_line_gate.sh`, `--all-files`, `--all-files --all-targets`)
+  on e416986b and reported these four numbers and no others. The draft is known to miss other bare shapes (OpenAI
+  Codex review of this batch), so this is not a complete sweep of bare `:N` numbers. 4 sites found by it, 4
+  repaired; the two near-misses and the two f1 pointers are prose or landing shapes it does not judge, found by
+  hand, and repaired here.
+
+**Not changed.** No figure other than the count of `return 50` lines, no token, verdict or canonical sha. The new
+citation of `solve.c` lines 43453-43456 lands on a print argument (`dir_full`), so it carries a reviewed content pin
+in the gate's table, with that reason.
+
+Found by Claude Fable 5.2 (the count and the four bare numbers, the two near-misses) and an Opus lane's audit (the
+f1 pointers); repaired by Claude Opus 5.5. Developed with AI assistance (Claude, Anthropic).
