@@ -43132,3 +43132,121 @@ in the gate's table, with that reason.
 
 Found by Claude Fable 5.2 (the count and the four bare numbers, the two near-misses) and an Opus lane's audit (the
 f1 pointers); repaired by Claude Opus 5.5. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-H — cross-links: dated notes keyed on a backlog or review id, notes in files their entry does not list, and one revision row (documentation/CORRECTIONS.md; scripts/correction_marker_inventory.sh; tests.py)
+
+**2026-12-02.** **Source.** An Opus lane's read-only audit of every CX entry in this file against the CX mentions in
+the tree, both ways (2026-11-14, on 1b0bb9d2; backlog Q-1137). Line numbers below are re-measured on e416986b, by
+content. This entry adds cross-links only. No line of any other document is changed by it, and no entry above is
+reworded.
+
+**Notes that do not name their entry.** Each entry below says a site carries a dated note. The note exists, but it is
+keyed on a backlog row, a review finding or a revision row, or on nothing, so a reader at the site cannot reach the
+entry from it. This table is the link. Most date from 2026-09-25 to 2026-10-02, before the `until DATE, CX-…` form.
+
+| Entry | Site(s) carrying the note | The note's own key |
+|---|---|---|
+| CX-97 | documentation/LARGE_SCALE_CAMPAIGNS.md:252, :452 | Q-758 and Codex V3A-032#5; Q-758 and Codex V3A-032#3 |
+| CX-151 | documentation/DEVELOPMENT.md:2428; documentation/SOLVE_C_CLI.md:2821, :3230 | V3A-134#9; V3A-134#9 and Q-331; Q-444 |
+| CX-163 | documentation/SOLVE_C_CLI.md:2910; documentation/DEVELOPMENT.md:1587 | Q-839; Q-840 (line 1587 of DEVELOPMENT.md also carries notes keyed Q-837, Q-848 and a later Q-840; those belong to other entries) |
+| CX-182 | documentation/DEVELOPMENT.md:1503, :1553; documentation/SOLVE_C_CLI.md:2885, :2899, :3350, :3500 | Q-844 (line 1503 of DEVELOPMENT.md also carries notes keyed Q-619 #4 and Q-837; those belong to other entries) |
+| CX-193 | documentation/SOLVE_C_CLI.md:2832 | Q-855 |
+| CX-210 | documentation/SOLVE_C_CLI.md:3016 | none ("2026-09-27, lane HL") |
+| CX-219 | documentation/SOLVE_C_CLI.md:1632 | Q-874 (the line's Q-864 note is CX-200's) |
+| CX-220 | documentation/SOLVE_C_CLI.md:197; documentation/DEVELOPMENT.md:1144; documentation/PERFORMANCE_HISTORY.md:1129 | Q-828 |
+| CX-221 | documentation/DEVELOPMENT.md:1574; documentation/SOLVE_C_CLI.md:2775 (§--merge), :1632 (§--f1c5-sidecar-retrofit), :3342, :3345 (§EXIT STATUS) | Q-875 |
+| CX-223 | documentation/SOLVE_C_CLI.md:3128; documentation/DEVELOPMENT.md:2273 | Q-877 |
+| CX-235 | documentation/DEVELOPMENT.md:1463; documentation/SOLVE_C_CLI.md:2787 | Q-881 |
+| CX-251 | documentation/LARGE_SCALE_CAMPAIGNS.md:468, :1102 | Q-888; Q-317 |
+| CX-267 | the 2026-07-16 f1c5 run directory's `layer_curve.md`:84 | Q-943 |
+| CX-271 | documentation/LITERATURE_RULES_POPULATION_TESTS.md:297 | Q-946 |
+| CX-274 | documentation/SOLVE.md:103 | none ("Added 2026-10-02") |
+| CX-275 | documentation/CRITIQUE.md:439 | none ("Added 2026-10-02") |
+| CX-349 | reports/TR12_QUERY_PROGRAM.md:53, :90, :113, :910, :1040, :1041, :1068, :1096, :1116, :2286, :2656, :2823; documentation/QUERY_INVENTORY.md:222, :271, :780; viz/viz_kc_river.md:47; reports/evidence/w0d_lower_bound/README.md:117, :134 | the date "2026-10-11" or the revision row "v1.28" (on line 134 of the lower-bound README the note's only date, 2026-09-30, is the operator's ruling; v1.28 is dated 2026-10-11 in its revision row) |
+| CX-397 | documentation/CLAIMS_DECIDED.md:107 | Codex final review F11-008#2 |
+| CX-398 | reports/METHODS.md:277-278 | Codex final review F11-006#19 |
+| CX-35Y-F | documentation/DESCRIPTION_LENGTH.md:195 | none ("2026-10-22") |
+| CX-36C-C | documentation/CRITIQUE.md:533 | none ("Attribution note, 2026-10-29") |
+| CX-36C-E | documentation/PREREGISTRATION_ESCROW.md:406 | Codex F02-007#5 |
+| CX-133 | enumeration/LEADERBOARD.md:7; documentation/PROJECT_OVERVIEW.md:103 | CX-131: both markers say "Same defect as the CRITIQUE.md line corrected by CX-131"; CX-133 is the entry that made them |
+
+**Notes in files their entry does not list.** In seven of the bullets below, a note names an entry as its own
+correction, or was made under its finding, and the entry's heading list does not name the file. The sixth bullet is a
+backlink only: that follow-up note was made by an entry that does list its file.
+
+- CX-134 also scoped documentation/DEVELOPMENT.md (:931, :971) and documentation/LARGE_SCALE_CAMPAIGNS.md (:309, :312,
+  :313, :466, :526).
+- CX-248 also documented its tallies in documentation/DEVELOPMENT.md (:2776-2777).
+- CX-36Y-A also changed documentation/SOLVE_PY_CLI.md (:619).
+- CX-232 also recorded the seventh revision's digest on documentation/PREREGISTRATION_ESCROW.md (:88-93).
+- CX-348's change to the hedge is also noted in TR-12 (reports/TR12_QUERY_PROGRAM.md:1096), with CX-349's publication.
+- The note at documentation/SOLVE_C_CLI.md:3549, "(2026-09-26, follow-up to CX-161: …)", was made by CX-170, which
+  lists that file.
+- reports/evidence/tr12/README.md:63-66 was corrected on 2026-09-24 under CX-65's finding; no entry records it except
+  this one.
+- CX-230's r11 note is in reports/evidence/r11/PHASE2_README.md (:15).
+
+**A revision row whose entry does not mention its report.** TR-6's v1.12 row (reports/TR6_PARITY_SKELETON.md:204)
+names CX-232. CX-232 also covers TR-6 §1: the stale sentence saying the mechanical subset demonstration was not
+public was removed (the two `noY` certificates had shipped it since 2026-09-03).
+
+**A "Not changed here" list taken up later.** CX-364's "Not changed here" list (the ratio 0.999956 and its 4.4×10⁻⁵
+gap, at seven sites: DESCRIPTION_LENGTH, SEARCH_SPACE_SIZE.md, TR-11 twice, TR-12, a TR-9 revision row and a run
+README) was taken up by two later entries, and not every site changed. CX-37C-A corrected TR-12's copy (§10.G).
+CX-37C-H rewrote the live passages: TR-11's executive summary, abstract and §9, DESCRIPTION_LENGTH.md's exactness
+note and SEARCH_SPACE_SIZE.md's second-anchor paragraph; its TR-9 edit is the C5 ledger row, not the revision row
+CX-364 listed. Two sites were kept: TR-9's v1.9 revision row still gives the 0.999956 ratio
+(reports/TR9_PRICING_THE_CONSTRAINTS.md:474; a revision row is history and is not edited), and the landed run's
+README keeps its reading, which CX-37C-H left for review as a run record. CX-37C-H is the "later class entry" CX-364
+deferred to. (Wording corrected after OpenAI Codex's review of the first draft of this entry, review
+SMALLFIX-20261202, finding 10.)
+
+**The marker inventory's scope.** `scripts/correction_marker_inventory.sh` reads the bracketed
+`[CORRECTED|CORRECTION|WITHDRAWN|RETRACTED|SUPERSEDED` form, the parenthesised form of Q-935 and "now reads". It does
+not read most CX-bearing notes: of 363 note lines the audit classed as CX-bearing dated notes or markers, 282 have no
+inventory row (124 of them in the `"…" until DATE, CX-…` form, which quotes withdrawn wording). So its ablation does not
+measure whether a gate depends on them. Its header now says so in an appended paragraph; widening the grammar is not
+done here. A `--list` run outside a git work tree used to end in a Python traceback with no verdict line; it now
+prints `CORRECTION_MARKER_INVENTORY=ERROR` with the reason and exits 2, and so does a run where git can read an index
+but there is no work tree (`git rev-parse --is-inside-work-tree` is not `true`, as with `GIT_DIR` set to a bare
+repository; OpenAI Codex review SMALLFIX-20261202, finding 18).
+
+**Also fixed.** A tests.py docstring (`TestBatchFV2E1`) named `CX-36I-A..CX-36I-F`; the entries stop at CX-36I-D, as
+the class's own end comment says. It now names `CX-36I-A..CX-36I-D`.
+
+- **Sibling search:** the audit's own parse is the search: every CX entry (590 at 1b0bb9d2) against every CX mention
+  in the tree (3,659), both ways. It found 23 entries whose notes do not name them, 7 files missing from their entry's
+  list and 1 follow-up note to link, 1 revision row, 1 "Not changed" list and 1 docstring id; all are linked or fixed
+  here. The table names 59 sites. OpenAI Codex's review of the first draft of this entry (review SMALLFIX-20261202,
+  finding 9) found CX-182's key given as "Q-619 #4; Q-844" (the Q-619 #4 note on that line is another entry's) and
+  sites missing from three rows; CX-182, CX-221 and CX-349 were then recounted against their own entries, which added
+  10 sites (CX-349's TR-12 lines 1068, 2656 and 2823 were found in that recount, beyond the three Codex named). Its
+  review of the second draft (review SMALLFIX_R2-20261202, finding 10) found that recount incomplete, and the three
+  rows were reconciled again against the dated notes in every file their entries name, which added 7 sites: CX-182's
+  note in SOLVE_C_CLI.md's FILES list, CX-221's two notes in its EXIT STATUS table, and CX-349's notes in
+  QUERY_INVENTORY.md (one more), TR-12 (one, also listed above under CX-348) and the lower-bound evidence README
+  (two). TR-12's v1.28 revision row is the row those notes point to, not a note, and is not counted; nor is the
+  disclosure registry's comment, which names CX-349. Its review of the fifth draft (review SMALLFIX_R5-20261203,
+  finding 2) found that the CX-163, CX-193, CX-210 and CX-219 rows named notes made by other entries (CX-180, CX-179
+  and CX-155; CX-186; CX-135; CX-200). Each of those four rows now names the note its own entry says it made, which
+  took one site out; the six other entries are not added here. The other 20 rows were not recounted site by site.
+  Not counted: sites fixed in place with no note, which has been the practice since about CX-389.
+
+**Not changed.** No figure, token, count, verdict or canonical sha. No document note is re-keyed; putting the CX id
+into the notes above would change those lines and is left for a later batch.
+
+**Tests.** `TestQ1137CrossLinks` compares the table's rows that begin `| CX-` with its own copy: the entry, each
+site's file and line numbers, and the key cell as one string (a section label such as `(§--merge)` is not compared,
+and a row in another form is not read). It compares each bullet's first CX id and its file and line numbers, and
+requires those lines at e416986b to name that id; it checks the TR-6 and TR-9 backlinks, phrases of the CX-364
+paragraph and the stated count. For the sites it holds 62 excerpts, each with a key, copied from the cited lines at
+e416986b, the revision the numbers are measured on, and requires each there, holding its key (not joined to a letter
+or digit) and a date. The keys are not compared with the key cells, and that the date is the key's own was judged by
+reading, not tested; on line 134 of the lower-bound README it is not (the key cell says so). It reads the run's date
+and line, the TR-9 row and the count from the published text. Planted mutants (swapped keys, a deleted site, a
+changed key, a renamed entry, a removed backlink, a wrong run line or date, a wrong TR-9 row, a wrong count, a key
+moved out of its dated note) must fail. Its marker-inventory checks run `--list` outside a work tree and with
+`GIT_DIR` set to a bare repository, and require one `CORRECTION_MARKER_INVENTORY=ERROR` line on stderr and exit 2 in
+both, and nothing on stdout in the second (on the parent tree the first printed a traceback and no verdict line).
+
+Audit, entry and fix by Claude Opus 5.5 lanes. Developed with AI assistance (Claude, Anthropic).

@@ -66,6 +66,12 @@
 #   kind=changelog  a revision-history row (`| vN.M |`). The report's own changelog, read by
 #                   GATE 12/13. Counted, never ablated, never moved.
 #   CORRECTIONS.md and HISTORY.md are excluded: both are append-only ledgers.
+#   SCOPE, stated 2026-12-02 (Q-1137, CX-37H-H): "every inline correction MARKER" above means the forms listed here
+#   and no others. Most dated notes that carry a CX id are not in them: the `"…" until DATE, CX-…` form (which
+#   quotes withdrawn wording), `⚠ **[DATE, CX-…]**` / `⚠ *(DATE, CX-…: …)*`, `[SCOPED …` / `[Scoped …`, and
+#   `(updated|labelled|qualified|added|Note DATE, CX-…`. Measured on 1b0bb9d2: 282 of 363 CX-bearing note lines have
+#   no row. Those are never ablated, so a gate's dependence on them is not measured, and COMPLETE does not cover
+#   them. Widening the grammar (with known answers and a full re-review) is not done.
 #
 # USAGE (the ablation runs the doc gates twice, ~3 minutes on a 16-core box: NOT on a 2-core one)
 #   scripts/correction_marker_inventory.sh            # write documentation/CORRECTION_MARKER_INVENTORY.tsv
@@ -1553,7 +1559,23 @@ SOLO_ANCHORED = {
 }
 
 def md_files():
-    out = subprocess.run(['git', 'ls-files', '-z', '--', '*.md'], capture_output=True, check=True).stdout
+    # Q-1137 (CX-37H-H): outside a git work tree `git ls-files` exits 128; that used to end in a traceback with no
+    # verdict line. A corpus that cannot be listed is ERROR, never an empty inventory. A successful `git ls-files` is
+    # not proof of a work tree: with GIT_DIR set to a bare repository it lists an index, possibly an empty one
+    # (OpenAI Codex review SMALLFIX-20261202, finding 18), so the work tree is asked for first, and only the literal
+    # answer `true` passes.
+    try:
+        wt = subprocess.run(['git', 'rev-parse', '--is-inside-work-tree'], capture_output=True)
+        if wt.returncode != 0 or wt.stdout.strip() != b'true':
+            raise subprocess.CalledProcessError(wt.returncode or 1, 'git rev-parse', wt.stdout,
+                                                wt.stderr or b'not inside a git work tree (git rev-parse '
+                                                b'--is-inside-work-tree: ' + (wt.stdout.strip() or b'no answer') + b')')
+        out = subprocess.run(['git', 'ls-files', '-z', '--', '*.md'], capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        err = getattr(e, 'stderr', b'') or b''
+        print('CORRECTION_MARKER_INVENTORY=ERROR cannot list the markdown files (git: %s)'
+              % (err.decode('utf-8', 'replace').strip().split('\n')[0] or e), file=sys.stderr)
+        sys.exit(2)
     return sorted(f for f in out.decode().split('\0') if f and not EXCLUDE.search(f))
 
 def lsha(s):

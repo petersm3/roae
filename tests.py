@@ -79358,6 +79358,735 @@ class TestQ1166Row249Notes(unittest.TestCase):
                     self.assertNotEqual(self._problems(m), [], name)
 
 
+class TestQ1137CrossLinks(unittest.TestCase):
+    """Backlog Q-1137 (CORRECTIONS CX-37H-H): the cross-link entry for dated notes keyed on a backlog or review id,
+    notes in files their entry does not list, one revision row and one "Not changed here" list. The entry cites lines
+    by number, measured on e416986b. The test compares the table's rows that begin `| CX-` with TABLE (the entry;
+    each site's file and line numbers, a section label such as `(§--merge)` dropped; the key cell as one string),
+    and each bullet's first CX id and its file and line numbers with BULLETS, and checks phrases of the two
+    paragraphs; a row in another form, a section label and a bullet's later ids are not compared. It reads every
+    site at e416986b, the revision the numbers are measured on, never in the live tree, where an unrelated insertion
+    would move them. For each site, TABLE holds one or more (key, excerpt) pairs, 62 in all; each excerpt is copied
+    verbatim from the cited lines at e416986b and is the dated clause that carries its key. The test proves that each
+    excerpt occurs in its cited lines at e416986b, that it holds its key with no word character or `-` just before
+    it and no word character or `#` just after it (so `V3A` would pass inside `V3A-032#5`, and `Q-619` inside
+    `Q-619 #4`) and a date, and that it is at most 200 characters unless LONG names its site (LONG's reasons are
+    for a reader and are not checked). TABLE's keys are not compared with the published key cells. It does not
+    prove the reading: that the date in an excerpt is that key's own was judged by reading the frozen revision, and
+    that reading was reviewed by hand. It is not so at line 134 of the lower-bound README, whose note's only date,
+    2026-09-30, is the operator's ruling, while its key v1.28 is dated 2026-10-11 in its revision row; the entry's
+    key cell says so. One excerpt names a run directory; like CX-267's run file, its name is read from e416986b's
+    tree, not written here.
+    Planted mutants of the entry and of a site must fail; the entry's mutants are counted and made inside the
+    CX-37H-H entry only, so a later entry that repeats one of their phrases (a passing control below) cannot turn the
+    test red. The marker inventory's `--list` must print one CORRECTION_MARKER_INVENTORY=ERROR line on stderr and
+    exit 2 outside a git work tree, and also when GIT_DIR names a bare repository (git can read an index there, but
+    there is no work tree), where stdout must also be empty.
+    OpenAI Codex review SMALLFIX-20261202, findings 11, 12 and 18: the first draft pooled keys across a row, accepted
+    any 40 sites, judged the dated coordinates against the live tree, took the run file from an unchecked
+    `git ls-files` and covered only the no-repository case. Review SMALLFIX_R2-20261202, findings 10 and 11: three
+    recounted rows still lacked sites (then 60), and the test checked its own constants for the run's line and date,
+    the TR-9 row and the site count; each is now read from the published text, with a mutant. Reviews
+    SMALLFIX_R3-20261202 (findings 2 and 3) and SMALLFIX_R4-20261202 (findings 1 and 3): a rule that judged from the
+    text which date belongs to which key kept admitting keys whose own date was gone (and skipped the 21 keys that
+    are themselves a date or a dated phrase), and the entry mutants were counted over the whole ledger. The rule was
+    replaced by the excerpts (ruled by Claude Fable 5.2), SITE_MUTANTS keeps 18 site mutants of the shapes those
+    reviews planted (three further shapes were run once by hand and are not in the suite), and the entry mutants are
+    made inside the entry. Review SMALLFIX_R5-20261203: finding 2, four rows (CX-163, CX-193, CX-210, CX-219) named
+    notes made by other entries and now name their own entries' notes (60 sites became 59, and the six site
+    mutants on CX-193's former site are made on its note); finding 1, the line-134 exception above; findings 6, 7,
+    8, 9 and 11, this docstring said more than the checks do, and now says what they check.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    REV = "e416986b"   # the revision CX-37H-H's line numbers are measured on
+    RUN_DATE, RUN_LINE = "2026-07-16", 84   # CX-267's site: the entry names the run directory by its date
+    RUN = re.compile(r"runs/" + RUN_DATE.replace("-", "") + r"_f1c5_[^/]*/layer_curve\.md")
+    # CX-133's LEADERBOARD.md excerpt cites a log in a run directory; the directory's name is read at REV
+    RUN100T = ("{RUN100T}", re.compile(r"runs/(20260419_100T_d3_[^/]*)/analyze_output\.log\.gz"))
+    TR9_ROW, SITE_COUNT = 474, 59   # the kept TR-9 revision row (CX-364), and the count the entry states
+    _subst = {}   # placeholder -> name, set by _base (an excerpt left unresolved fails its site)
+    TABLE = (   # (entry, the key cell as published, ((file, first line, last line, ((key, excerpt), ...)), ...))
+        ('CX-97', 'Q-758 and Codex V3A-032#5; Q-758 and Codex V3A-032#3', (
+            ('documentation/LARGE_SCALE_CAMPAIGNS.md', 252, 252, (
+                ('Q-758',
+                 '⚠ **[CORRECTED 2026-09-25 (Q-758, Codex V3A-032#5) — the mechanism this subsection asserts'),
+                ('V3A-032#5',
+                 '⚠ **[CORRECTED 2026-09-25 (Q-758, Codex V3A-032#5) — the mechanism this subsection asserts'),
+            )),
+            ('documentation/LARGE_SCALE_CAMPAIGNS.md', 452, 452, (
+                ('Q-758',
+                 '# ⚠ CORRECTED 2026-09-25 (Q-758, Codex V3A-032#3): a line here read'),
+                ('V3A-032#3',
+                 '# ⚠ CORRECTED 2026-09-25 (Q-758, Codex V3A-032#3): a line here read'),
+            )),
+        )),
+        ('CX-151', 'V3A-134#9; V3A-134#9 and Q-331; Q-444', (
+            ('documentation/DEVELOPMENT.md', 2428, 2428, (
+                ('V3A-134#9',
+                 '⚠ *Added 2026-09-26 (V3A-134#9): section [25] of that log is not a count-drift baseline.'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 2821, 2821, (
+                ('V3A-134#9',
+                 '⚠ *(Changed 2026-09-26, V3A-134#9: §[25], the per-sub-branch table'),
+                ('Q-331',
+                 'Also 2026-09-26, Q-331 item 3: §[22]\'s line "KW percentile within C1-C5 dataset" now reads'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 3230, 3230, (
+                ('Q-444',
+                 ('⚠ *Added 2026-09-26 (Q-444): the flushed `sub_flush_chunk_*.bin` files are merged by `./solve '
+                 '--merge`')),
+            )),
+        )),
+        ('CX-163', ('Q-839; Q-840 (line 1587 of DEVELOPMENT.md also carries notes keyed Q-837, Q-848 and a later '
+                    'Q-840; those belong to other entries)'), (
+            ('documentation/SOLVE_C_CLI.md', 2910, 2910, (
+                ('Q-839',
+                 ('since 2026-09-26 (Q-839) any argument is refused with exit 2 and a `LIST_BRANCHES_ARGS=REFUSED` '
+                  'line')),
+            )),
+            ('documentation/DEVELOPMENT.md', 1587, 1587, (
+                ('Q-840',
+                 '⚠ *(Q-840, 2026-09-26: fixed in code.'),
+            )),
+        )),
+        ('CX-182', ('Q-844 (line 1503 of DEVELOPMENT.md also carries notes keyed Q-619 #4 and Q-837; those belong to '
+               'other entries)'), (
+            ('documentation/DEVELOPMENT.md', 1503, 1503, (
+                ('Q-844',
+                 '⚠ *(Q-844, 2026-09-26: which paths run the guard.'),
+            )),
+            ('documentation/DEVELOPMENT.md', 1553, 1553, (
+                ('Q-844',
+                 '⚠ *(Q-844, 2026-09-26: `--sub-branch` and `--branch` now run the same check'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 2885, 2885, (
+                ('Q-844',
+                 ("⚠ *(2026-09-26, Q-844: it now runs the full enumeration's `build.sha` check before it reads "
+                 '`checkpoint.txt`')),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 2899, 2899, (
+                ('Q-844',
+                 ("⚠ *(2026-09-26, Q-844: it now runs the full enumeration's `build.sha` check after its arguments "
+                 'are validated')),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 3350, 3350, (
+                ('Q-844',
+                 ('⚠ *(2026-09-26, Q-844: the paths that exit 26 are the full enumeration, `--branch` and '
+                 '`--sub-branch`')),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 3500, 3500, (
+                ('Q-844',
+                 '(and, from 2026-09-26, Q-844, at `--branch` / `--sub-branch` startup)'),
+            )),
+        )),
+        ('CX-193', 'Q-855', (
+            ('documentation/SOLVE_C_CLI.md', 2832, 2832, (
+                ('Q-855',
+                 '*(2026-09-26, Q-855: a shown record that is not a valid record is flagged, not hidden.'),
+            )),
+        )),
+        ('CX-210', 'none ("2026-09-27, lane HL")', (
+            ('documentation/SOLVE_C_CLI.md', 3016, 3016, (
+                ('2026-09-27, lane HL',
+                 ('*(2026-09-27, lane HL: a config that hits the cap prints `TIMEOUT (<nodes> nodes in <limit>s). '
+                  'Inconclusive.` with the limit it ran under.')),
+            )),
+        )),
+        ('CX-219', "Q-874 (the line's Q-864 note is CX-200's)", (
+            ('documentation/SOLVE_C_CLI.md', 1632, 1632, (
+                ('Q-874',
+                 '*(2026-09-27, Q-874: a layer file that is absent is not retained and is skipped, as before;'),
+            )),
+        )),
+        ('CX-220', 'Q-828', (
+            ('documentation/SOLVE_C_CLI.md', 197, 197, (
+                ('Q-828',
+                 ('*(2026-09-27, Q-828: every enumeration run (this default mode, `--branch`, and the parallel '
+                 '`--sub-branch` path)')),
+            )),
+            ('documentation/DEVELOPMENT.md', 1144, 1144, (
+                ('Q-828',
+                 '*(2026-09-27, Q-828:)* the helper also refuses a training workload that did not finish.'),
+            )),
+            ('documentation/PERFORMANCE_HISTORY.md', 1129, 1129, (
+                ('Q-828',
+                 ('*[Note 2026-09-27, Q-828: none of these three checks could tell a training workload that was '
+                 'stopped from one that finished.')),
+            )),
+        )),
+        ('CX-221', 'Q-875', (
+            ('documentation/DEVELOPMENT.md', 1574, 1574, (
+                ('Q-875',
+                 ('⚠ *(Q-875, 2026-09-27: a new top-level key `sidecars_unusable` counts the '
+                 '`sub_*.bin.provenance.json` files')),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 2775, 2775, (
+                ('Q-875',
+                 '⚠ *(Q-875, 2026-09-27: a `sub_*.bin` that exists but cannot be read'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 1632, 1632, (
+                ('Q-875',
+                 '*(2026-09-27, Q-875: a layer whose sidecar could not be regenerated'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 3342, 3342, (
+                ('Q-875',
+                 ('| 0 | Success *(2026-09-27, Q-875: a merge whose `solutions.bin`, sha and auto-verify are '
+                 'complete')),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 3345, 3345, (
+                ('Q-875',
+                 ('since 2026-09-27, Q-875, also a `sub_*.bin` the merge scan cannot read or size, '
+                 '`MERGE_SHARD=UNREADABLE`')),
+            )),
+        )),
+        ('CX-223', 'Q-877', (
+            ('documentation/SOLVE_C_CLI.md', 3128, 3128, (
+                ('Q-877',
+                 '(Q-877, 2026-09-27: it said "clean completion")'),
+            )),
+            ('documentation/DEVELOPMENT.md', 2273, 2273, (
+                ('Q-877',
+                 "re-cited after Q-877's insertions, 2026-09-27, and again after FV2-R's, 2026-11-04)"),
+            )),
+        )),
+        ('CX-235', 'Q-881', (
+            ('documentation/DEVELOPMENT.md', 1463, 1463, (
+                ('Q-881',
+                 '`solve --merge` refuses the directory while it is there; Q-881, 2026-09-27)'),
+            )),
+            ('documentation/SOLVE_C_CLI.md', 2787, 2787, (
+                ('Q-881',
+                 ('*(2026-09-27, Q-881: each layer is checked as `--merge` checks CWD, in sort order, before any '
+                 'link')),
+            )),
+        )),
+        ('CX-251', 'Q-888; Q-317', (
+            ('documentation/LARGE_SCALE_CAMPAIGNS.md', 468, 468, (
+                ('Q-888',
+                 '# [2026-10-01, Q-888 (1): solve now exits 36 here, with BRANCH_OUTPUT=PARTIAL'),
+            )),
+            ('documentation/LARGE_SCALE_CAMPAIGNS.md', 1102, 1102, (
+                ('Q-317',
+                 '*(2026-10-01, Q-317 (2): a task stopped by `SOLVE_PER_TASK_NODE_LIMIT` is now `completed=0`;'),
+            )),
+        )),
+        ('CX-267', 'Q-943', (
+            ('RUN', RUN_LINE, RUN_LINE, (
+                ('Q-943',
+                 '*(Corrected 2026-10-02, Q-943: the k=19 bar was drawn with 35 marks,'),
+            )),
+        )),
+        ('CX-271', 'Q-946', (
+            ('documentation/LITERATURE_RULES_POPULATION_TESTS.md', 297, 297, (
+                ('Q-946',
+                 '*(2026-10-02, Q-946: now written —'),
+            )),
+        )),
+        ('CX-274', 'none ("Added 2026-10-02")', (
+            ('documentation/SOLVE.md', 103, 103, (
+                ('Added 2026-10-02',
+                 '*(Added 2026-10-02: that estimate is the measurement this paragraph asked for.'),
+            )),
+        )),
+        ('CX-275', 'none ("Added 2026-10-02")', (
+            ('documentation/CRITIQUE.md', 439, 439, (
+                ('Added 2026-10-02',
+                 '*(Added 2026-10-02: the Jing Fang count depends on the palace order.'),
+            )),
+        )),
+        ('CX-349', ('the date "2026-10-11" or the revision row "v1.28" (on line 134 of the lower-bound README the '
+                    "note's only date, 2026-09-30, is the operator's ruling; v1.28 is dated 2026-10-11 in its "
+                    'revision row)'), (
+            ('reports/TR12_QUERY_PROGRAM.md', 53, 53, (
+                ('2026-10-11',
+                 '⚠ *(Updated 2026-10-11, v1.28: the verdict is now published, one-sided:'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 90, 90, (
+                ('2026-10-11',
+                 '*(published one-sided on 2026-10-11, v1.28, §3)*'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 113, 113, (
+                ('2026-10-11',
+                 '⚠ *(Updated 2026-10-11, v1.28: the verdict is now published, one-sided:'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 910, 910, (
+                ('2026-10-11',
+                 ('*(Published one-sided on 2026-10-11 from the lower-bound certificate, §3; still not drawn from '
+                 'this panel.)*')),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 1040, 1040, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11: the published call now uses a public rate,'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 1041, 1041, (
+                ('2026-10-11',
+                 ('⚠ *(Updated 2026-10-11, v1.28: no longer withheld — it is made one-sided, in time units, '
+                 'below.)*')),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 1068, 1068, (
+                ('2026-10-11',
+                 ('⚠ *(2026-10-11: the t-ladder with the lower-bound certificate now gives a floor rather than an '
+                 'exact factor;')),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 1096, 1096, (
+                ('2026-10-11',
+                 ('⚠ *(Updated 2026-10-11, v1.28. The operator ruled on 2026-09-30 that the one-sided call may be '
+                 'published, in node-count or time units,')),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 1116, 1116, (
+                ('2026-10-11',
+                 '*(2026-10-11: that call is now made one-sided, from the lower-bound certificate, §3.)*'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 2286, 2286, (
+                ('2026-10-11',
+                 '*(It is now published one-sided, 2026-10-11, §3.)*'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 2656, 2656, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11, v1.28: published one-sided, `TR12_XA_CD=ONE-SIDED:lower-bound`,'),
+            )),
+            ('reports/TR12_QUERY_PROGRAM.md', 2823, 2823, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11: the XA-c/d query now has one and publishes a one-sided floor, v1.28)*'),
+            )),
+            ('documentation/QUERY_INVENTORY.md', 222, 222, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11: the battery row still skips, as listed here.'),
+            )),
+            ('documentation/QUERY_INVENTORY.md', 271, 271, (
+                ('2026-10-11',
+                 ('→ `TR12_XA_CD=ONE-SIDED:lower-bound` (2026-10-11, the public lower-bound certificate, time '
+                 'units, TR-12 §3 v1.28)')),
+            )),
+            ('documentation/QUERY_INVENTORY.md', 780, 780, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11: published one-sided, `TR12_XA_CD=ONE-SIDED:lower-bound`,'),
+            )),
+            ('viz/viz_kc_river.md', 47, 47, (
+                ('2026-10-11',
+                 '*(published one-sided on 2026-10-11, TR-12 §3, and not drawn from this figure)*'),
+            )),
+            ('reports/evidence/w0d_lower_bound/README.md', 117, 117, (
+                ('2026-10-11',
+                 '⚠ *(2026-10-11: the anchors are now supplied and the call is published'),
+            )),
+            # the one excerpt whose date is not its key's: 2026-09-30 is the operator's ruling, v1.28's own date
+            # (2026-10-11) is in TR-12's revision row (Codex SMALLFIX_R5 finding 1; stated in the key cell above)
+            ('reports/evidence/w0d_lower_bound/README.md', 134, 134, (
+                ('v1.28',
+                 ('*(The operator ruled on 2026-09-30 that it may, in node-count or time units with no money '
+                 'figure; TR-12 §3 v1.28 publishes it.)*')),
+            )),
+        )),
+        ('CX-397', 'Codex final review F11-008#2', (
+            ('documentation/CLAIMS_DECIDED.md', 107, 107, (
+                ('F11-008#2',
+                 ("*(Not the only one, noted 2026-10-17 from Codex's final review, F11-008#2: the "
+                 "complement-distance row's 560T minimum and tie rate")),
+            )),
+        )),
+        ('CX-398', 'Codex final review F11-006#19', (
+            ('reports/METHODS.md', 277, 278, (
+                ('F11-006#19',
+                 'Replaced 2026-10-17, Codex final review,\n  F11-006#19.)*'),
+            )),
+        )),
+        ('CX-35Y-F', 'none ("2026-10-22")', (
+            ('documentation/DESCRIPTION_LENGTH.md', 195, 195, (
+                ('2026-10-22',
+                 ('*(2026-10-22: "contains the exact value inside its stated envelope" and "well within ±0.01%" '
+                 'are not established')),
+            )),
+        )),
+        ('CX-36C-C', 'none ("Attribution note, 2026-10-29")', (
+            ('documentation/CRITIQUE.md', 533, 533, (
+                ('Attribution note, 2026-10-29',
+                 '*(Attribution note, 2026-10-29: the Zheng Qiao credit for the trigram-clustering axis'),
+            )),
+        )),
+        ('CX-36C-E', 'Codex F02-007#5', (
+            ('documentation/PREREGISTRATION_ESCROW.md', 406, 406, (
+                ('F02-007#5',
+                 ('⚠ *(Annotated 2026-10-29, Codex F02-007#5: "the first row … published before the measurement it '
+                 'governs" is not exact')),
+            )),
+        )),
+        ('CX-133', ('CX-131: both markers say "Same defect as the CRITIQUE.md line corrected by CX-131"; CX-133 is '
+               'the entry that made them'), (
+            ('enumeration/LEADERBOARD.md', 7, 7, (
+                ('Same defect as the CRITIQUE.md line corrected by CX-131',
+                 ('⚠ **[CORRECTED 2026-09-25 — this called `{25, 27}` one of the most informationally independent '
+                 'boundary pairs (the original joined those two words with a hyphen) and said that explained why '
+                 "they keep appearing. §[9]'s ratio is joint(b1, b2) / min(single(b1), single(b2)) over the "
+                 'records that match King Wen at each boundary (`solve.c` §[9] "Boundary redundancy"). That is an '
+                 'overlap coefficient, not an independence measure: for independent events it equals the LARGER '
+                 'of the two single rates. The 0.007 was not re-measured; the tracked 100T log '
+                 "(`runs/{RUN100T}/analyze_output.log.gz`) gives `b=25, b'=27  joint=198676  min_single=23257842  "
+                 "ratio=0.009`, the highest of that run's ten lowest-overlap pairs. Same defect as the "
+                 'CRITIQUE.md line corrected by CX-131.]**')),
+            )),
+            ('documentation/PROJECT_OVERVIEW.md', 103, 103, (
+                ('Same defect as the CRITIQUE.md line corrected by CX-131',
+                 ('⚠ **[CORRECTED 2026-09-25 — this bullet opened "The back-zone boundaries 25, 26 and 27 are the '
+                 'most independent of the cascade region", called the §[9] list the "most-independent list" (the '
+                 'label `solve.c` prints) and said "this independence" made {25, 27} valuable; the note above '
+                 'likewise says "independence of **26**", and the section heading still reads "independence". '
+                 "§[9]'s ratio is joint(b1, b2) / min(single(b1), single(b2)) over the records that match King "
+                 'Wen at each boundary: an overlap coefficient, not an independence measure — for independent '
+                 'events it equals the LARGER of the two single rates, and a ratio near 0 means the two sets '
+                 'barely overlap. Read each of those as low overlap. The figures are unchanged. Same defect as '
+                 'the CRITIQUE.md line corrected by CX-131.]**')),
+            )),
+        )),
+    )
+    BULLETS = (   # (the CX id the note names, ((file, first line, last line), ...))
+        ('CX-134', (('documentation/DEVELOPMENT.md', 931, 931), ('documentation/DEVELOPMENT.md', 971, 971),
+                    ('documentation/LARGE_SCALE_CAMPAIGNS.md', 309, 309),
+                    ('documentation/LARGE_SCALE_CAMPAIGNS.md', 312, 312),
+                    ('documentation/LARGE_SCALE_CAMPAIGNS.md', 313, 313),
+                    ('documentation/LARGE_SCALE_CAMPAIGNS.md', 466, 466),
+                    ('documentation/LARGE_SCALE_CAMPAIGNS.md', 526, 526))),
+        ('CX-248', (('documentation/DEVELOPMENT.md', 2776, 2777),)),
+        ('CX-36Y-A', (('documentation/SOLVE_PY_CLI.md', 619, 619),)),
+        ('CX-232', (('documentation/PREREGISTRATION_ESCROW.md', 88, 93),)),
+        ('CX-348', (('reports/TR12_QUERY_PROGRAM.md', 1096, 1096),)),
+        ('CX-161', (('documentation/SOLVE_C_CLI.md', 3549, 3549),)),
+        ('CX-65', (('reports/evidence/tr12/README.md', 63, 66),)),
+        ('CX-230', (('reports/evidence/r11/PHASE2_README.md', 15, 15),)),
+    )
+
+    SITE = re.compile(r'([\w./-]+\.md)(?::(\d+(?:-\d+)?(?:, :\d+(?:-\d+)?)*)| \(((?::\d+(?:-\d+)?(?:, )?)+)\))')
+
+    # excerpts over 200 characters, by site, with the reason (the reasons are for a reader: the test checks only
+    # which sites are listed; Codex SMALLFIX_R5 finding 8)
+    LONG = {
+        ("enumeration/LEADERBOARD.md", 7): "the note is quoted whole; the span from its date through its key alone is"
+                                           " 768 characters",
+        ("documentation/PROJECT_OVERVIEW.md", 103): "the note is quoted whole; the span from its date through its key"
+                                                    " alone is 768 characters",
+    }
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def _git(self, *args):
+        return subprocess.run(["git", "-C", self.ROOT] + list(args), capture_output=True, text=True)
+
+    def _base(self):
+        """A reader of files at REV; the test is SKIPPED, saying why, when this checkout cannot read REV."""
+        if self._git("cat-file", "-e", self.REV + "^{commit}").returncode != 0:
+            self.skipTest("CX-37H-H's line numbers are dated %s, and this checkout cannot read that commit (no .git, "
+                          "or a shallow or partial clone): the dated coordinates cannot be checked here" % self.REV)
+        paths = self._git("ls-tree", "-r", "--name-only", self.REV, "--", "runs/").stdout.split("\n")
+        runs = [p for p in paths if self.RUN.fullmatch(p)]
+        self.assertEqual(len(runs), 1, "CX-267's run file must be unique at %s: %r" % (self.REV, runs))
+        logs = [m.group(1) for m in map(self.RUN100T[1].fullmatch, paths) if m]
+        self.assertEqual(len(logs), 1, "CX-133's run directory must be unique at %s: %r" % (self.REV, logs))
+        self._subst = {self.RUN100T[0]: logs[0]}
+        cache = {}
+
+        def read(rel):
+            rel = runs[0] if rel == "RUN" else rel
+            if rel not in cache:
+                r = self._git("show", "%s:%s" % (self.REV, rel))
+                self.assertEqual(r.returncode, 0, "cannot read %s at %s: %s" % (rel, self.REV, r.stderr.strip()))
+                cache[rel] = r.stdout.split("\n")
+            return cache[rel]
+        return read
+
+    DATE = re.compile(r"20\d\d-\d\d-\d\d")
+
+    @staticmethod
+    def _whole(key):
+        """Key with no word character or `-` just before it and no word character or `#` just after it: `V3A-032` is not found in `V3A-032#5`; `Q-619` is found in `Q-619 #4`."""
+        return re.compile(r"(?<![\w-])" + re.escape(key) + r"(?![\w#])")
+
+    def _table_problems(self, table):
+        """The constant self-checks, run on a TABLE: each excerpt holds its key whole and a date, and is at most 200
+        characters unless LONG names its site."""
+        bad = []
+        for ent, _, sites in table:
+            for rel, a, _, pairs in sites:
+                for k, ex in pairs:
+                    if not self._whole(k).search(ex):
+                        bad.append("%s %s:%d: excerpt lacks its key %s" % (ent, rel, a, k))
+                    if not self.DATE.search(ex):
+                        bad.append("%s %s:%d: excerpt for %s holds no date" % (ent, rel, a, k))
+                    if len(ex) > 200 and (rel, a) not in self.LONG:
+                        bad.append("%s %s:%d: excerpt for %s is %d characters" % (ent, rel, a, k, len(ex)))
+        return bad
+
+    @classmethod
+    def _table_sites(cls, cell):
+        if "`layer_curve.md`" in cell:   # the run's date and line are read from the cell, not assumed
+            m = re.fullmatch(r"the (\d{4}-\d\d-\d\d) f1c5 run directory's `layer_curve\.md`:(\d+)", cell)
+            if m is None or m.group(1) != cls.RUN_DATE:
+                return None
+            return (("RUN", int(m.group(2)), int(m.group(2))),)
+        out = []
+        for grp in cell.split("; "):
+            m = re.match(r"([\w./-]+\.md):(.*)$", grp)
+            if m is None:
+                return None
+            for part in m.group(2).split(", "):
+                mm = re.match(r":?(\d+)(?:-(\d+))?(?: \(§[^)]*\))?$", part.strip())
+                if mm is None:
+                    return None
+                out.append((m.group(1), int(mm.group(1)), int(mm.group(2) or mm.group(1))))
+        return tuple(out)
+
+    def _entry_problems(self, cx):
+        """What the published entry says, against TABLE, BULLETS and the two paragraphs."""
+        bad = []
+        if cx.count("\n## CX-37H-H — ") != 1:
+            return ["ENTRY_HEADING"]
+        e = cx.split("\n## CX-37H-H — ", 1)[1].split("\n## ", 1)[0]
+        rows = []
+        for l in e.split("\n"):
+            if re.match(r"\| CX-[\w-]+ \| ", l):
+                c = [x.strip() for x in l.strip("|").split(" | ")]
+                rows.append((c[0], c[2], self._table_sites(c[1])) if len(c) == 3 else ("?", l, None))
+        want = [(ent, key, tuple(s[:3] for s in sites)) for ent, key, sites in self.TABLE]
+        if rows != want:
+            bad += ["TABLE_ROW %r" % (g,) for g, w in zip(rows, want) if g != w][:5] or ["TABLE_ROWS_%d" % len(rows)]
+        block = e.split("**Notes in files their entry does not list.**", 1)[-1].split("\n\n**", 1)[0]
+        got = []
+        for b in ("\n" + block).split("\n- ")[1:]:
+            b = " ".join(b.split())
+            ids = re.findall(r"CX-[0-9A-Z]+(?:-[A-Z])?", b)
+            sites = []
+            for m in self.SITE.finditer(b):
+                for part in (m.group(2) or m.group(3)).replace(":", "").split(", "):
+                    a, _, z = part.partition("-")
+                    sites.append((m.group(1), int(a), int(z or a)))
+            got.append((ids[0] if ids else "?", tuple(sites)))
+        if tuple(got) != self.BULLETS:
+            bad.append("BULLETS")
+        flat = " ".join(e.split())
+        # (each literal that has the shape of a line citation is split, so the citation gate and the marker
+        # inventory do not read this file as citing those lines)
+        if ("TR-6's v1.12 row (reports/TR6_PARITY_SKELETON.md" ":204) names CX-232. CX-232 also covers TR-6 §1"
+                not in flat):
+            bad.append("TR6_BACKLINK")
+        if ("CX-37C-A corrected TR-12's copy (§10.G)." not in flat
+                or "its TR-9 edit is the C5 ledger row, not the revision row CX-364 listed. Two sites were kept: TR-9's"
+                   " v1.9 revision row still gives the 0.999956 ratio" not in flat
+                or "the landed run's README keeps its reading" not in flat
+                or "CX-37C-H is the \"later class entry\" CX-364 deferred to." not in flat):
+            bad.append("CX364_DISPOSITION")
+        m = re.search(r"\(reports/TR9_PRICING_THE_CONSTRAINTS\.md" r":(\d+); a revision row is history", flat)
+        if m is None or int(m.group(1)) != self.TR9_ROW:
+            bad.append("TR9_BACKLINK")
+        m = re.search(r"The table names (\d+) sites\.", flat)
+        if m is None or int(m.group(1)) != sum(len(s) for _, _, s in self.TABLE):
+            bad.append("SITE_COUNT")
+        for h in ("CX-232", "CX-364", "CX-37C-A", "CX-37C-H"):
+            if cx.count("\n## %s — " % h) != 1:
+                bad.append("NO_ENTRY " + h)
+        return bad
+
+    def _site_problems(self, read):
+        bad = []
+        for ent, key, sites in self.TABLE:
+            for rel, a, b, pairs in sites:
+                lines = read(rel)
+                body = "\n".join(lines[a - 1:b]) if b <= len(lines) else ""
+                for k, ex in pairs:
+                    for tok, name in self._subst.items():
+                        ex = ex.replace(tok, name)
+                    if ex not in body:
+                        bad.append("%s: %s lines %d-%d do not hold the excerpt for %s" % (ent, rel, a, b, k))
+        for cxid, sites in self.BULLETS:
+            for rel, a, b in sites:
+                if cxid not in "\n".join(read(rel)[a - 1:b]):
+                    bad.append("%s: %s lines %d-%d do not name it" % (cxid, rel, a, b))
+        tr6 = read("reports/TR6_PARITY_SKELETON.md")[203]
+        if not tr6.startswith("| v1.12 | 2026-09-29 |") or "CX-232" not in tr6:
+            bad.append("TR6_ROW")
+        tr9 = read("reports/TR9_PRICING_THE_CONSTRAINTS.md")[self.TR9_ROW - 1]   # the kept CX-364 site (Codex F10)
+        if not tr9.startswith("| v1.9 | 2026-07-16 |") or "0.999956" not in tr9:
+            bad.append("TR9_KEPT_ROW")
+        return bad
+
+    def test_q1137_entry_is_the_table_the_bullets_and_the_links(self):
+        self.assertEqual(self._entry_problems(self._r("documentation/CORRECTIONS.md")), [])
+        self.assertEqual(sum(len(s) for _, _, s in self.TABLE), self.SITE_COUNT, "TABLE holds the stated count")
+
+    def test_q1137_excerpts_hold_their_key_and_a_date(self):
+        self.assertEqual(self._table_problems(self.TABLE), [])
+        pairs = [(rel, a, k, ex) for _, _, sites in self.TABLE for rel, a, _, ps in sites for k, ex in ps]
+        self.assertEqual(len(pairs), 62, "62 (key, excerpt) pairs over the 59 sites")
+        self.assertEqual(sorted(self.LONG), sorted({(rel, a) for rel, a, _, ex in pairs if len(ex) > 200}),
+                         "LONG names exactly the long excerpts")
+        # each self-check can fail (planted on a copy of TABLE)
+        ent, cell, sites = self.TABLE[4]   # CX-193, one site, key Q-855
+        rel, a, b, ((k, ex),) = sites[0]
+        for name, bad_ex in (("key cut to a longer id", ex.replace("Q-855", "Q-8550")),
+                             ("date removed", ex.replace("2026-09-26, ", "")),
+                             ("too long and not in LONG", ex + " x" * 100)):
+            with self.subTest(selfcheck=name):
+                self.assertNotEqual(bad_ex, ex)
+                self.assertNotEqual(self._table_problems(((ent, cell, ((rel, a, b, ((k, bad_ex),)),)),)), [], name)
+
+    def test_q1137_every_site_holds_its_excerpts_at_the_dated_revision(self):
+        self.assertEqual(self._site_problems(self._base()), [])
+
+    # site mutants: (name, file, line, edits); each edit (old, new) is made on that line with old held there once,
+    # and old None replaces the whole line
+    SITE_MUTANTS = (
+        ("a site's key gone", "documentation/DEVELOPMENT.md", 1553, (("Q-844", "Q-845"),)),
+        ("a key outside any dated note", "documentation/SOLVE_C_CLI.md", 2832, (("(2026-09-26, Q-855:", "Q-855 ("),)),
+        ("a bullet's id gone", "reports/evidence/r11/PHASE2_README.md", 15, (("CX-230", "CX-23"),)),
+        ("a key after a closed dated note", "documentation/SOLVE_C_CLI.md", 2832,
+         (("(2026-09-26, Q-855:", "(2026-09-26) Q-855 ("),)),
+        ("the kept TR-9 row changed", "reports/TR9_PRICING_THE_CONSTRAINTS.md", 474, (("0.999956", "0.99997"),)),
+        # Codex SMALLFIX_R3 finding 2: a key whose only date is a neighbouring note's
+        ("Q-875 undated beside Q-941's note", "documentation/SOLVE_C_CLI.md", 3345,
+         (("since 2026-09-27, Q-875, also a `sub_*.bin` the merge scan cannot read or size, `MERGE_SHARD=UNREADABLE`",
+           "see Q-875 for the size error"),)),
+        ("Q-875 after Q-941's date", "documentation/SOLVE_C_CLI.md", 3345,
+         (("since 2026-09-27, Q-875, also a `sub_*.bin` the merge scan cannot read or size, `MERGE_SHARD=UNREADABLE`;"
+           " since 2026-10-03, Q-941,", "since 2026-10-03, Q-941, Q-875,"),)),
+        ("Q-855 in the sentence after a date", "documentation/SOLVE_C_CLI.md", 2832,
+         (("*(2026-09-26, Q-855: a shown record that is not a valid record is flagged, not hidden.",
+           "*Reviewed 2026-09-26.* See Q-855. *(A shown record that is not a valid record is flagged, not hidden."),)),
+        # Codex SMALLFIX_R4 finding 1: a key that is a date or a dated phrase, gone from its site
+        ("viz_kc_river.md:47 blanked", "viz/viz_kc_river.md", 47, ((None, ""),)),
+        ("a bare-date key deleted", "viz/viz_kc_river.md", 47,
+         (("published one-sided on 2026-10-11, TR-12 §3", "published one-sided, TR-12 §3"),)),
+        ("CX-274's \"Added 2026-10-02\" deleted", "documentation/SOLVE.md", 103,
+         (("*(Added 2026-10-02: that estimate", "*(That estimate"),)),
+        # Codex SMALLFIX_R4 finding 3: the key moved to a sentence of its own after another note, the key in a
+        # separate sentence inside the same parentheses, and the key and a date only inside a code string
+        ("3342: Q-875 moved after the CX-35X-C note", "documentation/SOLVE_C_CLI.md", 3342,
+         (("2026-09-27, Q-875: ", ""),
+          ("unaffected.)*", "unaffected. Separately, see Q-875 for the size error.)*"))),
+        ("2832: Q-855 in its own sentence, same parentheses", "documentation/SOLVE_C_CLI.md", 2832,
+         (("*(2026-09-26, Q-855: a shown record that is not a valid record is flagged, not hidden.",
+           "*(Reviewed 2026-09-26. See Q-855. A shown record that is not a valid record is flagged, not hidden."),)),
+        ("3342: key and date only in a code string", "documentation/SOLVE_C_CLI.md", 3342,
+         ((None, "| 0 | Success. Example diagnostic string: `2026-09-27, Q-875`. |"),)),
+        # further shapes from the same Codex round
+        ("3345: an earlier clause with a date and no id", "documentation/SOLVE_C_CLI.md", 3345,
+         (("since 2026-09-27, Q-875, also a `sub_*.bin` the merge scan cannot read or size, `MERGE_SHARD=UNREADABLE`",
+           "header checked 2026-10-03; see Q-875 for the size error"),)),
+        ("2832: key only in inline code", "documentation/SOLVE_C_CLI.md", 2832,
+         (("*(2026-09-26, Q-855: a shown record that is not a valid record is flagged, not hidden.",
+           "*Reviewed 2026-09-26, example command `echo Q-855`.* *(A shown record that is not a valid record is"
+           " flagged, not hidden."),)),
+        ("2832: another note's date", "documentation/SOLVE_C_CLI.md", 2832,
+         ((None, "| info | (Header reviewed 2026-10-03. Separately, see Q-855.) |"),)),
+        ("3345: another note's date", "documentation/SOLVE_C_CLI.md", 3345,
+         ((None, "| info | (Header reviewed 2026-10-03. Separately, see Q-875.) |"),)),
+    )
+
+    def test_q1137_mutants_fail(self):
+        cx = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(self._entry_problems(cx), [], "precondition: the real entry is clean")
+        muts = (
+            ("CX-163 keys swapped", "| Q-839; Q-840 (line", "| Q-840; Q-839 (line"),
+            ("two CX-220 sites deleted", "documentation/SOLVE_C_CLI.md" ":197; documentation/DEVELOPMENT.md" ":1144; "
+             "documentation/PERFORMANCE_HISTORY.md" ":1129 |", "documentation/SOLVE_C_CLI.md" ":197 |"),
+            ("a key changed", "| V3A-134#9; V3A-134#9 and Q-331; Q-444 |",
+             "| V3A-134#99; V3A-134#9 and Q-331; Q-444 |"),
+            ("an entry renamed", "| CX-163 | ", "| CX-999 | "),
+            ("the pooled CX-182 key", "| Q-844 (line 1503", "| Q-619 #4; Q-844 (line 1503"),
+            ("a bullet site deleted", "(" ":931, " ":971)", "(" ":931)"),
+            ("the CX-232 backlink removed", "names CX-232. CX-232 also covers", "names an entry. CX-232 also covers"),
+            ("the CX-364 disposition removed", "CX-37C-H is the \"later class entry\" CX-364\ndeferred to.", ""),
+            ("the kept TR-9 row dropped", "CX-364 listed. Two sites were kept: TR-9's v1.9 revision row still gives the"
+             " 0.999956 ratio", "CX-364 listed."),
+            # Codex SMALLFIX_R2 finding 11: published coordinates, the run's date and the count are read
+            ("the run's line changed", "`layer_curve.md`" ":84 |", "`layer_curve.md`" ":9999 |"),
+            ("the run's date changed", "the 2026-07-16 f1c5 run directory", "the 2026-07-17 f1c5 run directory"),
+            ("the TR-9 backlink changed", "(reports/TR9_PRICING_THE_CONSTRAINTS.md" ":474;",
+             "(reports/TR9_PRICING_THE_CONSTRAINTS.md" ":1;"),
+            ("the site count changed", "The table names 59 sites.", "The table names 12 sites."),
+            ("a recounted CX-349 site deleted", ":117, :134 |", ":117 |"),
+        )
+        # Codex SMALLFIX_R3 finding 3: each mutant is counted and made inside the CX-37H-H entry only. Control: a
+        # later entry that repeats every mutant's text leaves the real entry clean, and every mutant still fails.
+        control = cx.rstrip("\n") + "\n\n## CX-99Z-Z — a later entry (control)\n\n" + "\n".join(
+            old for _, old, _ in muts) + "\n"
+        self.assertEqual(self._entry_problems(control), [], "control: a later entry repeating the phrases is clean")
+        for ledger in (cx, control):
+            head, rest = ledger.split("\n## CX-37H-H — ", 1)
+            entry, tail = (rest.split("\n## ", 1) + [None])[:2]
+            for name, old, new in muts:
+                with self.subTest(mutant=name, control=ledger is control):
+                    self.assertEqual(entry.count(old), 1, "precondition: the mutant applies once in the entry")
+                    m = head + "\n## CX-37H-H — " + entry.replace(old, new, 1) + ("" if tail is None else "\n## " + tail)
+                    self.assertNotEqual(self._entry_problems(m), [], name)
+        read = self._base()
+        self.assertEqual(self._site_problems(read), [], "precondition: the real sites hold")
+        for name, rel, ln, edits in self.SITE_MUTANTS:
+            with self.subTest(mutant=name):
+                line = read(rel)[ln - 1]
+                for old, new in edits:
+                    if old is None:
+                        line = new
+                    else:
+                        self.assertEqual(line.count(old), 1, "precondition: %s:%d holds %r once" % (rel, ln, old))
+                        line = line.replace(old, new)
+                self.assertNotEqual(line, read(rel)[ln - 1], "precondition: the mutant changed the line")
+
+                def mread(r, rel=rel, ln=ln, line=line):
+                    lines = list(read(r))
+                    if r == rel:
+                        lines[ln - 1] = line
+                    return lines
+                self.assertNotEqual(self._site_problems(mread), [], name)
+
+    def test_q1137_docstring_fixed_earlier_in_this_batch(self):
+        self.assertIn("CX-36I-A..CX-36I-D", TestBatchFV2E1.__doc__)
+        self.assertNotIn("CX-36I-F", TestBatchFV2E1.__doc__)
+        self.assertNotIn("## CX-36I-E", self._r("documentation/CORRECTIONS.md"))
+
+    def _tmp_script(self):
+        d = tempfile.mkdtemp(prefix="q1137_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "t", "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "correction_marker_inventory.sh"),
+                    os.path.join(d, "t", "scripts"))
+        env = dict(os.environ, GIT_CEILING_DIRECTORIES=d, ROAE_HEAVY_LOCK_HELD="q1137-test")
+        for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+            env.pop(k, None)
+        return d, env
+
+    def _list_in(self, d, env):
+        r = subprocess.run(["bash", os.path.join(d, "t", "scripts", "correction_marker_inventory.sh"), "--list"],
+                           cwd=d, env=env, capture_output=True, text=True, timeout=300)
+        return r, [l for l in r.stderr.split("\n") if l.startswith("CORRECTION_MARKER_INVENTORY=")]
+
+    def test_q1137_inventory_list_outside_a_work_tree_is_an_error_line(self):
+        d, env = self._tmp_script()
+        self.assertNotEqual(subprocess.run(["git", "-C", os.path.join(d, "t"), "rev-parse"], env=env,
+                                           capture_output=True).returncode, 0, "precondition: not a work tree")
+        r, v = self._list_in(d, env)
+        self.assertEqual(len(v), 1, r.stderr[-2000:])
+        self.assertTrue(v[0].startswith("CORRECTION_MARKER_INVENTORY=ERROR "), v[0])
+        self.assertEqual(r.returncode, 2, r.stderr[-2000:])
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_q1137_inventory_list_with_a_bare_git_dir_is_an_error_line(self):
+        d, env = self._tmp_script()
+        bare = os.path.join(d, "bare.git")
+        subprocess.run(["git", "init", "-q", "--bare", bare], env=env, check=True, capture_output=True)
+        env = dict(env, GIT_DIR=bare)
+        self.assertEqual(subprocess.run(["git", "ls-files"], cwd=d, env=env, capture_output=True).returncode, 0,
+                         "precondition: git can list an (empty) index here, so ls-files alone succeeds")
+        self.assertNotEqual(subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=d, env=env,
+                                           capture_output=True, text=True).stdout.strip(), "true",
+                            "precondition: no work tree")
+        r, v = self._list_in(d, env)
+        self.assertEqual(len(v), 1, r.stderr[-2000:] + r.stdout[-500:])
+        self.assertTrue(v[0].startswith("CORRECTION_MARKER_INVENTORY=ERROR "), v[0])
+        self.assertEqual(r.returncode, 2, r.stderr[-2000:])
+        self.assertEqual(r.stdout, "", "no header and no rows: an empty listing is not an inventory")
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
