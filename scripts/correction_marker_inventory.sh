@@ -200,10 +200,6 @@ REVIEWED = {
     # Q1037 (2026-11-06, CX-36V-A..D): dated in-place corrections; each line states the corrected value.
     ('documentation/PARTITION_STABILITY_BOUNDARIES.md', 'b080bf30e732'):
         ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
-    ('documentation/SOLVE_SUMMARY.md', '2ac376f13eda'):
-        ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
-    ('documentation/SOLVE_SUMMARY.md', '98194f8e82bb'):
-        ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/SOLVE.md', '64d3e30103cb'):
         ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('enumeration/LEADERBOARD.md', 'e79b03f29431'):
@@ -895,32 +891,8 @@ REVIEWED = {
     # re-keyed (was fc0c83cdf4eb): batch 49: only a line-number cite on the line moved; re-read, same verdict.
     ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7'):  # re-keyed 2026-11-23, CX-37H-C (was 727006a07012): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('2', 'reviewed:only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw'),
-    ('documentation/SOLVE_SUMMARY.md', '17330333a03e'):
-        ('1', 'reviewed:bullet-already-withdraws-the-superlative-in-its-own-words'),
-    ('documentation/SOLVE_SUMMARY.md', '19ad9b11bcfb'):
-        ('1', 'reviewed:dated-label;item-already-reads-2-of-4'),
-    ('documentation/SOLVE_SUMMARY.md', '3c5b8586e07b'):
-        ('1', 'reviewed:table-text-already-re-derived-from-the-logs'),
-    ('documentation/SOLVE_SUMMARY.md', 'd11bb25a2b20'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands)
-        ('1', 'reviewed:paragraph-already-says-the-scale-is-not-measured'),
-    ('documentation/SOLVE_SUMMARY.md', '725c72fe2a77'):
-        ('1', 'reviewed:paragraph-already-gives-the-same-and-reverse-order-couples'),
-    ('documentation/SOLVE_SUMMARY.md', '73e5a645e093'):
-        ('1', 'reviewed:sentence-already-scopes-3-to-1-to-the-circular-reading'),
-    ('documentation/SOLVE_SUMMARY.md', '99d0ad144096'):
-        ('1', 'reviewed:bullet-already-says-definitional-not-forced'),
-    ('documentation/SOLVE_SUMMARY.md', 'aebb44cfebbe'):  # re-keyed 2026-11-14, CX-37C-Y (was 9a7dc3e54e17; the reproducibility clause was scoped to the tested toolchain class; verdict re-read, stands)
-        ('1', 'reviewed:bullet-already-states-the-560T-figure-hedged'),
-    ('documentation/SOLVE_SUMMARY.md', 'a53b5628cc8b'):
-        ('1', 'reviewed:dated-label;bullet-already-says-coupled-not-free'),
-    ('documentation/SOLVE_SUMMARY.md', 'bd12ec3877f7'):
-        ('1', 'reviewed:paragraph-already-places-twins-front-middle-and-back'),
-    ('documentation/SOLVE_SUMMARY.md', 'd62604a92ae6'):
-        ('1', 'reviewed:paragraph-already-says-Costas-is-closed'),
-    ('documentation/SOLVE_SUMMARY.md', 'ee32cf8d5224'):
-        ('1', 'reviewed:sentence-already-names-the-distance-5-block'),
-    ('documentation/SOLVE_SUMMARY.md', 'ee852cef77a8'):
-        ('1', 'reviewed:narration-inside-a-revision-note;text-reads-correctly'),
+    ('documentation/SOLVE_SUMMARY.md', '83e5f743734d'):  # re-keyed 2026-12-04, CX-37H-I (was d11bb25a2b20; two dated labels at the head of the paragraph left the line; the note is unchanged). Verdict changed 1 -> 2: Codex DOC-D1-20261204 A2
+        ('2', 'reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run'),
     ('documentation/SPECIFICATION.md', '05b4538c7973'):
         ('1', 'reviewed:bare-date-tag;following-sentences-carry-the-correction'),
     ('documentation/SPECIFICATION.md', '092ab0017afc'):
@@ -1417,8 +1389,6 @@ REVIEWED = {
         ('n/a', 'reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding'),
     ('documentation/SOLVE_C_CLI.md', 'pop:GATE 3'):
         ('n/a', 'reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding'),
-    ('documentation/SOLVE_SUMMARY.md', 'pop:GATE 3'):
-        ('n/a', 'reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding'),
     ('reports/FULL31_EXACT_AGGREGATES.md', 'pop:GATE 3'):
         ('n/a', 'reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding'),
     ('reports/METHODS.md', 'pop:GATE 3'):
@@ -1454,11 +1424,7 @@ REVIEWED = {
     ('-', 'pop:GATE 5'):
         ('n/a', 'reviewed:noise-floor-count-125-of-247-to-123-of-241-falls-with-registry-values-inside-deleted-spans;no-finding;CLAIM_TO_ARTIFACT-CRITIQUE-LITERATURE_RULES-SOLVE-TR2-runs'),
     ('-', 'pop:GATE 18'):
-        ('n/a', 'reviewed:RULING-LINE-FIX-and-stale-exemption-text-of-GATE-18-FAILs;SOLVE_SUMMARY.md-and-SOLVE_PY_CLI.md-one-file-runs-print-them;both-files-markers-are-class-3-GATE-18'),
-    ('documentation/CITATIONS.md', 'pop:GATE 18'):
-        ('n/a', 'reviewed:LIVES-AT-line-of-the-SOLVE_SUMMARY.md-GATE-18-FAIL-names-the-ruling-home;CITATIONS.md-one-file-run-leaves-GATE-18-unchanged'),
-    ('reports/METHODS.md', 'pop:GATE 18'):
-        ('n/a', 'reviewed:LIVES-AT-line-of-the-SOLVE_SUMMARY.md-GATE-18-FAIL-names-the-ruling-home;METHODS.md-one-file-run-leaves-GATE-18-unchanged'),
+        ('n/a', 'reviewed:stale-exemption-text-of-the-GATE-18-FAIL-for-the-SOLVE_PY_CLI.md-allow-row-that-matches-nothing;the-SOLVE_PY_CLI.md-one-file-run-prints-it;that-files-marker-is-class-3-GATE-18'),  # reworded 2026-12-04, CX-37H-I: SOLVE_SUMMARY.md no longer has a marker GATE 18 rests on
     ('-', 'pop:GATE 21'):
         ('n/a', 'reviewed:path-token-count-469-to-465-falls-with-backticked-paths-inside-deleted-spans;verdict-stays-ok;CLAUDE.md-CITATIONS.md-TR12-runs'),
     ('-', 'pop:GATE 25'):
@@ -1520,8 +1486,6 @@ REVIEWED = {
         ('1', 'reviewed:sentence-now-gives-the-measured-octet-pattern'),
     ('documentation/CRITIQUE.md', 'c7e9ca794979'):
         ('1', 'reviewed:sentence-now-says-only-the-KW-facing-integration-never-ran'),
-    ('documentation/SOLVE_SUMMARY.md', '7a4bbd08af7b'):
-        ('1', 'reviewed:sentence-already-gives-5-at-canonical-depth;re-read-2026-10-17-after-the-current-values-replaced-the-withdrawn-figure'),
     ('documentation/SPECIFICATION.md', 'd87d46404e82'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands)
         ('1', 'reviewed:sentence-now-names-the-tail-statistic-and-the-command-interval'),
     ('reports/FULL31_EXACT_AGGREGATES.md', 'a27023c370e2'):

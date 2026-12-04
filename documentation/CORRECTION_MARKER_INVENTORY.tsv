@@ -571,33 +571,8 @@ documentation/SOLVE_PY_CLI.md	1480	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c
 documentation/SOLVE_PY_CLI.md	1607	marker	Corrected	3	GATE 18	reanchored:GATE-18=ruling-token	dd82609b73e9
 documentation/SOLVE_PY_CLI.md	1684	marker	CORRECTED	1	-	reviewed:paragraph-above-already-omits-F5	adef18abb0c4
 documentation/SOLVE_PY_CLI.md	1744	ledger-link	CORRECTION	n/a	-	not-a-marker	468da51ea775
-documentation/SOLVE_SUMMARY.md	85	marker	CORRECTED	1	-	reviewed:sentence-already-names-the-distance-5-block	ee32cf8d5224
-documentation/SOLVE_SUMMARY.md	178	ledger-link	CORRECTION	n/a	-	not-a-marker	9db47b8ca8fc
-documentation/SOLVE_SUMMARY.md	191	marker	CORRECTED	1	-	reviewed:table-text-already-re-derived-from-the-logs	3c5b8586e07b
-documentation/SOLVE_SUMMARY.md	201	marker	Corrected	1	-	reviewed:paragraph-already-places-twins-front-middle-and-back	bd12ec3877f7
-documentation/SOLVE_SUMMARY.md	204	ledger-link	CORRECTION	n/a	-	not-a-marker	2ac376f13eda
-documentation/SOLVE_SUMMARY.md	204	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	2ac376f13eda
-documentation/SOLVE_SUMMARY.md	207	marker	CORRECTED	1	-	reviewed:bullet-already-says-definitional-not-forced	99d0ad144096
-documentation/SOLVE_SUMMARY.md	207	marker	Corrected	1	-	reviewed:bullet-already-says-definitional-not-forced	99d0ad144096
-documentation/SOLVE_SUMMARY.md	208	marker	Corrected	1	-	reviewed:dated-label;bullet-already-says-coupled-not-free	a53b5628cc8b
-documentation/SOLVE_SUMMARY.md	212	ledger-link	CORRECTION	n/a	-	not-a-marker	268183c4ef8a
-documentation/SOLVE_SUMMARY.md	212	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	268183c4ef8a
-documentation/SOLVE_SUMMARY.md	214	ledger-link	CORRECTION	n/a	-	not-a-marker	7a4bbd08af7b
-documentation/SOLVE_SUMMARY.md	214	marker	Corrected	1	-	reviewed:sentence-already-gives-5-at-canonical-depth;re-read-2026-10-17-after-the-current-values-replaced-the-withdrawn-figure	7a4bbd08af7b
-documentation/SOLVE_SUMMARY.md	231	ledger-link	CORRECTION	n/a	-	not-a-marker	98194f8e82bb
-documentation/SOLVE_SUMMARY.md	231	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	98194f8e82bb
-documentation/SOLVE_SUMMARY.md	244	ledger-link	CORRECTION	n/a	-	not-a-marker	4c09fff69f71
-documentation/SOLVE_SUMMARY.md	256	ledger-link	CORRECTION	n/a	-	not-a-marker	8844694fe93e
-documentation/SOLVE_SUMMARY.md	264	marker	CORRECTED	1	-	reviewed:bullet-already-withdraws-the-superlative-in-its-own-words	17330333a03e
-documentation/SOLVE_SUMMARY.md	290	marker	Corrected	1	-	reviewed:paragraph-already-says-the-scale-is-not-measured	d11bb25a2b20
-documentation/SOLVE_SUMMARY.md	292	marker	CORRECTED	3	GATE 18	reanchored:GATE-18=ruling-token	c053df664431
-documentation/SOLVE_SUMMARY.md	305	marker	CORRECTED	1	-	reviewed:sentence-already-scopes-3-to-1-to-the-circular-reading	73e5a645e093
-documentation/SOLVE_SUMMARY.md	310	marker	Corrected	1	-	reviewed:bullet-already-states-the-560T-figure-hedged	aebb44cfebbe
-documentation/SOLVE_SUMMARY.md	318	marker	Corrected	1	-	reviewed:dated-label;item-already-reads-2-of-4	19ad9b11bcfb
-documentation/SOLVE_SUMMARY.md	324	marker	CORRECTED	1	-	reviewed:paragraph-already-says-Costas-is-closed	d62604a92ae6
-documentation/SOLVE_SUMMARY.md	335	marker	CORRECTED	1	-	reviewed:paragraph-already-gives-the-same-and-reverse-order-couples	725c72fe2a77
-documentation/SOLVE_SUMMARY.md	486	narration	now reads	1	-	reviewed:narration-inside-a-revision-note;text-reads-correctly	ee852cef77a8
-documentation/SOLVE_SUMMARY.md	492	ledger-link	RETRACTED	n/a	-	not-a-marker	27e2581922d0
+documentation/SOLVE_SUMMARY.md	290	marker	Corrected	2	-	reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run	83e5f743734d
+documentation/SOLVE_SUMMARY.md	486	ledger-link	CORRECTION	n/a	-	not-a-marker	a07162d128a2
 documentation/SPECIFICATION.md	3	marker	CORRECTED	1	-	reviewed:sentence-already-counts-C6-C7-inside-the-boundary-set	f5e885738c62
 documentation/SPECIFICATION.md	35	marker	CORRECTED	1	-	reviewed:note-already-says-orientation-is-definitional	44f715b69340
 documentation/SPECIFICATION.md	99	marker	Corrected	1	-	reviewed:sentence-now-names-the-tail-statistic-and-the-command-interval	d87d46404e82
@@ -1013,9 +988,7 @@ viz/viz_tr4_boundary_information.md	79	ledger-link	CORRECTION	n/a	-	not-a-marker
 -	-	population	-	n/a	CITATION LINE GATE	reviewed:summary-counts-only;legB-all-targets-and-excluded-counts-fall-with-citations-written-inside-deleted-spans;legA-A2-summary-moves-on-any-edit;verdict-tokens-follow-FAILs-already-tied-by-line	-
 documentation/SOLVE.md	-	population	-	n/a	CITATION LINE GATE	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line	-
 documentation/SOLVE_PY_CLI.md	-	population	-	n/a	CITATION LINE GATE	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;its-citing-markers-are-class-3-by-line	-
--	-	population	-	n/a	GATE 18	reviewed:RULING-LINE-FIX-and-stale-exemption-text-of-GATE-18-FAILs;SOLVE_SUMMARY.md-and-SOLVE_PY_CLI.md-one-file-runs-print-them;both-files-markers-are-class-3-GATE-18	-
-documentation/CITATIONS.md	-	population	-	n/a	GATE 18	reviewed:LIVES-AT-line-of-the-SOLVE_SUMMARY.md-GATE-18-FAIL-names-the-ruling-home;CITATIONS.md-one-file-run-leaves-GATE-18-unchanged	-
-reports/METHODS.md	-	population	-	n/a	GATE 18	reviewed:LIVES-AT-line-of-the-SOLVE_SUMMARY.md-GATE-18-FAIL-names-the-ruling-home;METHODS.md-one-file-run-leaves-GATE-18-unchanged	-
+-	-	population	-	n/a	GATE 18	reviewed:stale-exemption-text-of-the-GATE-18-FAIL-for-the-SOLVE_PY_CLI.md-allow-row-that-matches-nothing;the-SOLVE_PY_CLI.md-one-file-run-prints-it;that-files-marker-is-class-3-GATE-18	-
 -	-	population	-	n/a	GATE 21	reviewed:path-token-count-469-to-465-falls-with-backticked-paths-inside-deleted-spans;verdict-stays-ok;CLAUDE.md-CITATIONS.md-TR12-runs	-
 -	-	population	-	n/a	GATE 25	reviewed:documented-flag-use-count-1965-to-1922-falls-with-commands-inside-deleted-spans;no-finding;18-one-file-runs-move-it	-
 -	-	population	-	n/a	GATE 26	reviewed:excerpt-and-explanation-text-of-GATE-26-FAILs;each-excerpt-is-printed-by-its-own-files-one-file-run;all-8-files-have-class-3-GATE-26-rows	-
@@ -1046,7 +1019,6 @@ documentation/QUERY_INVENTORY.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;
 documentation/SAT_CLI.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 documentation/SOLVE.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 documentation/SOLVE_C_CLI.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
-documentation/SOLVE_SUMMARY.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 documentation/SYMMETRY_SEARCH.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 enumeration/LEADERBOARD.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 reports/FULL31_EXACT_AGGREGATES.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-

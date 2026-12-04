@@ -13236,3 +13236,29 @@ line number in either file moves. Both sets of reproductions were run again on t
   exact text can show, and on the fifth four rows of the cross-link table were re-pointed to the notes their entries
   made and the tests' descriptions were narrowed to what the tests check (ruled by Claude Fable 5.2). Built in Opus
   lanes.
+
+## 2026-12-04 — batch D1: SOLVE_SUMMARY.md reads as plain fact; its correction labels and revision notes move to the ledger
+
+- **The page (CX-37H-I).** At the operator's request, documentation/SOLVE_SUMMARY.md no longer carries dated
+  "corrected", "re-established" or "scoped" labels, "until" notes that kept an old wording, or the eight dated
+  revision notes at its foot. 48 sites were edited: at 21 a note left because an earlier entry already held it, at 19
+  a sentence kept its facts and lost its label, and at 8 the notes that no entry held are quoted in the new entry. The
+  entry quotes 14 notes that no entry held and 3 that an earlier entry held only in part. One note stays on the page,
+  at line 290: it is the only place the page says the uniqueness-rate tier of the extraction null has not run. Where a
+  note stated a live limit (the d3 10T column measured on the deprecated artifact; seven of the eight forced rules
+  asserted in the literature; the unsupported "smallest possible margin"), its sentences stay on the page as plain
+  text. The page ends with one line pointing to the ledger and to its git log. It is 2,006 words shorter (8,639 by
+  `wc -w`), and the reading-order row in documentation/README.md is re-measured.
+- **Registries and tests.** Five RETRACTED_PHRASES.tsv rows no longer allow the page to quote a retired phrase, and
+  two alias-reach rows are re-anchored on the clauses that now carry the three-predicate wording. The test pins
+  that required the removed notes on the page now read the page's sentences and the entries that hold the old
+  values, and `TestDocCleanupSolveSummary` holds the changed page lines, the ledger entries and the registry rows by
+  sha256 of the whole text. In the marker inventory, 15 reviewed verdicts for notes that left the page are removed,
+  the verdict for the line-290 note is re-keyed, and three reviewed population verdicts are removed (GATE 3 for the
+  page; GATE 18 for CITATIONS.md and reports/METHODS.md): with the notes gone, the ablation prints no GATE 3
+  stale-allowance line and no GATE 18 line for the page.
+- **Review.** The first build was reviewed by OpenAI Codex (`gpt-6.2-astra`): 13 HIGH and 4 MEDIUM findings; the
+  entry lists what changed.
+- No canonical sha, count of solutions, verdict or measured result changed. The other files in documentation/ are
+  not edited in this batch; they are left for later batches. Plan, edits, entry text and the ruling on the review by
+  Claude Fable 5.2; built in an Opus lane.

@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 298 dated sections, 12 of them among the 222 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 299 dated sections, 12 of them among the 223 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -326,6 +326,7 @@
 | 296 | 2026-11-24 | iso | 13166 | [open](HISTORY.md#2026-11-24--batch-q1159-the-doc-gate-readers-four-gate-modules-and-the-exec-lane-from-codexs-delta-review) 2026-11-24 — batch Q1159: the doc-gate readers, four gate modules and the exec lane, from Codex's delta review |
 | 297 | 2026-11-28 | iso | 13183 | [open](HISTORY.md#2026-11-28--batch-q1161-derived-figure-history-and-reproduction-row-gates-from-codexs-delta-review-two-rulings-built-the-row-assertion-gate-passes-again) 2026-11-28 — batch Q1161: derived-figure, history and reproduction-row gates from Codex's delta review; two rulings built; the row-assertion gate passes again |
 | 298 | 2026-12-02 | iso | 13212 | [open](HISTORY.md#2026-12-02--batch-smallfix-tr-12-open-problems-notes-eight-line-pointers-and-the-cx-cross-links) 2026-12-02 — batch smallfix: TR-12 Open Problems notes, eight line pointers and the CX cross-links |
+| 299 | 2026-12-04 | iso | 13240 | [open](HISTORY.md#2026-12-04--batch-d1-solve_summarymd-reads-as-plain-fact-its-correction-labels-and-revision-notes-move-to-the-ledger) 2026-12-04 — batch D1: SOLVE_SUMMARY.md reads as plain fact; its correction labels and revision notes move to the ledger |
 
 ## Sections with no date in the heading, in file order
 
