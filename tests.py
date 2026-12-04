@@ -63114,8 +63114,16 @@ class TestBatchQ1037(unittest.TestCase):
         self.assertNotIn("(positions 3-20) is heavily constrained (per-position entropy 0.3-1.9 bits at d3 — far", t)
         self.assertEqual(t.count("positions 5-20 carry 0.48-1.85 bits each at d3 10T"), 2)
         self.assertEqual(t.count("positions 3-4 carry 4.5 bits each"), 2)
-        self.assertEqual(t.count('corrected 2026-11-06: was "per-position entropy 0.3-1.9 bits at d3"'), 1)
-        self.assertIn('corrected 2026-11-06: was "The cascade region (positions 3-20) is heavily constrained', t)
+        # CX-37H-I: the two dated notes left the page; the page names its source, and CX-36V-A holds the earlier range
+        self.assertEqual(t.count("corrected 2026-11-06"), 0)
+        self.assertEqual(t.count("positions 3-4 carry 4.5 bits each; §[2] of `runs/20260418_10T_d3_fresh/analyze_output.log.gz`) but not deterministic."), 1)
+        self.assertEqual(self._cx36v_a().count('per-position entropy as "0.3-1.9 bits at d3", one of them naming the'), 1)
+
+    def _cx36v_a(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## CX-36V-A — "), 1, "precondition: one CX-36V-A entry")
+        a = c.index("\n## CX-36V-A — ")
+        return c[a:c.index("\n## ", a + 4)]
 
     def test_cx36v_a_step4_rate(self):
         S = _load("solve")
@@ -63145,9 +63153,11 @@ class TestBatchQ1037(unittest.TestCase):
         t = self._r("documentation/SOLVE_SUMMARY.md")
         rows = [l for l in t.split("\n") if l.startswith("| 4 | Start with Heaven/Earth |")]
         self.assertEqual(len(rows), 1, "precondition: one funnel step-4 row")
-        self.assertIn("| ~0.006% of step 1 *(corrected 2026-11-06: was \"~0.005%\"", rows[0])
+        # CX-37H-I: the dated note left the cell; the re-estimate stays in it, and CX-36V-A holds the earlier rate
+        self.assertIn("| ~0.006% of step 1 (0.00609% [0.00596%, 0.00623%] from 2×10⁶ draws with `solve.py`'s own predicates, seed 20261106;", rows[0])
         self.assertIn("0.00609% [0.00596%, 0.00623%]", rows[0])
-        self.assertIn("CX-36V-A", rows[0])
+        self.assertNotIn("0.005%", rows[0])
+        self.assertEqual(self._cx36v_a().count('The funnel table gave step 4 (start with Heaven/Earth) as "~0.005% of step 1".'), 1)
 
     # ---- CX-36V-B (D499) ----
     def test_cx36v_b_subbranch_denominators(self):
@@ -63357,7 +63367,7 @@ class TestBatchQ1037b(unittest.TestCase):
                 "project's rule, an algebraic consequence of Schöter's definitions that his paper does not apply to "
                 "the King Wen ordering. The count stays eight.")
         sites = {"reports/TR1_EIGHT_CENTURIES_MEASURED.md": 3, "README.md": 1,
-                 "documentation/LITERATURE_RULES_POPULATION_TESTS.md": 1, "documentation/SOLVE_SUMMARY.md": 1,
+                 "documentation/LITERATURE_RULES_POPULATION_TESTS.md": 1, "documentation/SOLVE_SUMMARY.md": 0,  # CX-37H-I: stated there as a plain sentence (TestDocCleanupSolveSummary)
                  "documentation/CLAIMS_DECIDED.md": 1, "lean/README.md": 1}
         for rel, n in sites.items():
             self.assertEqual(self._r(rel).count(note), n, rel)
@@ -70024,7 +70034,7 @@ class TestBatchQ1140(unittest.TestCase):
         ("L2", "documentation/CITATIONS.md", "are now cited for the certified counts in",
          "are now cited for the per-piece checks behind the certified counts in"),
         ("S1", "documentation/SOLVE_SUMMARY.md", "reproducible byte-identically across hardware and region —",
-         "reproducible byte-identically within the tested toolchain class (the region variation is the 10T campaign's; both 560T derivations ran in one region, TR-3 §\"What is demonstrated\";"),
+         "reproducible byte-identically within the tested toolchain class (the region variation is the 10T campaign's; both 560T derivations ran in one region, TR-3 §\"What is demonstrated\") — and, to our knowledge"),  # CX-37H-I: the quoted earlier wording left the page
         ("S2", "CLAUDE.md", "proves these are reproducible across hardware, region, merge\nalgorithm, and enumeration vs. independent-shard-merge paths — but the\n",
          "proves these are invariant to shard partitioning, including enumeration vs. independent-shard-merge paths, and to merge order and hierarchy (a model-level theorem); identity across hardware and region\nis measured, not proved, and so is the agreement of the shipped binary's two merge modes ("),  # CX-37G-I (Q-1140 R1) split merge into the proved model and the measured binary
         ("I1", "reports/TR2_THE_RULES_CONFLICT.md", "**Reading the received order** — trade-off, not corruption;",
@@ -70151,7 +70161,6 @@ class TestBatchQ1140(unittest.TestCase):
                 ("documentation/LITERATURE_RULES_POPULATION_TESTS.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"archived and independently verified by\".)* Per certificate:"),
                 ("reports/TR3_REPRODUCIBLE_ENUMERATION.md", "(scoped 2026-10-17, CX-35T-J; \"Independent re-derivation\" until 2026-11-14, CX-37C-Y, since both derivations are this project's own)"),
                 ("documentation/SYMMETRY_SEARCH.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"machine-verified by\"; the check is a Python program, not a formal proof.)*"),
-                ("documentation/SOLVE_SUMMARY.md", "\"across hardware and region\" until 2026-11-14, CX-37C-Y, the sibling of CX-35T-J) — and, to our knowledge"),
                 ("CLAUDE.md", "(PARTITION_INVARIANCE.md §5a; SOLVE_C_CLI.md §REPRODUCIBILITY; \"proves these are reproducible across hardware, region, merge algorithm\" until 2026-11-14, CX-37C-Y, the sibling of CX-35T-J; \"identity across hardware, region and merge algorithm is measured, not proved\" until 2026-11-19, CX-37G-I: the merge model is proved in Lean, PARTITION_INVARIANCE.md §2a) — and the\nproof is about the **model**"),  # CX-37G-I appended a second quoted wording
                 ("reports/TR2_THE_RULES_CONFLICT.md", "\"trade-off, not corruption\" until 2026-11-14, CX-37C-Y); Schulz's 2011 reading")):
             with self.subTest(file=rel, frag=frag[:40]):
@@ -70182,6 +70191,191 @@ class TestBatchQ1140(unittest.TestCase):
             "\n## 2026-11-14 — batch Q1140: banned verification phrases, a Lean attribution, two scope claims and one intent reading\n"), 1)
 
 # end class TestBatchQ1140
+
+
+class TestDocCleanupSolveSummary(unittest.TestCase):
+    """CX-37H-I: documentation/SOLVE_SUMMARY.md states its facts without dated correction labels.
+    Exact pins only: every positive check is the sha256 of a whole page line, a whole ledger entry, a whole registry
+    row or a whole registry phrase. (a) LINES: each line of the page that CX-37H-I changed, and the unchanged line that
+    carries the 2026-04-19 date, is on the page exactly once. (b) ABSENT: no other line carries a removed label
+    string. (c) DATES: the page's calendar dates (any four-digit year) are exactly these, each on the pinned line
+    named for it. (d) LEDGER: CX-37H-I and the earlier entries it names for a trimmed note are byte-identical to the
+    text reviewed for CX-37H-I (the ledger is append-only, so these do not move). (e) the five registry rows that
+    allowed the page to quote a retired phrase are found by the digest of the phrase and hold __none__ (the phrases
+    are not repeated here: GATE 47 reads this file); no allow cell is a part of this page's path; the page's two
+    alias rows are pinned whole.
+    LIMITS: a pinned line fails on ANY edit and its digest is then updated under a new entry; a pinned line moved
+    whole elsewhere on the page is not seen; on unpinned lines a new label in other words is seen only by (c), and
+    only if it carries a calendar date; "added 20" in ABSENT also matches ordinary prose (a false red, not a miss);
+    the Markdown source is read, not the rendered page. Red: the parent page fails (a), (b) and (c); the parent
+    ledger fails (d) for CX-37H-I; the parent registries fail (e)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SS = "documentation/SOLVE_SUMMARY.md"
+    ABSENT = ("CORRECTED 20", "SCOPED 20", "(corrected", "(Corrected", "*Revision 20", "re-measured 20", "re-established 20",
+              "as of 20", '" until 20', "Scope note added", "tatus updated", "Copied here", "Figure updated", "Total corrected",
+              "range corrected", "limit added", "labelled 20", "exception carried here", "qualified 20", "narrowed 20",
+              "flagged 20", "added 20", "Amended 20", "landed 20", "an earlier version", "An earlier version", "previously claimed",
+              "previously read", "previously quoted", "now exact", "now puts", "now exists", "⚠")
+    LINES = (  # sha256 of each pinned line, in page order
+        "1255cdde2517459db7a29d75bb6b740f115fac2c73f4473c2d7c19433a74f131",
+        "76936215504f6445b0d97d278f3dadde3ea6a6f0329d9082ae91c5e9fcbdd23d",
+        "3311d37dc4ec8aee9746fc329026a53806589bfe2ac6c78bb4f5878eabc916c9",
+        "8577814c9d8bac0bc3ce64968badc94786a372c4682bb336ccdbb35ad124b5fe",
+        "0118803e7778d10f6f0a33675ce49415d6e58b55c2231318fdb57d38999b4e13",
+        "aa35b4d6cd11f38417f876e3e44c7349ef552aa1cdcf03e6843146fbbecb7353",
+        "2992862a2a33bf4d16d2bdbcdb96ecb6373396f39adea2141e8298f48e78847f",
+        "90e2ec026b60c982a3a2c1923d20956f0f253b6731366d8b6a5d1cddf06d95c7",
+        "a60ea7d4ac4d6d1c755521fce84eac3c35ec98284e1847eb8c08c065f2757cdd",
+        "76bf5ec8b728426977b0acb7fc5bdcafd03270dc97e19d6e9364af9d94062cc4",
+        "ea0c94fac6dbf6b1461ad83da10abd7214a29ddaa0db4f0d3faac4bbfece5cec",
+        "c6f15bf77d2026a48976c794124c7eec4c4d92883ca17a2de4c1d96b75685576",
+        "9bb0990d1671a7b22fb5a17ce175355127d848da71a272770ec336acaa2816d8",
+        "2bd47bdd4512c464b3aede857c872c6ba4e1a5c3006409b140c6941cf497ce7b",
+        "68de3f62375aaf638893c9102ee2950c0c192f7bba296201981e3ace5bbd5715",
+        "6175c998581e3bc4e1e4f3f7868f6dd609127dbcd30d3b6114f99b1e921fd8d5",
+        "c93ceb7c7d56e2867726aedfb03027e470304b0e9ac8684292e4757a6275a174",
+        "79e1bb6ef312377ccd3b146711384cd9c2669811eaf4f90371d1dbd8b3cf42fe",
+        "5adc8e15aae1801910a2653f70ce48095621c5505a5fc65874ec26c24fe177b1",
+        "6aceb71aac42bd0f1614f2ca873d080b5e84289c9057c018c6d50c59d0dd8e45",
+        "08b957eec9838ccf2e22e848843898207d14b502ce483bd93b4556df8155ba58",
+        "71397d32cad4e229d8c6400f0c2417e72d514e38342aac7f01b9482425a04254",
+        "e92246e28c3a84f31b3447989e20d662e6fd707e71a9c9700883f45d1b7b85ef",
+        "985bb2e872bc787519e591a015d197135c387f95f7ea3eb531bf05b14cfb82c8",
+        "ad6fcf05bbdddce74664beb2c2d83e0dfaab4039e40e2e30a80e5a726b1e6caf",
+        "7d19b366e43c6f0f04ac1974ceb5ddf950b56a61668f750c60168d3af68c48d5",
+        "8424fbae1a40f3822ff89f36d29e3f4079f79826f7a1b371799ef20da84494c7",
+        "13b288d6a574802400ee1f5aa1c36b2899b8acec44545c52dd8bf3ff0fbe6fbe",
+        "a71afd91e5b9cd08238242b5460c437a88d3483afcf8876f582c7579dc8f3954",
+        "08df704f698ff3aa8716c2b89e73de402c8d3e4e386d8a83b9aa9a0374164832",
+        "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b",
+        "a0e5608542c6a8126682ed5360a6a2bc7b753743bb598b74b16b13468199499e",
+        "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4",
+        "2c8625b58ece8db87a8c0dcfb4800d4a6de0c074cfdeb5ba7e7f0d19d7a3fd1d",
+        "a5f862f003d0028918707a886939ad709e1b0679656b022c06d55b6d35b39452",
+        "c3eb8c330edd9b7becb488ae63206a41e9fde88150d6d13414b918fd06f7f746",
+        "fedcc50a59832102f9ff8b4864b444c463e96c6b034073aa3f88b6bbd89dbfb1",
+        "3a498e8fa58c296507ef2693e4afcc9b2dcbde8f25dccdc7e83570abbd8c08a7",
+        "be708bbc0add90697ff0d0ced18ef4db145f1e7249e431f21a657c15aa4aecf1",
+        "a07162d128a2fd73331275b33ef41f2a95b96037560bf261f7c8f18b79205199",
+        "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305",
+    )
+    DATES = (  # (date, sha256 of the line that carries it), sorted
+        ("2026-04-19", "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305"),
+        ("2026-06-15", "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4"),
+        ("2026-07-02", "c6f15bf77d2026a48976c794124c7eec4c4d92883ca17a2de4c1d96b75685576"),
+        ("2026-09-01", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
+        ("2026-09-02", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
+        ("2026-09-04", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
+        ("2026-09-05", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
+    )
+    LEDGER = (  # (entry heading prefix, sha256 of the entry from its heading to the next heading, trailing newlines stripped)
+        ("## CX-37H-I — ", "0ac6641d82bd26c81be42f073bce8abbf295105291eab070dcd472946ee8a4d5"),
+        ("### CX-06 · ", "295f2e4540376ed046cd70818abc0059c7eeca0efdca988c4e2702a25f95d460"),
+        ("### CX-07 · ", "7b6be5494814fbe170586307f98ffc682c1eafa26c5c60f37362d43c514e20bd"),
+        ("### CX-09 · ", "c4414d6738639812f20a6406ff3e9147e8a37ade18c9113c2af6ddebfaff8b2b"),
+        ("### CX-13 · ", "eccab172f9b2229697096186d2ede0cfd0d706f3b0ba693f2cfc7902d27948ae"),
+        ("### CX-16 · ", "31faddb1b6364b983a58c19e3ff466c4578ef874c4f8c3b471bd0e2476de8df6"),
+        ("### CX-25 · ", "5eaaa9b904692f38d4523ab413ee3fbca41f6936f7722d3d10c5410e0347635f"),
+        ("### CX-26 · ", "5ef37ce450f60120d4d5b8d21277e525660e8f9d4ca9687e96b0f8b157ef9ee7"),
+        ("## CX-80 — ", "e3c3331928bc85e353ff127ff686a67e1e0239764e1c087715c56a8f753da15e"),
+        ("## CX-97 — ", "8175af81c4be46d39ae4ba2d012fdd64d65b8f60da9d2a7258cf896f654de7ef"),
+        ("## CX-98 — ", "56e5b953f599e374459adbf0d558586c0d2a6c60f60558d5b70894ac22a5fea0"),
+        ("## CX-101 — ", "f8ac3b8a2ae6e017b0ae5d88da1aced475d301b03da0845f082d9a4d041ab230"),
+        ("## CX-35T-L — ", "c18fe8935330463c5a2ecaca53dcaf24fa4a548951a00ab2f7811893b3f8ef70"),
+        ("## CX-36V-A — ", "3632a1c8c6f246a00b7a698a2e371c375a8d32262e505804d32be16cbe821819"),
+        ("## CX-36X-D — ", "4593f1f1df374c7e670b5b90f80b69cf3e665217d3a7356c3f0ca528c9121bda"),
+        ("## CX-37C-Y — ", "5ec70a76b9ad6846478a0b03ab73d9e470bd77a580ddf44ecd8b37b2ce4a21ae"),
+        ("## 2026-08-28 — the C2∩C3 joint, reproduced independently", "9d185ffca9290d05897da0bfb7af8b5ea6c277957ba4d43cfca76fc7d4127faf"),
+        ("## 2026-08-28 — \"the smallest measured margins\" was refuted by our own evidence file", "6b0c6514a855fcf1f45bff111394fdb89269a925d60a2c262e7754883c6bd4a3"),
+        ("## 2026-09-01 — C4's within-pair orientation was called classically attested; it is our convention", "9735b97e1fe95ac77c850c760dc7f1a7169f79afdcb192c1f398130ecf5b00d5"),
+        ("## 2026-09-02 — the McKenna page was audited against the sources it cites", "7f484f7d36afd9f25406ec802e1e1176268f0b3f2b2b18d6bfa69a46b80a3658"),
+        ("## 2026-09-02 — HISTORY.md: a null-model aggregate that outlived its own roster", "c8b24ef732a2dba5207bc0d1c93affde9ad33f133901120fa33e6997141d0ce5"),
+        ("## 2026-09-05 — the decoy sampler's acceptance rate was published as \"~4.9%\"", "d25a92272ca80e17ceb025ed7899ea091e620f65019c4676f686f812cc381e0d"),
+    )
+    RP_NONE = (  # sha256 of the retired phrase; the first eight hex digits are the row's RP key
+        "f9dc3ad637a30a065a5fb302fb8a49d7367f0a62baf1863366486e8804b7139f",
+        "3852e69bcc648de035fdceb426b4a9eb5923db4c739160448c8ce55ffc5240bb",
+        "80a967620afe0a2ba29c27a4ba258b31f12cd360c44c175abc30af6f577d8bdf",
+        "72d2523c2ff8858d9949442b5ef5a25dec77fb0a5b17cea54ada0481c1d9d684",
+        "adf7661c34ded354f737b5518abc3bd6ba9dde4bb343204161dc3cf566946963",
+    )
+    ALIAS_ROWS = (  # sha256 of each whole `allow` row for this page in DOC_GATE_ALIAS_REACH.tsv
+        "ee9771e8f1360a1934403497ed632d7e4ffcb6f3cc5aca4f1dc24b90fe4e3e4a",
+        "c11f48ebc741d8c0219de26beba33621b098a361baf583f9da69213da3708a1f",
+    )
+    DATE_RX = r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _h(s):
+        import hashlib
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _entry(self, c, head):
+        self.assertEqual(c.count("\n" + head), 1, "precondition: one entry headed %r" % head)
+        a = c.index("\n" + head) + 1
+        ends = [e for e in ([c.find("\n## ", a)] + ([c.find("\n### ", a)] if head.startswith("### ") else [])) if e >= 0]
+        return (c[a:min(ends)] if ends else c[a:]).rstrip("\n")
+
+    def _page_problems(self, t):
+        import re
+        lines = t.split("\n")
+        hs = [self._h(l) for l in lines]
+        out = ["pinned line not on the page once: %s" % h[:12] for h in self.LINES if hs.count(h) != 1]
+        rest = "\n".join(l for l, h in zip(lines, hs) if h not in self.LINES)
+        out += ["absent label present: %r" % s for s in self.ABSENT if s in rest]
+        got = tuple(sorted((d, h) for l, h in zip(lines, hs) for d in re.findall(self.DATE_RX, l)))
+        if got != self.DATES:
+            out.append("calendar dates on the page are %r" % sorted(d for d, _ in got))
+        return out
+
+    def test_page_states_facts_without_labels(self):
+        self.assertEqual(len(set(self.LINES)), len(self.LINES), "precondition: the pinned digests are distinct")
+        self.assertEqual(self._page_problems(self._r(self.SS)), [])
+
+    def test_page_red_controls(self):
+        t = self._r(self.SS)
+        self.assertEqual(self._page_problems(t), [], "precondition: the page is clean")
+        M = "The Mawangdui array follows [Shaughnessy 2022](CITATIONS.md#shaughnessy2022), Table 11.2."
+        plants = (
+            ("label", t.replace("(the ceiling); at 100T", "(the ceiling; re-measured 2026-07-08); at 100T"), "absent label present: 're-measured 20'"),
+            ("revision note", t + "\n*Revision 2026-12-31 (x): y.*\n", "absent label present: '*Revision 20'"),
+            ("new date", t.replace("has never been checked.", "has never been checked (checked 2027-01-01)."), "calendar dates on the page are"),
+            ("date of the last century", t + "\nSeen 1999-12-31.\n", "calendar dates on the page are"),
+            ("two dates exchanged", t.replace("2026-06-15", "@@").replace("2026-07-02", "2026-06-15").replace("@@", "2026-07-02"), "calendar dates on the page are"),
+            ("record count", t.replace("(286,357,503 records)", "(1 records)"), "pinned line not on the page once"),
+            ("hidden sentence", t.replace(M, "<!-- " + M + " -->"), "pinned line not on the page once"),
+            ("superlative", t.replace("That two each is the smallest possible margin is unsupported", "It misses by the smallest possible margin"), "pinned line not on the page once"))
+        for name, bad, want in plants:
+            with self.subTest(plant=name):
+                self.assertNotEqual(bad, t, "precondition: the plant applies")
+                p = self._page_problems(bad)
+                self.assertTrue(any(x.startswith(want) for x in p), (want, p))
+
+    def test_ledger_holds_what_left_the_page(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        for head, digest in self.LEDGER:
+            with self.subTest(head=head[:40]):
+                self.assertEqual(self._h(self._entry(c, head)), digest)
+
+    def test_registries_moved_with_the_page(self):
+        import re
+        rows = [l.split("\t") for l in self._r("documentation/RETRACTED_PHRASES.tsv").split("\n") if l and not l.startswith("#")]
+        self.assertGreater(len(rows), 300, "precondition: the registry was read")
+        for d in self.RP_NONE:
+            with self.subTest(rp=d[:8]):
+                m = [r for r in rows if self._h(r[0]) == d]
+                self.assertEqual(len(m), 1, "precondition: one row for this phrase")
+                self.assertEqual(m[0][1], "__none__")
+        # GATE 3 matches the allow cell as a part of the file name, so any cell that is a part of this path allows the page
+        self.assertEqual([self._h(r[0])[:8] for r in rows if len(r) > 1 and re.sub(r"@[0-9]+$", "", r[1]) in self.SS], [])
+        al = [l for l in self._r("documentation/DOC_GATE_ALIAS_REACH.tsv").split("\n") if l.split("\t")[:2] == ["allow", self.SS]]
+        self.assertEqual(sorted(self._h(l) for l in al), sorted(self.ALIAS_ROWS))
+
+# end class TestDocCleanupSolveSummary
 
 
 class TestBatchQ1133(unittest.TestCase):

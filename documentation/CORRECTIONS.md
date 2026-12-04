@@ -43250,3 +43250,270 @@ moved out of its dated note) must fail. Its marker-inventory checks run `--list`
 both, and nothing on stdout in the second (on the parent tree the first printed a traceback and no verdict line).
 
 Audit, entry and fix by Claude Opus 5.5 lanes. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-I — cleanup of documentation/SOLVE_SUMMARY.md: the page states its facts without dated correction labels, and the labels and revision notes it carried are recorded here (documentation/SOLVE_SUMMARY.md; documentation/README.md; documentation/RETRACTED_PHRASES.tsv; documentation/DOC_GATE_ALIAS_REACH.tsv; tests.py)
+
+**2026-12-04.** **Source.** The operator's request of 2026-12-04 that SOLVE_SUMMARY.md read as plain
+fact, with its dated "corrected", "re-established" and "scoped" labels and its dated revision notes
+moved to this ledger. It continues the public-Markdown cleanup of CX-355. Line numbers below are
+those of the parent tree.
+
+**No published number, count, sha or verdict moves.** Each edited site keeps the statement it made
+on the parent tree. What leaves the page is the account of how the statement was reached: the dates,
+the earlier wording, and the notes that said a correction had been made. Every piece of that account
+is in this ledger, at the entry named in item 2, or is quoted in item 1.
+
+**1. New records.** No entry held notes (a) to (g), six of the seven notes in (h), or note (i). An
+earlier entry holds part of the third note in (h) and part of notes (j) and (k); each of the three
+carries a statement that entry does not, so each is quoted too. Every note is quoted as the page
+carried it, except where a lead-in below says a pointer was added or a registered wording is cited
+by its key.
+
+(a) §Rule 3, line 102, the scope note of 2026-07-04:
+
+> (An earlier version of this page framed Rule 3 as active minimization; the enumeration corrected
+> that. Scope note added 2026-07-04: the minimum was previously quoted unscoped as 424 — that is the
+> 100T value; the 560T §[22] range is [392, 776].)
+
+(b) §"The millions of roads not taken", line 201:
+
+> *(Corrected 2026-07-04: an earlier version claimed the twins were "always in the last third
+> (positions 26-32)" — a pre-canonical-era claim that no canonical dataset supports.)*
+
+(c) The same section, line 205, inside the bullet on where freedom is concentrated:
+
+> range corrected 2026-07-04 from "22-31 / 3.40-3.54"
+
+(d) The same section, line 208, the within-pair orientation bullet (undated on the page):
+
+> *(corrected — an earlier version of this line called it "a free choice at each pair"; that gloss
+> is retracted)*
+
+(e) §"An important caveat", line 290, the close of the disclosure note:
+
+> Copied here 2026-09-01 — the 2026-08-30 disclosure landed at the SOLVE.md site alone and its
+> siblings were never swept.
+
+(f) §"What was already known", line 305, the McKenna bullet:
+
+> *(Figure updated 2026-08-01: this page previously quoted **83.77%** from the 2026-05-19 run on the
+> **v2 11.2T** canonical — a lineage the project has since closed. Both figures are correct at their
+> own depth and lineage; the 560T number is the current one, and is what
+> [CITATIONS.md](CITATIONS.md#mckenna-mckenna1975) carries.)*
+
+(g) §"What ROAE adds", line 310, item 1. The second line carries a pointer that was not in the
+original, because this ledger is read by the alias gate and the note quotes the legacy label:
+
+> *(Corrected 2026-08-01: this bullet stated the flagship contribution at the 10T figure —
+> understating the project's own deepest result ~15× — labelled the population "C1 + C2 + C3" *[the legacy naming ruled in METHODS §"Legacy shorthand"; pointer added here]*
+> (legacy shorthand for C1–C5; see [METHODS.md](../reports/METHODS.md)), and asserted the prior-art
+> claim with no hedge while the three bullets around it were hedged.)*
+
+(h) Seven of the eight dated revision notes at the foot of the page, lines 486-500. The eighth, the
+2026-08-02 note, is CX-16. The third note below is the 2026-08-01 note on the 3.9th-percentile
+figure. CX-13 holds its flag and the placement near 12%; it does not hold the note's two reasons,
+the range of the slice against a value in the smaller canonical and the ratio from the ledger, which
+until now stood only on the page and in the registry row RP-f9dc3ad6. The 2026-09-03 entry of this
+ledger ("What did not move") says the four-or-eight symmetric hexagrams correction "is recorded in
+that file's own revision line"; from this entry on, that record is the last note quoted below.
+
+> *Revision 2026-08-01 (lens-sweep adjudication, area q-methods-tr4): three wording corrections, no
+> number or sha changed. (i) The page title read "How the King Wen Sequence Was **Built**" — a
+> historical-process claim this page's own §"What we can and cannot say" explicitly disowns, and the
+> most-liftable string on the page; it now reads "**Is Structured**". (ii) The opening contribution
+> sentence claimed "**exhaustive** enumeration", refuted 138 lines below by "both enumerations are
+> partial … the true count under exhaustive enumeration is unknown"; it now reads "budget-exact
+> enumeration", and the §"What ROAE adds" bullet heading is retitled to match. (iii) §"An important
+> caveat" concluded that "Rules **3-7** are not individually remarkable" while this page defines
+> only Rules 1-5 (C6/C7 are named once, never numbered or defined here); it now names the three
+> properties that test actually extracts — complement distance, starting pair, transition counts
+> (Rules 3, 4, 5).*
+
+> *Revision 2026-07-22 (C3 scope-consistency sweep): the 3.9th-percentile figure is now labeled at
+> its measured scope — orderings satisfying every constraint except C3 itself (C1+C2+C4+C5; earlier
+> text said "C1-only") — and §Rule 3 gained an exact reference baseline for the ~10% ceiling-tie
+> figure (`verify.py --check-null-g`: tie share 7.86% under the bare pair-slot null; a baseline, not
+> a refutation — the populations are not like-for-like). No counts or shas changed.*
+
+> *Revision 2026-08-01 (lens sweep — C3 percentile flag): the 3.9th-percentile complement-distance
+> figure is **flagged and withdrawn from citation**. It is a statistic of the 13,296-ordering
+> `solve.py` differential slice, whose stated range [11.75, 14.5] cannot be the range of C1+C2+C4+C5
+> — the strictly smaller C1–C5 canonical contains orderings at cd = 6.125 — and the suite's own
+> ledger gives 1.3287×10³⁸ / 1.097051×10³⁹ ≈ **12%** at that scope. The 2026-07-22 scope correction
+> above fixed the figure's *label*, not the figure. Authoritative statement of the flag, and the
+> measurement that would settle it: [SOLVE.md](SOLVE.md) §Rule 3. No canonical count, sha, or
+> theorem changed.*
+
+> *Revision 2026-08-06 (counting-unit label pass, UNASKED-2 batch): §"The numbers at a glance"
+> gained an explicit units note — the funnel table mixes raw orientation-explicit arrangement counts
+> (steps 0–1), fractions (steps 2–4), and orientation-deduplicated canonical-record counts (step 5's
+> budgeted figures) against a raw layer estimate in the same cell. The note flags the legacy
+> presentation and points at [SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Deduplication,
+> [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md), and the exact record↔sequence converter
+> ([VERIFY.md](VERIFY.md) `--fiber-sweep`). No number changed — the defect was unstated units, not
+> wrong values.*
+
+> *Revision 2026-08-20 (C6/C7 defined, prompted by an operator question): this page cited "both
+> legacy adjacency constraints (C6+C7)" and their 0.0018% satisfaction rate while never defining,
+> numbering, or locating C6 and C7 anywhere on the page — a gap its own 2026-08-01 revision note had
+> already recorded. A new §"Why there is no Rule 6 or Rule 7" defines them as boundary constraints
+> (C6 pins pairs 27–28, C7 pairs 25–26), states that they were selected by search rather than
+> discovered, and gives the reason they are not promoted into the Rule 1–5 ladder:
+> [DESCRIPTION_LENGTH.md](DESCRIPTION_LENGTH.md) prices them at 21.3 bits bought against ~20.6 bits
+> to state — data-like and net ≈ 0 — while noting they are still logically independent of Rules 1–5
+> (×2.55×10⁶ cut). No count, sha, or theorem changed.*
+
+> *Revision 2026-08-21 (pre-review self-hardening pass): the new C6/C7 section said "sequence
+> positions 27 and 28 / 25 and 26" — ambiguous between pair slots and hexagram positions (README
+> states the same constraints as hexagram positions 53–56 / 49–52). It now says "pair slots" and
+> gives both unit systems. No count, sha, or theorem changed.*
+
+> *Revision 2026-09-03 (hardening lane, Q-330 rider): the pairing paragraph read "For 4 symmetric
+> hexagrams that look the same upside down" and then listed **eight** glyphs. There are 8 hexagrams
+> that are their own 180° rotation — the 6-bit palindromes 0, 12, 18, 30, 33, 45, 51, 63
+> (`solve.py`'s own comment says 8) — and they form **4** complement-fallback pairs, which is where
+> the 4 came from. The sentence contradicted its own list. Count corrected, the pairing restated; no
+> rule and no figure changes. `solve.py`'s three matching comments already said 8 and were not
+> touched. Charged by Codex T04.*
+
+(i) §"An important caveat", line 292, the note of 2026-09-01 on the seventh null family. Its first
+line carries a pointer that was not in the original, for the reason given at (g); here the
+expression means the three predicates:
+
+> ⚠ **[CORRECTED 2026-09-01 — this read "showing no family other than KW simultaneously satisfies C1+C2+C3" *[the three predicates, not the population naming ruled in METHODS §"Legacy shorthand"; pointer added here]*,
+> which is false for the seventh family. The joint given C1 was measured 2026-08-28 at **0.305832%**
+> over 10⁹ draws and reproduced at **0.30478%** over 10⁷ by an independently written sampler: about
+> 3.06 million of 10⁹ pair-constrained orderings satisfy all three. The sentence also contradicted
+> its own paragraph, which gives the 4.29% C2 | C1 rate two sentences earlier.
+> [CRITIQUE.md](CRITIQUE.md) §Missing analyses has carried the correct scope ("across all tested
+> **unconditional** families") since 2026-08-28; this page missed the propagation. Re-run here
+> 2026-09-01: `python3 scripts/c2c3_joint_null.py` → `P(C2^C3|C1) = 0.30478%`, +16.7σ over the
+> 0.27569% independence product, `C2C3_JOINT_NULL=OK`.]**
+
+(j) §"What was already known", line 305, the note of 2026-09-25 on the 3:1 ratio. CX-98 item 4 holds
+the correction; it does not hold that the page had called the ratio "derived from first principles".
+The retired wording is cited by its registry key and not repeated: its row allows no file, and GATE
+3 reads this ledger:
+
+> ⚠ **[CORRECTED 2026-09-25 (Q-700, Codex V3A-056#5) — this read "The *[the wording registered as
+> RP-72d2523c]* per the Theorem in SPECIFICATION.md — derived from first principles", with no
+> circular scope.** Counted 2026-09-25: the 63 linear distances are 48 even and 15 odd, and the
+> wrap-around distance is 3, which makes 48 : 16.]**
+
+(k) §"Open questions", line 324: the follow-up question the page kept, and the note of 2026-09-25
+that answered it. CX-97 item 5 holds the two-line argument; it does not hold the reason the page had
+given for calling the arrays untested ("infeasible at 64! candidates"). The retired wording is again
+cited by its registry key, and the two lines that carry the three-predicate expression carry the
+pointer of (i), added here:
+
+> whether any published order-64 Costas arrays accidentally satisfy C1+C2+C3 *[the three predicates, not the population naming ruled in METHODS §"Legacy shorthand"; pointer added here]* is a concrete follow-up.
+>
+> ⚠ **[CORRECTED 2026-09-25 (Q-700 / Q-758, Codex V3A-056#3 and V3A-015#5) — this paragraph opened
+> "*[the wording registered as RP-3852e69b]* (infeasible at 64! candidates)", and the follow-up
+> sentence just above is answered: no. Under the binary value convention the reversal mates of 1,
+> 13, 19 and 31 are 32, 44, 50 and 62, each 31 larger. C1 makes all four pairs adjacent, which gives
+> four displacement vectors from the two-element set {(1, +31), (1, −31)}. One repeats, so no C1
+> sequence is a Costas array,
+> and no published array can satisfy C1+C2+C3 *[the three predicates, not the population naming ruled in METHODS §"Legacy shorthand"; pointer added here]*.
+> The follow-up sentence is kept because it is the question this note answers.]**
+
+**2. Sites trimmed whose account was already recorded.** Each was checked against the entry by
+content before it was removed.
+
+| site (parent tree) | what left the page | recorded at |
+|---|---|---|
+| line 85, sparkline legend | the 2026-09-25 note on the distance-4 and distance-5 glyphs (Q-700, Codex V3A-056#6) | CX-98 item 4; RP-80a96762 |
+| line 170, 195, 197 | three notes dated 2026-10-17: the size-1 exception, the "attested" label's date, and the limit on order-invariance | CX-35T-L |
+| line 178, 214 (twice), 244 | four undated pointers "(corrected; CORRECTIONS CX-35T-L)" | CX-35T-L; the page's footer now points here |
+| line 191, the position table's caveats | the 2026-09-24 note on the retired position bands (Q-764) | CX-80 item 1; CX-101 item 3; RP-148c13e5 |
+| line 191, the same paragraph | the label and date of the 2026-09-25 scope note (Q-800). Its content stays on the page as plain sentences: the d3 10T column is measured on the deprecated artifact | CX-101 item 2 |
+| line 204 and 212, cascade entropy | two notes dated 2026-11-06 that kept the earlier range | CX-36V-A |
+| line 206, complement-distance bullet | the 2026-08-01 note that quoted the flagged percentile sentence | CX-13; RP-f9dc3ad6 |
+| line 207, starting orientation | the 2026-07-26 note that an earlier version called the orientation forced | CX-09 |
+| line 207, the same bullet | the 2026-09-01 note on what the *Xugua* attests, and the "narrowed 2026-09-01" label | the 2026-09-01 entry on C4's within-pair orientation; RP-0a5fa699 |
+| line 212, "What this means" | the 2026-09-02 note that the sentence had given a budgeted slice count as the size of the space | the 2026-09-02 entry, item 1 ("A budgeted slice was offered as the size of the constrained space") |
+| line 214, boundary count | the 2026-07-04 note on the 560T boundary minimum | CX-06 (its document list does not name this page; this row adds the site) |
+| line 231, funnel step 4 | the 2026-11-06 note that kept the earlier rate. The re-estimate, its interval, its seed and the test that repeats it stay in the cell | CX-36V-A |
+| line 256, forced design choices | the label and date of the 2026-11-06 qualification. Its content stays on the page as a plain sentence | CX-36X-D |
+| line 264, the three missed rules | the 2026-08-28 note and the clause naming the earlier superlative. The evidence-file sentence stays on the page | the 2026-08-28 entry on the smallest measured margins |
+| line 269-271 | "as of 2026-08-04" and "as of 2026-08-07" | CX-25; CX-26 |
+| line 290, extraction null | "landed 2026-09-04" and "status updated 2026-09-05", at the head of the paragraph. The 2026-09-02 note at its end stays on the page (item 7) | the 2026-09-05 entry on the decoy sampler; the note that stays gives both dates |
+| line 292, null families | the 2026-09-01 note on the seventh family. The measured joint rate, its reproduction and its command stay on the page | item 1 (i) of this entry. The measurement: the 2026-08-28 entry on the C2∩C3 joint. The same claim in HISTORY.md and SOLVE.md: the 2026-09-02 entry on HISTORY.md, item 1, leg (b). No earlier entry names this page for it |
+| line 305, the 3:1 ratio | the 2026-09-25 note (Q-700, Codex V3A-056#5) | CX-98 item 4; RP-72d2523c; item 1 (j) of this entry |
+| line 310, reproducibility clause | the quoted earlier wording, "until 2026-11-14" | CX-37C-Y |
+| line 312, null-model total | the 2026-09-02 note on the earlier roster total (prose batch P43) | the 2026-09-02 entry, item 1 ("The null-model batch aggregate") |
+| line 318, Mawangdui | "corrected 2026-07-05" and the retelling of the withdrawn inference | CX-07 |
+| line 324, Costas arrays | the 2026-09-25 note (Q-700 / Q-758, Codex V3A-056#3 and V3A-015#5), and the follow-up question it answered. The page now states the answer | CX-97 item 5; RP-3852e69b; item 1 (k) of this entry |
+| line 335, complement-pair appendix | the 2026-09-25 note (Q-700, Codex V3A-056#4) | CX-98 item 4; RP-adf7661c |
+
+**3. Dates that were labels on a figure.** Removed with their labels; the figures did not change.
+"re-measured 2026-07-08" stood twice beside the 560T tie count (lines 100 and 206). "added
+2026-07-22" stood on the exact reference baseline (line 106). "d3 re-established 2026-05-13 on
+post-resume-fix code" stood on the canonical counts (line 143); CANONICAL_HASHES.md gives that date.
+"flagged 2026-08-06" stood on the counting-units note (line 235). "now" was removed from two
+sentences (lines 178 and 314). The dates of measurements stay where the page gives one (lines 195,
+216 and 305). One measurement date left the page with its note: 2026-08-28, for the 10⁹-draw joint
+rate (line 292). It is in item 1 (i) and in the 2026-08-28 entry on the C2∩C3 joint.
+
+**4. Earlier entries that describe the page as carrying a note.** CX-13 says the page is allowed to
+narrate its own form of the percentile sentence. CX-80 and CX-101 say the position table carries a ⚠
+note and a scope note. CX-35T-L says three sentences state the current values "with a pointer".
+CX-36V-A says each site "now carries the corrected value with a dated note that keeps the old one".
+CX-36X-D requires its note at every site. CX-37C-Y's test required the quoted earlier wording on the
+line. Each records the page as it stood on that entry's date. From this entry on the page carries
+the value and no note, and the earlier wording is in those entries.
+
+**5. Registries.** Five rows of RETRACTED_PHRASES.tsv allowed SOLVE_SUMMARY.md to quote the retired
+wording inside its notes (RP-f9dc3ad6, RP-3852e69b, RP-80a96762, RP-72d2523c, RP-adf7661c). The page
+no longer quotes any of them, so each allow cell is now `__none__`. In DOC_GATE_ALIAS_REACH.tsv the
+two allow rows for this page's literal three-predicate uses are re-anchored on the clauses that now
+carry them. Each anchor contains the expression itself and the semicolon that closes its clause, so
+the gate exempts that one use and a second use on the same line is still reported. The row for the
+quoted legacy label is removed with the note that quoted it.
+
+**6. The reading-time index.** The page is shorter by 2,006 words (`wc -w`: 10,645 on the parent
+tree, 8,639 now). documentation/README.md's row for it is re-measured: 8,639 words, ~35 min.
+
+**7. Left in place, and why.** The authority note at the head of the page says where the page stands
+against the reports; it is not a correction. "(2026-04-19)" on the partition-scope finding,
+"measured it on 2026-07-02" and "(2026-06-15, `9a968fa2…`)" date a finding and two measurements. The
+sentences on the 438-solution sample (line 193) and on `--prove-cascade` (line 204) state the scope
+of two results and carry no date. "See CORRECTIONS CX-25 and CX-26" (line 273) is the reference for
+a withdrawn result that the sentence names. The note of 2026-09-02 at the end of the line-290
+paragraph stays as the parent tree had it, with the status update of 2026-09-05 inside it. It is the
+only place on the page that says the uniqueness-rate tier has not run at all; the sentence at the
+head of the paragraph says only that it has not been re-run. The first draft of this cleanup removed
+the note, and the review named below found that loss.
+
+**Tests.** `TestDocCleanupSolveSummary` (new) pins whole texts by sha256; its only partial strings
+are the 33 removed labels that must be absent. The page: each of the 40 lines this cleanup changed,
+and line 216, must be on the page exactly once; no other line may carry one of those 33 labels; and
+the page's calendar dates, read with any four-digit year, must be exactly seven, each on its own
+pinned line (2026-04-19, 2026-07-02 and 2026-06-15 on lines 216, 195 and 305, and the four dates
+inside the note kept on line 290). Eight changes planted in memory must each be named: a
+"re-measured" label, a revision note, a new date in this century, a date in the last one, two
+measurement dates exchanged, a changed record count, a sentence hidden in an HTML comment, and a
+rewritten sentence turned back into a superlative. The ledger: this entry and the 21 earlier entries
+it names for a note that left the page are each pinned whole, so the test fails if any of them
+changes (CX-06, CX-07, CX-09, CX-13, CX-16, CX-25, CX-26, CX-80, CX-97, CX-98, CX-101, CX-35T-L,
+CX-36V-A, CX-36X-D, CX-37C-Y, and six dated entries: two of 2026-08-28, one of 2026-09-01, two of
+2026-09-02 and one of 2026-09-05). The registries: the five RETRACTED_PHRASES.tsv rows are found by
+the digest of their phrase and must hold `__none__`; no row's allow cell may be a part of this
+page's path; and the page's two alias rows are pinned whole. The retired phrases are not written
+into the test, because GATE 47 reads tests.py. The pins of the removed notes move with them:
+`TestBatchQ1037` now reads the page's source for the cascade entropy and the step-4 re-estimate in
+its cell, and finds the earlier values in CX-36V-A; `TestBatchQ1037b` counts the CX-36X-D note on
+this page as 0; `TestBatchQ1140`'s S1 pair ends at the page's sentence, and its row for the quoted
+earlier wording on this page is removed. Those moved pins read parts of a line; the whole lines are
+held by the new class. Limits. A pinned line fails on any edit, harmless or not, and its digest is
+then updated under a new entry. A pinned line moved whole to another place on the page is not seen.
+On the unpinned lines a new label in other words is seen only if it carries a calendar date, and the
+string "added 20" also matches ordinary prose. The registry rows that item 2 names by key, other
+than the five above, are not pinned. The test reads the Markdown source, not the rendered page. On
+the parent tree the moved pins and the new class give 14 failures.
+
+Developed with AI assistance (Claude, Anthropic): plan and wording by Claude Fable 5.2; built and
+checked by a Claude Opus 5.5 lane. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), one
+round. Its findings kept the line-290 note on the page, added the third note of (h) and notes (i) to
+(k), and replaced the test's partial-string pins with whole-line and whole-entry digests; the key
+RP-f9dc3ad6 and the alias anchors were corrected in the same pass.
