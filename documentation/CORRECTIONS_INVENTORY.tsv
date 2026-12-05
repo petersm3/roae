@@ -3808,6 +3808,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-35610d8c	2026-12-05	C3	corrections	git	c9cf3cc7	-	Q-1201: three older TR-12 tests check the current revision row without a list of versions
 GIT-1280c510	2026-12-04	C3	correction	git	f0d98ea7	-	batch D1: the HISTORY.md section, the regenerated inventories, the marker inventory's verdicts for the page and the TR-12 stamp
 GIT-1c7880fe	2026-12-04	C1	retracted	git	a1a9d9bb	-	batch D1: SOLVE_SUMMARY.md states its facts without dated correction labels; the labels and revision notes it carried are recorded in CX-37H-I
 GIT-71d8d18	2026-12-02	C3	corrections	git	a05211e5	-	batch smallfix: the HISTORY.md section, the regenerated inventories and the TR-12 stamp

@@ -62492,8 +62492,13 @@ class TestBatchQ1056(unittest.TestCase):
     Every test here fails on the tree before the batch (b4dbd9a7: twelve rows, v1.36 current, no CX-36U) and
     passes on this tree. The rows are pinned by their leading cells and the phrases that carry their status, not
     by line number; the one line-number pin on TR-12 that exists elsewhere (TestBatchFV2G3a, the v1.11 row) moved
-    by the two inserted rows and is re-measured there. Developed with AI assistance (Claude, Anthropic):
-    claude-fable-5-1."""
+    by the two inserted rows and is re-measured there. Backlog Q-1205 (a sibling of Q-1197): the row numbers and
+    the rows are read from the Open Problems table only, not from every line of the section, so a fenced block
+    after the table quoting rows is not read as rows. The table is as the definition sentence in _q1197_table's
+    docstring says, and its limits sentence applies here. A second row inside the table still breaks the list
+    1..14, and so do four located mutants that leave no table (test_q1205_rows_are_read_from_the_table_only holds
+    them). The section text (_open_problems) is still used for the preamble's count. Developed with AI assistance
+    (Claude, Anthropic): claude-fable-5-1; the Q-1205 change, claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     TR12 = "reports/TR12_QUERY_PROGRAM.md"
@@ -62509,14 +62514,18 @@ class TestBatchQ1056(unittest.TestCase):
         self.assertGreater(b, a, "precondition: §Confidence Ledger follows §Open Problems")
         return t[a:b]
 
+    def _table(self):
+        """The lines of TR-12's Open Problems table (backlog Q-1205: _q1197_table, not every line of the section)."""
+        lines = self._r(self.TR12).split("\n")
+        return "\n".join(lines[i] for i in _q1197_table(lines))
+
     def _row(self, k):
-        sec = self._open_problems()
-        rows = [l for l in sec.split("\n") if l.startswith("| %d | " % k)]
-        self.assertEqual(len(rows), 1, "exactly one row numbered %d in §Open Problems" % k)
+        rows = [l for l in self._table().split("\n") if l.startswith("| %d | " % k)]
+        self.assertEqual(len(rows), 1, "exactly one row numbered %d in the Open Problems table" % k)
         return rows[0]
 
     def test_q1056_open_problems_has_fourteen_rows_and_the_two_new_ones_name_their_items(self):
-        sec = self._open_problems()
+        sec = self._table()
         nums = [int(m.group(1)) for m in re.finditer(r"(?m)^\| (\d+) \| ", sec)]
         self.assertEqual(nums, list(range(1, 15)), "rows 1..14, in order, once each")
         r13, r14 = self._row(13), self._row(14)
@@ -62561,6 +62570,44 @@ class TestBatchQ1056(unittest.TestCase):
         v137 = [l for l in t.split("\n") if re.match(r"\| v1\.37(?: \*\(current\)\*)? \| 2026-11-05 \|", l)][0]
         self.assertIn("CORRECTIONS.md CX-36U", v137)
         self.assertIn("No figure, token, count or verdict moves", v137)
+
+    def test_q1205_rows_are_read_from_the_table_only(self):
+        # Backlog Q-1205: the fourteen-rows test, run on TR-12 texts made in memory (instance _r override), is green
+        # on a fenced quotation of rows 2, 4, 5 and 9 after the table and red on a second row 5 inside the table, and
+        # on four located mutants that leave no table (a heading above the header row, the delimiter row deleted, a
+        # second row 5 written `|5|`, the header row with a trailing space).
+        name = "test_q1056_open_problems_has_fourteen_rows_and_the_two_new_ones_name_their_items"
+
+        def run(text):
+            inst = TestBatchQ1056(name)
+            inst._r = lambda rel: text if os.path.normpath(rel) == os.path.normpath(self.TR12) else self._r(rel)
+            try:
+                getattr(inst, name)()
+            except AssertionError as e:
+                return str(e)[:200]
+            return None
+        t = self._r(self.TR12)
+        self.assertIsNone(run(t))
+        self.assertIsNone(run(_q1197_quote_t12(t)), "a fenced quotation after the table is not read as rows")
+        lines = t.split("\n")
+        r5 = [i for i in _q1197_table(lines) if lines[i].startswith("| 5 | ")]
+        self.assertEqual(len(r5), 1, "precondition: one row 5 in the table")
+        dup = "\n".join(lines[:r5[0] + 1] + lines[r5[0]:])
+        dl = dup.split("\n")
+        self.assertEqual(len([i for i in _q1197_table(dl) if dl[i].startswith("| 5 | ")]), 2,
+                         "precondition: two rows 5 in the table")
+        self.assertIsNotNone(run(dup), "a second row 5 inside the table breaks rows 1..14")
+        # NB1-20261204 findings 2, 3 and 4/17: each located mutant leaves no table, and the fourteen-rows test is red.
+        tab = _q1197_table(lines)
+        self.assertEqual(len(tab), 16, "precondition: header, delimiter, fourteen rows")
+        j = tab[0]
+        for nm, m in (("a heading between the section heading and the header row", lines[:j] + ["## Supplement", ""] + lines[j:]),
+                      ("the delimiter row deleted", lines[:j + 1] + lines[j + 2:]),
+                      ("a second row 5 with a compact first cell", lines[:r5[0] + 1] + ["|5|" + lines[r5[0]][len("| 5 |"):]] + lines[r5[0] + 1:]),
+                      ("the header row respelled with a trailing space", lines[:j] + [lines[j] + " "] + lines[j + 1:])):
+            with self.subTest(mutant=nm):
+                self.assertEqual(_q1197_table(m), [], nm)
+                self.assertIsNotNone(run("\n".join(m)), nm)
 
     def test_q1056_ledger_entry_and_history_line(self):
         cx = self._r("documentation/CORRECTIONS.md")
@@ -79060,6 +79107,72 @@ class TestBatchQ1169TableRowsRender(unittest.TestCase):
         self.assertIn("This entry repairs 23 of those 27", e)
 
 
+_Q1197_HDR = "| # | Open question | Class | Where its partial state lives |"   # the header row, whole
+_Q1197_DLM = "|---|---|---|---|"   # the delimiter row, whole
+
+
+def _q1197_table(lines):
+    """Backlog Q-1197: the indexes of TR-12's Open Problems table in `lines` (empty when there is no table), found
+    without reading fences. Its exact form answers OpenAI Codex review NB1-20261204 of a draft (findings 2, 3, 4
+    and 17: a header row matched by its prefix, no delimiter check, rows' first cells not checked).
+
+    The table is the lines `_q1197_table` returns: exactly one line equal to `## Open Problems`; exactly one line in
+    the report equal to the header row `| # | Open question | Class | Where its partial state lives |`, below that
+    heading with no line starting `#` between them; the next line equal to `|---|---|---|---|`; then the unbroken
+    run of lines starting `|`, each of which must start `| <digits> | `. If any of these fails on the lines a caller
+    passes, that caller finds no table and goes red.
+
+    Stated limits: no fenced code block is skipped, so a quoted `## Open Problems` line or a quoted header row
+    anywhere in the report gives a red; a respelled header or delimiter row (a trailing space included) gives a red;
+    a line starting `|` directly under the last row gives a red unless it starts `| <digits> | `, and then it is
+    read as a row; a row below a blank line under the table, or in another table, is not seen; that the numbers are
+    1..14 once each is checked only by TestBatchQ1056's list; this helper does not parse the cells after a row's
+    number; a heading line indented by spaces between the section heading and the header row is not seen; the
+    lines are the caller's: TestQ940Row5DatedNotes keeps a carriage return in a line, TestBatchQ1056 and
+    TestQ1166Row249Notes do not, so a header row ending in CRLF leaves no table for that class alone."""
+    heads = [i for i, l in enumerate(lines) if l == "## Open Problems"]
+    hdrs = [i for i, l in enumerate(lines) if l == _Q1197_HDR]
+    if len(heads) != 1 or len(hdrs) != 1 or hdrs[0] <= heads[0]:
+        return []
+    h, j = heads[0], hdrs[0]
+    if any(l.startswith("#") for l in lines[h + 1:j]):
+        return []
+    if j + 1 >= len(lines) or lines[j + 1] != _Q1197_DLM:
+        return []
+    end = next((k for k in range(j + 2, len(lines)) if not lines[k].startswith("|")), len(lines))
+    if any(re.match(r"\| \d+ \| ", lines[k]) is None for k in range(j + 2, end)):
+        return []
+    return list(range(j, end))
+
+
+def _q1197_quote_t12(t12):
+    """Backlog Q-1197 fixture: TR-12 with two legitimate later quotations, placed by index on the table that
+    _q1197_table returns, which must have a blank line directly above and below it: a dated paragraph and a blank
+    line inserted directly above the header row, quoting the legend's
+    `this sentence then read "four".)`; and, directly after the last row, a blank line, a dated note and a fenced
+    block quoting rows 2, 4, 5 and 9 whole (the rows taken from the table's lines, each found once by its opening
+    cells). No text of the report is searched for an anchor (NB1-20261204 findings 4 and 5). The fixture checks its
+    own result: _q1197_table on the new text must return the same table two lines lower."""
+    lines = t12.split("\n")
+    rows = []
+    for sel in ("| 2 | **The Exhaustion Atlas verdict**", "| 4 | **Q7 historical-arrangement witnesses**",
+                "| 5 | **`TR12_V3_FIG` cannot clear by measurement", "| 9 | **Three atlas follow-ups**"):
+        r = [lines[i] for i in _q1197_table(lines) if lines[i].startswith(sel)]   # the table's rows only
+        if len(r) != 1:
+            raise AssertionError("precondition: one line %r, found %d" % (sel, len(r)))
+        rows.append(r[0])
+    tab = _q1197_table(lines)
+    if not tab or lines[tab[0] - 1] != "" or tab[-1] + 1 >= len(lines) or lines[tab[-1] + 1] != "":
+        raise AssertionError("precondition: the table is found, with a blank line above and below it")
+    note = ("*(Dated note, 2027-01-05, a later quotation (Q-1197 control): the legend's dated sentence"
+            " ends `this sentence then read \"four\".)` and is kept as written.)*")
+    block = ["", "*(Dated note, 2027-01-05, Q-1197 control: rows 2, 4, 5 and 9 as they stood.)*", "", "```"] + rows + ["```"]
+    out = lines[:tab[0]] + [note, ""] + lines[tab[0]:tab[-1] + 1] + block + lines[tab[-1] + 1:]
+    if _q1197_table(out) != [i + 2 for i in tab]:
+        raise AssertionError("postcondition: the table is found unchanged, two lines lower")
+    return "\n".join(out)
+
+
 class TestQ940Row5DatedNotes(unittest.TestCase):
     """Backlog Q-1164 (CORRECTIONS CX-37H-D; TR-12 v1.48): TR-12 §Open Problems row 5 was still headed "no battery row
     runs the V3 join" and its class cell still priced that row as unbuilt, while the row's own 2026-09-25/26 notes say
@@ -79071,8 +79184,9 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
          BLOCK_SHA (so whether the block's last line ends in a newline in the file is not seen). Nothing is
          stripped, so a changed guard, a `&&` made `||`, a space after a continuation backslash, a line put between
          the function and the `if`, or a commented producer, row_begin or call each change the hash;
-      2. exactly one line of the report that starts with row 5's heading text, found anywhere in the report (that it
-         sits in the Open Problems table, and that no other row is numbered 5, are not checked);
+      2. exactly one row of the Open Problems table that starts with row 5's heading text (the table is as the
+         definition sentence in _q1197_table's docstring says, and its limits sentence applies; that no other row
+         is numbered 5 is not checked);
       3. append-only, whole line: removing the two notes once each gives back the parent's row-5 line, its line end
          aside, byte for byte (sha256 held below; the Q-1166 note on the row's last cell, when present, is removed
          too);
@@ -79104,8 +79218,13 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
     mutants edited the first match in the whole script; the reading was replaced by the pinned block (ruled by
     Claude Fable 5.2) and no mutant edits the first match in the script. Review SMALLFIX_R5-20261203 (findings 3, 4, 5, 10
     and 12): this docstring said more than the checks do (the row's place in the table, the file's bytes, the
-    row_skip line, the parent fixture, how every mutant is made); it now says what they check. Fails on the parent
-    tree (no notes).
+    row_skip line, the parent fixture, how every mutant is made); it now says what they check. Backlog Q-1197
+    (review SMALLFIX_R5-20261203, finding 14): a fenced block after the table quoting row 5 whole turned this class
+    red; row 5 is now looked for in the table only (item 2), the row and ledger mutants also fail on a tree carrying
+    that quotation, and a second row 5 inside the table is still red. Stated limits: those of _q1197_table's
+    docstring (its limits sentence). The CX-37H-D heading is still counted over the whole ledger, so a later entry
+    that repeats that heading line at the start of a line turns this class red. Fails on the tree before the notes
+    were added. The Q-1197 checks fail on the parent of the commit that added them under a later quotation of row 5.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -79182,9 +79301,18 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
         self.assertEqual(len(hits), 1, "precondition: one line %s, found %d" % (what, len(hits)))
         return hits[0]
 
+    def _row5(self, t12):
+        """The index of row 5 among the Open Problems table's lines (Q-1197)."""
+        lines = t12.split("\n")
+        hits = [i for i in _q1197_table(lines) if lines[i].startswith(self.HEAD)]
+        self.assertEqual(len(hits), 1,
+                         "precondition: one table row starting with row 5's heading, found %d" % len(hits))
+        return hits[0]
+
     def _problems(self, t12, repro, cx):
         bad = self._block_problems(repro)
-        rows = [l for l in t12.split("\n") if l.startswith(self.HEAD)]
+        lines = t12.split("\n")
+        rows = [lines[i] for i in _q1197_table(lines) if lines[i].startswith(self.HEAD)]   # Q-1197: in the table
         if len(rows) != 1:
             return bad + ["ROW5_COUNT_%d" % len(rows)]
         row = rows[0]
@@ -79341,7 +79469,7 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
     def _row_cases(self, t12, repro, cx):
         """The row and ledger mutants of t12 and cx, each made on its located line."""
         L = self._on_line
-        r5 = self._line_of(t12, lambda l: l.startswith(self.HEAD), "starting with row 5's heading")
+        r5 = self._row5(t12)
         v47 = self._line_of(t12, lambda l: re.match(r"\| v1\.47(?: \*\(current\)\*)? \| 2026-11-23 \| ", l), "v1.47")
         v48 = self._line_of(t12, lambda l: re.match(r"\| v1\.48(?: \*\(current\)\*)? \| ", l), "v1.48")
         h = self._line_of(cx, lambda l: l.startswith("## CX-37H-D — "), "heading CX-37H-D")
@@ -79374,7 +79502,9 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
         t12, repro, cx = self._r(self.T12), self._r(self.REPRO), self._r(self.CX)
         ct, cc = self._controls(t12, cx)
         self.assertEqual(self._problems(ct, repro, cc), [], "control: a later row quoting row 5's notes is clean")
-        for tree, (t, c) in (("real", (t12, cx)), ("control", (ct, cc))):
+        qt = _q1197_quote_t12(t12)
+        self.assertEqual(self._problems(qt, repro, cx), [], "control: a fenced quotation of row 5 is clean (Q-1197)")
+        for tree, (t, c) in (("real", (t12, cx)), ("control", (ct, cc)), ("quoted", (qt, cx))):
             for name, a, b, c2 in self._row_cases(t, repro, c):
                 with self.subTest(mutant=name, tree=tree):
                     self.assertNotEqual((a, b, c2), (t, repro, c), "precondition: the mutant changed something")
@@ -79385,7 +79515,7 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
         # this tree's, so this is not a run on e416986b (there the v1.48 row and the CX-37H-D entry are absent too).
         # The block holds, so the HEADING_NOTE_NOT_IN_PLACE label comes from the row.
         t12, repro, cx = self._r(self.T12), self._r(self.REPRO), self._r(self.CX)
-        r5 = self._line_of(t12, lambda l: l.startswith(self.HEAD), "starting with row 5's heading")
+        r5 = self._row5(t12)
         row = t12.split("\n")[r5]
         parent_row = row
         for x in (self.A, self.B) + tuple(x for x in self.LATER if x in row):
@@ -79395,6 +79525,15 @@ class TestQ940Row5DatedNotes(unittest.TestCase):
         p = self._problems(self._on_line(t12, r5, row, parent_row), repro, cx)
         self.assertEqual(self._block_problems(repro), [])
         self.assertIn("HEADING_NOTE_NOT_IN_PLACE", p)
+
+    def test_q1197_a_quoted_row_is_not_counted_and_a_second_table_row_is(self):
+        # Backlog Q-1197 (Codex SMALLFIX_R5 finding 14): a fenced block after the table quoting row 5 whole gave
+        # ROW5_COUNT_2; it is now clean. Positive control: a second row 5 inside the table is still red.
+        t12, repro, cx = self._r(self.T12), self._r(self.REPRO), self._r(self.CX)
+        self.assertEqual(self._problems(_q1197_quote_t12(t12), repro, cx), [])
+        r5 = self._row5(t12)
+        row = t12.split("\n")[r5]
+        self.assertIn("ROW5_COUNT_2", self._problems(self._on_line(t12, r5, row, row + "\n" + row), repro, cx))
 
 
 class TestQ1166Row249Notes(unittest.TestCase):
@@ -79406,19 +79545,30 @@ class TestQ1166Row249Notes(unittest.TestCase):
     their place in the line, and removing each must give back that line's text as it stood on e416986b (sha256 held
     below; the file is read with line endings normalised, so they are not compared). Row 5's note is checked here
     only for its place at the end of row 5's last cell; TestQ940Row5DatedNotes, whose LATER names it, removes it
-    with the two v1.48 notes before comparing row 5 with e416986b. Rows, and the v1.49 revision row, are lines
-    found by their opening cells anywhere in the report: that a row sits in the Open Problems table, and that no
-    other row has its number, are not checked. The legend is found inside the Open Problems introduction only,
-    between the section heading and the table's header row. The v1.49 revision row is held word for word, located
-    by its version whatever its marker (Codex review SMALLFIX-20261202, F14: a summary cut to its
-    date and CX id passed, and a mutant keyed on the current marker became a no-op once a later row took it).
+    with the two v1.48 notes before comparing row 5 with e416986b. Rows are found by their opening cells among the
+    Open Problems table's lines (the table is as the definition sentence in _q1197_table's docstring says), and the
+    v1.49 revision row by its opening cells anywhere in the report; that no other row has its number is not
+    checked. The legend is the one line of the Open Problems introduction (between the section heading and the
+    table's header row; with no table there is no legend) that opens with LEG_OPEN. The v1.49
+    revision row is held word for word, located by its version whatever its marker (Codex review SMALLFIX-20261202,
+    F14: a summary cut to its date and CX id passed, and a mutant keyed on the current marker became a no-op once a
+    later row took it).
     Planted mutants must fail; each is made on the line it targets, with the text it changes held once on that line,
     and each also fails on a control tree in which a later revision row quotes the legend's sentence, row 4's note
     and row 5's note (the control itself is green for this class and for TestQ940Row5DatedNotes). OpenAI Codex review
     SMALLFIX_R4-20261202, findings 4 and 5: the legend was found by a fragment searched over the whole report, so a
     later row quoting it turned the test red, and the mutants edited the first match in the whole report. Review
     SMALLFIX_R5-20261203, findings 3, 4 and 10: this docstring claimed the rows' place in the table, bytes and an
-    e416986b comparison for row 5; it now says what is checked. Fails on the parent tree (no notes).
+    e416986b comparison for row 5; it now says what is checked. Backlog Q-1197 (finding 14 of that review): a
+    paragraph in the introduction quoting the legend's dated sentence gave LEG_LINE_COUNT_2, and a fenced block
+    after the table quoting rows 2, 4, 5 and 9 gave R2/R4/R9_LINE_COUNT_2 and R5_NOT_IN_PLACE; both are now clean,
+    the mutants also fail on a tree carrying those quotations, and a second legend line in
+    the introduction and a second row 4 inside the table are still red. Stated limits: those of _q1197_table's
+    docstring (its limits sentence), and a later introduction line that itself opens with LEG_OPEN is counted. The
+    CX-37H-E heading is still counted over the whole ledger (test_q1166_ledger_entry), so a later entry that repeats
+    that heading line at the start of a line turns that test red. Fails on the tree before the notes were added. The
+    Q-1197 checks fail on the parent of the commit that added them under a later quotation of a row or of the
+    legend's sentence.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -79445,7 +79595,8 @@ class TestQ1166Row249Notes(unittest.TestCase):
             " \"the other eleven rows … remain open\" is marked out of date. One count changes, in the legend's dated"
             " sentence: the rows carrying a label outside the four classes go from six to eight. No figure, token or"
             " verdict changes. |")
-    SECTION, HEADER = "## Open Problems", "| # | Open question |"   # the introduction lies between these two lines
+    SECTION = "## Open Problems"   # the introduction lies between this line and the table's header row (_q1197_table)
+    LEG_OPEN = "direction — and four rows do not fit it cleanly, "   # the legend line's opening (Q-1197)
     # (row selector, or None for the legend; note; the text the note must directly follow; what must directly
     # follow it; parent sha256)
     SITES = (
@@ -79474,15 +79625,20 @@ class TestQ1166Row249Notes(unittest.TestCase):
         return "\n".join(ls)
 
     def _hits(self, lines, sel, before):
-        """Indexes of the lines a site selects: a row by its opening cells; the legend (sel None) by the text its note
-        follows, inside the Open Problems introduction only (Codex SMALLFIX_R4 finding 5)."""
+        """Indexes of the lines a site selects: a row by its opening cells, among the Open Problems table's lines
+        (_q1197_table); the legend (sel None) by its line's opening, LEG_OPEN, inside the Open Problems introduction
+        only, the lines between the section heading and the table's header row; with no table there is no legend
+        (Codex SMALLFIX_R4 finding 5; backlog Q-1197: a later paragraph that quotes the legend's dated sentence, or
+        a fenced block after the table that quotes a row, is not selected)."""
         if sel is not None:
-            return [i for i, l in enumerate(lines) if l.startswith(sel)]
+            return [i for i in _q1197_table(lines) if lines[i].startswith(sel)]
         heads = [i for i, l in enumerate(lines) if l == self.SECTION]
         if len(heads) != 1:
             return []
-        end = next((j for j in range(heads[0] + 1, len(lines)) if lines[j].startswith(self.HEADER)), heads[0] + 1)
-        return [j for j in range(heads[0] + 1, end) if before in lines[j]]
+        tab = _q1197_table(lines)
+        if not tab:
+            return []   # no table, no legend
+        return [j for j in range(heads[0] + 1, tab[0]) if lines[j].startswith(self.LEG_OPEN)]
 
     def _problems(self, t12):
         bad = []
@@ -79501,7 +79657,7 @@ class TestQ1166Row249Notes(unittest.TestCase):
                 bad.append(key + "_NOT_IN_PLACE")
             if hashlib.sha256(l.replace(note, "", 1).encode("utf-8")).hexdigest() != sha:
                 bad.append(key + "_NOT_APPEND_ONLY")
-        r5 = [l for l in lines if l.startswith(TestQ940Row5DatedNotes.HEAD)]
+        r5 = [lines[i] for i in _q1197_table(lines) if lines[i].startswith(TestQ940Row5DatedNotes.HEAD)]
         if len(r5) != 1 or not r5[0].endswith(" — §2 and [viz/README.md](../viz/README.md)."
                                               + TestQ940Row5DatedNotes.LATER[0] + " |"):
             bad.append("R5_NOT_IN_PLACE")
@@ -79540,7 +79696,7 @@ class TestQ1166Row249Notes(unittest.TestCase):
             hit = self._hits(lines, sel, before)
             self.assertEqual(len(hit), 1, "precondition: one line for %s" % key)
             at[key] = hit[0]
-        r5 = [i for i, l in enumerate(lines) if l.startswith(TestQ940Row5DatedNotes.HEAD)]
+        r5 = [i for i in _q1197_table(lines) if lines[i].startswith(TestQ940Row5DatedNotes.HEAD)]
         v149 = [i for i, l in enumerate(lines) if re.match(r"\| v1\.49(?: \*\(current\)\*)? \| ", l)]
         self.assertEqual((len(r5), len(v149)), (1, 1), "precondition: one row 5 and one v1.49 row")
         L = self._on_line
@@ -79566,11 +79722,27 @@ class TestQ1166Row249Notes(unittest.TestCase):
         q940 = TestQ940Row5DatedNotes()
         self.assertEqual(q940._problems(c, q940._r(q940.REPRO), q940._r(q940.CX)), [],
                          "control: TestQ940Row5DatedNotes is green on it too")
-        for tree, text in (("real", t), ("control", c)):
+        q = _q1197_quote_t12(t)
+        self.assertEqual(self._problems(q), [], "control: the Q-1197 quotations are clean")
+        for tree, text in (("real", t), ("control", c), ("quoted", q)):
             for name, m in self._cases(text):
                 with self.subTest(mutant=name, tree=tree):
                     self.assertNotEqual(m, text, "precondition: the mutant changed something")
                     self.assertNotEqual(self._problems(m), [], name)
+
+    def test_q1197_quotations_are_not_counted_and_real_duplicates_are(self):
+        # Backlog Q-1197 (Codex SMALLFIX_R5 finding 14): an introduction paragraph quoting the legend's dated sentence
+        # gave LEG_LINE_COUNT_2, and a fenced block after the table quoting rows 2, 4, 5 and 9 gave R*_LINE_COUNT_2;
+        # both are now clean. Positive controls: a second legend line in the introduction and a second row 4 inside
+        # the table are still red.
+        t = self._r(self.T12)
+        self.assertEqual(self._problems(_q1197_quote_t12(t)), [])
+        lines = t.split("\n")
+        (leg,) = self._hits(lines, None, None)
+        self.assertIn("LEG_LINE_COUNT_2", self._problems(self._on_line(t, leg, self.LEG_OPEN, self.LEG_OPEN + "x\n"
+                                                                       + self.LEG_OPEN)))
+        (r4,) = self._hits(lines, self.SITES[1][0], None)
+        self.assertIn("R4_LINE_COUNT_2", self._problems(self._on_line(t, r4, lines[r4], lines[r4] + "\n" + lines[r4])))
 
 
 class TestQ1137CrossLinks(unittest.TestCase):
