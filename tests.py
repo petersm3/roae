@@ -62461,6 +62461,30 @@ class TestBatchFV2T(unittest.TestCase):
             raise AssertionError("the stated overshoot range does not hold: %r" % (min(over), max(over)))
 
 
+def _q1201_current_problems(t):
+    """Backlog Q-1201: TR-12's current marker, checked without a list of successor versions. The revision rows are
+    the lines that start `| vN.M | ` or `| vN.M *(current)* | ` (N and M decimal integers). Exactly one carries the
+    marker, it is the report's last line (the text's last line equals it, followed by one newline and nothing
+    else), and its version is greater than every other revision row's, compared as the integer pair (N, M).
+    Returns (problems, the current row or None). Not checked: the rows' dates, that the rows form one table, or
+    lines that spell the marker any other way."""
+    revs = []
+    for l in t.split("\n"):
+        m = re.match(r"\| v(\d+)\.(\d+)( \*\(current\)\*)? \| ", l)
+        if m:
+            revs.append(((int(m.group(1)), int(m.group(2))), bool(m.group(3)), l))
+    cur = [r for r in revs if r[1]]
+    if len(cur) != 1:
+        return ["CURRENT_ROWS_%d" % len(cur)], None
+    bad = []
+    ls = t.split("\n")
+    if not (len(ls) >= 2 and ls[-1] == "" and ls[-2] == cur[0][2]):
+        bad.append("CURRENT_ROW_NOT_LAST")
+    if any(v >= cur[0][0] for v, marked, _ in revs if not marked):
+        bad.append("CURRENT_NOT_HIGHEST")
+    return bad, cur[0][2]
+
+
 class TestBatchQ1056(unittest.TestCase):
     """Push group Q1056 (CX-36U): TR-12's §Open Problems lists the two items of the report's own DONE contract
     (§10) that it had omitted — §10.C, the exact-uniform observable battery, a MUST that was not delivered, and
@@ -62527,11 +62551,10 @@ class TestBatchQ1056(unittest.TestCase):
 
     def test_q1056_revision_row_v137_is_the_single_current_row(self):
         t = self._r(self.TR12)
-        cur = re.findall(r"(?m)^\| v[\d.]+ \*\(current\)\* \|", t)
-        # Q1049R (CX-37C-A) appended v1.38 and moved the marker; v1.37 stays the row after v1.36 either way
-        # (Q-1065 appended v1.41 and moved it again)
-        self.assertEqual(len(cur), 1, cur)
-        self.assertIn(cur[0], ("| v1.37 *(current)* |", "| v1.38 *(current)* |", "| v1.39 *(current)* |", "| v1.40 *(current)* |", "| v1.41 *(current)* |", "| v1.42 *(current)* |", "| v1.43 *(current)* |", "| v1.44 *(current)* |", "| v1.45 *(current)* |", "| v1.46 *(current)* |", "| v1.47 *(current)* |", "| v1.48 *(current)* |", "| v1.49 *(current)* |"))  # Q-1113 (CX-37C-G) appended v1.39; v1.40: Q-1120 (CX-37C-J); v1.41: Q-1065 (CX-37C-L); v1.42: Q-1128 (CX-37C-M); v1.43: Q-1134 (CX-37C-V); v1.44: cloud sweep B7 (Q-1140); v1.46: Q-1155 (CX-37G-M); v1.48: Q-1164 (CX-37H-D); v1.49: Q-1166 (CX-37H-E)
+        # Q1049R (CX-37C-A) appended v1.38 and moved the marker; v1.37 stays the row after v1.36 either way. Backlog
+        # Q-1201: the current row is no longer one of a list of versions; it is the one marked row, the last line and
+        # the highest version (_q1201_current_problems), which with the v1.37 row below puts it at v1.37 or later.
+        self.assertEqual(_q1201_current_problems(t)[0], [])
         self.assertRegex(t, r"\| v1\.37(?: \*\(current\)\*)? \| 2026-11-05 \| \*\*Two items of §10, this report's DONE-contract section")
         self.assertIn("| v1.36 | 2026-11-01 |", t)
         self.assertNotIn("| v1.36 *(current)* |", t)
@@ -68456,14 +68479,13 @@ class TestSuperspaceDivisibilityLean(unittest.TestCase):
                                   r"Lean\" above was true on 2026-11-13\." % re.escape(cx))
         self.assertTrue(note[0].startswith("`documentation/SOLVE_PY_CLI.md`. ⚠ *(Dated note, added 2026-11-13, v1.42;"),
                         "appended to the v1.42 line, nothing before it changed")
-        cur = [l for l in t.split("\n") if re.match(r"\| v[\d.]+ \*\(current\)\* \|", l)]
-        self.assertEqual(len(cur), 1)
         # Q-1155 (CX-37G-M) appended v1.46 and moved the marker, so the v1.45 row is found with or without it.
         r45 = [l for l in t.split("\n") if l.startswith(("| v1.45 *(current)* | 2026-11-20 |", "| v1.45 | 2026-11-20 |"))]
         self.assertEqual(len(r45), 1)
         self.assertIn("machine-checked in Lean (backlog Q-1127 and Q-1150, %s).**" % cx, r45[0])
-        self.assertTrue(cur[0] == r45[0] or cur[0].startswith(("| v1.46 *(current)* | 2026-11-21 |", "| v1.47 *(current)* | 2026-11-23 |", "| v1.48 *(current)* | 2026-12-02 |", "| v1.49 *(current)* | 2026-12-02 |")), cur[0][:60])   # v1.47: Q-1163; v1.48: Q-1164; v1.49: Q-1166
-        self.assertTrue(t.endswith(cur[0] + "\n"), "the current row is the last line")
+        # Backlog Q-1201: the current row is the one marked row, the last line and the highest version, so (with the
+        # v1.45 row held above) it is v1.45 or a later row; no list of successor versions is kept.
+        self.assertEqual(_q1201_current_problems(t)[0], [])
 
     def _row13(self):
         rows = [l for l in self._r("documentation/CLAIM_TO_ARTIFACT.md").split("\n") if l.startswith("| 13 | ")]
@@ -69456,15 +69478,14 @@ class TestBatchQ1163TV(unittest.TestCase):
         self.assertIn("0.04151 is that value rounded up at the fifth decimal, the smallest five-decimal number that is not "
                       "below the maximum. §12.6, the summary and the abstract use it that way, as a bound (\"≤\", \"within\"), "
                       "and are right as written.", row[0])
-        cur = [l for l in t.split("\n") if l.startswith("| v1.") and "*(current)*" in l]
-        self.assertEqual(len(cur), 1)
         # Q-1164 (CX-37H-D) appended v1.48 and Q-1166 (CX-37H-E) v1.49, so the v1.47 row is found with or without it
         r47 = [l for l in t.split("\n") if l.startswith(("| v1.47 *(current)* | 2026-11-23 | ", "| v1.47 | 2026-11-23 | "))]
         self.assertEqual(len(r47), 1)
         self.assertIn(" | 2026-11-23 | **Open Problems row 7's note on the exchangeability bound corrected (backlog Q-1163,"
                       " CX-37G-U;", r47[0], r47[0][:120])
-        self.assertTrue(cur[0] == r47[0] or cur[0].startswith(("| v1.48 *(current)* | 2026-12-02 |",
-                                                               "| v1.49 *(current)* | 2026-12-02 |")), cur[0][:60])
+        # Backlog Q-1201: the current row is the one marked row, the last line and the highest version, so (with the
+        # v1.47 row held above) it is v1.47 or a later row; no list of successor versions is kept.
+        self.assertEqual(_q1201_current_problems(t)[0], [])
         cap = self._r(self.CAP)
         self.assertEqual(cap.count("the largest layer's exact value being 0.0415012, CX-36J-D) *(2026-11-23, Q-1163: "
                                    "0.0415012 is that value to seven decimals; the exact value is the rational in TR-12 "
@@ -80279,6 +80300,109 @@ class TestQ1137CrossLinks(unittest.TestCase):
         self.assertTrue(v[0].startswith("CORRECTION_MARKER_INVENTORY=ERROR "), v[0])
         self.assertEqual(r.returncode, 2, r.stderr[-2000:])
         self.assertEqual(r.stdout, "", "no header and no rows: an empty listing is not an inventory")
+
+
+class TestQ1201CurrentMarker(unittest.TestCase):
+    """Backlog Q-1201 (OpenAI Codex review SMALLFIX_R2-20261202, finding 13): three older classes listed TR-12's
+    current version by hand (TestBatchQ1056, TestSuperspaceDivisibilityLean.test_count_notes, TestBatchQ1163TV), so a
+    valid successor revision row turned all three red until each list was extended. They now call
+    _q1201_current_problems: exactly one row carries the marker `| vN.M *(current)* |`, it is the last line, and its
+    version is the highest of the revision rows; each keeps its own historical-row assertions. This class runs the
+    three methods on TR-12 texts made in memory (every other file is read from the tree): a successor row (the
+    marker taken off the current row, found once, and a row one minor version higher, dated, appended) must leave
+    all three green, and five located mutants of the marker must turn each of the three red (the fifth, a quoted
+    copy of the current row appended under it, breaks only the last-line rule). Stated limits: the
+    helper reads only lines that start `| vN.M`; it does not check dates, that the rows form one table, or other
+    spellings of the marker; it does not skip fenced code blocks (a fenced quotation of a marked revision row is
+    counted). The three methods see the in-memory text only through their `_r`: if one of them stops reading TR-12
+    through `_r`, the successor test passes vacuously for it, and test_q1201_marker_mutants_fail_in_each_method is
+    the test that goes red. Fails on the parent tree (the three methods then list versions and reject the successor).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    T12 = "reports/TR12_QUERY_PROGRAM.md"
+    METHODS = (("TestBatchQ1056", "test_q1056_revision_row_v137_is_the_single_current_row"),
+               ("TestSuperspaceDivisibilityLean", "test_count_notes"),
+               ("TestBatchQ1163TV", "test_the_note_is_in_row_7_once_after_the_q1134_note_and_the_guide_has_its_sibling"))
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def _run(self, cls_name, method, t12):
+        """Run one method with TR-12 replaced by t12; None when it passes, else the AssertionError's text."""
+        inst = globals()[cls_name](method)
+        real = inst._r
+
+        def r(rel, real=real):
+            return t12 if os.path.normpath(rel) == os.path.normpath(self.T12) else real(rel)
+        inst._r = r
+        try:
+            getattr(inst, method)()
+        except AssertionError as e:
+            return str(e)[:200]
+        return None
+
+    def _current(self, t):
+        bad, cur = _q1201_current_problems(t)
+        self.assertEqual(bad, [], "precondition: the tree's marker is clean")
+        lines = t.split("\n")
+        self.assertEqual(lines.count(cur), 1, "precondition: the current row is one line")
+        return lines.index(cur), cur
+
+    def _on_line(self, t, i, old, new):
+        ls = t.split("\n")
+        self.assertEqual(ls[i].count(old), 1, "precondition: line %d holds %r once" % (i + 1, old))
+        ls[i] = ls[i].replace(old, new)
+        return "\n".join(ls)
+
+    def _successor(self, t):
+        i, cur = self._current(t)
+        m = re.match(r"\| v(\d+)\.(\d+) \*\(current\)\* \| ", cur)
+        nxt = "v%s.%d" % (m.group(1), int(m.group(2)) + 1)
+        return (self._on_line(t, i, " *(current)* |", " |") + "| %s *(current)* | 2099-01-01 | **A successor row"
+                " (Q-1201 control).** No figure, token or count changes. |\n" % nxt)
+
+    def test_q1201_the_three_methods_pass_on_the_tree(self):
+        t = self._r(self.T12)
+        self._current(t)
+        for cls_name, method in self.METHODS:
+            with self.subTest(cls=cls_name):
+                self.assertIsNone(self._run(cls_name, method, t))
+
+    def test_q1201_a_successor_row_keeps_the_three_methods_green(self):
+        s = self._successor(self._r(self.T12))
+        self.assertEqual(_q1201_current_problems(s)[0], [])
+        for cls_name, method in self.METHODS:
+            with self.subTest(cls=cls_name):
+                self.assertIsNone(self._run(cls_name, method, s))
+
+    def test_q1201_marker_mutants_fail_in_each_method(self):
+        t = self._r(self.T12)
+        i, cur = self._current(t)
+        prev = i - 1
+        pv = re.match(r"\| v\d+\.\d+ \| ", t.split("\n")[prev])
+        self.assertIsNotNone(pv, "precondition: the row above is an unmarked revision row")
+        pv = pv.group(0)   # its version cell, `| vN.M | `
+        unmarked = self._on_line(t, i, " *(current)* |", " |")
+        cases = (
+            ("marker removed", unmarked, "CURRENT_ROWS_0"),
+            ("marker also on the row above", self._on_line(t, prev, pv, pv[:-3] + " *(current)* | "), "CURRENT_ROWS_2"),
+            ("marker moved to the row above", self._on_line(unmarked, prev, pv, pv[:-3] + " *(current)* | "),
+             "CURRENT_ROW_NOT_LAST"),
+            ("an older version appended as current", unmarked + "| v1.30 *(current)* | 2099-01-01 | stray |\n",
+             "CURRENT_NOT_HIGHEST"),
+        )
+        # NB1 F1, F19: a quoted copy of the current row under it breaks the last-line rule and nothing else.
+        self.assertEqual(_q1201_current_problems(t + "> " + cur + "\n")[0], ["CURRENT_ROW_NOT_LAST"],
+                         "a quoted copy of the current row under it: only the last-line rule fails")
+        cases = cases + (("a quoted copy of the current row appended", t + "> " + cur + "\n", "CURRENT_ROW_NOT_LAST"),)
+        for name, m, label in cases:
+            self.assertNotEqual(m, t)
+            self.assertIn(label, _q1201_current_problems(m)[0], name)
+            for cls_name, method in self.METHODS:
+                with self.subTest(mutant=name, cls=cls_name):
+                    self.assertIsNotNone(self._run(cls_name, method, m), name)
 
 
 if __name__ == "__main__":
