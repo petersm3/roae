@@ -13262,3 +13262,34 @@ line number in either file moves. Both sets of reproductions were run again on t
 - No canonical sha, count of solutions, verdict or measured result changed. The other files in documentation/ are
   not edited in this batch; they are left for later batches. Plan, edits, entry text and the ruling on the review by
   Claude Fable 5.2; built in an Opus lane.
+
+## 2026-12-05 — batch smallfix-tests: TR-12's current revision row, its Open Problems table and the CX-36W citation rules
+
+- **TR-12's current revision row (Q-1201).** Three older tests listed TR-12's current version by hand, so each new
+  revision row turned them red until the lists were extended. They now check that exactly one row carries the
+  current marker, that it is the report's last line and that its version is the highest. A new test runs them on a
+  made-up successor row (green) and on five broken markers (red), one of them a quoted copy of the current row
+  under it. Two of the three had accepted the marker on an earlier row with a later row after it; they no longer do.
+- **The Open Problems table (Q-1197, Q-1205).** Two test classes looked for rows 2, 4, 5 and 9 anywhere in TR-12,
+  and a third read the row numbers from every line of the section; one also found the legend by a quoted phrase.
+  So a later note quoting a row or the legend's sentence would have turned them red. They now read the rows from
+  the table only and find the legend by how its line opens; a second row inside the table, or a second legend line
+  in the introduction, is still red. The table is the lines one helper in tests.py, `_q1197_table`, returns; its
+  docstring states the definition and the limits, and a caller whose lines do not meet the definition finds no
+  table and goes red. Limits stated in the tests: fenced code blocks are not skipped, and the CX-37H-D and CX-37H-E
+  headings are still counted over the whole ledger.
+- **The CX-36W citation rules (Q-1203).** Two tests named for CX-36W apply to every ledger entry from CX-36W-A
+  onward: a later entry may not cite `solve.c` or `solve.py` by a bare colon line number, and a `solve.c` citation
+  pinned to a commit id of eight lowercase hex digits must be listed in the test with the text its line carries.
+  Their descriptions and failure messages now say so, and a new test shows both rules on a made-up later entry;
+  citing "line N" at a named commit passes. Read by neither rule: a pin whose commit id is not exactly eight
+  lowercase hex digits, a pinned `solve.py` citation, and a path-prefixed `./solve.c:N`. HISTORY.md has no such
+  test, and the citation gate does not read it; that is stated as a limit.
+- tests.py only, with this section and the regenerated files; no CORRECTIONS.md entry, and no other public document
+  line, canonical sha, count of solutions, verdict or measured result changed. Findings by OpenAI Codex
+  (gpt-6.2-astra) reviews SMALLFIX_R2-20261202 (finding 13, Q-1201), SMALLFIX_R5-20261203 (finding 14, Q-1197),
+  NB1-20261204 (on this batch's first build, which was rebuilt after it) and NB2-20261204 (on its second build,
+  whose descriptions were narrowed after it), an Opus lane's draft of the Q-1197 fix (Q-1205), and TestBatchQ576
+  failing a full test run of an earlier draft of the previous batch (Q-1203, decided by Claude Fable 5.2). The
+  fixes were narrowed by Claude Fable 5.2's pre-batch read, and the rebuilds follow Fable's rulings on the NB1 and
+  NB2 reviews. Built in Opus lanes.

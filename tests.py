@@ -63584,15 +63584,28 @@ class TestBatchQ576(unittest.TestCase):
     and cited two `--merge-layers` lines for it (CX-36W-A); TR-3's v1.13 revision row cited a line two edits had
     moved off `total_fail` (CX-36W-C); three coordinates inside append-only CORRECTIONS entries are repaired by
     appending CX-36W-B. Every test fails on the parent tree and passes on this one. Line numbers of the live
-    tree are never pinned here: each citation is resolved and its cited text checked. Developed with AI
-    assistance (Claude, Anthropic): claude-opus-5-5."""
+    tree are never pinned here: each citation is resolved and its cited text checked. Backlog Q-1203 (decision 1,
+    ruled by Claude Fable 5.2): test_cx36w_adds_no_unpinned_solve_citation and test_cx36w_every_pin_is_one_we_checked
+    are rules for the ledger from CX-36W-A onward, not for CX-36W's three entries only: _cx36w() reads
+    CORRECTIONS.md from the `## CX-36W-A ` heading to the end of the file, so every later entry is held to them.
+    The citation rule fails on a bare `solve.c:N` or `solve.py:N`; it does not check that a commit is named.
+    Writing "line N at <commit>" is the guidance for authors. A `<sha8>:solve.c:N` pin is admitted only by adding
+    it to PINS with the text that line must carry, which test_cx36w_pins_resolve_to_the_text_they_claim then checks
+    against git history when `git show <commit>:solve.c` succeeds in the clone; otherwise (the commit is absent, or
+    solve.c cannot be read at it) it prints a note and that pin is not checked.
+    test_q1203_the_two_rules_bind_later_entries runs both tests on in-memory ledgers (a later entry with a bare
+    `solve.c:N` is red, one with a pin outside PINS is red, one with "line N" is green). Stated limits: Read by neither rule: a pin whose commit id is not exactly eight lowercase hex digits, a pinned `solve.py` citation, and a path-prefixed `./solve.c:N`.
+    HISTORY.md has no such test, and the citation gate excludes CORRECTIONS.md and HISTORY.md by path, so a bare
+    `solve.c:N` in a HISTORY.md section is not caught by any test or gate. The two tests keep their CX-36W names.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     LB = "enumeration/LEADERBOARD.md"
     TR3 = "reports/TR3_REPRODUCIBLE_ENUMERATION.md"
     CORR = "documentation/CORRECTIONS.md"
     GPC = "scripts/gate_published_consistency.sh"
-    # (sha, line) -> text that line must carry; the CX-36W-B/C pins, each checked against git history.
+    # (sha, line) -> text that line must carry; the CX-36W-B/C pins, each checked against git history. Backlog
+    # Q-1203: this is also how a later ledger entry's new pin is admitted: add it here, with the text it must carry.
     PINS = {
         ("12bef2b7", 42171): "g_expect_kw && !kw_found_v",
         ("12bef2b7", 42184): "int total_fail = ",
@@ -63680,11 +63693,18 @@ class TestBatchQ576(unittest.TestCase):
         return t[a:]
 
     def test_cx36w_every_pin_is_one_we_checked(self):
+        # Backlog Q-1203: a rule for the ledger from CX-36W-A onward (to the end of the file), not for CX-36W only.
         block = self._cx36w()
         pins = {(m.group(1), int(m.group(2))) for m in re.finditer(r"\b([0-9a-f]{8}):solve\.c:(\d+)", block)}
         self.assertGreater(len(pins), 0, "precondition: the block carries sha-pinned citations")
         if pins != set(self.PINS):
-            raise AssertionError("pins in CX-36W differ from the checked set: %s" % sorted(pins ^ set(self.PINS)))
+            raise AssertionError("pins in CORRECTIONS.md from CX-36W-A to the end of the file differ from PINS: %s "
+                                 "(Q-1203: this rule covers every later entry; it reads `<sha8>:solve.c:N` pins only: "
+                                 "admit one by adding it to PINS with the text its line must carry. Writing \"line N "
+                                 "at <commit>\" is the guidance for authors. Read by neither rule: a pin whose commit id is not "
+                                 "exactly eight lowercase hex digits, a pinned `solve.py` citation, and a path-prefixed "
+                                 "`./solve.c:N`.)"
+                                 % sorted(pins ^ set(self.PINS)))
 
     def test_cx36w_pins_resolve_to_the_text_they_claim(self):
         self._cx36w()
@@ -63701,11 +63721,59 @@ class TestBatchQ576(unittest.TestCase):
 
     def test_cx36w_adds_no_unpinned_solve_citation(self):
         # A bare `solve.c:N` in an append-only entry is read against the live tree by the census and goes
-        # stale on the next edit of solve.c; CX-36W writes every coordinate pinned or as "line N".
+        # stale on the next edit of solve.c; CX-36W writes every coordinate pinned or as "line N". Backlog Q-1203:
+        # a rule for the ledger from CX-36W-A onward (to the end of the file), not for CX-36W only. _cx36w() starts
+        # with the newline before the heading, so the list's element 0 is empty and the heading is line 1.
         block = self._cx36w()
-        for li, line in enumerate(block.split("\n"), 1):
+        for li, line in enumerate(block.split("\n"), 0):
             for m in re.finditer(r"(?<![\w./:-])solve\.(?:c|py)`?:(\d+)", line):
-                raise AssertionError("unpinned citation in CX-36W line %d: %s" % (li, line))
+                raise AssertionError("bare citation in CORRECTIONS.md, line %d counted with the CX-36W-A heading as "
+                                     "line 1 (Q-1203: this rule covers every later entry; it fails on a bare "
+                                     "`solve.c:N` or `solve.py:N` and does not check that a commit is named. Writing "
+                                     "\"line N at <commit>\" is the guidance for authors; a pin goes in PINS): %s"
+                                     % (li, line))
+
+    def test_q1203_the_two_rules_bind_later_entries(self):
+        # Backlog Q-1203 (decision 1): the two rules above run on ledgers made in memory (instance _r override; every
+        # other file is read from the tree). A later entry appended after the last one, citing solve.c as a bare
+        # `solve.c:N`, turns the citation rule red; one carrying a `<sha8>:solve.c:N` pin outside PINS turns the pin
+        # rule red; one citing "line N" at a named commit leaves both green.
+        rules = ("test_cx36w_adds_no_unpinned_solve_citation", "test_cx36w_every_pin_is_one_we_checked")
+
+        def run(name, cx):
+            inst = TestBatchQ576(name)
+            real = inst._r
+            inst._r = lambda rel: cx if os.path.normpath(rel) == os.path.normpath(self.CORR) else real(rel)
+            try:
+                getattr(inst, name)()
+            except AssertionError as e:
+                return str(e)
+            return None
+        cx = self._r(self.CORR)
+
+        def later(body):
+            return cx.rstrip("\n") + "\n\n## CX-99Z-Q — a later entry (Q-1203 control)\n\n" + body + "\n"
+        green = later("The guard is at `solve.c` line 8472 at a05211e5.")
+        bare = later("The guard is at `solve.c:8472`.")
+        pin = later("The guard is at `a05211e5:solve.c:8472`.")
+        self.assertNotIn(("a05211e5", 8472), self.PINS, "precondition: the control pin is not in PINS")
+        for name in rules:
+            with self.subTest(rule=name, entry="line N"):
+                self.assertIsNone(run(name, cx), "precondition: green on the tree")
+                self.assertIsNone(run(name, green))
+        err = run(rules[0], bare)
+        self.assertIsNotNone(err, "a bare solve.c:N in a later entry is red")
+        self.assertIn("Q-1203: this rule covers every later entry", err)
+        bl = bare.split("\n")
+        h = [i for i, l in enumerate(bl) if l.startswith("## CX-36W-A ")]
+        b = [i for i, l in enumerate(bl) if l == "The guard is at `solve.c:8472`."]
+        self.assertEqual((len(h), len(b)), (1, 1), "precondition: one CX-36W-A heading and one control line")
+        self.assertIn("line %d counted with the CX-36W-A heading as line 1" % (b[0] - h[0] + 1), err)
+        self.assertIsNone(run(rules[1], bare), "the pin rule does not read a bare citation")
+        err = run(rules[1], pin)
+        self.assertIsNotNone(err, "a pin outside PINS in a later entry is red")
+        self.assertIn("('a05211e5', 8472)", err)
+        self.assertIsNone(run(rules[0], pin), "the citation rule accepts the pinned form")
 
 # end class TestBatchQ576 (backlog Q-576, CX-36W-A..CX-36W-C)
 
