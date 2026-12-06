@@ -246,7 +246,24 @@ NG=$(grep -cE 'n *[!=]= *31' "$WORK/consumer_region.py")
 #     _a5_inventory_defect rule below: a gate with no producer at n=9 is worse than no gate.
 #   Both are written `n == 31` with an explicit else that EMITS -- a guard whose else branch is
 #   silent is the defect this gate was built for (the a5 case, measured 2026-09-09).
-PIN=${GROUPC_N31_GUARDS:-7}
+#   Raised 7 -> 8 on 2026-12-06 (Q-1220). NOT in the same change as the guard. The guard arrived
+#   on 2026-11-14 with the mod-16 basis label (public bf17a553, Q-1128) and was not declared here,
+#   so the count was 8 against the pin 7 at every commit from that one to e28da49b, which this
+#   gate reports as FAIL. The push hook runs this gate as an advisory leg: it printed the FAIL
+#   and stopped no push.
+#   `else "THEOREM:Q735_N31" if n == 31 and ...` -> MARGINAL_RAW_MOD16_BASIS, in atlas_probe. It
+#     is the second of three label choices, and the token is printed whichever one is taken:
+#     THEOREM:G48_STABILISER when the atlas has raw cells and every placed pair's stabiliser
+#     order (48 / orbit size) is a multiple of 16, which is the n=9 atlas; THEOREM:Q735_N31 at
+#     n == 31 with the budget 2,8,13,7,1 in the C1C2C4C5 superspace; EMPIRICAL otherwise. n=9
+#     CANNOT reach the n == 31 label, because the first choice is taken there.
+#     Coverage at n=31: tests.py test_the_committed_n31_atlas_passes_the_probe runs the probe on
+#     the committed n=31 atlas and requires the whole line
+#     MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31. Nothing ties this pin to that test: the
+#     requirement is stated here and is not checked.
+#     There is no check_cov row: the rows above name functions, and this is a label inside one
+#     expression. NOT covered: the EMPIRICAL choice at n == 31 has no test.
+PIN=${GROUPC_N31_GUARDS:-8}
 if [ "$NG" -gt "$PIN" ]; then
   say "[FAIL] $NG 'n == 31' guard(s) in the atlas consumer, pinned at $PIN. A new one is a new"
   say "       path n=9 cannot rehearse. Declare it in Gate 3 and raise the pin IN THE SAME CHANGE."

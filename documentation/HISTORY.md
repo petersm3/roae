@@ -13293,3 +13293,7 @@ line number in either file moves. Both sets of reproductions were run again on t
   failing a full test run of an earlier draft of the previous batch (Q-1203, decided by Claude Fable 5.2). The
   fixes were narrowed by Claude Fable 5.2's pre-batch read, and the rebuilds follow Fable's rulings on the NB1 and
   NB2 reviews. Built in Opus lanes.
+
+## 2026-12-06 — Q-1220: the Group C rehearsal's guard pin is 8, and the eighth guard is declared in the gate
+
+**Q-1220: the Group C rehearsal's guard pin was three weeks behind.** `scripts/group_c_n9_rehearsal_gate.sh` counts the lines in solve.py's atlas-consumer region that match the pattern `n *[!=]= *31`, and fails when there are more than its pin. The 2026-11-14 commit that added the mod-16 basis label (bf17a553, Q-1128) added an eighth such line and did not declare it. The count was 8 against a pin of 7 at every commit from that one to e28da49b, which the gate reports as `GROUPC_REHEARSAL=FAIL`. The push hook runs this gate as an advisory leg, so it printed the FAIL and stopped no push. Run on e28da49b, the gate's only failing line was the count: 18 verdicts, the expected set, and all six coverage checks ok. The pin is now 8, and the gate's note names the new line and the test that requires its n = 31 label on the committed atlas. Nothing ties the pin to that test; the gate's note states the requirement and does not check it. No published figure or claim changes. Not covered by any test: the EMPIRICAL label at n = 31.
