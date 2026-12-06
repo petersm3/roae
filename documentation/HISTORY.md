@@ -13297,3 +13297,19 @@ line number in either file moves. Both sets of reproductions were run again on t
 ## 2026-12-06 — Q-1220: the Group C rehearsal's guard pin is 8, and the eighth guard is declared in the gate
 
 **Q-1220: the Group C rehearsal's guard pin was three weeks behind.** `scripts/group_c_n9_rehearsal_gate.sh` counts the lines in solve.py's atlas-consumer region that match the pattern `n *[!=]= *31`, and fails when there are more than its pin. The 2026-11-14 commit that added the mod-16 basis label (bf17a553, Q-1128) added an eighth such line and did not declare it. The count was 8 against a pin of 7 at every commit from that one to e28da49b, which the gate reports as `GROUPC_REHEARSAL=FAIL`. The push hook runs this gate as an advisory leg, so it printed the FAIL and stopped no push. Run on e28da49b, the gate's only failing line was the count: 18 verdicts, the expected set, and all six coverage checks ok. The pin is now 8, and the gate's note names the new line and the test that requires its n = 31 label on the committed atlas. Nothing ties the pin to that test; the gate's note states the requirement and does not check it. No published figure or claim changes. Not covered by any test: the EMPIRICAL label at n = 31.
+
+## 2026-12-06 — batch D1 follow-up: seven alias-registry anchors quote their registered string
+
+- **What changed (Q-1210).** GATE 18 exempts a line by an `allow` row of DOC_GATE_ALIAS_REACH.tsv. Seven rows had
+  an anchor that did not contain the registered string: four `historical`
+  rows for HISTORY.md, one `resolution-note` row for METHODS.md, and the two attribution rows for CITATIONS.md
+  and TR-1. Column 4 of each row now contains the string. Nothing else in the registry changed.
+- **What was measured, on these seven lines only.** Each new anchor is on one line of its file, the line the old
+  anchor was on. With one more bare use of the registered string added at the end of that line, the gate passed
+  under the old row and fails under the new one, seven of seven.
+- **What is not claimed.** This is not a rule about every row or every line. No test was added.
+- One registry file, with this section and the regenerated files; no CORRECTIONS.md entry, and no document page,
+  test, canonical sha, count of solutions, verdict or measured result changed. Found by OpenAI Codex
+  (gpt-6.2-astra) review DOC-D1-20261204 (D1, D2); the anchors were checked by its
+  review D1FU-R1-20261205 of an earlier, larger build that was not landed. Anchors and wording by Claude Fable 5.2;
+  built in an Opus lane.
