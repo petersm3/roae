@@ -13313,3 +13313,27 @@ line number in either file moves. Both sets of reproductions were run again on t
   (gpt-6.2-astra) review DOC-D1-20261204 (D1, D2); the anchors were checked by its
   review D1FU-R1-20261205 of an earlier, larger build that was not landed. Anchors and wording by Claude Fable 5.2;
   built in an Opus lane.
+
+## 2026-12-07 — batch V1: what the two Lean 4 checkers trust, and the verification pathways
+
+- **What the two Lean 4 checkers trust (Q-1102, CX-37H-J).** The certificates page gains a section under
+  §"Checker coverage", and SAT_CLI §`--certify-count` a paragraph, that say what "formally verified" means for
+  the LRAT checker shipped with Lean 4 and the checker shipped with CPOG: the checking function has a soundness
+  proof in Lean, and each run used a compiled executable, so it also trusts the Lean compiler and runtime, the
+  same kind of extra trust a `native_decide` proof carries. No run checked a certificate inside the Lean kernel.
+- **Verification pathways (Q-1095, CX-37H-J).** A new section at the end of the certificates page lists, for
+  each kind of result, what checked it and what a reader must still trust, and checking routes used,
+  declined or not tried. METHODS §"Independence ladder" names it, and CITATIONS.md gains four cite-only
+  entries for the declined routes.
+- **Tests.** `TestTrustAndPathwaysQ1095Q1102` is new. The test pins text: headings and their order, exact
+  strings with a count of one, and the sha256 of three spans. It does not parse the prose, does not check that
+  any sentence is true, and runs no Lean. An edit inside a hashed span, text added to the README after the
+  pathways section, or a second `native_decide` in SAT_CLI gives a red, which means re-read and re-pin.
+  `TestLeanCheckerPinsQ1099` now reads its section up to the new heading, which must follow it; its row checks
+  are unchanged. The line-count pins of `TestBatchQ1135` (SAT_CLI.md) and `TestBatchQ1140Operator`
+  (CITATIONS.md) are re-set for the added lines. Three comments in two gate scripts and one line of
+  SOLVE_C_CLI.md give new line numbers into CITATIONS.md.
+- No published sentence is reworded, and no canonical sha, count of solutions, verdict or measured result
+  changed. Text by Claude Fable 5.2 on an Opus draft, with the edits of Fable's pre-read; findings F1, F2, N1
+  and N2 on the earlier text by OpenAI Codex (gpt-6-astra). Built in an Opus lane. Reviewed before landing by
+  OpenAI Codex (`gpt-6.2-astra`), one round; its findings narrowed the added text and changed the tests.
