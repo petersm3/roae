@@ -2020,6 +2020,29 @@ certified-counting checks rest on this stack.)*
   ([lean/README.md](../lean/README.md); [METHODS.md](../reports/METHODS.md) §Environment). *(Added
   2026-08-06, citation audit — the proof assistant itself had gone uncited while the tools it
   checks were cited.)* Its v4.31.0 toolchain also ships the LRAT checker `Std.Tactic.BVDecide.LRAT.check`, with the soundness theorem `check_sound`, that `scripts/lratcheck/` runs for the n=12 and n=10 pieces with no models and for their cover certificates ([SAT_CLI.md](SAT_CLI.md) NOTES). *(Added 2026-11-10.)*
+<a id="lammich2017"></a>
+- **Lammich, Peter** (2017). "Efficient Verified (UN)SAT Certificate Checking." In *Automated Deduction —
+  CADE 26*, LNCS 10395, 237–254. [doi:10.1007/978-3-319-63046-5_15](https://doi.org/10.1007/978-3-319-63046-5_15).
+  Cited only: not used here; the reason is in [reports/certificates/README.md](../reports/certificates/README.md)
+  §"Verification pathways". *(Added 2026-12-07, Q-1095.)*
+<a id="heule-acl2-2017"></a>
+- **Heule, Marijn J. H.; Hunt, Warren A. Jr.; Kaufmann, Matt; Wetzler, Nathan** (2017). "Efficient,
+  Verified Checking of Propositional Proofs." In *Interactive Theorem Proving (ITP 2017)*, LNCS 10499,
+  269–284. [doi:10.1007/978-3-319-66107-0_18](https://doi.org/10.1007/978-3-319-66107-0_18). The LRAT
+  checker verified in ACL2. Cited only: not used here (same section). *(Added 2026-12-07, Q-1095.)*
+<a id="veripb-dominance2022"></a>
+- **Bogaerts, Bart; Gocht, Stephan; McCreesh, Ciaran; Nordström, Jakob** (2022). "Certified Symmetry and
+  Dominance Breaking for Combinatorial Optimisation." In *Proceedings of the AAAI Conference on
+  Artificial Intelligence* 36(4), 3698–3707. [doi:10.1609/aaai.v36i4.20283](https://doi.org/10.1609/aaai.v36i4.20283).
+  Journal version: *Journal of Artificial Intelligence Research* 77 (2023),
+  [doi:10.1613/jair.1.14296](https://doi.org/10.1613/jair.1.14296). The dominance rule of the VeriPB
+  proof format. Cited only: not used here (same section). *(Added 2026-12-07, Q-1095.)*
+<a id="mice2022"></a>
+- **Fichte, Johannes K.; Hecher, Markus; Roland, Valentin** (2022). "Proofs for Propositional Model
+  Counting." In *Theory and Applications of Satisfiability Testing (SAT 2022)*, LIPIcs vol. 236, 30:1–30:24.
+  [doi:10.4230/LIPIcs.SAT.2022.30](https://doi.org/10.4230/LIPIcs.SAT.2022.30). The MICE proof format
+  for model counting (Definitions 27 and 28 of the paper). Cited only: not used here (same section).
+  *(Added 2026-12-07, Q-1095.)*
 
 ### Information theory (description length / MDL)
 

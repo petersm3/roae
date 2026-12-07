@@ -68840,6 +68840,8 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
     every scripts/lratcheck/ file the table names is recomputed here and must equal the table; the toolchain line
     must equal scripts/lratcheck/lean-toolchain; the one binary id must be the LRATCHECK_PADDED_ID published
     elsewhere in the README. A mutant row must fail. Fails on the parent tree (no section).
+    Since 2026-12-07 (Q-1102) the section is read up to the heading "### What the two Lean 4 checkers trust", which
+    must follow it; the row checks are unchanged.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; not independent examination."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -68854,8 +68856,11 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
     def _section(self, text):
         self.assertEqual(text.count("\n" + self.HEAD + "\n"), 1, "one section")
         sec = text.split("\n" + self.HEAD + "\n", 1)[1]
-        self.assertNotIn("\n## ", sec, "the section is under Checker coverage, at the end of the file")
-        self.assertNotIn("\n### ", sec, "the section is the last one")
+        nxt = "\n### What the two Lean 4 checkers trust\n"   # Q-1102: the section that now follows this one
+        self.assertEqual(sec.count(nxt), 1, "the Q-1102 section follows this one")
+        sec = sec.split(nxt, 1)[0] + "\n"
+        self.assertNotIn("\n## ", "\n" + sec, "the section is under Checker coverage")
+        self.assertNotIn("\n### ", "\n" + sec, "nothing else sits between the two sections")
         return sec
 
     def _problems(self, sec):
@@ -69827,8 +69832,9 @@ class TestBatchQ1135(unittest.TestCase):
     # Since Q-1096 (CX-37G-W): VERIFY.md is 1532 + 2 (a dated note and its blank line under the Target 2 table) and
     # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet); since Q-1093, + 87 (a new
     # NOTES bullet and three dated notes on the driver); since Q-1098, + 29 (a dated paragraph, a command and a
-    # paragraph on the cake_lpr build).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1229}
+    # paragraph on the cake_lpr build); since Q-1102 (CX-37H-J), + 13 (a blank line and a dated paragraph of 12
+    # lines at the end of --certify-count).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1242}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -76565,7 +76571,7 @@ class TestBatchQ1140Operator(unittest.TestCase):
     # N2's siblings (Codex review of Q-1153, F9 and F10; PARTITION_STABILITY_BOUNDARIES.md:3 from the v4
     # pre-check, I-1): file -> (lines, [(new, old)], [notes], [old phrases])
     SIBLINGS = {
-        'documentation/CITATIONS.md': (2948, [
+        'documentation/CITATIONS.md': (2971, [   # 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J)
             ('Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T,',
              'Revealed that the boundary-minimum is monotone non-decreasing with scale (greedy minimum: 4 at 10T,'),
             ('and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. ⚠ *(Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing with scale". Three budgets are three measurements, not a rule about scale; the numbers are unchanged.)*',
@@ -80643,6 +80649,162 @@ class TestQ1201CurrentMarker(unittest.TestCase):
             for cls_name, method in self.METHODS:
                 with self.subTest(mutant=name, cls=cls_name):
                     self.assertIsNotNone(self._run(cls_name, method, m), name)
+
+
+class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
+    """Q-1095 / Q-1102 (CX-37H-J): the sections "What the two Lean 4 checkers trust" and "Verification pathways" of
+    reports/certificates/README.md, the trust paragraph of documentation/SAT_CLI.md, one sentence of
+    reports/METHODS.md and four entries of documentation/CITATIONS.md. Exact pins only; `PINS` names them.
+    Limits: this pins text: headings and their order, exact strings with a count of one, and the sha256 of
+    three spans. It does not parse the prose, does not check that any sentence is true, and runs no Lean. An
+    edit inside a hashed span, text added to the README after the pathways section, or a second
+    `native_decide` in SAT_CLI gives a red, which means re-read and re-pin. Not pinned: where the SAT_CLI
+    paragraph sits, other than that its hashed span runs up to `## MODIFIERS`; a CITATIONS anchor outside the
+    hashed span; the line numbers in the comments of scripts/doc_gates.d/80_repro_reach_claim_shapes.sh.
+    Located mutants: the kernel sentence changed in the README
+    is reported as `readme:R5` and `readme:block-sha` and nothing else; changed in SAT_CLI, as `satcli:C4` and
+    `satcli:block-sha` and nothing else; a second `native_decide` before `## SEE ALSO`, as `satcli:C2` alone.
+    Fails on the parent tree (no sections).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5 and claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    README = "reports/certificates/README.md"
+    SATCLI = "documentation/SAT_CLI.md"
+    METHODS = "reports/METHODS.md"
+    CITATIONS = "documentation/CITATIONS.md"
+    PINS = ("R1", "R2", "order", "R3", "R4", "R5", "R6", "R7", "C1", "C3", "C4", "R8", "gate77", "C2",
+            "readme:block-sha", "satcli:block-sha", "citations:block-sha", "M1", "S1-S5", "placeholder")
+    H_PINS = "\n### Lean checker source pins\n"
+    H_TRUST = "\n### What the two Lean 4 checkers trust\n"
+    H_PATH = ("\n## Verification pathways — what checked each kind of result, what it trusts, "
+              "and the routes not taken\n")
+    README_ONCE = (
+        ("R3", "the checking function has a soundness proof written in Lean."),
+        ("R4", "That is the same kind of extra trust a `native_decide` proof carries"),
+        ("R5", "No run checked a certificate inside the Lean kernel."),
+        ("R6", "**Replaying a certificate inside the Lean kernel** — not done."),
+        ("R7", "(`Lean.Meta.nativeEqTrue` in the Lean v4.31.0 source; read there, not measured by a run of ours)"),
+    )
+    SATCLI_ONCE = (
+        ("C1", "**What the Lean 4 checkers trust (added "),
+        ("C3", "That is the same kind of extra trust a `native_decide` proof carries"),
+        ("C4", "No run checked a certificate inside the Lean kernel."),
+    )
+    SOURCE_ONCE = (
+        ("scripts/lratcheck/Main.lean", "theorem lratcheck_relies_on (proof : Array LRAT.IntAction) (cnf : CNF Nat) :"),
+        ("scripts/lratcheck/Main.lean", "  LRAT.check_sound proof cnf\n"),
+        ("scripts/lratcheck/Main.lean", "def main (args : List String) : IO UInt32 := do"),
+        ("scripts/lratcheck/MainPad.lean",
+         "theorem unsat_of_padTaut_unsat (cnf : CNF Nat) (v : Nat) : (padTaut cnf v).Unsat → cnf.Unsat := by"),
+        ("scripts/lratcheck/MainPad.lean", "def main (args : List String) : IO UInt32 := do"),
+    )
+    M1 = ("CX-35T-I). A list of what checked each kind of result, what each one trusts, and the checking routes not "
+          "taken is in [certificates/README](certificates/README.md) §\"Verification pathways\" (added 2026-12-07, "
+          "Q-1095).\n")
+    CIT_END = "\n\n### Information theory (description length / MDL)\n"
+    PLACEHOLDER = r"@@[A-Z0-9_]+@@"
+    README_BLOCK_SHA = "98e1e0e4998b08d0ab6f2731a344016f1876be69d3dbe681e3402fecf96bba1f"
+    SATCLI_BLOCK_SHA = "14cac13af266986bd1aa31a14a9caf44aa0b005cbfb2f1fd3ade2f2bc70f6098"
+    CITATIONS_BLOCK_SHA = "ec686368a640ac380ba15eb9ab7d2dae01a3e3f6da46dbab0e5a41c714ce3b2c"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {"readme": self._r(self.README), "satcli": self._r(self.SATCLI), "methods": self._r(self.METHODS),
+                "citations": self._r(self.CITATIONS)}
+
+    @staticmethod
+    def _flat(s):
+        return " ".join(s.split())
+
+    @staticmethod
+    def _sha(s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _readme_block(self, t):
+        return t[t.index(self.H_TRUST):] if t.count(self.H_TRUST) == 1 else ""
+
+    def _satcli_block(self, t):
+        a, b = "\n**What the Lean 4 checkers trust (added ", "\n\n## MODIFIERS\n"
+        if t.count(a) != 1 or t.count(b) != 1 or t.index(a) > t.index(b):
+            return ""
+        return t[t.index(a):t.index(b)]
+
+    def _citations_block(self, t):
+        a = '<a id="lammich2017"></a>\n'
+        if t.count(a) != 1 or t.count(self.CIT_END) != 1 or t.index(a) > t.index(self.CIT_END):
+            return ""
+        return t[t.index(a):t.index(self.CIT_END)]
+
+    def _problems(self, x):
+        readme, satcli, methods, citations = x["readme"], x["satcli"], x["methods"], x["citations"]
+        prob = []
+        for name, h in (("R1", self.H_TRUST), ("R2", self.H_PATH)):
+            if readme.count(h) != 1:
+                prob.append("readme:" + name)
+        if not prob:
+            i, j, k = readme.find(self.H_PINS), readme.index(self.H_TRUST), readme.index(self.H_PATH)
+            if not (0 <= i < j < k) or "\n## " in readme[k + len(self.H_PATH):] \
+                    or "\n## " in readme[i:k] or readme[j + len(self.H_TRUST):k].count("\n### ") != 0:
+                prob.append("readme:order")
+        fr = self._flat(readme)
+        for name, s in self.README_ONCE:
+            if fr.count(s) != 1:
+                prob.append("readme:" + name)
+        fc = self._flat(satcli)
+        for name, s in self.SATCLI_ONCE:
+            if fc.count(s) != 1:
+                prob.append("satcli:" + name)
+        if fr.count("Full inventory: 24 certificates —") != 1:
+            prob.append("readme:R8")
+        if len(re.findall(r"Full inventory: \d+ certificates", readme)) != 1:
+            prob.append("readme:gate77")
+        if satcli.count("native_decide") != 1:
+            prob.append("satcli:C2")
+        blk = self._readme_block(readme)
+        if self._sha(blk) != self.README_BLOCK_SHA:
+            prob.append("readme:block-sha")
+        cblk = self._satcli_block(satcli)
+        if self._sha(cblk) != self.SATCLI_BLOCK_SHA:
+            prob.append("satcli:block-sha")
+        tblk = self._citations_block(citations)
+        if self._sha(tblk) != self.CITATIONS_BLOCK_SHA:
+            prob.append("citations:block-sha")
+        if methods.count(self.M1) != 1:
+            prob.append("methods:M1")
+        mspan = "\n".join(l for l in methods.split("\n") if '§"Verification pathways"' in l)
+        for name, span in (("readme", blk), ("satcli", cblk), ("methods", mspan), ("citations", tblk)):
+            if re.search(self.PLACEHOLDER, span):
+                prob.append(name + ":placeholder")
+        return prob
+
+    def test_text_as_pinned(self):
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def test_sources_the_paragraph_names(self):
+        for rel, line in self.SOURCE_ONCE:
+            self.assertEqual(self._r(rel).count(line), 1, (rel, line))
+
+    def test_located_mutants(self):
+        x = self._texts()
+        self.assertEqual(self._problems(x), [], "precondition: the unmutated text passes")
+
+        def mut(key, old, new, names):
+            self.assertEqual(x[key].count(old), 1, "precondition: the needle occurs once in " + key)
+            y = dict(x)
+            y[key] = x[key].replace(old, new)
+            self.assertEqual(self._problems(y), names, (key, old))
+
+        k = "No run checked a certificate inside the Lean kernel."
+        mut("readme", k, "One run checked a certificate inside the Lean kernel.", ["readme:R5", "readme:block-sha"])
+        mut("satcli", k, "Every run checked a certificate inside the Lean kernel.", ["satcli:C4", "satcli:block-sha"])
+        tail = "\n## SEE ALSO\n"
+        mut("satcli", tail, "\n`native_decide`\n" + tail, ["satcli:C2"])
+        mut("methods", self.M1, "CX-35T-I).\n", ["methods:M1"])
+        mut("citations", '<a id="lammich2017"></a>\n', '<a id="lammich2018"></a>\n',
+            ["citations:block-sha"])
 
 
 if __name__ == "__main__":

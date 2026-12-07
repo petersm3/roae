@@ -694,6 +694,19 @@ clause` lines per clause lookup, 7.7 GB for the n=9 certificate, and
 until then `sat.py` captured all of it, so the n=9 run needed about
 22 GB of RAM although `cpog-check` itself peaks below 1 GB.
 
+**What the Lean 4 checkers trust (added 2026-12-07, Q-1102, CX-37H-J).** The pipeline above checks its
+certificate with `cpog-check`. Two formally verified Lean 4 checkers appear elsewhere on this page: the LRAT
+checker shipped with Lean 4 (§"A third checker" above, and the pieces with no models in NOTES) and the checker
+shipped with CPOG (NOTES). Each is formally verified in one precise sense: the checking function has a
+soundness proof in Lean (`check_sound`, a theorem of the Lean 4 library, for the LRAT checker; the CPOG
+authors' own proof for the CPOG checker, not audited here). The runs used executables that `lake build`
+compiled from that Lean code, so each run also trusts the Lean compiler and runtime. That is the same kind of
+extra trust a `native_decide` proof carries ([lean/README.md](../lean/README.md), trust-base note). cake_lpr's
+theorem, by contrast, reaches the x64 machine code. No run checked a certificate inside the Lean kernel.
+[reports/certificates/README.md](../reports/certificates/README.md) §"What the two Lean 4 checkers trust" has
+the details, and §"Verification pathways" there lists checking routes this project used, declined, or has
+not tried.
+
 ## MODIFIERS
 
 | Token | Effect |

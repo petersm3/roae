@@ -328,3 +328,106 @@ replicator should check that it still resolves. The two Lean commits are the tar
 These pins say which checker sources and toolchains are meant. They add no check, and they do not change the scope
 stated above: each checker judges a certificate against the CNF it is handed, and the CNF and the step from the CNF
 to the orderings stay in the trust base.
+
+### What the two Lean 4 checkers trust
+
+*(Added 2026-12-07, Q-1102, CX-37H-J.)* The two Lean 4 checkers of the section above are formally verified in one
+precise sense: the checking function has a soundness proof written in Lean. For the LRAT checker that proof is
+`check_sound`. It is a theorem of the Lean 4 library, not of this project (Lean v4.31.0,
+`src/Std/Tactic/BVDecide/LRAT/`; the file headers read there name Josh Clune and Henrik Böving as authors).
+`scripts/lratcheck/Main.lean` restates it as `lratcheck_relies_on`, and `MainPad.lean` chains this project's
+padding lemma `unsat_of_padTaut_unsat` to it (the Lean 4 column paragraph above). For the CPOG checker the proof
+is its authors' own ([Bryant, Nawrocki, Avigad & Heule 2023](../../documentation/CITATIONS.md#cpog2023)), and
+this project has not audited it.
+
+No Lean verdict on a certificate, on this page or in [SAT_CLI.md](../../documentation/SAT_CLI.md), was produced
+by the Lean kernel. Each one was printed by an executable that `lake build` compiled from the Lean code, and the
+verdict is computed when that program runs. So each run also trusts the Lean compiler and runtime, on top of
+what the checker's proof leaves out (for the LRAT checker, the two parsers named in the Lean 4 column paragraph
+above). That is the same kind of extra trust a `native_decide` proof carries
+([lean/README.md](../../lean/README.md), trust-base note). No theorem in `lean/` carries it
+([CLAIM_TO_ARTIFACT.md](../../documentation/CLAIM_TO_ARTIFACT.md) row 13), so a kernel-checked theorem and a
+checker run are two different grades. cake_lpr differs on this point: its `machine_code_sound` theorem is
+proved in HOL4 down to the x64 machine code
+([Tan, Heule & Myreen 2021](../../documentation/CITATIONS.md#cakelpr2021)), and the ⚠ note
+"What 24/24 does NOT establish" above lists what it leaves unverified (`basis_ffi.c`, gcc, the linker and the
+OS, and that the theorem is about stdout).
+No run checked a certificate inside the Lean kernel.
+
+## Verification pathways — what checked each kind of result, what it trusts, and the routes not taken
+
+*(Added 2026-12-07, Q-1095, CX-37H-J.)* This section is about *how* each kind of result in this repository was
+checked. It adds no result. The external checkers named here (drat-trim, cake_lpr, the LRAT checker shipped
+with Lean 4, `cpog-check` and the checker shipped with CPOG) are other people's work; their sources are listed
+in [CITATIONS.md](../../documentation/CITATIONS.md). The rungs are those of [METHODS](../METHODS.md)
+§"Independence ladder" and its §"Authorship independence": every statement and every encoding below is this
+project's own, so nothing here is on that section's rung 4 (a different author), and "independent" never
+means more than its rungs 2–3.
+
+**1. The grades, with what each one trusts.**
+
+| grade | where it is used here | what does the checking | what a reader must still trust |
+|---|---|---|---|
+| Lean kernel proof | the theorems in `lean/` ([CLAIM_TO_ARTIFACT](../../documentation/CLAIM_TO_ARTIFACT.md) rows 5, 11, 13, 15), among them the counts at n = 3, 4, 6, 7 and 9 proved from the constraint predicates with no SAT encoding (`lean/RungAnchors.lean`; [SAT_CLI.md](../../documentation/SAT_CLI.md) NOTES) | Lean 4's kernel (v4.31.0) | the kernel and Lean's standard axioms `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`, so not the compiler ([lean/README.md](../../lean/README.md), trust-base note); and that each Lean statement says what its prose says, which is not machine-checked (lean/README, executive summary) |
+| checked UNSAT certificate (DRAT, LRAT) | the 24 certificates in this directory; the pieces with no models and the cover certificates of the n = 10 and n = 12 counts (CLAIM_TO_ARTIFACT row 21) | drat-trim (not formally verified); cake_lpr (formally verified in HOL4, down to machine code); the LRAT checker shipped with Lean 4 (a formally verified checking function, run as compiled Lean) | the CNF, and that it means what the prose says (the note on scope at the head of this page; METHODS rung 2); then per checker: drat-trim's own code and build; for cake_lpr, `basis_ffi.c`, gcc, the linker and the OS; for the Lean checker, its DIMACS parser and the Lean compiler and runtime (§"What the two Lean 4 checkers trust", above) |
+| checked count certificate (CPOG) | the counts at n = 3, 4, 6, 7 and 9 (one certificate each) and at n = 10 and 12 (one per piece with models) (CLAIM_TO_ARTIFACT rows 14, 18–21; n = 3, 4, 6 and 7 in SAT_CLI NOTES) | `cpog-check` (an unverified C prototype); the checker shipped with CPOG (a formally verified checking function, run as compiled Lean) | the step from the CNF to the orderings (SAT_CLI NOTES, *What a certified count covers*); at n = 10 and 12, the piece construction, the sum of piece counts and the no-overlap check, which are program checks (SAT_CLI NOTES, *What is not verified*); the CPOG checker's Lean toolchain and whatever its own proof leaves out, which was not audited here |
+| second implementation | the exact count of C1∩C2∩C4∩C5 by the symmetry-quotient DP and by `./verify --ie-count` (CLAIM_TO_ARTIFACT row 3); `verify.py --recount` ([VERIFY.md](../../documentation/VERIFY.md)); the `solve.py`/`solve.c` two-language gates | a second program by the same author (for row 3: no shared code or state, one shared lemma, as the row states) | the author's one reading of the specification, which both programs share (METHODS §"Authorship independence", rung 2); the King Wen input, shared on purpose (`verify.c` header: "INDEPENDENCE — OF ALGORITHM, NOT OF INPUT"); the compilers and the Python interpreter that run them |
+| program check only | for example: that no model lies in two pieces at n = 10 and 12 (`scripts/cover_cert_check.py`); the match between the Lean model of the encoder and the emitted CNF (`tests.py` `TestQ1097IsClauseBridge`, the note at the head of this page); an explicit witness ordering checked by this project's programs (TR-12's grade "SAT-witnessed") | one program of this project | that program and everything it runs on |
+
+A Lean theorem about a model (for example `lean/SatEncodingFidelity.lean`, a model of the encoder) proves its
+fact about the Lean definitions. The step from the model to the C or Python code is not machine-checked; the
+note at the head of this page says so for that file, and lean/README says the same of
+`PartitionInvariance.lean` (a model-level result, not a proof of the C code).
+
+**2. Routes used, declined, or not tried.** Each line gives the status of one route.
+
+- **drat-trim** — checks every certificate in a `verify_all.sh` run on a host that has drat-trim and python3.
+  On a host without them the script reports that leg as SKIP for each certificate, and a SKIP counts as neither
+  a pass nor a failure ([verify_all.sh](verify_all.sh): the per-certificate leg, and the NOTE it prints at the
+  end). It is not formally verified. In the two chains described in §"Checker coverage" above, to cake_lpr
+  and to the Lean 4 LRAT checker, it is an untrusted elaborator.
+- **cake_lpr** (CakeML, verified to machine code) — all 24 certificates in this directory, last on 2026-09-19
+  (the binary table under §Checker coverage), and every piece with no models of the n = 10 and n = 12 counts,
+  on 2026-11-22 (SAT_CLI NOTES). In `verify_all.sh` it is an opt-in leg. Its default heap and stack do not fit
+  an 8 GB host, and it exits 0 on failure, so it is judged by its verdict line (the ⚠ note on operational
+  facts, above). Its pass over the pieces covers only those with no models; the pieces with models and the cut
+  tree are checked as the next two lines say.
+- **The LRAT checker shipped with Lean 4** — all 24 certificates (2026-11-12), and the pieces with no models
+  and the cover certificates at n = 10 and 12. It needs consecutive lemma ids and, for 17 of the 24, a padded
+  CNF (the Lean 4 column paragraph above). Since 2026-11-24 the count driver runs it on every piece with no
+  models by default; that change was validated at n = 7 only (SAT_CLI NOTES). Trust base: §"What the two
+  Lean 4 checkers trust".
+- **The checker shipped with CPOG** — the certificates at n = 3, 4, 6, 7 and 9 and every piece with models at
+  n = 10 and 12 (SAT_CLI NOTES); in the count driver by default since 2026-11-24, with the same n = 7
+  validation. Trust base: the same section.
+- **A count proved in the Lean kernel from the constraint predicates, with no SAT encoding** — done at n = 3,
+  4, 6, 7 and 9 (`lean/RungAnchors.lean`; SAT_CLI NOTES). Not done at n = 10 or 12, where the counts rest on
+  the certificates above. That file has the same author as the enumerator and the encoder.
+- **Replaying a certificate inside the Lean kernel** — not done. Every Lean verdict on a certificate here
+  comes from a compiled executable.
+- **The verified checker of [Lammich 2017](../../documentation/CITATIONS.md#lammich2017)** ("Efficient
+  Verified (UN)SAT Certificate Checking") and **the ACL2 LRAT checker**
+  ([Heule et al. 2017](../../documentation/CITATIONS.md#heule-acl2-2017)) — not pursued. Every certificate in
+  this directory is already accepted by two formally verified checkers built in two different proof assistants
+  (HOL4 for cake_lpr, Lean for the LRAT checker). A third would check the same proofs against the same CNFs,
+  and it would not reach the step from CNF to prose, which no checker reaches.
+- **VeriPB** (pseudo-Boolean proofs; [Bogaerts et al. 2022](../../documentation/CITATIONS.md#veripb-dominance2022))
+  — not pursued for these certificates: they are clausal UNSAT proofs, which LRAT already expresses. Its
+  dominance rule is a tool for certified symmetry breaking, which this project has not done.
+- **A second CPOG generator, or another proof format for counting** (such as MICE,
+  [Fichte et al. 2022](../../documentation/CITATIONS.md#mice2022)) — not pursued. All count certificates
+  here come from `cpog-gen`; the claims do not rest on it, because the checkers judge what it writes
+  (SAT_CLI NOTES, *What is not verified*).
+- **A certified count at n = 13** — none exists. `d4` overflows a signed 32-bit index before it writes the
+  n = 13 d-DNNF (SAT_CLI NOTES), so the n = 13 figure stays an engine/DP result.
+- **A Lean proof of the exact full-scale counts** — CLAIM_TO_ARTIFACT rows 2–3 are graded
+  EXACT, not KERNEL; row 3 rests on two algorithm classes that agree.
+- **Encoding a claim to CNF inside Lean** (`bv_decide` and Lean's SAT library) — not done. It would make the
+  encoding part of the checked statement. But when `bv_decide` proves a goal through CNF and an LRAT
+  certificate, Lean compiles and runs the certificate check and records the result as an axiom, with the same
+  routine `native_decide` uses (`Lean.Meta.nativeEqTrue` in the Lean v4.31.0 source; read there, not measured by
+  a run of ours). Such a theorem would carry an axiom outside `[propext, Classical.choice, Quot.sound]`, the set
+  the `lean/` corpus keeps to. On the pinned Lean 4.31.0 a `native_decide` axiom of this kind shows under
+  `#print axioms` as an auxiliary `_native` constant, not under the name `Lean.ofReduceBool` (lean/README,
+  trust-base note). That would be a different grade, not a stronger version of the kernel-only one.
+- **Symmetry reduction or smaller proof formats toward a certified n = 13** — not started.

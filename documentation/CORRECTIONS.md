@@ -43517,3 +43517,49 @@ checked by a Claude Opus 5.5 lane. Reviewed before landing by OpenAI Codex (`gpt
 round. Its findings kept the line-290 note on the page, added the third note of (h) and notes (i) to
 (k), and replaced the test's partial-string pins with whole-line and whole-entry digests; the key
 RP-f9dc3ad6 and the alias anchors were corrected in the same pass.
+
+## CX-37H-J — what the two Lean 4 checkers trust, and a list of verification routes (reports/certificates/README.md; documentation/SAT_CLI.md; reports/METHODS.md; documentation/CITATIONS.md; documentation/SOLVE_C_CLI.md; scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; scripts/citation_line_gate.sh; tests.py)
+
+**2026-12-07.** **Source.** The project's verification-coverage review (backlog Q-1095, Q-1102). Nothing
+published is reworded. The batch adds text. Besides the regenerated inventories and edits to older tests in
+tests.py (described below), the only existing lines it changes are line 577 of reports/METHODS.md, which
+gains one sentence at its end, and four line numbers into CITATIONS.md that
+move with the entries added above the lines they point at: two in comments of
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; one in documentation/SOLVE_C_CLI.md
+§`--books-verify`, which pointed at line 2856, the `goldenberg1975` anchor, and now gives line 2879; and
+the example in a comment of scripts/citation_line_gate.sh, which now gives line 2060 for 2037. Two
+additions:
+
+- **Trust base of the Lean 4 checkers (Q-1102).** The certificates page and SAT_CLI already said that the
+  Lean 4 checkers' runs trust the Lean compiler and runtime. They now also say that this is the same kind of
+  extra trust a `native_decide` proof carries; that cake_lpr's theorem
+  reaches the machine code; and that no run checked a certificate inside the Lean kernel. "Formally
+  verified" for these two checkers means that the checking function has a soundness proof in Lean, not that
+  each verdict was kernel-checked. The text is the section "What the two Lean 4 checkers trust" under
+  §"Checker coverage" of the certificates page, and a paragraph at the end of SAT_CLI §`--certify-count`.
+- **Verification pathways (Q-1095).** The certificates page gains a section, "Verification pathways", that
+  lists, for each kind of result, what checked it and what a reader must still trust, and checking
+  routes used, declined or not tried. It also records the routes used since the coverage review: cake_lpr
+  on the pieces with no models, the two Lean checkers in the count driver, and the kernel-proved counts at
+  n = 3, 4, 6, 7 and 9. Four works are cited for the declined routes, in four new CITATIONS.md entries;
+  none is used. reports/METHODS.md §"Independence ladder" and the SAT_CLI paragraph name the section.
+- **Tests and pointers.** `TestTrustAndPathwaysQ1095Q1102` in tests.py is new. The test pins text: headings
+  and their order, exact strings with a count of one, and the sha256 of three spans. It does not parse the
+  prose, does not check that any sentence is true, and runs no Lean. An edit inside a hashed span, text added
+  to the README after the pathways section, or a second `native_decide` in SAT_CLI gives a red, which means
+  re-read and re-pin. `TestLeanCheckerPinsQ1099` read the "Lean checker source pins" section as the last one
+  of the page; it now reads that section up to the heading "### What the two Lean 4 checkers trust", which
+  must follow it, and its row checks are unchanged. Two older tests pin the line count of a page that the new
+  text lengthens: `TestBatchQ1135` now expects 1242 lines of SAT_CLI.md (1229 + 13), and
+  `TestBatchQ1140Operator` 2971 lines of CITATIONS.md (2948 + 23). Each pin carries a comment, and nothing
+  else in those two tests changes. The two gate comments cited CITATIONS.md lines
+  2158-2159, the "Gender/position-parity rule" entry; the four new entries move it to lines 2181-2182, and
+  the comments now give those lines. The other two line numbers were found by
+  `scripts/citation_line_gate.sh --all-files --all-targets` on the first build of this batch.
+
+**Not changed.** No figure, count of solutions, token, verdict or canonical sha.
+
+Text by Claude Fable 5.2 (claude-fable-5-2) on a draft by Claude Opus 5.5, with the edits of Fable's
+pre-read; findings F1, F2, N1 and N2 on the earlier text by OpenAI Codex (gpt-6-astra). Built in an Opus
+lane. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), one round; its findings narrowed the
+added text and changed the tests. Developed with AI assistance (Claude, Anthropic).

@@ -574,7 +574,7 @@ commands (`--estimate-knuth 0`, the orbit-quotient DP, `--verify`) are determini
    "DRAT-certified" should never be read as "assumption-free end to end".)*
 3. **The instrument stack** (cross-validated two-language + self-check): population fractions, estimator
    counts.
-TR-11's Verification Guide tags its claims with the rung they sit on (TR-12's tags one item); the other reports' guides list commands without a rung tag ("Every report's Verification Guide tags its claims" until 2026-10-17, CX-35T-I).
+TR-11's Verification Guide tags its claims with the rung they sit on (TR-12's tags one item); the other reports' guides list commands without a rung tag ("Every report's Verification Guide tags its claims" until 2026-10-17, CX-35T-I). A list of what checked each kind of result, what each one trusts, and the checking routes not taken is in [certificates/README](certificates/README.md) §"Verification pathways" (added 2026-12-07, Q-1095).
 
 ### Authorship independence — who checked, as distinct from what was checked
 
