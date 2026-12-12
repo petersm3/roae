@@ -43563,3 +43563,122 @@ Text by Claude Fable 5.2 (claude-fable-5-2) on a draft by Claude Opus 5.5, with 
 pre-read; findings F1, F2, N1 and N2 on the earlier text by OpenAI Codex (gpt-6-astra). Built in an Opus
 lane. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), one round; its findings narrowed the
 added text and changed the tests. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-K — the ≈10³⁸ headline at six sites: what the estimate shows is that the rules do not single King Wen out (reports/TR4_SIZE_OF_THE_SPACE.md; documentation/SEARCH_SPACE_SIZE.md; documentation/SOLVE_SUMMARY.md; enumeration/LEADERBOARD.md; documentation/MCKENNA.md; documentation/CRITIQUE.md; tests.py)
+
+**2026-12-12.** **Source.** Codex (gpt-6-astra), final review, F11-002#5; adjudicated by Fable, who also wrote the new
+wording after an adversarial read of the sites. Backlog Q-1049, item D728. CX-37C-T listed this sentence as
+not changed and waiting for a ruling. Codex's review of this change (gpt-6.2-astra, D728-01 to D728-13) found the two pointers and asked for the narrower wording below; its confirmation round (D728C-01 to D728C-08) narrowed the closing words on uniqueness, added the scope clause, and corrected this entry. Fable ruled on each finding.
+
+**What was published, and what it says now.** The same claim stood at six places, and two pointers led to it; one clause beside it in TR-4 item 6 is corrected with them. Each
+old passage is quoted here as it was (LEADERBOARD.md's and CRITIQUE.md's are clauses of longer sentences); the new
+one follows.
+- **TR-4 §Sections item 6** (lines 203-205). Was: "The ≈10³⁸ estimate shows KW is **not special by being rare or hard
+  to find** — its distinction is purely structural, which is exactly why the project's claims are about where KW sits
+  in the distribution, never about combinatorial uniqueness." Now: "The ≈10³⁸ estimate (1.3287×10³⁸ raw,
+  orientation-explicit orderings; a statistical estimate) shows that C1–C5 do **not single KW out**: KW is one
+  member, by construction, of an astronomically large valid set. The count says nothing about how hard KW is to
+  find; its early appearance in this enumeration is produced by the three setup choices described above. This is
+  why the project's relative comparisons over the enumerated set are about where KW sits among the orderings
+  enumerated so far, under the fixed published regime, not about uniqueness over the full space." Revision row v1.53.
+- **TR-4 §Sections item 6, the scope clause** (lines 201-202). Was: "all claims are relative comparisons over the enumerated set with KW held known". Now: "the claims that are relative comparisons over the enumerated set are made under the fixed published regime with KW held known, and are not claimed invariant under traversal reordering", followed by a dated note in brackets.
+- **SEARCH_SPACE_SIZE.md** (line 109, the paragraph that calls itself the headline). Was: "The headline holds: the
+  ≈10³⁸ estimate shows King Wen is **not special by being rare or hard to find** — it is an easily-reached member of
+  an astronomically large valid set, and its distinction is purely **structural**. This is exactly why the project's
+  claims are about *where King Wen sits in the distribution*, never about it being combinatorially unique." Now: "The
+  headline: the ≈10³⁸ estimate (raw, orientation-explicit) shows that the rules C1–C5 do **not single King Wen out**
+  — it is one member, by construction, of an astronomically large valid set. This is exactly why the project's
+  relative comparisons over the enumerated set are about *where King Wen sits among the orderings enumerated so far*,
+  under the fixed published regime (see the scope correction above), not about it being unique over the full space."
+- **SOLVE_SUMMARY.md** (line 214). Was: "On our own estimate King Wen is **not special by being rare or hard to
+  find** — it is an easily-reached member of an astronomically large valid set, and its distinction is purely
+  **structural** ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))." Now: "On our own estimate the five rules do **not
+  single King Wen out** — it is one member, by construction, of an astronomically large valid set
+  ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))." Following CX-37H-I, which records this page's corrections in the
+  ledger, this edit has no note on the page; the closing pointer line now names this entry beside CX-37H-I.
+- **enumeration/LEADERBOARD.md** (lines 25-27). Was: "and on our own estimate King Wen is not special by being rare
+  or hard to find, but structural ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md))." Now: "and on our
+  own estimate the rules do not single King Wen out: it is one of a vast number of arrangements that pass them
+  ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md))."
+- **MCKENNA.md** (line 139). Was: "And none of it makes the sequence itself remarkable — on our own estimate King Wen
+  is **not special by being rare or hard to find**; it is an easily-reached member of an astronomically large valid
+  set, and its distinction is purely **structural** ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))." Now: "And on our
+  own estimate the five rules do **not single King Wen out**; it is one member, by construction, of an astronomically
+  large valid set ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))." The lead-in is dropped: that the five rules do not
+  single King Wen out does not show that the sequence is not remarkable.
+- **CRITIQUE.md** (line 103, consequence (2) of "The enumerated slice is ≈1 part in 10²⁷ of the C1–C5 space"). Was:
+  "(2) King Wen's significance is necessarily about *where it sits* among astronomically many valid orderings (its
+  near-extremal structural properties), never about being rare or hard to find — it is an easily-reached member of a
+  vast set." Now: "(2) the rules C1–C5 do **not single King Wen out** — it is one member, by construction, of an
+  astronomically large valid set — so the project's relative comparisons over the enumerated set are about *where
+  King Wen sits among the orderings enumerated so far*, under the fixed published regime, not about it being unique over the full space."
+- **SEARCH_SPACE_SIZE.md** (line 48, the end of the funnel paragraph, a pointer to the headline). Was: "Still an
+  enormous reduction, yet astronomically beyond enumeration — and, per the headline below, not one that makes King Wen
+  rare." Now: "Still an enormous reduction, yet astronomically beyond enumeration — and, per the headline below, not
+  one that singles King Wen out." A dated note at the end of the line says what the old clause said.
+- **TR-4 §Sections item 3** (line 85, its pointer to item 6). Was: "§6 below draws the consequence for rarity." Now:
+  "§6 below says what the ≈10³⁸ total does and does not show about KW", followed by a dated note in brackets.
+
+TR-4, SEARCH_SPACE_SIZE.md, LEADERBOARD.md, MCKENNA.md and CRITIQUE.md each carry a dated note at the new sentence
+that says what kind of claim was dropped and points here; CRITIQUE.md's note is in that file's bracket form, at the
+end of the line. The nine page edits keep their line positions. TR-4 gains one revision row; CORRECTIONS.md,
+HISTORY.md and tests.py grow by this entry, its section and the test class.
+
+**Why.**
+1. *"Not rare" named neither a population nor an event, and its nearest checkable reading is contradicted by the project's own figures.*
+   Rarity is a ratio. The ≈10³⁸ figure counts the orderings that pass C1–C5; it is not a rate. The checkable reading
+   is that orderings which pass C1–C5 are not rare. A uniform draw from all 64! orderings passes C1–C5 at an
+   estimated rate of about 10⁻⁵¹ (1.3287×10³⁸ / 1.2689×10⁸⁹). A uniform draw from the pair-structured orderings
+   (32!·2³² ≈ 1.1301×10⁴⁵) passes at about 1.18×10⁻⁷. Under either, orderings that pass are rare. These are rates
+   for passing the rules; neither is a rarity of King Wen itself, which is one ordering in each of these two populations. For the
+   first population the project's pages already say so of the pair structure alone: SOLVE_SUMMARY.md line 292 ("What
+   IS genuinely special about King Wen is **Rules 1 and 2**", with a chance of about 10^-44 for the pair structure),
+   CRITIQUE.md line 133 ("C1 is astronomically KW-specific") and line 251 ("C1+C2 is the genuinely rare part"). The
+   second rate is this entry's own division of the estimate by 32!·2³²; no page states it. What the estimate does
+   show is narrower: the rules do not single King Wen out. That claim needs no "rare".
+2. *"By construction."* The rules were read off King Wen (CRITIQUE.md line 104; SEARCH_SPACE_SIZE.md line 85), so
+   King Wen's membership of the valid set is not a finding. Five of the six new passages say so; LEADERBOARD.md says only that King Wen is one of a vast number of arrangements that pass the rules.
+3. *"Purely structural" named nothing a reader can check.* The structural features SEARCH_SPACE_SIZE.md line 113
+   names do not, inside the valid set, bear the word "purely": position 1 is fixed by C4's definition for every valid
+   ordering (SOLVE_SUMMARY.md line 182); the 3.9th-percentile complement-distance figure, a statistic of the 13,296-ordering `solve.py` differential slice, is flagged and withdrawn from citation (CRITIQUE.md line 732), and inside C1–C5 King Wen sits at the C3 ceiling because C3 uses its own
+   value as the limit (CRITIQUE.md line 93); which boundary sets identify King Wen is partition-dependent: {25, 27}
+   are in every working four-set of the two 10T datasets and the other two boundaries differ between d2 and d3
+   (SOLVE_SUMMARY.md line 216), while no four-set works at 100T or 560T (BOUNDARY_MINIMUM.md, result table); and the boundary results, being comparisons over the enumerated canonical records, are not claimed invariant under reordering (SEARCH_SPACE_SIZE.md line 91). The decoy control recorded in TR-4's v1.29 row compared King Wen's
+   exact C5-layer count with estimates for 1,000 random C1∩C2 targets, each made under the target's own extracted
+   multiset with King Wen's C4 opening held fixed (14 of the targets open that way themselves): 651 of the 1,000
+   estimates fell below King Wen's count, the 65th percentile. And "the distribution" King Wen is placed in is the
+   enumerated slice (1.0525×10¹⁰ distinct canonical pair orderings at 560T), not the whole space, so TR-4, SEARCH_SPACE_SIZE.md and CRITIQUE.md now say "among the orderings enumerated so far".
+4. *Finding it.* A count of valid orderings says nothing about how easy one of them is to find. TR-4 item 6 itself
+   says an adversarial setup could delay or miss King Wen at a fixed budget, and for uniform draws from the raw valid
+   orderings the expected wait for King Wen is about 10³⁸ draws (SEARCH_SPACE_SIZE.md line 75 makes the point as
+   "would indeed require ≈10³⁸ draws"). "Or hard to find" and "an easily-reached member" are removed. What is true is
+   already stated beside them: King Wen is a known input, checked in microseconds (TR-4 item 6; SEARCH_SPACE_SIZE.md
+   lines 77 and 91).
+5. *Units.* TR-4 and SEARCH_SPACE_SIZE.md gave "≈10³⁸" without its unit. Both now say raw (orientation-explicit), and
+   TR-4 says it is a statistical estimate. That other orderings pass the rules at all does not rest on the estimate:
+   the 560T run retained 10,525,271,997 distinct canonical pair orderings, and one other valid ordering would be
+   enough. Only "astronomically large" rests on the estimate.
+6. *"Never about combinatorial uniqueness", and "all claims".* The old closing words at TR-4, SEARCH_SPACE_SIZE.md and CRITIQUE.md could be read as saying the project reports no uniqueness result at all. It reports one inside the enumerated datasets: King Wen is singled out there by an identifying set of boundaries beyond C1–C5, five at 100T and 560T and four at 10T (TR-4 §Sections item 4, line 98). What the comparisons do not show is uniqueness over the full space, where an estimated 5.21×10³¹ orderings pass C1–C7 (the same item), and the three sites now say that. TR-4 item 6 also said "all claims are relative comparisons over the enumerated set"; the ≈10³⁸ estimate is itself a claim about the whole space. The clause now speaks only of the claims that are such comparisons, with the scope SEARCH_SPACE_SIZE.md line 91 and CRITIQUE.md line 104 already give them.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. Two text digests held by
+`TestDocCleanupSolveSummary` (SOLVE_SUMMARY.md lines 214 and 486) were recomputed. The figures beside the edited
+words (10^89, ≈1.33×10³⁸ raw, 44 of the ~51 orders of magnitude, about 7, more than 50 orders) are unchanged. These records carry the old wording, quoted or in their own voice, as the project published it at their dates, and are left as they are: TR-4's v1.29 revision row (line 450), HISTORY.md lines 5191-5193 and 12779, and CORRECTIONS.md lines 8973, 9645 and 41332-41333.
+
+**Seen and not changed here.** Three nearby sentences are recorded for later work and are not touched by this
+entry: SEARCH_SPACE_SIZE.md line 79 ("a shallow, early-reachable leaf, not a deep or rare one"), the list of
+structural invariants on SEARCH_SPACE_SIZE.md line 113, and LEADERBOARD.md line 28 ("cataloging every valid
+arrangement").
+
+**Tests.** `TestBatchQ1049D728` (new) pins the six new passages, the scope clause and the two reworded pointers as exact text after
+whitespace is flattened (MCKENNA.md's from "constrained measurement. And on our own estimate", so a restored lead-in
+fails it), plus the raw lines of the nine places by sha256, counts each pinned text once, and checks that none of
+"not special by being rare", "hard to find", "easily-reached", "purely structural", "but structural",
+"near-extremal structural", "makes King Wen rare", "consequence for rarity", "all claims are relative comparisons", "combinatorial uniqueness" and "combinatorially unique" is left in the lines of the nine places, matched after "*" is removed from their text; that each of the eight notes and SOLVE_SUMMARY.md's pointer
+line names this entry; that the six line counts hold (474, 302, 486, 1377, 153, 856); that v1.53 is TR-4's one
+current revision row; and that this entry, read up to the next heading, quotes each old and each new text. It also checks that no place starts inside an HTML comment, a code fence or a `<details>` block, and that no place holds a comment opener (Codex D728C-04). Two older tests follow the edit: `TestDocCleanupSolveSummary` now holds the digests of SOLVE_SUMMARY.md lines 214 and 486
+as they now read, and `TestBatchQ1049R6` finds its v1.52 row with or without the current marker. The test pins
+text; it does not check that any sentence is true.
+
+Developed with AI assistance (Claude, Anthropic): wording by Claude Fable 5.2 (claude-fable-5-2) in an adversarial
+review, a pre-Codex read, which added the sixth site, and a ruling on Codex's review of this change, which added the two pointers, and a ruling on its confirmation round, which added the scope clause; built and checked by a Claude Opus 5.5 lane. Finding by OpenAI Codex (gpt-6-astra); review of this
+change by OpenAI Codex (gpt-6.2-astra).

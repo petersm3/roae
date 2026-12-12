@@ -614,7 +614,9 @@ REVIEWED = {
         ('1', 'reviewed:line-already-gives-the-1.33e38-estimate'),
     ('documentation/MCKENNA.md', 'e6189fe00a01'):
         ('1', 'reviewed:bullet-already-leads-with-descriptive-only'),
-    ('documentation/MCKENNA.md', 'ffc5d3ef03f9'):
+    # re-keyed (was ffc5d3ef03f9): Q-1049 D728 (CX-37H-K) rewrote the "single King Wen out" sentence on the line and
+    # added its dated note; re-read: each of the three dated notes sits beside a sentence that already reads correctly.
+    ('documentation/MCKENNA.md', 'f34b428c0194'):
         ('1', 'reviewed:sentence-already-reads-correctly'),
     ('documentation/PARITY_ALTERNATION.md', '367c803f71d8'):
         ('1', 'reviewed:text-above-already-names-the-two-outside-figures'),

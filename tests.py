@@ -70379,7 +70379,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "79e1bb6ef312377ccd3b146711384cd9c2669811eaf4f90371d1dbd8b3cf42fe",
         "5adc8e15aae1801910a2653f70ce48095621c5505a5fc65874ec26c24fe177b1",
         "6aceb71aac42bd0f1614f2ca873d080b5e84289c9057c018c6d50c59d0dd8e45",
-        "08b957eec9838ccf2e22e848843898207d14b502ce483bd93b4556df8155ba58",
+        "6234a6515eafb5bb9c32475199284f19b7a8cd650f8b000924f0b981fa76ef30",  # line 214 as reworded by CX-37H-K (Q-1049 D728)
         "71397d32cad4e229d8c6400f0c2417e72d514e38342aac7f01b9482425a04254",
         "e92246e28c3a84f31b3447989e20d662e6fd707e71a9c9700883f45d1b7b85ef",
         "985bb2e872bc787519e591a015d197135c387f95f7ea3eb531bf05b14cfb82c8",
@@ -70398,7 +70398,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "fedcc50a59832102f9ff8b4864b444c463e96c6b034073aa3f88b6bbd89dbfb1",
         "3a498e8fa58c296507ef2693e4afcc9b2dcbde8f25dccdc7e83570abbd8c08a7",
         "be708bbc0add90697ff0d0ced18ef4db145f1e7249e431f21a657c15aa4aecf1",
-        "a07162d128a2fd73331275b33ef41f2a95b96037560bf261f7c8f18b79205199",
+        "45753d835645dd08ef579e54299de626b2f97206e215b7989ee4bf1d532b4aa4",  # line 486 as reworded by CX-37H-K (Q-1049 D728)
         "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305",
     )
     DATES = (  # (date, sha256 of the line that carries it), sorted
@@ -71790,9 +71790,11 @@ class TestBatchQ1049R6(unittest.TestCase):
 
     def test_q1049r6_revision_row_and_ledger_entry(self):
         rows = [l for l in self._r(self.T4).split("\n") if l.startswith("| v1.")]
-        self.assertTrue(rows[-1].startswith("| v1.52 *(current)* | 2026-11-17 |"), rows[-1][:60])
+        # Q1049 D728 (CX-37H-K): v1.53 took the "*(current)*" marker, so the v1.52 row is found with or without it.
+        r52 = [l for l in rows if l.startswith(("| v1.52 *(current)* | 2026-11-17 |", "| v1.52 | 2026-11-17 |"))]
+        self.assertEqual(len(r52), 1, "the v1.52 row, once")
         self.assertEqual(sum(l.split("|")[1].strip().endswith("*(current)*") for l in rows), 1, "one current revision row")
-        self.assertIn(self.CX, rows[-1])
+        self.assertIn(self.CX, r52[0])
         self.assertEqual(self._r("documentation/CORRECTIONS.md").count("\n## %s — " % self.CX), 1, "the ledger entry exists once")
 
     # ---- data checks ----
@@ -71870,6 +71872,230 @@ class TestBatchQ1049R6(unittest.TestCase):
         self.assertEqual("%.2e" % float(h), "8.07e+24")
 
 # end class TestBatchQ1049R6
+
+
+class TestBatchQ1049D728(unittest.TestCase):
+    """Q-1049 D728 (CX-37H-K): the ≈10³⁸ headline at six sites says the rules do not single King Wen out (Codex's final
+    review, F11-002#5; wording by Fable, with the sixth site, in CRITIQUE.md, from Fable's pre-Codex read); the two
+    pointers to it, in SEARCH_SPACE_SIZE.md and TR-4, follow (Codex's review of this change, D728-01); the closing
+    words at TR-4, SEARCH_SPACE_SIZE.md and CRITIQUE.md say "not about uniqueness over the full space" (D728C-02); and
+    TR-4 item 6's scope clause, lines 201-202, speaks only of the claims that are relative comparisons (D728C-03). Exact
+    pins only, at nine places: each new passage is a literal string, exact text after whitespace is flattened (TR-4's
+    with its line breaks flattened to single spaces; MCKENNA.md's starts at "constrained measurement. And on our own
+    estimate", so a restored lead-in fails it), found exactly once in its place's lines and once in its file; plus the
+    raw lines of the nine places by sha256, taken with this class's id and date written back as the placeholders, so
+    a hidden, added or respaced word fails; none of the eleven old phrases is left in the lines of any place, matched
+    after "*" is removed from the place's text (the old text spelled "purely **structural**"); no place starts inside
+    an HTML comment, a code fence or a <details> block, and no place holds a comment opener (D728C-04); each of the
+    eight dated notes, and SOLVE_SUMMARY.md's pointer line, names the entry; the six line counts; v1.53 is TR-4's one
+    current revision row and names the entry; the ledger entry exists once and, read up to the next "## " heading,
+    quotes each old text and each new one. LIMITS: text is pinned, not truth; a place is a fixed line range, so text
+    moved off those lines is checked only by the once-per-file count; the rendering test catches comments, fences and
+    <details>, it does not prove rendering; records elsewhere that quote the old wording (TR-4 v1.29, HISTORY.md,
+    earlier CORRECTIONS.md entries) are outside the places on purpose. Red: every test but the ledger test and the
+    rendering test fails on the parent tree; the ledger test fails on the parent ledger; the rendering test is a guard
+    and passes on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; reviews of the change by OpenAI Codex
+    (gpt-6.2-astra), ruled on by Claude Fable 5.2, who also wrote the r4 test changes."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37H-K"     # the ledger id this batch is given at push time; change it here and nowhere else in this class
+    DATE = "2026-12-12"    # the date of the dated notes and of revision row v1.53
+    PH_CX, PH_DATE = "CX-<" "ID>", "<DA" "TE>"   # the placeholders the line digests are taken with (split so that no build step rewrites them)
+    T4 = "reports/TR4_SIZE_OF_THE_SPACE.md"
+    SSS = "documentation/SEARCH_SPACE_SIZE.md"
+    SUM = "documentation/SOLVE_SUMMARY.md"
+    LB = "enumeration/LEADERBOARD.md"
+    MCK = "documentation/MCKENNA.md"
+    CRIT = "documentation/CRITIQUE.md"
+    PLACES = ((T4, 85, 85), (T4, 201, 202), (T4, 203, 205), (SSS, 48, 48), (SSS, 109, 109), (SUM, 214, 214),
+              (LB, 25, 27),
+              (MCK, 139, 139), (CRIT, 103, 103))   # (file, first, last), 1-based, inclusive
+    SHA = {  # sha256 of the raw lines of each place, with CX and DATE written back as the placeholders
+        (T4, 85): "33747bf288c4111a98b48430deffd0584a3da2d7c2a6de2c1efa694cb9747060",
+        (T4, 201): "d860402a6456f32babbd6042939dfa5bf4a563a64b29921ea920ceba7ed4f642",
+        (T4, 203): "dd4175ecb23fbeece18beda4cc0d9c5e611583bf61b1b331aedd7da224c669e9",
+        (SSS, 48): "37a52f7c2bdaabf38c9a65379457d3b9db3b1c202e77420a5124085c33fc8d54",
+        (SSS, 109): "4bb65740d2c749639103d6be1516552f4b117db98291b0618871292657138523",
+        (SUM, 214): "6234a6515eafb5bb9c32475199284f19b7a8cd650f8b000924f0b981fa76ef30",
+        (LB, 25): "b3bd066d7c2e36228d7bc9cb1cc08efe6a9067462a9c6f7bc20c4bf88e8d028a",
+        (MCK, 139): "7916bf6d14a154e815381d07bb5c07d4c1ba17155568195b06636b0ca269c1de",
+        (CRIT, 103): "d4b32ff4a6de6426f9629640a36c5dbf0eee42dd5140113a4ab34ef18a6819d5",
+    }
+    LINES = {T4: 474, SSS: 302, SUM: 486, LB: 1377, MCK: 153, CRIT: 856}
+    OLD_PHRASES = ("not special by being rare", "hard to find", "easily-reached", "purely structural", "but structural",
+                   "near-extremal structural", "makes King Wen rare", "consequence for rarity",
+                   "all claims are relative comparisons", "combinatorial uniqueness", "combinatorially unique")   # matched after "*" is removed from the place's text
+    NEW = {
+        (T4, 85): "§6 below says what the ≈10³⁸ total does and does not show about KW",
+        (T4, 203): ("The ≈10³⁸ estimate (1.3287×10³⁸ raw, orientation-explicit orderings; a statistical estimate) shows "
+                    "that C1–C5 do **not single KW out**: KW is one member, by construction, of an astronomically large "
+                    "valid set. The count says nothing about how hard KW is to find; its early appearance in this "
+                    "enumeration is produced by the three setup choices described above. This is why the project's "
+                    "relative comparisons over the enumerated set are about where KW sits among the orderings enumerated "
+                    "so far, under the fixed published regime, not about uniqueness over the full space."),
+        (T4, 201): ("the claims that are relative comparisons over the enumerated set are made under the fixed published regime "
+                    "with KW held known, and are not claimed invariant under traversal reordering"),
+        (SSS, 48): ("Still an enormous reduction, yet astronomically beyond enumeration — and, per the headline below, not "
+                    "one that singles King Wen out."),
+        (SSS, 109): ("The headline: the ≈10³⁸ estimate (raw, orientation-explicit) shows that the rules C1–C5 do **not "
+                     "single King Wen out** — it is one member, by construction, of an astronomically large valid set. "
+                     "This is exactly why the project's relative comparisons over the enumerated set are about *where "
+                     "King Wen sits among the orderings enumerated so far*, under the fixed published regime (see the "
+                     "scope correction above), not about it being unique over the full space."),
+        (SUM, 214): ("On our own estimate the five rules do **not single King Wen out** — it is one member, by "
+                     "construction, of an astronomically large valid set ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))."),
+        (LB, 25): ("and on our own estimate the rules do not single King Wen out: it is one of a vast number of arrangements "
+                   "that pass them ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md))."),
+        (MCK, 139): ("constrained measurement. And on our own estimate the five rules do **not single King Wen out**; it is "
+                     "one member, by construction, of an astronomically large valid set "
+                     "([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))."),
+        (CRIT, 103): ("(2) the rules C1–C5 do **not single King Wen out** — it is one member, by construction, of an "
+                      "astronomically large valid set — so the project's relative comparisons over the enumerated set are "
+                      "about *where King Wen sits among the orderings enumerated so far*, under the fixed published "
+                      "regime, not about it being unique over the full space."),
+    }
+    MCK_LEAD = "constrained measurement. "   # the ledger quotes MCKENNA's new sentence from "And on our own estimate"
+    OLD = {  # as published on the parent tree (flattened); the ledger entry must quote each
+        (T4, 85): "§6 below draws the consequence for rarity.",
+        (T4, 203): ("The ≈10³⁸ estimate shows KW is **not special by being rare or hard to find** — its distinction is "
+                    "purely structural, which is exactly why the project's claims are about where KW sits in the "
+                    "distribution, never about combinatorial uniqueness."),
+        (T4, 201): "all claims are relative comparisons over the enumerated set with KW held known",
+        (SSS, 48): ("Still an enormous reduction, yet astronomically beyond enumeration — and, per the headline below, not "
+                    "one that makes King Wen rare."),
+        (SSS, 109): ("The headline holds: the ≈10³⁸ estimate shows King Wen is **not special by being rare or hard to "
+                     "find** — it is an easily-reached member of an astronomically large valid set, and its distinction "
+                     "is purely **structural**. This is exactly why the project's claims are about *where King Wen sits "
+                     "in the distribution*, never about it being combinatorially unique."),
+        (SUM, 214): ("On our own estimate King Wen is **not special by being rare or hard to find** — it is an "
+                     "easily-reached member of an astronomically large valid set, and its distinction is purely "
+                     "**structural** ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))."),
+        (LB, 25): ("and on our own estimate King Wen is not special by being rare or hard to find, but structural "
+                   "([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md))."),
+        (MCK, 139): ("And none of it makes the sequence itself remarkable — on our own estimate King Wen is **not special "
+                     "by being rare or hard to find**; it is an easily-reached member of an astronomically large valid "
+                     "set, and its distinction is purely **structural** ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))."),
+        (CRIT, 103): ("(2) King Wen's significance is necessarily about *where it sits* among astronomically many valid "
+                      "orderings (its near-extremal structural properties), never about being rare or hard to find — it "
+                      "is an easily-reached member of a vast set."),
+    }
+
+    def _notes(self):
+        return {
+            (self.T4, 85): "(⚠ *%s, %s: this pointer promised a conclusion about how uncommon KW is; §6 no longer draws "
+                           "one. Codex D728-01.*)" % (self.DATE, self.CX),
+            (self.T4, 203): "⚠ *%s, %s: the three sentences from \"The ≈10³⁸ estimate\" to here replace one sentence, "
+                            "which said KW is not rare or difficult to find and is set apart by structure; neither claim "
+                            "is made now. [CORRECTIONS.md](../documentation/CORRECTIONS.md) %s quotes it and gives the "
+                            "reasons. Codex F11-002#5.*" % (self.DATE, self.CX, self.CX),
+            (self.T4, 201): "(⚠ *%s, %s: this clause said that every claim is such a comparison; the report also makes "
+                            "claims about the whole space, the ≈10³⁸ estimate among them. "
+                            "[CORRECTIONS.md](../documentation/CORRECTIONS.md) %s quotes it. Codex D728C-03.*)"
+                            % (self.DATE, self.CX, self.CX),
+            (self.SSS, 48): "⚠ *(reworded %s, %s: the last clause said the reduction does not make King Wen uncommon, "
+                            "citing the headline below, which no longer says that. [CORRECTIONS.md](CORRECTIONS.md) %s "
+                            "quotes the old wording.)*" % (self.DATE, self.CX, self.CX),
+            (self.SSS, 109): "⚠ *(reworded %s, %s: this paragraph said King Wen is not rare or difficult to find and is "
+                             "set apart by structure; neither claim is made now. [CORRECTIONS.md](CORRECTIONS.md) %s quotes "
+                             "the old wording and gives the reasons.)*" % (self.DATE, self.CX, self.CX),
+            (self.SUM, 214): "*Corrections to this page are recorded in [CORRECTIONS.md](CORRECTIONS.md); entries CX-37H-I "
+                             "and %s list them site by site. The page's edit history is the git log of this file.*"
+                             % self.CX,
+            (self.LB, 25): "⚠ *(Reworded %s, %s: this sentence said King Wen is not rare or difficult to find and is set "
+                           "apart by structure; neither claim is made now. [CORRECTIONS.md](../documentation/CORRECTIONS.md) "
+                           "%s quotes the old wording and gives the reasons.)*" % (self.DATE, self.CX, self.CX),
+            (self.MCK, 139): "*(Corrected %s, %s: this sentence said the funnel does not make the sequence remarkable, and "
+                             "that King Wen is not rare or difficult to find and is set apart by structure; none of this is "
+                             "claimed now. [CORRECTIONS.md](CORRECTIONS.md) %s quotes the old wording and gives the "
+                             "reasons.)*" % (self.DATE, self.CX, self.CX),
+            (self.CRIT, 103): "⚠ **[REWORDED %s, %s (Codex F11-002#5) — consequence (2) said King Wen is not rare or "
+                              "difficult to find and is set apart by structure; neither claim is made now. "
+                              "[CORRECTIONS.md](CORRECTIONS.md) %s quotes the old wording and gives the reasons.]**"
+                              % (self.DATE, self.CX, self.CX),
+        }
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _flat(s):
+        return re.sub(r"\s+", " ", s).strip()
+
+    def _raw(self, rel, first, text):
+        last = dict(((r, a), b) for r, a, b in self.PLACES)[(rel, first)]
+        return "\n".join(text.split("\n")[first - 1:last])
+
+    def _site(self, rel, first, text):
+        return self._flat(self._raw(rel, first, text))
+
+    def test_new_sentences_at_the_nine_places(self):
+        for (rel, first), new in self.NEW.items():
+            with self.subTest(place="%s:%d" % (rel, first)):
+                t = self._r(rel)
+                self.assertEqual(self._site(rel, first, t).count(new), 1, "the new text, once, in the place's lines")
+                self.assertEqual(self._flat(t).count(new), 1, "the new text, once, in the file")
+
+    def test_site_lines_whole(self):
+        for rel, first, last in self.PLACES:
+            with self.subTest(place="%s:%d-%d" % (rel, first, last)):
+                raw = self._raw(rel, first, self._r(rel)).replace(self.CX, self.PH_CX).replace(self.DATE, self.PH_DATE)
+                self.assertEqual(hashlib.sha256(raw.encode("utf-8")).hexdigest(), self.SHA[(rel, first)],
+                                 "the raw lines of the place, exactly")
+
+    def test_old_phrases_gone_from_the_nine_places(self):
+        for rel, first, last in self.PLACES:
+            s = self._site(rel, first, self._r(rel)).replace("*", "")
+            for ph in self.OLD_PHRASES:
+                with self.subTest(place="%s:%d" % (rel, first), phrase=ph):
+                    self.assertNotIn(ph, s)
+
+    def test_notes_and_pointer_name_the_entry(self):
+        for (rel, first), note in self._notes().items():
+            with self.subTest(place="%s:%d" % (rel, first)):
+                t = self._r(rel)
+                where = t.split("\n")[-2] if rel == self.SUM else self._site(rel, first, t)
+                self.assertEqual(where.count(note), 1)
+                self.assertEqual(t.count(note), 1)
+
+    def test_places_are_rendered(self):
+        for rel, first, last in self.PLACES + ((self.SUM, 486, 486),):
+            with self.subTest(place="%s:%d-%d" % (rel, first, last)):
+                lines = self._r(rel).split("\n")
+                before, place = "\n".join(lines[:first - 1]), "\n".join(lines[first - 1:last])
+                self.assertLessEqual(before.rfind("<!--"), before.rfind("-->"), "no HTML comment is open where the place starts")
+                self.assertNotIn("<!--", place)
+                self.assertEqual(sum(l.lstrip().startswith(("```", "~~~")) for l in lines[:first - 1]) % 2, 0,
+                                 "no code fence is open where the place starts")
+                low = before.lower()
+                self.assertEqual(low.count("<details"), low.count("</details"), "no <details> is open where the place starts")
+
+    def test_line_counts(self):
+        for rel, n in self.LINES.items():
+            with self.subTest(site=rel):
+                self.assertEqual(len(self._r(rel).split("\n")) - 1, n)
+
+    def test_tr4_current_row_is_v153(self):
+        rows = [l for l in self._r(self.T4).split("\n") if l.startswith("| v1.")]
+        self.assertTrue(rows[-1].startswith("| v1.53 *(current)* | %s |" % self.DATE), rows[-1][:60])
+        self.assertEqual(sum(l.split("|")[1].strip().endswith("*(current)*") for l in rows), 1, "one current revision row")
+        self.assertIn(self.CX, rows[-1])
+        self.assertIn("F11-002#5", rows[-1])
+
+    def test_ledger_entry_quotes_each_old_sentence(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "the ledger entry exists once")
+        i = c.index("\n## %s — " % self.CX)
+        j = c.find("\n## ", i + 1)
+        e = self._flat(c[i:(j if j != -1 else len(c))])   # the entry only, up to the next heading
+        for (rel, first), old in self.OLD.items():
+            with self.subTest(place="%s:%d" % (rel, first)):
+                self.assertIn(old, e)
+                now = self.NEW[(rel, first)][len(self.MCK_LEAD):] if rel == self.MCK else self.NEW[(rel, first)]
+                self.assertIn(now, e)
+
+# end class TestBatchQ1049D728
 
 
 class TestBatchQ1136(unittest.TestCase):

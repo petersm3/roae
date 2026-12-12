@@ -23,8 +23,8 @@ But King Wen follows mathematical rules so strict that only a fraction of
 arrangements satisfy them all. Most of that reduction is one elementary step:
 roughly 44 of the ~51 orders of magnitude come from the pair rule (C1) alone, and
 only about 7 from the constrained measurement (C2–C5) — and on our own estimate
-King Wen is not special by being rare or hard to find, but structural
-([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)).
+the rules do not single King Wen out: it is one of a vast number of arrangements that pass them
+([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)). ⚠ *(Reworded 2026-12-12, CX-37H-K: this sentence said King Wen is not rare or difficult to find and is set apart by structure; neither claim is made now. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-K quotes the old wording and gives the reasons.)*
 This project is cataloging every valid arrangement
 to understand what makes the historical one special — or whether it is simply
 one choice among many.

@@ -13337,3 +13337,30 @@ line number in either file moves. Both sets of reproductions were run again on t
   changed. Text by Claude Fable 5.2 on an Opus draft, with the edits of Fable's pre-read; findings F1, F2, N1
   and N2 on the earlier text by OpenAI Codex (gpt-6-astra). Built in an Opus lane. Reviewed before landing by
   OpenAI Codex (`gpt-6.2-astra`), one round; its findings narrowed the added text and changed the tests.
+
+## 2026-12-12 — batch Q1049 D728: the ≈10³⁸ headline says the rules do not single King Wen out
+
+- **The headline sentence, at six sites (Q-1049 D728, CX-37H-K).** TR-4 §Sections item 6, SEARCH_SPACE_SIZE.md's
+  headline paragraph, SOLVE_SUMMARY.md, LEADERBOARD.md and MCKENNA.md said the ≈10³⁸ estimate shows King Wen is "not
+  special by being rare or hard to find" and, at four of them, that its distinction is "purely structural"
+  (LEADERBOARD.md: "but structural"). CRITIQUE.md's consequence (2) said the same in its own spelling: King Wen's
+  significance is about "where it sits" ("its near-extremal structural properties"), "never about being rare or hard
+  to find — it is an easily-reached member of a vast set". The rarity claim named no population, and against all
+  orderings, or against the pair-structured ones, passing the rules is rare; SOLVE_SUMMARY.md and CRITIQUE.md
+  themselves call the pair structure rare. A count cannot show how hard one ordering is to find, and "structural"
+  named nothing a reader could check. Each site now says that the rules do not single King Wen out; five say it is
+  one member, by construction, of an astronomically large valid set, and LEADERBOARD.md says it is one of a vast
+  number of arrangements that pass them. TR-4 and SEARCH_SPACE_SIZE.md give the estimate's unit (raw,
+  orientation-explicit), and they and CRITIQUE.md say the project's relative comparisons over the enumerated set are
+  about where King Wen sits among the orderings enumerated so far. MCKENNA.md also drops its lead-in "And none of it
+  makes the sequence itself remarkable". Two pointers to the claim, SEARCH_SPACE_SIZE.md line 48 ("not one that makes
+  King Wen rare") and TR-4 line 85 ("§6 below draws the consequence for rarity"), now match the new text, each with a dated note. TR-4, SEARCH_SPACE_SIZE.md and CRITIQUE.md closed with "never about combinatorial uniqueness" (or "combinatorially unique"); they now say the comparisons are not about uniqueness over the full space, since inside the enumerated datasets extra boundaries do single King Wen out. TR-4 item 6's clause "all claims are relative comparisons over the enumerated set" now speaks only of the claims that are such comparisons. CORRECTIONS.md CX-37H-K quotes each old passage.
+- **Records.** Five sites gain a dated note that says what kind of claim was dropped and points at the entry;
+  SOLVE_SUMMARY.md, following CX-37H-I, names the entry in its closing pointer line. TR-4 item 6 carries a second note at the scope clause. TR-4 gains revision row v1.53. Earlier records that carry the old wording are left as written.
+- **Tests.** `TestBatchQ1049D728` is new: the six new passages, the scope clause and the two pointers as exact text, the raw lines of the nine places by sha256, the old phrases gone from the nine places, no place hidden inside a comment, a code fence or a closed `<details>` block, the notes, the line counts and TR-4's
+  current row. `TestDocCleanupSolveSummary` holds the new digests of SOLVE_SUMMARY.md lines 214 and 486, and
+  `TestBatchQ1049R6` accepts its v1.52 row without the current marker.
+- No other document page changed, besides the regenerated inventories and HISTORY_INDEX.md, and no number, count,
+  estimate, canonical sha, verdict or theorem changed. Finding by OpenAI Codex (gpt-6-astra), final review,
+  F11-002#5; review of this change by OpenAI Codex (gpt-6.2-astra), D728-01 to D728-13 and, in a confirmation round, D728C-01 to D728C-08. Wording by Claude Fable 5.2
+  in an adversarial review, a pre-Codex read and rulings on both rounds; built in an Opus lane.
