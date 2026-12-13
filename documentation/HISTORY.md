@@ -13364,3 +13364,33 @@ line number in either file moves. Both sets of reproductions were run again on t
   estimate, canonical sha, verdict or theorem changed. Finding by OpenAI Codex (gpt-6-astra), final review,
   F11-002#5; review of this change by OpenAI Codex (gpt-6.2-astra), D728-01 to D728-13 and, in a confirmation round, D728C-01 to D728C-08. Wording by Claude Fable 5.2
   in an adversarial review, a pre-Codex read and rulings on both rounds; built in an Opus lane.
+
+## 2026-12-13 — Q-1026: CITATIONS.md states its sources plainly, and says where the record of its changes lives
+
+- **Consultation dates (B1).** The dates in 68 consultation brackets ("read in full", "analyzed", "located" and the
+  like), and 11 bare "Added" notes, moved to a new appendix at the end of CITATIONS.md, one row per note, with each
+  note's old words (one bracket is shortened there: a pointer to private notes is left out).
+- **Dated pointers (CX-37H-L).** Nine in-place notes such as "(… until 2026-10-17, CX-35T-L)" became undated
+  pointers to their CORRECTIONS entry, and one "added" note moved to the appendix. The old words are in that
+  entry, or in CX-37H-L where no entry held them.
+- **Wilhelm & Baynes (CX-37H-L).** The licensing record in that entry, which is about the entry's own earlier
+  wording and the operator's 2026-09-08 ruling, moved word for word into CX-37H-L with the operator's approval,
+  except that one private file name is replaced by a bracketed description. The entry keeps the citation, one
+  sentence of current fact and an undated pointer.
+- **Reader note.** A note under the title says that each entry states the current reading of its source, and that
+  the record of reading and correcting it is in the appendix, in CORRECTIONS.md and in the git history.
+- **Tests.** `TestQ1026CitationsB1` and `TestQ1026CitationsPointers`. Design and rulings by Claude Fable 5.2; built
+  in an Opus lane.
+
+## 2026-12-13 — Q-1049 D538: the "seventh arrival" sentence says how sure we are
+
+- **The count of arrivals (CX-37H-M).** The capstone guide, CITATIONS.md and SYMMETRY_SEARCH.md counted the arrivals
+  at the hexagram algebra as independent. The guide and CITATIONS.md said only later in the same passage that Yuan's
+  and Cao's independence from Ouyang is plausible, not proven; SYMMETRY_SEARCH.md, which cites CITATIONS.md's
+  accounting, did not say it. Each counting sentence now says which arrivals we count as independent, and that for
+  Yuan and Cao this rests on plausibility only. The count and the chain are unchanged.
+- **The small rungs (CX-37H-M).** FULL31_EXACT_AGGREGATES.md said the n=19 and n=21 rungs answer nothing about the
+  full problem. It now says each is an exact count of its own smaller problem, which by itself gives no estimate of
+  the full problem's count.
+- **Tests.** `TestBatchQ1049D538` is new. It pins exact strings, each with a fixed count. Found by OpenAI Codex
+  (gpt-6-astra), final review, F11-010#3 and F11-019#2. Wording by Claude Fable 5.2; built in an Opus lane.

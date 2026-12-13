@@ -54874,7 +54874,7 @@ class TestBatchG5c(unittest.TestCase):
     def test_cmi_accounts_a_vanished_diagnostic(self):
         """F06-002#3: only lines present in the ablated log were examined; a base diagnostic that vanished
         after the markers were removed was neither attributed nor reported."""
-        base = self.CMI_H + "== GATE 999: invented ==\n  [FAIL] documentation/CITATIONS.md:403 old failing line\n"
+        base = self.CMI_H + "== GATE 999: invented ==\n  [FAIL] documentation/CITATIONS.md:405 old failing line\n"
         abl = self.CMI_H + self.CMI_P + "== GATE 999: invented ==\n"
         g27, err = self._cmi_attribute(base, abl)
         self.assertGreater(g27, 0, "precondition: the GATE 27 control attributed")
@@ -59230,13 +59230,13 @@ class TestBatchFV2G3a(unittest.TestCase):
 
     def test_corrections_inventory_binds_the_enclosing_marker_and_fails_a_skipped_case(self):
         """F06-002#1: a nested link inside `[CORRECTED 2026-09-01 ... [SOLVE.md](SOLVE.md) ...]` closed the
-        marker early and CITATIONS.md:108 was dated 2026-04-20; F05-006#1: a failed mktemp skipped selftest
+        marker early and CITATIONS.md:110 was dated 2026-04-20; F05-006#1: a failed mktemp skipped selftest
         cases 15/16/18 and the selftest still passed."""
-        line = self._r("documentation/CITATIONS.md").split("\n")[107]
-        self.assertIn("[CORRECTED 2026-09-01", line, "precondition: the marker at CITATIONS.md:108")
+        line = self._r("documentation/CITATIONS.md").split("\n")[109]
+        self.assertIn("[CORRECTED 2026-09-01", line, "precondition: the marker at CITATIONS.md:110")
         self.assertIn("[SOLVE.md](SOLVE.md)", line[line.index("[CORRECTED 2026-09-01"):], "precondition: the nested link inside it")
-        rows = [l.split("\t") for l in self._r("documentation/CORRECTIONS_INVENTORY.tsv").split("\n") if "\tdocumentation/CITATIONS.md\t108\t" in l]
-        self.assertEqual(len(rows), 1, "precondition: one inventory row for CITATIONS.md:108")
+        rows = [l.split("\t") for l in self._r("documentation/CORRECTIONS_INVENTORY.tsv").split("\n") if "\tdocumentation/CITATIONS.md\t110\t" in l]
+        self.assertEqual(len(rows), 1, "precondition: one inventory row for CITATIONS.md:110")
         self.assertEqual(rows[0][1], "2026-09-01", rows[0][:7])
         d = self._d()
         cnt = os.path.join(d, "count")
@@ -65984,7 +65984,7 @@ class TestBatchQ1114Q1118Q1120(unittest.TestCase):
         ('J-CRITIQUE', "documentation/CRITIQUE.md", "every room is exactly the maximum-coverage decade window for its",
          "every room is a maximum-coverage decade window for its\ngroup's KW positions (room c ties another window; \"is exactly the\" until 2026-11-12, CX-37C-J;"),
         ('J-CITATIONS', "documentation/CITATIONS.md", "is verifiably the\n  maximum-coverage decade window",
-         "is verifiably a\n  maximum-coverage decade window for its own group's King Wen positions plus a residue (room c ties another window;"),
+         "is verifiably a\n  maximum-coverage decade window for its own group's King Wen positions plus a residue (room c ties another window) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-J)"),  # Q-1026 B3: the dated pointer became undated; the old words are in CX-37C-J
         ('J-CLAIMS', "documentation/CLAIMS_DECIDED.md", "is verifiably the maximum-coverage decade window",
          "is verifiably a maximum-coverage decade window for its own group's KW positions (plus a residue room; room c ties another window;"),
         ('J-TR12', T12, "is verifiably the maximum-coverage decade window",
@@ -70158,7 +70158,7 @@ class TestBatchQ1140(unittest.TestCase):
         ("B3", "documentation/LARGE_SCALE_CAMPAIGNS.md", "   has been independently verified across multiple campaigns\n",
          "   has matched its reference sha in repeated campaigns ⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"has been independently verified across multiple campaigns\"; the matches are same-author re-runs.)*\n"),
         ("B4", "documentation/CITATIONS.md", "C2 and independently verifies it across the canonical datasets.",
-         "C2 and re-checks it in every record of the canonical datasets (which are enumerated under C2, so the check is a consistency check, not evidence for the rule)."),
+         "C2 and re-checks it in every record of the canonical datasets (which are enumerated under C2, so the check is a consistency check, not evidence for the rule) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-Y, CX-37H-L)."),  # Q-1026 B3: the undated pointer sits before the full stop, and names this batch's entry too
         ("B5a", "reports/TR6_PARITY_SKELETON.md", "with DRAT certificates independently verified by drat-trim).",
          "with DRAT certificates checked by drat-trim, which prints `s VERIFIED`)."),
         ("B5b", "reports/TR6_PARITY_SKELETON.md", "Certificates are archived and independently verified: drat-trim (2026-07-03) checks `s VERIFIED` for",
@@ -70174,7 +70174,7 @@ class TestBatchQ1140(unittest.TestCase):
         ("B8", "documentation/SYMMETRY_SEARCH.md", "§Completeness below, machine-verified by\n",
          "§Completeness below, checked by the Python enumeration\n"),
         ("L2", "documentation/CITATIONS.md", "are now cited for the certified counts in",
-         "are now cited for the per-piece checks behind the certified counts in"),
+         "are cited for the per-piece checks behind the certified counts in"),  # Q-1026 B3: the dated note around it became the entry's current text plus an undated pointer
         ("S1", "documentation/SOLVE_SUMMARY.md", "reproducible byte-identically across hardware and region —",
          "reproducible byte-identically within the tested toolchain class (the region variation is the 10T campaign's; both 560T derivations ran in one region, TR-3 §\"What is demonstrated\") — and, to our knowledge"),  # CX-37H-I: the quoted earlier wording left the page
         ("S2", "CLAUDE.md", "proves these are reproducible across hardware, region, merge\nalgorithm, and enumeration vs. independent-shard-merge paths — but the\n",
@@ -70297,8 +70297,9 @@ class TestBatchQ1140(unittest.TestCase):
     def test_q1140_dated_markers_quote_the_old_wording(self):
         for rel, frag in (
                 ("documentation/VERIFY.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"independently reproduces\"; the code is separate, the author is the same.)* |"),
-                ("documentation/CITATIONS.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"independently verifies it across the canonical datasets\".)*"),
-                ("documentation/CITATIONS.md", "\"Cited for the certified counts\" until 2026-11-14, CX-37C-Y: those checkers accepted each piece; the sum is not theirs.)*"),
+                # Q-1026 B3: CITATIONS.md carries undated pointers; the old words are in CX-37C-Y and CX-37H-L
+                ("documentation/CITATIONS.md", "not evidence for the rule) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-Y, CX-37H-L). We do not claim"),
+                ("documentation/CITATIONS.md", "those checkers accepted each piece, and the sum is not theirs (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37A-A, CX-37C-Y)."),
                 ("reports/TR6_PARITY_SKELETON.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"archived and independently verified: drat-trim (2026-07-03) checks\".)*"),
                 ("documentation/LITERATURE_RULES_POPULATION_TESTS.md", "⚠ *(reworded 2026-11-14, CX-37C-Y: this read \"archived and independently verified by\".)* Per certificate:"),
                 ("reports/TR3_REPRODUCIBLE_ENUMERATION.md", "(scoped 2026-10-17, CX-35T-J; \"Independent re-derivation\" until 2026-11-14, CX-37C-Y, since both derivations are this project's own)"),
@@ -72096,6 +72097,132 @@ class TestBatchQ1049D728(unittest.TestCase):
                 self.assertIn(now, e)
 
 # end class TestBatchQ1049D728
+
+
+class TestBatchQ1049D538(unittest.TestCase):
+    """Q-1049 rows D538 and D540 (CX-37H-M): Codex final review F11-010#3 and F11-019#2. The capstone guide (§7),
+    CITATIONS.md and SYMMETRY_SEARCH.md counted the arrivals at the hexagram algebra as independent and only later said
+    that Yuan's and Cao's independence from Ouyang is plausible, not proven; each counting sentence now says which
+    arrivals are counted as independent and that for Yuan and Cao this rests on plausibility only (wording by Claude
+    Fable 5.2). FULL31_EXACT_AGGREGATES.md said the small rungs answer nothing about the real object; it now says each
+    is an exact count of its own smaller problem. SITES holds (file, label, text as published, text now); the cured
+    test requires each new text once and each old text nowhere, and the red test puts every old text back and requires
+    every site to be reported. Every check is an exact string with a fixed count, written out here. Limits: these
+    tests do not parse the prose, do not check that any sentence is true, and do not check the rendering of the
+    Markdown. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37H-M"   # the ledger id this row is given at push time; change it here and nowhere else in this class
+    G = "reports/CAPSTONE_GUIDE.md"
+    C = "documentation/CITATIONS.md"
+    S = "documentation/SYMMETRY_SEARCH.md"
+    F = "reports/FULL31_EXACT_AGGREGATES.md"
+    SITES = (
+        (G, 'guide sentence', "ROAE is the **seventh** independent arrival, after Goldenberg",
+         "ROAE is the **seventh** arrival we count as independent (for Yuan and Cao on plausibility only, as noted "
+         "below), after Goldenberg (1975, the first in a Western\n"),
+        (G, 'guide pointer', 'the "seventh\nindependent arrival" passage.)', 'the "seventh\narrival" passage.)'),
+        (C, 'citations sentence', "By our current accounting ROAE is the **seventh independent arrival** at this algebra\n",
+         "By our current accounting ROAE is the **seventh arrival** at this algebra that we count as an independent "
+         "arrival (for Yuan and Cao on plausibility only; see the end of this paragraph) (corrected; "
+         "[CORRECTIONS](CORRECTIONS.md) CX-37H-M)\n"),
+        (S, 'symmetry-search sentence', "current accounting, **six independent pre-ROAE arrivals**:\n",
+         "current accounting, **six pre-ROAE arrivals counted there as independent** (for Yuan and Cao on plausibility "
+         "only) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37H-M):\n"),
+        (F, 'rung sentence', "and neither answers anything about the real object. Exact per-layer widths and\n",
+         "and each is an exact count of its own smaller problem, which by itself gives no estimate of the full problem's "
+         "count ([CAPSTONE_GUIDE.md §3](CAPSTONE_GUIDE.md#3-the-first-real-question), where each rung is described) "),
+    )
+    NOTES = (
+        (G, ' *(corrected 2026-12-13, CX-37H-M: this read "ROAE is the **seventh** independent arrival", which, read alone, '
+            'stated as settled an independence that the texts leave open for Yuan and Cao; Codex F11-010#3)*. Schöter\n'),
+        (F, '⚠ **[CORRECTED 2026-12-13 (Q-1049, Codex F11-019#2) — this read "and neither answers anything about the real '
+            'object", which was broader than the facts: each rung is an exact count of a smaller problem of its own.]** '
+            'Exact per-layer widths and\n'),
+    )
+    # the four published wordings, as the ledger entry quotes them (whitespace-folded; the entry wraps them)
+    LEDGER_OLD = ('"In the chain we have traced, ROAE is the **seventh** independent arrival, after Goldenberg …"',
+                  '"By our current accounting ROAE is the **seventh independent arrival** at this algebra"',
+                  '"**six independent pre-ROAE arrivals**"', '"neither answers anything about the real object"')
+    KEPT = (
+        (G, "Neither Yuan nor Cao cites Ouyang, so their independence from him is\nplausible but cannot be proven from the texts."),
+        (C, "Neither Yuan nor Cao cites Ouyang (verified against\nthe papers themselves), so their independence from him is "
+            "plausible but not provable from the\ntexts;"),
+    )
+    ENTRY_DATE = "2026-12-13"   # the date of the ledger entry and of the two dated notes (G and F)
+    LINES = {G: 933, C: 2970, S: 510, F: 193}   # C re-measured on the Q-1026 tree this lands on (2971 at 5a94b8d1;
+                                                # Q-1026 B1-B4 and the Wilhelm & Baynes move leave 2970; this batch adds none)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {rel: self._r(rel) for rel in (self.G, self.C, self.S, self.F)}
+
+    def _problems(self, texts):
+        probs = []
+        for rel, label, old, new in self.SITES:
+            t = texts[rel]
+            n = new.replace("CX-37H-M", self.CX)
+            if t.count(n) != 1:
+                probs.append("%s: new text present %d times" % (label, t.count(n)))
+            elif old in t:
+                probs.append("%s: old text still present" % label)
+        return probs
+
+    def test_d538_sentences_cured(self):
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def test_d538_red_on_old(self):
+        texts = self._texts()
+        for rel, label, old, new in self.SITES:
+            self.assertEqual(texts[rel].count(new.replace("CX-37H-M", self.CX)), 1, "precondition: %s new text present" % label)
+        for rel, label, old, new in self.SITES:
+            texts[rel] = texts[rel].replace(new.replace("CX-37H-M", self.CX), old)
+        self.assertEqual(len(self._problems(texts)), len(self.SITES))
+
+    def test_d538_old_wordings_kept_in_dated_notes(self):
+        texts = self._texts()
+        for rel, note in self.NOTES:
+            self.assertEqual(texts[rel].count(note.replace("CX-37H-M", self.CX)), 1, note[:60])
+        self.assertEqual(texts[self.G].count("2026-12-13, " + self.CX), 1)
+        self.assertEqual(texts[self.F].count("CORRECTED 2026-12-13 (Q-1049"), 1)
+        # CITATIONS.md and SYMMETRY_SEARCH.md carry no new dated note (Fable 2026-12-10): one undated pointer each.
+        # Codex Q1026I19-09: the ban is on a dated note for THIS row, not on the date anywhere in the file. So: the
+        # id occurs once in the file, as the undated pointer, and the paragraph that holds the new sentence does not
+        # carry the entry's date. The same date in another paragraph (a retrieval date, say) is not judged.
+        for rel in (self.C, self.S):
+            t = texts[rel]
+            self.assertEqual(t.count("(corrected; [CORRECTIONS](CORRECTIONS.md) %s)" % self.CX), 1, rel)
+            self.assertEqual(len(re.findall(re.escape(self.CX) + r"(?![0-9A-Za-z-])", t)), 1, rel + ": the id, once")
+            new = [n for r, _, _, n in self.SITES if r == rel]
+            self.assertEqual(len(new), 1, rel)
+            k = t.index(new[0].replace("CX-37H-M", self.CX))
+            a = t.rfind("\n\n", 0, k) + 2
+            b = t.find("\n\n", k)
+            para = t[a:b if b >= 0 else len(t)]
+            self.assertNotIn(self.ENTRY_DATE, para, rel + ": a dated note in the paragraph of the new sentence")
+
+    def test_d538_caveats_and_line_counts_kept(self):
+        texts = self._texts()
+        for rel, s in self.KEPT:
+            self.assertEqual(texts[rel].count(s), 1, s[:50])
+        for rel, n in self.LINES.items():
+            self.assertEqual(texts[rel].count("\n"), n, rel)
+
+    def test_d538_ledger_entry_and_history(self):
+        led = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(led.count("\n## %s — " % self.CX), 1, "the ledger entry exists once")
+        i = led.index("\n## %s — " % self.CX)
+        j = led.find("\n## ", i + 1)   # Codex Q1026I19-08: this entry only; the next heading ends the search
+        body = " ".join(led[i:j if j >= 0 else len(led)].split())
+        for old in self.LEDGER_OLD:
+            self.assertEqual(body.count(old), 1, "the ledger entry keeps the old words: " + old[:40])
+        self.assertEqual(self._r("documentation/HISTORY.md").count(
+            '\n## 2026-12-13 — Q-1049 D538: the "seventh arrival" sentence says how sure we are\n'), 1)
+
+# end class TestBatchQ1049D538
 
 
 class TestBatchQ1136(unittest.TestCase):
@@ -76797,12 +76924,12 @@ class TestBatchQ1140Operator(unittest.TestCase):
     # N2's siblings (Codex review of Q-1153, F9 and F10; PARTITION_STABILITY_BOUNDARIES.md:3 from the v4
     # pre-check, I-1): file -> (lines, [(new, old)], [notes], [old phrases])
     SIBLINGS = {
-        'documentation/CITATIONS.md': (2971, [   # 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J)
+        'documentation/CITATIONS.md': (2970, [   # 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J); + 90: the Q-1026 B1 appendix appended at the end; + 2: the Q-1026 B4 reader note under the title; + 1: one more appendix row (B3); - 94: the Wilhelm & Baynes record moved to CORRECTIONS.md CX-37H-L (96 lines out, 2 in)
             ('Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T,',
              'Revealed that the boundary-minimum is monotone non-decreasing with scale (greedy minimum: 4 at 10T,'),
-            ('and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. ⚠ *(Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing with scale". Three budgets are three measurements, not a rule about scale; the numbers are unchanged.)*',
+            ('and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)',
              'and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T.'),
-            ], [' ⚠ *(Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing with scale". Three budgets are three measurements, not a rule about scale; the numbers are unchanged.)*'],
+            ], [' (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)'],   # Q-1026 B3: the dated note became an undated pointer; its words are in CX-37G-L
             ['monotone non-decreasing with scale']),
         'documentation/GUIDE.md': (282, [
             ('— what was measured at three budgets, not a rule about scale — with the identical greedy set',
@@ -81031,6 +81158,465 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
         mut("methods", self.M1, "CX-35T-I).\n", ["methods:M1"])
         mut("citations", '<a id="lammich2017"></a>\n', '<a id="lammich2018"></a>\n',
             ["citations:block-sha"])
+
+
+class TestQ1026CitationsB1(unittest.TestCase):
+    """Q-1026 sub-batch B1: CITATIONS.md's consultation brackets lose their dates, and the dates move to the
+    appendix at the foot of the file, one row per bracket, with the bracket's old words kept verbatim. The
+    eleven bare `*(Added <date>.)*` notes move there too. Nothing above the appendix changes line count.
+    (a) No consultation bracket in the body holds a date (full or year-month), and no bare Added note is left.
+        A correction bracket ([CORRECTED …], [SCOPED …], …) is out of B1's scope and is not judged here.
+    (b) The appendix has exactly the pinned number of rows of each kind, each naming an anchor that exists,
+        each carrying its dates in the date column.
+    (c) Nothing is lost: every word of each moved bracket, dates aside, is still in its own entry.
+    (d) Line-neutral: the body keeps its line count and the content-pinned lines keep their hashes.
+    (e) Ratchet: the body may not carry more dated lines than B1 left.
+    Neighbour mutants (see the lane notes): a date put back in a bracket, a year-month date, a bare Added note
+    put back, a row deleted, a row's anchor bent, a remainder bracket deleted, the heading renamed, a line
+    inserted in the body, a new dated line in the body must each fail; a dated [CORRECTED …] bracket, a
+    retrieval date (`as of`), and a dated bracket inside the appendix must each pass."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CIT = "documentation/CITATIONS.md"
+    HEAD = "## Appendix — consultation and revision record (by anchor)"
+    BODY_LINES = 2879   # 2971 + 2: the B4 reader note under the title; - 94: the Wilhelm & Baynes record moved to CX-37H-L
+                        # (96 lines out, 2 in). The one re-pin ran after the body edits, the move and the note.
+    ROWS = {"read": 68, "added": 12}   # + 1 added: the B3 Benjamini-Yekutieli note, which named its CX entry
+    DATED_BODY_LINES_MAX = 215   # 235 after B1. - 9: at nine of the ten B3 sites the edited line holds no full date now (the tenth, item 3
+                                 # of "What is original to ROAE", keeps other dates). - 1: one "2026-08-16/29 entry"
+                                 # reference to HISTORY.md became a link (the other one still has a date, inside its
+                                 # link address). - 10: the dated lines of the Wilhelm & Baynes record, moved to CX-37H-L.
+    PINNED = {521: "b30630a81f9a", 536: "2e8f9a93b744", 1645: "84b9a2db2239", 2787: "e7c76e1f71ed"}
+    CONS = re.compile(r"\b(read|analyzed|located|obtained|purchased|swept)\b")
+    CXHEAD = re.compile(r"\[(CORRECTED|SCOPED|WITHDRAWN|FIRSTNESS|RETRACTED|MEASURED|SUPERSEDED|AMENDED)")
+    YM = re.compile(r"\b20\d\d-\d\d(?:-\d\d(?:/\d\d)?)?\b")
+
+    def _split(self, text=None):
+        if text is None:
+            with open(os.path.join(self.ROOT, self.CIT), encoding="utf-8") as f:
+                text = f.read()
+        lines = text.split("\n")
+        idx = [i for i, l in enumerate(lines) if l == self.HEAD]
+        self.assertEqual(len(idx), 1, "appendix heading must occur exactly once; scope not found, NOTHING checked")
+        return lines[:idx[0]], lines[idx[0] + 1:]
+
+    def _brackets(self, body):
+        text = "\n".join(body)
+        out, stack = [], []
+        for i, c in enumerate(text):
+            if c == "[":
+                stack.append(i)
+            elif c == "]" and stack:
+                s = stack.pop()
+                span = text[s:i + 1]
+                if not stack and "\n\n" not in span:
+                    out.append(span)
+        return out
+
+    def _rows(self, app):
+        rows = []
+        for l in app:
+            m = re.match(r"\| \[#([^\]]+)\]\(#([^)]+)\) \| (read|added) \| ([^|]*) \| (.*) \|$", l)
+            if m:
+                self.assertEqual(m.group(1), m.group(2))
+                rows.append((m.group(1), m.group(3), m.group(4).strip(), m.group(5)))
+        return rows
+
+    def test_a_no_dated_consultation_bracket(self):
+        body, _ = self._split()
+        bad = [b for b in self._brackets(body)
+               if self.YM.search(b) and self.CONS.search(b) and not self.CXHEAD.match(b)
+               and not b.startswith("[The ") and not b.startswith("[doi")]
+        self.assertEqual(bad, [], "dated consultation bracket(s) left in the body")
+        self.assertIsNone(re.search(r"\*\(Added 20\d\d-\d\d-\d\d\.\)\*", "\n".join(body)))
+
+    def test_b_appendix_rows(self):
+        body, app = self._split()
+        rows = self._rows(app)
+        for kind, n in self.ROWS.items():
+            self.assertEqual(sum(1 for r in rows if r[1] == kind), n, kind)
+        anchors = set(re.findall(r'<a id="([^"]+)"></a>', "\n".join(body)))
+        for a, kind, dates, rec in rows:
+            self.assertIn(a, anchors)
+            self.assertTrue(dates)
+            for d in self.YM.findall(rec):
+                self.assertIn(d, dates, (a, d))
+            if kind == "added":
+                self.assertRegex(rec, r"^(?:\*\(Added 20\d\d-\d\d-\d\d\.\)\*|\(added 20\d\d-\d\d-\d\d, CX-[0-9A-Z-]+\))$")
+            else:
+                self.assertTrue(rec.startswith("[") and rec.endswith("]"), a)
+
+    def test_c_nothing_lost(self):
+        import collections
+        body, app = self._split()
+        text = "\n".join(body)
+        heads = [(m.start(), m.group(1)) for m in re.finditer(r'<a id="([^"]+)"></a>', text)]
+        block = {}
+        for k, (s, a) in enumerate(heads):
+            e = heads[k + 1][0] if k + 1 < len(heads) else len(text)
+            block[a] = block.get(a, "") + text[s:e]
+        tok = lambda s: re.findall(r"[^\W_]+(?:['’][^\W_]+)?", self.YM.sub(" ", s))
+        for a, kind, dates, rec in self._rows(app):
+            if kind != "read":
+                continue
+            have = collections.Counter(tok(block[a]))
+            need = collections.Counter(tok(rec))
+            missing = need - have
+            self.assertFalse(missing, (a, dict(missing)))
+
+    def test_d_line_neutral(self):
+        body, _ = self._split()
+        self.assertEqual(len(body), self.BODY_LINES + 1)   # the blank line before the heading
+        self.assertEqual(body[-1], "")
+        for n, h in self.PINNED.items():
+            self.assertEqual(hashlib.sha256((body[n - 1] + "\n").encode("utf-8")).hexdigest()[:12], h, n)
+
+    def test_e_dated_body_ratchet(self):
+        body, _ = self._split()
+        n = sum(1 for l in body if re.search(r"\b20\d\d-\d\d-\d\d\b", l))
+        self.assertLessEqual(n, self.DATED_BODY_LINES_MAX)
+
+    # ---- Codex Q1026I19-05/-03: the rows are checked against a fixed digest measured from the reviewed row lines, the date
+    # column is exactly the record's dates, and, when this clone has the base commit, every record is word for word
+    # in its own entry as that entry stood there. One record has words left out, marked "…" (a pointer to private notes).
+    APP_ROWS_SHA = "fec96808218455afb3059a0c32226ada9788f914d102370a3b63ffcb559be322"
+    B1_BASE = "5a94b8d19f0a8e46472f73b96932e03cb292c5ad"
+    B1_SHORTENED = {"ouyang1990": ("[analyzed 2026-07; …]", "[analyzed 2026-07; ")}   # anchor: (the row, what must be at base)
+    # Codex Q1026I19D-04: the appendix says what the "…" stands for; that sentence is pinned as written
+    B1_SHORTENED_NOTE = 'In the [#ouyang1990](#ouyang1990) record, "…" stands for a pointer to private notes, which is not repeated here.'
+
+    def _blocks(self, text):
+        heads = [(m.start(), m.group(1)) for m in re.finditer(r'<a id="([^"]+)"></a>', text)]
+        block = {}
+        for k, (s, a) in enumerate(heads):
+            e = heads[k + 1][0] if k + 1 < len(heads) else len(text)
+            block[a] = block.get(a, "") + text[s:e]
+        return block
+
+    def _row_problems(self, app, base_text=None):
+        probs = []
+        rowlines = [l for l in app if l.startswith("| [#")]
+        if hashlib.sha256(("\n".join(rowlines) + "\n").encode("utf-8")).hexdigest() != self.APP_ROWS_SHA:
+            probs.append("rows-sha")
+        rows = self._rows(app)
+        if len(rows) != len(rowlines):
+            probs.append("row-shape")
+        for a, kind, dates, rec in rows:
+            want = []
+            for d in self.YM.findall(rec):
+                if d not in want:
+                    want.append(d)
+            if dates != ", ".join(want):
+                probs.append("date-column:" + a)
+        if sorted(a for a, _, _, rec in rows if "…" in rec) != sorted(self.B1_SHORTENED):
+            probs.append("shortened-set")
+        for a, (row, _) in self.B1_SHORTENED.items():
+            if [rec for x, _, _, rec in rows if x == a] != [row]:
+                probs.append("shortened-row:" + a)
+        if "\n".join(app).count(self.B1_SHORTENED_NOTE) != 1:
+            probs.append("shortened-note")
+        if base_text is not None:
+            fold = lambda x: " ".join(x.split())
+            block = {a: fold(b) for a, b in self._blocks(base_text).items()}
+            for a, kind, dates, rec in rows:
+                need = self.B1_SHORTENED[a][1] if a in self.B1_SHORTENED else rec
+                if fold(need) not in block.get(a, ""):
+                    probs.append("not-at-base:" + a)
+        return probs
+
+    def test_g_rows_pinned_and_word_for_word_at_base(self):
+        _, app = self._split()
+        have = subprocess.run(["git", "-C", self.ROOT, "cat-file", "-e", self.B1_BASE + "^{commit}"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        base = None
+        if have:
+            base = subprocess.run(["git", "-C", self.ROOT, "show", self.B1_BASE + ":" + self.CIT], stdout=subprocess.PIPE,
+                                  check=True).stdout.decode("utf-8")
+        self.assertEqual(self._row_problems(app, base), [])
+        print("\nB1_BASE_LEG=%s" % ("PASS (every record is in its own entry at %s; #ouyang1990 as far as its \"…\")" % self.B1_BASE[:8] if have else
+                                    "NOT-RUN (%s absent; the hash pin still holds)" % self.B1_BASE[:8]))
+
+    # ---- B4 (Fable 2026-12-10, item 21 Q4): the reader note, and the appendix sentence that cannot ship stale ----
+    NOTE_START = "> **How to read this file.** Each entry below states what we now read its source to say."
+    APP_SENTENCE = re.compile(r"before the date was moved\. (\d+) lines of the entries above still carry a full date: some of those dates are part of\n"
+                              r"the fact \(a publication or retrieval date\) or of a link address, and the rest are notes not moved out of the entries yet\.")
+
+    def test_f_reader_note_and_appendix_sentence(self):
+        with open(os.path.join(self.ROOT, self.CIT), encoding="utf-8") as f:
+            text = f.read()
+        lines = text.split("\n")
+        self.assertEqual(lines[0], "# Citations and Prior Literature")
+        self.assertTrue(lines[2].startswith(self.NOTE_START), "the reader note is the first paragraph under the title")
+        for need in ("](#appendix--consultation-and-revision-record-by-anchor)", "`(corrected; [CORRECTIONS](CORRECTIONS.md) CX-…)`",
+                     "git history"):
+            self.assertIn(need, lines[2])
+        self.assertNotIn("Other dated notes in the entries above have not been moved yet", text, "B1's interim sentence")
+        # Codex Q1026I19-01/-02: the note says how sources were consulted and does not say every entry was checked
+        # against its source; a pointer may name more than one entry
+        # Codex Q1026I19D-03: the consultation sentence is pinned whole, and the old sentence is banned in the note, not in the file
+        self.assertNotIn("were checked against the sources", lines[2])
+        for need in ("Most entries end with a bracket that says how the source was consulted: some sources were read in full, some in "
+                     "part, some are known to us only through another author's account, and a few are marked as unread or not obtained.",
+                     "the entry or entries of [CORRECTIONS.md](CORRECTIONS.md) that it names hold the date and the old words"):
+            self.assertEqual(lines[2].count(need), 1, need)
+        body, _ = self._split(text)
+        n = sum(1 for l in body if re.search(r"\b20\d\d-\d\d-\d\d\b", l))
+        m = self.APP_SENTENCE.findall(text)
+        self.assertEqual(len(m), 1, "the appendix sentence that states the dated-line count")
+        self.assertEqual(int(m[0]), n, "the appendix sentence's count is stale: it says %s, the body has %d" % (m[0], n))
+
+
+class TestQ1026CitationsPointers(unittest.TestCase):
+    """Q-1026 B3 (Fable 2026-12-10, item 21 Q1): the body of CITATIONS.md carries no DATED in-place pointer to a
+    correction. The form is undated, `(corrected; [CORRECTIONS](CORRECTIONS.md) CX-<n>)`, or `(scoped; …)` for a
+    scoping; the date and the old words live in the CX entry. A dated pointer is a date tied to a CX id: the date
+    followed at once by `, CX-<id>`, or a hit word (`added corrected scoped narrowed amended reworded until`, as a whole
+    word, case-folded) within six words before a date whose parenthetical also names a CX id. No block is exempt: the
+    Wilhelm & Baynes licensing record moved, word for word, to CORRECTIONS.md CX-37H-L (operator approval 2026-12-10 of
+    Fable's item 21 Q2), so the `#wilhelm-baynes1967` block is judged like every other block, and a dated pointer
+    planted there must fire. The moved record is pinned against the block as it stood at 5a94b8d1 (documentation/
+    CITATIONS.md lines 2655-2750 there), with its one marked change: a private file name became "[a private licensing
+    audit]". The forward gate of the full design (§5) is not built here; when it is, `reworded` and `until` are in its
+    hit words and these two red plants and this FAIL message go with it. Developed with AI assistance (Claude,
+    Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CIT = "documentation/CITATIONS.md"
+    COR = "documentation/CORRECTIONS.md"
+    HEAD = "## Appendix — consultation and revision record (by anchor)"
+    WB = "wilhelm-baynes1967"
+    HIT = re.compile(r"\b(added|corrected|scoped|narrowed|amended|reworded|until)\b", re.I)
+    DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+    CXID = re.compile(r"\bCX-[0-9A-Z][0-9A-Za-z-]*")
+    FAIL_MSG = ("CITATIONS_POINTER=FAIL: a dated in-place pointer in the CITATIONS.md body. Write it undated, as "
+                "`(corrected; [CORRECTIONS](CORRECTIONS.md) CX-<n>)`, or `(scoped; [CORRECTIONS](CORRECTIONS.md) CX-<n>)` for a "
+                "scoping, and keep the date and the old words in that CX entry.")
+    VERDICT = re.compile(r"^CITATIONS_POINTER=(PASS|FAIL)$", re.M)
+    # ---- the Wilhelm & Baynes move (operator record 2026-12-10 item 2; Fable item 21 Q2 and 2026-12-10 ruling 6C) ----
+    WB_ENTRY = ('<a id="wilhelm-baynes1967"></a>\n'
+                'Wilhelm, R. (1967). *The I Ching or Book of Changes* (C. F. Baynes, Trans.; 3rd ed.). Princeton\n'
+                'University Press.\n'
+                '  No shipped artifact reproduces this translation\n'
+                '  (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37H-L). [read, no data]\n'
+                '\n')
+    WB_FIRST = '  🔴 **CORRECTED 2026-09-04 — this entry said "Hexagram names used throughout" and that was FALSE.**'
+    WB_LAST = '  Retained as a standard bibliographic reference for the work itself. [read, no data]'
+    WB_LINES = 96
+    WB_BASE = ("5a94b8d19f0a8e46472f73b96932e03cb292c5ad", 2655, 2750,
+               "b45f05fee314d9c2c11b4aa4411664314133dce28407f8ee15d174e2aad5ae54")   # the block, verbatim, at base
+    WB_MOVED_SHA = "0c983491871d17ac323a205e5a8b1f0bbecda62b3caac3fbce816fe4d06eaba8"   # as it stands in CX-37H-L
+    WB_PRIVATE_NAME = re.compile(r"`[A-Z][A-Z0-9_]*\.md`")   # the one marked change; the name itself is not typed here
+    WB_SUBST = "[a private licensing audit]"
+    # Fable final read 2026-12-10, fix A: one statement in the moved record does not hold for CORRECTIONS.md (the
+    # 2026-09-04 entry kept its quotation, append-only); CX-37H-L points to the public entry that records that.
+    WB_0908 = "2026-09-08 — the translated-name ruling meets an append-only file, and the file wins"
+    WB_0908_POINTER = ('The entry "%s" in this file records that.' % WB_0908,
+                       "so that entry still holds the translated title for hexagram 1 once, inside a quotation.")
+
+    def _paren(self, line, i):
+        """The innermost (...) span of line that holds position i, or ''."""
+        depth, start = [], None
+        for k, c in enumerate(line):
+            if c == "(":
+                depth.append(k)
+            elif c == ")" and depth:
+                s = depth.pop()
+                if s <= i <= k:
+                    return line[s:k + 1]
+        return ""
+
+    def check(self, text):
+        """(report text, hits). The report ends with one verdict line."""
+        lines = text.split("\n")
+        idx = [i for i, l in enumerate(lines) if l == self.HEAD]
+        if len(idx) != 1:
+            return "[FAIL] appendix heading not found once: scope not found, NOTHING was checked\nCITATIONS_POINTER=FAIL", None
+        body = lines[:idx[0]]
+        hits = []
+        # Codex Q1026I19-06: a note may wrap, so each paragraph (a run of non-blank lines) is judged as one span;
+        # a hit is reported at the line of its date
+        i = 0
+        while i < len(body):
+            if not body[i].strip():
+                i += 1
+                continue
+            j = i
+            while j < len(body) and body[j].strip():
+                j += 1
+            para = "\n".join(body[i:j])
+            for m in self.DATE.finditer(para):
+                tied = bool(re.match(r",\s*CX-[0-9A-Z]", para[m.end():]))
+                before = " ".join(para[:m.start()].split()[-6:])
+                worded = bool(self.HIT.search(before)) and bool(self.CXID.search(self._paren(para, m.start())))
+                if tied or worded:
+                    hits.append((i + 1 + para.count("\n", 0, m.start()),
+                                 para[max(0, m.start() - 50):m.end() + 30].replace("\n", " ")))
+            i = j
+        out = ["  [HIT] documentation/CITATIONS.md:%d ...%s..." % h for h in hits]
+        out.append("  judged %d body line(s); no block exempt" % len(body))
+        if hits:
+            out.append(self.FAIL_MSG)
+        out.append("CITATIONS_POINTER=%s" % ("FAIL" if hits else "PASS"))
+        return "\n".join(out), hits
+
+    def _text(self, rel=None):
+        with open(os.path.join(self.ROOT, rel or self.CIT), encoding="utf-8") as f:
+            return f.read()
+
+    def test_live_body_has_no_dated_pointer(self):
+        rep, hits = self.check(self._text())
+        print("\n" + rep)
+        self.assertEqual(self.VERDICT.findall(rep), ["PASS"], rep)
+        self.assertNotIn("EXEMPT", rep)
+
+    def test_two_red_plants_fire_with_the_correct_form_in_the_message(self):
+        t = self._text()
+        anchor = '<a id="kongyingda"></a>'
+        self.assertEqual(t.count(anchor), 1, "precondition: the plant site")
+        plants = ('("a rival" until 2026-10-17, CX-35T-L)',
+                  '⚠ *(reworded 2026-11-14, CX-37C-Y: this read "independently verifies it".)*')
+        for p in plants:
+            i = t.index(anchor)
+            j = t.index("\n- ", i) + 1
+            k = t.index("\n", j)
+            planted = t[:k] + " " + p + t[k:]
+            rep, hits = self.check(planted)
+            self.assertEqual(self.VERDICT.findall(rep), ["FAIL"], p)
+            self.assertEqual(len(hits), 1, rep)
+            self.assertIn("`(corrected; [CORRECTIONS](CORRECTIONS.md) CX-<n>)`", rep)
+        # negative controls: the undated form, a publication date, and the old boxed form of B3's remainder stay silent
+        for p in ("(corrected; [CORRECTIONS](CORRECTIONS.md) CX-35T-L)", "(printed 2026-06-25)", "*Corrected 2026-08-07 (CX-30).*"):
+            rep, hits = self.check(t.replace(anchor, anchor + " " + p, 1))
+            self.assertEqual(hits, [], p)
+        # the Wilhelm & Baynes block is no longer exempt: a dated pointer planted there FIRES (6C: mutant M5 turned round)
+        e = '<a id="%s"></a>' % self.WB
+        self.assertEqual(t.count(e), 1, "precondition: one Wilhelm & Baynes block")
+        rep, hits = self.check(t.replace(e, e + "\nx (until 2026-10-17, CX-1)", 1))
+        self.assertEqual(self.VERDICT.findall(rep), ["FAIL"], rep)
+        self.assertEqual(len(hits), 1, rep)
+        # Codex Q1026I19-06: a dated pointer (either form of the class docstring) that wraps FIRES, at the line of its date; a
+        # wording outside those two forms is not judged by this check, wrapped or not (Q1026I19D-11). The live note at the
+        # "seventh arrival" sentence wraps and names no CX id (silent, as it stands); give it one and it fires.
+        a = 'acquisition round, joined the chain; see [CORRECTIONS.md](CORRECTIONS.md))*:'
+        self.assertEqual(t.count(a), 1, "precondition: the wrapped live note")
+        want = t[:t.index('*(corrected 2026-08-29 from "fifth"')].count("\n") + 1
+        rep, hits = self.check(t.replace(a, a.replace("(CORRECTIONS.md))*:", "(CORRECTIONS.md) CX-21)*:")))
+        self.assertEqual(self.VERDICT.findall(rep), ["FAIL"], rep)
+        self.assertEqual([h[0] for h in hits], [want], rep)
+        rep, hits = self.check(t.replace(e, e + "\nx (reworded 2026-11-14,\n  CX-37C-Y: this read \"y\")", 1))
+        self.assertEqual(self.VERDICT.findall(rep), ["FAIL"], rep)
+        self.assertEqual(len(hits), 1, rep)
+        # ... and a date and a CX id in two different paragraphs are not one note (silent)
+        rep, hits = self.check(t.replace(e, e + "\nx (until 2026-10-17\n\nCX-1)", 1))
+        self.assertEqual(hits, [], rep)
+        # scope loss is loud
+        rep, hits = self.check(t.replace(self.HEAD, self.HEAD + " (renamed)"))
+        self.assertIn("NOTHING was checked", rep)
+        self.assertEqual(self.VERDICT.findall(rep), ["FAIL"])
+
+    def test_wilhelm_baynes_record_moved_word_for_word(self):
+        cit, cor = self._text(), self._text(self.COR)
+        # the entry: the citation, one sentence of current fact and the undated pointer, nothing else
+        self.assertEqual(cit.count(self.WB_ENTRY), 1, "the Wilhelm & Baynes entry is not the citation + fact + pointer")
+        # Codex Q1026I19-16: "nothing else" -- from its anchor to the next heading or anchor the entry IS that text
+        i0 = cit.index('<a id="%s"></a>' % self.WB)
+        j0 = min(x for x in (cit.find("\n<a id=", i0), cit.find("\n#", i0)) if x > 0) + 1
+        self.assertEqual(cit[i0:j0], self.WB_ENTRY, "something else stands in the Wilhelm & Baynes entry")
+        self.assertNotIn(self.WB_FIRST, cit)
+        self.assertNotIn("NARROWED THE SAME DAY", cit)
+        # the record: once, in CX-37H-L, from its first line to its last, hash-pinned
+        L = cor.split("\n")
+        self.assertEqual((L.count(self.WB_FIRST), L.count(self.WB_LAST)), (1, 1), "the record's first and last lines")
+        i, j = L.index(self.WB_FIRST), L.index(self.WB_LAST)
+        self.assertEqual(j - i + 1, self.WB_LINES)
+        cx = max(k for k in range(i) if L[k].startswith("## "))
+        self.assertTrue(L[cx].startswith("## CX-37H-L — "), L[cx])
+        moved = "\n".join(L[i:j + 1]) + "\n"
+        self.assertEqual(hashlib.sha256(moved.encode("utf-8")).hexdigest(), self.WB_MOVED_SHA, "the moved record changed")
+        self.assertEqual(moved.count(self.WB_SUBST), 1)
+        self.assertEqual(self.WB_PRIVATE_NAME.findall(moved), [], "a private file name in public text")
+        # fix A: the 09-08 entry exists once, and CX-37H-L names it in its pointer sentence (whitespace-folded)
+        self.assertEqual(L.count("## " + self.WB_0908), 1, "precondition: the 2026-09-08 entry, once")
+        nxt = [k for k in range(cx + 1, len(L)) if L[k].startswith("## ")]
+        sec = " ".join(" ".join(L[cx:nxt[0] if nxt else len(L)]).split())
+        for p in self.WB_0908_POINTER:
+            self.assertEqual(sec.count(p), 1, "CX-37H-L must point to the 2026-09-08 entry: " + p[:60])
+        # against the base commit itself, when this clone has it (the constant above was measured from it)
+        sha, a, b, h = self.WB_BASE
+        have = subprocess.run(["git", "-C", self.ROOT, "cat-file", "-e", sha + "^{commit}"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        if not have:
+            print("\nWB_BASE_LEG=NOT-RUN (%s absent; the hash pin above still holds)" % sha[:8])
+            return
+        base = subprocess.run(["git", "-C", self.ROOT, "show", sha + ":" + self.CIT], stdout=subprocess.PIPE,
+                              check=True).stdout.decode("utf-8").split("\n")
+        blk = "\n".join(base[a - 1:b]) + "\n"
+        self.assertEqual(hashlib.sha256(blk.encode("utf-8")).hexdigest(), h, "the base block")
+        self.assertEqual(len(self.WB_PRIVATE_NAME.findall(blk)), 1, "precondition: one private file name at base")
+        self.assertEqual(self.WB_PRIVATE_NAME.sub(self.WB_SUBST, blk), moved, "not word for word with the base block")
+        print("\nWB_BASE_LEG=PASS (word for word with %s:%s:%d-%d, one marked change)" % (sha[:8], self.CIT, a, b))
+
+    # ---- Codex Q1026I19-07/-02/-10: the nine pointers name these entries, and CX-37H-L's table and its two recorded
+    # wordings are pinned; when this clone has the base commit, every "note as it read" is word for word in the
+    # base file (a "…" in a cell separates two parts; one link is written with the file name, as the cell says).
+    POINTERS = (
+        "as the entry above says) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-35T-L).",
+        "not evidence for the rule) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-Y, CX-37H-L). We do not claim",
+        "precedes it) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-35T-C): proves",
+        "is not covered (scoped; [CORRECTIONS](CORRECTIONS.md) CX-35T-G) — so",
+        "the sum is not theirs (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37A-A, CX-37C-Y).",
+        "the King Wen order. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-36J-I, CX-37H-L)\n",
+        "reaffirmed at 560T. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)\n",
+        "(room c ties another window) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-J), so the",
+        "under the same opening) (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37C-C)\n",
+    )
+    B3_TABLE_ROWS = 10
+    B3_TABLE_SHA = "42f8d002aeff452b6a3e7440ea903ea82255fcc786e04132a47b3f479f9d86df"
+    B3_RECORDED = ('1. CITATIONS.md\'s C2 status line said that ROAE "independently verifies it across the canonical datasets".',
+                   '2. CITATIONS.md\'s OEIS A102241 entry said the sequence was "Used as the source of ROAE\'s `binary_hexagrams` '
+                   'constants in `roae.py`".')
+    B3_LINK_AS_PRINTED = ("](CITATIONS.md#goldenberg1975)", "](#goldenberg1975)")
+
+    def _b3_problems(self, cit, cor, base_text=None):
+        probs = []
+        for p in self.POINTERS:
+            if cit.count(p) != 1:
+                probs.append("pointer:" + p[-34:].strip())
+        L = cor.split("\n")
+        cx = [k for k, l in enumerate(L) if l.startswith("## CX-37H-L — ")]
+        if len(cx) != 1:
+            return probs + ["entry"]
+        nxt = [k for k in range(cx[0] + 1, len(L)) if L[k].startswith("## ")]
+        sec = L[cx[0]:nxt[0] if nxt else len(L)]
+        rows = [l for l in sec if l.startswith("| ") and not l.startswith("| site in CITATIONS.md |")]
+        if len(rows) != self.B3_TABLE_ROWS:
+            probs.append("table-rows")
+        if hashlib.sha256(("\n".join(rows) + "\n").encode("utf-8")).hexdigest() != self.B3_TABLE_SHA:
+            probs.append("table-sha")
+        folded = " ".join(" ".join(sec).split())
+        for r in self.B3_RECORDED:
+            if folded.count(r) != 1:
+                probs.append("recorded:" + r[:2])
+        if base_text is not None:
+            for l in rows:
+                cells = l.split(" | ")
+                note = cells[1].replace(*self.B3_LINK_AS_PRINTED)
+                for part in note.split(" … "):
+                    if part not in base_text:
+                        probs.append("note-not-at-base:" + cells[0][2:40])
+        return probs
+
+    def test_nine_pointers_and_the_ledger_table(self):
+        sha = self.WB_BASE[0]
+        have = subprocess.run(["git", "-C", self.ROOT, "cat-file", "-e", sha + "^{commit}"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        base = None
+        if have:
+            base = subprocess.run(["git", "-C", self.ROOT, "show", sha + ":" + self.CIT], stdout=subprocess.PIPE,
+                                  check=True).stdout.decode("utf-8")
+        self.assertEqual(self._b3_problems(self._text(), self._text(self.COR), base), [])
+        print("\nB3_BASE_LEG=%s" % ("PASS (every note as it read is in %s:%s)" % (sha[:8], self.CIT) if have else
+                                    "NOT-RUN (%s absent; the table hash still holds)" % sha[:8]))
+
+# end class TestQ1026CitationsPointers (Q-1026 B3/B4)
 
 
 if __name__ == "__main__":

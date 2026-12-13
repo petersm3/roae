@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 304 dated sections, 12 of them among the 228 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 306 dated sections, 12 of them among the 230 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -332,6 +332,8 @@
 | 302 | 2026-12-06 | iso | 13301 | [open](HISTORY.md#2026-12-06--batch-d1-follow-up-seven-alias-registry-anchors-quote-their-registered-string) 2026-12-06 — batch D1 follow-up: seven alias-registry anchors quote their registered string |
 | 303 | 2026-12-07 | iso | 13317 | [open](HISTORY.md#2026-12-07--batch-v1-what-the-two-lean-4-checkers-trust-and-the-verification-pathways) 2026-12-07 — batch V1: what the two Lean 4 checkers trust, and the verification pathways |
 | 304 | 2026-12-12 | iso | 13341 | [open](HISTORY.md#2026-12-12--batch-q1049-d728-the-10-headline-says-the-rules-do-not-single-king-wen-out) 2026-12-12 — batch Q1049 D728: the ≈10³⁸ headline says the rules do not single King Wen out |
+| 305 | 2026-12-13 | iso | 13368 | [open](HISTORY.md#2026-12-13--q-1026-citationsmd-states-its-sources-plainly-and-says-where-the-record-of-its-changes-lives) 2026-12-13 — Q-1026: CITATIONS.md states its sources plainly, and says where the record of its changes lives |
+| 306 | 2026-12-13 | iso | 13385 | [open](HISTORY.md#2026-12-13--q-1049-d538-the-seventh-arrival-sentence-says-how-sure-we-are) 2026-12-13 — Q-1049 D538: the "seventh arrival" sentence says how sure we are |
 
 ## Sections with no date in the heading, in file order
 

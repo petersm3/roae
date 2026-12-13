@@ -1,5 +1,7 @@
 # Citations and Prior Literature
 
+> **How to read this file.** Each entry below states what we now read its source to say. Most entries end with a bracket that says how the source was consulted: some sources were read in full, some in part, some are known to us only through another author's account, and a few are marked as unread or not obtained. Entries were re-read, corrected and narrowed over time, and that record is kept, not hidden: the dates that those brackets and the short "Added" notes used to carry are in the [appendix](#appendix--consultation-and-revision-record-by-anchor) at the end of this file; where an entry's wording was corrected, the entry may carry an undated pointer such as `(corrected; [CORRECTIONS](CORRECTIONS.md) CX-…)`, and the entry or entries of [CORRECTIONS.md](CORRECTIONS.md) that it names hold the date and the old words; and the git history of this file holds every earlier wording. Some older dated notes in the entries have not been moved yet.
+
 This document lists prior published work on the mathematical structure of the King Wen sequence and the methodological/algorithmic sources underlying ROAE's computations. Its purpose is to be honest about what is **independently verified** here versus what is **novel to ROAE**.
 
 > **Disclaimer.** This list is **not exhaustive**. Scholarship on the I Ching spans three millennia, multiple languages (primarily Chinese, with significant secondary literature in Japanese, English, German, and French), and several fields (sinology, combinatorics, philosophy, comparative religion, mathematical recreation, psychedelic studies). Omissions are unintentional. **If you are aware of prior work not cited here, or see a claim below that should be updated or corrected, please submit a pull request** against this repository (`petersm3/roae`) with the proposed addition or correction. Opening an issue is also fine for cases where you'd like to discuss before editing. Additions and clarifications are welcome and will be incorporated; pull requests make it easiest to track attribution of the contribution back to the submitter.
@@ -40,7 +42,7 @@ The pairing of the 64 hexagrams into 32 consecutive reverse-or-complement pairs 
   --check-classical-groups` prints `RULE_REV_ALONE=56/64`. See documentation/CORRECTIONS.md.]** Exactly, not by sampling:
   **70 of 3.845×10⁴⁶ involutions score 64/64, and all 70 are Kong Yingda's rule up to a vacuous
   relabelling** on the degenerate hexagrams. So the pairing rule is not *a* symmetry that happens to
-  fit — it is **the** rule, against a rival assembled here from generators the tradition supplied ("a rival the tradition supplied rather than one we constructed" until 2026-10-17, CX-35T-L; the group is our assembly, as the entry above says).
+  fit — it is **the** rule, against a rival assembled here from generators the tradition supplied (the group is our assembly, as the entry above says) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-35T-L).
   Reproduce with `python3 verify.py --check-classical-groups`. Added 2026-07-30 (constraint-provenance audit; the repo previously carried no Kong Yingda citation anywhere). *Cited here at attribution level — the paraphrase above states the rule; the verbatim classical wording is held for a future classical-Chinese verification pass.*
 
 <a id="lixueqin2003"></a>
@@ -65,8 +67,8 @@ The pairing of the 64 hexagrams into 32 consecutive reverse-or-complement pairs 
   complement pair is on them (既濟/未濟 is at once the reversal and the complement of its partner, so it
   discriminates nothing), and 非覆即變 as a rule is therefore not attested there.** Cited only for the earliest
   *argued* end of C1's pedigree; no count in this project depends on it. *(Added 2026-09-05; until then the entry
-  above named the paper with no entry of its own to point to.)* [read in full 2026-07-28, 2026-09-03 and 2026-09-05
-  from the journal's CNKI text layer, which drops Arabic numerals; 曹玮 2002 and 廖名春 2003 read in full 2026-09-05
+  above named the paper with no entry of its own to point to.)* [read in full
+  from the journal's CNKI text layer, which drops Arabic numerals; 曹玮 2002 and 廖名春 2003 read in full
   from the same kind of layer; quotations follow the journals' simplified-character text]
 
 **Status in ROAE:** ROAE independently encodes this rule as constraint C1 and uses it as the starting point of the enumeration. Not novel to ROAE.
@@ -87,12 +89,12 @@ newly discovered documents] [Doctoral dissertation, Zhejiang University; supervi
   philological hypothesis — no count, no constraint, no test; relevant to the 18:18 / 30:34 two-part
   division discussed under [#hacker-moore2003](#hacker-moore2003) as a stated *reason* for the
   asymmetry that the classical 36-unit reasoning explains only arithmetically. [ch. 伍 §三 read in
-  full from the extracted text 2026-09-03; the rest of the dissertation not read]
+  full from the extracted text; the rest of the dissertation not read]
 - **McKenna, Terence and McKenna, Dennis** (1975). *The Invisible Landscape: Mind, Hallucinogens, and the I Ching*. Seabury Press, New York (**2nd, revised and updated edition: HarperSanFrancisco/HarperCollins, 1993, 229 pp. — this is the edition carrying Peter Meyer's appendix *The Mathematics of Timewave Zero*, pp. 211–220**; subsequent printing 1994, ISBN 0-06-250635-8 / 978-0062506351; [Open Library](https://openlibrary.org/isbn/9780062506351)). The "first-order of difference" analysis appears in **Part Two, Chapter 9 ("Order in the I Ching and Order in the World")**. McKenna explicitly states "a perfect ratio of three to one; three even integers to each odd integer" and gives the count as "fourteen threes and two ones constitute sixteen instances of an odd integer occurring out of a possible sixty-four" — confirming he was using the **circular reading** (64 transitions including the wrap-around s₆₃ → s₀, which has Hamming distance 3 in King Wen). Figure 17 (Table II, "Change in the King Wen Sequence") enumerates the full difference-wave histogram pair-by-pair. In the same chapter McKenna formalizes the sequence design under three rules: (1) absolutely exclude transitions of value 5 — the **linear** restriction of this is our **C2**, but McKenna applies it circularly (all 64 transitions including the wrap), which is strictly stronger: C1–C5-valid orderings with a 5-line wrap exist (SAT-decided 2026-07-03, explicit witness in [CIRCULAR_KING_WEN.md](CIRCULAR_KING_WEN.md) §"New result"; reproduce with `python3 sat.py --witness wrap-d5`), and circular C2 would cut the space by ×1.21 (full-space d=5-wrap mass 17.4%, 2×10¹⁰ probes). Cf. [MCKENNA.md](MCKENNA.md) §"McKenna's 25/75 odd-even split"; (2) minimize transitions of value 1 except where doing so would force a value 5 — empirically measured at the d3 560T canonical 2026-06-15 (`9a968fa2…`, 10,525,271,997 records: 80.03% of C1-C5 records violate it; KW is in the 19.97% minority that obeys it). **NOT promoted to a formal C-rule** — it would be reverse-engineered from KW's specific value-1 placements without first-principles or independent-corroboration support; see MCKENNA.md for the peer-review-defensibility analysis; (3) maintain a three-to-one ratio of even to odd transitions (= our **Theorem on wrap-around parity**, since 3:1 circular is a consequence of C4 + C5 + the XOR parity identity).
 - *Status of earlier references:* The 1975 first edition (Seabury Press) is the earliest appearance of the I Ching analysis located here. The 1993 second edition is described as revised and updated and adds Peter Meyer's appendix; this project's page references are to the 1993 edition (1994 printing), and the 1975 text has not been compared with it here, so no claim is made that the Chapter 9 analysis is unchanged between the editions (Codex final review, F03-001#12). The underlying intuitions date to the McKennas' 1971 Amazonian expedition (see *True Hallucinations*, 1993, and Timewave-Zero biographical sources). No pre-1975 peer-reviewed paper or published lecture transcript on the I Ching analysis has been located via open web sources.
 - Cook (2006) also presents the 5-line absence as part of the broader combinatorial analysis; independently derived within his framework.
 
-**Status in ROAE:** ROAE encodes this as constraint C2 and re-checks it in every record of the canonical datasets (which are enumerated under C2, so the check is a consistency check, not evidence for the rule). ⚠ *(reworded 2026-11-14, CX-37C-Y: this read "independently verifies it across the canonical datasets".)* We do not claim originality for the observation itself; ROAE's contribution is the **exhaustive null-model testing** (see §Methodology below) which shows C2 is impossible in the de Bruijn family and rare among random permutations (about 0.18% of a 10⁹ sample; [CRITIQUE.md](CRITIQUE.md)) (Codex final review, F03-001#14), and the **analytic decomposition** of why Latin-square row×col traversals satisfy C2 at 57.96% rate (believed novel; see [CRITIQUE.md](CRITIQUE.md)).
+**Status in ROAE:** ROAE encodes this as constraint C2 and re-checks it in every record of the canonical datasets (which are enumerated under C2, so the check is a consistency check, not evidence for the rule) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-Y, CX-37H-L). We do not claim originality for the observation itself; ROAE's contribution is the **exhaustive null-model testing** (see §Methodology below) which shows C2 is impossible in the de Bruijn family and rare among random permutations (about 0.18% of a 10⁹ sample; [CRITIQUE.md](CRITIQUE.md)) (Codex final review, F03-001#14), and the **analytic decomposition** of why Latin-square row×col traversals satisfy C2 at 57.96% rate (believed novel; see [CRITIQUE.md](CRITIQUE.md)).
 
 ### C3 — complement distance minimization
 
@@ -186,9 +188,9 @@ The framing of C1–C5 as a specific *joint* constraint system is ROAE-specific.
   with the received order's constraints; consistent with, and earlier than, this project's
   "rule-generated, no combinatorial puzzle" classification of Mawangdui in
   [KING_WEN_PROVENANCE.md §4](KING_WEN_PROVENANCE.md). Cited for 2015 elsewhere in this file
-  ([#luojianjin2015](#luojianjin2015)). *(Added 2026-09-03.)* [read: head, definitions, both formula
+  ([#luojianjin2015](#luojianjin2015)). [read: head, definitions, both formula
   passages, the 选首排列 construction, conclusion and references, from the extracted text
-  2026-09-03 — keyword windows, not all five pages]
+  — keyword windows, not all five pages]
 
 **The 1984–86 Chinese primary literature on the silk order** *(added 2026-10-09; the publications
 below were read in full from purchased copies, with tables and numerals read from the page images).*
@@ -217,7 +219,7 @@ only uses.
   Hexagrams*]. *Wenwu* 文物 1984(3): 1–8, plates 1–2. The editio princeps: each hexagram's figure, its
   silk name with the received name in parentheses, and the full text, with no argument. Its 64 entries
   in manuscript order, read by their received-name glosses, **agree with this project's Mawangdui array
-  position for position** (64/64; checked 2026-10-09 from the page images). [read in full 2026-10-09]
+  position for position** (64/64; checked 2026-10-09 from the page images). [read in full]
 <a id="yu1984"></a>
 - **Yu Haoliang 于豪亮** (1984). "Boshu «Zhouyi»" 〈帛书《周易》〉 [The silk-manuscript *Zhouyi*].
   *Wenwu* 文物 1984(3): 15–24. Posthumous (written c. 1976 per the editor's note; the author was a
@@ -231,8 +233,8 @@ only uses.
   upper order, and joining 「对角的两卦」 gives the lower. Calls the silk order 「有规律可寻」, unlike the
   received order, which needs the 《序卦传》 to explain it. On priority: 「它的卦序简单，可能是较早的本子」
   (p. 24), expressly as 「可能」. **Counts nothing about orderings**; its numerals are character counts.
-  The rest of the article is philological collation, outside this project's scope. [read in full
-  2026-10-09]
+  The rest of the article is philological collation, outside this project's scope.
+  [read in full]
 <a id="zhang1984"></a>
 - **Zhang Zhenglang 张政烺** (1984). "Boshu «Liushisi gua» ba" 〈帛书《六十四卦》跋〉 [Postface to the
   silk-manuscript *Sixty-four Hexagrams*]. *Wenwu* 文物 1984(3): 9–14. By the manuscript's editor.
@@ -245,7 +247,7 @@ only uses.
   silk order a diviner's mechanical re-arrangement, expressly as 推测. Relates the silk eight-trigram
   order to 邵雍's 文王八卦次序 (children 少中长 against 长中少) and to 卫元嵩's 《元包》 (the same four
   pairs, yin first). **Counts nothing about orderings**: its 8³ = 512 and 512² = 262,144 (p. 10) count
-  hexagram *figures* under an eight-numeral alphabet. [read in full 2026-10-09]
+  hexagram *figures* under an eight-numeral alphabet. [read in full]
 <a id="hanzhongmin1984"></a>
 - **Han Zhongmin 韩仲民** (1984). "Boshu «Zhouyi» liushisi gua qianshuo" 〈帛书《周易》六十四卦浅说〉
   [Preliminary remarks on the sixty-four hexagrams of the silk-manuscript *Zhouyi*]. *Jianghan
@@ -257,7 +259,7 @@ only uses.
   (reversal) without regard to trigrams — (64−8)÷2 = 28 pairs, 36 forms split 18:18, and
   「通行本两两相对的卦次在帛书中毫无表现」 (recomputed here: no such pair in the silk order) — so the 64
   were not made by doubling the eight, and the silk order, which was, is the later re-arrangement
-  (「其时代必然较晚」). Notes (p. 22) that twelve hexagrams of the received order sit side by side as six pairs whose upper and lower trigrams are exchanged (5/6, 7/8, 11/12, 13/14, 35/36, 63/64) — the observation tested, and shown to be forced by the pairing, in CX-331. **Counts nothing about orderings.** [read in full 2026-10-09]
+  (「其时代必然较晚」). Notes (p. 22) that twelve hexagrams of the received order sit side by side as six pairs whose upper and lower trigrams are exchanged (5/6, 7/8, 11/12, 13/14, 35/36, 63/64) — the observation tested, and shown to be forced by the pairing, in CX-331. **Counts nothing about orderings.** [read in full]
 <a id="liudajun1985"></a>
 - **Liu Dajun 刘大钧** (1985). "Bo «Yi» chutan" 〈帛《易》初探〉 [A preliminary study of the silk
   *Changes*]. *Wen shi zhe* 文史哲 1985(4): 53–60. Gives (pp. 54–55) a 64-row 帛书本 / 王弼注本 table with
@@ -271,7 +273,7 @@ only uses.
   贾公彦 in this connection. Notes that the 纳甲 stem order of the trigrams gives the silk lower order
   乾坤艮兑坎离震巽. On priority, sides with Yu: the silk text 「似乎确应象于豪亮先生说的那样，是'较早的本子'」
   (p. 56), the received order a re-arrangement of a doubling order under 非覆即变. **Counts nothing about
-  orderings.** [read in full 2026-10-09]
+  orderings.** [read in full]
 <a id="zhoulisheng1986"></a>
 - **Zhou Lisheng 周立升** (1986). "Bo «Yi» liushisi gua chuyi" 〈帛《易》六十四卦刍议〉 [Tentative
   remarks on the sixty-four hexagrams of the silk *Changes*]. *Wen shi zhe* 文史哲 1986(4): 25–30, 24.
@@ -282,7 +284,7 @@ only uses.
   trigram fixed, the pure hexagram 「提到首位」 — a Tang precedent for the pure-first promotion in a
   different, lower-fixed frame (recomputed here from the quotation). Takes the received order to be the
   later re-arrangement (「今本卦序才真正是经人改动并重新加以编排的」), answering Zhang 1984 without naming
-  him. **Counts nothing about orderings.** [read in full 2026-10-09]
+  him. **Counts nothing about orderings.** [read in full]
 <a id="dinglianghao2024"></a>
 - **Ding Lianghao 丁亮皓** (2024). "Chonggua wenti zaibian" 〈重卦问题再辩〉 [The trigram-doubling
   question re-argued]. *Zhouyi yanjiu* 周易研究 2024(2): 92–101. Argues that the received-against-silk
@@ -293,7 +295,7 @@ only uses.
   — and notes (p. 93) that the arrangement in the 清华简《别卦》 agrees with the silk order. Says in prose
   that both the doubling scheme and 非覆即变 admit many orders (p. 94): **no count, no constraint set**;
   its only numerals (7⁶ numeral hexagrams, 2³, 2⁶) count figures. Cited for the paddle reading and the
-  priority hedge, which it holds independently. [read in full 2026-10-09]
+  priority hedge, which it holds independently. [read in full]
 
 **Resolved 2026-10-09 — the original Chinese publications are cited above and were read in full.**
 From 2026-09-03 this paragraph flagged that the two 《文物》1984.3 articles by 張政烺 and 于豪亮 were
@@ -461,7 +463,7 @@ The natural correspondence between B(2, 6) de Bruijn sequences (cyclic 64-bit se
   Gives two such sequences (complements of each other; checked here to be de Bruijn cycles) and says the
   answer is not unique; **gives no count**. Of its structural claims, "no run of exactly five equal
   lines" holds for every B(2, 6) cycle; "乾 and 坤 always adjacent" and "既济 and 未济 always adjacent" are
-  not necessary (both fail on other de Bruijn cycles); its fourth, that such an order 「完全打破了《周易》本传中的错综秩序」, says in words, without proof, what the C1 result below makes exact. [read in full 2026-10-09]
+  not necessary (both fail on other de Bruijn cycles); its fourth, that such an order 「完全打破了《周易》本传中的错综秩序」, says in words, without proof, what the C1 result below makes exact. [read in full]
 
 ROAE's **exhaustive enumeration of all 2^27 B(2, 6) permutations and analytic proof that 0 satisfy C1** (via the period-4 contradiction) is believed novel. If a prior rigorous null-model test of B(2, 6) permutations against King Wen's structural constraints exists, please notify.
 
@@ -535,7 +537,7 @@ full-scale counts at the C1∩C2∩C4 and C1∩C2∩C4∩C5 layers (with validat
 C1–C7, which remain estimates — TR-11 §10) — a different counting object — the equivariance-ceiling theorem, and the
 machine-checked formalization.
 
-By our current accounting ROAE is the **seventh independent arrival** at this algebra
+By our current accounting ROAE is the **seventh arrival** at this algebra that we count as an independent arrival (for Yuan and Cao on plausibility only; see the end of this paragraph) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37H-M)
 *(corrected 2026-08-29 from "fifth" — two further arrivals, read first-hand in the 2026-08
 acquisition round, joined the chain; see [CORRECTIONS.md](CORRECTIONS.md))*:
 [Goldenberg (1975)](#goldenberg1975) (first Western) → Ouyang (≤1986, framework; his 1990
@@ -561,11 +563,11 @@ enumerates that space, or proves a ceiling on it.
   ordering must be imposed by added conditions, "like defining an ordered set in mathematics" — plus
   five proto-axiomatic requirements for any such condition set (本质性/和谐性/完备性/简单性/有效性).
   Speculative/programmatic, not a measurement; ROAE's 5.21×10³¹ C1–C7 survivor count is the
-  quantitative form of the position he articulated. [analyzed 2026-07; notes in the private trove]
+  quantitative form of the position he articulated. [analyzed]
 <a id="ouyang1992"></a>
 - **Ouyang Weicheng 欧阳维诚** (1992). "Yiqun yanjiu" 易群研究 [A study of the Yi group]. *Zhouyi
   yanjiu* 周易研究 1992(3): 69–77. **The fullest hexagram-level group theory located by
-  this project** ([Goldenberg 1975](#goldenberg1975) precedes it; corrected 2026-10-17, CX-35T-C: this read "The earliest and fullest"): proves the 64 hexagrams form an abelian group ≅ (Z/2)⁶ (his framework dates to
+  this project** ([Goldenberg 1975](#goldenberg1975) precedes it) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-35T-C): proves the 64 hexagrams form an abelian group ≅ (Z/2)⁶ (his framework dates to
   *Hunan shuxue tongxun* 湖南数学通讯 1986(1)), develops a named subgroup lattice with a subgroup
   chain and expansion theorem, and — twenty years before Suenaga — exhibits the Jing Fang, Mawangdui,
   and Fuxi sequences' 8×8 squares as **subgroup × coset partitions** (his 可乘划分). His counting
@@ -575,7 +577,7 @@ enumerates that space, or proves a ceiling on it.
   intrinsic order, so that ordering them is "impossible and unnecessary" (不可能也不必要给他们排成顺序, p. 122; endorsing Wang Chuanshan);
   by 1990 he had **reversed** this denial and was seeking the ordering's constraint principles. We
   cite the 1987 denial only as evidence that even a sophisticated algebraist initially judged the
-  ordering problem empty — not as a standing assessment (he retracted it himself). [analyzed 2026-07]
+  ordering problem empty — not as a standing assessment (he retracted it himself). [analyzed]
 <a id="ouyang1993"></a>
 - **Ouyang Weicheng 欧阳维诚** (1993). *Zhouyi de shuxue yuanli* 周易的数学原理 [The mathematical
   principles of the Zhouyi]. Wuhan: Hubei jiaoyu chubanshe 湖北教育出版社, 1993年8月第1版 (copy read:
@@ -597,8 +599,8 @@ enumerates that space, or proves a ceiling on it.
   the earliest book-length statement of the algebra this project computes in; the exact and
   estimated counts, the ceiling theorem and the formalisation are not anticipated. His
   announced 《卦群与卦序》 (ref. ④ of the 1992 paper) is not cited in the book; the book's §8.2 is
-  consistent with that title, but the identity is unverified. [purchased copy; read in full
-  2026-10-08; the ch. 4 theorems and the §8.2 position claims re-derived against `verify.py`'s
+  consistent with that title, but the identity is unverified. [purchased copy; read in full;
+  the ch. 4 theorems and the §8.2 position claims re-derived against `verify.py`'s
   bit operations, with a negative control]
 <a id="yuanzuoxing1991"></a>
 - **Yuan Zuoxing 袁作兴** (1991). "Yigua jiegou de shuxue tedian" 易卦结构的数学特点 [Mathematical
@@ -609,14 +611,14 @@ enumerates that space, or proves a ceiling on it.
   count, bound, or estimate of orderings. Predates [Cao Hongjun et al. (1995)](#caohongjun1995) on
   the abelian-group result by four years (an internal record briefly took him for the earliest
   arrival in our collection; the 1990 Ouyang passage above is earlier — see
-  [#ouyang1990](#ouyang1990)); does not cite Ouyang. [read in full 2026-08; adjudicated 2026-08-27]
+  [#ouyang1990](#ouyang1990)); does not cite Ouyang. [read in full; adjudicated]
 <a id="caohongjun1995"></a>
 - **Cao Hongjun 曹红军, Li Shuzhong 厉树忠, and Liu Yanan 刘亚楠** (1995). "«Yijing» guaxiang fuhao
   de tuopu qun jiegou" 《易经》卦象符号的拓扑群结构 [The topological-group structure of the Yijing
   hexagram symbols]. *Zhouyi yanjiu* 周易研究 1995(2): 75–79 *(issue number corrected from an
   earlier internal record giving 1995(5))*. Re-proves the order-64 abelian group by componentwise
   XOR and adds a topological-group structure, on the **hexagram set**; the received sequence is never discussed, no
-  counting of orderings; does not cite Ouyang. [read in full 2026-08; adjudicated 2026-08-27]
+  counting of orderings; does not cite Ouyang. [read in full; adjudicated]
 <a id="shen1936"></a>
 - **Shen Youding 沈有鼎** (1936a). "Zhouyi xugua gugou dayi" 周易序卦骨构大意 [Outline of the
   skeletal frame of the Zhouyi hexagram sequence]. *Beijing chenbao* 北京晨报, "Sibian" 思辨
@@ -732,7 +734,7 @@ enumerates that space, or proves a ceiling on it.
   Shen's two 1936 pieces printed as appendices — the printing [Huang Pei-jung
   (2011)](#huangpeirong) quotes from; predates and underlies [Xing 2021](#xingwen2021). Known to
   us through Huang 2011's extended quotations, not yet examined first-hand; cited here for the
-  appendix printing and the lineage documentation. [located 2026-08-29]
+  appendix printing and the lineage documentation. [located]
 <a id="xingwen2021"></a>
 - **Xing Wen 邢文** (2021). "Fenxing yixue chutan: zai tan Shen Youding xiansheng guaxu lun"
   分形易学初探——再谈沈有鼎先生卦序论 [A first exploration of the fractal studies of the Changes: a
@@ -776,7 +778,7 @@ enumerates that space, or proves a ceiling on it.
   吳澄 → 崔述 → 沈有鼎 and reproduces [Shen 1936a](#shen1936)'s block-enumeration text via
   [Xing Wen 1996](#xingwen1996). Both works were read in full; the scope of this annotation is
   those two works (his 1998 book 《易學乾坤》 and a 2001 *Hanxue yanjiu* article remain unread).
-  [analyzed 2026-08]
+  [analyzed]
 <a id="zhang1994"></a>
 - **Zhang Qingyu 张清宇** (1994). "Yitu de neihan-ge jieshi" 易图的内涵格解释 [An intension-lattice
   interpretation of the Yi diagrams]. *Zhexue yanjiu* 哲学研究 1994(3): 36–44. Origin of his
@@ -796,14 +798,14 @@ enumerates that space, or proves a ceiling on it.
   It repeats the tally (32 错 / 28 综 / 4 错综 / 8 自综; 上篇 12 综 pairs + 6 自综, 下篇 16 + 2) that
   grounds the canonical "16" below. Same character as the 1998/2000 work — rational reconstruction
   of the one received order, no enumeration, no ceiling, no group on orderings. [2011 paper read in
-  part from the extracted text 2026-09-03 — header, abstract, the tally and 主卦/散卦 passages, the
+  part from the extracted text — header, abstract, the tally and 主卦/散卦 passages, the
   references; not end to end]
   The 1994 paper has no 卦序 content; his later ordering work is rational reconstruction of the single
   received sequence — no enumeration of admissible orderings, no ceiling, no group on orderings, no
   formal verification. His group action is hexagram-level (K₄, orbit size ≤ 4), distinct from TR-5's
   ordering-level S₄/B₃ action (orbit size 24/48). Canonical fact from his tables: the lower canon
   has **16** 交综 pairs (a circulating "17" is an OCR error; 28 total 综 − 12 upper = 16).
-  [analyzed 2026-07]
+  [analyzed]
 <a id="jiaoxun"></a>
 - **Jiao Xun 焦循** (1763–1820). *Yi tulüe* 《易圖略》 [Outline of Yi diagrams], 8 juan; in 《焦氏叢書》.
   Free: `https://ctext.org/wiki.pl?if=gb&chapter=953240`.
@@ -833,7 +835,7 @@ enumerates that space, or proves a ceiling on it.
   The orbit census and the 24/64 are unchanged; only the attribution moves, to [Yu Fan](#yufan)'s
   兩象易. Adjudicated by Fable (Codex V3A-061#2).]**
   ⚠ **Not obtained:** 《易通釋》20卷, the fuller work 《易圖略》 abridges, where he may work the
-  quadruples harder. Scans only, OCR unusable. *(Added 2026-08-16.)* [analyzed 2026-08-16]
+  quadruples harder. Scans only, OCR unusable. [analyzed]
 
 <a id="laizhide"></a>
 - **Lai Zhide 來知德** (1525–1604; the birth year is also given as 1526 in some sources — this repository uses 1525 throughout, following Schulz 1982). *Zhouyi jizhu* 《周易集註》, 卷首上/下. Free:
@@ -854,7 +856,7 @@ enumerates that space, or proves a ceiling on it.
   外取反對者，而**亦復錯之**」 — an objection that is itself evidence the practice was conspicuous.
   Cited by [Li Shangxin 2002](#lishangxin2002) as his source for both definitions.
   *(Added 2026-08-16 — surfaced while testing whether [Cui Shu](#cuishu)'s claim that the joint use
-  was rare could be sustained. It cannot.)* [analyzed 2026-08-16]
+  was rare could be sustained. It cannot.)* [analyzed]
 
 <a id="wucheng"></a>
 - **Wu Cheng 吳澄** (1249–1333). *Yi zuanyan waiyi* 《易纂言外翼》, juan 1, 〈卦對第二〉
@@ -921,7 +923,7 @@ enumerates that space, or proves a ceiling on it.
   *(Added 2026-08-16. Recorded plainly: this repository already cited Wu Cheng — for 〈卦統第一〉, via
   Nielsen — and never opened 〈卦對第二〉, the next chapter of the same book. The miss originated at
   Nielsen's* Companion *pp. 57–58 and 199, where 反易卦 was filed under "other transforms".
-  Corrections welcome.)* [read from two independent transcriptions 2026-08-16]
+  Corrections welcome.)* [read from two independent transcriptions]
 
 <a id="zhuyuansheng"></a>
 - **Zhu Yuansheng 朱元昇** (d. c. 1273). 《三易備遺》卷八. Southern Song; 四庫提要 dates the work
@@ -977,7 +979,7 @@ enumerates that space, or proves a ceiling on it.
   are never composed: 「反體覆體皆原於先天圖卦位之相對」 (周易集說, transcribed 2026-08-16 from two online
   transcriptions — ctext and 維基文庫 — in one pass, not re-inspected) grounds both in 先天圖 position; there is
   no quadruple, no orbit, and no count of arrangements. He fails the composition test that
-  [朱元昇](#zhuyuansheng) passes (see [HISTORY.md](HISTORY.md), 2026-08-16/29 entry). Nothing he states is his
+  [朱元昇](#zhuyuansheng) passes (see HISTORY.md, [the cession-wave entry](HISTORY.md#2026-08-1516--the-cession-wave--the-deepest-attribution-work-this-project-has-done) and [the month's summary](HISTORY.md#2026-08-0808-30-the-month-the-project-spent-subtracting--a-cession-chain-a-publication-freeze-and-a-class-of-checks-that-report-clean-without-having-looked)). Nothing he states is his
   first: the eight-list is [孔穎達](#kongyingda)'s (648), the 18 : 18 count belongs to the 張行成/朱熹 lineage
   ([Shao Yong](#shaoyong) for the 8 + 28 = 36 count), and the joint decomposition to
   [朱元昇](#zhuyuansheng)/[吳澄](#wucheng). He does precede this project on the restatement of all three, which
@@ -988,7 +990,7 @@ enumerates that space, or proves a ceiling on it.
   nothing. *(Added 2026-09-05. Flagged on 2026-08-16 as "orbit-adjacent classical prior art we do not currently
   cite anywhere", re-flagged 2026-08-20, named in HISTORY.md from 2026-08-29 — and without an entry here until
   this date.)* [NOT obtained as a text; the 上下經說 passage held in print via 謝向榮 2005 p. 19 and verified
-  arithmetically 2026-08-20; 周易集說 read once online 2026-08-16, NOT in full; 讀易舉要 卷三–四 known through
+  arithmetically; 周易集說 read once online, NOT in full; 讀易舉要 卷三–四 known through
   李尚信 1999/2000 only]
 
 <a id="cuishu"></a>
@@ -1049,7 +1051,7 @@ enumerates that space, or proves a ceiling on it.
   「先儒」 — so it is best read as evidence he had not surveyed. He uses **neither** 錯/綜 nor 變/覆. *(Added 2026-08-16. A prior secondhand report that this text is "a generation/classification
   chart, not the King Wen ordering" was answering about ORDERING; the essay opens
   「上經何以三十卦也？下經何以三十四卦也？」 and the grouping by line operations is its core. Our earlier
-  note giving an "1817 woodblock" is corrected to the 1824 colophon.)* [read from the print 2026-08-16]
+  note giving an "1817 woodblock" is corrected to the 1824 colophon.)* [read from the print]
 
 <a id="ma2001"></a>
 - **Ma Chengyuan 馬承源** (ed.) (2001). *Shanghai bowuguan cang Zhanguo Chu zhushu (yi)* 《上海博物館藏戰國楚竹書
@@ -1071,7 +1073,7 @@ enumerates that space, or proves a ceiling on it.
   **Scope of our reading:** the front matter in full from photographs (序 4 pp., 前言 4 pp., 凡例 2 pp., 目錄, 版權頁),
   one colour plate (a 排序圖版 of 孔子詩論), and pp. 169–176 and 215–220 (see [Chen Peifen 2001](#chenpeifen2001),
   [Pu 2001](#pu2001)); the plates were paged by the operator for red pigment, not measured. Cited for these pages
-  and for the conventions only. *(Added 2026-09-05.)* [front matter read in full from photographs 2026-09-04/05;
+  and for the conventions only. [front matter read in full from photographs;
   plates spot-checked by eye, not measured; the volume's 釋文考釋 NOT read beyond the pages named]
 
 <a id="chenxiejun2001"></a>
@@ -1095,8 +1097,8 @@ enumerates that space, or proves a ceiling on it.
   the reading was public before the evidence for it was — but it is not a priority trophy for anyone. *(iii) The
   same-hand line is downstream.* [Pu 2001](#pu2001), p. 218, attributes 性情論, 周易 and 恆先 to one hand; the 序
   repeats the narrower pair and adds no method. Cite this entry for any dating of the interpretation or any
-  frame-before-argument statement; never as a second attestation of 濮. *(Added 2026-09-05.)*
-  [序 read in full from photographs 2026-09-04; the 1999–2000 items NOT obtained]
+  frame-before-argument statement; never as a second attestation of 濮.
+  [序 read in full from photographs; the 1999–2000 items NOT obtained]
 
 <a id="pu2001"></a>
 - **Pu Maozuo 濮茅左** (2001). "Xingqing lun: shiwen kaoshi" 性情論 釋文考釋. In [上博（一）](#ma2001), pp. 215–301
@@ -1118,7 +1120,7 @@ enumerates that space, or proves a ceiling on it.
   same of 緇衣), and contradicted for the 周易 by [Fang Zhensan 2005](#fangzhensan2005)'s two hands. Not to be used as
   a premise.
   **Scope of our reading:** the 說明 (pp. 217–219) in full and the first 考釋 page (p. 220), from photographs;
-  pp. 221–301 not read. *(Added 2026-09-05.)* [說明 read in full 2026-09-05; 考釋 p. 220 only; pp. 221–301 NOT read]
+  pp. 221–301 not read. [說明 read in full; 考釋 p. 220 only; pp. 221–301 NOT read]
 
 <a id="chenpeifen2001"></a>
 - **Chen Peifen 陳佩芬** (2001). "Ziyi: shiwen kaoshi" 緇衣 釋文考釋. In [上博（一）](#ma2001), pp. 169–214 (說明
@@ -1136,8 +1138,8 @@ enumerates that space, or proves a ceiling on it.
   She also cites a 上博 周易 graph on p. 174 (「上博簡《周易》篇作『𢈘』」) — the 周易 was being read closely by the team
   in Nov 2001.
   **Scope of our reading:** the 說明 (pp. 171–173) and the first 考釋 pages (pp. 174–176), from photographs; the rest
-  of the chapter — including whether the final slip carries a 篇尾 mark — not read. *(Added 2026-09-05.)*
-  [說明 and pp. 174–176 read in full 2026-09-05; pp. 177–214 NOT read]
+  of the chapter — including whether the final slip carries a 篇尾 mark — not read.
+  [說明 and pp. 174–176 read in full; pp. 177–214 NOT read]
 
 <a id="pu2002"></a>
 - **Pu Maozuo 濮茅左** (2002). "Min zhi fumu: shiwen kaoshi" 民之父母 釋文考釋. In Ma Chengyuan 馬承源 (ed.),
@@ -1154,7 +1156,7 @@ enumerates that space, or proves a ceiling on it.
   prose — is unchecked (p. 154 not photographed). His novelty rhetoric is habitual here too (「秦『焚書』之前…原序」), so
   what is new in 2003 is its object, not the register. No same-hand claim is made or repeated for this text.
   **Scope of our reading:** the 說明 (pp. 151–153) in full from photographs; the 考釋 and the 附錄 not held.
-  *(Added 2026-09-05.)* [說明 read in full 2026-09-05; 考釋 and 附錄 NOT held]
+  [說明 read in full; 考釋 and 附錄 NOT held]
 
 <a id="pu2003"></a>
 - **Ma Chengyuan 馬承源** (ed.), **Pu Maozuo 濮茅左** (transcription and commentary) (2003).
@@ -1199,7 +1201,7 @@ enumerates that space, or proves a ceiling on it.
   files). **This is a limit on what the evidence can show, not a criticism of his reading.**
   See [KING_WEN_PROVENANCE.md](KING_WEN_PROVENANCE.md). *(Added 2026-08-16 — volume obtained and
   read; the repo previously carried no citation to any excavated *Zhouyi* manuscript other than
-  Mawangdui.)* [analyzed 2026-08-16]
+  Mawangdui.)* [analyzed]
 
 <a id="lishangxin2004"></a>
 - **Li Shangxin 李尚信** (2004). "Chu zhushu «Zhouyi» zhong de teshu fuhao yu guaxu wenti" 楚竹书《周易》中的特殊
@@ -1227,8 +1229,8 @@ enumerates that space, or proves a ceiling on it.
   developmental-stage narrative over the received order under three assignment principles (reversal partners share a
   symbol; a self-reverse hexagram shares with its complement; the reversal pair's complement pair differs), and
   argues the 非覆即变 idea is already present in the Warring-States artifact (p. 23) — an argument on the same
-  disputed evidence, not an attestation. Counts nothing. *(Added 2026-09-05.)* [read in full from 400 dpi page
-  images 2026-08-20; thesis re-verified against the extracted text 2026-09-03]
+  disputed evidence, not an attestation. Counts nothing. [read in full from 400 dpi page
+  images; thesis re-verified against the extracted text]
 
 <a id="jiangguanghui2004"></a>
 - **Jiang Guanghui 姜廣輝** (2004). "Shangbo cang Chu zhushu «Zhouyi» zhong teshu fuhao de yiyi" 上博藏楚竹書《周易》
@@ -1257,7 +1259,7 @@ enumerates that space, or proves a ceiling on it.
   [He Zeheng 2009](#hezeheng2009) p. 90 on the reading: 「今亦難爲論定」. The earliest of the 2004–05 readings, by
   posting date, on which the base function of the marks is ordinary. *(Added 2026-09-05; held second-hand via
   陳仁仁 2005 and 何澤恆 2009 until that date, and an earlier form of this entry carried 陳仁仁's wording 「爲了便於翻檢」
-  where the text reads 「为了翻检方便」.)* [read in full from the repost 2026-09-05; print not held]
+  where the text reads 「为了翻检方便」.)* [read in full from the repost; print not held]
 
 <a id="wangzhenfu2005"></a><a id="wangzhenfu2004"></a>
 - **Wang Zhenfu 王振復** (2005). "Shangbo guan cang Chu zhushu «Zhouyi» chuxi" 上博馆藏楚竹书《周易》初析 [the
@@ -1292,7 +1294,7 @@ enumerates that space, or proves a ceiling on it.
   point Pu disputes (Pu moves 頤), and this project does not rely on it. Also gives his own 34-row head/tail table
   (p. 14), diverging from Pu at 師, 蠱, 革, 艮, 旅 and 小過, and (§一) argues from the 一/八 numeral forms that the
   manuscript sits with the Mawangdui text and later than 阜陽. *(Entered 2026-09-05 from Chen's paraphrase;
-  rewritten from the text the same day.)* [read in full 2026-09-05 from the CNKI text layer, in which 匚 prints as
+  rewritten from the text the same day.)* [read in full from the CNKI text layer, in which 匚 prints as
   巨 and Arabic numerals are dropped; pp. 10, 14, 15 and 16 verified on the page image (the 文章編號 and 收稿 date are
   read from the image); pp. 11–13 text layer only; quotations follow the journal's simplified-character text]
 
@@ -1306,7 +1308,7 @@ enumerates that space, or proves a ceiling on it.
   [Chen Renren 2005](#chenrenren2005), p. 25.** As reported: he proposed several possible combinations of the symbols
   and the questions each raises, but had to concede that, the manuscript being incomplete, the surviving symbols
   「排列构不成有机的系统，即使似乎有规律可寻，但却很难知其然再知其所以然」 — form no organic system, and where a
-  regularity seems visible its reason cannot be known. Named in [HISTORY.md](HISTORY.md) (2026-08-16/29 entry) as
+  regularity seems visible its reason cannot be known. Named in HISTORY.md ([the publication-freeze entry](HISTORY.md#-2026-08-16-a-publication-freeze-and-the-claim-that-did-not-survive) and [the month's summary](HISTORY.md#2026-08-0808-30-the-month-the-project-spent-subtracting--a-cession-chain-a-publication-freeze-and-a-class-of-checks-that-report-clean-without-having-looked)) as
   having priority over this project's impossibility argument. The priority is his; the wording is 陳仁仁's; nothing
   here may be quoted as his own words. *(Added 2026-09-05 — the HISTORY.md entry that names him had, until this
   date, no entry here to point to; bibliographic data corrected the same day.)* [chapter NOT obtained; secondary via
@@ -1333,8 +1335,8 @@ enumerates that space, or proves a ceiling on it.
   credited to him through this paraphrase until his own text was obtained and, since 2026-09-05, from that text
   ([王振復 2005](#wangzhenfu2005), p. 15). Chen's paraphrase of him was faithful. *(Added 2026-09-05. Read privately
   2026-08-16 and 2026-08-20; named in HISTORY.md from 2026-08-29; not cited here until now.)* [read in full
-  2026-08-20 (visual); the four passages quoted here re-verified against the PDF's text layer 2026-09-05; the
-  谢金良 original NOT obtained; 王振复's obtained and read 2026-09-05]
+  (visual); the four passages quoted here re-verified against the PDF's text layer; the
+  谢金良 original NOT obtained; 王振复's obtained and read]
 
 <a id="fangzhensan2005"></a>
 - **Fang Zhensan 房振三** (2005). "Zhushu «Zhouyi» caise fuhao chutan" 竹书《周易》彩色符号初探 [A preliminary study
@@ -1362,9 +1364,9 @@ enumerates that space, or proves a ceiling on it.
   have head = tail 11 of 11 — a tabulation we made from his p. 23 and his 13-slip list, not a sentence he wrote.
   Cited for the hands, the eight forms and the table; his symbol evidence is the published volume, not autopsy of
   the slips. Counts nothing. *(Added 2026-09-05. Named in HISTORY.md from 2026-08-29 — where an earlier
-  misreading of him is withdrawn — without an entry here until this date.)* [read in full 2026-08-16; table
-  transcribed twice independently, cell-identical, 2026-08-20; frame re-verified from the PDF's first page
-  2026-09-03]
+  misreading of him is withdrawn — without an entry here until this date.)* [read in full; table
+  transcribed twice independently, cell-identical; frame re-verified from the PDF's first
+  page]
 
 <a id="xiexiangrong2005"></a>
 - **Xie Xiangrong 謝向榮** (2005). "Shilun Chu zhushu «Zhouyi» hong-hei fuhao dui guaxu yu xiangshu de tonghe
@@ -1396,9 +1398,9 @@ enumerates that space, or proves a ceiling on it.
   is not pre-empted by him. He classifies, tabulates and interprets; **he does not count arrangements** — no
   enumeration, bound, constraint system or orderings-of-the-64 statement anywhere. *(Added 2026-09-05. Read
   2026-08-16 and named in HISTORY.md from 2026-08-29; cited in this file only in passing until this date.)*
-  [read in full 2026-08-16, audited the same day with four claims of that read corrected; key passages
+  [read in full, audited the same day with four claims of that read corrected; key passages
   (結語, the eight, the fading instances, the 俞琰 quotation) re-verified from the PDF's simplified-character
-  text layer 2026-09-05; journal p. 32 held via the following article]
+  text layer; journal p. 32 held via the following article]
 
 <a id="kondo2005"></a>
 - **Kondō Hiroyuki 近藤浩之** (2005). "Shanhai hakubutsukan zō Sengoku So chikusho *Shūeki* no
@@ -1430,8 +1432,8 @@ enumerates that space, or proves a ceiling on it.
   project: "ordinary punctuation" and "dedicated apparatus" are not rival readings in this literature — they are floor
   and superstructure — and any statement here that the marks are a structural apparatus must say so.
   *(Added 2026-08-16. Corrections welcome: this is a statement about our literature search, not a
-  novelty guarantee.)* [analyzed via the Chinese translation 2026-08-16; read in full via the Chinese
-  translation 2026-09-04; Japanese original not obtained]
+  novelty guarantee.)* [analyzed via the Chinese translation; read in full via the Chinese
+  translation; Japanese original not obtained]
 
 <a id="sun-li2008"></a>
 - **Sun Weilong 孫偉龍 and Li Shoukui 李守奎** (2008). "Shangbo jian biaoshi fuhao wu ti" 上博簡標識符號五題 [Five
@@ -1453,7 +1455,7 @@ enumerates that space, or proves a ceiling on it.
   「爲卦首符號兼表重文」 — a head mark doing ditto duty; the earliest such reading we can find, flagged by them as one
   example (「因例證不多…尚可進一步討論」). Also: the ditto mark under 貞 on slip 53 is judged a scribal error, and the
   咎 on slip 54 a supplied graph without a supplement mark. The preserved copy has lost every glyph image, so no
-  shape claim can be taken from it. Counts nothing about orderings. *(Added 2026-09-05.)* [read in full 2026-09-04
+  shape claim can be taken from it. Counts nothing about orderings. [read in full
   from the preserved HTML; glyph images lost]
 
 <a id="hezeheng2009"></a>
@@ -1484,7 +1486,7 @@ enumerates that space, or proves a ceiling on it.
   sequence; this project adds that the observed symbol agreement cannot separate reversal-invariance from
   block-constancy. Credited as the prior statement of the circularity, not of the block/reversal point. *(Added
   2026-09-05; on our shelf, unread into the public record, when §6 shipped on 2026-08-16.)* [read in full from page
-  images 2026-09-03; symbol passages pp. 73–93 re-read 2026-09-04; the held PDF's text layer is empty]
+  images; symbol passages pp. 73–93 re-read; the held PDF's text layer is empty]
 
 <a id="wuyong2013"></a>
 - **Wu Yong 吳勇** (2013). "Lun Chu zhushu «Zhouyi» zhi teshu fuhao" 论楚竹书《周易》之特殊符号 [On the special
@@ -1500,8 +1502,8 @@ enumerates that space, or proves a ceiling on it.
   竹书《周易》确实是按照今本卦序来排列的，否则一切推测都不能成立」, noting that Pu's different-sequence reconstruction
   「往往又不自觉地建立在今本卦序的基础上」 (p. 71). Cites 濮 2006, Li 2008 and 姜广辉 2004. Counts nothing. **Not read in
   full:** the head, the §一 symbol table and its 说明, the 匚 and 艮 passages, the function argument and the
-  conclusion were read from the extracted text (about half the paper); the rest was not. *(Added 2026-09-05.)*
-  [read in part from the extracted text 2026-09-03 and 2026-09-04 — head, symbol table, 匚/艮/function passages,
+  conclusion were read from the extracted text (about half the paper); the rest was not.
+  [read in part from the extracted text — head, symbol table, 匚/艮/function passages,
   conclusion; NOT read end to end]
 
 <a id="lishangxin2000"></a>
@@ -1548,7 +1550,7 @@ enumerates that space, or proves a ceiling on it.
   (Shandong Univ., 2007): later obtained and read first-hand — see [Li 2007](#li2007) (Codex final review, F03-001#8).
   *(Added 2026-08-16 — found by a targeted sweep of the excavated-manuscript symbol literature,
   which the 2026-07-30 prior-art review did not cover. That review was scoped to 卦序 mathematics;
-  this paper sits in neither field cleanly and was missed by both.)* [analyzed 2026-08-16; free PDF
+  this paper sits in neither field cleanly and was missed by both.)* [analyzed; free PDF
   from the Shandong University 易學 centre]
 
 <a id="li2007"></a>
@@ -1572,8 +1574,8 @@ enumerates that space, or proves a ceiling on it.
   [Sun Li](#suli2019) he attaches a question mark to his own earlier determination claim
   (「似乎就有必要打上一个问号了」). **Counts nothing — no cardinality, bound, or estimate of any
   solution space appears.** See the attribution note at
-  [#uniqueness-conjecture](#uniqueness-conjecture). [analyzed first-hand 2026-08-24; principles
-  extracted verbatim and adjudicated 2026-08-27]
+  [#uniqueness-conjecture](#uniqueness-conjecture). [analyzed first-hand; principles
+  extracted verbatim and adjudicated]
 <a id="chenrenren2013"></a>
 - **Chen Renren 陈仁仁** (2013). "Li Shangxin guaxu yu jiegua yanjiu de chengjiu yu buzu" 李尚信
   卦序与解卦研究的成就与不足 [On Prof. Li Shangxin's accomplishments and problems in his research on
@@ -1594,8 +1596,8 @@ enumerates that space, or proves a ceiling on it.
   never on names) and is credited here as prior. Notes that Li 2008 ch. 3 is the 2004 paper on the
   Chu-manuscript symbols ([#lishangxin2004](#lishangxin2004)). Counts nothing; asserts no
   constraint-determinism; precedes Li's 2019 question mark by six years (whether it prompted it is
-  not known). [read in full from the extracted text 2026-09-03; the CNKI text layer drops Arabic numerals; the count is printed —
-  「共11对22个自然卦」 (p. 67; also p. 61) — page-verified 2026-10-08; frame verified from the PDF's first page]
+  not known). [read in full from the extracted text; the CNKI text layer drops Arabic numerals; the count is printed —
+  「共11对22个自然卦」 (p. 67; also p. 61) — page-verified; frame verified from the PDF's first page]
 <a id="suenaga2012"></a>
 - **Suenaga Takayasu 末永高康** (2012). "Kinbon *Shūeki* no kajo o megutte" 今本『周易』の卦序をめぐって
   [On the hexagram order of the received *Zhouyi*]. *Tōyō koten-gaku kenkyū* 東洋古典學研究 34: 1–18.
@@ -1604,7 +1606,7 @@ enumerates that space, or proves a ceiling on it.
   **an independent arrival at counting the arrangement space**: computes exactly
   1395 = [6 choose 3]₂ order-8 subgroups, and poses (but does not complete — halted, he reports, by
   his calculator's display) the product 1395 × 56 × 48 × 40 × 32 × 24 × 16 × 8 ≈ 1.47×10¹³ for
-  eight-palace-style templates. ⚠ **[FIRSTNESS CLAIM WITHDRAWN 2026-08-28 — this read "the first author we have located to start counting the arrangement space". This project's own Chen Zhuangwei adjudication ruled that FALSE AS WRITTEN on 2026-08-24; the sentence entered main on 2026-07-31 (`6a3feaaa`) and was never removed. Q-127 (DONE) and Q-263 (OPEN) both recorded it as no longer live because the checks read this section's preamble (:519) and never this entry body — so Q-263's question to the operator rests on a false premise. No firstness is asserted here; the cession chain is public. Found by the D2 novelty lens; see Q-358.]** He also reports finding **no rule that fixes the King Wen sequence**
+  eight-palace-style templates. ⚠ **[FIRSTNESS CLAIM WITHDRAWN 2026-08-28 — this read "the first author we have located to start counting the arrangement space". This project's own Chen Zhuangwei adjudication ruled that FALSE AS WRITTEN on 2026-08-24; the sentence entered main on 2026-07-31 (`6a3feaaa`) and was never removed. Q-127 (DONE) and Q-263 (OPEN) both recorded it as no longer live because the checks read this section's preamble (:521) and never this entry body — so Q-263's question to the operator rests on a false premise. No firstness is asserted here; the cession chain is public. Found by the D2 novelty lens; see Q-358.]** He also reports finding **no rule that fixes the King Wen sequence**
   (an informal under-determination statement). His counted objects (F₂⁶ subspaces; algebraic
   templates) are disjoint from ROAE's constraint-satisfying total orders; he never completed or
   validated a count; he conjectures that the received order was produced by shuffling his coset grouping under some rule (p. 9) but reports finding no such rule (p. 10), and his trial shuffles (附録4, pp. 15–17) do not reproduce it. Simple closed-form counts
@@ -1613,7 +1615,7 @@ enumerates that space, or proves a ceiling on it.
   沈宜甲/董光璧, and [Chen Zhuangwei (2007)](#chenzhuangwei2007) — see those entries; Suenaga's
   algebraic counting (subgroup enumeration, template products) is of a different kind. We have found no other hexagram-sequence
   work by him (his published field is *Liji* studies); on the evidence we have, the paper reads as
-  the terminus of the Ouyang (1992) → Suenaga (2012) lineage rather than an isolated spike. [analyzed 2026-07; obtained via Hiroshima OA]
+  the terminus of the Ouyang (1992) → Suenaga (2012) lineage rather than an isolated spike. [analyzed; obtained via Hiroshima OA]
 <a id="luojianjin2015"></a>
 - **Luo Jianjin 罗见今** (2015). "Zhouyi guaxu de duicheng jiegou tanze" 周易卦序的对称结构探赜——
   邵雍先天图的数学解析和应用 [Exploring the symmetric structure of the Zhouyi hexagram sequence: a
@@ -1631,7 +1633,7 @@ enumerates that space, or proves a ceiling on it.
   应比通常认为的 64！要小得多) — without formalizing constraints, computing any count, bounding the
   space, or introducing a group on orderings. To our knowledge the question remained unanswered in
   the literature; ROAE's exact counts and estimates (TR-4, TR-11) are, we believe, the first
-  quantitative answers to Luo's 2015 question. [analyzed 2026-07-30]
+  quantitative answers to Luo's 2015 question. [analyzed]
 
 ### Additional works reviewed for priority
 
@@ -1767,20 +1769,20 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   second non-mathematical selection step, not a count. His remark is **input-side** (other premises
   might reach the same sequence) where 孙利's non-uniqueness is output-side (one premise reaches many
   sequences), so it does not widen the sequence multiplicity.
-  [read in full 2026-08; adjudicated 2026-08-27]
+  [read in full; adjudicated]
 <a id="suli2019b"></a>
 - **Sun Li 孙利 and Sun Xiangdong 孙祥栋**, ed. Zhang Pei 张沛 (2019b). "Jinben guaxu dao «Zagua» guaxu de
   huanfang tuiyan" 〈今本卦序到《杂卦》卦序的幻方推演〉. *Zhouyi yanjiu* 周易研究 2019(6): 21–29. The same
   magic-square walk from the received order to the 《杂卦》 order (fifteen squares; the eighth, with every
   hexagram's trigrams exchanged, read in pairs); checked here to reproduce that order, but the walk has free
-  choices at its steps, so it is a path to a known target, not a derivation. **No count.** [read in full
-  2026-10-09]
+  choices at its steps, so it is a path to a known target, not a derivation. **No count.**
+  [read in full]
 <a id="sunxiangdong2020"></a>
 - **Sun Xiangdong 孙祥栋 and Sun Li 孙利**, ed. Zhang Pei 张沛 (2020). "Xiantian liushisi gua dao boshu
   guaxu de huanfang tuiyan" 〈先天六十四卦到帛书卦序的幻方推演〉. *Zhouyi yanjiu* 周易研究 2020(5): 56–64.
   The same walk from the 先天 ordinals to the Mawangdui order (eleven squares; the sixth expanded); checked
   here to reproduce this project's array, but the walk has free choices at its steps (orientation,
-  arrangement), so it is a path to a known target, not a derivation. **No count.** [read in full 2026-10-09]
+  arrangement), so it is a path to a known target, not a derivation. **No count.** [read in full]
 
 <a id="chenzhuangwei2007"></a>
 - **Chen Zhuangwei 陳壯維** (2007). 《"方陣"卦序的構擬及《周易》初始形態研究》 [Doctoral
@@ -1796,7 +1798,7 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   disjoint in kind from the exact and estimated counts of constraint systems admitting no closed
   form reported in [TR-11](../reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md) and
   [TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md), and cited in TR-11's prior-art chain. [read in
-  full 2026-08; adjudicated 2026-08-24, re-checked 2026-08-27]
+  full; adjudicated, re-checked]
 
 <a id="huangshisheng1997"></a>
 - **Huang Shisheng 黄石聲** (1997). "Wen Wang zuo «Zhouyi» guaxu zhi tansuo"
@@ -1825,8 +1827,8 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   crediting 韓康伯/孔穎達. The 沈宜甲/董光璧 primaries remain unread, so wording beyond "as reported
   by Huang 1997" is not asserted. *(Until 2026-09-04 this entry said he "labels the figure the count
   of arbitrary arrangements — which is false"; that read his first sentence without the second and is
-  withdrawn; see [CORRECTIONS.md](CORRECTIONS.md).)* [obtained and read first-hand 2026-08-24;
-  adjudicated 2026-08-27; characterisation corrected 2026-09-04]
+  withdrawn; see [CORRECTIONS.md](CORRECTIONS.md).)* [obtained and read first-hand;
+  adjudicated; characterisation corrected]
 
 <a id="guanxiaosi1995"></a>
 - **Guan Xiaosi 管小思** (1995). "Guanyu guaxiang de shuxue he xitong moxing…"
@@ -1846,8 +1848,8 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   cleanest negative in the
   corpus (responsible editor: 李尚信). **Neither paper counts orderings or treats the received
   order as a combinatorial object** — reviewed-and-negative, confirmed at content level from
-  fresh text extractions. [read in full 2026-08; adjudicated 2026-08-27; both papers re-read from
-  page images 2026-09-04, characterisation of the 2004 title corrected, verdict unchanged]
+  fresh text extractions. [read in full; adjudicated; both papers re-read from
+  page images, characterisation of the 2004 title corrected, verdict unchanged]
 
 <a id="shiningzhong2011"></a>
 - **Shi Ningzhong 史寧中** (2011). "Cong bagua dao liushisi gua" 從八卦到六十四卦. *Zhexue
@@ -1855,7 +1857,7 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   numerology; **does not count orderings**. ⚠ Its clause 「似乎还是随意的」 is, in context, a
   **foil** for his conclusion that the order *was* thought out (on 象); it must not be quoted as
   an under-determination prior negative without the full sentence and his conclusion, and it is
-  not banked as one here. [read in full 2026-08; adjudicated 2026-08-27]
+  not banked as one here. [read in full; adjudicated]
 
 <a id="caifeizhou2020"></a>
 - **Cai Feizhou 蔡飛舟** (2020). "Lun Li Tingzhi «Biangua fandui tu» yu «Liushisi gua xiangsheng
@@ -1865,14 +1867,14 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   classification of the 64 under reversal — in the wording 「不易者八，反復者二十八，三十六變而成
   六十四」, where the 四庫 primary (read first-hand) has 之象/反易者; the edition variance is
   recorded and nothing numeric rests on 蔡's wording. Counts **classes**, not orderings. [read in
-  full 2026-08; adjudicated 2026-08-27]
+  full; adjudicated]
 <a id="lizhen2020"></a>
 - **Li Zhen 李震** (2020). "Cong guabian dao chenggua — Li Zhicai, Shao Yong yixue zai renshi" 从卦变到成卦——李之才、邵雍易学再认识.
   *Zhouyi yanjiu* 周易研究 2020(3): 45–53. Independently of [蔡飛舟](#caifeizhou2020) (李震's notes cite 郭彧 1998 (p. 47), 林忠军 (pp. 46–47), 朱伯崑, 張行成 and 黃畿 (p. 50), not 蔡; both appeared in 2020), describes 李之才's
   變卦反對圖 (pp. 48–50) as two-line exchange plus reversal (反对 as 「两卦卦象彼此颠倒」, 28 pairs + 8 fixed, p. 49) with no complement operation
   (term profile: 反对 50, or 52 in the CNKI text layer · 变对 0 · 旁通 0 · 错综 0), and argues 邵雍 kept only the reversal core of it (p. 51). Corroborates this project's
-  reading that neither composes the two operations. Counts classes and figures, never orderings. [read in full 2026-10-08 from
-  open-access reposts; page numbers from the paginated CNKI PDF, 2026-10-09]
+  reading that neither composes the two operations. Counts classes and figures, never orderings. [read in full from
+  open-access reposts; page numbers from the paginated CNKI PDF]
 
 <a id="liuyongkun2024"></a>
 - **Liu Yongkun 刘永昆** (2024). 朱元昇「三《易》」學說研究 [Doctoral dissertation, Shandong
@@ -1883,13 +1885,13 @@ and [曹红军 et al. 1995](#caohongjun1995) (§the (Z/2)⁶ algebra), [李尚�
   language (verified). Modern corroboration of the completeness of the Zhu Yuansheng cession; the
   completeness observation is his record of Zhu, not anything of this project's. *(A first read
   note searched only the vocabulary 二十對 and missed his 二十组 — corrected in the 2026-08-27
-  adjudication.)* [read in full 2026-08; adjudicated 2026-08-27]
+  adjudication.)* [read in full; adjudicated]
 
 <a id="wanglindong2024"></a>
 - **Wang Lindong 王林棟** (2024). 吳澄易學研究 [Doctoral dissertation, Shandong University,
   185 pp.]. Quotes [吳澄](#wucheng)'s counted form (二十對) verbatim and explicates the
   two-or-four dichotomy; **class counts only, never a count over orderings**. Corroborates the
-  Wu Cheng cession. [read in full 2026-08; adjudicated 2026-08-27]
+  Wu Cheng cession. [read in full; adjudicated]
 
 ---
 
@@ -1955,7 +1957,7 @@ equivariance-ceiling hedges said "see CITATIONS.md" for Curie/Smidt, but no entr
   électrique et d'un champ magnétique." *Journal de Physique Théorique et Appliquée* 3(1): 393–415.
   Curie's principle — the symmetry of causes reappears in effects — is the *argument* underlying the
   equivariance ceiling in `lean/KingWen.lean` (an output law that is a function of a G-invariant score is constant on each orbit — the theorem's hypothesis; an invariant score alone, with a tie-break by enumeration
-  order, is not covered (scoped 2026-10-17, CX-35T-G) — so no such generator can concentrate on a single orbit element,
+  order, is not covered (scoped; [CORRECTIONS](CORRECTIONS.md) CX-35T-G) — so no such generator can concentrate on a single orbit element,
   P ≤ 1/|orbit|). **No novelty is claimed for the argument**; ROAE's contribution is bounded to its
   instantiation at the King Wen record orbit (the 1/24 constant riding on `twins_24_records`) and
   the machine-checked formalization.
@@ -1997,7 +1999,7 @@ certified-counting checks rest on this stack.)*
   verified LRAT checker behind the "verified checker" claims for the archived certificates in `reports/certificates/`: its
   `machine_code_sound` theorem, machine-checked in HOL4 down to the x64 machine code, is what is
   being cited whenever an archived certificate is said to rest on a *formally verified* checker, and is what
-  makes drat-trim an **untrusted elaborator** in the `drat-trim … -L <lrat>` → `cake_lpr` chain. *(Reworded 2026-11-10: this read "behind every "verified checker" claim in this repository" and "whenever a certificate is said to rest on a *formally verified* checker". Two other formally verified checkers are now cited for the per-piece checks behind the certified counts in [SAT_CLI.md](SAT_CLI.md) NOTES: the Lean 4 checker shipped with CPOG ([Bryant et al. 2023](#cpog2023)) and the LRAT checker shipped with Lean 4 ([de Moura and Ullrich 2021](#demoura-ullrich2021)); CORRECTIONS.md CX-37A-A. "Cited for the certified counts" until 2026-11-14, CX-37C-Y: those checkers accepted each piece; the sum is not theirs.)*
+  makes drat-trim an **untrusted elaborator** in the `drat-trim … -L <lrat>` → `cake_lpr` chain. Two other formally verified checkers are cited for the per-piece checks behind the certified counts in [SAT_CLI.md](SAT_CLI.md) NOTES: the Lean 4 checker shipped with CPOG ([Bryant et al. 2023](#cpog2023)) and the LRAT checker shipped with Lean 4 ([de Moura and Ullrich 2021](#demoura-ullrich2021)); those checkers accepted each piece, and the sum is not theirs (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37A-A, CX-37C-Y).
   The theorem's conclusion is about the CNF the checker parses, so it does not speak to whether
   that CNF encodes the intended claim. Journal version: *International Journal on Software Tools
   for Technology Transfer* 25(2):167–184 (2023),
@@ -2019,7 +2021,7 @@ certified-counting checks rest on this stack.)*
   assistant checking every machine-verified theorem in `lean/`
   ([lean/README.md](../lean/README.md); [METHODS.md](../reports/METHODS.md) §Environment). *(Added
   2026-08-06, citation audit — the proof assistant itself had gone uncited while the tools it
-  checks were cited.)* Its v4.31.0 toolchain also ships the LRAT checker `Std.Tactic.BVDecide.LRAT.check`, with the soundness theorem `check_sound`, that `scripts/lratcheck/` runs for the n=12 and n=10 pieces with no models and for their cover certificates ([SAT_CLI.md](SAT_CLI.md) NOTES). *(Added 2026-11-10.)*
+  checks were cited.)* Its v4.31.0 toolchain also ships the LRAT checker `Std.Tactic.BVDecide.LRAT.check`, with the soundness theorem `check_sound`, that `scripts/lratcheck/` runs for the n=12 and n=10 pieces with no models and for their cover certificates ([SAT_CLI.md](SAT_CLI.md) NOTES).
 <a id="lammich2017"></a>
 - **Lammich, Peter** (2017). "Efficient Verified (UN)SAT Certificate Checking." In *Automated Deduction —
   CADE 26*, LNCS 10395, 237–254. [doi:10.1007/978-3-319-63046-5_15](https://doi.org/10.1007/978-3-319-63046-5_15).
@@ -2067,7 +2069,7 @@ certified-counting checks rest on this stack.)*
 ## Integer Sequences (OEIS)
 
 <a id="oeis-a102241"></a>
-- **[A102241](https://oeis.org/A102241)** — King Wen binary encoding of the 64 hexagrams. ROAE's `binary_hexagrams` constants in `roae.py` and `solve.py` match it (convention: bit 0 = bottom); `tests.py` re-derives all 64 from the trigram definitions and the King Wen order. *(Corrected 2026-11-01: this read "Used as the source of ROAE's `binary_hexagrams` constants in `roae.py`"; CX-36J-I.)*
+- **[A102241](https://oeis.org/A102241)** — King Wen binary encoding of the 64 hexagrams. ROAE's `binary_hexagrams` constants in `roae.py` and `solve.py` match it (convention: bit 0 = bottom); `tests.py` re-derives all 64 from the trigram definitions and the King Wen order. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-36J-I, CX-37H-L)
 
 ---
 
@@ -2086,7 +2088,7 @@ Subject to the disclaimer at the top of this document, the following are believe
 
 1. **Partition Invariance theorem** — the guarantee that the canonical `solutions.bin` sha256 is byte-identical across **partition granularity** (one full-parallel invocation vs 56 independent single-branch invocations), thread count, and invocation mode, for **one fixed solver binary** and fixed input parameters. Formal statement in [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md) §1; its hypothesis is enumeration to exhaustion, and for budgeted runs — which is every published canonical — invariance additionally requires the per-sub-branch budget to be pinned with `SOLVE_PER_SUB_BRANCH_LIMIT` (§3 there). Reproduction from *source* rather than from one binary is the weaker claim, holding **within the tested toolchain class documented in [DEVELOPMENT.md](DEVELOPMENT.md)** — that scope is not decoration: a rebuild of the same `solve.c` on another host is not guaranteed to give the same sha — one early canonical (d3 5.6T, `c34390c0…`) could not be reproduced from any committed source on later hosts, its cause unresolved between a build-environment difference and a since-fixed bug, while at 11.2T+ the anchor reproduces across builds, hosts and architectures and no drift attributable to the host alone is on the record (Codex fix-verification, FV-G4-C3:OOS:12041; [DEVELOPMENT.md](DEVELOPMENT.md) §"Build reproducibility"; [SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Reproducibility). Cross-hardware and cross-region byte-identity is recorded **empirically** (item 2 below; PARTITION_INVARIANCE.md §5a), not derived from the theorem. ⚠ **[CORRECTED 2026-09-01 — this item listed hardware and region among the axes the theorem holds fixed and named no toolchain scope, promising the reader more here than the format spec and the build-reproducibility section give, and more than §1 states. It also omitted the budget condition, so it read as covering canonicals the theorem's stated hypothesis does not reach.]**
 2. **4-corners validation grid** — cross-SKU, cross-region, cross-merge-algorithm empirical confirmation of partition invariance. See [HISTORY.md](HISTORY.md) and [SOLVE.md](SOLVE.md).
-3. **Large-scale budgeted enumeration under the C1+C2+C3 conjunction at 10T, 100T, and 560T scale** (every sub-branch budget-limited, none exhausted — see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md); "exhaustive" corrected to "budgeted" 2026-08-01 to match the repo's own coverage framing; constraint set is the full C1–C5 canonical — "C1+C2+C3" in older text is legacy naming for the same population, see METHODS §"Legacy shorthand"; corrected 2026-08-01 from an earlier parenthetical of mine that asserted C1+C2+C3 was the narrower truth) — 10,525,271,997 d3 560T (sha `9a968fa2…`, 2026-06-08, **current deepest**) / 3,432,399,297 d3 100T (sha `915abf30…`) / 706,427,594 d3 10T (current canonical `b85c8871…`) / 286,357,503 d2 10T. Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T, 5 at 100T, 5 at 560T with the identical set {1, 4, 21, 25, 27}; working 4-set count drops 8 → 0 across 11.2T → 560T, where the 8 is log-verified at d3 10T and the 11.2T attribution is pending archived-log confirmation (note added 2026-07-04) — see [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md); corrected 2026-07-04 from an earlier "non-monotone, 4 again at 560T" reading, a survivor-counting error) and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. ⚠ *(Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing with scale". Three budgets are three measurements, not a rule about scale; the numbers are unchanged.)*
+3. **Large-scale budgeted enumeration under the C1+C2+C3 conjunction at 10T, 100T, and 560T scale** (every sub-branch budget-limited, none exhausted — see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md); "exhaustive" corrected to "budgeted" 2026-08-01 to match the repo's own coverage framing; constraint set is the full C1–C5 canonical — "C1+C2+C3" in older text is legacy naming for the same population, see METHODS §"Legacy shorthand"; corrected 2026-08-01 from an earlier parenthetical of mine that asserted C1+C2+C3 was the narrower truth) — 10,525,271,997 d3 560T (sha `9a968fa2…`, 2026-06-08, **current deepest**) / 3,432,399,297 d3 100T (sha `915abf30…`) / 706,427,594 d3 10T (current canonical `b85c8871…`) / 286,357,503 d2 10T. Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T, 5 at 100T, 5 at 560T with the identical set {1, 4, 21, 25, 27}; working 4-set count drops 8 → 0 across 11.2T → 560T, where the 8 is log-verified at d3 10T and the 11.2T attribution is pending archived-log confirmation (note added 2026-07-04) — see [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md); corrected 2026-07-04 from an earlier "non-monotone, 4 again at 560T" reading, a survivor-counting error) and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)
 4. **Comprehensive null-model testing framework** — seven structured and unstructured permutation families tested via `solve.c --null-*` subroutines: de Bruijn, Gray, Latin-square, lexicographic, historical, random, pair-constrained.
 5. **Analytic C1 impossibility proofs** for the de Bruijn B(2, 6) family (period-4 contradiction) and the Gray code family (Hamming-1 disjoint). See [CRITIQUE.md](CRITIQUE.md).
 6. **Latin-square C2 rate decomposition** — analytic explanation of the 57.96% rate as a function of row-permutation class (Hamiltonian-path popcount distribution in the 3-cube). See [CRITIQUE.md](CRITIQUE.md).
@@ -2327,7 +2329,7 @@ not improve neural network training*. arXiv:2604.09234 (v2, revised 2026-06-25).
 <a id="clarke1987"></a>
 Clarke, A. G. (1987). Probability theory applied to the I Ching. *Journal of Chinese Philosophy, 14*(1),
 65–72. [doi:10.1163/15406253-01401004](https://doi.org/10.1163/15406253-01401004)
-  [analyzed 2026-07-09 — OUT-OF-SCOPE: divination mechanics, not the ordering. Computes yarrow-stalk vs.
+  [analyzed — OUT-OF-SCOPE: divination mechanics, not the ordering. Computes yarrow-stalk vs.
   three-coin line-change probabilities over the 4,096 = 64×64 cast → related-hexagram space and derives a
   hexagram study-prioritization heuristic; never permutes or statistically tests the King Wen sequence, so
   not found to be prior art for any ROAE null-model / ordering result. Appears in the same JCP 14:1 issue
@@ -2404,7 +2406,7 @@ The image of the cosmos in the Yijing* [Book].
   verified (his Table 4.1 group classifier reproduces 64/64 from pure bit predicates, with his G1 and G2 merged into one class as the conformity score needs,
   two-language `--db1-verify` gate;
   KW conformity X = 22/32 with his ten deviant pairs exact), but each "room" is verifiably a
-  maximum-coverage decade window for its own group's King Wen positions plus a residue (room c ties another window; "verifiably the" until 2026-11-12, CX-37C-J), so the
+  maximum-coverage decade window for its own group's King Wen positions plus a residue (room c ties another window) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-J), so the
   count is a fitted description scored against its own source — classified data-like, no p-value
   attached, no design inference ([TR-10 §3b](../reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md);
   process record in [CRITIQUE.md](CRITIQUE.md)). Unrelated to Davis 2012's separately-named
@@ -2427,18 +2429,18 @@ hexagram orderings (v1.0). Zenodo. [doi:10.5281/zenodo.19143997](https://doi.org
   [Cook 2006](#cook2006) as prior art. So this is not a ROAE-vs-Ge concurrent discovery; it is an independent
   third computation of shared, well-trodden statistics — which we welcome as an external cross-check that our
   C2 encoding reproduces Ge's numbers byte-for-byte (verified 2026-07-09, including Ge's exact permutation
-  array). Corrections invited. [analyzed 2026-07-08; timing + independent-computation framing added 2026-07-09]
+  array). Corrections invited. [analyzed; timing + independent-computation framing added]
 
 <a id="hacker1982"></a>
 Hacker, E. A. (1982). Temperature and the assignment of the hexagrams of the I-Ching to the calendar.
 *Journal of Chinese Philosophy, 9*(4), 395–400. [doi:10.1163/15406253-00904002](https://doi.org/10.1163/15406253-00904002)
-  [analyzed 2026-07-08 — OUT-OF-SCOPE: guaqi calendar/temperature assignment (monthly yang-line counts
+  [analyzed — OUT-OF-SCOPE: guaqi calendar/temperature assignment (monthly yang-line counts
   correlate ~.96 with temperature records), not the King Wen 64-order; no C1–C5. Background only.]
 
 <a id="hacker1983"></a>
 Hacker, E. A. (1983). A note on formal properties of the later heaven sequence. *Journal of Chinese
 Philosophy, 10*(2), 169–171. [doi:10.1163/15406253-01002004](https://doi.org/10.1163/15406253-01002004)
-  [analyzed 2026-07-08 — OUT-OF-SCOPE: the **8-trigram** Later Heaven (bagua) arrangement (a magic-square
+  [analyzed — OUT-OF-SCOPE: the **8-trigram** Later Heaven (bagua) arrangement (a magic-square
   generative recipe for the trigram circle), a different object from ROAE's 64-hexagram order. Background only.]
 
 <a id="hacker1987"></a>
@@ -2470,7 +2472,7 @@ Hershock, P. D. (1991). The structure of change in the I Ching. *Journal of Chin
   errors; `python3 verify.py --check-classical-groups` reproduces the orbit count and size profile,
   `THREE_GENERATOR_ORBITS=14`, not the comparison with the appendix itself — Codex final review, F01-008#6). Contains no transition statistics or constraint analysis of the King Wen
   order itself; reception history for TR-8, not prior art for any ROAE constraint or result (corrections
-  invited). [analyzed 2026-07-10]
+  invited). [analyzed]
 
 <a id="huang2000"></a>
 Huang, A. (2000). *The numerology of the I Ching: A sourcebook of symbols, structures, and traditional
@@ -2512,7 +2514,7 @@ hexagram interpretation]. Bashu Shushe. (228 pp.)
   pins, the same status as [沈有鼎 1936a](#shen1936)'s 次損益者半. **Counts nothing** — no cardinality,
   bound or estimate of any ordering space. (For anyone quoting p. 31: 否's first line is 初六, not 初九.)
   Its priority argument is inference, consistent with the hedge in
-  [KING_WEN_PROVENANCE.md](KING_WEN_PROVENANCE.md). [read in full 2026-10-09]
+  [KING_WEN_PROVENANCE.md](KING_WEN_PROVENANCE.md). [read in full]
 
 <a id="mckenna-mckenna1975"></a>
 McKenna, T., & McKenna, D. (1975). *The invisible landscape: Mind, hallucinogens, and the I Ching*.
@@ -2547,7 +2549,7 @@ Olsvanger, I. (1948). *Fû-Hsî: The Sage of Ancient China*. Jerusalem: Massadah
   pair structure, obtained under free within-pair orientation — the orientation layer is relaxed, not
   resolved. No adjacency (C2), complement-distance (C3), fixed-start (C4), or wrap-around content. We credit
   the binary-representation precedent to Olsvanger 1948 and invite correction on earlier sources.
-  [analyzed first-hand 2026-07-08]
+  [analyzed first-hand]
 
 <a id="radisic2026"></a>
 Radisic, A. (2026). *Optimal equivariant matchings on the 6-cube, with an application to the King Wen
@@ -2566,8 +2568,8 @@ Schöter, A. (1998). Boolean algebra and the Yi Jing. *The Oracle: The Journal o
 19–34.
   Boolean operations and lattice structure on hexagrams — a functionally complete Boolean algebra
   (complement, OR, AND, XOR) extending the XOR/AND algebra of [Goldenberg (1975)](#goldenberg1975) with
-  the complement operation Goldenberg lacked; does not address the King Wen ordering. [read in full
-  2026-07; previously analyzed via mirror]
+  the complement operation Goldenberg lacked; does not address the King Wen ordering. [read in full;
+  previously analyzed via mirror]
 
 <a id="schulz1982"></a>
 Schulz, L. J. (1982). *Lai Chih-te (1525–1604) and the phenomenology of change* [Doctoral dissertation,
@@ -2652,102 +2654,8 @@ Waley, A. (1933). The Book of Changes. *Bulletin of the Museum of Far Eastern An
 <a id="wilhelm-baynes1967"></a>
 Wilhelm, R. (1967). *The I Ching or Book of Changes* (C. F. Baynes, Trans.; 3rd ed.). Princeton
 University Press.
-  🔴 **CORRECTED 2026-09-04 — this entry said "Hexagram names used throughout" and that was FALSE.**
-  The **shipped data** (`example/hexagrams.csv`, `.json`) carries a structural description built from the
-  two trigrams, plus trigram pinyin (Qian, Kun, Li, Dui …), which name the eight three-line figures and
-  are not hexagram titles. No shipped artifact reproduces this translation. The section "Why you will
-  not find hexagram names here" in `documentation/GUIDE.md` names the convention and declines the
-  translated title for hexagram 1; it named that title until 2026-09-08, when the operator ruling
-  recorded at the end of this entry removed it.
-
-  🔴 **NARROWED THE SAME DAY — one sentence of that correction claimed more than it measured, and the
-  distinction matters because this is a licensing-adjacent claim.** The sentence read: *"A full sweep of
-  every tracked `.md`/`.py`/`.c`/`.csv`/`.json`/`.txt` finds **zero** affirmative uses of a
-  Wilhelm–Baynes hexagram title. The single textual hit is `documentation/GUIDE.md:104` …"*. Both halves
-  are too strong for the search that was actually run.
-
-  **The distinctive full titles are genuinely absent, and that is the load-bearing fact.** It agrees
-  with the operator-closed licensing ruling (see `LICENSING_AUDIT_BEFORE_DISTRIBUTION.md`,
-  `TRANSLATED_NAMES_RULING=REMOVED-AND-CLOSED`, and the remediation commits `bf47eb9e` / `34933bed` /
-  `81ab33e9` of 2026-08-27).
-
-  **The census is now over all 64 titles, and it does not type any of them.** The earlier version of
-  this entry hand-picked six search strings and quoted them here, which meant the entry reproduced the
-  very text it was demonstrating the absence of, and the reproduction command had to exclude this file
-  or it would match its own report. Both problems are gone rather than patched: the search terms are
-  **derived at runtime** from the pre-removal data, which is still reachable in history.
-
-  ```
-  $ git show fc35f485:example/hexagrams.json \
-      | python3 -c 'import json,sys; [print(h["name"]) for h in json.load(sys.stdin)["hexagrams"]]' \
-      | while IFS= read -r t; do printf '%s\t%s\n' "$(git grep -c -F "$t" -- '*' | wc -l)" "$t"; done
-  ```
-
-  **Two measurements, each against a named tree.** Before the 2026-09-08 remediation, on `origin/main`
-  at `fc427bf7` and excluding this file, **38** of the 64 returned zero and **26** did not. After it,
-  on the remediated tree and excluding nothing at all, **54** return zero and **10** do not — and every
-  one of those 10 is a single ordinary English word. **No multi-word title appears anywhere in the
-  tree.** The 26 resolve to the shortened labels in the analysis log (the bulk of them) plus three
-  prose sites:
-
-  | site | what it is |
-  |---|---|
-  | `documentation/GUIDE.md` — "Why you will not find hexagram names here" | **declines** the title for hexagram 1 |
-  | `documentation/CORRECTIONS.md` — the 2026-09-04 entry | quotes that declination |
-  | `documentation/HISTORY.md` — the Branch 24 line | **used** one as a branch label |
-
-  All three were rewritten on 2026-09-08 under the operator ruling below, so the census returns zero
-  affirmative uses today and no longer needs to exclude this file.
-
-  **What the census cannot do, stated plainly.** Most non-zero titles are ordinary English words — one
-  matches in 18 files — and string matching cannot separate the translation from normal prose for
-  those. Every one of their hits is ordinary English: a heading about graceful shutdown; a section of
-  known limitations; a comment telling the reader to raise `max_layer` while memory allows; a page of
-  development notes; and a book title cited in the bibliography. That adjudication was possible only because the non-zero set was
-  small enough to read exhaustively; it is **not** something the grep establishes on its own. And a
-  word-count filter would have been worse than useless here: the one genuine *use* found in prose was a
-  single common word, while both multi-word hits were declinations — the heuristic would have kept the
-  wrong two and dropped the right one.
-
-  **A third count in this entry also failed to reproduce, and it was one written today.** A first
-  version of this paragraph reported "52 of 64 return zero". That figure was measured against the
-  working tree *after* the analysis log had already been rewritten — a mid-remediation state that
-  corresponds to no commit and to neither of the two questions worth asking. It is replaced above by
-  two measurements that each name their tree.
-
-  **Shortened renderings.** The tree also carried abbreviated forms that no full-title search matches
-  — pair labels of the form *X/Y* in prose, and a much larger set in `enumeration/analysis_minimum_constraints.txt`,
-  the captured console log of an analysis run whose generator is no longer in the tree. Those were
-  removed on 2026-09-08 as well. In the log, only the **label column** was rewritten, to the numeric
-  form (`hexagram 49 / hexagram 50`) that the same run already printed for every hexagram its own
-  table lacked; every measurement in that file is byte-identical to the capture, and the file's
-  appended note carries the pre-edit sha256 and the derivation. `solve.c`'s C4 comment, the last
-  occurrence in compiled code, was removed 2026-09-04 (Codex review A8R item 5).
-
-  **Two older counts in this entry did not reproduce either, and no replacement count is offered for
-  either.** One read "20 times across 11 tracked files"; measured against `origin/main` immediately
-  before the removal, the strict literal appeared **16** times across **10** files, and widening to the
-  line-broken form gave **21** across **12** — the published figure matched neither. The other claimed
-  a sweep found **zero** affirmative uses with "the single textual hit" being one file, and both halves
-  were too strong for the search actually run. That is why the surviving claims in this section are
-  stated without numbers except where the number is reproduced by the command printed beside it.
-
-  **The operator ruled on 2026-09-08, and the rule has two categories with no third.** A translator's
-  title may appear inside a citation of *their* work; everything else — including our own prose, our
-  own denials, our own search terms, and the captured output of our own program — is us writing it, and
-  does not appear. The bibliography entry above is category one and is unchanged. Every other site in
-  this repository is category two and has been removed. The right-strength statement is: **no shipped
-  artifact reproduces this translation, and no hexagram-title dataset derived from it is distributed.**
-
-  **No count is given here, and that is deliberate.** A number was asserted twice and was wrong both
-  times: first "zero, and here is the single exception", then "zero". Re-measured 2026-09-08 against
-  `origin/main`, with the canonical title list derived from `fc35f485:example/hexagrams.json` and both
-  named exemptions excluded, the distinctive full titles appear **12** times across three files — all
-  of them inside the census below or the two denials. A third number would rot the same way: every
-  widening of the search has found more than the last, and no rule terminates, so any count is a floor
-  rather than a census. The claims that do not depend on a count are the ones stated above.
-
-  Retained as a standard bibliographic reference for the work itself. [read, no data]
+  No shipped artifact reproduces this translation
+  (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37H-L). [read, no data]
 
 ### Classical sources
 
@@ -2764,7 +2672,7 @@ known through Schulz (1982; 2018) and have since been transcribed directly — s
 
 <a id="moore-biroco"></a><a id="marshall-biroco"></a>
 Marshall, S. J. [pen name Joel Biroco] (n.d.). *Yijing Dao*. biroco.com. https://www.biroco.com/yijing/
-  S. J. Marshall's archive (author of *The Mandate of Heaven*, Columbia University Press, 2001) — host of the Moore papers, Schulz (1990), Waley (1933), and others. **NOTE:** Marshall (Joel Biroco) is a *different person* from Steve Moore (1949–2014), who is cited separately for the Moore 1989/2005 rules; the Cook-derivation review hosted at biroco.com/yijing/cook.htm is by J. Drasny. [swept 2026-07; attribution corrected 2026-07-19 — the entry previously misattributed the site to "Steve Moore." Legacy anchor `moore-biroco` retained for inbound links.]
+  S. J. Marshall's archive (author of *The Mandate of Heaven*, Columbia University Press, 2001) — host of the Moore papers, Schulz (1990), Waley (1933), and others. **NOTE:** Marshall (Joel Biroco) is a *different person* from Steve Moore (1949–2014), who is cited separately for the Moore 1989/2005 rules; the Cook-derivation review hosted at biroco.com/yijing/cook.htm is by J. Drasny. [swept; attribution corrected — the entry previously misattributed the site to "Steve Moore." Legacy anchor `moore-biroco` retained for inbound links.]
 
 <a id="meyer1998"></a>
 Meyer, P. (1998). *The King Wen sequence and the first order of differences*. Web document (Serendipity
@@ -2805,7 +2713,7 @@ on the Meyer entry** — the corresponding priority belongs to McKenna & McKenna
   be verified, and it gave no date for the analysis. The tension was real: what was missing was not the
   evidence but the date and the warning. The evidence is a dated project read that predates the page's
   removal. Nothing about the attribution is weakened here, and no ROAE novelty claim rests on this
-  entry.]** [analyzed 2026-07-04]
+  entry.]** [analyzed]
 
 <a id="vandenberghe1999"></a>
 Van den Berghe, D. (c. 1999–2002). *The explanation of King Wen's order of the 64 hexagrams*. Web
@@ -2828,7 +2736,7 @@ document (icrea site, Belgium; later fourpillars.net). [Archived](https://web.ar
   the rule perfect up to impossibility rather than "almost perfect". On the pair-only-C4 fiber
   (2,703,360 vectors, both openings; re-checked 2026-07-26) exactly 2 vectors attain 30/30, both
   opening (0, 63) — the minimal one reverses precisely the opening pair and his own exception pair
-  3/4 — so, for King Wen's pair order, the exception traces to the classical opening, not to pair geometry alone (another pair order scores 30/30 under the same opening; scoped 2026-11-11, CX-37C-C)
+  3/4 — so, for King Wen's pair order, the exception traces to the classical opening, not to pair geometry alone (another pair order scores 30/30 under the same opening) (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37C-C)
   (fiber-wide P(X ≥ 29) = 1.1097×10⁻⁵ one-sided). The rule was derived from King Wen, so this is exact
   population atypicality of his description, not independent confirmation; see TR-1 §7 for the full scoping.
   His broader reconstruction also audits cleanly: 17 of 19 checkable claim-groups verify exactly,
@@ -2884,7 +2792,7 @@ project: line symbols as GF(2), hexagrams as the mod-2 ring (= GF(2)⁶), the in
 and the "mediating hexagram" (XOR difference) of any pair — set-level prior art for the vector-space
 framing used throughout this repository, distinct from our ordering-level constraint results
 ([SYMMETRY_SEARCH.md](SYMMETRY_SEARCH.md) §Related work). Located via Hacker, Moore & Patsco (2002),
-entry B:154; read in full 2026-07-11 — official interlibrary-loan scan in the private trove; all
+entry B:154; read in full 2026-07-11 — official interlibrary-loan scan; all
 repo-encoded claims (G-T1–T4, T7, incl. the KW5↔KW63-via-KW7 worked example, p. 170) verified against
 the primary text.
 [Schöter (1998)](#schoter1998) independently corroborates this lineage first-hand: he credits
@@ -2934,7 +2842,7 @@ programmatically verified against the King Wen sequence by [`solve.py --books-ve
   the eight whose reversal equals their complement — as a set, the same sixteen that [Ouyang 1993](#ouyang1993)
   treats as an order-16 subgroup (recomputed here, all 16). The set is Zhang's; the subgroup and coset reading is
   Ouyang's. We have not read Zhang's text. Cited for that credit in LITERATURE_RULES_POPULATION_TESTS.md
-  §"Addendum (2026-10-09)" (CX-331). **Counts nothing about orderings.** [read in full 2026-10-09]
+  §"Addendum (2026-10-09)" (CX-331). **Counts nothing about orderings.** [read in full]
 
 ## Encyclopedic & reference links (Wikipedia, OEIS)
 
@@ -2957,7 +2865,7 @@ orientation only — not primary scholarly sources; the primary literature is ci
 *Appended at the end of this file so that no earlier line moves. The Benjamini–Hochberg entry it accompanies is under [Benjamini and Hochberg (1995)](#benjamini-hochberg1995).*
 
 <a id="benjamini-yekutieli2001"></a>
-- **Benjamini, Yoav and Yekutieli, Daniel** (2001). "The control of the false discovery rate in multiple testing under dependency." *Annals of Statistics* 29(4): 1165–1188. [doi:10.1214/aos/1013699998](https://doi.org/10.1214/aos/1013699998) The step-up procedure valid under arbitrary dependence (the BH line divided by Σ1/i), quoted beside every Benjamini–Hochberg reading at the roster total n = 1,452 ([METHODS.md](../reports/METHODS.md) §"Correction-family disclosure"; [TR-8](../reports/TR8_REORDERING_REVISITED.md), [TR-10](../reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md)) (added 2026-11-13, CX-37C-K).
+- **Benjamini, Yoav and Yekutieli, Daniel** (2001). "The control of the false discovery rate in multiple testing under dependency." *Annals of Statistics* 29(4): 1165–1188. [doi:10.1214/aos/1013699998](https://doi.org/10.1214/aos/1013699998) The step-up procedure valid under arbitrary dependence (the BH line divided by Σ1/i), quoted beside every Benjamini–Hochberg reading at the roster total n = 1,452 ([METHODS.md](../reports/METHODS.md) §"Correction-family disclosure"; [TR-8](../reports/TR8_REORDERING_REVISITED.md), [TR-10](../reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md)).
 
 ## Divisibility of counts, and the Z_4 coordinates — the Q-735 note (added 2026-11-13)
 
@@ -2969,3 +2877,94 @@ orientation only — not primary scholarly sources; the primary literature is ci
 - **Cohn, H.** (1999). "2-adic behavior of numbers of domino tilings." *Electronic Journal of Combinatorics* 6, #R14. [doi:10.37236/1446](https://doi.org/10.37236/1446) The odd part of the domino-tiling count of the 2n×2n square is 2-adically continuous in n. Cited with Pachter 1997 (added 2026-11-13).
 - **McKay, B. D. and Wanless, I. M.** (2005). "On the number of Latin squares." *Annals of Combinatorics* 9: 335–344 (arXiv:0909.2101). [doi:10.1007/s00026-005-0261-7](https://doi.org/10.1007/s00026-005-0261-7) The number of reduced Latin squares is divisible by f!, with f about n/2 (an answer to a question of Alter). Cited with Pachter 1997 and Cohn 1999 (added 2026-11-13).
 - **Haanpää, H. and Östergård, P. R. J.** (2014). "Counting Hamiltonian cycles in bipartite graphs." *Mathematics of Computation* 83(286): 979–995. [doi:10.1090/S0025-5718-2013-02741-X](https://doi.org/10.1090/S0025-5718-2013-02741-X) The standard count of the Hamiltonian cycles of the 6-cube Q6. Cited (added 2026-11-13) for context beside the Q-735 note only, as that count; it states no divisibility result, and the constraint system of the Q-735 note is different.
+
+## Appendix — consultation and revision record (by anchor)
+
+*Appended at the end of this file so that no earlier line moves.* Most entries above end with a bracket that
+says how the source was consulted ([read in full], [analyzed], [located] …). Where that bracket, or a short
+*(Added …)* note, also gave a date, the date is recorded here instead, one row per note, with the note as it read
+before the date was moved. 215 lines of the entries above still carry a full date: some of those dates are part of
+the fact (a publication or retrieval date) or of a link address, and the rest are notes not moved out of the entries yet. The git history of this file holds every earlier wording. The kind "read" covers every consultation bracket, whatever it says ([located] included). In the [#ouyang1990](#ouyang1990) record, "…" stands for a pointer to private notes, which is not repeated here.
+
+| anchor | kind | date(s) | record (verbatim, as it stood in the entry) |
+|---|---|---|---|
+| [#lixueqin2003](#lixueqin2003) | read | 2026-07-28, 2026-09-03, 2026-09-05 | [read in full 2026-07-28, 2026-09-03 and 2026-09-05 from the journal's CNKI text layer, which drops Arabic numerals; 曹玮 2002 and 廖名春 2003 read in full 2026-09-05 from the same kind of layer; quotations follow the journals' simplified-character text] |
+| [#mamingzong2023](#mamingzong2023) | read | 2026-09-03 | [ch. 伍 §三 read in full from the extracted text 2026-09-03; the rest of the dissertation not read] |
+| [#luojianjin2017](#luojianjin2017) | added | 2026-09-03 | *(Added 2026-09-03.)* |
+| [#luojianjin2017](#luojianjin2017) | read | 2026-09-03 | [read: head, definitions, both formula passages, the 选首排列 construction, conclusion and references, from the extracted text 2026-09-03 — keyword windows, not all five pages] |
+| [#shiwen1984](#shiwen1984) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#yu1984](#yu1984) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#zhang1984](#zhang1984) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#hanzhongmin1984](#hanzhongmin1984) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#liudajun1985](#liudajun1985) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#zhoulisheng1986](#zhoulisheng1986) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#dinglianghao2024](#dinglianghao2024) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#lizhe2025](#lizhe2025) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#ouyang1990](#ouyang1990) | read | 2026-07 | [analyzed 2026-07; …] |
+| [#ouyang1992](#ouyang1992) | read | 2026-07 | [analyzed 2026-07] |
+| [#ouyang1993](#ouyang1993) | read | 2026-10-08 | [purchased copy; read in full 2026-10-08; the ch. 4 theorems and the §8.2 position claims re-derived against `verify.py`'s bit operations, with a negative control] |
+| [#yuanzuoxing1991](#yuanzuoxing1991) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#caohongjun1995](#caohongjun1995) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#xingwen1996](#xingwen1996) | read | 2026-08-29 | [located 2026-08-29] |
+| [#huangpeirong](#huangpeirong) | read | 2026-08 | [analyzed 2026-08] |
+| [#zhang1994](#zhang1994) | read | 2026-07 | [analyzed 2026-07] |
+| [#zhang1994](#zhang1994) | read | 2026-09-03 | [2011 paper read in part from the extracted text 2026-09-03 — header, abstract, the tally and 主卦/散卦 passages, the references; not end to end] |
+| [#jiaoxun](#jiaoxun) | added | 2026-08-16 | *(Added 2026-08-16.)* |
+| [#jiaoxun](#jiaoxun) | read | 2026-08-16 | [analyzed 2026-08-16] |
+| [#laizhide](#laizhide) | read | 2026-08-16 | [analyzed 2026-08-16] |
+| [#wucheng](#wucheng) | read | 2026-08-16 | [read from two independent transcriptions 2026-08-16] |
+| [#yuyan](#yuyan) | read | 2026-08-20, 2026-08-16 | [NOT obtained as a text; the 上下經說 passage held in print via 謝向榮 2005 p. 19 and verified arithmetically 2026-08-20; 周易集說 read once online 2026-08-16, NOT in full; 讀易舉要 卷三–四 known through 李尚信 1999/2000 only] |
+| [#cuishu](#cuishu) | read | 2026-08-16 | [read from the print 2026-08-16] |
+| [#ma2001](#ma2001) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#ma2001](#ma2001) | read | 2026-09-04/05 | [front matter read in full from photographs 2026-09-04/05; plates spot-checked by eye, not measured; the volume's 釋文考釋 NOT read beyond the pages named] |
+| [#chenxiejun2001](#chenxiejun2001) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#chenxiejun2001](#chenxiejun2001) | read | 2026-09-04 | [序 read in full from photographs 2026-09-04; the 1999–2000 items NOT obtained] |
+| [#pu2001](#pu2001) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#pu2001](#pu2001) | read | 2026-09-05 | [說明 read in full 2026-09-05; 考釋 p. 220 only; pp. 221–301 NOT read] |
+| [#chenpeifen2001](#chenpeifen2001) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#chenpeifen2001](#chenpeifen2001) | read | 2026-09-05 | [說明 and pp. 174–176 read in full 2026-09-05; pp. 177–214 NOT read] |
+| [#pu2002](#pu2002) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#pu2002](#pu2002) | read | 2026-09-05 | [說明 read in full 2026-09-05; 考釋 and 附錄 NOT held] |
+| [#pu2003](#pu2003) | read | 2026-08-16 | [analyzed 2026-08-16] |
+| [#lishangxin2004](#lishangxin2004) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#lishangxin2004](#lishangxin2004) | read | 2026-08-20, 2026-09-03 | [read in full from 400 dpi page images 2026-08-20; thesis re-verified against the extracted text 2026-09-03] |
+| [#jiangguanghui2004](#jiangguanghui2004) | read | 2026-09-05 | [read in full from the repost 2026-09-05; print not held] |
+| [#wangzhenfu2004](#wangzhenfu2004) | read | 2026-09-05 | [read in full 2026-09-05 from the CNKI text layer, in which 匚 prints as 巨 and Arabic numerals are dropped; pp. 10, 14, 15 and 16 verified on the page image (the 文章編號 and 收稿 date are read from the image); pp. 11–13 text layer only; quotations follow the journal's simplified-character text] |
+| [#chenrenren2005](#chenrenren2005) | read | 2026-08-20, 2026-09-05 | [read in full 2026-08-20 (visual); the four passages quoted here re-verified against the PDF's text layer 2026-09-05; the 谢金良 original NOT obtained; 王振复's obtained and read 2026-09-05] |
+| [#fangzhensan2005](#fangzhensan2005) | read | 2026-08-16, 2026-08-20, 2026-09-03 | [read in full 2026-08-16; table transcribed twice independently, cell-identical, 2026-08-20; frame re-verified from the PDF's first page 2026-09-03] |
+| [#xiexiangrong2005](#xiexiangrong2005) | read | 2026-08-16, 2026-09-05 | [read in full 2026-08-16, audited the same day with four claims of that read corrected; key passages (結語, the eight, the fading instances, the 俞琰 quotation) re-verified from the PDF's simplified-character text layer 2026-09-05; journal p. 32 held via the following article] |
+| [#kondo2005](#kondo2005) | read | 2026-08-16, 2026-09-04 | [analyzed via the Chinese translation 2026-08-16; read in full via the Chinese translation 2026-09-04; Japanese original not obtained] |
+| [#sun-li2008](#sun-li2008) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#sun-li2008](#sun-li2008) | read | 2026-09-04 | [read in full 2026-09-04 from the preserved HTML; glyph images lost] |
+| [#hezeheng2009](#hezeheng2009) | read | 2026-09-03, 2026-09-04 | [read in full from page images 2026-09-03; symbol passages pp. 73–93 re-read 2026-09-04; the held PDF's text layer is empty] |
+| [#wuyong2013](#wuyong2013) | added | 2026-09-05 | *(Added 2026-09-05.)* |
+| [#wuyong2013](#wuyong2013) | read | 2026-09-03, 2026-09-04 | [read in part from the extracted text 2026-09-03 and 2026-09-04 — head, symbol table, 匚/艮/function passages, conclusion; NOT read end to end] |
+| [#lishangxin2002](#lishangxin2002) | read | 2026-08-16 | [analyzed 2026-08-16; free PDF from the Shandong University 易學 centre] |
+| [#li2007](#li2007) | read | 2026-08-24, 2026-08-27 | [analyzed first-hand 2026-08-24; principles extracted verbatim and adjudicated 2026-08-27] |
+| [#chenrenren2013](#chenrenren2013) | read | 2026-09-03, 2026-10-08 | [read in full from the extracted text 2026-09-03; the CNKI text layer drops Arabic numerals; the count is printed — 「共11对22个自然卦」 (p. 67; also p. 61) — page-verified 2026-10-08; frame verified from the PDF's first page] |
+| [#suenaga2012](#suenaga2012) | read | 2026-07 | [analyzed 2026-07; obtained via Hiroshima OA] |
+| [#luojianjin2015](#luojianjin2015) | read | 2026-07-30 | [analyzed 2026-07-30] |
+| [#suli2019](#suli2019) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#suli2019b](#suli2019b) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#sunxiangdong2020](#sunxiangdong2020) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#chenzhuangwei2007](#chenzhuangwei2007) | read | 2026-08, 2026-08-24, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-24, re-checked 2026-08-27] |
+| [#huangshisheng1997](#huangshisheng1997) | read | 2026-08-24, 2026-08-27, 2026-09-04 | [obtained and read first-hand 2026-08-24; adjudicated 2026-08-27; characterisation corrected 2026-09-04] |
+| [#guanxiaosi1995](#guanxiaosi1995) | read | 2026-08, 2026-08-27, 2026-09-04 | [read in full 2026-08; adjudicated 2026-08-27; both papers re-read from page images 2026-09-04, characterisation of the 2004 title corrected, verdict unchanged] |
+| [#shiningzhong2011](#shiningzhong2011) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#caifeizhou2020](#caifeizhou2020) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#lizhen2020](#lizhen2020) | read | 2026-10-08, 2026-10-09 | [read in full 2026-10-08 from open-access reposts; page numbers from the paginated CNKI PDF, 2026-10-09] |
+| [#liuyongkun2024](#liuyongkun2024) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#wanglindong2024](#wanglindong2024) | read | 2026-08, 2026-08-27 | [read in full 2026-08; adjudicated 2026-08-27] |
+| [#demoura-ullrich2021](#demoura-ullrich2021) | added | 2026-11-10 | *(Added 2026-11-10.)* |
+| [#clarke1987](#clarke1987) | read | 2026-07-09 | [analyzed 2026-07-09 — OUT-OF-SCOPE: divination mechanics, not the ordering. Computes yarrow-stalk vs. three-coin line-change probabilities over the 4,096 = 64×64 cast → related-hexagram space and derives a hexagram study-prioritization heuristic; never permutes or statistically tests the King Wen sequence, so not found to be prior art for any ROAE null-model / ordering result. Appears in the same JCP 14:1 issue as Hacker (1987), immediately following it. Cites Gardner (1974, *Scientific American*) for the yarrow 1/16-yin vs. 3/16-yang per-line change probabilities — divination content from the same Jan-1974 column cited in full at [Gardner (1974)](#gardner1974); Clarke builds on its divination-probability content, ROAE leans on its ordering-problem statement. Background only.] |
+| [#ge2026](#ge2026) | read | 2026-07-08, 2026-07-09 | [analyzed 2026-07-08; timing + independent-computation framing added 2026-07-09] |
+| [#hacker1982](#hacker1982) | read | 2026-07-08 | [analyzed 2026-07-08 — OUT-OF-SCOPE: guaqi calendar/temperature assignment (monthly yang-line counts correlate ~.96 with temperature records), not the King Wen 64-order; no C1–C5. Background only.] |
+| [#hacker1983](#hacker1983) | read | 2026-07-08 | [analyzed 2026-07-08 — OUT-OF-SCOPE: the **8-trigram** Later Heaven (bagua) arrangement (a magic-square generative recipe for the trigram circle), a different object from ROAE's 64-hexagram order. Background only.] |
+| [#hershock1991](#hershock1991) | read | 2026-07-10 | [analyzed 2026-07-10] |
+| [#lishangxin2008a](#lishangxin2008a) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#olsvanger1948](#olsvanger1948) | read | 2026-07-08 | [analyzed first-hand 2026-07-08] |
+| [#schoter1998](#schoter1998) | read | 2026-07 | [read in full 2026-07; previously analyzed via mirror] |
+| [#marshall-biroco](#marshall-biroco) | read | 2026-07, 2026-07-19 | [swept 2026-07; attribution corrected 2026-07-19 — the entry previously misattributed the site to "Steve Moore." Legacy anchor `moore-biroco` retained for inbound links.] |
+| [#meyer1998](#meyer1998) | read | 2026-07-04 | [analyzed 2026-07-04] |
+| [#yinjiangcheng2023](#yinjiangcheng2023) | read | 2026-10-09 | [read in full 2026-10-09] |
+| [#benjamini-yekutieli2001](#benjamini-yekutieli2001) | added | 2026-11-13 | (added 2026-11-13, CX-37C-K) |

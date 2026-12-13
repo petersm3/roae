@@ -789,9 +789,9 @@ The algebra and the counting question both have earlier sources.
 
 **The algebra.** Treating the 64 hexagrams as six-bit vectors, with flipping and reversing as
 operations on them, has been worked out independently many times. In the chain we have traced,
-ROAE is the **seventh** independent arrival, after Goldenberg (1975, the first in a Western
+ROAE is the **seventh** arrival we count as independent (for Yuan and Cao on plausibility only, as noted below), after Goldenberg (1975, the first in a Western
 language), Ouyang Weicheng (framework published in 1986; fullest account in 1992), Yuan Zuoxing
-(1991), Cao Hongjun, Li Shuzhong and Liu Yanan (1995), Suenaga (2012) and Radisic (2026). Schöter
+(1991), Cao Hongjun, Li Shuzhong and Liu Yanan (1995), Suenaga (2012) and Radisic (2026) *(corrected 2026-12-13, CX-37H-M: this read "ROAE is the **seventh** independent arrival", which, read alone, stated as settled an independence that the texts leave open for Yuan and Cao; Codex F11-010#3)*. Schöter
 (1998) is a further arrival outside that chain: he reports that most of his work came before he
 learned of Goldenberg. Neither Yuan nor Cao cites Ouyang, so their independence from him is
 plausible but cannot be proven from the texts. Radisic proved in Lean that, among pairings built
@@ -799,7 +799,7 @@ from reversal or complementation, the classical pairing is the unique one with t
 Hamming distance within pairs. All of these work on the set of 64 hexagrams. As far as we know,
 none of them studies the space of valid *orderings* as a set to be counted or acted on by a group,
 which is this project's object. ([CITATIONS.md](../documentation/CITATIONS.md), the "seventh
-independent arrival" passage.)
+arrival" passage.)
 
 **The counting question.** Asking how many orderings the hexagrams admit is not new either. Luo
 Jianjin (2015) posed it in a mathematics journal, noting that the answer should be far smaller than

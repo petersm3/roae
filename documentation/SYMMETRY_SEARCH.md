@@ -28,7 +28,7 @@ relabelings of KW, all with complement distance 776 exactly.
 *Novelty status (hedge aligned with CITATIONS 2026-08-06): we are not aware of a prior statement of this
 symmetry group for the King Wen constraint system **on orderings**. The ambient hexagram-level algebra it
 acts through is prior art and is not claimed: the (Z/2)⁶/XOR framing and hexagram-level group actions
-has, on [CITATIONS.md](CITATIONS.md)'s current accounting, **six independent pre-ROAE arrivals**:
+has, on [CITATIONS.md](CITATIONS.md)'s current accounting, **six pre-ROAE arrivals counted there as independent** (for Yuan and Cao on plausibility only) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37H-M):
 [Goldenberg (1975)](CITATIONS.md#goldenberg1975), [Ouyang (1992)](CITATIONS.md#ouyang1992) (the
 fullest, with proofs and subgroup×coset partitions of historical sequences; his
 [1990](CITATIONS.md#ouyang1990) already states the group),

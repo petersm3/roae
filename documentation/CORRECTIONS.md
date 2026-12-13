@@ -43682,3 +43682,204 @@ text; it does not check that any sentence is true.
 Developed with AI assistance (Claude, Anthropic): wording by Claude Fable 5.2 (claude-fable-5-2) in an adversarial
 review, a pre-Codex read, which added the sixth site, and a ruling on Codex's review of this change, which added the two pointers, and a ruling on its confirmation round, which added the scope clause; built and checked by a Claude Opus 5.5 lane. Finding by OpenAI Codex (gpt-6-astra); review of this
 change by OpenAI Codex (gpt-6.2-astra).
+
+## CX-37H-L — CITATIONS.md: nine dated in-place correction pointers become undated pointers, one dated "added" note moves to the appendix, the words they carried are recorded here, and the Wilhelm & Baynes licensing record moves here (documentation/CITATIONS.md; tests.py)
+
+**2026-12-13.** **Source.** Backlog Q-1026 (CITATIONS.md as a stand-alone set of facts; design by Claude Fable 5.2,
+2026-10-17; its rulings of 2026-12-10). This is the umbrella entry of that cleanup. It records what the entries of
+CITATIONS.md lost when their dated notes moved, so that the record of each change is kept. The two removed pointers to
+private notes are described below, not quoted; the git history of CITATIONS.md holds them. The dates in the consultation
+brackets, and the bare "Added" notes, moved to the appendix at the end of CITATIONS.md, one row per note; those are not
+corrections, so they are not listed here. The Goldenberg entry still gives its consultation date in prose ("read in
+full 2026-07-11").
+
+**Dated pointers made undated.** The form is now `(corrected; [CORRECTIONS](CORRECTIONS.md) CX-<n>)`, or
+`(scoped; …)` for a scoping. The date and the old words are in the entry or entries the pointer names. For two notes
+(marked "here" in the last column) no earlier entry holds the exact old words, so their pointers name this entry as
+well. Each note as it read:
+
+| site in CITATIONS.md | note as it read (verbatim; "…" marks a sentence that stays in the entry) | old words recorded at |
+|---|---|---|
+| [#kongyingda](CITATIONS.md#kongyingda), C1 | ("a rival the tradition supplied rather than one we constructed" until 2026-10-17, CX-35T-L; the group is our assembly, as the entry above says) | CX-35T-L |
+| §C2, the status line | ⚠ *(reworded 2026-11-14, CX-37C-Y: this read "independently verifies it across the canonical datasets".)* | here, item 1 (CX-37C-Y paraphrases it) |
+| [#ouyang1992](CITATIONS.md#ouyang1992) | ([Goldenberg 1975](CITATIONS.md#goldenberg1975) precedes it; corrected 2026-10-17, CX-35T-C: this read "The earliest and fullest") | CX-35T-C (the link here points into CITATIONS.md; in the entry it was `#goldenberg1975`) |
+| [#curie1894](CITATIONS.md#curie1894) | (scoped 2026-10-17, CX-35T-G) | CX-35T-G (a scoping; no words were removed) |
+| [#cakelpr2021](CITATIONS.md#cakelpr2021) | *(Reworded 2026-11-10: this read "behind every "verified checker" claim in this repository" and "whenever a certificate is said to rest on a *formally verified* checker". … CORRECTIONS.md CX-37A-A. "Cited for the certified counts" until 2026-11-14, CX-37C-Y: those checkers accepted each piece; the sum is not theirs.)* | CX-37A-A (the 2026-11-10 rewording) and CX-37C-Y; the sentence the note held between those words stays in the entry as its current text; the word "now" was dropped from that sentence |
+| §"What is original to ROAE", item 3 | ⚠ *(Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing with scale". Three budgets are three measurements, not a rule about scale; the numbers are unchanged.)* | CX-37G-L |
+| [#drasny2007](CITATIONS.md#drasny2007) | (room c ties another window; "verifiably the" until 2026-11-12, CX-37C-J) | CX-37C-J |
+| [#vandenberghe1999](CITATIONS.md#vandenberghe1999) | (another pair order scores 30/30 under the same opening; scoped 2026-11-11, CX-37C-C) | CX-37C-C (a scoping; no words were removed) |
+| [#oeis-a102241](CITATIONS.md#oeis-a102241) | *(Corrected 2026-11-01: this read "Used as the source of ROAE's `binary_hexagrams` constants in `roae.py`"; CX-36J-I.)* | here, item 2 (CX-36J-I quotes it without "in `roae.py`") |
+| [#benjamini-yekutieli2001](CITATIONS.md#benjamini-yekutieli2001) | (added 2026-11-13, CX-37C-K) | the appendix of CITATIONS.md (an addition, not a correction) |
+
+**Recorded here because no earlier entry holds the exact words.**
+1. CITATIONS.md's C2 status line said that ROAE "independently verifies it across the canonical datasets".
+2. CITATIONS.md's OEIS A102241 entry said the sequence was "Used as the source of ROAE's `binary_hexagrams`
+   constants in `roae.py`".
+
+**Other changes to CITATIONS.md in this cleanup.**
+- Two sentences pointed to a "2026-08-16/29 entry" of HISTORY.md, at [#yuyan](CITATIONS.md#yuyan) and
+  [#xiejinliang2004](CITATIONS.md#xiejinliang2004). HISTORY.md has no entry with that date. Each now links to the
+  HISTORY.md entries that hold the statement.
+- A pointer to private notes was removed from two places: the consultation bracket of
+  [#ouyang1990](CITATIONS.md#ouyang1990), and the reading note of [#goldenberg1975](CITATIONS.md#goldenberg1975),
+  which keeps "official interlibrary-loan scan".
+- A short note under the title now says how to read the file and where this record lives.
+
+**The Wilhelm & Baynes entry.** The entry [#wilhelm-baynes1967](CITATIONS.md#wilhelm-baynes1967) held the project's
+own record of a licensing-adjacent correction: what the entry said until 2026-09-04 and why that was false, the
+narrowing of that correction the same day, the census of the translated titles, and the operator's ruling of
+2026-09-08. That record is about the entry's own earlier wording, so it moved here, word for word, with the operator's
+approval; the appendix of CITATIONS.md is for how and when a source was read. The entry keeps the citation, one
+sentence of current fact (no shipped artifact reproduces this translation) and an undated pointer to this entry.
+One change was made inside the record: a private file name is replaced by "[a private licensing audit]", in square
+brackets, because public text does not name private files. The words "above", "below" and "this entry" in the
+record refer to its old place in CITATIONS.md, and its counts are the ones measured on the dates it names. One
+statement in the record does not hold for this file, and did not in the commit that first published the record
+(that commit also carries the 2026-09-08 entry named below): the record says that three
+prose sites, one of them the 2026-09-04 entry of this file, "were rewritten on 2026-09-08", and that no multi-word
+title appears anywhere in the tree. The rewording of that 2026-09-04 entry was reverted the same day, because this
+file is append-only, so that entry still holds the translated title for hexagram 1 once, inside a quotation. The
+entry "2026-09-08 — the translated-name ruling meets an append-only file, and the file wins" in this file records
+that. For that reason the sentence kept in CITATIONS.md says only that no shipped artifact reproduces the
+translation. The record, as it stood in the entry, from its first line to its last:
+
+  🔴 **CORRECTED 2026-09-04 — this entry said "Hexagram names used throughout" and that was FALSE.**
+  The **shipped data** (`example/hexagrams.csv`, `.json`) carries a structural description built from the
+  two trigrams, plus trigram pinyin (Qian, Kun, Li, Dui …), which name the eight three-line figures and
+  are not hexagram titles. No shipped artifact reproduces this translation. The section "Why you will
+  not find hexagram names here" in `documentation/GUIDE.md` names the convention and declines the
+  translated title for hexagram 1; it named that title until 2026-09-08, when the operator ruling
+  recorded at the end of this entry removed it.
+
+  🔴 **NARROWED THE SAME DAY — one sentence of that correction claimed more than it measured, and the
+  distinction matters because this is a licensing-adjacent claim.** The sentence read: *"A full sweep of
+  every tracked `.md`/`.py`/`.c`/`.csv`/`.json`/`.txt` finds **zero** affirmative uses of a
+  Wilhelm–Baynes hexagram title. The single textual hit is `documentation/GUIDE.md:104` …"*. Both halves
+  are too strong for the search that was actually run.
+
+  **The distinctive full titles are genuinely absent, and that is the load-bearing fact.** It agrees
+  with the operator-closed licensing ruling (see [a private licensing audit],
+  `TRANSLATED_NAMES_RULING=REMOVED-AND-CLOSED`, and the remediation commits `bf47eb9e` / `34933bed` /
+  `81ab33e9` of 2026-08-27).
+
+  **The census is now over all 64 titles, and it does not type any of them.** The earlier version of
+  this entry hand-picked six search strings and quoted them here, which meant the entry reproduced the
+  very text it was demonstrating the absence of, and the reproduction command had to exclude this file
+  or it would match its own report. Both problems are gone rather than patched: the search terms are
+  **derived at runtime** from the pre-removal data, which is still reachable in history.
+
+  ```
+  $ git show fc35f485:example/hexagrams.json \
+      | python3 -c 'import json,sys; [print(h["name"]) for h in json.load(sys.stdin)["hexagrams"]]' \
+      | while IFS= read -r t; do printf '%s\t%s\n' "$(git grep -c -F "$t" -- '*' | wc -l)" "$t"; done
+  ```
+
+  **Two measurements, each against a named tree.** Before the 2026-09-08 remediation, on `origin/main`
+  at `fc427bf7` and excluding this file, **38** of the 64 returned zero and **26** did not. After it,
+  on the remediated tree and excluding nothing at all, **54** return zero and **10** do not — and every
+  one of those 10 is a single ordinary English word. **No multi-word title appears anywhere in the
+  tree.** The 26 resolve to the shortened labels in the analysis log (the bulk of them) plus three
+  prose sites:
+
+  | site | what it is |
+  |---|---|
+  | `documentation/GUIDE.md` — "Why you will not find hexagram names here" | **declines** the title for hexagram 1 |
+  | `documentation/CORRECTIONS.md` — the 2026-09-04 entry | quotes that declination |
+  | `documentation/HISTORY.md` — the Branch 24 line | **used** one as a branch label |
+
+  All three were rewritten on 2026-09-08 under the operator ruling below, so the census returns zero
+  affirmative uses today and no longer needs to exclude this file.
+
+  **What the census cannot do, stated plainly.** Most non-zero titles are ordinary English words — one
+  matches in 18 files — and string matching cannot separate the translation from normal prose for
+  those. Every one of their hits is ordinary English: a heading about graceful shutdown; a section of
+  known limitations; a comment telling the reader to raise `max_layer` while memory allows; a page of
+  development notes; and a book title cited in the bibliography. That adjudication was possible only because the non-zero set was
+  small enough to read exhaustively; it is **not** something the grep establishes on its own. And a
+  word-count filter would have been worse than useless here: the one genuine *use* found in prose was a
+  single common word, while both multi-word hits were declinations — the heuristic would have kept the
+  wrong two and dropped the right one.
+
+  **A third count in this entry also failed to reproduce, and it was one written today.** A first
+  version of this paragraph reported "52 of 64 return zero". That figure was measured against the
+  working tree *after* the analysis log had already been rewritten — a mid-remediation state that
+  corresponds to no commit and to neither of the two questions worth asking. It is replaced above by
+  two measurements that each name their tree.
+
+  **Shortened renderings.** The tree also carried abbreviated forms that no full-title search matches
+  — pair labels of the form *X/Y* in prose, and a much larger set in `enumeration/analysis_minimum_constraints.txt`,
+  the captured console log of an analysis run whose generator is no longer in the tree. Those were
+  removed on 2026-09-08 as well. In the log, only the **label column** was rewritten, to the numeric
+  form (`hexagram 49 / hexagram 50`) that the same run already printed for every hexagram its own
+  table lacked; every measurement in that file is byte-identical to the capture, and the file's
+  appended note carries the pre-edit sha256 and the derivation. `solve.c`'s C4 comment, the last
+  occurrence in compiled code, was removed 2026-09-04 (Codex review A8R item 5).
+
+  **Two older counts in this entry did not reproduce either, and no replacement count is offered for
+  either.** One read "20 times across 11 tracked files"; measured against `origin/main` immediately
+  before the removal, the strict literal appeared **16** times across **10** files, and widening to the
+  line-broken form gave **21** across **12** — the published figure matched neither. The other claimed
+  a sweep found **zero** affirmative uses with "the single textual hit" being one file, and both halves
+  were too strong for the search actually run. That is why the surviving claims in this section are
+  stated without numbers except where the number is reproduced by the command printed beside it.
+
+  **The operator ruled on 2026-09-08, and the rule has two categories with no third.** A translator's
+  title may appear inside a citation of *their* work; everything else — including our own prose, our
+  own denials, our own search terms, and the captured output of our own program — is us writing it, and
+  does not appear. The bibliography entry above is category one and is unchanged. Every other site in
+  this repository is category two and has been removed. The right-strength statement is: **no shipped
+  artifact reproduces this translation, and no hexagram-title dataset derived from it is distributed.**
+
+  **No count is given here, and that is deliberate.** A number was asserted twice and was wrong both
+  times: first "zero, and here is the single exception", then "zero". Re-measured 2026-09-08 against
+  `origin/main`, with the canonical title list derived from `fc35f485:example/hexagrams.json` and both
+  named exemptions excluded, the distinctive full titles appear **12** times across three files — all
+  of them inside the census below or the two denials. A third number would rot the same way: every
+  widening of the search has found more than the last, and no rule terminates, so any count is a floor
+  rather than a census. The claims that do not depend on a count are the ones stated above.
+
+  Retained as a standard bibliographic reference for the work itself. [read, no data]
+
+**Not changed.** No citation, figure, count, verdict or attribution.
+
+Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, backlog Q-1026; the design and the rulings by
+Claude Fable 5.2 (claude-fable-5-2). Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds; its findings
+narrowed the text of this entry, of the reader note and of the appendix, and changed the tests.
+
+## CX-37H-M — the "seventh arrival" sentences say which arrivals are counted as independent, and a rung sentence is narrowed (reports/CAPSTONE_GUIDE.md; documentation/CITATIONS.md; documentation/SYMMETRY_SEARCH.md; reports/FULL31_EXACT_AGGREGATES.md; tests.py)
+
+**2026-12-13.** **Source.** Codex (gpt-6-astra), final review, F11-010#3 (in the numbering of its 2026-10-26
+re-pinned run; CX-387 cites an F11-010#3 from an earlier run, which names a different finding) and F11-019#2.
+Backlog Q-1049, rows D538 and D540 of the FV2 slice-1 triage. CX-37C-T listed D538 under "Not changed here".
+
+**What was published, and what it says now.**
+- **The capstone guide, §7 "The algebra".** It read "In the chain we have traced, ROAE is the **seventh**
+  independent arrival, after Goldenberg …". Read alone, that sentence says all seven arrivals are known to be
+  independent. Two sentences later the guide says that neither Yuan nor Cao cites Ouyang, so their independence
+  from him is plausible but cannot be proven from the texts. The counting sentence now reads "ROAE is the
+  **seventh** arrival we count as independent (for Yuan and Cao on plausibility only, as noted below)". The
+  section's pointer to CITATIONS.md now names the "seventh arrival" passage. The guide keeps the old words in a
+  dated note.
+- **CITATIONS.md, the "priority ceded" chain.** It read "By our current accounting ROAE is the **seventh
+  independent arrival** at this algebra", and the same doubt came later in the paragraph. It now reads "the
+  **seventh arrival** at this algebra that we count as an independent arrival (for Yuan and Cao on plausibility
+  only; see the end of this paragraph)", with an undated pointer to this entry.
+- **SYMMETRY_SEARCH.md, the opening section.** It read "**six independent pre-ROAE arrivals**". It now reads
+  "**six pre-ROAE arrivals counted there as independent** (for Yuan and Cao on plausibility only)", with an
+  undated pointer to this entry.
+- **FULL31_EXACT_AGGREGATES.md, "Who it is for".** It said of the n=19 and n=21 rungs that "neither answers
+  anything about the real object". That was broader than the facts. It now says that each is an exact count of
+  its own smaller problem, which by itself gives no estimate of the full problem's count, and links to the capstone
+  guide's description of a rung. The report keeps the old words in a dated note.
+- The Yuan/Cao sentences, the count (seventh; six before ROAE), the order of the chain and the line counts of the
+  four documents named above are unchanged. This does not say that Yuan or Cao drew on Ouyang; nothing we have read
+  shows that. It makes no new claim about what any of the seven texts cites.
+- **Tests.** `TestBatchQ1049D538` in tests.py pins the new and old wordings as exact strings, each with a fixed
+  count. It does not parse the prose and does not check that any sentence is true.
+
+**Not changed.** No figure, count of solutions, verdict, canonical sha or priority claim.
+
+Wording of the four sentences by Claude Fable 5.2 (claude-fable-5-2). Developed with AI assistance (Claude,
+Anthropic): claude-opus-5-5, backlog Q-1049; the defects were found by Codex (gpt-6-astra), final review,
+F11-010#3 and F11-019#2. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds; its findings narrowed
+the rung sentence and this entry, and changed the tests.

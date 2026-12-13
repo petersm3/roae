@@ -15,7 +15,7 @@ reader checking it wants to know; it also covered the rounded `layer GB` column.
 [VERIFY.md](../documentation/VERIFY.md) and by the independent per-layer recount in §2 below. A
 reader who wants to *do their own research* is served by neither, because
 the n=19 f-ladder is about **0.0027 %** of the full-31 f-ladder on disk, and n=21 about **0.013 %**,
-and neither answers anything about the real object. Exact per-layer widths and
+and each is an exact count of its own smaller problem, which by itself gives no estimate of the full problem's count ([CAPSTONE_GUIDE.md §3](CAPSTONE_GUIDE.md#3-the-first-real-question), where each rung is described) ⚠ **[CORRECTED 2026-12-13 (Q-1049, Codex F11-019#2) — this read "and neither answers anything about the real object", which was broader than the facts: each rung is an exact count of a smaller problem of its own.]** Exact per-layer widths and
 masses let you test scaling laws, size your own build, or contradict us with arithmetic.
 ⚠ **[CORRECTED 2026-09-24 (Q-726) — this sentence gave n=19 as roughly 0.015 per cent of scale,
 about 5.6× too high, with no stated basis.]** The ratios are now `*.bin` bytes over the measured

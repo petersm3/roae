@@ -216,8 +216,6 @@ REVIEWED = {
         ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('reports/evidence/f11/RESULTS.md', '9edd6499ea44'):
         ('1', 'reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
-    ('documentation/CITATIONS.md', '441a9b35a8ce'):
-        ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PARTITION_STABILITY_BOUNDARIES.md', '2435473d9c8c'):
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PERFORMANCE_HISTORY.md', '8f0215edb575'):
@@ -1504,6 +1502,10 @@ REVIEWED = {
         ('1', 'reviewed:bullets-now-read-precursor-set-and-observed'),
     ('viz/viz_tr4_boundary_information.md', '4597c3528c63'):
         ('1', 'reviewed:dated-note-CX-37B-A-bounds-k-by-23'),
+    ('reports/CAPSTONE_GUIDE.md', '746ed74317ff'):
+        ('1', 'reviewed:Q1049-D538-dated-note-keeps-the-old-words;sentence-already-states-the-corrected-wording'),
+    ('reports/FULL31_EXACT_AGGREGATES.md', '8915639b785e'):
+        ('1', 'reviewed:Q1049-D538-dated-note-keeps-the-old-words;sentence-already-states-the-corrected-wording'),
 }
 
 # SOLO_ANCHORED — markers a one-file ablation (Q-936 (a)) named for a gate finding that cites no

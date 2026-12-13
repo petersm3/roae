@@ -474,7 +474,7 @@ classify() {
             # FV2-G3a (Codex gpt-6-astra F06-002#1): the enclosing marker is `[Word date ...` OR `(Word date ...`,
             # and it is still open at the token when its OWN bracket depth has not returned to zero -- a
             # nested Markdown link `[x](y)` inside the marker closes nothing (the first `]` used to end it,
-            # so the CITATIONS.md:108 marker "[CORRECTED 2026-09-01 -- ... [SOLVE.md](SOLVE.md) ..." bound
+            # so the CITATIONS.md:110 marker "[CORRECTED 2026-09-01 -- ... [SOLVE.md](SOLVE.md) ..." bound
             # to the first date of the line instead). The last such opener before the token is the candidate.
             # A `[` opener takes any word (the ledger marker shape, as before); a `(` opener only one of the
             # correction words scripts/correction_marker_inventory.sh admits for its parenthesised form (Q-935):
