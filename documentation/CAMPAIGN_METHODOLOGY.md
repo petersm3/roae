@@ -764,14 +764,14 @@ The choices that **do** matter for correctness:
 - **Source git ref** of `solve.c` at build time (the only "source" the
   canonical depends on)
 - **Per-cell node budget** (the scale-defining parameter)
-- **Host environment factors at very small scales** — see next section
+- **Host environment factors at very small scales** — see next section ⚠ *(Scoped 2026-12-14, Codex final review F12-010#10: kept as something to check, not a measured effect. The next section's 2026-09-04 correction found no host sensitivity in the record; the 1 T difference this pointed to was the per-cell budget, the bullet above.)*
 
 ---
 
 ## 6. Sha stability vs host-environment fragility
 
-Empirical finding from the project: **canonical sha stability is a function
-of budget-vs-tree-size ratio**.
+Empirical finding from the project: **where a run was repeated, the same source, depth and per-cell budget reproduced the sha,
+and in the two cases where the per-cell budget was changed (1 T and 11.2 T) the sha changed**. ⚠ *(Corrected 2026-12-14, Codex final review F12-010#10: this read "canonical sha stability is a function of budget-vs-tree-size ratio". The record below shows the same two facts at 1 T and at 11.2 T, so it supports no dependence on that ratio.)*
 
 At very small budgets (e.g., 1 T = 6.3 M nodes per cell), the per-cell tree
 is so big that the budget cuts off in the middle of a sub-tree, and the exact
@@ -781,10 +781,10 @@ cutoff. At 1 T scale two budgets that differ by 892 nodes per cell give two
 *different* shas for the same source code (first bullet below). ⚠ *(Corrected 2026-09-25, Q-763: this paragraph attributed 1 T sha
 differences to host factors — compiler version, allocator, scheduler, microcode, moving between hosts — the evidence the marker below withdraws.)*
 
-At canonical scales used by the project (11.2 T and above), the per-cell
-budget is large enough that the budget-cutoff happens at a deeper, more
-deterministic point in the search tree, and a fixed *difference* in budget
-moves proportionally fewer records. Empirically:
+At canonical scales used by the project (11.2 T and above) the same two facts hold where they were tested. A fixed source,
+depth and per-cell budget reproduced the sha (the bullets below), and the one changed budget did not: a 52-node
+change at 11.2 T produced a non-canonical sha (the reproducer notes below). ⚠ *(Corrected 2026-12-14, Codex final review F12-010#10: this read "the per-cell budget is large enough that the budget-cutoff happens at a deeper, more deterministic point in the search tree, and a fixed *difference* in budget moves proportionally fewer records". The per-cell budgeted depth-first walk is equally deterministic at every budget, and the record gives no record count for the 11.2 T budget-changed output (only the first 8 characters of its sha), so the proportion was not measured.)*
+Empirically:
 
 - **1 T canonical: budget-sensitive, not host-sensitive.** The two published
   1 T values differ by 892 nodes of per-cell budget — the published
@@ -813,7 +813,7 @@ moves proportionally fewer records. Empirically:
 For extension specifically: **extension byte-faithfulness depends on the
 extension host being in the same sha-stability class as the source host**.
 Within "the 128-core Spot VM size, in one region, with current Azure microcode" (as of
-2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically.
+2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically. ⚠ *(Scoped 2026-12-14, Codex final review F12-010#10: "sha-stability class" and the "11.2 T+" threshold rest on the host-sensitivity reading that the 2026-09-04 correction above withdrew; that correction does not name them. The same-budget reproductions at 11.2 T and above stand. No run in the record shows a host changing a sha at any scale, 1 T included; read this as a caution about hosts not yet tried.)*
 Across host classes, sha-stability has been demonstrated **by direct
 byte-identical reproduction**: the ARM Cobalt witness (2026-05-21, Neoverse-N2,
 gcc 13.3.0 `-mcpu=native`, ARM binary `e5cfc6cd…`) reproduced the 11.2 T
@@ -876,7 +876,7 @@ byte-identical sha equality".** That instructs a reproducer to accept a sha
 mismatch, and its premise — that the same record set can yield a different sha
 — is contradicted by the format specification quoted above. What actually
 varies across host classes is the record set, which is a substantive result
-worth chasing, and the old wording routed the reader away from chasing it.]**
+worth chasing, and the old wording routed the reader away from chasing it.]** ⚠ *(Scoped 2026-12-14, Codex review of the Q-1019 batch before landing, finding B4: "What actually varies across host classes is the record set" names no measurement. The two differences this section describes, at 1 T (11,921 records) and at 11.2 T (a different sha), each followed a change of per-cell budget; no run shows a host class changing the record set.)*
 
 ---
 
@@ -1166,7 +1166,7 @@ specific symptom that motivated it.
    or RAM-for-bitmaps.**
    Empirical data from the 2026-06-10/11 560T analyze cascade (three
    attempts at three VM sizes): 32 cores (64 GB RAM, holds 19% of 336 GB
-   `solutions.bin` in page cache) projected 3 h total wall — every
+   `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-14, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md's 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every
    re-pass-over-records section hits disk at ~450 MB/s SSD-backed disk
    bandwidth ≈ **12.5 min per pass** (336,808,703,936 B ÷ 450 MB/s = 748 s).
    ⚠ **[CORRECTED 2026-09-01 — this read "≈ 22 min per pass" here and again
@@ -1187,7 +1187,7 @@ specific symptom that motivated it.
    [HISTORY.md](HISTORY.md) §"560T `--analyze` scientific findings", and cited
    independently at the same 13,631 s by
    [PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md) and
-   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md).
+   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-14, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)*
    ⚠ **[CORRECTED 2026-09-01 — this read "finished a full --analyze on the
    560T canonical in ~1.5 h", stating a **projection** as an accomplished
    fact. HISTORY.md's pre-run entry is explicit that ~1.5 h was
@@ -1206,7 +1206,7 @@ specific symptom that motivated it.
    of VM size — the limiting factor is memory bandwidth in the parallel
    sections (§[10], §[20], §[22]). So a 128-core VM spends compute mostly idle,
    but the extra RAM is what's actually doing the work.
-   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals.
+   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals. ⚠ *(Scoped 2026-12-14, Codex review of the Q-1019 batch before landing, finding B1: this is the size that was run, and it stands for the sections that ran. It does not run [14] or [15] at 560T: [14]'s sort keys alone are 421 GB (40 B × 10,525,271,997), and [14] holds 798.6 GB at once (those keys, `bmask[]` and the representatives it builds for [15]), which no run here has provided. The same applies to "analyze remains feasible" for 1120T below: at ~18 B records the sort keys alone are about 720 GB.)*
    Wall: **3 h 47 m per analyze run** on 128 cores, measured, not
    projected. Down-sizing to 64 or 32 cores was not measured on comparable runs, so no
    net gain either way is claimed; 32 cores hit a "this won't fit" regime once the

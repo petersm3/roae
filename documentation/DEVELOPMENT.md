@@ -1877,20 +1877,20 @@ For canonical campaigns at 11.2T+, no host-level drift has been observed either 
   [17]'s header). Fix: keep `bmask[]` alive to the end. **Size the VM per record
   count, not from a fixed number** — `bmask[]` is linear in `N`:
 
-  | Dataset | Records | `bmask[]` = `31 × ceil(N/64) × 8 B` | With [14]'s ~24 GB sort buffer | Minimum practical VM RAM |
+  | Dataset | Records | `bmask[]` = `31 × ceil(N/64) × 8 B` | Held at once in [14]: `bmask[]` + `40 B × N` sort keys + `32 B × N` representatives | Minimum practical VM RAM |
   |---|---|---|---|---|
-  | 11.2T v1 | 759,608,573 | 2.94 GB | ~27 GB | 32 GB |
-  | 10T d3 (`b85c8871…`) | 706,427,594 | 2.74 GB | ~27 GB | 32 GB |
-  | 560T d3 (`9a968fa2…`, current deepest canonical) | 10,525,271,997 | **40.8 GB** | **≥ 65 GB** | ≥ 96 GB |
+  | 11.2T v1 | 759,608,573 | 2.94 GB | 57.6 GB | 64 GB |
+  | 10T d3 (`b85c8871…`) | 706,427,594 | 2.74 GB | 53.6 GB | 64 GB |
+  | 560T d3 (`9a968fa2…`, current deepest canonical) | 10,525,271,997 | **40.8 GB** | **798.6 GB** | more than 743.8 GiB (798.6 GB) for [14] and [15]; the 2026-06-11 run had 256 GB: [14] was skipped, [15] did not run, and its log shows the heading of every other section from [1] to [28], no other skip message, and a normal end |
 
-  The `bmask[]` column is exact (the formula is the allocation). The fourth column is a
-  **lower bound**: it adds the ~24 GB sort buffer this passage measured at the 742M/759M
-  scale, which has not been re-measured at 10.5B records and is likely larger there; the
-  mmap'd input adds page-cache pressure on top. Measure before provisioning, and read the
-  solver's own `[masks] Allocating 31 packed bitmaps (… GB total)` startup line.
+  The `bmask[]` column is exact (the formula is the allocation). The fourth column is **computed from the code, not measured**:
+  the three allocations [14] holds together — `bmask[]`, the `PairKey` sort array (`malloc(N × 40)`, every byte written) and the representatives buffer for [15] (`malloc(N × 32)`, written once per distinct pair-ordering, which is every record on a canonical file: the tracked 10T and 100T analyze logs print equal counts, `ratio 1.000x`) — in decimal GB;
+  the mmap'd input adds page-cache pressure on top. If the `PairKey` allocation fails, [14] prints `SKIPPED: malloc(… bytes) failed; need more RAM for section 14`, [15] does not run, and the other sections continue. That is what the 560T run did (2026-06-11, 256 GB; `malloc(421010879880 bytes)`; read from that run's log, which is operator-held and not tracked here, so a reader cannot check this line), so **the 560T run produced no [14] or [15] results**, only [14]'s opening lines and that `SKIPPED` line. The RAM column is not a measured minimum: for the first two rows it is the smallest standard size above the sum, and for the 560T row it is the sum itself in binary units.
+  Measure before provisioning, and read the
+  solver's own `[masks] Allocating 31 packed bitmaps (… GB total)` startup line. *(2026-12-14, Codex final review F12-009#1: the fourth column was headed "With [14]'s ~24 GB sort buffer" and read ~27 GB, ~27 GB and ≥ 65 GB, with RAM 32 GB, 32 GB and ≥ 96 GB, and this paragraph called it a lower bound. It added a fixed ~24 GB where [14] allocates 72 bytes per record; the "~24 GB" in the paragraph above the table is that same earlier estimate.)*
 
-  The single fixed "~27 GB / 32 GB minimum" figure that stood here applies **only** at
-  the 742M/759M-era record counts it was written about; at the 560T canonical the bitmaps alone
+  The single fixed "~27 GB / 32 GB minimum" figure that stood here was written about
+  the 742M/759M-era record counts and is too low even there (`bmask[]` plus the sort keys alone are 33.3 GB at 759,608,573 records); at the 560T canonical the bitmaps alone
   exceed a 32 GB box. The older 32-core VM used for the smaller runs has 64 GB, which is not
   enough for 560T `--analyze`. Verify with `free -g` remotely during a full run if ever
   moving this boundary. The same pattern may arise with other shared buffers —

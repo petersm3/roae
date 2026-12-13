@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 308 dated sections, 12 of them among the 232 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 309 dated sections, 12 of them among the 233 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -336,6 +336,7 @@
 | 306 | 2026-12-13 | iso | 13386 | [open](HISTORY.md#2026-12-13--q-1049-d538-the-seventh-arrival-sentence-says-how-sure-we-are) 2026-12-13 — Q-1049 D538: the "seventh arrival" sentence says how sure we are |
 | 307 | 2026-12-13 | iso | 13400 | [open](HISTORY.md#2026-12-13--xing-wen-1997-is-added-to-citationsmd) 2026-12-13 — Xing Wen 1997 is added to CITATIONS.md |
 | 308 | 2026-12-14 | iso | 13433 | [open](HISTORY.md#2026-12-14--q-1121-the-extended-self-test-checks-its-200m-digest-and-two-c8screen-checks-are-held-by-a-test-defcheck-path-and-execution-lane-rows) 2026-12-14 — Q-1121: the extended self-test checks its 200M digest, and two c8screen checks are held by a test; defcheck path and execution-lane rows |
+| 309 | 2026-12-14 | iso | 13448 | [open](HISTORY.md#2026-12-14--q-1019-remainder-the---analyze-14-ram-table-the-sha-stability-wording-a-3-h-projection-and-two-deploymentmd-rows) 2026-12-14 — Q-1019 remainder: the --analyze [14] RAM table, the sha-stability wording, a 3 h projection, and two DEPLOYMENT.md rows |
 
 ## Sections with no date in the heading, in file order
 

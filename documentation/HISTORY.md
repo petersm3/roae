@@ -13444,3 +13444,28 @@ line number in either file moves. Both sets of reproductions were run again on t
 - **Execution lane (D1107).** A `<…>` inside a single-quoted program no longer makes a command a placeholder unless it is
   word-like, so three published program texts now run. On a line that starts with `|`, taken to be a table row, `\|` is read as `|`, as a reader sees it in a table.
 - No canonical sha, count, golden file, published figure or verdict changed. `TestQ1121Remainder`.
+
+## 2026-12-14 — Q-1019 remainder: the --analyze [14] RAM table, the sha-stability wording, a 3 h projection, and two DEPLOYMENT.md rows
+
+- **The [14] RAM table (Q-1019, F12-009#1, CX-37H-O).** DEVELOPMENT.md's `--analyze` sizing table added a fixed
+  ~24 GB sort buffer to `bmask[]`. Section [14] holds `bmask[]`, 40 bytes a record of sort keys and 32 bytes a
+  record of representatives for [15] at the same time. The column now gives that sum, computed from the code:
+  57.6 GB, 53.6 GB and 798.6 GB. The RAM column is 64 GB for the first two rows; the 560T row says more than
+  743.8 GiB, and that the 2026-06-11 run had 256 GB. The 560T run printed `SKIPPED` for [14], so the 560T run produced no [14] or [15]
+  results (from the run's log, which is not tracked).
+- **Sha stability (F12-010#10).** CAMPAIGN_METHODOLOGY.md §6 said canonical sha stability is "a function of
+  budget-vs-tree-size ratio", and that larger budgets stop at "a deeper, more deterministic point". The record
+  shows the same two facts at 1 T and at 11.2 T: where a run was repeated, the same source, depth and per-cell budget reproduced the sha, and
+  the one budget change at each scale changed it. Two sentences are corrected, and three nearby lines get a scope note.
+- **The 3 h projection (F12-010#12).** Rule 8's 32-core "projected 3 h total wall" stays, with a note that it came
+  from the per-pass figure the 2026-09-01 marker corrects. Two more notes say that rule 8's 128-core, 256 GB size
+  for 560T stands for the sections that ran: [14] was skipped and [15] did not run.
+- **DEPLOYMENT.md (F12-007#9, #23).** The 4-core 8 GB analysis machine row no longer lists full `--analyze` on a
+  canonical file, and the worked VM definition's OS disk uses the placeholder of the enum OS-disk rule. F12-007#22
+  needed no edit.
+- **Tests.** `TestBatchQ1019Remainder` is new: each changed line as exact text at its line number, the replaced
+  lines gone, the first unchanged line after the DEVELOPMENT.md edit, the line counts of the other two pages,
+  the ledger entry and this section.
+- No other page changed, besides the regenerated HISTORY_INDEX.md and inventories, and no canonical sha, count,
+  verdict or theorem changed. Findings by OpenAI Codex (gpt-6-astra), final review. Text for F12-009#1 and
+  F12-010#10 by Claude Fable 5.2, who also ruled on the wording of the other edits; built in an Opus lane.

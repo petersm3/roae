@@ -1506,6 +1506,10 @@ REVIEWED = {
         ('1', 'reviewed:Q1049-D538-dated-note-keeps-the-old-words;sentence-already-states-the-corrected-wording'),
     ('reports/FULL31_EXACT_AGGREGATES.md', '8915639b785e'):
         ('1', 'reviewed:Q1049-D538-dated-note-keeps-the-old-words;sentence-already-states-the-corrected-wording'),
+    ('documentation/CAMPAIGN_METHODOLOGY.md', 'cef45e5e731f'):
+        ('2', 'reviewed:Q1019-only-statement-in-section-6-that-the-record-supports-no-ratio-dependence;small-budget-paragraph-below-is-unchanged'),
+    ('documentation/CAMPAIGN_METHODOLOGY.md', '588ac1635303'):
+        ('1', 'reviewed:Q1019-dated-correction-keeps-the-old-words;sentence-already-states-the-same-two-facts-at-11.2T'),
 }
 
 # SOLO_ANCHORED — markers a one-file ablation (Q-936 (a)) named for a gate finding that cites no

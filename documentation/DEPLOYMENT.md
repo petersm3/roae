@@ -837,7 +837,7 @@ Adapt names, regions, and SKUs to your environment. All commands assume
 
 3. **Spot VM with managed-disk attached.** `az vm create` has a JSON parser bug
    when used with `--ssh-key-values` in some CLI versions; using `az rest` with
-   the raw VM resource definition is the reliable path:
+   the raw VM resource definition is the reliable path *(2026-12-14, Codex final review F12-007#23: the OS disk below read `<hdd-disk-sku>`, against the enum OS-disk rule above, which asks for `<mid-ssd-disk-sku>`)*:
 
    ```bash
    SUB_ID=$(az account show --query id -o tsv)
@@ -856,7 +856,7 @@ Adapt names, regions, and SKUs to your environment. All commands assume
          \"billingProfile\":{\"maxPrice\":-1},
          \"storageProfile\":{
            \"imageReference\":{\"publisher\":\"Canonical\",\"offer\":\"ubuntu-24_04-lts\",\"sku\":\"server\",\"version\":\"latest\"},
-           \"osDisk\":{\"createOption\":\"FromImage\",\"managedDisk\":{\"storageAccountType\":\"<hdd-disk-sku>\"}},
+           \"osDisk\":{\"createOption\":\"FromImage\",\"managedDisk\":{\"storageAccountType\":\"<mid-ssd-disk-sku>\"}},
            \"dataDisks\":[{\"lun\":0,\"createOption\":\"Attach\",\"managedDisk\":{\"id\":\"$DISK_ID\"}}]
          },
          \"osProfile\":{
@@ -1163,7 +1163,7 @@ The older compute-optimised family is retired on this project (see §Ad-hoc VM l
 | **Enumeration VM** | 128 | 256 GB | **Enumeration ≥10T (new default)** |
 | **Large merge / packing VM** | 64 | 128 GB | 1000T+ external merge (regular capacity, §Standing policy); `--sub-branch` K=8 N=8 packing (Spot) |
 | **10T merge VM** | 16 | 32 GB | 10T merge, external (regular capacity, §Standing policy) |
-| **Analysis VM** | 4 | 8 GB | Analysis / --analyze / --verify |
+| **Analysis VM** | 4 | 8 GB | Analysis / --verify; not full `--analyze` on a canonical file *(2026-12-14, Codex final review F12-007#9: this read "Analysis / --analyze / --verify". `--analyze` holds `bmask[]` plus 72 B a record in section [14]: about 260 GB at the 100T file's 3,432,399,297 records. Size it from the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* |
 | Orchestrator VM | 2 | 8 GB | Orchestrator |
 | Older compute-optimised VM | 64 | 128 GB | **RETIRED 2026-04-19** (historical reference only) |
 | HDD-backed managed disk | — | — | Persistent `/data` (archival shards + solutions.bin); 300 GB → 2 TB |

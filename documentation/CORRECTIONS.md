@@ -43935,3 +43935,58 @@ same lines.
 
 Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, backlog Q-1121; the defects were found by Codex
 (gpt-6-astra), fix-verification round, F02-001#4, F02-001#5, F02-009#2, F04-021#9, F12-009#7 (F10-001#2 was ruled not an error), and triaged by Fable. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), one round and one delta read; its findings changed the reference check, the lane's table reading and the tests.
+
+## CX-37H-O — the last FT3f rows: the --analyze [14] RAM table, the sha-stability wording, the 32-core 3 h projection, and two DEPLOYMENT.md rows (documentation/DEVELOPMENT.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/DEPLOYMENT.md; tests.py)
+
+**2026-12-14.** **Source.** Codex (gpt-6-astra), final review, F12-009#1, F12-010#10, F12-010#12, F12-007#9, #22 and
+#23. Fable ruled on F12-009#1 and F12-010#10 and drafted their text; the other rows follow from the code and from
+this project's own records. Backlog Q-1019.
+
+- **DEVELOPMENT.md, the [14] RAM table (F12-009#1).** The fourth column was headed "With [14]'s ~24 GB sort buffer"
+  and added a fixed ~24 GB sort buffer to `bmask[]`: ~27 GB, ~27 GB and ≥ 65 GB, with RAM 32 GB, 32 GB and ≥ 96 GB,
+  and the paragraph under the table called the column a lower bound. Section [14] allocates 40 bytes a record for
+  its sort keys and 32 bytes a record for [15]'s representatives, while `bmask[]` is still held. The table now
+  gives that sum, computed from the code: 57.6 GB, 53.6 GB and 798.6 GB. At 560T the sort-key allocation failed on
+  a 256 GB machine and [14] printed `SKIPPED`, so the 560T run produced no [14] or [15] results (from the run's
+  log, which is not tracked).
+- **CAMPAIGN_METHODOLOGY.md, §6 (F12-010#10).** The phrases "canonical sha stability is a function of
+  budget-vs-tree-size ratio" and "a deeper, more deterministic point" are replaced. The record shows the same two facts at 1 T and at
+  11.2 T: where a run was repeated, the same source, depth and per-cell budget gave the same sha, and the one budget change at each scale changed it. Three nearby lines
+  that kept the older framing get a scope note; the third, on "what actually varies across host classes", came
+  from the review before landing (finding B4).
+- **CAMPAIGN_METHODOLOGY.md, rule 8 (F12-010#12).** The "net saving" sentence Codex quoted was already gone. The
+  32-core "projected 3 h" stays as the record of that projection, with a note: it came from the per-pass figure
+  the 2026-09-01 marker corrects, and HISTORY.md's 2026-09-02 marker says no 32-core 560 T analyze run was
+  executed to check it.
+- **CAMPAIGN_METHODOLOGY.md, rule 8's size for 560T (review before landing, finding B1).** Rule 8 gives 128 cores
+  and 256 GB as the size for a full 560T `--analyze`. On that run [14] printed `SKIPPED` and [15] did not run. Two
+  dated notes now say that the size stands for the sections that ran, and that [14] at 560T holds
+  798.6 GB at once, [15]'s input included, which no run here has provided.
+- **DEPLOYMENT.md (F12-007#9, #23).** The analysis machine row (4 cores, 8 GB) read "Analysis / --analyze /
+  --verify"; at the 100T file [14] alone needs about 260 GB, so the row now says it is not for full `--analyze` on
+  a canonical file. The worked VM definition gave the OS disk `<hdd-disk-sku>`, against the enum OS-disk rule
+  above it; it now uses the rule's placeholder, `<mid-ssd-disk-sku>`.
+- **F12-007#22 needs no edit.** The region names it compared were replaced by one placeholder in an earlier batch
+  of this year's wording sweep, so the worked steps no longer name two different regions.
+
+Every edit to the three pages keeps that page's line count. Each edited passage carries a dated note that names
+its finding: one in DEVELOPMENT.md, eight in CAMPAIGN_METHODOLOGY.md and two in DEPLOYMENT.md.
+
+**Not in this entry.** F12-014#6 (a `solve.c` comment) and the matching `solve.c` comments about a ~24 GB [14]
+buffer wait for the next batch that touches `solve.c`. F12-021#1 was ruled not an error; no text changes. Five
+other pages still call that run, its findings or its output 'full' (PROJECT_OVERVIEW.md, CRITIQUE.md, BOUNDARY_MINIMUM.md,
+PARTITION_STABILITY_BOUNDARIES.md, enumeration/LEADERBOARD.md); they are not edited here and are tracked for a
+follow-up.
+
+**Tests.** `TestBatchQ1019Remainder` in tests.py is new. It pins each changed line as exact text at its line
+number, checks that each replaced line is gone, that the first unchanged line after the DEVELOPMENT.md edit is
+still at its number, and that CAMPAIGN_METHODOLOGY.md and DEPLOYMENT.md keep their line counts. It also pins two
+unchanged lines this entry relies on (DEPLOYMENT.md's `LOCATION=YOUR-REGION` and the DEVELOPMENT.md
+line after the edit that ends the next sentence, on the 64 GB machine), and checks this entry and the HISTORY section. It fails on the parent tree. It pins text, not truth.
+
+**Not changed.** No canonical sha, count of solutions, verdict or measured result.
+
+Findings by OpenAI Codex (gpt-6-astra), final review. Text for F12-009#1 and F12-010#10 by Claude Fable 5.2
+(claude-fable-5-2), who also ruled on the wording of the other edits; built in an Opus lane. Reviewed before
+landing by OpenAI Codex (`gpt-6.2-astra`), one round and one delta read; its findings narrowed the added text and
+changed the tests. Developed with AI assistance (Claude, Anthropic).

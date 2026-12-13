@@ -82200,6 +82200,162 @@ class TestQ1121Remainder(unittest.TestCase):
 # end class TestQ1121Remainder (Q-1121, D833 D863 D1508)
 
 
+class TestBatchQ1019Remainder(unittest.TestCase):
+    """Q-1019 remainder (CX-37H-O): the --analyze [14] RAM table in DEVELOPMENT.md (Codex F12-009#1), the
+    sha-stability wording and the 3 h projection in CAMPAIGN_METHODOLOGY.md (F12-010#10, F12-010#12), and two rows
+    of DEPLOYMENT.md (F12-007#9, F12-007#23); text for F12-009#1 and F12-010#10 by Fable; rule 8's 560T size notes,
+    the host-class note and the narrowed wording from Codex's review before landing (B1-B7, ruled by Fable).
+    Exact pins only: every added line is a literal string at its 1-based line number; every replaced line (blank
+    lines aside) is absent from its file as a whole line; the enum OS-disk rule line that U5 matches is unchanged;
+    three unchanged lines are at their numbers (the first after the DEVELOPMENT.md block, the line after it, which
+    ends the next sentence, and DEPLOYMENT.md's region line); the line counts of CAMPAIGN_METHODOLOGY.md and DEPLOYMENT.md
+    (not DEVELOPMENT.md: its verdict-token table at the end grows with every new token, Fable push-path F2);
+    the ledger entry exists once, names each finding id and quotes the replaced text; the HISTORY section exists
+    once and names the entry. LIMITS: text is pinned, not truth (no RAM sum is recomputed
+    here); a line number is fixed, so any later edit above a pinned line in these three files must move the pins.
+    Red: on the parent tree every test fails except test_rule_line_and_line_counts, which holds there too (it
+    catches a wrong-way U5 edit and any added or removed line above the pinned lines).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37H-O"     # the ledger id this batch is given at push time; change it here and nowhere else in this class
+    DATE = "2026-12-14"    # the date of the dated notes, of the HISTORY section and of the ledger entry
+    DEV = "documentation/DEVELOPMENT.md"
+    CM = "documentation/CAMPAIGN_METHODOLOGY.md"
+    DEP = "documentation/DEPLOYMENT.md"
+    LINES = {CM: 1530, DEP: 1207}   # DEVELOPMENT.md is not counted: lines appended at its end are allowed (Fable F2)
+    RULE = (DEP, 655, "- **Enum OS disk: explicit `--storage-sku <mid-ssd-disk-sku>` (a mid-tier SSD).** Azure")
+    FIXED = (  # unchanged lines this batch relies on, each at its number
+        (DEV, 1894, "  exceed a 32 GB box. The older 32-core VM used for the smaller runs has 64 GB, which is not"),   # first unchanged line after the block
+        (DEV, 1895, "  enough for 560T `--analyze`. Verify with `free -g` remotely during a full run if ever"),   # ends the NEXT sentence (64 GB is not enough); the rewritten one ends on 1894 (Codex B, DB8)
+        (DEP, 796, "   LOCATION=YOUR-REGION"),   # why F12-007#22 needs no edit (Codex B)
+    )
+    NEW = (  # (file, 1-based line, exact text); "2026-12-10" stands for DATE; regenerated with tools/gen_pins.py
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 767, "- **Host environment factors at very small scales** — see next section ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: kept as something to check, not a measured effect. The next section's 2026-09-04 correction found no host sensitivity in the record; the 1 T difference this pointed to was the per-cell budget, the bullet above.)*"),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 773, 'Empirical finding from the project: **where a run was repeated, the same source, depth and per-cell budget reproduced the sha,'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 774, 'and in the two cases where the per-cell budget was changed (1 T and 11.2 T) the sha changed**. ⚠ *(Corrected 2026-12-10, Codex final review F12-010#10: this read "canonical sha stability is a function of budget-vs-tree-size ratio". The record below shows the same two facts at 1 T and at 11.2 T, so it supports no dependence on that ratio.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 784, 'At canonical scales used by the project (11.2 T and above) the same two facts hold where they were tested. A fixed source,'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 785, 'depth and per-cell budget reproduced the sha (the bullets below), and the one changed budget did not: a 52-node'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 786, 'change at 11.2 T produced a non-canonical sha (the reproducer notes below). ⚠ *(Corrected 2026-12-10, Codex final review F12-010#10: this read "the per-cell budget is large enough that the budget-cutoff happens at a deeper, more deterministic point in the search tree, and a fixed *difference* in budget moves proportionally fewer records". The per-cell budgeted depth-first walk is equally deterministic at every budget, and the record gives no record count for the 11.2 T budget-changed output (only the first 8 characters of its sha), so the proportion was not measured.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 787, 'Empirically:'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 816, '2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically. ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: "sha-stability class" and the "11.2 T+" threshold rest on the host-sensitivity reading that the 2026-09-04 correction above withdrew; that correction does not name them. The same-budget reproductions at 11.2 T and above stand. No run in the record shows a host changing a sha at any scale, 1 T included; read this as a caution about hosts not yet tried.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 879, 'worth chasing, and the old wording routed the reader away from chasing it.]** ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B4: "What actually varies across host classes is the record set" names no measurement. The two differences this section describes, at 1 T (11,921 records) and at 11.2 T (a different sha), each followed a change of per-cell budget; no run shows a host class changing the record set.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1169, '   `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-10, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md\'s 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1190, '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]\'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1209, '   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals. ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: this is the size that was run, and it stands for the sections that ran. It does not run [14] or [15] at 560T: [14]\'s sort keys alone are 421 GB (40 B × 10,525,271,997), and [14] holds 798.6 GB at once (those keys, `bmask[]` and the representatives it builds for [15]), which no run here has provided. The same applies to "analyze remains feasible" for 1120T below: at ~18 B records the sort keys alone are about 720 GB.)*'),
+        ('documentation/DEPLOYMENT.md', 840, '   the raw VM resource definition is the reliable path *(2026-12-10, Codex final review F12-007#23: the OS disk below read `<hdd-disk-sku>`, against the enum OS-disk rule above, which asks for `<mid-ssd-disk-sku>`)*:'),
+        ('documentation/DEPLOYMENT.md', 859, '           \\"osDisk\\":{\\"createOption\\":\\"FromImage\\",\\"managedDisk\\":{\\"storageAccountType\\":\\"<mid-ssd-disk-sku>\\"}},'),
+        ('documentation/DEPLOYMENT.md', 1166, '| **Analysis VM** | 4 | 8 GB | Analysis / --verify; not full `--analyze` on a canonical file *(2026-12-10, Codex final review F12-007#9: this read "Analysis / --analyze / --verify". `--analyze` holds `bmask[]` plus 72 B a record in section [14]: about 260 GB at the 100T file\'s 3,432,399,297 records. Size it from the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* |'),
+        ('documentation/DEVELOPMENT.md', 1880, '  | Dataset | Records | `bmask[]` = `31 × ceil(N/64) × 8 B` | Held at once in [14]: `bmask[]` + `40 B × N` sort keys + `32 B × N` representatives | Minimum practical VM RAM |'),
+        ('documentation/DEVELOPMENT.md', 1882, '  | 11.2T v1 | 759,608,573 | 2.94 GB | 57.6 GB | 64 GB |'),
+        ('documentation/DEVELOPMENT.md', 1883, '  | 10T d3 (`b85c8871…`) | 706,427,594 | 2.74 GB | 53.6 GB | 64 GB |'),
+        ('documentation/DEVELOPMENT.md', 1884, '  | 560T d3 (`9a968fa2…`, current deepest canonical) | 10,525,271,997 | **40.8 GB** | **798.6 GB** | more than 743.8 GiB (798.6 GB) for [14] and [15]; the 2026-06-11 run had 256 GB: [14] was skipped, [15] did not run, and its log shows the heading of every other section from [1] to [28], no other skip message, and a normal end |'),
+        ('documentation/DEVELOPMENT.md', 1885, ''),
+        ('documentation/DEVELOPMENT.md', 1886, '  The `bmask[]` column is exact (the formula is the allocation). The fourth column is **computed from the code, not measured**:'),
+        ('documentation/DEVELOPMENT.md', 1887, '  the three allocations [14] holds together — `bmask[]`, the `PairKey` sort array (`malloc(N × 40)`, every byte written) and the representatives buffer for [15] (`malloc(N × 32)`, written once per distinct pair-ordering, which is every record on a canonical file: the tracked 10T and 100T analyze logs print equal counts, `ratio 1.000x`) — in decimal GB;'),
+        ('documentation/DEVELOPMENT.md', 1888, "  the mmap'd input adds page-cache pressure on top. If the `PairKey` allocation fails, [14] prints `SKIPPED: malloc(… bytes) failed; need more RAM for section 14`, [15] does not run, and the other sections continue. That is what the 560T run did (2026-06-11, 256 GB; `malloc(421010879880 bytes)`; read from that run's log, which is operator-held and not tracked here, so a reader cannot check this line), so **the 560T run produced no [14] or [15] results**, only [14]'s opening lines and that `SKIPPED` line. The RAM column is not a measured minimum: for the first two rows it is the smallest standard size above the sum, and for the 560T row it is the sum itself in binary units."),
+        ('documentation/DEVELOPMENT.md', 1889, '  Measure before provisioning, and read the'),
+        ('documentation/DEVELOPMENT.md', 1890, '  solver\'s own `[masks] Allocating 31 packed bitmaps (… GB total)` startup line. *(2026-12-10, Codex final review F12-009#1: the fourth column was headed "With [14]\'s ~24 GB sort buffer" and read ~27 GB, ~27 GB and ≥ 65 GB, with RAM 32 GB, 32 GB and ≥ 96 GB, and this paragraph called it a lower bound. It added a fixed ~24 GB where [14] allocates 72 bytes per record; the "~24 GB" in the paragraph above the table is that same earlier estimate.)*'),
+        ('documentation/DEVELOPMENT.md', 1891, ''),
+        ('documentation/DEVELOPMENT.md', 1892, '  The single fixed "~27 GB / 32 GB minimum" figure that stood here was written about'),
+        ('documentation/DEVELOPMENT.md', 1893, '  the 742M/759M-era record counts and is too low even there (`bmask[]` plus the sort keys alone are 33.3 GB at 759,608,573 records); at the 560T canonical the bitmaps alone'),
+    )
+    OLD = (  # replaced lines, as published on the parent tree; none may remain as a whole line of its file
+        ('documentation/CAMPAIGN_METHODOLOGY.md', '- **Host environment factors at very small scales** — see next section'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'Empirical finding from the project: **canonical sha stability is a function'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'of budget-vs-tree-size ratio**.'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'At canonical scales used by the project (11.2 T and above), the per-cell'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'budget is large enough that the budget-cutoff happens at a deeper, more'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'deterministic point in the search tree, and a fixed *difference* in budget'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'moves proportionally fewer records. Empirically:'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', '2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically.'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 'worth chasing, and the old wording routed the reader away from chasing it.]**'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', '   `solutions.bin` in page cache) projected 3 h total wall — every'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md).'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', '   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals.'),
+        ('documentation/DEPLOYMENT.md', '   the raw VM resource definition is the reliable path:'),
+        ('documentation/DEPLOYMENT.md', '           \\"osDisk\\":{\\"createOption\\":\\"FromImage\\",\\"managedDisk\\":{\\"storageAccountType\\":\\"<hdd-disk-sku>\\"}},'),
+        ('documentation/DEPLOYMENT.md', '| **Analysis VM** | 4 | 8 GB | Analysis / --analyze / --verify |'),
+        ('documentation/DEVELOPMENT.md', "  | Dataset | Records | `bmask[]` = `31 × ceil(N/64) × 8 B` | With [14]'s ~24 GB sort buffer | Minimum practical VM RAM |"),
+        ('documentation/DEVELOPMENT.md', '  | 11.2T v1 | 759,608,573 | 2.94 GB | ~27 GB | 32 GB |'),
+        ('documentation/DEVELOPMENT.md', '  | 10T d3 (`b85c8871…`) | 706,427,594 | 2.74 GB | ~27 GB | 32 GB |'),
+        ('documentation/DEVELOPMENT.md', '  | 560T d3 (`9a968fa2…`, current deepest canonical) | 10,525,271,997 | **40.8 GB** | **≥ 65 GB** | ≥ 96 GB |'),
+        ('documentation/DEVELOPMENT.md', '  The `bmask[]` column is exact (the formula is the allocation). The fourth column is a'),
+        ('documentation/DEVELOPMENT.md', '  **lower bound**: it adds the ~24 GB sort buffer this passage measured at the 742M/759M'),
+        ('documentation/DEVELOPMENT.md', '  scale, which has not been re-measured at 10.5B records and is likely larger there; the'),
+        ('documentation/DEVELOPMENT.md', "  mmap'd input adds page-cache pressure on top. Measure before provisioning, and read the"),
+        ('documentation/DEVELOPMENT.md', "  solver's own `[masks] Allocating 31 packed bitmaps (… GB total)` startup line."),
+        ('documentation/DEVELOPMENT.md', '  The single fixed "~27 GB / 32 GB minimum" figure that stood here applies **only** at'),
+        ('documentation/DEVELOPMENT.md', '  the 742M/759M-era record counts it was written about; at the 560T canonical the bitmaps alone'),
+    )
+    IDS = ("F12-009#1", "F12-010#10", "F12-010#12", "F12-007#9, #22 and #23", "(F12-007#9, #23)", "F12-007#22 needs no edit")   # exact phrases (Codex B7)
+    FULL_IDS = ("F12-007#9", "F12-007#22", "F12-009#1", "F12-010#10", "F12-010#12", "F12-014#6", "F12-021#1")   # every full id the entry names (Codex DB5)
+    QUOTES = ("With [14]'s ~24 GB sort buffer", "~27 GB, ~27 GB and ≥ 65 GB, with RAM 32 GB, 32 GB and ≥ 96 GB",
+              "canonical sha stability is a function of budget-vs-tree-size ratio", "a deeper, more deterministic point",
+              "Analysis / --analyze / --verify", "`<hdd-disk-sku>`")
+    HIST = "## %s — Q-1019 remainder: the --analyze [14] RAM table, the sha-stability wording, a 3 h projection, and two DEPLOYMENT.md rows"
+
+    def _lines(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read().split("\n")
+
+    def test_added_lines_at_their_line_numbers(self):
+        cache = {}
+        for rel, n, text in self.NEW:
+            want = text.replace("2026-12-10", self.DATE)
+            with self.subTest(file=rel, line=n):
+                ls = cache.setdefault(rel, self._lines(rel))
+                self.assertEqual(ls[n - 1], want)
+                if want.strip():
+                    self.assertEqual(ls.count(want), 1, "the added line, once, in its file")
+
+    def test_replaced_lines_gone(self):
+        cache = {}
+        for rel, text in self.OLD:
+            with self.subTest(file=rel, old=text[:60]):
+                self.assertNotIn(text, cache.setdefault(rel, self._lines(rel)))
+
+    def test_rule_line_and_line_counts(self):
+        for rel, n, text in (self.RULE,) + self.FIXED:
+            with self.subTest(file=rel, line=n):
+                self.assertEqual(self._lines(rel)[n - 1], text)
+        for rel, n in self.LINES.items():
+            with self.subTest(file=rel):
+                self.assertEqual(len(self._lines(rel)) - 1, n)
+
+    def test_ledger_entry(self):
+        c = "\n".join(self._lines("documentation/CORRECTIONS.md"))
+        head = "\n## %s — the last FT3f rows: " % self.CX
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "the ledger heading, once")
+        self.assertEqual(c.count(head), 1)
+        e = c[c.index(head) + 1:]
+        e = e[:e.index("\n## ")] if "\n## " in e else e
+        e = re.sub(r"\s+", " ", e)
+        self.assertIn("**%s.** **Source.**" % self.DATE, e)
+        for s in self.IDS:
+            with self.subTest(text=s):
+                self.assertRegex(e, re.escape(s) + r"(?![0-9])")   # not the start of a longer number (Codex DB5)
+        self.assertEqual(sorted(set(re.findall(r"F\d\d-\d\d\d#\d+", e))), sorted(self.FULL_IDS), "the full finding ids the entry names, exactly")
+        for s in self.QUOTES:
+            with self.subTest(text=s):
+                self.assertIn(s, e)
+
+    def test_history_section(self):
+        h = self._lines("documentation/HISTORY.md")
+        head = self.HIST % self.DATE
+        self.assertEqual(h.count(head), 1, "the HISTORY heading, once")
+        i = h.index(head)
+        sec = []
+        for l in h[i + 1:]:
+            if l.startswith("## "):
+                break
+            sec.append(l)
+        self.assertIn("F12-009#1, %s)" % self.CX, "\n".join(sec), "the section names the entry")
+        self.assertIn("`TestBatchQ1019Remainder` is new", "\n".join(sec))
+
+# end class TestBatchQ1019Remainder
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
