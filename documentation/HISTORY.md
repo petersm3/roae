@@ -13429,3 +13429,18 @@ line number in either file moves. Both sets of reproductions were run again on t
 - Reading and text by Claude Fable 5.2 (`claude-fable-5-2`) on an Opus draft. Reviewed before landing by OpenAI
   Codex (`gpt-6.3-astra`), one round, on the text as it stood before the dates were taken out; its seven findings
   changed the wording. Built in an Opus lane.
+
+## 2026-12-14 — Q-1121: the extended self-test checks its 200M digest, and two c8screen checks are held by a test; defcheck path and execution-lane rows
+
+- **The 200M digest (CX-37H-N, D1508).** `solve.py --extended-selftest` compared its four 200M digests only with
+  each other, so four equal wrong digests passed. The 200M single-shot digest `e43f2905…` is now recorded in
+  CANONICAL_HASHES.md, and the self-test compares both single-shot runs with it. `b3862357…` is the gzip container
+  of the same output, and the entry says so.
+- **c8screen (D833, D863).** The frozen analyzer stays as published. A test checks what it does not: every member
+  has a histogram in every run, and each run has its own preregistered seed. Six changed copies of the inputs are
+  found; the frozen analyzer passes one of them and a seventh copy.
+- **Defcheck path (D835).** Not an error; the frozen scripts stay as published. A test copies each one, changes only
+  its checkout-path line, and checks that the copy reproduces the shipped `.out` file byte for byte.
+- **Execution lane (D1107).** A `<…>` inside a single-quoted program no longer makes a command a placeholder unless it is
+  word-like, so three published program texts now run. On a line that starts with `|`, taken to be a table row, `\|` is read as `|`, as a reader sees it in a table.
+- No canonical sha, count, golden file, published figure or verdict changed. `TestQ1121Remainder`.

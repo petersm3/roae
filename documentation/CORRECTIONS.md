@@ -43883,3 +43883,55 @@ Wording of the four sentences by Claude Fable 5.2 (claude-fable-5-2). Developed 
 Anthropic): claude-opus-5-5, backlog Q-1049; the defects were found by Codex (gpt-6-astra), final review,
 F11-010#3 and F11-019#2. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds; its findings narrowed
 the rung sentence and this entry, and changed the tests.
+
+## CX-37H-N — the extended self-test compares its 200M digest with a recorded reference, two c8screen checks and the defcheck path claim are held by tests, and the execution lane reads quoted programs and table rows as a reader does (solve.py; documentation/CANONICAL_HASHES.md; scripts/exec_lane.sh; tests.py)
+
+**2026-12-14.** **Source.** Codex (gpt-6-astra), fix-verification round, findings F12-009#7, F02-001#5, F02-009#2,
+F02-001#4, F10-001#2 and F04-021#9 (backlog Q-1121; D1508, D833, the c8screen half of D863, D835 and D1107). CX-37C-S left these rows for a
+decision. No canonical sha, count, golden file, published figure, verdict or token meaning changed.
+
+**What the self-test checked, and what it checks now (D1508, F12-009#7).** `solve.py --extended-selftest`
+subtests 2 and 3 compared the four 200M digests (two single-shot runs, two resumed runs) only with each other.
+If all four came out as the same wrong digest, the self-test passed. DEVELOPMENT.md says the resumed digest must
+match `e43f2905…`, but no code read that value. CANONICAL_HASHES.md now records the 200M single-shot digest
+`e43f2905ba8f2cb64a4f0691baae78cadd709058bf8f7c0ada6bcbc6058f34e9` (199,637 records) under the 100M selftest
+baseline. The self-test reads that line, and it fails when either single-shot digest differs from it or when the
+line is missing. As CX-37C-S measured, `b3862357…` is the gzip container of the same output, not a second
+candidate, and the new entry says so. The check uses a line that was blank, so no solve.py line number moves.
+
+**The c8screen analyzer (D833, F02-001#5, F02-009#2; D863, F02-001#4).** `reports/evidence/c8screen/analyze.py`
+is frozen and digest-pinned, and it stays as published. It does not check that every member has a histogram in
+each run, or that the two halves of a pair ran on different seeds. A test now checks both on the shipped inputs:
+all 1,349 members have a histogram with positive mass in all five runs, and each run carries its own
+preregistered seed (`seeds_rederived.out`). Six changed copies of the inputs are each found: a member removed from
+one half, removed from the null run, or set to zero mass; one half given the other half's seed, or another run's
+seed; and the same for the C6/C7 pair. Two changed copies also go through the frozen analyzer with exit status 0: one of the six (both halves on one seed), and a seventh in
+which a member is removed from both halves, which becomes `FORCED EMPTY_SUPPORT`. So the test, not the
+analyzer, holds these two conditions. No published c8screen verdict changes.
+
+**The defcheck scripts' checkout path (D835, F10-001#2).** The three frozen definition-check scripts put a fixed
+checkout path on `sys.path`. Their READMEs tell the reader to change that one line. This is not an error, and the
+scripts stay as published. A test now makes the claim checkable: it copies each script, changes only that line so
+that it names the test's own checkout, and checks that the copy differs from the frozen file in exactly that line
+and no longer holds the old path. It then runs the copy and requires exit status 0, a last line `DEFCHECK=PASS`, and
+output identical byte for byte to the shipped `.out` file. A second changed line, a changed `.out` file and a
+substitution that did nothing are each refused.
+
+**How the execution lane reads `<…>` and `\|` (D1107, F04-021#9).** `scripts/exec_lane.sh` treated a command as a
+placeholder when `<…>` appeared anywhere in it, so a quoted program that compares with `<` and `>` was never run. A
+command is now a placeholder when it holds a word-like `<…>` anywhere (`<` followed by a letter, `>` after a letter
+or digit, and only letters, digits, spaces and `_ . | / : -` between), or any `<…>` outside single quotes. Inside single quotes, a `<…>` that is not word-like no longer makes the command a placeholder by itself;
+outside them, any `<…>` still does. The lane's other placeholder tests, such as an ellipsis, are unchanged. Three published commands now run, all program texts: in
+CAMPAIGN_METHODOLOGY.md, CORRECTIONS.md and viz/viz_kc_spectrum.md. `bash scripts/prior_art_check.sh '<phrase>'`
+and the `awk '$2==<bytes> …'` line in CLAUDE.md stay out of the run. On a line that starts with `|`, which the lane takes to be a table row, it now reads `\|` as `|`,
+which is how a table shows the command to a reader. That changes the text of 11 other listed commands; the
+ones the lane runs were run on this change.
+
+**Tests.** `TestQ1121Remainder`. Its self-test test fails on the parent `solve.py` (four equal wrong digests
+pass). The reference test fails if the recorded line holds the container digest. The c8screen tests list the exact
+findings for each changed copy; a check that reads only the N1 runs, only looks for presence, or skips the pair
+comparison fails them. TestBatchG5b's stub `solve` now writes the recorded 200M digest for its 200M runs, on the
+same lines.
+
+Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, backlog Q-1121; the defects were found by Codex
+(gpt-6-astra), fix-verification round, F02-001#4, F02-001#5, F02-009#2, F04-021#9, F12-009#7 (F10-001#2 was ruled not an error), and triaged by Fable. Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), one round and one delta read; its findings changed the reference check, the lane's table reading and the tests.

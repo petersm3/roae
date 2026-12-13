@@ -50987,7 +50987,7 @@ if [ "$1" = "--branch" ]; then
   exit 0
 fi
 if [ "$1" = "--merge" ] && [ "$M" = nomerge7 ]; then case "$PWD" in *sub7_*) exit 0 ;; esac; fi
-echo "@CANON@  solutions.bin" > solutions.sha256
+if [ "${SOLVE_NODE_LIMIT:-}" = 200000000 ]; then echo "@REF200@  solutions.bin"; else echo "@CANON@  solutions.bin"; fi > solutions.sha256
 exit 0
 '''
 
@@ -50996,7 +50996,7 @@ exit 0
         d = tempfile.mkdtemp(prefix="ext_", dir=self.tmp)
         stub = os.path.join(d, "solve_stub")
         with open(stub, "w") as fh:
-            fh.write(self.EXT_STUB.replace("@CANON@", self.CANON))
+            fh.write(self.EXT_STUB.replace("@CANON@", self.CANON).replace("@REF200@", _q1121_ref200()))   # Q-1121 D1508: 200M runs give the recorded 200M digest
         os.chmod(stub, 0o755)
         log = os.path.join(d, "stub.log")
         env = {"G5B_STUB_MODE": mode, "G5B_STUB_LOG": log}
@@ -81726,6 +81726,478 @@ class TestXing1997Citations(unittest.TestCase):
         self.assertEqual(h.count("\n" + self.Q1285 + "\n\n" + self.HEADING), 1, "the new section follows the second credit line")
 
 # end class TestXing1997Citations (push 3)
+
+
+def _q1121_ref200(root=None):
+    """The 200M single-shot reference digest recorded in documentation/CANONICAL_HASHES.md (Q-1121 D1508), or "".
+    Same three conditions as solve.py's reader (Fable A1, 2026-12-11): exactly one reference line, directly under its
+    heading, outside a code fence, and the label not used a second time in the file."""
+    p = os.path.join(root or os.path.dirname(os.path.realpath(__file__)), "documentation", "CANONICAL_HASHES.md")
+    with open(p, encoding="utf-8", errors="replace") as fh:
+        t = fh.read()
+    m = list(re.finditer(r"^#### Resume selftest reference \(200M nodes\)\n\n- \*\*200M single-shot sha256:\*\* `([0-9a-f]{64})`$",
+                         t, re.M))
+    ok = len(m) == 1 and t.count("200M single-shot sha256:") == 1 and len(re.findall(r"(?m)^[ \t]*(?:```|~~~)", t[:m[0].start()])) % 2 == 0
+    return m[0].group(1) if ok else ""
+
+
+class TestQ1121Remainder(unittest.TestCase):
+    r"""Q-1121, the rest of the FV2 held residue (2026-12-10).
+
+    D1508 (Codex F12-009#7): `solve.py --extended-selftest` subtests 2 and 3 compared the four 200M digests only with
+    each other, so four equal wrong digests passed. The 200M single-shot reference now has a line in
+    documentation/CANONICAL_HASHES.md, and the self-test compares both single-shot digests with it. The tests drive the
+    self-test with a stub `solve` (TestBatchG5b's stub) and check: the wrong digest fails and names the reference; the
+    reference passes; a missing reference line fails; the recorded line is the logical digest DEVELOPMENT.md names,
+    not the gzip container digest `--selftest-resume` prints.
+
+    D833 and the c8screen half of D863 (Codex F02-001#5, F02-009#2, F02-001#4): the frozen, digest-pinned
+    reports/evidence/c8screen/analyze.py calls a member with no histogram FORCED EMPTY_SUPPORT, and accepts two N1
+    halves run on one seed. The file is left as published. These tests check, on the shipped inputs, the two things it
+    does not: every member has a histogram with positive mass in each of the five runs, and each run carries its own
+    preregistered seed (seeds_rederived.out), different within each pair of halves. Six mutants show the check can
+    fail, and one of them, with a seventh, shows the frozen analyzer does not refuse them.
+
+    D835 (Codex F10-001#2; Fable: NOT-AN-ERROR plus a path-only test) and D1107 (Codex F04-021#9; Fable: placeholder
+    rule C, and `\|` read as `|` in every table row): see the two blocks at the end of this class. Developed with AI
+    assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    C8 = os.path.join("reports", "evidence", "c8screen")
+    C8_RUNS = ("N1_A", "N1_B", "N1P_A", "N1P_B", "N0")
+    C8_SEED_LABEL = {"N1_A": "knuth-half-A", "N1_B": "knuth-half-B", "N1P_A": "knuth-c67-half-A",
+                     "N1P_B": "knuth-c67-half-B", "N0": "null0-draws"}
+    C8_PAIRS = (("N1_A", "N1_B"), ("N1P_A", "N1P_B"))
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    # ---- D1508 ----
+    def _canon100(self):
+        m = re.search(r"^### Selftest baseline \(100M nodes\)\n\n- \*\*sha256:\*\* `([0-9a-f]{64})`$",
+                      self._r("documentation/CANONICAL_HASHES.md"), re.M)
+        self.assertIsNotNone(m, "precondition: the 100M selftest digest is recorded")
+        return m.group(1)
+
+    def _ext(self, emit200, docs_root=None):
+        import contextlib, io
+        S = _load("solve")
+        d = tempfile.mkdtemp(prefix="q1121_ext_")
+        self.addCleanup(shutil.rmtree, d, True)
+        stub = os.path.join(d, "solve_stub")
+        with open(stub, "w") as fh:
+            fh.write(TestBatchG5b.EXT_STUB.replace("@CANON@", self._canon100()).replace("@REF200@", emit200))
+        os.chmod(stub, 0o755)
+        if docs_root:
+            S.__file__ = os.path.join(docs_root, "solve.py")   # extended_selftest reads the docs beside its own file
+        saved = {k: os.environ.pop(k, None) for k in ("G5B_STUB_MODE", "G5B_STUB_LOG")}
+        old_tmp, tempfile.tempdir = tempfile.tempdir, d
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = S.extended_selftest(stub)
+        finally:
+            tempfile.tempdir = old_tmp
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+        return rc, buf.getvalue()
+
+    def test_d1508_the_recorded_reference_is_the_logical_digest_not_the_container(self):
+        ref = _q1121_ref200()
+        self.assertRegex(ref, r"^[0-9a-f]{64}$", "CANONICAL_HASHES.md records no 200M single-shot reference")
+        dev = self._r("documentation/DEVELOPMENT.md")
+        m = re.search(r"^\*\*Verified 2026-05-14:\*\* [^\n]*?`([0-9a-f]{64})` for both the resume and single-shot paths",
+                      dev, re.M)
+        self.assertIsNotNone(m, "precondition: DEVELOPMENT.md names the 2026-05-14 200M digest")
+        self.assertEqual(ref, m.group(1), "the recorded reference is not the 200M digest DEVELOPMENT.md names")
+        ch = self._r("documentation/CANONICAL_HASHES.md")
+        # Fable A8 (2026-12-11): the Records line sits directly under the digest line, as exact text
+        self.assertIn("- **200M single-shot sha256:** `%s`\n- **Records:** 199,637 (logical size 6,388,416 bytes, 32-byte "
+                      "header included)\n" % ref, ch, "the 200M Records line")
+        c = re.search(r"`([0-9a-f]{64})`, which `--selftest-resume` prints, is the sha256 of the gzip container", ch)
+        self.assertIsNotNone(c, "the 200M entry does not name the container digest it is not")
+        d = re.search(r"sha `([0-9a-f]{64})`, and `--selftest-resume-d3` is blind", dev)
+        self.assertIsNotNone(d, "precondition: DEVELOPMENT.md's --selftest-resume sentence names its container digest")
+        self.assertEqual(c.group(1), d.group(1), "the container digest is the one DEVELOPMENT.md records for --selftest-resume")
+        self.assertNotEqual(c.group(1), ref)
+
+    def test_d1508_extended_selftest_compares_the_200m_digest_with_the_reference(self):
+        ref = _q1121_ref200()
+        self.assertRegex(ref, r"^[0-9a-f]{64}$")
+        wrong = "cd" * 32
+        rc, out = self._ext(wrong)
+        for line in ("  v2 FULL    : " + wrong, "  v2 RESUMED : " + wrong, "  v1 FULL    : " + wrong, "  v1 RESUMED : " + wrong):
+            self.assertIn(line, out, "precondition: the four 200M runs agree on one digest\n" + out[-2000:])
+        for n in (1, 2, 3):
+            self.assertNotIn("  - subtest %d:" % n, out, "precondition: subtests 1-3 pass on their own checks\n" + out[-2000:])
+        for k in ("v2", "v1"):
+            self.assertIn("  - cross-check: %s single-shot 200M (%s) is NOT the 200M reference %s in "
+                          "documentation/CANONICAL_HASHES.md" % (k, wrong, ref), out.splitlines(),
+                          "D1508: four equal wrong 200M digests must fail\n" + out[-2000:])
+        self.assertEqual(rc, 1)
+        # positive control: the reference passes the whole self-test
+        rc, out = self._ext(ref)
+        self.assertNotIn("  - cross-check:", out, out[-2000:])
+        self.assertEqual(rc, 0, "positive control: the recorded 200M digest passes\n" + out[-2000:])
+        # a missing reference line is a failure, not a pass
+        d = tempfile.mkdtemp(prefix="q1121_docs_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "documentation"))
+        ch = self._r("documentation/CANONICAL_HASHES.md")
+        line = "- **200M single-shot sha256:** `%s`\n" % ref
+        self.assertEqual(ch.count(line), 1, "precondition: the reference line occurs once")
+        with open(os.path.join(d, "documentation", "CANONICAL_HASHES.md"), "w", encoding="utf-8") as fh:
+            fh.write(ch.replace(line, ""))
+        rc, out = self._ext(ref, docs_root=d)
+        self.assertIn("  - cross-check: documentation/CANONICAL_HASHES.md does not hold exactly one 200M single-shot "
+                      "reference line under its 200M heading", out.splitlines(), out[-2000:])   # Fable A1 wording
+        self.assertEqual(rc, 1)
+
+    # ---- D833 / D863 (c8screen half) ----
+    @classmethod
+    def setUpClass(cls):
+        cls.c8tmp = _class_tmpdir(cls, prefix="q1121_c8_")   # Q-1158: also removed when setUpClass raises
+        src = os.path.join(cls.ROOT, cls.C8)
+        cls.c8txt = {}
+        for k in cls.C8_RUNS:
+            with gzip.open(os.path.join(src, k + ".out.gz"), "rt", encoding="utf-8", errors="replace") as fh:
+                cls.c8txt[k] = fh.read()
+        for f in ("kw.out", "controls.out", "gates.txt", "members.tsv"):
+            shutil.copy(os.path.join(src, f), os.path.join(cls.c8tmp, f))
+        cls.A = _load_path("c8screen_analyze_q1121", os.path.join(src, "analyze.py"))
+        with open(os.path.join(src, "members.tsv"), encoding="utf-8") as fh:
+            cls.ids = [l.split("\t")[0] for l in fh.read().splitlines() if l.strip()]
+        cls.seeds = {}
+        with open(os.path.join(src, "seeds_rederived.out"), encoding="utf-8") as fh:
+            for l in fh:
+                w = l.split()
+                if len(w) == 3 and w[2] == "OK":
+                    cls.seeds[w[0].rsplit("/", 1)[-1]] = int(w[1])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.c8tmp, True)
+
+    def _write_runs(self, d, txt):
+        os.makedirs(d, exist_ok=True)
+        for f in ("kw.out", "controls.out", "gates.txt", "members.tsv"):
+            if not os.path.exists(os.path.join(d, f)):
+                shutil.copy(os.path.join(self.c8tmp, f), os.path.join(d, f))
+        for k, t in txt.items():
+            with open(os.path.join(d, k + ".out"), "w", encoding="utf-8") as fh:
+                fh.write(t)
+        return d
+
+    def _parse(self, txt):
+        import warnings
+        d = self._write_runs(tempfile.mkdtemp(prefix="p_", dir=self.c8tmp), txt)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)   # the frozen parse_run reads without closing; not ours to edit
+            return {k: self.A.parse_run(os.path.join(d, k + ".out")) for k in txt}
+
+    def _c8_findings(self, runs):
+        """What the frozen analyzer does not check: a positive-mass histogram for every member in every run, and the
+        preregistered seed in every run, different within each pair of halves."""
+        f = []
+        for k in self.C8_RUNS:
+            h = runs[k]["hist"]
+            f += ["NO_HISTOGRAM %s %s" % (k, mid) for mid in self.ids if not any(a > 0 for a, _ in h.get(mid, {}).values())]
+            if int(runs[k]["seed"], 0) != self.seeds[self.C8_SEED_LABEL[k]]:
+                f.append("SEED_NOT_PREREGISTERED %s %s" % (k, runs[k]["seed"]))
+        f += ["SAME_SEED %s %s" % (a, b) for a, b in self.C8_PAIRS if int(runs[a]["seed"], 0) == int(runs[b]["seed"], 0)]
+        return f
+
+    def _drop(self, t, mid):
+        return "".join(l for l in t.splitlines(True) if not re.match(r"c8_(hist|hcnt) %s " % re.escape(mid), l))
+
+    def _seed(self, t, new):
+        self.assertEqual(len(re.findall(r"seed_base=0x[0-9a-f]+", t)), 1, "precondition: one seed_base field")
+        return re.sub(r"seed_base=0x[0-9a-f]+", "seed_base=0x%016x" % new, t)
+
+    def _analyze(self, txt):
+        d = self._write_runs(tempfile.mkdtemp(prefix="a_", dir=self.c8tmp), txt)
+        r = subprocess.run([sys.executable, "-I", os.path.join(self.ROOT, self.C8, "analyze.py"), d],
+                           capture_output=True, text=True, timeout=600)
+        return r.returncode, r.stdout
+
+    def test_d833_d863_the_shipped_c8screen_inputs_carry_every_member_and_the_preregistered_seeds(self):
+        self.assertEqual(len(self.ids), 1349)
+        self.assertEqual(sorted(self.seeds[v] for v in self.C8_SEED_LABEL.values()),
+                         sorted(set(self.seeds[v] for v in self.C8_SEED_LABEL.values())), "precondition: five distinct seeds")
+        # Fable 2026-12-11 (Codex round, Section A): each run holds exactly one seed field of the kind parse_run reads
+        for k in self.C8_RUNS:
+            t = self.c8txt[k]
+            n = (len(re.findall(r"^C8_NULL0_SEED=\S+$", t, re.M)), len(re.findall(r"seed_base=\S+", t)))   # both kinds counted (Codex DA4)
+            want = (1, 0) if re.search(r"^C8_NULL0_DRAWS=\S+$", t, re.M) else (0, 1)
+            self.assertEqual(n, want, "%s: exactly one seed field, and of the kind parse_run reads" % k)
+        self.assertEqual(self._c8_findings(self._parse(self.c8txt)), [])
+        rc, out = self._analyze(self.c8txt)
+        self.assertEqual(rc, 0)
+        with gzip.open(os.path.join(self.ROOT, self.C8, "TOKENS.txt.gz"), "rt", encoding="utf-8") as fh:
+            self.assertEqual(out, fh.read(), "the frozen analyzer no longer reproduces TOKENS.txt")
+
+    def test_d833_d863_six_mutants_are_found_and_the_frozen_analyzer_misses_two(self):
+        mid = self.ids[0]
+        z = lambda t: re.sub(r"^(c8_hist %s -?\d+) \S+ \S+$" % re.escape(mid), r"\1 0 0", t, flags=re.M)
+        sd = {k: int(re.search(r"seed_base=(0x[0-9a-f]+)", self.c8txt[k]).group(1), 0) for k in self.C8_RUNS if k != "N0"}
+        cases = [
+            ("N1 one half", {"N1_B": self._drop(self.c8txt["N1_B"], mid)}, ["NO_HISTOGRAM N1_B " + mid]),
+            ("N2 null run", {"N0": self._drop(self.c8txt["N0"], mid)}, ["NO_HISTOGRAM N0 " + mid]),
+            ("N3 zero mass", {"N1_A": z(self.c8txt["N1_A"])}, ["NO_HISTOGRAM N1_A " + mid]),
+            ("N4 same seed", {"N1_B": self._seed(self.c8txt["N1_B"], sd["N1_A"])},
+             ["SEED_NOT_PREREGISTERED N1_B 0x%016x" % sd["N1_A"], "SAME_SEED N1_A N1_B"]),
+            ("N5 other seed", {"N1_B": self._seed(self.c8txt["N1_B"], sd["N1P_B"])},
+             ["SEED_NOT_PREREGISTERED N1_B 0x%016x" % sd["N1P_B"]]),
+            ("N6 c67 pair", {"N1P_B": self._seed(self.c8txt["N1P_B"], sd["N1P_A"])},
+             ["SEED_NOT_PREREGISTERED N1P_B 0x%016x" % sd["N1P_A"], "SAME_SEED N1P_A N1P_B"]),
+        ]
+        for name, change, want in cases:
+            self.assertNotEqual(change, {k: self.c8txt[k] for k in change}, "precondition: %s changes its input" % name)
+            self.assertEqual(self._c8_findings(self._parse(dict(self.c8txt, **change))), want, name)
+        # the frozen analyzer: a member gone from both halves becomes FORCED EMPTY_SUPPORT, and one seed for both
+        # halves passes; neither is refused
+        both = dict(self.c8txt, N1_A=self._drop(self.c8txt["N1_A"], mid), N1_B=self._drop(self.c8txt["N1_B"], mid))
+        self.assertEqual(self._c8_findings(self._parse(both)), ["NO_HISTOGRAM N1_A " + mid, "NO_HISTOGRAM N1_B " + mid])
+        rc, out = self._analyze(both)
+        self.assertEqual(rc, 0, out[-800:])
+        self.assertIn("RUN_INTEGRITY=PASS", out.splitlines())
+        self.assertIn("%s_VERDICT=FORCED EMPTY_SUPPORT" % mid, out.splitlines())
+        rc, out = self._analyze(dict(self.c8txt, N1_B=cases[3][1]["N1_B"]))
+        self.assertEqual(rc, 0, out[-800:])
+        self.assertIn("RUN_INTEGRITY=PASS", out.splitlines())
+        self.assertIn("N1_SEEDS=0x%016x,0x%016x" % (sd["N1_A"], sd["N1_A"]), out.splitlines())
+
+
+    # ---- D835 (Codex F10-001#2; Fable 2026-12-10: NOT-AN-ERROR, plus this path-only test) ----
+    # The three frozen definition-check scripts put a fixed checkout path on sys.path. They are covered by the
+    # preregistration lock-ledger digests and are left as published. This test makes the READMEs' "change only that
+    # line" claim checkable: a copy that differs in exactly that one line, with the literal path gone, reproduces each
+    # shipped .out byte for byte. The literal path matters on a host that has a stale clone there: a substitution that
+    # silently did nothing would still run, against the wrong verify.py.
+    D835_FROZEN_LINE = 'sys.path.insert(0, "/home/claude' + '/github/roae/roae")'   # one string, written in two parts so that this line is not itself a hit for the Q-861 path scan
+    D835_COPY_LINE = 'sys.path.insert(0, __import__("os").environ["ROAE_D835_ROOT"])'
+    D835_SCRIPTS = (
+        ("reports/evidence/c8screen/prereg_c8screen_defcheck.py", "reports/evidence/c8screen/defcheck.out"),
+        ("reports/evidence/c8screen/prereg_c8screen_defcheck_a1.py", "reports/evidence/c8screen/defcheck_a1.out"),
+        ("reports/evidence/qoy1_q992/prereg_qoy1_q992_defcheck.py", "reports/evidence/qoy1_q992/defcheck.out"),
+    )
+
+    def _d835_copy(self, frozen):
+        return frozen.replace(self.D835_FROZEN_LINE, self.D835_COPY_LINE)
+
+    def _d835_copy_problems(self, frozen, copy):
+        fl, cl = frozen.split("\n"), copy.split("\n")
+        probs = []
+        if len(fl) != len(cl):
+            probs.append("line count differs (%d vs %d)" % (len(fl), len(cl)))
+        else:
+            diff = [i for i, (a, b) in enumerate(zip(fl, cl)) if a != b]
+            if len(diff) != 1:
+                probs.append("%d lines differ, not exactly 1" % len(diff))
+            elif fl[diff[0]] != self.D835_FROZEN_LINE:
+                probs.append("the one changed line is not the frozen sys.path line")
+        if "/home/claude" + "/github/roae/roae" in copy:   # the same path in two parts (+ binds before in)
+            probs.append("the literal checkout path is still in the copy")
+        return probs
+
+    def test_d835_defcheck_copies_reproduce_shipped_out(self):
+        for rel, out_rel in self.D835_SCRIPTS:
+            with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+                frozen = fh.read()
+            with open(os.path.join(self.ROOT, out_rel), "rb") as fh:
+                shipped = fh.read()
+            self.assertEqual(frozen.split("\n").count(self.D835_FROZEN_LINE), 1, "precondition: one frozen path line in " + rel)
+            copy = self._d835_copy(frozen)
+            self.assertEqual(self._d835_copy_problems(frozen, copy), [], rel)
+            with tempfile.TemporaryDirectory() as d:
+                p = os.path.join(d, os.path.basename(rel))
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(copy)
+                env = dict(os.environ, ROAE_D835_ROOT=self.ROOT)
+                r = subprocess.run([sys.executable, "-I", p], cwd=d, capture_output=True, env=env, timeout=900)
+            self.assertEqual(r.returncode, 0, rel + ": " + r.stderr.decode("utf-8", "replace")[-800:])
+            self.assertEqual(r.stdout.decode("utf-8").rstrip("\n").split("\n")[-1], "DEFCHECK=PASS", rel)
+            self.assertEqual(r.stdout, shipped, rel + ": stdout differs from the shipped " + out_rel)
+            # neighbour mutants (Fable's three): each must be refused by the check above that names it
+            lines = copy.split("\n")
+            k = max(i for i, l in enumerate(lines) if l.strip() and l != self.D835_COPY_LINE)
+            lines[k] = lines[k] + " "
+            self.assertNotEqual(self._d835_copy_problems(frozen, "\n".join(lines)), [], "mutant: a second changed line")
+            bent = shipped[:-2] + (b"X" if shipped[-2:-1] != b"X" else b"Y") + shipped[-1:]
+            self.assertNotEqual(r.stdout, bent, "mutant: a changed .out")
+            self.assertIn("the literal checkout path is still in the copy", self._d835_copy_problems(frozen, frozen),
+                          "mutant: the substitution skipped")
+
+    # ---- D1107 (Codex F04-021#9; Fable 2026-12-10: rule C, and `\|` read as `|` in every table row) ----
+    D1107_NEW_PH = ("    if re.search(r'<[A-Za-z](?:[A-Za-z0-9 _.|/:-]*[A-Za-z0-9])?>', c) or re.search(r'<[^>]*>', unsq(c)) "
+                    "or '...' in c or '…' in c: return True")
+    D1107_OLD_PH = "    if re.search(r'<[^>]*>', c) or '...' in c or '…' in c: return True"
+    D1107_NEW_EMIT = "cmd.replace('\\\\|', '|') if re.match(r'^\\s*\\|', L) else cmd, ctx(i))"
+    D1107_NEW_REPRO_EMIT = "cmd.replace('\\\\|', '|') if all(re.match(r'^\\s*\\|', x) for x in lines[i:j+1]) else cmd, ctx(i))"
+    D1107_OLD_EMIT = "cmd, ctx(i))"
+    D1107_NEW_RESOLVE = ("else: cands += [c.replace('\\\\|', '|') if re.match(r'^\\s*\\|', L[j]) else c "
+                         "for c in re.findall(r'`([^`\\n]+)`', L[j])]")
+    D1107_OLD_RESOLVE = "else: cands += re.findall(r'`([^`\\n]+)`', L[j])"
+
+    def _d1107_list(self, lane, tree):
+        """{command: (class, first sources)} from `exec_lane.sh --list` (the inventory is keyed by command text)."""
+        r = subprocess.run(["bash", lane, "--tree", tree, "--list"], cwd=tree, capture_output=True, text=True, timeout=900)
+        self.assertIn("EXEC_LANE_SCOPE=LIST-ONLY", r.stdout, r.stdout[-1500:] + r.stderr[-800:])
+        self._d1107_out = r.stdout   # the MEASURED leg's lines, for the fixture test
+        rows = {}
+        for line in r.stdout.split("\n"):
+            m = re.match(r"^(\S+)\s+gat=\d+\s+\S+\s+(\S+)\s+(\S.*)$", line)   # the source column is space-padded
+            if m:
+                rows[m.group(3)] = (m.group(1), m.group(2))
+        return rows
+
+    def _d1107_old_lane(self, d):
+        src = self._r("scripts/exec_lane.sh")
+        self.assertEqual(src.count(self.D1107_NEW_PH), 1, "precondition: the rule C line is in exec_lane.sh")
+        inl, rep = "'inline', " + self.D1107_NEW_EMIT, "'repro', " + self.D1107_NEW_REPRO_EMIT
+        self.assertEqual(src.count(inl), 1, "precondition: the inline table-row unescape is in exec_lane.sh")
+        self.assertEqual(src.count(rep), 1, "precondition: the Reproduce table-row unescape is in exec_lane.sh")
+        self.assertEqual(src.count(self.D1107_NEW_RESOLVE), 1, "precondition: the MEASURED resolver reads table cells")
+        old = (src.replace(self.D1107_NEW_PH, self.D1107_OLD_PH).replace(inl, "'inline', " + self.D1107_OLD_EMIT)
+               .replace(rep, "'repro', " + self.D1107_OLD_EMIT).replace(self.D1107_NEW_RESOLVE, self.D1107_OLD_RESOLVE))
+        p = os.path.join(d, "exec_lane_before_d1107.sh")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(old)
+        return p
+
+    def _d1107_fixture(self, d):
+        md = ("# t\n\n"
+              "Count: `awk 'BEGIN{while((getline l<F)>0) n++; print n}' F=x.txt`\n\n"
+              "Pick: `awk '$2==<bytes> {print}' x.txt`\n\n"
+              "Check: `grep -c '<phrase>' x.txt`\n\n"
+              "Alt: `printf '%s\\n' '<a|b>'`\n\n"
+              "| step | command |\n|---|---|\n| one | `grep -c 'a\\|b' x.txt` |\n\n"
+              "Prose: `grep -c 'c\\|d' x.txt`\n\n"
+              # Fable 2026-12-11, mutants 9 and 10: a Reproduce paragraph is read as a table only when every line is one
+              "| r | Reproduce: `grep -c 'e\\|f' x.txt` |\nThen `grep -c 'g\\|h' x.txt`\n\n"
+              "| s | Reproduce: `grep -c 'i\\|j' x.txt` |\n| t | `grep -c 'k\\|l' x.txt` |\n\n"
+              # control 12: two prose commands that differ only in `\|` and `|` are both listed
+              "P1: `grep -c 'm\\|n' x.txt`\n\nP2: `grep -c 'm|n' x.txt`\n")
+        # the lane's MEASURED leg needs one TR with the promise. Mutant 11: a MEASURED figure whose only witness is a
+        # table command with `\|` resolves; a prose control more than 15 lines below keeps its `\|`.
+        tr = ("# TR\n\nEvery MEASURED result carries a reproduction command.\n\n" + "\n" * 16 +
+              "Lines: MEASURED 0.\n\n| what | command |\n|---|---|\n| lines | `grep -c 'o\\|p' x.txt` |\n" + "\n" * 18 +
+              "Count: MEASURED 0.\n\nRun `grep -c 'q\\|r' x.txt`.\n")
+        os.makedirs(os.path.join(d, "reports"))
+        for rel, body in (("README.md", md), ("x.txt", "a\nb\n"), ("reports/TR1_X.md", tr)):
+            with open(os.path.join(d, rel), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        for args in (["init", "-q"], ["add", "README.md", "x.txt", "reports/TR1_X.md"]):
+            subprocess.run(["git"] + args, cwd=d, check=True, capture_output=True, timeout=60)
+
+    D1107_FIXTURE_EXPECT = (
+        ("RUN", "awk 'BEGIN{while((getline l<F)>0) n++; print n}' F=x.txt"),   # not word-like: `<F)>`
+        ("SKIP-PLACEHOLDER", "awk '$2==<bytes> {print}' x.txt"),              # word-like inside quotes
+        ("SKIP-PLACEHOLDER", "grep -c '<phrase>' x.txt"),
+        ("SKIP-PLACEHOLDER", "printf '%s\\n' '<a|b>'"),
+        ("RUN", "grep -c 'a|b' x.txt"),                                        # table row: `\|` is `|`
+        ("RUN", "grep -c 'c\\|d' x.txt"),                                      # not a table row: kept as written
+        ("RUN", "grep -c 'e\\|f' x.txt"),     # a Reproduce paragraph with a prose line keeps every `\|` (mutant 9)
+        ("RUN", "grep -c 'g\\|h' x.txt"),
+        ("RUN", "grep -c 'i|j' x.txt"),         # a Reproduce paragraph of table rows: `\|` is `|` (mutant 10)
+        ("RUN", "grep -c 'k|l' x.txt"),
+        ("RUN", "grep -c 'm\\|n' x.txt"),     # control 12: both prose commands are listed
+        ("RUN", "grep -c 'm|n' x.txt"),
+    )
+
+    def test_d1107_rule_c_and_table_rows_on_a_fixture(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._d1107_fixture(d)
+            got = {(c, k) for k, (c, _) in self._d1107_list(os.path.join(self.ROOT, "scripts", "exec_lane.sh"), d).items()}
+            for cls, cmd in self.D1107_FIXTURE_EXPECT:
+                self.assertIn((cls, cmd), got, "%s %s: %r" % (cls, cmd, sorted(got)))
+            # the MEASURED resolver reads a table cell as the inventory does (Fable A4, mutant 11)
+            meas = [l for l in self._d1107_out.split("\n") if l.startswith("MEASURED-") or l.startswith("EXEC_LANE_MEASURED_")]
+            for want in ("MEASURED-RESOLVED    reports/TR1_X.md:21  -> grep -c 'o|p' x.txt",
+                         "MEASURED-RESOLVED    reports/TR1_X.md:44  -> grep -c 'q\\|r' x.txt",
+                         "EXEC_LANE_MEASURED_SITES=2", "EXEC_LANE_MEASURED_UNRESOLVED=0"):
+                self.assertIn(want, meas, "\n".join(meas))
+            # red: the lane as it was before D1107 skips the quoted awk program and keeps the table row's `\|`
+            oldgot = {(c, k) for k, (c, _) in self._d1107_list(self._d1107_old_lane(d), d).items()}
+            self.assertIn(("SKIP-PLACEHOLDER", self.D1107_FIXTURE_EXPECT[0][1]), oldgot)
+            self.assertIn(("RUN", "grep -c 'a\\|b' x.txt"), oldgot)
+
+    # The exact inventory rows of the published tree that D1107 changes, measured on the build tree with
+    # `exec_lane.sh --list` before and after: (the full command text, class before, class after; None =
+    # not in that inventory). Rule C moves exactly three commands from SKIP-PLACEHOLDER to RUN; every other change is a
+    # table row's `\|` now read as `|` (a command that then equals one already listed merges into it). Of the two rows
+    # in D1107_NEVER_RUN, one is a placeholder (SKIP-PLACEHOLDER) and one names a script that is not in the public tree
+    # (FAIL-MISSING-SCRIPT, which the lane tests before the placeholder test); neither may run, and each keeps its class
+    # (Fable 2026-12-10, ruling 2). An edit that moves one of these rows must re-measure the set. Every row of
+    # D1107_MOVED must still move with its classes; any other row may move only as a pure `\|` to `|` rename with
+    # its class unchanged, so a later page with a piped command in a table stays green (Fable F1, 2026-12-11).
+    D1107_NEVER_RUN = (
+        ("bash scripts/prior_art_check.sh '<phrase>'", "FAIL-MISSING-SCRIPT"),
+        ("lsblk -bno NAME,SIZE,FSTYPE | awk '$2==<bytes> && $3==\"\" {print}'", "SKIP-PLACEHOLDER"),
+    )
+
+    def test_d1107_published_rows_that_move(self):
+        lane = os.path.join(self.ROOT, "scripts", "exec_lane.sh")
+        with tempfile.TemporaryDirectory() as d:
+            new = self._d1107_list(lane, self.ROOT)
+            old = self._d1107_list(self._d1107_old_lane(d), self.ROOT)
+        klass = lambda inv, k: inv[k][0] if k in inv else None
+        moved = {k: (klass(old, k), klass(new, k)) for k in set(old) | set(new) if klass(old, k) != klass(new, k)}
+        safe = lambda t: tuple((x is None, x or "") for x in t)   # Fable F1 (c): None sorts without a crash
+        # Fable F1 (2026-12-11): (a) every pinned row still moves, with its classes
+        got = {(k,) + c for k, c in moved.items()}   # full command text (Fable A6, 2026-12-11)
+        missing = sorted(set(self.D1107_MOVED) - got, key=safe)
+        self.assertEqual(missing, [], "pinned rows D1107 no longer moves as pinned")
+        # (b) any other moved row is a pure `\|` to `|` rename, class unchanged (a later page may add a piped table row)
+        pinned = set(self.D1107_MOVED)
+        extra = []
+        for k, (oc, nc) in sorted(moved.items()):
+            if (k, oc, nc) in pinned:
+                continue
+            if oc is not None and nc is None and "\\|" in k:            # the escaped form left the inventory
+                ok = klass(new, k.replace("\\|", "|")) == oc
+            elif oc is None and nc is not None:                          # the `|` form entered it
+                ok = any(klass(old, e) == nc and e not in new for e in old if "\\|" in e and e.replace("\\|", "|") == k)
+            else:
+                ok = False
+            if not ok:
+                extra.append((k[:70], oc, nc))
+        self.assertEqual(sorted(extra, key=safe), [], "rows D1107 moves that are not pinned and not a pure `\\|` rename")
+        for cmd, cls in self.D1107_NEVER_RUN:
+            self.assertIn(cmd, new, "precondition: the row is extracted")
+            self.assertIn(cmd, old, "precondition: the row was extracted before D1107")
+            self.assertEqual(new[cmd][0], cls, "class after D1107: " + cmd)
+            self.assertEqual(old[cmd][0], cls, "class before D1107: " + cmd)
+
+    D1107_MOVED = (
+        ('awk -F\'\\t\' \'NR==1{next} {r=$2 ""; if (r !~ /^(0\\|[1-9][0-9]*)$/) print "BADRANK", NR; else if (NR>2 && (length(r)<length(p) \\|\\| (length(r)==length(p) && r<=p))) print "NONMONOTONE", NR; if (!($3+0>=0 && $3+0<1)) print "X_RANGE", NR; if (NR>2 && $3+0<=px) print "X_NONMONOTONE", NR; if (NR>2 && $4!=o) print "MIXED_ORDER", NR; p=r; px=$3+0; o=$4}\' reports/tr12/v3_spectrum.tsv', 'SKIP-PLACEHOLDER', None),
+        ('awk -F\'\\t\' \'NR==1{next} {r=$2 ""; if (r !~ /^(0|[1-9][0-9]*)$/) print "BADRANK", NR; else if (NR>2 && (length(r)<length(p) || (length(r)==length(p) && r<=p))) print "NONMONOTONE", NR; if (!($3+0>=0 && $3+0<1)) print "X_RANGE", NR; if (NR>2 && $3+0<=px) print "X_NONMONOTONE", NR; if (NR>2 && $4!=o) print "MIXED_ORDER", NR; p=r; px=$3+0; o=$4}\' reports/tr12/v3_spectrum.tsv', None, 'RUN'),  # rule C + table row: viz_kc_spectrum
+        ('git grep -n "within_pair_even_nonzero\\|wrap_parity_general" <sha> -- lean/KingWen.lean', 'SKIP-OPS', None),
+        ('git grep -n "within_pair_even_nonzero|wrap_parity_general" <sha> -- lean/KingWen.lean', None, 'SKIP-OPS'),
+        ('git ls-tree -r archive/v4-query-program-20260829 --name-only \\| grep atlas_n9', 'SKIP-OPS', None),
+        ('git ls-tree -r archive/v4-query-program-20260829 --name-only | grep atlas_n9', None, 'SKIP-OPS'),
+        ("git rev-list 5405c953^..HEAD > /tmp/inval && git ls-files -z | grep -zv '^documentation/CAMPAIGN_METHODOLOGY\\.md$' | xargs -0 grep -ohIE '\\b[0-9a-f]{7,40}\\b' | awk -v F=/tmp/inval 'BEGIN{while((getline l<F)>0)for(i=7;i<=40;i++){k=substr(l,1,i);c[k]++;m[k]=l}} {if($0 in c && c[$0]==1){occ++;u[m[$0]]=1}} END{print occ, length(u)}'", 'SKIP-PLACEHOLDER', 'RUN'),  # rule C
+        ('git show 8af5e55c8eed:solve.c \\| sha256sum', 'RUN', None),
+        ('git show 8af5e55c8eed:solve.c | sha256sum', None, 'RUN'),
+        ("git show 9d7de84c:solve.c \\| sed -n '13474,13475p;14092p;23062,23069p;23090p;25173,25176p'", 'RUN', None),
+        ("git show 9d7de84c:solve.c | sed -n '13474,13475p;14092p;23062,23069p;23090p;25173,25176p'", None, 'RUN'),
+        ("git show 9d7de84c:solve.py \\| sed -n '12091p;12124,12132p'", 'RUN', None),
+        ("git show 9d7de84c:solve.py | sed -n '12091p;12124,12132p'", None, 'RUN'),
+        ('gzip -dc \\| sha256sum', 'RUN', None),  # merges into the listed `gzip -dc | sha256sum`
+        ('gzip -dc \\| wc -c', 'RUN', None),  # merges into the listed `gzip -dc | wc -c`
+        ('gzip -dc runs/20260422_passA_10T_d64_laggard/22_0_30_1_20_0/run.log.gz | awk \'/B nodes,/ && /sol,/ {gsub(/B/,"",$1); n=$1+0; gsub(/M/,"",$3); s=$3+0; N[++c]=n; S[c]=s} ⏎          END{split("10 30 100 300 1000 3000 10000",T," "); ⏎              for(i=1;i<=7;i++){t=T[i]+0; b=1; ⏎                for(j=1;j<=c;j++) if((N[j]>t?N[j]-t:t-N[j]) < (N[b]>t?N[b]-t:t-N[b])) b=j; ⏎                printf "  target %7dB -> nearest sample %8.1fB, sol = %10.1fM\\n", t, N[b], S[b]}}\'', 'SKIP-PLACEHOLDER', 'RUN'),  # rule C
+        ('gzip -dc solutions.bin \\| sha256sum', 'RUN', None),  # merges into the listed `gzip -dc solutions.bin | sha256sum`
+        ('gzip -dc solutions_1_0.bin \\| sha256sum', 'RUN', None),
+        ('gzip -dc solutions_1_0.bin | sha256sum', None, 'RUN'),
+        ("python3 verify.py --check-kw-pair-adjacency \\| grep -qx 'SHANGBO_SYMBOL_TEST=PASS'", 'RUN', None),
+        ("python3 verify.py --check-kw-pair-adjacency | grep -qx 'SHANGBO_SYMBOL_TEST=PASS'", None, 'RUN'),
+        ('zcat <enum log>.gz \\| solve --yield-report', 'SKIP-PLACEHOLDER', None),
+        ('zcat <enum log>.gz | solve --yield-report', None, 'SKIP-PLACEHOLDER'),
+    )
+
+# end class TestQ1121Remainder (Q-1121, D833 D863 D1508)
 
 
 if __name__ == "__main__":

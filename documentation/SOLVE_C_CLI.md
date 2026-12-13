@@ -738,7 +738,7 @@ A `solve.py` command (the `extended_selftest` function in solve.py) — **not** 
 C subcommand; `solve --extended-selftest` is not dispatched by the binary.
 Runs the 9-subtest harness covering single-thread / multi-thread / different
 node limits / clean and resumed runs. Stricter than `--selftest`. Used in CI
-and pre-merge gating. *(2026-10-01, Codex R12b #16: subtest 1 now also compares the three agreeing shas with the canonical selftest sha `403f7202…`, as its docstring always said; before that it checked only that the three paths agreed with one another, so a regression common to all three passed.)*
+and pre-merge gating. *(2026-10-01, Codex R12b #16: subtest 1 now also compares the three agreeing shas with the canonical selftest sha `403f7202…`, as its docstring always said; before that it checked only that the three paths agreed with one another, so a regression common to all three passed.)* *(2026-12-14, Codex F12-009#7: subtests 2 and 3 now also compare their 200M single-shot shas with the reference recorded in [CANONICAL_HASHES.md](CANONICAL_HASHES.md); before that the four 200M shas were compared only with each other.)*
 
 ### --compare-depth-profile (solve.py only)
 

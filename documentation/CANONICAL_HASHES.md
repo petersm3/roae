@@ -349,6 +349,14 @@ ANCHOR_1T=$(awk '/^### d3 1T . published recipe/{f=1} f&&/^- \*\*sha256:\*\*/{n=
 
 Run via `solve --selftest`. The selftest is the project's universal build gate: any binary that produces this sha is "build-correct" at minimum. Sha-stable across DFS-neutral code changes (unlike sub-1T canonicals; see §"100B and sub-canonical reference shas" below).
 
+#### Resume selftest reference (200M nodes)
+
+- **200M single-shot sha256:** `e43f2905ba8f2cb64a4f0691baae78cadd709058bf8f7c0ada6bcbc6058f34e9`
+- **Records:** 199,637 (logical size 6,388,416 bytes, 32-byte header included)
+- **Added:** 2026-12-14 (Q-1121, Codex F12-009#7). Measured 2026-05-14 (DEVELOPMENT.md, `--selftest-resume`) and again 2026-11-14 (CORRECTIONS.md CX-37C-S, D1508). The record count, this digest and the container digest below were measured together on 2026-12-11, on a build of `solve.c` at commit `5a94b8d1`.
+
+This is the digest `python3 solve.py --extended-selftest <solve binary>` subtests 2 and 3 compare their single-shot runs with: `SOLVE_DEPTH=2 SOLVE_NODE_LIMIT=200000000`, 4 threads. Like the registered digests on this page it is the sha256 of the decompressed stream, which is what `solutions.sha256` records. `b3862357fbde42e7743e219508ede16099b8934ebdf6cbcfc7dd051f8eca4072`, which `--selftest-resume` prints, is the sha256 of the gzip container of the same output, and it is not the reference. Like the 100M selftest digest, it is a build check on one scenario, not a cross-scale canonical.
+
 ---
 
 ## Historical (frozen lineages)

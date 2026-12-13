@@ -51,8 +51,8 @@
 #                     cheap budget and was killed — expensive, not failed), RESOURCE
 #                     (SIGKILL/SIGABRT with allocator messages — the host, not the claim),
 #                     PLACEHOLDER (<metavars>, unset $VARS, ..., heredocs — not runnable
-#                     verbatim; quoting is honoured, so a literal inside a quoted argument
-#                     is NOT a metavariable), OPS (cloud/network/privileged/destructive —
+#                     verbatim; quoting is honoured: inside single quotes only a word-like
+#                     `<name>` is a metavariable (D1107)), OPS (cloud/network/privileged/destructive —
 #                     never run), FRAGMENT (an inline prose mention that is not a complete
 #                     command — listed individually, never silent, and split into
 #                     "justified" (the corpus publishes a complete form of the same command)
@@ -229,7 +229,7 @@ def strip_opt(c):
     `solve --verify [f]` runs; a bracket INSIDE quotes is program text and stays
     (`int(sys.argv[1])`, `lambda k:[...]`). Whitespace collapses outside quotes only, so a quoted
     multi-line program keeps its newlines and indentation. (Quote-aware since 2026-09-02;
-    measured pre-fix: CANONICAL_HASHES.md:509 ran as `int(sys.argv)`, CIRCULAR_KING_WEN.md:57 as
+    measured pre-fix: CANONICAL_HASHES.md:517 ran as `int(sys.argv)`, CIRCULAR_KING_WEN.md:57 as
     `r=lambda k:;` -- two FAIL(rc=1) verdicts the lane itself manufactured.)"""
     out, stack, q, i, n = [], [], None, 0, len(c)
     while i < n:
@@ -427,7 +427,7 @@ def unsq(c):
 def placeholder(c):
     unq0 = re.sub(QSPAN, ' Q ', c)                    # prose-shape tests judged OUTSIDE quotes too
     if re.search(r' == | = | % | — |[×→≠≥≤]', unq0): return True
-    if re.search(r'<[^>]*>', c) or '...' in c or '…' in c: return True   # a <metavar> anywhere
+    if re.search(r'<[A-Za-z](?:[A-Za-z0-9 _.|/:-]*[A-Za-z0-9])?>', c) or re.search(r'<[^>]*>', unsq(c)) or '...' in c or '…' in c: return True   # D1107 rule C (Fable 2026-12-10): a WORD-LIKE <metavar> anywhere (`<` then a letter, `>` after a letter or digit, only letters, digits, space and _ . | / : - between), or any <...> OUTSIDE single quotes; inside single quotes a non-word-like `<...>` is program text and may RUN; everywhere else it is SKIP
     if '<<' in unq0: return True                      # heredoc marker OUTSIDE quotes (`<< i` in a
                                                       # quoted Python program is a shift, measured
                                                       # DISTRIBUTIONAL_ANALYSIS.md:432)
@@ -1488,10 +1488,10 @@ for f in files:
             while j+1 < len(lines) and lines[j+1].strip() and not lines[j+1].strip().startswith('```'):
                 j += 1; para += ' ' + lines[j]
             for cmd in re.findall(r'`([^`]+)`', para):
-                emit(f, i+1, 'repro', cmd, ctx(i))
+                emit(f, i+1, 'repro', cmd.replace('\\|', '|') if all(re.match(r'^\s*\|', x) for x in lines[i:j+1]) else cmd, ctx(i))   # D1107: in a table row `\|` renders as `|` (Fable 2026-12-10)
             i = j+1; continue
         for cmd in re.findall(r'`([^`\n]+)`', L):
-            emit(f, i+1, 'inline', cmd, ctx(i))
+            emit(f, i+1, 'inline', cmd.replace('\\|', '|') if re.match(r'^\s*\|', L) else cmd, ctx(i))   # D1107: in a table row `\|` renders as `|` (Fable 2026-12-10)
         i += 1
 with open(CHAINS_OUT, 'w', encoding='utf-8') as fh:
     for r in CHAIN_ROWS:
@@ -1566,7 +1566,7 @@ for f in trs:
         cands = []
         for j in range(lo, hi):
             if fence[j]: cands.append(L[j])
-            else: cands += re.findall(r'`([^`\n]+)`', L[j])
+            else: cands += [c.replace('\\|', '|') if re.match(r'^\s*\|', L[j]) else c for c in re.findall(r'`([^`\n]+)`', L[j])]
         hit = next((c for c in cands if norm(c) in runnable), None)
         if hit: print(f'MEASURED-RESOLVED    {f}:{i+1}  -> {norm(hit)}')
         else:

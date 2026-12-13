@@ -6928,9 +6928,9 @@ def extended_selftest(solve_binary):
          iterative+v2 (SOLVE_DFS_CHECKPOINT=1). All three shas must match
          the canonical 100M sha 403f7202.
       2. v2 resume sha-equivalence: 50M (PHASE_A) -> 200M (PHASE_B) vs
-         single-shot 200M. Must match.
+         single-shot 200M. Must match, and the single-shot sha must equal the 200M reference in documentation/CANONICAL_HASHES.md.
       3. v1 resume sha-equivalence: same scenario, recursive path. Must
-         match the same single-shot sha.
+         match the same single-shot sha and the same 200M reference.
       4. --branch + depth-3 + SOLVE_THREADS=128 init: catches stack-array
          sizing bugs in the --branch+depth-3 init path.
       5. --branch multi-budget resume: catches resume-gate regressions
@@ -6967,7 +6967,7 @@ def extended_selftest(solve_binary):
         # without this override and the whole selftest dies at subtest 1. The gate exists
         # because a sub-1T sha is CODE-SPECIFIC and therefore not a cross-build anchor -- but
         # these subtests compare shas THREE WAYS AGAINST EACH OTHER on one build (recursive vs
-        # iterative vs iterative+v2), never against a published anchor, so code-specific is
+        # iterative vs iterative+v2), and with two recorded selftest digests (100M in subtest 1, 200M in subtests 2 and 3; build checks, not canonicals), so code-specific is
         # precisely what they want. The gate's own comment records that it is sha-preserving:
         # "gate only blocks startup, never alters DFS". Set before env_extra so a subtest that
         # deliberately exercises the gate can still override it.
@@ -7105,7 +7105,7 @@ def extended_selftest(solve_binary):
                 f"cross-check: v2 single-shot 200M ({sha_v2_full}) != "
                 f"v1 single-shot 200M ({sha_v1_full})"
             )
-
+        import re as _re200; _p200 = os.path.join(os.path.dirname(os.path.realpath(__file__)), "documentation", "CANONICAL_HASHES.md"); _t200 = __import__("pathlib").Path(_p200).read_text(encoding="utf-8", errors="replace") if os.path.isfile(_p200) else ""; _m200 = list(_re200.finditer(r"^#### Resume selftest reference \(200M nodes\)\n\n- \*\*200M single-shot sha256:\*\* `([0-9a-f]{64})`$", _t200, _re200.M)); _r200 = _m200[0].group(1) if len(_m200) == 1 and _t200.count("200M single-shot sha256:") == 1 and len(_re200.findall(r"(?m)^[ \t]*(?:```|~~~)", _t200[:_m200[0].start()])) % 2 == 0 else None; failures.extend(["cross-check: documentation/CANONICAL_HASHES.md does not hold exactly one 200M single-shot reference line under its 200M heading"] if not _r200 else ["cross-check: %s single-shot 200M (%s) is NOT the 200M reference %s in documentation/CANONICAL_HASHES.md" % (k, v, _r200) for k, v in (("v2", sha_v2_full), ("v1", sha_v1_full)) if v and v != _r200])   # Q-1121 D1508 (Codex F12-009#7): four equal 200M digests passed even when all four were wrong
         # --- Subtest 4: high thread count + --branch + depth-3 init ---
         # Catches stack-array sizing bugs in --branch / depth-3 paths
         # (e.g., the workers[64] / threads[64] / tids[64] buffer
