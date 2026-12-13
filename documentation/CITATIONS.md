@@ -210,7 +210,11 @@ tables (Zhang pp. 12–13, Yu p. 16, Han p. 23, Liu pp. 54–55) were checked ag
 publications by hexagram name, and each agrees with the array position for position (64/64); Zhou
 prints only worked palaces, which agree with positions 1–16. On priority the five split two against
 three, each by argument: Zhang and Han take the received order to be the older, Yu, Liu and Zhou the
-silk order. This project takes no side (see the hedge below) and claims nothing about the rule, which it
+silk order.
+Outside those five, [Xing 1997](#xingwen1997) (ch. 5, pp. 85–86) and the afterword by Li Xueqin
+reprinted in it (written 1993; p. 117: 「传世本卦序一定早于帛书经文卦序」) also take the received
+order to be the older.
+This project takes no side (see the hedge below) and claims nothing about the rule, which it
 only uses.
 
 <a id="shiwen1984"></a>
@@ -641,6 +645,11 @@ enumerates that space, or proves a ceiling on it.
   frame") and **three 序**: 回互 for the upper canon, **顺布 for the lower, and 交错 spanning both** (「回互之序用于上篇，顺布之序用于下篇。而交错之序通上下篇」, p. 98; p. 99 agrees). **Six patterns are named and none is defined** — the three 序 above, and the **三势** 抱, 插, 嵌
   (mentioned at p. 98 as 上下篇各有抱插嵌三势). Neither 1936a nor 1936b defines any of the six, and
   [Xing Wen 2021](#xingwen2021) does not either.
+  In [Xing 1997](#xingwen1997) we found no definition of any of the six either: of the six terms we
+  found only 回互 used there, and only by example. Li Xueqin's afterword, reprinted there, says of
+  the attempt to recover Shen's structure 「我们辗转推求，不知能否符合沈先生的本意」 ("we have sought
+  it by one roundabout inference after another, and do not know whether it matches Mr. Shen's
+  original intent", Xing 1997, p. 118).
 
   **Scope, as far as these two papers go:** every quantity Shen states counts members of a defined
   **class of hexagrams**; we find no count or bound on **orderings**, no ceiling, no uniqueness
@@ -735,6 +744,40 @@ enumerates that space, or proves a ceiling on it.
   (2011)](#huangpeirong) quotes from; predates and underlies [Xing 2021](#xingwen2021). Known to
   us through Huang 2011's extended quotations, not yet examined first-hand; cited here for the
   appendix printing and the lineage documentation. [located]
+
+  **Further details, from [Xing 1997](#xingwen1997)**, the author's own book: the volume is
+  published by Yuelu shushe 岳麓书社 (Changsha), 1996 (Xing 1997, p. 69 n. 15; bibliography, p. 258);
+  the full title is 〈沈有鼎先生卦序论——兼论帛书《周易》的卦序特征〉. The book gives the article as
+  pp. 166–185 (p. 69 n. 15; bibliography, p. 278) and Li Xueqin's afterword as pp. 189–190
+  (p. 116 n. 16; bibliography, p. 262); one note (p. 111 n. 1) points readers to pp. 166–190, which
+  spans both. We did not find it saying what stands on pp. 186–188. We found no month for the
+  volume where the 1997 book cites it, so "March 1996" above rests on Huang Pei-jung alone. The
+  journal volume itself is still not examined first-hand; the author's abstract of the article
+  (Xing 1997, appendix 1) and Li's afterword (appendix 2) have been read in full.
+<a id="xingwen1997"></a>
+- **Xing Wen 邢文** (1997). *Boshu Zhouyi yanjiu* 帛书周易研究 [Studies on the silk-manuscript
+  *Zhouyi*]. Beijing: Renmin chubanshe 人民出版社 (Zhongguo chuantong wenhua yanjiu congshu); 1st ed.
+  Nov. 1997, 2nd printing Dec. 1998. ISBN 7-01-002683-1. Its middle part (chs. 4–6, pp. 65–110)
+  treats the Mawangdui order: the generating rule this project uses is stated on p. 69 and
+  tabulated (Tables 4.1, 5.7), and the order of Table 5.7, which is given in received hexagram
+  names, agrees with our array at all 64 positions. Following Li Xueqin, it argues that the
+  received order is the older, because the silk commentaries mostly cite hexagrams in the received
+  order and the silk order's strict regularity marks it as a rearrangement (pp. 82–86). Appendix 1
+  (pp. 111–116) is the author's abstract of [Xing 1996](#xingwen1996); appendix 2 (pp. 116–118)
+  reprints Li Xueqin's afterword to it (dated 26 Dec. 1993), with the journal printing's errors of
+  editing and proofreading corrected without being marked (p. 116 n. 16: 径改不注). **Scope:** of
+  [Shen Youding](#shen1936)'s six pattern terms we found only 回互 in the book, used by
+  illustration; the other five we did not find in Shen's sense. Xing calls Shen's theory 难索确解
+  ("hard to pin down", p. 112). The 同德数 count (how many of the line pairs 1/4, 2/5, 3/6 have
+  like polarity, as his examples show) belongs to Xing's own analysis: by his account Shen names
+  同德 and 合德 without defining 德 (p. 113), and Xing takes Cheng Yi's 同德相应 as a starting point
+  and counts from there (p. 114). Its upper-canon display (pp. 114–115) was, by the book's own
+  note, left out of the journal printing (p. 114 n. 14). We found no count or bound on orderings in
+  the book. One misprint for anyone using its tables: the last row of Table 2.1 (p. 37) gives 益
+  the received number 64 for 42 (Table 5.4, p. 83, has it right). Pages 65–103 and 111–118 were
+  checked page by page against the print and the rest was not, so wherever this file says that
+  something was not found in the book, that is firm for those pages and provisional elsewhere.
+  [read in full; pp. 65–103 and 111–118 checked page by page against the print]
 <a id="xingwen2021"></a>
 - **Xing Wen 邢文** (2021). "Fenxing yixue chutan: zai tan Shen Youding xiansheng guaxu lun"
   分形易学初探——再谈沈有鼎先生卦序论 [A first exploration of the fractal studies of the Changes: a
@@ -1606,7 +1649,7 @@ enumerates that space, or proves a ceiling on it.
   **an independent arrival at counting the arrangement space**: computes exactly
   1395 = [6 choose 3]₂ order-8 subgroups, and poses (but does not complete — halted, he reports, by
   his calculator's display) the product 1395 × 56 × 48 × 40 × 32 × 24 × 16 × 8 ≈ 1.47×10¹³ for
-  eight-palace-style templates. ⚠ **[FIRSTNESS CLAIM WITHDRAWN 2026-08-28 — this read "the first author we have located to start counting the arrangement space". This project's own Chen Zhuangwei adjudication ruled that FALSE AS WRITTEN on 2026-08-24; the sentence entered main on 2026-07-31 (`6a3feaaa`) and was never removed. Q-127 (DONE) and Q-263 (OPEN) both recorded it as no longer live because the checks read this section's preamble (:521) and never this entry body — so Q-263's question to the operator rests on a false premise. No firstness is asserted here; the cession chain is public. Found by the D2 novelty lens; see Q-358.]** He also reports finding **no rule that fixes the King Wen sequence**
+  eight-palace-style templates. ⚠ **[FIRSTNESS CLAIM WITHDRAWN 2026-08-28 — this read "the first author we have located to start counting the arrangement space". This project's own Chen Zhuangwei adjudication ruled that FALSE AS WRITTEN on 2026-08-24; the sentence entered main on 2026-07-31 (`6a3feaaa`) and was never removed. Q-127 (DONE) and Q-263 (OPEN) both recorded it as no longer live because the checks read this section's preamble (:525) and never this entry body — so Q-263's question to the operator rests on a false premise. No firstness is asserted here; the cession chain is public. Found by the D2 novelty lens; see Q-358.]** He also reports finding **no rule that fixes the King Wen sequence**
   (an informal under-determination statement). His counted objects (F₂⁶ subspaces; algebraic
   templates) are disjoint from ROAE's constraint-satisfying total orders; he never completed or
   validated a count; he conjectures that the received order was produced by shuffling his coset grouping under some rule (p. 9) but reports finding no such rule (p. 10), and his trial shuffles (附録4, pp. 15–17) do not reproduce it. Simple closed-form counts

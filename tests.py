@@ -54874,7 +54874,7 @@ class TestBatchG5c(unittest.TestCase):
     def test_cmi_accounts_a_vanished_diagnostic(self):
         """F06-002#3: only lines present in the ablated log were examined; a base diagnostic that vanished
         after the markers were removed was neither attributed nor reported."""
-        base = self.CMI_H + "== GATE 999: invented ==\n  [FAIL] documentation/CITATIONS.md:405 old failing line\n"
+        base = self.CMI_H + "== GATE 999: invented ==\n  [FAIL] documentation/CITATIONS.md:409 old failing line\n"
         abl = self.CMI_H + self.CMI_P + "== GATE 999: invented ==\n"
         g27, err = self._cmi_attribute(base, abl)
         self.assertGreater(g27, 0, "precondition: the GATE 27 control attributed")
@@ -72150,8 +72150,9 @@ class TestBatchQ1049D538(unittest.TestCase):
             "plausible but not provable from the\ntexts;"),
     )
     ENTRY_DATE = "2026-12-13"   # the date of the ledger entry and of the two dated notes (G and F)
-    LINES = {G: 933, C: 2970, S: 510, F: 193}   # C re-measured on the Q-1026 tree this lands on (2971 at 5a94b8d1;
+    LINES = {G: 933, C: 3013, S: 510, F: 193}   # C re-measured on the Q-1026 tree this lands on (2971 at 5a94b8d1;
                                                 # Q-1026 B1-B4 and the Wilhelm & Baynes move leave 2970; this batch adds none)
+                                                # + 43: the Xing 1997 entry and its three additions (push 3), re-measured: 3013
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -76924,7 +76925,7 @@ class TestBatchQ1140Operator(unittest.TestCase):
     # N2's siblings (Codex review of Q-1153, F9 and F10; PARTITION_STABILITY_BOUNDARIES.md:3 from the v4
     # pre-check, I-1): file -> (lines, [(new, old)], [notes], [old phrases])
     SIBLINGS = {
-        'documentation/CITATIONS.md': (2970, [   # 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J); + 90: the Q-1026 B1 appendix appended at the end; + 2: the Q-1026 B4 reader note under the title; + 1: one more appendix row (B3); - 94: the Wilhelm & Baynes record moved to CORRECTIONS.md CX-37H-L (96 lines out, 2 in)
+        'documentation/CITATIONS.md': (3013, [   # + 43: the Xing 1997 entry and its three additions (push 3); 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J); + 90: the Q-1026 B1 appendix appended at the end; + 2: the Q-1026 B4 reader note under the title; + 1: one more appendix row (B3); - 94: the Wilhelm & Baynes record moved to CORRECTIONS.md CX-37H-L (96 lines out, 2 in)
             ('Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T,',
              'Revealed that the boundary-minimum is monotone non-decreasing with scale (greedy minimum: 4 at 10T,'),
             ('and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)',
@@ -81178,14 +81179,15 @@ class TestQ1026CitationsB1(unittest.TestCase):
     ROOT = os.path.dirname(os.path.abspath(__file__))
     CIT = "documentation/CITATIONS.md"
     HEAD = "## Appendix — consultation and revision record (by anchor)"
-    BODY_LINES = 2879   # 2971 + 2: the B4 reader note under the title; - 94: the Wilhelm & Baynes record moved to CX-37H-L
+    BODY_LINES = 2922   # 2971 + 2: the B4 reader note under the title; - 94: the Wilhelm & Baynes record moved to CX-37H-L
                         # (96 lines out, 2 in). The one re-pin ran after the body edits, the move and the note.
+                        # + 43: the Xing 1997 entry and its three additions (push 3; TestXing1997Citations), re-measured.
     ROWS = {"read": 68, "added": 12}   # + 1 added: the B3 Benjamini-Yekutieli note, which named its CX entry
     DATED_BODY_LINES_MAX = 215   # 235 after B1. - 9: at nine of the ten B3 sites the edited line holds no full date now (the tenth, item 3
                                  # of "What is original to ROAE", keeps other dates). - 1: one "2026-08-16/29 entry"
                                  # reference to HISTORY.md became a link (the other one still has a date, inside its
                                  # link address). - 10: the dated lines of the Wilhelm & Baynes record, moved to CX-37H-L.
-    PINNED = {521: "b30630a81f9a", 536: "2e8f9a93b744", 1645: "84b9a2db2239", 2787: "e7c76e1f71ed"}
+    PINNED = {525: "b30630a81f9a", 540: "2e8f9a93b744", 1688: "84b9a2db2239", 2830: "e7c76e1f71ed"}   # keys re-measured after the Xing 1997 lines (were 521, 536, 1645, 2787); hashes unchanged
     CONS = re.compile(r"\b(read|analyzed|located|obtained|purchased|swept)\b")
     CXHEAD = re.compile(r"\[(CORRECTED|SCOPED|WITHDRAWN|FIRSTNESS|RETRACTED|MEASURED|SUPERSEDED|AMENDED)")
     YM = re.compile(r"\b20\d\d-\d\d(?:-\d\d(?:/\d\d)?)?\b")
@@ -81617,6 +81619,113 @@ class TestQ1026CitationsPointers(unittest.TestCase):
                                     "NOT-RUN (%s absent; the table hash still holds)" % sha[:8]))
 
 # end class TestQ1026CitationsPointers (Q-1026 B3/B4)
+
+
+class TestXing1997Citations(unittest.TestCase):
+    """Push 3 (Fable r3 rulings, 2026-12-13): Xing Wen 1997 enters CITATIONS.md as a new entry, with three additions to
+    existing text, and HISTORY.md records the dates (the body carries none: TestQ1026CitationsB1). Exact pins only:
+    each of the four added blocks is present exactly once, verbatim; the new anchor occurs once; the new entry holds no
+    full date; the two Q-1285 credit lines follow their anchors; the new HISTORY heading is present once.
+    Neighbour mutants (lane harness): one character changed in a block, a block duplicated, the anchor deleted, and a
+    full date put into the new entry must each fail (the last also fails the B1 dated-body ratchet, test_e)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CIT = "documentation/CITATIONS.md"
+    HIS = "documentation/HISTORY.md"
+    LANDED = "2026-12-13"
+    ANCHOR = '<a id="xingwen1997"></a>\n'
+    # item 4: the three lines inserted after "silk order." in the priority paragraph
+    ITEM4 = (
+        'Outside those five, [Xing 1997](#xingwen1997) (ch. 5, pp. 85–86) and the afterword by Li Xueqin\n'
+        'reprinted in it (written 1993; p. 117: 「传世本卦序一定早于帛书经文卦序」) also take the received\n'
+        'order to be the older.\n'
+    )
+    # item 2: the two sentences added to the Shen Youding entry, after "[Xing Wen 2021](#xingwen2021) does not either."
+    ITEM2 = (
+        '  In [Xing 1997](#xingwen1997) we found no definition of any of the six either: of the six terms we\n'
+        "  found only 回互 used there, and only by example. Li Xueqin's afterword, reprinted there, says of\n"
+        '  the attempt to recover Shen\'s structure 「我们辗转推求，不知能否符合沈先生的本意」 ("we have sought\n'
+        "  it by one roundabout inference after another, and do not know whether it matches Mr. Shen's\n"
+        '  original intent", Xing 1997, p. 118).\n'
+    )
+    # item 1: the paragraph added to the #xingwen1996 entry (the first line is blank)
+    ITEM1 = (
+        '\n'
+        "  **Further details, from [Xing 1997](#xingwen1997)**, the author's own book: the volume is\n"
+        '  published by Yuelu shushe 岳麓书社 (Changsha), 1996 (Xing 1997, p. 69 n. 15; bibliography, p. 258);\n'
+        '  the full title is 〈沈有鼎先生卦序论——兼论帛书《周易》的卦序特征〉. The book gives the article as\n'
+        "  pp. 166–185 (p. 69 n. 15; bibliography, p. 278) and Li Xueqin's afterword as pp. 189–190\n"
+        '  (p. 116 n. 16; bibliography, p. 262); one note (p. 111 n. 1) points readers to pp. 166–190, which\n'
+        '  spans both. We did not find it saying what stands on pp. 186–188. We found no month for the\n'
+        '  volume where the 1997 book cites it, so "March 1996" above rests on Huang Pei-jung alone. The\n'
+        "  journal volume itself is still not examined first-hand; the author's abstract of the article\n"
+        "  (Xing 1997, appendix 1) and Li's afterword (appendix 2) have been read in full.\n"
+    )
+    # item 3: the new entry, anchor line included
+    ITEM3 = (
+        '<a id="xingwen1997"></a>\n'
+        '- **Xing Wen 邢文** (1997). *Boshu Zhouyi yanjiu* 帛书周易研究 [Studies on the silk-manuscript\n'
+        '  *Zhouyi*]. Beijing: Renmin chubanshe 人民出版社 (Zhongguo chuantong wenhua yanjiu congshu); 1st ed.\n'
+        '  Nov. 1997, 2nd printing Dec. 1998. ISBN 7-01-002683-1. Its middle part (chs. 4–6, pp. 65–110)\n'
+        '  treats the Mawangdui order: the generating rule this project uses is stated on p. 69 and\n'
+        '  tabulated (Tables 4.1, 5.7), and the order of Table 5.7, which is given in received hexagram\n'
+        '  names, agrees with our array at all 64 positions. Following Li Xueqin, it argues that the\n'
+        '  received order is the older, because the silk commentaries mostly cite hexagrams in the received\n'
+        "  order and the silk order's strict regularity marks it as a rearrangement (pp. 82–86). Appendix 1\n"
+        "  (pp. 111–116) is the author's abstract of [Xing 1996](#xingwen1996); appendix 2 (pp. 116–118)\n"
+        "  reprints Li Xueqin's afterword to it (dated 26 Dec. 1993), with the journal printing's errors of\n"
+        '  editing and proofreading corrected without being marked (p. 116 n. 16: 径改不注). **Scope:** of\n'
+        "  [Shen Youding](#shen1936)'s six pattern terms we found only 回互 in the book, used by\n"
+        "  illustration; the other five we did not find in Shen's sense. Xing calls Shen's theory 难索确解\n"
+        '  ("hard to pin down", p. 112). The 同德数 count (how many of the line pairs 1/4, 2/5, 3/6 have\n'
+        "  like polarity, as his examples show) belongs to Xing's own analysis: by his account Shen names\n"
+        "  同德 and 合德 without defining 德 (p. 113), and Xing takes Cheng Yi's 同德相应 as a starting point\n"
+        "  and counts from there (p. 114). Its upper-canon display (pp. 114–115) was, by the book's own\n"
+        '  note, left out of the journal printing (p. 114 n. 14). We found no count or bound on orderings in\n'
+        '  the book. One misprint for anyone using its tables: the last row of Table 2.1 (p. 37) gives 益\n'
+        '  the received number 64 for 42 (Table 5.4, p. 83, has it right). Pages 65–103 and 111–118 were\n'
+        '  checked page by page against the print and the rest was not, so wherever this file says that\n'
+        '  something was not found in the book, that is firm for those pages and provisional elsewhere.\n'
+        '  [read in full; pp. 65–103 and 111–118 checked page by page against the print]\n'
+    )
+    Q1285 = '  *(Added 2026-12-13, in a later commit.)* Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds.'
+    Q1285_AFTER = ("  in an Opus lane.\n",
+                   "  (gpt-6-astra), final review, F11-010#3 and F11-019#2. Wording by Claude Fable 5.2; built in an Opus lane.\n")
+    HEADING = "## " + LANDED + " — Xing Wen 1997 is added to CITATIONS.md\n"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _cit_problems(self, t):
+        probs = []
+        for name in ("ITEM1", "ITEM2", "ITEM3", "ITEM4"):
+            n = t.count(getattr(self, name))
+            if n != 1:
+                probs.append("%s present %d times" % (name, n))
+        if t.count(self.ANCHOR) != 1:
+            probs.append("anchor present %d times" % t.count(self.ANCHOR))
+        if t.count(self.ITEM1 + self.ITEM3 + '<a id="xingwen2021"></a>\n') != 1:
+            probs.append("item 1 and the new entry not directly before #xingwen2021")
+        i = t.find(self.ANCHOR)
+        if i >= 0:
+            j = t.find("<a id=", i + len(self.ANCHOR))
+            entry = t[i:j if j >= 0 else len(t)]
+            if re.search(r"\b20\d\d-\d\d-\d\d\b", entry):
+                probs.append("full date in the new entry")
+        return probs
+
+    def test_citations_blocks_once_verbatim(self):
+        self.assertEqual(self._cit_problems(self._r(self.CIT)), [])
+
+    def test_history_credit_lines_and_heading(self):
+        h = self._r(self.HIS)
+        self.assertEqual(h.count(self.Q1285 + "\n"), 2)
+        for a in self.Q1285_AFTER:
+            self.assertEqual(h.count(a + self.Q1285 + "\n"), 1, a[:40])
+        self.assertEqual(h.count(self.HEADING), 1)
+        self.assertEqual(h.count("\n" + self.Q1285 + "\n\n" + self.HEADING), 1, "the new section follows the second credit line")
+
+# end class TestXing1997Citations (push 3)
 
 
 if __name__ == "__main__":

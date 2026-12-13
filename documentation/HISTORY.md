@@ -13381,6 +13381,7 @@ line number in either file moves. Both sets of reproductions were run again on t
   the record of reading and correcting it is in the appendix, in CORRECTIONS.md and in the git history.
 - **Tests.** `TestQ1026CitationsB1` and `TestQ1026CitationsPointers`. Design and rulings by Claude Fable 5.2; built
   in an Opus lane.
+  *(Added 2026-12-13, in a later commit.)* Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds.
 
 ## 2026-12-13 — Q-1049 D538: the "seventh arrival" sentence says how sure we are
 
@@ -13394,3 +13395,37 @@ line number in either file moves. Both sets of reproductions were run again on t
   the full problem's count.
 - **Tests.** `TestBatchQ1049D538` is new. It pins exact strings, each with a fixed count. Found by OpenAI Codex
   (gpt-6-astra), final review, F11-010#3 and F11-019#2. Wording by Claude Fable 5.2; built in an Opus lane.
+  *(Added 2026-12-13, in a later commit.)* Reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds.
+
+## 2026-12-13 — Xing Wen 1997 is added to CITATIONS.md
+
+- **The new entry.** [CITATIONS.md](CITATIONS.md#xingwen1997) gains an entry for Xing Wen 邢文, 《帛书周易研究》
+  (Beijing, 1997), read in December 2026. Pages 65–103 and 111–118 were checked page by page against page images
+  of the print; the rest was read from extracted text and not checked that way, and the entry says so. The order
+  of the book's Table 5.7 was keyed in from the page images and compared by program with this project's Mawangdui
+  array: all 64 positions agree.
+- **Three additions to existing text.** The Xing 1996 entry gains a paragraph of bibliographic details taken from
+  the 1997 book. The Shen Youding entry gains two sentences. The paragraph on the priority of the Mawangdui order
+  gains one sentence, which names Xing 1997 and the afterword by Li Xueqin reprinted in it as two more works that
+  take the received order to be the older. No published sentence is reworded, and the "two against three" count
+  among the five works of 1984–1986 is unchanged.
+- **Where the dates are.** Following the Q-1026 change above, the added text carries no consultation date and no
+  "added" date inside CITATIONS.md, and its appendix is unchanged. This section is the dated record.
+- **Credit added to the two sections above.** The Q-1026 and Q-1049 D538 sections each gain one line saying that
+  the change was reviewed before landing by OpenAI Codex (`gpt-6.2-astra`), two rounds. Their ledger entries,
+  CX-37H-L and CX-37H-M, already said so.
+- **Tests.** `TestXing1997Citations` is new: it pins the four added blocks, each present once, and the new
+  anchor. The line-count and line-number pins that the 43 added lines move are re-set: in tests.py,
+  `TestQ1026CitationsB1` (`BODY_LINES` 2879 → 2922; the `PINNED` line keys 521, 536, 1645 and 2787 → 525, 540, 1688
+  and 2830, hashes unchanged), the CITATIONS.md line count in `TestBatchQ1049D538` and `TestBatchQ1140Operator`
+  (2970 → 3013), and one invented fixture line (CITATIONS.md:405 → 409); CITATIONS.md:536 and :1645 → 540 and 1688 in
+  VERIFY.md; CITATIONS.md:2787 → 2830 in SOLVE_C_CLI.md; CITATIONS.md:1805 → 1848 in RETRACTED_PHRASES.tsv; the
+  pointer :521 → :525 inside CITATIONS.md itself (the withdrawal note in the #suenaga2012 entry); in
+  scripts/citation_line_gate.sh, one comment (:2062 → :2105); and in
+  scripts/doc_gates.d/80_repro_reach_claim_shapes.sh, two comments (2183-2184 → 2226-2227). Separately, the line
+  numbers written in five pin notes of scripts/citation_line_gate.sh were already out of date before this change
+  (the gate checks those pins by content hash, not by the note). They are set to where the pinned text stands now:
+  401 → 525; 416 and 1501 → 540 and 1688 (two notes); 2646 → 2830; 1976-1977 → 2226-2227.
+- Reading and text by Claude Fable 5.2 (`claude-fable-5-2`) on an Opus draft. Reviewed before landing by OpenAI
+  Codex (`gpt-6.3-astra`), one round, on the text as it stood before the dates were taken out; its seven findings
+  changed the wording. Built in an Opus lane.
