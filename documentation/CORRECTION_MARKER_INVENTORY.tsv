@@ -54,9 +54,9 @@ documentation/CAMPAIGN_METHODOLOGY.md	899	marker	CORRECTED	3	CITATION LINE GATE,
 documentation/CAMPAIGN_METHODOLOGY.md	905	marker	CORRECTED	1	-	reviewed:row-already-separates-the-King-Wen-observation-from-the-verdict	cde0bab1ab96
 documentation/CAMPAIGN_METHODOLOGY.md	907	marker	CORRECTED	1	-	reviewed:row-already-says-not-published	8b9916da816c
 documentation/CAMPAIGN_METHODOLOGY.md	1042	marker	CORRECTED	1	-	reviewed:text-already-reads-58.8-percent-and-0.41x	ac57392ca76f
-documentation/CAMPAIGN_METHODOLOGY.md	1172	marker	CORRECTED	1	-	reviewed:text-already-reads-12.5-min-per-pass	3b2d8fa1806c
-documentation/CAMPAIGN_METHODOLOGY.md	1191	marker	CORRECTED	1	-	reviewed:text-already-gives-the-measured-13631-s	310d85522c49
-documentation/CAMPAIGN_METHODOLOGY.md	1224	marker	CORRECTED	1	-	reviewed:text-already-re-derives-from-13631-s	268015edafc5
+documentation/CAMPAIGN_METHODOLOGY.md	1172	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	3b2d8fa1806c
+documentation/CAMPAIGN_METHODOLOGY.md	1191	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	310d85522c49
+documentation/CAMPAIGN_METHODOLOGY.md	1224	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	268015edafc5
 documentation/CAMPAIGN_METHODOLOGY.md	1277	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	9d5096244eb0
 documentation/CAMPAIGN_METHODOLOGY.md	1295	marker	CORRECTED	1	-	reviewed:rule-already-reads-about-one-source-enum-wall	09e80e1e9cde
 documentation/CAMPAIGN_METHODOLOGY.md	1459	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	9e88e64a830c
@@ -161,8 +161,8 @@ documentation/CLAIM_TO_ARTIFACT.md	45	marker	Corrected	3	CITATION LINE GATE,GATE
 documentation/CLAIM_TO_ARTIFACT.md	46	marker	Corrected	1	-	reviewed:row-already-cites-kw_valid-and-kw_no_five	9e353b0b2b4b
 documentation/CLAIM_TO_ARTIFACT.md	48	marker	Corrected	1	-	reviewed:row-already-gives-the-invocation-and-says-the-figures-are-not-reproducible-from-the-tree	51464cd5f30f
 documentation/CRITIQUE.md	5	marker	Corrected	1	-	reviewed:note-already-says-the-boundary-minimum-did-not-shift	d64c6b1d26bf
-documentation/CRITIQUE.md	7	marker	CORRECTED	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	47f90dbe9546
-documentation/CRITIQUE.md	7	marker	Correction	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	47f90dbe9546
+documentation/CRITIQUE.md	7	marker	CORRECTED	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	4c2cf146e585
+documentation/CRITIQUE.md	7	marker	Correction	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	4c2cf146e585
 documentation/CRITIQUE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	3df76fd79ac3
 documentation/CRITIQUE.md	33	marker	Corrected	1	-	reviewed:sentence-now-reads-chi-square-invalid-exact-tests-not-run	f7559186adac
 documentation/CRITIQUE.md	35	marker	Corrected	1	-	reviewed:sentence-now-reads-the-full-8x8-grid	ed259a02dbfb
@@ -353,7 +353,7 @@ documentation/PARTITION_STABILITY_BOUNDARIES.md	35	marker	Corrected	1	-	reviewed
 documentation/PARTITION_STABILITY_BOUNDARIES.md	52	ledger-link	CORRECTION	n/a	-	not-a-marker	8994f6c50536
 documentation/PARTITION_STABILITY_BOUNDARIES.md	52	marker	CORRECTED	1	-	reviewed:table-already-lists-the-8-working-sets	8994f6c50536
 documentation/PARTITION_STABILITY_BOUNDARIES.md	60	marker	Corrected	1	-	reviewed:paragraph-already-reads-monotone-and-stable	c493913c2067
-documentation/PARTITION_STABILITY_BOUNDARIES.md	92	ledger-link	CORRECTION	n/a	-	not-a-marker	5f15c6486deb
+documentation/PARTITION_STABILITY_BOUNDARIES.md	92	ledger-link	CORRECTION	n/a	-	not-a-marker	05820b6dd4be
 documentation/PARTITION_STABILITY_BOUNDARIES.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	198f330262e1
 documentation/PASS1_TRAJECTORY_DETERMINISM.md	3	marker	CORRECTED	1	-	reviewed:result-already-reads-under-1-percent-from-1e11	80a096bb8146
 documentation/PASS1_TRAJECTORY_DETERMINISM.md	45	ledger-link	CORRECTION	n/a	-	not-a-marker	9e7979fcdfc3
@@ -409,8 +409,8 @@ documentation/PROJECT_OVERVIEW.md	102	marker	Corrected	3	CITATION LINE GATE,GATE
 documentation/PROJECT_OVERVIEW.md	103	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	d26fa9adc4aa
 documentation/PROJECT_OVERVIEW.md	103	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	d26fa9adc4aa
 documentation/PROJECT_OVERVIEW.md	111	marker	Corrected	3	GATE 56	gate-anchored	65e16c47a8ab
-documentation/PROJECT_OVERVIEW.md	113	marker	CORRECTED	3	GATE 56	gate-anchored	ae0f0d5cac61
-documentation/PROJECT_OVERVIEW.md	113	marker	Corrected	3	GATE 56	gate-anchored	ae0f0d5cac61
+documentation/PROJECT_OVERVIEW.md	113	marker	CORRECTED	3	GATE 56	gate-anchored	bbe338ff6da9
+documentation/PROJECT_OVERVIEW.md	113	marker	Corrected	3	GATE 56	gate-anchored	bbe338ff6da9
 documentation/PROJECT_OVERVIEW.md	115	ledger-link	CORRECTION	n/a	-	not-a-marker	7109b0a767ed
 documentation/PROJECT_OVERVIEW.md	116	ledger-link	CORRECTION	n/a	-	not-a-marker	536f0b837ab9
 documentation/PROJECT_OVERVIEW.md	121	ledger-link	CORRECTION	n/a	-	not-a-marker	c3020c84b8e5
@@ -634,8 +634,8 @@ documentation/VERIFY.md	1285	ledger-link	CORRECTION	n/a	-	not-a-marker	643fc4077
 documentation/VERIFY.md	1344	ledger-link	CORRECTION	n/a	-	not-a-marker	5323f5a21fba
 documentation/VERIFY.md	1430	marker	Corrected	2	-	reviewed:paragraph-above-still-says-the-witness-row-does-not-exist	4b56db87bbf7
 enumeration/LEADERBOARD.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	7ea8d3dc0dfd
-enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	a0e134559143
-enumeration/LEADERBOARD.md	7	marker	CORRECTED	1	-	reviewed:sentence-already-calls-it-an-overlap-ratio	a0e134559143
+enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	8a2efa57c452
+enumeration/LEADERBOARD.md	7	marker	CORRECTED	1	-	reviewed:sentence-already-calls-it-an-overlap-ratio	8a2efa57c452
 enumeration/LEADERBOARD.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	ba5fe1e9524f
 enumeration/LEADERBOARD.md	81	ledger-link	CORRECTION	n/a	-	not-a-marker	b81099d87ee1
 enumeration/LEADERBOARD.md	102	marker	CORRECTED	1	-	reviewed:paragraph-already-reads-from-the-742M-archive	2cb7abe5c0a2

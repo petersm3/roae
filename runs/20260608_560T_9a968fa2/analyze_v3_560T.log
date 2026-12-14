@@ -1,0 +1,1813 @@
+ANALYZE_START=2026-06-11T04:58:40Z ([cloud detail redacted], NEW6 with #146 progress fix)
+Build: Jun 11 2026 03:46:48 (git: unknown)
+King Wen complement distance (x64): 776 (= 12.1250)
+Difference distribution: 1:2 2:20 3:13 4:19 6:9 
+Super-pairs: 20
+
+==== ./solve --analyze [cloud detail redacted]/solutions.bin ====
+
+[1] File metadata
+[1] START
+    records:    10525271997
+    file size:  336808703936 bytes (32 header + 336808703904 records, 336.81 GB total)
+    format:     ROAE v1; record fmt 32 bytes (pair_index<<2 | orient<<1)
+    backed by:  mmap (PROT_READ, MAP_PRIVATE)
+
+[masks] Allocating 31 packed bitmaps (164457375 words each, 40.79 GB total)...
+[stream] Single-pass streaming over 10525271997 records ...
+    [stream] 105252720/10525271997 (1.0%) elapsed=13s ETA=1286s
+    [stream] 210505440/10525271997 (2.0%) elapsed=26s ETA=1273s
+    [stream] 315758160/10525271997 (3.0%) elapsed=40s ETA=1293s
+    [stream] 421010880/10525271997 (4.0%) elapsed=53s ETA=1271s
+    [stream] 526263600/10525271997 (5.0%) elapsed=66s ETA=1253s
+    [stream] 631516320/10525271997 (6.0%) elapsed=80s ETA=1253s
+    [stream] 736769040/10525271997 (7.0%) elapsed=93s ETA=1235s
+    [stream] 842021760/10525271997 (8.0%) elapsed=106s ETA=1218s
+    [stream] 947274480/10525271997 (9.0%) elapsed=119s ETA=1203s
+    [stream] 1052527200/10525271997 (10.0%) elapsed=132s ETA=1187s
+    [stream] 1157779920/10525271997 (11.0%) elapsed=146s ETA=1181s
+    [stream] 1263032640/10525271997 (12.0%) elapsed=159s ETA=1165s
+    [stream] 1368285360/10525271997 (13.0%) elapsed=172s ETA=1151s
+    [stream] 1473538080/10525271997 (14.0%) elapsed=185s ETA=1136s
+    [stream] 1578790800/10525271997 (15.0%) elapsed=198s ETA=1121s
+    [stream] 1684043520/10525271997 (16.0%) elapsed=212s ETA=1112s
+    [stream] 1789296240/10525271997 (17.0%) elapsed=225s ETA=1098s
+    [stream] 1894548960/10525271997 (18.0%) elapsed=238s ETA=1084s
+    [stream] 1999801680/10525271997 (19.0%) elapsed=251s ETA=1070s
+    [stream] 2105054400/10525271997 (20.0%) elapsed=264s ETA=1055s
+    [stream] 2210307120/10525271997 (21.0%) elapsed=277s ETA=1042s
+    [stream] 2315559840/10525271997 (22.0%) elapsed=290s ETA=1028s
+    [stream] 2420812560/10525271997 (23.0%) elapsed=303s ETA=1014s
+    [stream] 2526065280/10525271997 (24.0%) elapsed=317s ETA=1003s
+    [stream] 2631318000/10525271997 (25.0%) elapsed=330s ETA=989s
+    [stream] 2736570720/10525271997 (26.0%) elapsed=343s ETA=976s
+    [stream] 2841823440/10525271997 (27.0%) elapsed=356s ETA=962s
+    [stream] 2947076160/10525271997 (28.0%) elapsed=369s ETA=948s
+    [stream] 3052328880/10525271997 (29.0%) elapsed=383s ETA=937s
+    [stream] 3157581600/10525271997 (30.0%) elapsed=396s ETA=923s
+    [stream] 3262834320/10525271997 (31.0%) elapsed=409s ETA=910s
+    [stream] 3368087040/10525271997 (32.0%) elapsed=422s ETA=896s
+    [stream] 3473339760/10525271997 (33.0%) elapsed=435s ETA=883s
+    [stream] 3578592480/10525271997 (34.0%) elapsed=449s ETA=871s
+    [stream] 3683845200/10525271997 (35.0%) elapsed=462s ETA=857s
+    [stream] 3789097920/10525271997 (36.0%) elapsed=475s ETA=844s
+    [stream] 3894350640/10525271997 (37.0%) elapsed=488s ETA=830s
+    [stream] 3999603360/10525271997 (38.0%) elapsed=501s ETA=817s
+    [stream] 4104856080/10525271997 (39.0%) elapsed=514s ETA=803s
+    [stream] 4210108800/10525271997 (40.0%) elapsed=528s ETA=791s
+    [stream] 4315361520/10525271997 (41.0%) elapsed=541s ETA=778s
+    [stream] 4420614240/10525271997 (42.0%) elapsed=554s ETA=765s
+    [stream] 4525866960/10525271997 (43.0%) elapsed=567s ETA=751s
+    [stream] 4631119680/10525271997 (44.0%) elapsed=580s ETA=738s
+    [stream] 4736372400/10525271997 (45.0%) elapsed=594s ETA=725s
+    [stream] 4841625120/10525271997 (46.0%) elapsed=607s ETA=712s
+    [stream] 4946877840/10525271997 (47.0%) elapsed=620s ETA=699s
+    [stream] 5052130560/10525271997 (48.0%) elapsed=633s ETA=685s
+    [stream] 5157383280/10525271997 (49.0%) elapsed=646s ETA=672s
+    [stream] 5262636000/10525271997 (50.0%) elapsed=660s ETA=659s
+    [stream] 5367888720/10525271997 (51.0%) elapsed=673s ETA=646s
+    [stream] 5473141440/10525271997 (52.0%) elapsed=686s ETA=633s
+    [stream] 5578394160/10525271997 (53.0%) elapsed=699s ETA=619s
+    [stream] 5683646880/10525271997 (54.0%) elapsed=712s ETA=606s
+    [stream] 5788899600/10525271997 (55.0%) elapsed=726s ETA=593s
+    [stream] 5894152320/10525271997 (56.0%) elapsed=739s ETA=580s
+    [stream] 5999405040/10525271997 (57.0%) elapsed=752s ETA=567s
+    [stream] 6104657760/10525271997 (58.0%) elapsed=765s ETA=553s
+    [stream] 6209910480/10525271997 (59.0%) elapsed=778s ETA=540s
+    [stream] 6315163200/10525271997 (60.0%) elapsed=792s ETA=527s
+    [stream] 6420415920/10525271997 (61.0%) elapsed=805s ETA=514s
+    [stream] 6525668640/10525271997 (62.0%) elapsed=818s ETA=501s
+    [stream] 6630921360/10525271997 (63.0%) elapsed=831s ETA=488s
+    [stream] 6736174080/10525271997 (64.0%) elapsed=844s ETA=474s
+    [stream] 6841426800/10525271997 (65.0%) elapsed=858s ETA=461s
+    [stream] 6946679520/10525271997 (66.0%) elapsed=871s ETA=448s
+    [stream] 7051932240/10525271997 (67.0%) elapsed=884s ETA=435s
+    [stream] 7157184960/10525271997 (68.0%) elapsed=897s ETA=422s
+    [stream] 7262437680/10525271997 (69.0%) elapsed=910s ETA=408s
+    [stream] 7367690400/10525271997 (70.0%) elapsed=923s ETA=395s
+    [stream] 7472943120/10525271997 (71.0%) elapsed=937s ETA=382s
+    [stream] 7578195840/10525271997 (72.0%) elapsed=950s ETA=369s
+    [stream] 7683448560/10525271997 (73.0%) elapsed=963s ETA=356s
+    [stream] 7788701280/10525271997 (74.0%) elapsed=976s ETA=342s
+    [stream] 7893954000/10525271997 (75.0%) elapsed=989s ETA=329s
+    [stream] 7999206720/10525271997 (76.0%) elapsed=1003s ETA=316s
+    [stream] 8104459440/10525271997 (77.0%) elapsed=1016s ETA=303s
+    [stream] 8209712160/10525271997 (78.0%) elapsed=1029s ETA=290s
+    [stream] 8314964880/10525271997 (79.0%) elapsed=1042s ETA=276s
+    [stream] 8420217600/10525271997 (80.0%) elapsed=1055s ETA=263s
+    [stream] 8525470320/10525271997 (81.0%) elapsed=1069s ETA=250s
+    [stream] 8630723040/10525271997 (82.0%) elapsed=1082s ETA=237s
+    [stream] 8735975760/10525271997 (83.0%) elapsed=1095s ETA=224s
+    [stream] 8841228480/10525271997 (84.0%) elapsed=1108s ETA=211s
+    [stream] 8946481200/10525271997 (85.0%) elapsed=1121s ETA=197s
+    [stream] 9051733920/10525271997 (86.0%) elapsed=1135s ETA=184s
+    [stream] 9156986640/10525271997 (87.0%) elapsed=1148s ETA=171s
+    [stream] 9262239360/10525271997 (88.0%) elapsed=1161s ETA=158s
+    [stream] 9367492080/10525271997 (89.0%) elapsed=1174s ETA=145s
+    [stream] 9472744800/10525271997 (90.0%) elapsed=1187s ETA=131s
+    [stream] 9577997520/10525271997 (91.0%) elapsed=1201s ETA=118s
+    [stream] 9683250240/10525271997 (92.0%) elapsed=1214s ETA=105s
+    [stream] 9788502960/10525271997 (93.0%) elapsed=1227s ETA=92s
+    [stream] 9893755680/10525271997 (94.0%) elapsed=1240s ETA=79s
+    [stream] 9999008400/10525271997 (95.0%) elapsed=1253s ETA=65s
+    [stream] 10104261120/10525271997 (96.0%) elapsed=1267s ETA=52s
+    [stream] 10209513840/10525271997 (97.0%) elapsed=1280s ETA=39s
+    [stream] 10314766560/10525271997 (98.0%) elapsed=1293s ETA=26s
+    [stream] 10420019280/10525271997 (99.0%) elapsed=1306s ETA=13s
+        done in 1319s.
+
+[2] Per-position Shannon entropy H(p), max log2(32)=5.0
+[2] START
+    Pos   H (bits)    #distinct pairs
+    1     0.0000      1
+    2     4.2723      28
+    3     4.5300      31
+    4     4.4009      31
+    5     0.4892      4
+    6     0.7798      6
+    7     0.9859      5
+    8     1.1374      4
+    9     1.3174      4
+    10    1.4360      5
+    11    1.5210      4
+    12    1.5210      4
+    13    1.5500      4
+    14    1.5593      5
+    15    1.6311      5
+    16    1.7395      5
+    17    1.7227      5
+    18    1.7082      5
+    19    1.8979      4
+    20    1.7984      6
+    21    2.2569      16
+    22    3.6906      15
+    23    3.7212      15
+    24    3.7263      15
+    25    3.7291      15
+    26    3.7147      15
+    27    3.6977      15
+    28    3.6802      15
+    29    3.6602      15
+    30    3.6427      15
+    31    3.6015      15
+    32    2.6925      7
+    mean H: 2.4316 bits
+
+[3] Per-boundary survivors (records matching KW pair_p AND pair_{p+1})
+[3] START
+    Boundary  1 (pos 1-2):    330177707 (3.1370%)
+    Boundary  2 (pos 2-3):      6058531 (0.0576%)
+    Boundary  3 (pos 3-4):     13448519 (0.1278%)
+    Boundary  4 (pos 4-5):        51405 (0.0005%)
+    Boundary  5 (pos 5-6):       226878 (0.0022%)
+    Boundary  6 (pos 6-7):       636109 (0.0060%)
+    Boundary  7 (pos 7-8):      6251188 (0.0594%)
+    Boundary  8 (pos 8-9):     11111570 (0.1056%)
+    Boundary  9 (pos 9-10):     30003768 (0.2851%)
+    Boundary 10 (pos 10-11):     55449853 (0.5268%)
+    Boundary 11 (pos 11-12):     56424848 (0.5361%)
+    Boundary 12 (pos 12-13):     57910274 (0.5502%)
+    Boundary 13 (pos 13-14):     59574017 (0.5660%)
+    Boundary 14 (pos 14-15):     60601822 (0.5758%)
+    Boundary 15 (pos 15-16):    206504121 (1.9620%)
+    Boundary 16 (pos 16-17):    401146776 (3.8113%)
+    Boundary 17 (pos 17-18):    405757261 (3.8551%)
+    Boundary 18 (pos 18-19):    721585097 (6.8557%)
+    Boundary 19 (pos 19-20):   2457479933 (23.3484%)
+    Boundary 20 (pos 20-21):   1673848048 (15.9031%)
+    Boundary 21 (pos 21-22):    305695197 (2.9044%)
+    Boundary 22 (pos 22-23):    158129452 (1.5024%)
+    Boundary 23 (pos 23-24):    149002451 (1.4157%)
+    Boundary 24 (pos 24-25):     80573085 (0.7655%)
+    Boundary 25 (pos 25-26):     59030153 (0.5608%)
+    Boundary 26 (pos 26-27):     61047985 (0.5800%)
+    Boundary 27 (pos 27-28):     69118567 (0.6567%)
+    Boundary 28 (pos 28-29):    134026137 (1.2734%)
+    Boundary 29 (pos 29-30):    151446444 (1.4389%)
+    Boundary 30 (pos 30-31):    113887994 (1.0820%)
+    Boundary 31 (pos 31-32):    365700458 (3.4745%)
+
+[4] King Wen variants (records with pair_idx == 0,1,2,...,31)
+[4] START
+    KW records found: 1
+    Orient pattern per variant (1=reversed, 0=natural):
+      Pos:     1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 
+      KW#1:    0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0 
+    Varying-orient positions: 
+    # varying: 0  (2^0=1 combinations expected if independent; observed 1)
+
+[5] Shift-pattern violations: at position p in [3..19], pair must be pair_{p-1} or pair_{p-2}
+[5] START
+    Pos   Exceptions      Pct of total
+    3     9875083705      93.8226%
+    4     9832231166      93.4155%
+    5     10464598384     99.4235%
+    6     10337013276     98.2114%
+    7     10213488515     97.0378%
+    8     9879156902      93.8613%
+    9     9600508677      91.2139%
+    10    9222655559      87.6239%
+    11    8743410515      83.0706%
+    12    8611657631      81.8189%
+    13    8348701977      79.3205%
+    14    8072336630      76.6948%
+    15    7759444408      73.7220%
+    16    6841565578      65.0013%
+    17    5914920811      56.1973%
+    18    5785964633      54.9721%
+    19    5054730301      48.0247%
+    Rows with ANY shift exception: 10517067927 (99.922%)
+    Rows fully shift-conforming:    8204070 (0.078%)
+
+[6] Greedy minimum-boundary search to uniquely identify KW
+[6] START
+    Starting with 10525271996 non-KW solutions
+    Step 1: Boundary 4 eliminates 10525220592, 51404 remain
+    Step 2: Boundary 27 eliminates 50923, 481 remain
+    Step 3: Boundary 25 eliminates 467, 14 remain
+    Step 4: Boundary 21 eliminates 13, 1 remain
+    Step 5: Boundary 1 eliminates 1, 0 remain
+    Boundaries chosen: { 1 4 21 25 27 }
+
+[7] Exhaustive 3-subset disproof: test all C(31,3)=4,495 triples
+[7] START
+    Minimum 3-subset survivors: 15 (best triple: {4, 25, 27})  [21s]
+    Triples reaching <=1 survivors: 0
+    => 4-boundary minimum proven for this dataset.
+
+[8] All 4-subsets that reduce survivors to <=1 (uniquely identify KW)
+    [8] elapsed: 193s
+[8] DONE
+    total working 4-subsets: 0
+
+[9] Boundary redundancy: joint(b1,b2) / min(single(b1), single(b2))
+[9] START
+    Top 10 most-redundant boundary pairs:
+      b=1, b'=2  joint=6058531  min_single=6058531  ratio=1.000
+      b=4, b'=5  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=6  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=7  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=8  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=9  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=10  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=11  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=12  joint=51405  min_single=51405  ratio=1.000
+      b=4, b'=13  joint=51405  min_single=51405  ratio=1.000
+    Top 10 most-INDEPENDENT boundary pairs:
+      b=6, b'=26  joint=4628  min_single=636109  ratio=0.007
+      b=12, b'=26  joint=418407  min_single=57910274  ratio=0.007
+      b=25, b'=27  joint=423589  min_single=59030153  ratio=0.007
+      b=13, b'=26  joint=427225  min_single=59574017  ratio=0.007
+      b=9, b'=26  joint=212666  min_single=30003768  ratio=0.007
+      b=14, b'=26  joint=428889  min_single=60601822  ratio=0.007
+      b=2, b'=27  joint=31217  min_single=6058531  ratio=0.005
+      b=2, b'=25  joint=28801  min_single=6058531  ratio=0.005
+      b=2, b'=3  joint=22550  min_single=6058531  ratio=0.004
+      b=1, b'=3  joint=22550  min_single=13448519  ratio=0.002
+
+[10] Pairwise mutual information I(p; q) — top 20 strongest correlations
+[10] START
+    [10] start at Thu Jun 11 05:24:36 2026
+    [10] record pass done in 365s; computing MI per pair...
+    [10] elapsed: 365s
+[10] DONE
+      pos 12 <-> pos 13:  I = 1.3417 bits
+      pos 19 <-> pos 20:  I = 1.2977 bits
+      pos 17 <-> pos 18:  I = 1.2422 bits
+      pos 13 <-> pos 14:  I = 1.2360 bits
+      pos 14 <-> pos 15:  I = 1.2048 bits
+      pos 16 <-> pos 17:  I = 1.1764 bits
+      pos 11 <-> pos 12:  I = 1.1403 bits
+      pos 12 <-> pos 14:  I = 1.1127 bits
+      pos 15 <-> pos 16:  I = 1.1043 bits
+      pos 18 <-> pos 19:  I = 1.1031 bits
+      pos 11 <-> pos 13:  I = 1.0401 bits
+      pos 13 <-> pos 15:  I = 1.0150 bits
+      pos 10 <-> pos 11:  I = 0.9951 bits
+      pos 16 <-> pos 18:  I = 0.9936 bits
+      pos 17 <-> pos 19:  I = 0.9442 bits
+      pos  9 <-> pos 10:  I = 0.9289 bits
+      pos 12 <-> pos 15:  I = 0.9216 bits
+      pos 14 <-> pos 16:  I = 0.9100 bits
+      pos 11 <-> pos 14:  I = 0.8975 bits
+      pos 15 <-> pos 17:  I = 0.8601 bits
+
+[11] Per-first-level-branch distinct configs at positions 3..19
+[11] START
+     Pair   Distinct configs at pos 3-19    Records
+    [11] start at Thu Jun 11 05:30:41 2026
+    [11] record 105252720/10525271997 (1.0%) elapsed=1s ETA=98s
+    [11] record 210505440/10525271997 (2.0%) elapsed=2s ETA=97s
+    [11] record 315758160/10525271997 (3.0%) elapsed=3s ETA=96s
+    [11] record 421010880/10525271997 (4.0%) elapsed=4s ETA=95s
+    [11] record 526263600/10525271997 (5.0%) elapsed=5s ETA=94s
+    [11] record 631516320/10525271997 (6.0%) elapsed=6s ETA=93s
+    [11] record 736769040/10525271997 (7.0%) elapsed=7s ETA=92s
+    [11] record 842021760/10525271997 (8.0%) elapsed=8s ETA=91s
+    [11] record 947274480/10525271997 (9.0%) elapsed=9s ETA=90s
+    [11] record 1052527200/10525271997 (10.0%) elapsed=11s ETA=98s
+    [11] record 1157779920/10525271997 (11.0%) elapsed=12s ETA=97s
+    [11] record 1263032640/10525271997 (12.0%) elapsed=13s ETA=95s
+    [11] record 1368285360/10525271997 (13.0%) elapsed=14s ETA=93s
+    [11] record 1473538080/10525271997 (14.0%) elapsed=15s ETA=92s
+    [11] record 1578790800/10525271997 (15.0%) elapsed=27s ETA=152s
+    [11] record 1684043520/10525271997 (16.0%) elapsed=40s ETA=209s
+    [11] record 1789296240/10525271997 (17.0%) elapsed=53s ETA=258s
+    [11] record 1894548960/10525271997 (18.0%) elapsed=67s ETA=305s
+    [11] record 1999801680/10525271997 (19.0%) elapsed=80s ETA=341s
+    [11] record 2105054400/10525271997 (20.0%) elapsed=93s ETA=371s
+    [11] record 2210307120/10525271997 (21.0%) elapsed=106s ETA=398s
+    [11] record 2315559840/10525271997 (22.0%) elapsed=120s ETA=425s
+    [11] record 2420812560/10525271997 (23.0%) elapsed=133s ETA=445s
+    [11] record 2526065280/10525271997 (24.0%) elapsed=146s ETA=462s
+    [11] record 2631318000/10525271997 (25.0%) elapsed=159s ETA=476s
+    [11] record 2736570720/10525271997 (26.0%) elapsed=173s ETA=492s
+    [11] record 2841823440/10525271997 (27.0%) elapsed=186s ETA=502s
+    [11] record 2947076160/10525271997 (28.0%) elapsed=199s ETA=511s
+    [11] record 3052328880/10525271997 (29.0%) elapsed=212s ETA=519s
+    [11] record 3157581600/10525271997 (30.0%) elapsed=225s ETA=524s
+    [11] record 3262834320/10525271997 (31.0%) elapsed=238s ETA=529s
+    [11] record 3368087040/10525271997 (32.0%) elapsed=252s ETA=535s
+    [11] record 3473339760/10525271997 (33.0%) elapsed=265s ETA=538s
+    [11] record 3578592480/10525271997 (34.0%) elapsed=278s ETA=539s
+    [11] record 3683845200/10525271997 (35.0%) elapsed=291s ETA=540s
+    [11] record 3789097920/10525271997 (36.0%) elapsed=305s ETA=542s
+    [11] record 3894350640/10525271997 (37.0%) elapsed=317s ETA=539s
+    [11] record 3999603360/10525271997 (38.0%) elapsed=319s ETA=520s
+    [11] record 4104856080/10525271997 (39.0%) elapsed=320s ETA=500s
+    [11] record 4210108800/10525271997 (40.0%) elapsed=321s ETA=481s
+    [11] record 4315361520/10525271997 (41.0%) elapsed=323s ETA=464s
+    [11] record 4420614240/10525271997 (42.0%) elapsed=324s ETA=447s
+    [11] record 4525866960/10525271997 (43.0%) elapsed=325s ETA=430s
+    [11] record 4631119680/10525271997 (44.0%) elapsed=326s ETA=414s
+    [11] record 4736372400/10525271997 (45.0%) elapsed=328s ETA=400s
+    [11] record 4841625120/10525271997 (46.0%) elapsed=329s ETA=386s
+    [11] record 4946877840/10525271997 (47.0%) elapsed=330s ETA=372s
+    [11] record 5052130560/10525271997 (48.0%) elapsed=331s ETA=358s
+    [11] record 5157383280/10525271997 (49.0%) elapsed=332s ETA=345s
+    [11] record 5262636000/10525271997 (50.0%) elapsed=333s ETA=332s
+    [11] record 5367888720/10525271997 (51.0%) elapsed=336s ETA=322s
+    [11] record 5473141440/10525271997 (52.0%) elapsed=349s ETA=322s
+    [11] record 5578394160/10525271997 (53.0%) elapsed=363s ETA=321s
+    [11] record 5683646880/10525271997 (54.0%) elapsed=376s ETA=320s
+    [11] record 5788899600/10525271997 (55.0%) elapsed=389s ETA=318s
+    [11] record 5894152320/10525271997 (56.0%) elapsed=402s ETA=315s
+    [11] record 5999405040/10525271997 (57.0%) elapsed=415s ETA=313s
+    [11] record 6104657760/10525271997 (58.0%) elapsed=429s ETA=310s
+    [11] record 6209910480/10525271997 (59.0%) elapsed=442s ETA=307s
+    [11] record 6315163200/10525271997 (60.0%) elapsed=455s ETA=303s
+    [11] record 6420415920/10525271997 (61.0%) elapsed=468s ETA=299s
+    [11] record 6525668640/10525271997 (62.0%) elapsed=482s ETA=295s
+    [11] record 6630921360/10525271997 (63.0%) elapsed=495s ETA=290s
+    [11] record 6736174080/10525271997 (64.0%) elapsed=508s ETA=285s
+    [11] record 6841426800/10525271997 (65.0%) elapsed=521s ETA=280s
+    [11] record 6946679520/10525271997 (66.0%) elapsed=535s ETA=275s
+    [11] record 7051932240/10525271997 (67.0%) elapsed=548s ETA=269s
+    [11] record 7157184960/10525271997 (68.0%) elapsed=561s ETA=263s
+    [11] record 7262437680/10525271997 (69.0%) elapsed=574s ETA=257s
+    [11] record 7367690400/10525271997 (70.0%) elapsed=587s ETA=251s
+    [11] record 7472943120/10525271997 (71.0%) elapsed=600s ETA=245s
+    [11] record 7578195840/10525271997 (72.0%) elapsed=614s ETA=238s
+    [11] record 7683448560/10525271997 (73.0%) elapsed=627s ETA=231s
+    [11] record 7788701280/10525271997 (74.0%) elapsed=640s ETA=224s
+    [11] record 7893954000/10525271997 (75.0%) elapsed=653s ETA=217s
+    [11] record 7999206720/10525271997 (76.0%) elapsed=667s ETA=210s
+    [11] record 8104459440/10525271997 (77.0%) elapsed=680s ETA=203s
+    [11] record 8209712160/10525271997 (78.0%) elapsed=693s ETA=195s
+    [11] record 8314964880/10525271997 (79.0%) elapsed=700s ETA=186s
+    [11] record 8420217600/10525271997 (80.0%) elapsed=707s ETA=176s
+    [11] record 8525470320/10525271997 (81.0%) elapsed=714s ETA=167s
+    [11] record 8630723040/10525271997 (82.0%) elapsed=721s ETA=158s
+    [11] record 8735975760/10525271997 (83.0%) elapsed=727s ETA=148s
+    [11] record 8841228480/10525271997 (84.0%) elapsed=734s ETA=139s
+    [11] record 8946481200/10525271997 (85.0%) elapsed=741s ETA=130s
+    [11] record 9051733920/10525271997 (86.0%) elapsed=748s ETA=121s
+    [11] record 9156986640/10525271997 (87.0%) elapsed=755s ETA=112s
+    [11] record 9262239360/10525271997 (88.0%) elapsed=762s ETA=103s
+    [11] record 9367492080/10525271997 (89.0%) elapsed=768s ETA=94s
+    [11] record 9472744800/10525271997 (90.0%) elapsed=775s ETA=86s
+    [11] record 9577997520/10525271997 (91.0%) elapsed=781s ETA=77s
+    [11] record 9683250240/10525271997 (92.0%) elapsed=788s ETA=68s
+    [11] record 9788502960/10525271997 (93.0%) elapsed=795s ETA=59s
+    [11] record 9893755680/10525271997 (94.0%) elapsed=802s ETA=51s
+    [11] record 9999008400/10525271997 (95.0%) elapsed=809s ETA=42s
+    [11] record 10104261120/10525271997 (96.0%) elapsed=816s ETA=33s
+    [11] record 10209513840/10525271997 (97.0%) elapsed=822s ETA=25s
+    [11] record 10314766560/10525271997 (98.0%) elapsed=829s ETA=16s
+    [11] record 10420019280/10525271997 (99.0%) elapsed=836s ETA=8s
+     1      413                             330177707
+     2      432                             326766258
+     3      420                             342716017
+     4      (no records)                    0
+     5      538                             605431186
+     6      (no records)                    0
+     7      456                             408066995
+     8      521                             540041441
+     9      309                             89092045
+     10     290                             235670432
+     11     288                             241618270
+     12     314                             222785215
+     13     556                             710032965
+     14     611                             652384954
+     15     255                             149250737
+     16     471                             410226971
+     17     700                             1431157158
+     18     162                             93157953
+     19     161                             87714786
+     20     313                             198616551
+     21     (no records)                    0
+     22     473                             374628545
+     23     503                             470508743
+     24     819                             1490879973
+     25     104                             28175409
+     26     447                             310856991
+     27     97                              30974517
+     28     109                             32575410
+     29     92                              29183299
+     30     466                             356673037
+     31     446                             325908432
+    [11] elapsed: 842s
+[11] DONE
+
+[12] Null-model: greedy minimum-boundary search relative to a non-KW reference
+[12] START
+    Reference index: 5262635998  (is_kw=no)
+    [12] 105252720/10525271997 (1.0%) elapsed=9s ETA=890s
+    [12] 210505440/10525271997 (2.0%) elapsed=16s ETA=783s
+    [12] 315758160/10525271997 (3.0%) elapsed=23s ETA=743s
+    [12] 421010880/10525271997 (4.0%) elapsed=33s ETA=791s
+    [12] 526263600/10525271997 (5.0%) elapsed=39s ETA=740s
+    [12] 631516320/10525271997 (6.0%) elapsed=46s ETA=720s
+    [12] 736769040/10525271997 (7.0%) elapsed=57s ETA=757s
+    [12] 842021760/10525271997 (8.0%) elapsed=69s ETA=793s
+    [12] 947274480/10525271997 (9.0%) elapsed=75s ETA=758s
+    [12] 1052527200/10525271997 (10.0%) elapsed=87s ETA=782s
+    [12] 1157779920/10525271997 (11.0%) elapsed=91s ETA=736s
+    [12] 1263032640/10525271997 (12.0%) elapsed=101s ETA=740s
+    [12] 1368285360/10525271997 (13.0%) elapsed=109s ETA=729s
+    [12] 1473538080/10525271997 (14.0%) elapsed=120s ETA=737s
+    [12] 1578790800/10525271997 (15.0%) elapsed=129s ETA=730s
+    [12] 1684043520/10525271997 (16.0%) elapsed=139s ETA=729s
+    [12] 1789296240/10525271997 (17.0%) elapsed=148s ETA=722s
+    [12] 1894548960/10525271997 (18.0%) elapsed=158s ETA=719s
+    [12] 1999801680/10525271997 (19.0%) elapsed=167s ETA=711s
+    [12] 2105054400/10525271997 (20.0%) elapsed=175s ETA=699s
+    [12] 2210307120/10525271997 (21.0%) elapsed=184s ETA=692s
+    [12] 2315559840/10525271997 (22.0%) elapsed=193s ETA=684s
+    [12] 2420812560/10525271997 (23.0%) elapsed=202s ETA=676s
+    [12] 2526065280/10525271997 (24.0%) elapsed=211s ETA=668s
+    [12] 2631318000/10525271997 (25.0%) elapsed=220s ETA=659s
+    [12] 2736570720/10525271997 (26.0%) elapsed=230s ETA=654s
+    [12] 2841823440/10525271997 (27.0%) elapsed=239s ETA=646s
+    [12] 2947076160/10525271997 (28.0%) elapsed=247s ETA=635s
+    [12] 3052328880/10525271997 (29.0%) elapsed=256s ETA=626s
+    [12] 3157581600/10525271997 (30.0%) elapsed=265s ETA=618s
+    [12] 3262834320/10525271997 (31.0%) elapsed=273s ETA=607s
+    [12] 3368087040/10525271997 (32.0%) elapsed=283s ETA=601s
+    [12] 3473339760/10525271997 (33.0%) elapsed=292s ETA=592s
+    [12] 3578592480/10525271997 (34.0%) elapsed=301s ETA=584s
+    [12] 3683845200/10525271997 (35.0%) elapsed=310s ETA=575s
+    [12] 3789097920/10525271997 (36.0%) elapsed=319s ETA=567s
+    [12] 3894350640/10525271997 (37.0%) elapsed=328s ETA=558s
+    [12] 3999603360/10525271997 (38.0%) elapsed=337s ETA=549s
+    [12] 4104856080/10525271997 (39.0%) elapsed=346s ETA=541s
+    [12] 4210108800/10525271997 (40.0%) elapsed=352s ETA=527s
+    [12] 4315361520/10525271997 (41.0%) elapsed=364s ETA=523s
+    [12] 4420614240/10525271997 (42.0%) elapsed=372s ETA=513s
+    [12] 4525866960/10525271997 (43.0%) elapsed=385s ETA=510s
+    [12] 4631119680/10525271997 (44.0%) elapsed=394s ETA=501s
+    [12] 4736372400/10525271997 (45.0%) elapsed=403s ETA=492s
+    [12] 4841625120/10525271997 (46.0%) elapsed=415s ETA=487s
+    [12] 4946877840/10525271997 (47.0%) elapsed=424s ETA=478s
+    [12] 5052130560/10525271997 (48.0%) elapsed=437s ETA=473s
+    [12] 5157383280/10525271997 (49.0%) elapsed=448s ETA=466s
+    [12] 5262636000/10525271997 (50.0%) elapsed=460s ETA=459s
+    [12] 5367888720/10525271997 (51.0%) elapsed=471s ETA=452s
+    [12] 5473141440/10525271997 (52.0%) elapsed=480s ETA=443s
+    [12] 5578394160/10525271997 (53.0%) elapsed=489s ETA=433s
+    [12] 5683646880/10525271997 (54.0%) elapsed=499s ETA=425s
+    [12] 5788899600/10525271997 (55.0%) elapsed=508s ETA=415s
+    [12] 5894152320/10525271997 (56.0%) elapsed=517s ETA=406s
+    [12] 5999405040/10525271997 (57.0%) elapsed=526s ETA=396s
+    [12] 6104657760/10525271997 (58.0%) elapsed=535s ETA=387s
+    [12] 6209910480/10525271997 (59.0%) elapsed=544s ETA=378s
+    [12] 6315163200/10525271997 (60.0%) elapsed=552s ETA=367s
+    [12] 6420415920/10525271997 (61.0%) elapsed=561s ETA=358s
+    [12] 6525668640/10525271997 (62.0%) elapsed=569s ETA=348s
+    [12] 6630921360/10525271997 (63.0%) elapsed=578s ETA=339s
+    [12] 6736174080/10525271997 (64.0%) elapsed=587s ETA=330s
+    [12] 6841426800/10525271997 (65.0%) elapsed=595s ETA=320s
+    [12] 6946679520/10525271997 (66.0%) elapsed=604s ETA=311s
+    [12] 7051932240/10525271997 (67.0%) elapsed=613s ETA=301s
+    [12] 7157184960/10525271997 (68.0%) elapsed=622s ETA=292s
+    [12] 7262437680/10525271997 (69.0%) elapsed=631s ETA=283s
+    [12] 7367690400/10525271997 (70.0%) elapsed=640s ETA=274s
+    [12] 7472943120/10525271997 (71.0%) elapsed=648s ETA=264s
+    [12] 7578195840/10525271997 (72.0%) elapsed=657s ETA=255s
+    [12] 7683448560/10525271997 (73.0%) elapsed=666s ETA=246s
+    [12] 7788701280/10525271997 (74.0%) elapsed=675s ETA=237s
+    [12] 7893954000/10525271997 (75.0%) elapsed=683s ETA=227s
+    [12] 7999206720/10525271997 (76.0%) elapsed=692s ETA=218s
+    [12] 8104459440/10525271997 (77.0%) elapsed=701s ETA=209s
+    [12] 8209712160/10525271997 (78.0%) elapsed=710s ETA=200s
+    [12] 8314964880/10525271997 (79.0%) elapsed=720s ETA=191s
+    [12] 8420217600/10525271997 (80.0%) elapsed=731s ETA=182s
+    [12] 8525470320/10525271997 (81.0%) elapsed=742s ETA=174s
+    [12] 8630723040/10525271997 (82.0%) elapsed=753s ETA=165s
+    [12] 8735975760/10525271997 (83.0%) elapsed=763s ETA=156s
+    [12] 8841228480/10525271997 (84.0%) elapsed=774s ETA=147s
+    [12] 8946481200/10525271997 (85.0%) elapsed=785s ETA=138s
+    [12] 9051733920/10525271997 (86.0%) elapsed=796s ETA=129s
+    [12] 9156986640/10525271997 (87.0%) elapsed=806s ETA=120s
+    [12] 9262239360/10525271997 (88.0%) elapsed=818s ETA=111s
+    [12] 9367492080/10525271997 (89.0%) elapsed=829s ETA=102s
+    [12] 9472744800/10525271997 (90.0%) elapsed=840s ETA=93s
+    [12] 9577997520/10525271997 (91.0%) elapsed=851s ETA=84s
+    [12] 9683250240/10525271997 (92.0%) elapsed=861s ETA=74s
+    [12] 9788502960/10525271997 (93.0%) elapsed=872s ETA=65s
+    [12] 9893755680/10525271997 (94.0%) elapsed=883s ETA=56s
+    [12] 9999008400/10525271997 (95.0%) elapsed=893s ETA=46s
+    [12] 10104261120/10525271997 (96.0%) elapsed=904s ETA=37s
+    [12] 10209513840/10525271997 (97.0%) elapsed=915s ETA=28s
+    [12] 10314766560/10525271997 (98.0%) elapsed=926s ETA=18s
+    [12] 10420019280/10525271997 (99.0%) elapsed=937s ETA=9s
+    Starting with 10525271996 non-ref solutions
+    Step 1: Boundary 2 eliminates 10515916592, 9355404 remain
+    Step 2: Boundary 22 eliminates 9336008, 19396 remain
+    Step 3: Boundary 28 eliminates 19309, 87 remain
+    Step 4: Boundary 30 eliminates 84, 3 remain
+    Step 5: Boundary 25 eliminates 3, 0 remain
+    Reference-relative boundaries: { 2 22 25 28 30 }
+
+[13] Orbit analysis under reversal and pair-complement
+[13] START
+    [13-palin] 105252720/10525271997 (1.0%) elapsed=10s ETA=989s
+    [13-palin] 210505440/10525271997 (2.0%) elapsed=21s ETA=1028s
+    [13-palin] 315758160/10525271997 (3.0%) elapsed=31s ETA=1002s
+    [13-palin] 421010880/10525271997 (4.0%) elapsed=42s ETA=1007s
+    [13-palin] 526263600/10525271997 (5.0%) elapsed=53s ETA=1006s
+    [13-palin] 631516320/10525271997 (6.0%) elapsed=63s ETA=986s
+    [13-palin] 736769040/10525271997 (7.0%) elapsed=72s ETA=956s
+    [13-palin] 842021760/10525271997 (8.0%) elapsed=81s ETA=931s
+    [13-palin] 947274480/10525271997 (9.0%) elapsed=92s ETA=930s
+    [13-palin] 1052527200/10525271997 (10.0%) elapsed=101s ETA=908s
+    [13-palin] 1157779920/10525271997 (11.0%) elapsed=113s ETA=914s
+    [13-palin] 1263032640/10525271997 (12.0%) elapsed=123s ETA=901s
+    [13-palin] 1368285360/10525271997 (13.0%) elapsed=133s ETA=890s
+    [13-palin] 1473538080/10525271997 (14.0%) elapsed=142s ETA=872s
+    [13-palin] 1578790800/10525271997 (15.0%) elapsed=152s ETA=861s
+    [13-palin] 1684043520/10525271997 (16.0%) elapsed=161s ETA=845s
+    [13-palin] 1789296240/10525271997 (17.0%) elapsed=171s ETA=834s
+    [13-palin] 1894548960/10525271997 (18.0%) elapsed=181s ETA=824s
+    [13-palin] 1999801680/10525271997 (19.0%) elapsed=191s ETA=814s
+    [13-palin] 2105054400/10525271997 (20.0%) elapsed=201s ETA=803s
+    [13-palin] 2210307120/10525271997 (21.0%) elapsed=211s ETA=793s
+    [13-palin] 2315559840/10525271997 (22.0%) elapsed=221s ETA=783s
+    [13-palin] 2420812560/10525271997 (23.0%) elapsed=230s ETA=769s
+    [13-palin] 2526065280/10525271997 (24.0%) elapsed=240s ETA=759s
+    [13-palin] 2631318000/10525271997 (25.0%) elapsed=250s ETA=749s
+    [13-palin] 2736570720/10525271997 (26.0%) elapsed=259s ETA=737s
+    [13-palin] 2841823440/10525271997 (27.0%) elapsed=269s ETA=727s
+    [13-palin] 2947076160/10525271997 (28.0%) elapsed=279s ETA=717s
+    [13-palin] 3052328880/10525271997 (29.0%) elapsed=289s ETA=707s
+    [13-palin] 3157581600/10525271997 (30.0%) elapsed=299s ETA=697s
+    [13-palin] 3262834320/10525271997 (31.0%) elapsed=309s ETA=687s
+    [13-palin] 3368087040/10525271997 (32.0%) elapsed=319s ETA=677s
+    [13-palin] 3473339760/10525271997 (33.0%) elapsed=329s ETA=667s
+    [13-palin] 3578592480/10525271997 (34.0%) elapsed=339s ETA=658s
+    [13-palin] 3683845200/10525271997 (35.0%) elapsed=349s ETA=648s
+    [13-palin] 3789097920/10525271997 (36.0%) elapsed=359s ETA=638s
+    [13-palin] 3894350640/10525271997 (37.0%) elapsed=368s ETA=626s
+    [13-palin] 3999603360/10525271997 (38.0%) elapsed=377s ETA=615s
+    [13-palin] 4104856080/10525271997 (39.0%) elapsed=387s ETA=605s
+    [13-palin] 4210108800/10525271997 (40.0%) elapsed=398s ETA=596s
+    [13-palin] 4315361520/10525271997 (41.0%) elapsed=407s ETA=585s
+    [13-palin] 4420614240/10525271997 (42.0%) elapsed=417s ETA=575s
+    [13-palin] 4525866960/10525271997 (43.0%) elapsed=426s ETA=564s
+    [13-palin] 4631119680/10525271997 (44.0%) elapsed=435s ETA=553s
+    [13-palin] 4736372400/10525271997 (45.0%) elapsed=446s ETA=545s
+    [13-palin] 4841625120/10525271997 (46.0%) elapsed=454s ETA=532s
+    [13-palin] 4946877840/10525271997 (47.0%) elapsed=464s ETA=523s
+    [13-palin] 5052130560/10525271997 (48.0%) elapsed=473s ETA=512s
+    [13-palin] 5157383280/10525271997 (49.0%) elapsed=482s ETA=501s
+    [13-palin] 5262636000/10525271997 (50.0%) elapsed=491s ETA=490s
+    [13-palin] 5367888720/10525271997 (51.0%) elapsed=500s ETA=480s
+    [13-palin] 5473141440/10525271997 (52.0%) elapsed=510s ETA=470s
+    [13-palin] 5578394160/10525271997 (53.0%) elapsed=521s ETA=462s
+    [13-palin] 5683646880/10525271997 (54.0%) elapsed=531s ETA=452s
+    [13-palin] 5788899600/10525271997 (55.0%) elapsed=540s ETA=441s
+    [13-palin] 5894152320/10525271997 (56.0%) elapsed=551s ETA=432s
+    [13-palin] 5999405040/10525271997 (57.0%) elapsed=561s ETA=423s
+    [13-palin] 6104657760/10525271997 (58.0%) elapsed=570s ETA=412s
+    [13-palin] 6209910480/10525271997 (59.0%) elapsed=581s ETA=403s
+    [13-palin] 6315163200/10525271997 (60.0%) elapsed=591s ETA=393s
+    [13-palin] 6420415920/10525271997 (61.0%) elapsed=601s ETA=384s
+    [13-palin] 6525668640/10525271997 (62.0%) elapsed=611s ETA=374s
+    [13-palin] 6630921360/10525271997 (63.0%) elapsed=621s ETA=364s
+    [13-palin] 6736174080/10525271997 (64.0%) elapsed=630s ETA=354s
+    [13-palin] 6841426800/10525271997 (65.0%) elapsed=641s ETA=345s
+    [13-palin] 6946679520/10525271997 (66.0%) elapsed=650s ETA=334s
+    [13-palin] 7051932240/10525271997 (67.0%) elapsed=660s ETA=325s
+    [13-palin] 7157184960/10525271997 (68.0%) elapsed=670s ETA=315s
+    [13-palin] 7262437680/10525271997 (69.0%) elapsed=680s ETA=305s
+    [13-palin] 7367690400/10525271997 (70.0%) elapsed=690s ETA=295s
+    [13-palin] 7472943120/10525271997 (71.0%) elapsed=701s ETA=286s
+    [13-palin] 7578195840/10525271997 (72.0%) elapsed=711s ETA=276s
+    [13-palin] 7683448560/10525271997 (73.0%) elapsed=720s ETA=266s
+    [13-palin] 7788701280/10525271997 (74.0%) elapsed=730s ETA=256s
+    [13-palin] 7893954000/10525271997 (75.0%) elapsed=740s ETA=246s
+    [13-palin] 7999206720/10525271997 (76.0%) elapsed=750s ETA=236s
+    [13-palin] 8104459440/10525271997 (77.0%) elapsed=760s ETA=227s
+    [13-palin] 8209712160/10525271997 (78.0%) elapsed=771s ETA=217s
+    [13-palin] 8314964880/10525271997 (79.0%) elapsed=780s ETA=207s
+    [13-palin] 8420217600/10525271997 (80.0%) elapsed=788s ETA=196s
+    [13-palin] 8525470320/10525271997 (81.0%) elapsed=796s ETA=186s
+    [13-palin] 8630723040/10525271997 (82.0%) elapsed=804s ETA=176s
+    [13-palin] 8735975760/10525271997 (83.0%) elapsed=813s ETA=166s
+    [13-palin] 8841228480/10525271997 (84.0%) elapsed=822s ETA=156s
+    [13-palin] 8946481200/10525271997 (85.0%) elapsed=831s ETA=146s
+    [13-palin] 9051733920/10525271997 (86.0%) elapsed=839s ETA=136s
+    [13-palin] 9156986640/10525271997 (87.0%) elapsed=847s ETA=126s
+    [13-palin] 9262239360/10525271997 (88.0%) elapsed=855s ETA=116s
+    [13-palin] 9367492080/10525271997 (89.0%) elapsed=863s ETA=106s
+    [13-palin] 9472744800/10525271997 (90.0%) elapsed=871s ETA=96s
+    [13-palin] 9577997520/10525271997 (91.0%) elapsed=879s ETA=86s
+    [13-palin] 9683250240/10525271997 (92.0%) elapsed=888s ETA=77s
+    [13-palin] 9788502960/10525271997 (93.0%) elapsed=896s ETA=67s
+    [13-palin] 9893755680/10525271997 (94.0%) elapsed=905s ETA=57s
+    [13-palin] 9999008400/10525271997 (95.0%) elapsed=913s ETA=48s
+    [13-palin] 10104261120/10525271997 (96.0%) elapsed=922s ETA=38s
+    [13-palin] 10209513840/10525271997 (97.0%) elapsed=929s ETA=28s
+    [13-palin] 10314766560/10525271997 (98.0%) elapsed=938s ETA=19s
+    [13-palin] 10420019280/10525271997 (99.0%) elapsed=946s ETA=9s
+    [13-selfcomp] 105252720/10525271997 (1.0%) elapsed=969s ETA=95930s
+    [13-selfcomp] 210505440/10525271997 (2.0%) elapsed=982s ETA=48117s
+    [13-selfcomp] 315758160/10525271997 (3.0%) elapsed=995s ETA=32171s
+    [13-selfcomp] 421010880/10525271997 (4.0%) elapsed=1008s ETA=24191s
+    [13-selfcomp] 526263600/10525271997 (5.0%) elapsed=1022s ETA=19417s
+    [13-selfcomp] 631516320/10525271997 (6.0%) elapsed=1035s ETA=16214s
+    [13-selfcomp] 736769040/10525271997 (7.0%) elapsed=1048s ETA=13923s
+    [13-selfcomp] 842021760/10525271997 (8.0%) elapsed=1061s ETA=12201s
+    [13-selfcomp] 947274480/10525271997 (9.0%) elapsed=1074s ETA=10859s
+    [13-selfcomp] 1052527200/10525271997 (10.0%) elapsed=1085s ETA=9764s
+    [13-selfcomp] 1157779920/10525271997 (11.0%) elapsed=1094s ETA=8851s
+    [13-selfcomp] 1263032640/10525271997 (12.0%) elapsed=1105s ETA=8103s
+    [13-selfcomp] 1368285360/10525271997 (13.0%) elapsed=1114s ETA=7455s
+    [13-selfcomp] 1473538080/10525271997 (14.0%) elapsed=1125s ETA=6910s
+    [13-selfcomp] 1578790800/10525271997 (15.0%) elapsed=1135s ETA=6431s
+    [13-selfcomp] 1684043520/10525271997 (16.0%) elapsed=1145s ETA=6011s
+    [13-selfcomp] 1789296240/10525271997 (17.0%) elapsed=1155s ETA=5639s
+    [13-selfcomp] 1894548960/10525271997 (18.0%) elapsed=1165s ETA=5307s
+    [13-selfcomp] 1999801680/10525271997 (19.0%) elapsed=1175s ETA=5009s
+    [13-selfcomp] 2105054400/10525271997 (20.0%) elapsed=1185s ETA=4739s
+    [13-selfcomp] 2210307120/10525271997 (21.0%) elapsed=1195s ETA=4495s
+    [13-selfcomp] 2315559840/10525271997 (22.0%) elapsed=1205s ETA=4272s
+    [13-selfcomp] 2420812560/10525271997 (23.0%) elapsed=1215s ETA=4067s
+    [13-selfcomp] 2526065280/10525271997 (24.0%) elapsed=1225s ETA=3879s
+    [13-selfcomp] 2631318000/10525271997 (25.0%) elapsed=1235s ETA=3704s
+    [13-selfcomp] 2736570720/10525271997 (26.0%) elapsed=1246s ETA=3546s
+    [13-selfcomp] 2841823440/10525271997 (27.0%) elapsed=1256s ETA=3395s
+    [13-selfcomp] 2947076160/10525271997 (28.0%) elapsed=1266s ETA=3255s
+    [13-selfcomp] 3052328880/10525271997 (29.0%) elapsed=1275s ETA=3121s
+    [13-selfcomp] 3157581600/10525271997 (30.0%) elapsed=1286s ETA=3000s
+    [13-selfcomp] 3262834320/10525271997 (31.0%) elapsed=1295s ETA=2882s
+    [13-selfcomp] 3368087040/10525271997 (32.0%) elapsed=1306s ETA=2775s
+    [13-selfcomp] 3473339760/10525271997 (33.0%) elapsed=1316s ETA=2671s
+    [13-selfcomp] 3578592480/10525271997 (34.0%) elapsed=1326s ETA=2573s
+    [13-selfcomp] 3683845200/10525271997 (35.0%) elapsed=1336s ETA=2481s
+    [13-selfcomp] 3789097920/10525271997 (36.0%) elapsed=1346s ETA=2392s
+    [13-selfcomp] 3894350640/10525271997 (37.0%) elapsed=1355s ETA=2307s
+    [13-selfcomp] 3999603360/10525271997 (38.0%) elapsed=1364s ETA=2225s
+    [13-selfcomp] 4104856080/10525271997 (39.0%) elapsed=1374s ETA=2149s
+    [13-selfcomp] 4210108800/10525271997 (40.0%) elapsed=1384s ETA=2075s
+    [13-selfcomp] 4315361520/10525271997 (41.0%) elapsed=1395s ETA=2007s
+    [13-selfcomp] 4420614240/10525271997 (42.0%) elapsed=1404s ETA=1938s
+    [13-selfcomp] 4525866960/10525271997 (43.0%) elapsed=1415s ETA=1875s
+    [13-selfcomp] 4631119680/10525271997 (44.0%) elapsed=1425s ETA=1813s
+    [13-selfcomp] 4736372400/10525271997 (45.0%) elapsed=1435s ETA=1753s
+    [13-selfcomp] 4841625120/10525271997 (46.0%) elapsed=1445s ETA=1696s
+    [13-selfcomp] 4946877840/10525271997 (47.0%) elapsed=1455s ETA=1640s
+    [13-selfcomp] 5052130560/10525271997 (48.0%) elapsed=1463s ETA=1584s
+    [13-selfcomp] 5157383280/10525271997 (49.0%) elapsed=1473s ETA=1533s
+    [13-selfcomp] 5262636000/10525271997 (50.0%) elapsed=1483s ETA=1482s
+    [13-selfcomp] 5367888720/10525271997 (51.0%) elapsed=1493s ETA=1434s
+    [13-selfcomp] 5473141440/10525271997 (52.0%) elapsed=1503s ETA=1387s
+    [13-selfcomp] 5578394160/10525271997 (53.0%) elapsed=1513s ETA=1341s
+    [13-selfcomp] 5683646880/10525271997 (54.0%) elapsed=1523s ETA=1297s
+    [13-selfcomp] 5788899600/10525271997 (55.0%) elapsed=1533s ETA=1254s
+    [13-selfcomp] 5894152320/10525271997 (56.0%) elapsed=1543s ETA=1212s
+    [13-selfcomp] 5999405040/10525271997 (57.0%) elapsed=1553s ETA=1171s
+    [13-selfcomp] 6104657760/10525271997 (58.0%) elapsed=1563s ETA=1131s
+    [13-selfcomp] 6209910480/10525271997 (59.0%) elapsed=1573s ETA=1093s
+    [13-selfcomp] 6315163200/10525271997 (60.0%) elapsed=1583s ETA=1055s
+    [13-selfcomp] 6420415920/10525271997 (61.0%) elapsed=1593s ETA=1018s
+    [13-selfcomp] 6525668640/10525271997 (62.0%) elapsed=1604s ETA=983s
+    [13-selfcomp] 6630921360/10525271997 (63.0%) elapsed=1613s ETA=947s
+    [13-selfcomp] 6736174080/10525271997 (64.0%) elapsed=1624s ETA=913s
+    [13-selfcomp] 6841426800/10525271997 (65.0%) elapsed=1634s ETA=879s
+    [13-selfcomp] 6946679520/10525271997 (66.0%) elapsed=1643s ETA=846s
+    [13-selfcomp] 7051932240/10525271997 (67.0%) elapsed=1653s ETA=814s
+    [13-selfcomp] 7157184960/10525271997 (68.0%) elapsed=1663s ETA=782s
+    [13-selfcomp] 7262437680/10525271997 (69.0%) elapsed=1673s ETA=751s
+    [13-selfcomp] 7367690400/10525271997 (70.0%) elapsed=1683s ETA=721s
+    [13-selfcomp] 7472943120/10525271997 (71.0%) elapsed=1693s ETA=691s
+    [13-selfcomp] 7578195840/10525271997 (72.0%) elapsed=1703s ETA=662s
+    [13-selfcomp] 7683448560/10525271997 (73.0%) elapsed=1713s ETA=633s
+    [13-selfcomp] 7788701280/10525271997 (74.0%) elapsed=1722s ETA=605s
+    [13-selfcomp] 7893954000/10525271997 (75.0%) elapsed=1732s ETA=577s
+    [13-selfcomp] 7999206720/10525271997 (76.0%) elapsed=1742s ETA=550s
+    [13-selfcomp] 8104459440/10525271997 (77.0%) elapsed=1752s ETA=523s
+    [13-selfcomp] 8209712160/10525271997 (78.0%) elapsed=1762s ETA=496s
+    [13-selfcomp] 8314964880/10525271997 (79.0%) elapsed=1772s ETA=471s
+    [13-selfcomp] 8420217600/10525271997 (80.0%) elapsed=1783s ETA=445s
+    [13-selfcomp] 8525470320/10525271997 (81.0%) elapsed=1793s ETA=420s
+    [13-selfcomp] 8630723040/10525271997 (82.0%) elapsed=1804s ETA=395s
+    [13-selfcomp] 8735975760/10525271997 (83.0%) elapsed=1814s ETA=371s
+    [13-selfcomp] 8841228480/10525271997 (84.0%) elapsed=1825s ETA=347s
+    [13-selfcomp] 8946481200/10525271997 (85.0%) elapsed=1835s ETA=323s
+    [13-selfcomp] 9051733920/10525271997 (86.0%) elapsed=1845s ETA=300s
+    [13-selfcomp] 9156986640/10525271997 (87.0%) elapsed=1856s ETA=277s
+    [13-selfcomp] 9262239360/10525271997 (88.0%) elapsed=1867s ETA=254s
+    [13-selfcomp] 9367492080/10525271997 (89.0%) elapsed=1877s ETA=231s
+    [13-selfcomp] 9472744800/10525271997 (90.0%) elapsed=1888s ETA=209s
+    [13-selfcomp] 9577997520/10525271997 (91.0%) elapsed=1899s ETA=187s
+    [13-selfcomp] 9683250240/10525271997 (92.0%) elapsed=1909s ETA=165s
+    [13-selfcomp] 9788502960/10525271997 (93.0%) elapsed=1920s ETA=144s
+    [13-selfcomp] 9893755680/10525271997 (94.0%) elapsed=1930s ETA=123s
+    [13-selfcomp] 9999008400/10525271997 (95.0%) elapsed=1940s ETA=102s
+    [13-selfcomp] 10104261120/10525271997 (96.0%) elapsed=1951s ETA=81s
+    [13-selfcomp] 10209513840/10525271997 (97.0%) elapsed=1962s ETA=60s
+    [13-selfcomp] 10314766560/10525271997 (98.0%) elapsed=1972s ETA=40s
+    [13-selfcomp] 10420019280/10525271997 (99.0%) elapsed=1982s ETA=20s
+    Palindromic solutions (pair sequence reads same forwards/backwards): 0 (0.0000%)
+    Pair-complement self-symmetric (every pair is self-complementary): 0 (0.0000%)
+    (Note: 8 of 32 pairs are self-complementary)
+
+[14] Orient-coupling generalization
+[14] START
+     Grouping 10525271997 records by pair-index sequence (orient masked) ...
+    SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14
+
+[16] Per-(p2, o2) collision-key bug-impact map
+[16] START
+    [16] 105252720/10525271997 (1.0%) elapsed=7s ETA=692s
+    [16] 210505440/10525271997 (2.0%) elapsed=13s ETA=636s
+    [16] 315758160/10525271997 (3.0%) elapsed=20s ETA=646s
+    [16] 421010880/10525271997 (4.0%) elapsed=27s ETA=647s
+    [16] 526263600/10525271997 (5.0%) elapsed=33s ETA=626s
+    [16] 631516320/10525271997 (6.0%) elapsed=41s ETA=642s
+    [16] 736769040/10525271997 (7.0%) elapsed=47s ETA=624s
+    [16] 842021760/10525271997 (8.0%) elapsed=54s ETA=620s
+    [16] 947274480/10525271997 (9.0%) elapsed=61s ETA=616s
+    [16] 1052527200/10525271997 (10.0%) elapsed=68s ETA=611s
+    [16] 1157779920/10525271997 (11.0%) elapsed=77s ETA=622s
+    [16] 1263032640/10525271997 (12.0%) elapsed=88s ETA=645s
+    [16] 1368285360/10525271997 (13.0%) elapsed=97s ETA=649s
+    [16] 1473538080/10525271997 (14.0%) elapsed=107s ETA=657s
+    [16] 1578790800/10525271997 (15.0%) elapsed=117s ETA=662s
+    [16] 1684043520/10525271997 (16.0%) elapsed=127s ETA=666s
+    [16] 1789296240/10525271997 (17.0%) elapsed=137s ETA=668s
+    [16] 1894548960/10525271997 (18.0%) elapsed=147s ETA=669s
+    [16] 1999801680/10525271997 (19.0%) elapsed=157s ETA=669s
+    [16] 2105054400/10525271997 (20.0%) elapsed=167s ETA=667s
+    [16] 2210307120/10525271997 (21.0%) elapsed=177s ETA=665s
+    [16] 2315559840/10525271997 (22.0%) elapsed=187s ETA=662s
+    [16] 2420812560/10525271997 (23.0%) elapsed=197s ETA=659s
+    [16] 2526065280/10525271997 (24.0%) elapsed=208s ETA=658s
+    [16] 2631318000/10525271997 (25.0%) elapsed=217s ETA=650s
+    [16] 2736570720/10525271997 (26.0%) elapsed=227s ETA=646s
+    [16] 2841823440/10525271997 (27.0%) elapsed=237s ETA=640s
+    [16] 2947076160/10525271997 (28.0%) elapsed=247s ETA=635s
+    [16] 3052328880/10525271997 (29.0%) elapsed=256s ETA=626s
+    [16] 3157581600/10525271997 (30.0%) elapsed=266s ETA=620s
+    [16] 3262834320/10525271997 (31.0%) elapsed=276s ETA=614s
+    [16] 3368087040/10525271997 (32.0%) elapsed=286s ETA=607s
+    [16] 3473339760/10525271997 (33.0%) elapsed=296s ETA=600s
+    [16] 3578592480/10525271997 (34.0%) elapsed=306s ETA=593s
+    [16] 3683845200/10525271997 (35.0%) elapsed=316s ETA=586s
+    [16] 3789097920/10525271997 (36.0%) elapsed=326s ETA=579s
+    [16] 3894350640/10525271997 (37.0%) elapsed=335s ETA=570s
+    [16] 3999603360/10525271997 (38.0%) elapsed=344s ETA=561s
+    [16] 4104856080/10525271997 (39.0%) elapsed=354s ETA=553s
+    [16] 4210108800/10525271997 (40.0%) elapsed=365s ETA=547s
+    [16] 4315361520/10525271997 (41.0%) elapsed=374s ETA=538s
+    [16] 4420614240/10525271997 (42.0%) elapsed=384s ETA=530s
+    [16] 4525866960/10525271997 (43.0%) elapsed=394s ETA=522s
+    [16] 4631119680/10525271997 (44.0%) elapsed=404s ETA=514s
+    [16] 4736372400/10525271997 (45.0%) elapsed=414s ETA=505s
+    [16] 4841625120/10525271997 (46.0%) elapsed=424s ETA=497s
+    [16] 4946877840/10525271997 (47.0%) elapsed=434s ETA=489s
+    [16] 5052130560/10525271997 (48.0%) elapsed=445s ETA=482s
+    [16] 5157383280/10525271997 (49.0%) elapsed=455s ETA=473s
+    [16] 5262636000/10525271997 (50.0%) elapsed=465s ETA=464s
+    [16] 5367888720/10525271997 (51.0%) elapsed=475s ETA=456s
+    [16] 5473141440/10525271997 (52.0%) elapsed=485s ETA=447s
+    [16] 5578394160/10525271997 (53.0%) elapsed=495s ETA=438s
+    [16] 5683646880/10525271997 (54.0%) elapsed=504s ETA=429s
+    [16] 5788899600/10525271997 (55.0%) elapsed=515s ETA=421s
+    [16] 5894152320/10525271997 (56.0%) elapsed=525s ETA=412s
+    [16] 5999405040/10525271997 (57.0%) elapsed=535s ETA=403s
+    [16] 6104657760/10525271997 (58.0%) elapsed=545s ETA=394s
+    [16] 6209910480/10525271997 (59.0%) elapsed=555s ETA=385s
+    [16] 6315163200/10525271997 (60.0%) elapsed=565s ETA=376s
+    [16] 6420415920/10525271997 (61.0%) elapsed=575s ETA=367s
+    [16] 6525668640/10525271997 (62.0%) elapsed=585s ETA=358s
+    [16] 6630921360/10525271997 (63.0%) elapsed=595s ETA=349s
+    [16] 6736174080/10525271997 (64.0%) elapsed=605s ETA=340s
+    [16] 6841426800/10525271997 (65.0%) elapsed=615s ETA=331s
+    [16] 6946679520/10525271997 (66.0%) elapsed=625s ETA=321s
+    [16] 7051932240/10525271997 (67.0%) elapsed=635s ETA=312s
+    [16] 7157184960/10525271997 (68.0%) elapsed=645s ETA=303s
+    [16] 7262437680/10525271997 (69.0%) elapsed=655s ETA=294s
+    [16] 7367690400/10525271997 (70.0%) elapsed=665s ETA=284s
+    [16] 7472943120/10525271997 (71.0%) elapsed=675s ETA=275s
+    [16] 7578195840/10525271997 (72.0%) elapsed=685s ETA=266s
+    [16] 7683448560/10525271997 (73.0%) elapsed=696s ETA=257s
+    [16] 7788701280/10525271997 (74.0%) elapsed=706s ETA=248s
+    [16] 7893954000/10525271997 (75.0%) elapsed=716s ETA=238s
+    [16] 7999206720/10525271997 (76.0%) elapsed=726s ETA=229s
+    [16] 8104459440/10525271997 (77.0%) elapsed=736s ETA=219s
+    [16] 8209712160/10525271997 (78.0%) elapsed=746s ETA=210s
+    [16] 8314964880/10525271997 (79.0%) elapsed=756s ETA=200s
+    [16] 8420217600/10525271997 (80.0%) elapsed=767s ETA=191s
+    [16] 8525470320/10525271997 (81.0%) elapsed=777s ETA=182s
+    [16] 8630723040/10525271997 (82.0%) elapsed=787s ETA=172s
+    [16] 8735975760/10525271997 (83.0%) elapsed=796s ETA=163s
+    [16] 8841228480/10525271997 (84.0%) elapsed=806s ETA=153s
+    [16] 8946481200/10525271997 (85.0%) elapsed=816s ETA=143s
+    [16] 9051733920/10525271997 (86.0%) elapsed=826s ETA=134s
+    [16] 9156986640/10525271997 (87.0%) elapsed=836s ETA=124s
+    [16] 9262239360/10525271997 (88.0%) elapsed=846s ETA=115s
+    [16] 9367492080/10525271997 (89.0%) elapsed=856s ETA=105s
+    [16] 9472744800/10525271997 (90.0%) elapsed=865s ETA=96s
+    [16] 9577997520/10525271997 (91.0%) elapsed=875s ETA=86s
+    [16] 9683250240/10525271997 (92.0%) elapsed=885s ETA=76s
+    [16] 9788502960/10525271997 (93.0%) elapsed=895s ETA=67s
+    [16] 9893755680/10525271997 (94.0%) elapsed=904s ETA=57s
+    [16] 9999008400/10525271997 (95.0%) elapsed=914s ETA=48s
+    [16] 10104261120/10525271997 (96.0%) elapsed=924s ETA=38s
+    [16] 10209513840/10525271997 (97.0%) elapsed=934s ETA=28s
+    [16] 10314766560/10525271997 (98.0%) elapsed=943s ETA=19s
+    [16] 10420019280/10525271997 (99.0%) elapsed=952s ETA=9s
+    (p2, o2) | #contribs |   total records |     min single |     max single | max/total
+    ( 1, 0) |     40    |       254772790 |            432 |       61355541 | 0.2408
+    ( 1, 1) |     39    |        75939578 |            328 |       19037934 | 0.2507
+    ( 2, 0) |     40    |       248070024 |           1730 |       77027795 | 0.3105
+    ( 2, 1) |     40    |        71405900 |           1862 |       14213001 | 0.1990
+    ( 3, 0) |     39    |       279130027 |          11647 |       62947947 | 0.2255
+    ( 3, 1) |     34    |        40192653 |           7801 |        5540807 | 0.1379
+    ( 4, 0) |     41    |       305147148 |            918 |       65839678 | 0.2158
+    ( 4, 1) |     38    |        51835584 |            412 |       20418555 | 0.3939
+    ( 5, 0) |     42    |       416359350 |            178 |       78560979 | 0.1887
+    ( 5, 1) |     40    |        62271312 |            172 |       11354228 | 0.1823
+    ( 6, 0) |     41    |       414569748 |          70036 |       76204246 | 0.1838
+    ( 6, 1) |     41    |       118843799 |           2004 |       31339021 | 0.2637
+    ( 7, 0) |     39    |       351598880 |           3488 |       79087893 | 0.2249
+    ( 7, 1) |     37    |        75165477 |            208 |       25551916 | 0.3399
+    ( 8, 0) |     42    |       283356312 |            853 |       72724900 | 0.2567
+    ( 8, 1) |     42    |       149618083 |          15819 |       75703953 | 0.5060
+    ( 9, 0) |     37    |        62335865 |            487 |       20316720 | 0.3259
+    ( 9, 1) |     32    |        18374260 |            440 |        6709960 | 0.3652
+    (10, 0) |     36    |       191921270 |            450 |       48060335 | 0.2504
+    (10, 1) |     32    |        39160569 |           1579 |       11685243 | 0.2984
+    (11, 0) |     34    |       162161619 |           9982 |       45163896 | 0.2785
+    (11, 1) |     34    |        47157039 |           9818 |       10249219 | 0.2173
+    (12, 0) |     38    |       162584466 |          14799 |       50701865 | 0.3118
+    (12, 1) |     37    |        54193057 |              8 |       10390938 | 0.1917
+    (13, 0) |     27    |       352439650 |           9365 |       72190792 | 0.2048
+    (13, 1) |     23    |       156411519 |           1233 |       36393966 | 0.2327
+    (14, 0) |     27    |       354171277 |         680723 |       62239589 | 0.1757
+    (14, 1) |     24    |        93106493 |           1009 |       16178022 | 0.1738
+    (15, 0) |     38    |       101055846 |           5422 |       21564695 | 0.2134
+    (15, 1) |     38    |        47059711 |           1419 |       19354798 | 0.4113
+    (16, 0) |     40    |       315624495 |           1308 |       54754628 | 0.1735
+    (16, 1) |     37    |        60438343 |           3291 |       11544406 | 0.1910
+    (17, 0) |     41    |      1036003117 |         201799 |       88394835 | 0.0853
+    (17, 1) |     41    |       234782960 |            182 |       62482017 | 0.2661
+    (18, 0) |     33    |        83304533 |           1150 |       31037499 | 0.3726
+    (18, 1) |     34    |        22555936 |           2379 |        5959173 | 0.2642
+    (19, 0) |     34    |        83784822 |           6839 |       30040474 | 0.3585
+    (19, 1) |     35    |        22370131 |           2012 |        5623742 | 0.2514
+    (20, 0) |     38    |       151681862 |            273 |       27367144 | 0.1804
+    (20, 1) |     38    |        37479765 |            198 |       16499857 | 0.4402
+    (21, 0) |     41    |       367200894 |           3522 |       53707411 | 0.1463
+    (21, 1) |     41    |       110672330 |             46 |       20849593 | 0.1884
+    (22, 0) |     41    |       298161087 |          10739 |       58263000 | 0.1954
+    (22, 1) |     41    |        87782526 |           1522 |       14701559 | 0.1675
+    (23, 0) |     38    |       310705361 |           3042 |       47760457 | 0.1537
+    (23, 1) |     36    |       111260840 |           4933 |       58535594 | 0.5261
+    (24, 0) |     40    |       972995649 |          41955 |       88821639 | 0.0913
+    (24, 1) |     40    |       268342035 |           6110 |       73772665 | 0.2749
+    (25, 0) |     32    |        24948352 |            258 |        7896721 | 0.3165
+    (25, 1) |     28    |        11541220 |             76 |        4258076 | 0.3689
+    (26, 0) |     42    |       217964728 |            191 |       44900544 | 0.2060
+    (26, 1) |     39    |        27623016 |           2137 |        9553271 | 0.3458
+    (27, 0) |     33    |        33647239 |           2786 |        8885299 | 0.2641
+    (27, 1) |     31    |        12701870 |            395 |        5160178 | 0.4063
+    (28, 0) |     30    |        25701998 |            166 |        7923137 | 0.3083
+    (28, 1) |     25    |        11580207 |             40 |        4346823 | 0.3754
+    (29, 0) |     31    |        23227540 |            312 |        8520177 | 0.3668
+    (29, 1) |     32    |        10142982 |            190 |        4743063 | 0.4676
+    (30, 0) |     24    |       211469553 |         340315 |       39658718 | 0.1875
+    (30, 1) |     27    |        46189840 |          23848 |        8456894 | 0.1831
+    (31, 0) |     42    |       140607890 |            430 |       38667478 | 0.2750
+    (31, 1) |     42    |       112369570 |            923 |       47043883 | 0.4187
+    --- summary ---
+    Live (p2, o2) keys: 62 of 64
+    Max #contributors any single key: 42
+    Total records across all keys:    10525271997
+    Bug-kept count bounds: [1517989, 2198238387] (0.01% to 20.89% of 10525271997)
+    Reported old (buggy) 10T result: 31.6M. Undercount factor: 333.08x
+    [16] elapsed: 963s
+
+[16] DONE
+[17] Survivor structure of best triple {2, 25, 27}
+[17] START
+    Total survivors (incl. KW orient variants): 339
+    Non-KW survivors: 338
+    Edit-distance histogram:
+        dist= 0: 1
+        dist= 2: 4
+        dist= 3: 2
+        dist= 4: 5
+        dist= 5: 3
+        dist= 6: 6
+        dist= 7: 6
+        dist= 8: 9
+        dist= 9: 7
+        dist=10: 2
+        dist=11: 1
+        dist=13: 4
+        dist=14: 4
+        dist=15: 6
+        dist=16: 7
+        dist=17: 15
+        dist=18: 21
+        dist=19: 46
+        dist=20: 67
+        dist=21: 67
+        dist=22: 42
+        dist=23: 13
+        dist=24: 1
+    Positions where any non-KW survivor differs from KW:
+        pos  4: 332 survivors differ
+        pos  5: 332 survivors differ
+        pos  6: 325 survivors differ
+        pos  7: 325 survivors differ
+        pos  8: 309 survivors differ
+        pos  9: 302 survivors differ
+        pos 10: 294 survivors differ
+        pos 11: 294 survivors differ
+        pos 12: 294 survivors differ
+        pos 13: 294 survivors differ
+        pos 14: 294 survivors differ
+        pos 15: 270 survivors differ
+        pos 16: 270 survivors differ
+        pos 17: 270 survivors differ
+        pos 18: 249 survivors differ
+        pos 19: 10 survivors differ
+        pos 20: 10 survivors differ
+        pos 21: 141 survivors differ
+        pos 22: 300 survivors differ
+        pos 23: 241 survivors differ
+        pos 24: 209 survivors differ
+        pos 29: 159 survivors differ
+        pos 30: 221 survivors differ
+        pos 31: 155 survivors differ
+        pos 32: 204 survivors differ
+    Non-KW survivor pair-sequences (up to 30):
+        [  1]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 21 23 24 25 26 27 28 29 30 31 
+        [  2]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 23 21 24 25 26 27 28 29 30 31 
+        [  3]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 23 22 21 24 25 26 27 28 29 30 31 
+        [  4]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 20 22 23 24 25 26 27 28 29 30 31 
+        [  5]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 23 24 25 26 27 28 29 30 31 
+        [  6]:  0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 23 20 24 25 26 27 28 29 30 31 
+        [  7]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 
+        [  8]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 21 23 24 25 26 27 28 29 30 31 
+        [  9]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 23 21 24 25 26 27 28 29 30 31 
+        [ 10]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 23 22 21 24 25 26 27 28 29 30 31 
+        [ 11]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 20 22 23 24 25 26 27 28 29 30 31 
+        [ 12]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 23 24 25 26 27 28 29 30 31 
+        [ 13]:  0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 23 20 24 25 26 27 28 29 30 31 
+        [ 14]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 
+        [ 15]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29 
+        [ 16]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 21 23 24 25 26 27 28 29 30 31 
+        [ 17]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 21 23 24 25 26 27 28 31 30 29 
+        [ 18]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 23 21 24 25 26 27 28 29 30 31 
+        [ 19]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 22 23 21 24 25 26 27 28 31 30 29 
+        [ 20]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 23 22 21 24 25 26 27 28 29 30 31 
+        [ 21]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 23 22 21 24 25 26 27 28 31 30 29 
+        [ 22]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 20 22 23 24 25 26 27 28 29 30 31 
+        [ 23]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 20 22 23 24 25 26 27 28 31 30 29 
+        [ 24]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 23 24 25 26 27 28 29 30 31 
+        [ 25]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 23 24 25 26 27 28 31 30 29 
+        [ 26]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 23 20 24 25 26 27 28 29 30 31 
+        [ 27]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 23 20 24 25 26 27 28 31 30 29 
+        [ 28]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 23 22 20 24 25 26 27 28 29 30 31 
+        [ 29]:  0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 21 23 22 20 24 25 26 27 28 31 30 29 
+        [ 30]:  0  1  2  7  3  4  5  6  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 
+    [17] elapsed: 0s
+
+[17] DONE
+[18] Per-boundary conditional entropy
+[18] START
+    Baseline sum_p H(pair at p) over all 10525271997 records: 77.8115 bits
+    Boundary | matching_records | sum_p H(p | b) | info_gain=H_base-H_cond
+      b= 1   |        330177707  |     65.2757   |        12.5358
+      b= 2   |          6058531  |     47.3636   |        30.4479
+      b= 3   |         13448519  |     46.5349   |        31.2766
+      b= 4   |            51405  |     32.6667   |        45.1448
+      b= 5   |           226878  |     36.2586   |        41.5529
+      b= 6   |           636109  |     39.0209   |        38.7906
+      b= 7   |          6251188  |     43.9642   |        33.8473
+      b= 8   |         11111570  |     45.9792   |        31.8323
+      b= 9   |         30003768  |     49.2449   |        28.5666
+      b=10   |         55449853  |     51.2658   |        26.5457
+      b=11   |         56424848  |     51.4858   |        26.3257
+      b=12   |         57910274  |     51.9163   |        25.8952
+      b=13   |         59574017  |     52.4515   |        25.3600
+      b=14   |         60601822  |     52.8533   |        24.9582
+      b=15   |        206504121  |     58.9954   |        18.8161
+      b=16   |        401146776  |     62.7165   |        15.0950
+      b=17   |        405757261  |     62.9426   |        14.8689
+      b=18   |        721585097  |     65.9670   |        11.8445
+      b=19   |       2457479933  |     68.6929   |         9.1186
+      b=20   |       1673848048  |     66.4938   |        11.3177
+      b=21   |        305695197  |     68.9165   |         8.8950
+      b=22   |        158129452  |     68.7101   |         9.1013
+      b=23   |        149002451  |     68.9955   |         8.8160
+      b=24   |         80573085  |     67.8677   |         9.9438
+      b=25   |         59030153  |     67.0785   |        10.7330
+      b=26   |         61047985  |     67.5692   |        10.2423
+      b=27   |         69118567  |     67.1838   |        10.6277
+      b=28   |        134026137  |     68.2624   |         9.5491
+      b=29   |        151446444  |     68.5108   |         9.3007
+      b=30   |        113887994  |     68.2415   |         9.5700
+      b=31   |        365700458  |     69.8372   |         7.9743
+    [18] elapsed: 5300s
+
+[18] DONE
+[19] Identity-level survivor dump per working 4-set
+[19] START
+    Set {2, 21, 25, 27}:
+        rec#         0  pair= 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [KW]
+        rec#     22550  pair= 0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    104300  pair= 0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000001111100  [NON-KW]
+        rec#    104301  pair= 0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000001111010  [NON-KW]
+        rec#    215671  pair= 0  1  2  7  3  4  5  6  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#    259424  pair= 0  1  2  8  3  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    285368  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00010000000000000000000001111100  [NON-KW]
+        rec#    285369  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00010000000000000000000001111010  [NON-KW]
+        rec#    285370  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00010000000000000000000001111000  [NON-KW]
+        rec#    655674  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000011100  [NON-KW]
+        rec#    655675  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000000011010  [NON-KW]
+        rec#    655676  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00000000000000000000000000011000  [NON-KW]
+        rec#    815682  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    815683  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000000000010  [NON-KW]
+        rec#    815684  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00000000000000000000000000001000  [NON-KW]
+        rec#    836541  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 23 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    836542  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 23 28 31  orient=00000000000000000000000000001010  [NON-KW]
+        rec#    836543  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 31 28 23  orient=00000000000000000000000000001001  [NON-KW]
+        rec#    933817  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 22 29 30 31  orient=00000000000000000000001000000000  [NON-KW]
+        rec#    933818  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 22 31 30 29  orient=00000000000000000000001000000010  [NON-KW]
+        rec#    933819  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 30 31 22 29  orient=00000000000000000000001000001000  [NON-KW]
+        rec#    950940  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 22 23 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    950941  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 22 31 30 23  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    950942  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 30 23 22 31  orient=00000000000000000000001110011000  [NON-KW]
+        rec#    950943  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 30 31 22 23  orient=00000000000000000000001110011000  [NON-KW]
+        rec#    968246  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 22 29 28 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#    968247  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 22 31 28 29  orient=00000000000000000000000000000001  [NON-KW]
+        rec#    968248  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 28 29 22 31  orient=00000000000000000000000000000100  [NON-KW]
+        rec#    987078  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 22 23 28 31  orient=00000000000000000000001000000010  [NON-KW]
+        rec#    987079  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 22 31 28 23  orient=00000000000000000000001000000001  [NON-KW]
+        rec#    987080  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 28 23 22 31  orient=00000000000000000000001000000110  [NON-KW]
+        rec#    987081  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 28 31 22 23  orient=00000000000000000000001000000000  [NON-KW]
+        rec#    991076  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 22 23 28 29  orient=00000000000000000000000010010011  [NON-KW]
+        rec#    991077  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 22 29 28 23  orient=00000000000000000000000010010001  [NON-KW]
+        rec#    991078  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 28 23 22 29  orient=00000000000000000000000010011000  [NON-KW]
+        rec#    991079  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 28 29 22 23  orient=00000000000000000000000010011100  [NON-KW]
+        total: 36 survivors
+
+    Set {2, 22, 25, 27}:
+        rec#         0  pair= 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [KW]
+        rec#     22550  pair= 0  1  2  4  3  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    104300  pair= 0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000001111100  [NON-KW]
+        rec#    104301  pair= 0  1  2  6  3  4  5  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000001111010  [NON-KW]
+        rec#    215671  pair= 0  1  2  7  3  4  5  6  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#    259424  pair= 0  1  2  8  3  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    285368  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00010000000000000000000001111100  [NON-KW]
+        rec#    285369  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00010000000000000000000001111010  [NON-KW]
+        rec#    285370  pair= 0  1  2 13  3  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00010000000000000000000001111000  [NON-KW]
+        rec#    655674  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000011100  [NON-KW]
+        rec#    655675  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000000011010  [NON-KW]
+        rec#    655676  pair= 0  1  2 16  3  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00000000000000000000000000011000  [NON-KW]
+        rec#    815682  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    815683  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 31 30 29  orient=00000000000000000000000000000010  [NON-KW]
+        rec#    815684  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 31 28 29  orient=00000000000000000000000000001000  [NON-KW]
+        rec#    836541  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 23 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#    836542  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 23 28 31  orient=00000000000000000000000000001010  [NON-KW]
+        rec#    836543  pair= 0  1  2 17  3  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 31 28 23  orient=00000000000000000000000000001001  [NON-KW]
+        rec#   4402884  pair= 0  1  2 23  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 24 25 26 27 28 29 30 31  orient=00010000000000000000000000011100  [NON-KW]
+        rec#   4402885  pair= 0  1  2 23  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 24 25 26 27 28 31 30 29  orient=00010000000000000000000000011010  [NON-KW]
+        rec#   4402886  pair= 0  1  2 23  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 20 24 25 26 27 30 31 28 29  orient=00010000000000000000000000011000  [NON-KW]
+        total: 21 survivors
+
+    Set {3, 21, 25, 27}:
+        rec#         0  pair= 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [KW]
+        rec#1019321492  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 28 24 25 26 27 29 23 30 31  orient=00110000000000000000000011100000  [NON-KW]
+        rec#1019323672  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 28 30 31 29  orient=00110000000000000000000000000101  [NON-KW]
+        rec#1019323673  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 29 28 30 31  orient=00110000000000000000000000000010  [NON-KW]
+        rec#1019323674  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 31 30 28 29  orient=00110000000000000000000000000000  [NON-KW]
+        rec#1019332778  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 23 28 24 25 26 27 29 22 30 31  orient=00110000000000000000000100000000  [NON-KW]
+        rec#1614257036  pair= 0  7  2  3  1  4  5  6  8  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 29 28 30 31  orient=00110000000000000000000000000000  [NON-KW]
+        rec#2024992065  pair= 0  8  2  3  1  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000100  [NON-KW]
+        rec#2024992066  pair= 0  8  2  3  1  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000001  [NON-KW]
+        rec#2024992067  pair= 0  8  2  3  1  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#2024992068  pair= 0  8  2  3  1  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 29 30 28 31  orient=00010000000000000000000001111000  [NON-KW]
+        rec#2024992069  pair= 0  8  2  3  1  4  5  6  7  9 10 11 12 13 14 15 16 17 18 19 20 21 23 22 24 25 26 27 30 28 29 31  orient=00010000000000000000000000001001  [NON-KW]
+        rec#3360535169  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000100  [NON-KW]
+        rec#3360535170  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000001  [NON-KW]
+        rec#3360535171  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#3360535172  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000001111000  [NON-KW]
+        rec#3360535173  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000001001  [NON-KW]
+        rec#3360535174  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000001001  [NON-KW]
+        rec#3360535175  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000001010  [NON-KW]
+        rec#3360535176  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000100  [NON-KW]
+        rec#3360563540  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 23 22 24 25 26 27 28 29 30 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#3360563541  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 23 22 24 25 26 27 28 31 30 29  orient=00010000000000000000000000000010  [NON-KW]
+        rec#3360563542  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 23 22 24 25 26 27 30 31 28 29  orient=00010000000000000000000000001000  [NON-KW]
+        rec#3360579401  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 23 28 24 25 26 27 22 29 30 31  orient=00010000000000000000000100000000  [NON-KW]
+        rec#3360579402  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 23 28 24 25 26 27 22 31 30 29  orient=00010000000000000000000100000010  [NON-KW]
+        rec#3360625310  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 28 23 24 25 26 27 29 22 30 31  orient=00000000000000000000001000000010  [NON-KW]
+        rec#4067754170  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00010000000000000000000000000001  [NON-KW]
+        rec#4067754171  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#4067754172  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00010000000000000000000000000100  [NON-KW]
+        rec#4067822573  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 28 23 24 25 26 27 29 22 30 31  orient=00010000000000000000001000000010  [NON-KW]
+        rec#4865281254  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000101  [NON-KW]
+        rec#4865281255  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#4865281256  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#4865281257  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#4865281258  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000011001  [NON-KW]
+        rec#4865281259  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000011001  [NON-KW]
+        rec#4865281260  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000000010  [NON-KW]
+        rec#4865281261  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000000  [NON-KW]
+        rec#4865297886  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 23 22 24 25 26 27 28 29 30 31  orient=00010000000000000000000000011100  [NON-KW]
+        rec#4865297887  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 23 22 24 25 26 27 28 31 30 29  orient=00010000000000000000000000011010  [NON-KW]
+        rec#4865297888  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 23 22 24 25 26 27 30 31 28 29  orient=00010000000000000000000000011000  [NON-KW]
+        rec#4865307287  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 23 28 24 25 26 27 22 29 30 31  orient=00010000000000000000000100010000  [NON-KW]
+        rec#5333581742  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000101  [NON-KW]
+        rec#5333581743  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333581744  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5333581745  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#5333581746  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333581747  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333581748  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000000010  [NON-KW]
+        rec#5333581749  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000000  [NON-KW]
+        rec#5333638434  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 23 28 30 31  orient=00000000000000000000000000000110  [NON-KW]
+        rec#5333638435  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 23 30 28 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#5333638436  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 30 23 31  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333638437  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 30 31 23  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333638438  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 28 23 31  orient=00010000000000000000000000011010  [NON-KW]
+        rec#5333638439  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 28 31 23  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333638440  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 31 28 30 23  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5333638441  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 31 30 28 23  orient=00000000000000000000000000000001  [NON-KW]
+        rec#5333657103  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 23 30 28 29  orient=00010000000000000000000010010000  [NON-KW]
+        rec#5333657104  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 28 30 23 29  orient=00010000000000000000000011100100  [NON-KW]
+        rec#5333657105  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 29 28 30 23  orient=00010000000000000000000010011110  [NON-KW]
+        rec#5333663667  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 22 24 25 26 27 28 29 30 31  orient=00010000000000000000000000011100  [NON-KW]
+        rec#5333663668  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 22 24 25 26 27 28 31 30 29  orient=00010000000000000000000000011010  [NON-KW]
+        rec#5333663669  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 22 24 25 26 27 30 31 28 29  orient=00010000000000000000000000011000  [NON-KW]
+        rec#5333685453  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 28 24 25 26 27 22 29 30 31  orient=00010000000000000000000100010000  [NON-KW]
+        rec#5333685454  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 28 24 25 26 27 22 31 30 29  orient=00010000000000000000000100010010  [NON-KW]
+        rec#5333685455  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 28 24 25 26 27 30 31 22 29  orient=00010000000000000000000100011000  [NON-KW]
+        rec#5333691615  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 30 24 25 26 27 22 29 28 31  orient=00000000000000000000000100010000  [NON-KW]
+        rec#5333691616  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 30 24 25 26 27 22 31 28 29  orient=00000000000000000000000100010000  [NON-KW]
+        rec#5333691617  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 30 24 25 26 27 28 29 22 31  orient=00000000000000000000000100011100  [NON-KW]
+        rec#5333691618  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 23 30 24 25 26 27 28 31 22 29  orient=00000000000000000000000100011000  [NON-KW]
+        rec#5333981961  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 22 30 29 31  orient=00010000000000000000001000010101  [NON-KW]
+        rec#5333981962  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 22 30 31 29  orient=00000000000000000000001000000001  [NON-KW]
+        rec#5333981963  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 29 22 30 31  orient=00000000000000000000001000000000  [NON-KW]
+        rec#5333981964  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 29 30 22 31  orient=00010000000000000000001000011000  [NON-KW]
+        rec#5333981965  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 30 22 29 31  orient=00010000000000000000001000001001  [NON-KW]
+        rec#5333981966  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 30 22 31 29  orient=00010000000000000000001000001001  [NON-KW]
+        rec#5333981967  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 31 22 30 29  orient=00010000000000000000001000011010  [NON-KW]
+        rec#5333981968  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 23 24 25 26 27 31 30 22 29  orient=00000000000000000000001000000100  [NON-KW]
+        rec#5334027592  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 22 30 23 31  orient=00000000000000000000001110010001  [NON-KW]
+        rec#5334027593  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 22 30 31 23  orient=00000000000000000000001110010001  [NON-KW]
+        rec#5334027594  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 23 22 30 31  orient=00000000000000000000001110010000  [NON-KW]
+        rec#5334027595  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 23 30 22 31  orient=00000000000000000000001110010100  [NON-KW]
+        rec#5334027596  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 30 22 23 31  orient=00010000000000000000001110011001  [NON-KW]
+        rec#5334027597  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 30 22 31 23  orient=00010000000000000000001110011001  [NON-KW]
+        rec#5334027598  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 31 22 30 23  orient=00000000000000000000001110011000  [NON-KW]
+        rec#5334027599  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 29 24 25 26 27 31 30 22 23  orient=00000000000000000000001110011100  [NON-KW]
+        rec#5334045830  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 31 24 25 26 27 22 30 23 29  orient=00010000000000000000001011100000  [NON-KW]
+        rec#5334045831  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 31 24 25 26 27 23 30 22 29  orient=00010000000000000000001010010100  [NON-KW]
+        rec#5334045832  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 28 31 24 25 26 27 29 22 30 23  orient=00010000000000000000001010011000  [NON-KW]
+        rec#5334052404  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 22 24 25 26 27 28 23 30 31  orient=00000000000000000000000000011000  [NON-KW]
+        rec#5334052405  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 22 24 25 26 27 28 31 30 23  orient=00000000000000000000000000011000  [NON-KW]
+        rec#5334052406  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 22 24 25 26 27 30 23 28 31  orient=00010000000000000000000000011010  [NON-KW]
+        rec#5334052407  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 22 24 25 26 27 30 31 28 23  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5334087693  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 28 24 25 26 27 22 23 30 31  orient=00000000000000000000000011100000  [NON-KW]
+        rec#5334087694  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 28 24 25 26 27 22 31 30 23  orient=00000000000000000000000011100000  [NON-KW]
+        rec#5334087695  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 28 24 25 26 27 30 23 22 31  orient=00010000000000000000000011101000  [NON-KW]
+        rec#5334087696  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 28 24 25 26 27 30 31 22 23  orient=00010000000000000000000011101000  [NON-KW]
+        rec#5334094402  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 30 24 25 26 27 22 23 28 31  orient=00010000000000000000001000010010  [NON-KW]
+        rec#5334094403  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 30 24 25 26 27 22 31 28 23  orient=00010000000000000000001000010001  [NON-KW]
+        rec#5334094404  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 30 24 25 26 27 28 23 22 31  orient=00010000000000000000001000011000  [NON-KW]
+        rec#5334094405  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 29 30 24 25 26 27 28 31 22 23  orient=00010000000000000000001000011000  [NON-KW]
+        rec#5334114295  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 22 28 29 31  orient=00000000000000000000000000000110  [NON-KW]
+        rec#5334114296  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 22 28 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5334114297  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 28 22 29 31  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5334114298  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 28 22 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5334114299  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 29 22 28 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5334114300  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 29 28 22 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5334114301  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 31 22 28 29  orient=00000000000000000000000000000011  [NON-KW]
+        rec#5334114302  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 23 24 25 26 27 31 28 22 29  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5334171750  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 22 28 23 31  orient=00010000000000000000001000000101  [NON-KW]
+        rec#5334171751  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 22 28 31 23  orient=00010000000000000000001000000101  [NON-KW]
+        rec#5334171752  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 23 22 28 31  orient=00010000000000000000001000000010  [NON-KW]
+        rec#5334171753  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 23 28 22 31  orient=00010000000000000000001000000100  [NON-KW]
+        rec#5334171754  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 28 22 23 31  orient=00010000000000000000001000000110  [NON-KW]
+        rec#5334171755  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 28 22 31 23  orient=00010000000000000000001000000101  [NON-KW]
+        rec#5334171756  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 31 22 28 23  orient=00010000000000000000001000000010  [NON-KW]
+        rec#5334171757  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 29 24 25 26 27 31 28 22 23  orient=00010000000000000000001000000011  [NON-KW]
+        rec#5334180001  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 22 28 23 29  orient=00010000000000000000000011100100  [NON-KW]
+        rec#5334180002  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 22 28 29 23  orient=00010000000000000000000011100110  [NON-KW]
+        rec#5334180003  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 23 22 28 29  orient=00010000000000000000000010010011  [NON-KW]
+        rec#5334180004  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 23 28 22 29  orient=00010000000000000000000010010100  [NON-KW]
+        rec#5334180005  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 28 22 23 29  orient=00010000000000000000000011100110  [NON-KW]
+        rec#5334180006  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 28 22 29 23  orient=00010000000000000000000011100100  [NON-KW]
+        rec#5334180007  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 29 22 28 23  orient=00010000000000000000000010011010  [NON-KW]
+        rec#5334180008  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 30 31 24 25 26 27 29 28 22 23  orient=00010000000000000000000010011100  [NON-KW]
+        rec#5334186683  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 22 24 25 26 27 28 23 30 29  orient=00010000000000000000000000000110  [NON-KW]
+        rec#5334186684  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 22 24 25 26 27 28 29 30 23  orient=00010000000000000000000000000000  [NON-KW]
+        rec#5334186685  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 22 24 25 26 27 30 23 28 29  orient=00010000000000000000000000001011  [NON-KW]
+        rec#5334221774  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 28 24 25 26 27 22 23 30 29  orient=00010000000000000000000000010010  [NON-KW]
+        rec#5334221775  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 28 24 25 26 27 22 29 30 23  orient=00010000000000000000000000010000  [NON-KW]
+        rec#5334221776  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 28 24 25 26 27 30 23 22 29  orient=00010000000000000000000000011000  [NON-KW]
+        rec#5334232858  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 30 24 25 26 27 22 23 28 29  orient=00000000000000000000000000010011  [NON-KW]
+        rec#5334232859  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 30 24 25 26 27 22 29 28 23  orient=00000000000000000000000000010001  [NON-KW]
+        rec#5334232860  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 30 24 25 26 27 28 23 22 29  orient=00000000000000000000000000011000  [NON-KW]
+        rec#5334232861  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 31 30 24 25 26 27 28 29 22 23  orient=00000000000000000000000000011100  [NON-KW]
+        rec#7084209172  pair= 0 22  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 20 21 19 23 24 25 26 27 29 28 30 31  orient=00000000000000000000100100010010  [NON-KW]
+        total: 137 survivors
+
+    Set {3, 22, 25, 27}:
+        rec#         0  pair= 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31  orient=00000000000000000000000000000000  [KW]
+        rec#1019321492  pair= 0  5  2  3  1  4  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 28 24 25 26 27 29 23 30 31  orient=00110000000000000000000011100000  [NON-KW]
+        rec#3360535169  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000100  [NON-KW]
+        rec#3360535170  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000001  [NON-KW]
+        rec#3360535171  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#3360535172  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000001111000  [NON-KW]
+        rec#3360535173  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000001001  [NON-KW]
+        rec#3360535174  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000001001  [NON-KW]
+        rec#3360535175  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000001010  [NON-KW]
+        rec#3360535176  pair= 0 13  2  3  1  4  5  6  7  8  9 10 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000100  [NON-KW]
+        rec#4067754170  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00010000000000000000000000000001  [NON-KW]
+        rec#4067754171  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#4067754172  pair= 0 14  2  3  1  4  5  6  7  8  9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00010000000000000000000000000100  [NON-KW]
+        rec#4865281254  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000101  [NON-KW]
+        rec#4865281255  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#4865281256  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#4865281257  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#4865281258  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000011001  [NON-KW]
+        rec#4865281259  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000011001  [NON-KW]
+        rec#4865281260  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000000010  [NON-KW]
+        rec#4865281261  pair= 0 16  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 17 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000000  [NON-KW]
+        rec#5333581742  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 30 29 31  orient=00010000000000000000000000000101  [NON-KW]
+        rec#5333581743  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 28 30 31 29  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333581744  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 29 28 30 31  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5333581745  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 29 30 28 31  orient=00010000000000000000000000000000  [NON-KW]
+        rec#5333581746  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 28 29 31  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333581747  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 30 28 31 29  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333581748  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 31 28 30 29  orient=00010000000000000000000000000010  [NON-KW]
+        rec#5333581749  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27 31 30 28 29  orient=00000000000000000000000000000000  [NON-KW]
+        rec#5333638434  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 23 28 30 31  orient=00000000000000000000000000000110  [NON-KW]
+        rec#5333638435  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 23 30 28 31  orient=00000000000000000000000000000000  [NON-KW]
+        rec#5333638436  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 30 23 31  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333638437  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 28 30 31 23  orient=00000000000000000000000000000101  [NON-KW]
+        rec#5333638438  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 28 23 31  orient=00010000000000000000000000011010  [NON-KW]
+        rec#5333638439  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 30 28 31 23  orient=00010000000000000000000000011001  [NON-KW]
+        rec#5333638440  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 31 28 30 23  orient=00000000000000000000000000000010  [NON-KW]
+        rec#5333638441  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 29 24 25 26 27 31 30 28 23  orient=00000000000000000000000000000001  [NON-KW]
+        rec#5333657103  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 23 30 28 29  orient=00010000000000000000000010010000  [NON-KW]
+        rec#5333657104  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 28 30 23 29  orient=00010000000000000000000011100100  [NON-KW]
+        rec#5333657105  pair= 0 17  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 18 19 20 21 22 31 24 25 26 27 29 28 30 23  orient=00010000000000000000000010011110  [NON-KW]
+        rec#7463073189  pair= 0 23  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 28 24 25 26 27 20 29 30 31  orient=00110000000000000000000011100000  [NON-KW]
+        rec#7463073190  pair= 0 23  2  3  1  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 21 22 28 24 25 26 27 29 20 30 31  orient=00110000000000000000000011100000  [NON-KW]
+        total: 42 survivors
+
+    [19] elapsed: 2s
+
+[19] DONE
+[20] Complement-orbit analysis
+[20] START
+    Complement-pair table:
+      pair  0 (63, 0) → pair  0 (63, 0) orient_flip=1 [self-comp]
+      pair  1 (17,34) → pair 24 (29,46) orient_flip=1
+      pair  2 (23,58) → pair 17 (40, 5) orient_flip=0
+      pair  3 ( 2,16) → pair  6 (61,47) orient_flip=0
+      pair  4 (55,59) → pair  7 ( 4, 8) orient_flip=1
+      pair  5 ( 7,56) → pair  5 ( 7,56) orient_flip=1 [self-comp]
+      pair  6 (61,47) → pair  3 ( 2,16) orient_flip=0
+      pair  7 ( 4, 8) → pair  4 (55,59) orient_flip=1
+      pair  8 (25,38) → pair  8 (25,38) orient_flip=1 [self-comp]
+      pair  9 ( 3,48) → pair 16 (60,15) orient_flip=0
+      pair 10 (41,37) → pair 23 (26,22) orient_flip=1
+      pair 11 (32, 1) → pair 21 (31,62) orient_flip=0
+      pair 12 (57,39) → pair 22 (24, 6) orient_flip=1
+      pair 13 (33,30) → pair 13 (33,30) orient_flip=1 [self-comp]
+      pair 14 (18,45) → pair 14 (18,45) orient_flip=1 [self-comp]
+      pair 15 (28,14) → pair 20 (35,49) orient_flip=0
+      pair 16 (60,15) → pair  9 ( 3,48) orient_flip=0
+      pair 17 (40, 5) → pair  2 (23,58) orient_flip=0
+      pair 18 (53,43) → pair 19 (20,10) orient_flip=1
+      pair 19 (20,10) → pair 18 (53,43) orient_flip=1
+      pair 20 (35,49) → pair 15 (28,14) orient_flip=0
+      pair 21 (31,62) → pair 11 (32, 1) orient_flip=0
+      pair 22 (24, 6) → pair 12 (57,39) orient_flip=1
+      pair 23 (26,22) → pair 10 (41,37) orient_flip=1
+      pair 24 (29,46) → pair  1 (17,34) orient_flip=1
+      pair 25 ( 9,36) → pair 28 (54,27) orient_flip=0
+      pair 26 (52,11) → pair 26 (52,11) orient_flip=1 [self-comp]
+      pair 27 (13,44) → pair 29 (50,19) orient_flip=0
+      pair 28 (54,27) → pair 25 ( 9,36) orient_flip=0
+      pair 29 (50,19) → pair 27 (13,44) orient_flip=0
+      pair 30 (51,12) → pair 30 (51,12) orient_flip=1 [self-comp]
+      pair 31 (21,42) → pair 31 (21,42) orient_flip=1 [self-comp]
+    Self-complementary pairs: 8 of 32
+
+    Computing complements + verifying inclusion via binary search...
+    Done in 459s.
+    Records with complement in set: 0 / 10525271997 (0.0000%)
+    *** Complement is NOT closed: 10525271997 records lack their complement partner ***
+    KW complement in set: NO
+    KW complement pair-seq:  0 24 17  6  7  5  3  4  8 16 23 21 22 13 14 20  9  2 19 18 15 11 12 10  1 28 26 29 25 27 30 31 
+    KW complement orient:   11001101101011100011001110100011
+    [20] elapsed: 459s
+
+[20] DONE
+[21] Per-position pair frequency table (32 positions × 32 pairs)
+[21] START
+    Format: pos (1-indexed), pair_index, count, pct, is_KW_pair
+    pos  1 ( 1 distinct): p0=100.00%* 
+    pos  2 (28 distinct): p24=14.16% p17=13.60% p13=6.75% p14=6.20% p5=5.75% p8=5.13% p23=4.47% p16=3.90% p7=3.88% p22=3.56% p30=3.39% p3=3.26% p1=3.14%* p2=3.10% p31=3.10% p26=2.95% p11=2.30% p10=2.24% p12=2.12% p20=1.89% p15=1.42% p18=0.89% p9=0.85% p19=0.83% p28=0.31% p27=0.29% p29=0.28% p25=0.27% 
+    pos  3 (31 distinct): p17=12.07% p24=11.79% p6=5.07% p13=4.83% p5=4.55% p21=4.54% p14=4.25% p8=4.11% p7=4.05% p23=4.01% p22=3.67% p16=3.57% p4=3.39% p1=3.14% p2=3.04%* p3=3.03% p30=2.45% p31=2.40% p26=2.33% p10=2.20% p12=2.06% p11=1.99% p20=1.80% p15=1.41% p19=1.01% p18=1.01% p9=0.77% p27=0.44% p28=0.35% p25=0.35% p29=0.32% 
+    pos  4 (31 distinct): p24=16.65% p17=12.69% p6=4.90% p21=4.40% p13=4.06% p3=3.94%* p5=3.88% p14=3.87% p23=3.63% p7=3.62% p8=3.55% p22=3.38% p16=3.26% p4=3.17% p1=3.09% p2=2.65% p11=2.43% p30=2.20% p31=2.20% p20=2.07% p10=1.94% p26=1.87% p12=1.86% p15=1.37% p18=0.78% p19=0.76% p9=0.63% p29=0.32% p25=0.30% p28=0.28% p27=0.28% 
+    pos  5 ( 4 distinct): p1=90.41% p2=9.02% p3=0.54% p4=0.03%* 
+    pos  6 ( 6 distinct): p2=82.09% p3=15.90% p4=1.78% p1=0.22% p5=0.01%* p6=0.00% 
+    pos  7 ( 5 distinct): p3=73.33% p4=23.60% p5=2.89% p2=0.11% p6=0.07%* 
+    pos  8 ( 4 distinct): p4=68.03% p5=25.83% p6=6.03% p7=0.11%* 
+    pos  9 ( 4 distinct): p5=57.09% p6=34.12% p7=8.50% p8=0.29%* 
+    pos 10 ( 5 distinct): p6=49.81% p7=37.82% p8=11.85% p9=0.53%* p10=0.00% 
+    pos 11 ( 4 distinct): p7=42.03% p8=41.04% p9=16.39% p10=0.54%* 
+    pos 12 ( 4 distinct): p9=47.79% p8=34.03% p10=17.63% p11=0.55%* 
+    pos 13 ( 4 distinct): p10=46.27% p9=33.05% p11=20.11% p12=0.57%* 
+    pos 14 ( 5 distinct): p11=47.50% p10=29.18% p12=22.73% p13=0.58%* p14=0.02% 
+    pos 15 ( 5 distinct): p12=48.60% p11=25.12% p13=23.82% p14=2.46%* p15=0.00% 
+    pos 16 ( 5 distinct): p13=42.56% p14=31.19% p12=22.07% p15=3.81%* p16=0.37% 
+    pos 17 ( 5 distinct): p14=38.76% p15=38.68% p13=17.40% p16=5.12%* p17=0.03% 
+    pos 18 ( 5 distinct): p15=41.71% p16=38.17% p14=13.26% p17=6.86%* p13=0.00% 
+    pos 19 ( 4 distinct): p16=36.42% p17=28.63% p18=23.35%* p15=11.61% 
+    pos 20 ( 6 distinct): p18=46.00% p19=23.70%* p17=21.11% p16=9.18% p20=0.01% p21=0.00% 
+    pos 21 (16 distinct): p19=37.06% p20=30.07%* p18=13.00% p21=11.72% p17=3.91% p23=1.97% p22=1.37% p24=0.36% p26=0.17% p27=0.16% p25=0.15% p29=0.04% p28=0.01% p30=0.01% p31=0.00% p16=0.00% 
+    pos 22 (15 distinct): p22=12.41% p23=11.71% p21=10.65%* p20=10.50% p24=9.14% p19=6.73% p25=6.00% p26=5.96% p28=5.43% p30=5.19% p27=5.12% p29=4.76% p31=3.69% p18=2.51% p17=0.21% 
+    pos 23 (15 distinct): p22=11.18%* p23=10.25% p21=9.40% p30=8.35% p24=8.23% p28=7.46% p20=7.44% p25=7.25% p26=6.73% p31=6.14% p29=6.07% p27=6.05% p19=3.87% p18=1.46% p17=0.13% 
+    pos 24 (15 distinct): p22=10.63% p23=9.25%* p28=8.85% p30=8.71% p25=8.66% p21=8.40% p24=7.16% p29=6.82% p26=6.77% p27=6.76% p31=6.53% p20=6.23% p19=3.74% p18=1.38% p17=0.12% 
+    pos 25 (15 distinct): p28=9.44% p25=9.29% p22=9.28% p23=8.62% p30=8.56% p21=7.95% p29=7.79% p27=7.72% p31=7.07% p26=6.98% p24=6.21%* p20=6.00% p19=3.58% p18=1.39% p17=0.12% 
+    pos 26 (15 distinct): p28=10.29% p25=10.17%* p30=8.69% p29=8.53% p22=8.46% p27=8.45% p23=7.84% p31=7.38% p21=7.25% p26=7.04% p20=5.64% p24=5.50% p19=3.32% p18=1.34% p17=0.10% 
+    pos 27 (15 distinct): p28=11.22% p25=11.14% p30=9.17% p29=8.82% p27=8.76% p22=8.07% p31=7.55% p23=7.02% p26=6.98%* p21=6.49% p24=5.03% p20=4.91% p19=3.34% p18=1.41% p17=0.10% 
+    pos 28 (15 distinct): p28=11.27% p25=11.22% p29=9.63% p27=9.55%* p30=9.17% p31=8.16% p26=7.42% p22=7.17% p23=6.65% p21=6.20% p20=4.72% p24=4.29% p19=3.09% p18=1.36% p17=0.09% 
+    pos 29 (15 distinct): p28=11.14%* p25=11.11% p29=10.20% p27=10.12% p30=9.58% p31=8.81% p26=7.86% p22=6.51% p23=6.28% p21=5.84% p20=4.50% p24=3.84% p19=2.85% p18=1.29% p17=0.07% 
+    pos 30 (15 distinct): p25=12.17% p28=12.06% p30=11.04% p27=9.46% p29=9.41%* p31=8.55% p26=7.71% p22=6.76% p23=5.47% p21=5.07% p24=3.87% p20=3.85% p19=3.08% p18=1.43% p17=0.08% 
+    pos 31 (15 distinct): p30=13.51%* p25=11.93% p28=11.89% p29=9.73% p27=9.51% p31=8.24% p26=8.22% p22=7.53% p23=4.03% p21=3.92% p24=3.78% p20=3.18% p19=3.03% p18=1.41% p17=0.11% 
+    pos 32 ( 7 distinct): p26=21.01% p31=20.19%* p27=17.33% p29=17.27% p23=8.82% p21=8.17% p20=7.21% 
+    [21] elapsed: 0s
+
+[21] DONE
+[22] Complement-distance distribution (hex-level, same metric as C3)
+[22] START
+    KW complement distance (x64): 776  (= 12.1250 per hex)
+    KW percentile within C1-C5 dataset: 100.00%
+    NOTE: KW at 100% is tautological — C3 enforces cd <= 776.
+    The '3.9th percentile' in SOLVE_SUMMARY.md compares KW against
+    ALL pair-constrained orderings (C1 only), not within C1-C5.
+    Range within C1-C5 dataset: [392, 776]
+    Distribution (20-unit bins, non-zero):
+      cd 380-399:          696 (0.0000%)
+      cd 400-419:        54175 (0.0005%)
+      cd 420-439:       199500 (0.0019%)
+      cd 440-459:      1219734 (0.0116%)
+      cd 460-479:      2643614 (0.0251%)
+      cd 480-499:     10209297 (0.0970%)
+      cd 500-519:     13214735 (0.1256%)
+      cd 520-539:     34380484 (0.3266%)
+      cd 540-559:     38675150 (0.3675%)
+      cd 560-579:     95911754 (0.9113%)
+      cd 580-599:     98962695 (0.9402%)
+      cd 600-619:    232680445 (2.2107%)
+      cd 620-639:    242965133 (2.3084%)
+      cd 640-659:    558100794 (5.3025%)
+      cd 660-679:    532867948 (5.0627%)
+      cd 680-699:   1102367664 (10.4735%)
+      cd 700-719:    989114187 (9.3975%)
+      cd 720-739:   1946236050 (18.4911%)
+      cd 740-759:   1626321765 (15.4516%)
+      cd 760-779:   2999146177 (28.4947%)  <- KW bin
+    [22] elapsed: 417s
+
+[22] DONE
+[23] Survivors after mandatory boundaries {25, 27} only
+[23] START
+    Total survivors: 423589 (incl. 1 KW orient variants)
+    Non-KW survivors: 423588
+    Edit-distance histogram:
+        dist= 0: 1
+        dist= 2: 5
+        dist= 3: 2
+        dist= 4: 13
+        dist= 5: 19
+        dist= 6: 49
+        dist= 7: 114
+        dist= 8: 220
+        dist= 9: 437
+        dist=10: 727
+        dist=11: 1144
+        dist=12: 1537
+        dist=13: 1741
+        dist=14: 1466
+        dist=15: 1254
+        dist=16: 1954
+        dist=17: 4872
+        dist=18: 9713
+        dist=19: 15669
+        dist=20: 22016
+        dist=21: 33037
+        dist=22: 52396
+        dist=23: 73300
+        dist=24: 77799
+        dist=25: 61178
+        dist=26: 42755
+        dist=27: 20171
+    Positions locked (0 non-KW vary): 1 25 26 27 28 (5 of 32)
+    Positions free (any non-KW vary): 2(406050) 3(414215) 4(396124) 5(423544) 6(423482) 7(422680) 8(422091) 9(419398) 10(415703) 11(415624) 12(415559) 13(415413) 14(415394) 15(386982) 16(373114) 17(372647) 18(339617) 19(169511) 20(168008) 21(214000) 22(366655) 23(339904) 24(334359) 29(314266) 30(363697) 31(313368) 32(258023) 
+    Per-position distinct pairs among {25,27} survivors:
+      pos  1:  1 distinct [ p0=100.0% ] LOCKED
+      pos  2: 24 distinct
+      pos  3: 26 distinct
+      pos  4: 27 distinct
+      pos  5:  4 distinct [ p1=88.0% p2=11.4% p3=0.6% p4=0.0% ]
+      pos  6:  4 distinct [ p2=82.1% p3=14.3% p4=3.6% p5=0.0% ]
+      pos  7:  4 distinct [ p3=70.1% p4=24.3% p5=5.4% p6=0.2% ]
+      pos  8:  4 distinct [ p4=59.5% p5=29.1% p6=11.1% p7=0.4% ]
+      pos  9:  4 distinct [ p5=45.2% p6=38.0% p7=15.8% p8=1.0% ]
+      pos 10:  4 distinct [ p6=34.1% p7=42.6% p8=21.5% p9=1.9% ]
+      pos 11:  4 distinct [ p7=24.5% p8=41.9% p9=31.7% p10=1.9% ]
+      pos 12:  4 distinct [ p8=13.6% p9=51.7% p10=32.9% p11=1.9% ]
+      pos 13:  4 distinct [ p9=13.0% p10=50.3% p11=34.8% p12=1.9% ]
+      pos 14:  4 distinct [ p10=11.0% p11=48.6% p12=38.5% p13=1.9% ]
+      pos 15:  4 distinct [ p11=7.7% p12=50.4% p13=33.2% p14=8.6% ]
+      pos 16:  4 distinct [ p12=6.7% p13=31.7% p14=49.7% p15=11.9% ]
+      pos 17:  4 distinct [ p13=4.9% p14=28.5% p15=54.5% p16=12.0% ]
+      pos 18:  4 distinct [ p14=3.8% p15=27.1% p16=49.3% p17=19.8% ]
+      pos 19:  4 distinct [ p15=2.8% p16=23.3% p17=13.9% p18=60.0% ]
+      pos 20:  4 distinct [ p16=1.9% p17=5.7% p18=32.1% p19=60.3% ]
+      pos 21:  7 distinct
+      pos 22: 11 distinct
+      pos 23: 11 distinct
+      pos 24: 11 distinct
+      pos 25:  1 distinct [ p24=100.0% ] LOCKED
+      pos 26:  1 distinct [ p25=100.0% ] LOCKED
+      pos 27:  1 distinct [ p26=100.0% ] LOCKED
+      pos 28:  1 distinct [ p27=100.0% ] LOCKED
+      pos 29: 11 distinct
+      pos 30: 11 distinct
+      pos 31: 11 distinct
+      pos 32:  5 distinct [ p20=6.6% p21=10.6% p23=13.0% p29=30.7% p31=39.1% ]
+    [23] elapsed: 145s
+
+[23] DONE
+[24] KW nearest-neighbor catalog (top 50 closest)
+[24] START
+    [24] 105252720/10525271997 (1.0%) elapsed=5s ETA=494s
+    [24] 210505440/10525271997 (2.0%) elapsed=10s ETA=489s
+    [24] 315758160/10525271997 (3.0%) elapsed=16s ETA=517s
+    [24] 421010880/10525271997 (4.0%) elapsed=20s ETA=479s
+    [24] 526263600/10525271997 (5.0%) elapsed=25s ETA=474s
+    [24] 631516320/10525271997 (6.0%) elapsed=29s ETA=454s
+    [24] 736769040/10525271997 (7.0%) elapsed=34s ETA=451s
+    [24] 842021760/10525271997 (8.0%) elapsed=40s ETA=459s
+    [24] 947274480/10525271997 (9.0%) elapsed=46s ETA=465s
+    [24] 1052527200/10525271997 (10.0%) elapsed=51s ETA=458s
+    [24] 1157779920/10525271997 (11.0%) elapsed=54s ETA=436s
+    [24] 1263032640/10525271997 (12.0%) elapsed=60s ETA=439s
+    [24] 1368285360/10525271997 (13.0%) elapsed=65s ETA=434s
+    [24] 1473538080/10525271997 (14.0%) elapsed=71s ETA=436s
+    [24] 1578790800/10525271997 (15.0%) elapsed=75s ETA=424s
+    [24] 1684043520/10525271997 (16.0%) elapsed=78s ETA=409s
+    [24] 1789296240/10525271997 (17.0%) elapsed=82s ETA=400s
+    [24] 1894548960/10525271997 (18.0%) elapsed=87s ETA=396s
+    [24] 1999801680/10525271997 (19.0%) elapsed=94s ETA=400s
+    [24] 2105054400/10525271997 (20.0%) elapsed=100s ETA=399s
+    [24] 2210307120/10525271997 (21.0%) elapsed=106s ETA=398s
+    [24] 2315559840/10525271997 (22.0%) elapsed=111s ETA=393s
+    [24] 2420812560/10525271997 (23.0%) elapsed=114s ETA=381s
+    [24] 2526065280/10525271997 (24.0%) elapsed=120s ETA=379s
+    [24] 2631318000/10525271997 (25.0%) elapsed=126s ETA=377s
+    [24] 2736570720/10525271997 (26.0%) elapsed=131s ETA=372s
+    [24] 2841823440/10525271997 (27.0%) elapsed=136s ETA=367s
+    [24] 2947076160/10525271997 (28.0%) elapsed=142s ETA=365s
+    [24] 3052328880/10525271997 (29.0%) elapsed=147s ETA=359s
+    [24] 3157581600/10525271997 (30.0%) elapsed=154s ETA=359s
+    [24] 3262834320/10525271997 (31.0%) elapsed=156s ETA=347s
+    [24] 3368087040/10525271997 (32.0%) elapsed=161s ETA=342s
+    [24] 3473339760/10525271997 (33.0%) elapsed=163s ETA=330s
+    [24] 3578592480/10525271997 (34.0%) elapsed=166s ETA=322s
+    [24] 3683845200/10525271997 (35.0%) elapsed=170s ETA=315s
+    [24] 3789097920/10525271997 (36.0%) elapsed=174s ETA=309s
+    [24] 3894350640/10525271997 (37.0%) elapsed=177s ETA=301s
+    [24] 3999603360/10525271997 (38.0%) elapsed=182s ETA=296s
+    [24] 4104856080/10525271997 (39.0%) elapsed=188s ETA=294s
+    [24] 4210108800/10525271997 (40.0%) elapsed=192s ETA=287s
+    [24] 4315361520/10525271997 (41.0%) elapsed=195s ETA=280s
+    [24] 4420614240/10525271997 (42.0%) elapsed=197s ETA=272s
+    [24] 4525866960/10525271997 (43.0%) elapsed=201s ETA=266s
+    [24] 4631119680/10525271997 (44.0%) elapsed=205s ETA=260s
+    [24] 4736372400/10525271997 (45.0%) elapsed=208s ETA=254s
+    [24] 4841625120/10525271997 (46.0%) elapsed=213s ETA=250s
+    [24] 4946877840/10525271997 (47.0%) elapsed=218s ETA=245s
+    [24] 5052130560/10525271997 (48.0%) elapsed=221s ETA=239s
+    [24] 5157383280/10525271997 (49.0%) elapsed=225s ETA=234s
+    [24] 5262636000/10525271997 (50.0%) elapsed=229s ETA=228s
+    [24] 5367888720/10525271997 (51.0%) elapsed=234s ETA=224s
+    [24] 5473141440/10525271997 (52.0%) elapsed=237s ETA=218s
+    [24] 5578394160/10525271997 (53.0%) elapsed=241s ETA=213s
+    [24] 5683646880/10525271997 (54.0%) elapsed=246s ETA=209s
+    [24] 5788899600/10525271997 (55.0%) elapsed=251s ETA=205s
+    [24] 5894152320/10525271997 (56.0%) elapsed=255s ETA=200s
+    [24] 5999405040/10525271997 (57.0%) elapsed=259s ETA=195s
+    [24] 6104657760/10525271997 (58.0%) elapsed=264s ETA=191s
+    [24] 6209910480/10525271997 (59.0%) elapsed=268s ETA=186s
+    [24] 6315163200/10525271997 (60.0%) elapsed=272s ETA=181s
+    [24] 6420415920/10525271997 (61.0%) elapsed=277s ETA=177s
+    [24] 6525668640/10525271997 (62.0%) elapsed=282s ETA=172s
+    [24] 6630921360/10525271997 (63.0%) elapsed=286s ETA=167s
+    [24] 6736174080/10525271997 (64.0%) elapsed=290s ETA=163s
+    [24] 6841426800/10525271997 (65.0%) elapsed=296s ETA=159s
+    [24] 6946679520/10525271997 (66.0%) elapsed=302s ETA=155s
+    [24] 7051932240/10525271997 (67.0%) elapsed=307s ETA=151s
+    [24] 7157184960/10525271997 (68.0%) elapsed=313s ETA=147s
+    [24] 7262437680/10525271997 (69.0%) elapsed=319s ETA=143s
+    [24] 7367690400/10525271997 (70.0%) elapsed=324s ETA=138s
+    [24] 7472943120/10525271997 (71.0%) elapsed=329s ETA=134s
+    [24] 7578195840/10525271997 (72.0%) elapsed=334s ETA=129s
+    [24] 7683448560/10525271997 (73.0%) elapsed=340s ETA=125s
+    [24] 7788701280/10525271997 (74.0%) elapsed=344s ETA=120s
+    [24] 7893954000/10525271997 (75.0%) elapsed=350s ETA=116s
+    [24] 7999206720/10525271997 (76.0%) elapsed=360s ETA=113s
+    [24] 8104459440/10525271997 (77.0%) elapsed=371s ETA=110s
+    [24] 8209712160/10525271997 (78.0%) elapsed=382s ETA=107s
+    [24] 8314964880/10525271997 (79.0%) elapsed=391s ETA=103s
+    [24] 8420217600/10525271997 (80.0%) elapsed=404s ETA=100s
+    [24] 8525470320/10525271997 (81.0%) elapsed=415s ETA=97s
+    [24] 8630723040/10525271997 (82.0%) elapsed=425s ETA=93s
+    [24] 8735975760/10525271997 (83.0%) elapsed=436s ETA=89s
+    [24] 8841228480/10525271997 (84.0%) elapsed=449s ETA=85s
+    [24] 8946481200/10525271997 (85.0%) elapsed=462s ETA=81s
+    [24] 9051733920/10525271997 (86.0%) elapsed=475s ETA=77s
+    [24] 9156986640/10525271997 (87.0%) elapsed=488s ETA=72s
+    [24] 9262239360/10525271997 (88.0%) elapsed=501s ETA=68s
+    [24] 9367492080/10525271997 (89.0%) elapsed=513s ETA=63s
+    [24] 9472744800/10525271997 (90.0%) elapsed=525s ETA=58s
+    [24] 9577997520/10525271997 (91.0%) elapsed=538s ETA=53s
+    [24] 9683250240/10525271997 (92.0%) elapsed=551s ETA=47s
+    [24] 9788502960/10525271997 (93.0%) elapsed=564s ETA=42s
+    [24] 9893755680/10525271997 (94.0%) elapsed=572s ETA=36s
+    [24] 9999008400/10525271997 (95.0%) elapsed=580s ETA=30s
+    [24] 10104261120/10525271997 (96.0%) elapsed=589s ETA=24s
+    [24] 10209513840/10525271997 (97.0%) elapsed=599s ETA=18s
+    [24] 10314766560/10525271997 (98.0%) elapsed=606s ETA=12s
+    [24] 10420019280/10525271997 (99.0%) elapsed=611s ETA=6s
+    Closest 50 non-KW solutions by edit distance:
+      [  1] dist=2 rec#1: pos28=29 pos30=27 
+      [  2] dist=2 rec#12: pos27=29 pos30=26 
+      [  3] dist=2 rec#19: pos27=31 pos32=26 
+      [  4] dist=2 rec#169: pos26=27 pos28=25 
+      [  5] dist=2 rec#225: pos26=28 pos29=25 
+      [  6] dist=2 rec#333: pos26=30 pos31=25 
+      [  7] dist=2 rec#674: pos24=24 pos25=23 
+      [  8] dist=2 rec#1289: pos23=24 pos25=22 
+      [  9] dist=2 rec#2117: pos22=22 pos23=21 
+      [ 10] dist=2 rec#6804: pos22=23 pos24=21 
+      [ 11] dist=2 rec#11114: pos22=24 pos25=21 
+      [ 12] dist=2 rec#13354: pos21=21 pos22=20 
+      [ 13] dist=2 rec#22550: pos4=4 pos5=3 
+      [ 14] dist=2 rec#330177707: pos2=2 pos3=1 
+      --- dist=2: 14 solutions ---
+      [ 15] dist=3 rec#4: pos27=27 pos28=28 pos29=26 
+      [ 16] dist=3 rec#10: pos27=27 pos28=29 pos30=26 
+      [ 17] dist=3 rec#57: pos26=26 pos27=27 pos28=25 
+      [ 18] dist=3 rec#171: pos26=27 pos28=28 pos29=25 
+      [ 19] dist=3 rec#269: pos26=29 pos28=25 pos30=27 
+      [ 20] dist=3 rec#332: pos26=30 pos29=25 pos31=28 
+      [ 21] dist=3 rec#494: pos25=26 pos26=24 pos27=25 
+      [ 22] dist=3 rec#550: pos25=28 pos28=24 pos29=27 
+      [ 23] dist=3 rec#568: pos25=30 pos26=24 pos31=25 
+      [ 24] dist=3 rec#1054: pos23=24 pos24=22 pos25=23 
+      [ 25] dist=3 rec#3799: pos22=22 pos23=23 pos24=21 
+      [ 26] dist=3 rec#6223: pos22=22 pos23=24 pos25=21 
+      [ 27] dist=3 rec#7501: pos22=23 pos24=24 pos25=21 
+      [ 28] dist=3 rec#10117: pos22=24 pos23=21 pos25=22 
+      [ 29] dist=3 rec#10743: pos22=24 pos24=21 pos25=23 
+      [ 30] dist=3 rec#15461: pos21=21 pos22=22 pos23=20 
+      [ 31] dist=3 rec#21308: pos21=21 pos22=24 pos25=20 
+      --- dist=3: 17 solutions ---
+      [ 32] dist=4 rec#5: pos27=27 pos28=28 pos29=29 pos30=26 
+      [ 33] dist=4 rec#9: pos27=27 pos28=28 pos29=31 pos32=26 
+      [ 34] dist=4 rec#11: pos27=27 pos28=29 pos30=31 pos32=26 
+      [ 35] dist=4 rec#13: pos27=29 pos28=28 pos29=26 pos30=27 
+      [ 36] dist=4 rec#14: pos27=29 pos28=28 pos29=27 pos30=26 
+      [ 37] dist=4 rec#23: pos27=31 pos28=28 pos29=27 pos32=26 
+      [ 38] dist=4 rec#30: pos27=31 pos28=29 pos30=27 pos32=26 
+      [ 39] dist=4 rec#33: pos26=26 pos27=25 pos30=30 pos31=29 
+      [ 40] dist=4 rec#34: pos26=26 pos27=25 pos29=29 pos30=28 
+      [ 41] dist=4 rec#36: pos26=26 pos27=25 pos28=28 pos29=27 
+      [ 42] dist=4 rec#60: pos26=26 pos27=27 pos28=28 pos29=25 
+      [ 43] dist=4 rec#64: pos26=26 pos27=27 pos28=30 pos31=25 
+      [ 44] dist=4 rec#67: pos26=26 pos27=28 pos28=25 pos29=27 
+      [ 45] dist=4 rec#76: pos26=26 pos27=28 pos29=29 pos30=25 
+      [ 46] dist=4 rec#93: pos26=26 pos27=29 pos28=25 pos30=27 
+      [ 47] dist=4 rec#111: pos26=26 pos27=30 pos30=25 pos31=29 
+      [ 48] dist=4 rec#139: pos26=26 pos27=31 pos28=25 pos32=27 
+      [ 49] dist=4 rec#157: pos26=27 pos27=25 pos28=28 pos29=26 
+      [ 50] dist=4 rec#170: pos26=27 pos28=25 pos29=29 pos30=28 
+      --- dist=4: 19 solutions ---
+    Min non-KW edit distance: 2
+    [24] elapsed: 620s
+
+[24] DONE
+[25] Per-sub-branch yield from checkpoint.txt
+[25] START
+    Reading: [cloud detail redacted]/checkpoint.txt
+    Total entries: 0 (EXHAUSTED/COMPLETE: 0, BUDGETED: 0, INTERRUPTED: 0)
+    Total nodes across all sub-branches: 0
+    Total solutions (from solutions.bin binning): 0
+    (NOTE: checkpoint.txt's solutions field is always 0 —
+     flush_sub_solutions zeroes ts->solution_count before the
+     checkpoint line is written. We use solutions.bin binning instead.)
+    Yield distribution:
+      0 solutions:              0 (dead sub-branches)
+      1 to 999:                 0
+      1,000 to 99,999:          0
+      100,000+:                 0
+    Top 0 highest-yield sub-branches:
+      rank  (p1,o1,p2,o2)         nodes       solutions   status
+    [25] elapsed: 0s
+
+[25] DONE
+[26] Per-first-level-branch solution count
+[26] START
+    Total records accounted for: 10525271997 (should == 10525271997)
+    Live first-level branches: 56 of 64 possible (p1, o1) combos
+    Per-(p1, o1) solution counts:
+      pair1  orient1        count     pct
+         1        0      316281790    3.005%
+         1        1       13895917    0.132%
+         2        0      314328974    2.986%
+         2        1       12437284    0.118%
+         3        0      329109614    3.127%
+         3        1       13606403    0.129%
+         5        0      576465076    5.477%
+         5        1       28966110    0.275%
+         7        0      395089458    3.754%
+         7        1       12977537    0.123%
+         8        0      516557916    4.908%
+         8        1       23483525    0.223%
+         9        0       85087382    0.808%
+         9        1        4004663    0.038%
+        10        0      228787743    2.174%
+        10        1        6882689    0.065%
+        11        0      232023239    2.204%
+        11        1        9595031    0.091%
+        12        0      204875436    1.947%
+        12        1       17909779    0.170%
+        13        0      577942567    5.491%
+        13        1      132090398    1.255%
+        14        0      498115979    4.733%
+        14        1      154268975    1.466%
+        15        0      136487753    1.297%
+        15        1       12762984    0.121%
+        16        0      389711390    3.703%
+        16        1       20515581    0.195%
+        17        0     1375772288   13.071%
+        17        1       55384870    0.526%
+        18        0       86869324    0.825%
+        18        1        6288629    0.060%
+        19        0       84533602    0.803%
+        19        1        3181184    0.030%
+        20        0      191117341    1.816%
+        20        1        7499210    0.071%
+        22        0      344882022    3.277%
+        22        1       29746523    0.283%
+        23        0      456588202    4.338%
+        23        1       13920541    0.132%
+        24        0     1440376093   13.685%
+        24        1       50503880    0.480%
+        25        0       27222481    0.259%
+        25        1         952928    0.009%
+        26        0      302603954    2.875%
+        26        1        8253037    0.078%
+        27        0       27238586    0.259%
+        27        1        3735931    0.035%
+        28        0       30542180    0.290%
+        28        1        2033230    0.019%
+        29        0       26748984    0.254%
+        29        1        2434315    0.023%
+        30        0      312064398    2.965%
+        30        1       44608639    0.424%
+        31        0      308476166    2.931%
+        31        1       17432266    0.166%
+    Per-pair1 aggregate (summed over both orients):
+    Live pair1 values: 28 of 32
+      pair  1:     330177707    3.137%
+      pair  2:     326766258    3.105%
+      pair  3:     342716017    3.256%
+      pair  5:     605431186    5.752%
+      pair  7:     408066995    3.877%
+      pair  8:     540041441    5.131%
+      pair  9:      89092045    0.846%
+      pair 10:     235670432    2.239%
+      pair 11:     241618270    2.296%
+      pair 12:     222785215    2.117%
+      pair 13:     710032965    6.746%
+      pair 14:     652384954    6.198%
+      pair 15:     149250737    1.418%
+      pair 16:     410226971    3.898%
+      pair 17:    1431157158   13.597%
+      pair 18:      93157953    0.885%
+      pair 19:      87714786    0.833%
+      pair 20:     198616551    1.887%
+      pair 22:     374628545    3.559%
+      pair 23:     470508743    4.470%
+      pair 24:    1490879973   14.165%
+      pair 25:      28175409    0.268%
+      pair 26:     310856991    2.953%
+      pair 27:      30974517    0.294%
+      pair 28:      32575410    0.309%
+      pair 29:      29183299    0.277%
+      pair 30:     356673037    3.389%
+      pair 31:     325908432    3.096%
+    [26] elapsed: 0s
+
+[26] DONE
+[27] Budget-exhaustion summary (from checkpoint.txt)
+[27] START
+    Sub-branch commit lines parsed: 0
+    EXHAUSTED (natural DFS completion): 0 (0.0000%)
+    BUDGETED  (per-sub-branch budget hit): 0 (0.0000%)
+    INTERRUPTED (external signal):     0 (0.0000%)
+    Saturation signal: ZERO sub-branches exhausted → budget-limited run
+    [27] elapsed: 0s
+
+[27] DONE
+[28] Edit-distance-to-KW histogram (full dataset)
+[28] START
+    Total records: 10525271997 (should == 10525271997)
+    Distance | Count         | Pct      | Cumulative pct
+       0     |             1 |  0.0000% |  0.0000%
+       2     |            14 |  0.0000% |  0.0000%
+       3     |            17 |  0.0000% |  0.0000%
+       4     |           141 |  0.0000% |  0.0000%
+       5     |           388 |  0.0000% |  0.0000%
+       6     |          1532 |  0.0000% |  0.0000%
+       7     |          4806 |  0.0000% |  0.0001%
+       8     |         15801 |  0.0002% |  0.0002%
+       9     |         50247 |  0.0005% |  0.0007%
+      10     |        151288 |  0.0014% |  0.0021%
+      11     |        420784 |  0.0040% |  0.0061%
+      12     |       1045051 |  0.0099% |  0.0161%
+      13     |       2290409 |  0.0218% |  0.0378%
+      14     |       4398874 |  0.0418% |  0.0796%
+      15     |       7414245 |  0.0704% |  0.1501%
+      16     |      10821943 |  0.1028% |  0.2529%
+      17     |      12984654 |  0.1234% |  0.3762%
+      18     |      11812444 |  0.1122% |  0.4885%
+      19     |       9028495 |  0.0858% |  0.5742%
+      20     |      12284273 |  0.1167% |  0.6910%
+      21     |      28854605 |  0.2741% |  0.9651%
+      22     |      62958906 |  0.5982% |  1.5633%
+      23     |     114825110 |  1.0909% |  2.6542%
+      24     |     186770138 |  1.7745% |  4.4287%
+      25     |     311910585 |  2.9634% |  7.3922%
+      26     |     558709985 |  5.3083% | 12.7004%
+      27     |     940778634 |  8.9383% | 21.6387%
+      28     |    1427343151 | 13.5611% | 35.1998%
+      29     |    2150364439 | 20.4305% | 55.6303%
+      30     |    2789988449 | 26.5075% | 82.1378%
+      31     |    1880042588 | 17.8622% | 100.0000%
+    Range: [0, 31]; mode at distance 30 (2789988449 records)
+    [28] elapsed: 0s
+
+[28] DONE
+==== analyze done in 13631s ====
+ANALYZE_END=2026-06-11T08:45:51Z

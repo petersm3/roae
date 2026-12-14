@@ -1187,7 +1187,7 @@ specific symptom that motivated it.
    [HISTORY.md](HISTORY.md) §"560T `--analyze` scientific findings", and cited
    independently at the same 13,631 s by
    [PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md) and
-   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-14, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)*
+   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-14, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*
    ⚠ **[CORRECTED 2026-09-01 — this read "finished a full --analyze on the
    560T canonical in ~1.5 h", stating a **projection** as an accomplished
    fact. HISTORY.md's pre-run entry is explicit that ~1.5 h was

@@ -13469,3 +13469,24 @@ line number in either file moves. Both sets of reproductions were run again on t
 - No other page changed, besides the regenerated HISTORY_INDEX.md and inventories, and no canonical sha, count,
   verdict or theorem changed. Findings by OpenAI Codex (gpt-6-astra), final review. Text for F12-009#1 and
   F12-010#10 by Claude Fable 5.2, who also ruled on the wording of the other edits; built in an Opus lane.
+
+## 2026-12-14 — Q-1256: the 560T `--analyze` log is published, with three redactions
+
+- **The log (Q-1256, CX-37H-P).** `runs/20260608_560T_9a968fa2/analyze_v3_560T.log`, the log of the 2026-06-11
+  `--analyze` run on the d3 560T canonical (13,631 s), is now tracked, sha256 `44b82ea0…32da`. Three redactions
+  replace a machine size name and the mount path of the run directory with `[cloud detail redacted]`; no figure
+  was redacted. A reader can now check the 560T §[6]–§[8] and §[24] figures, the [14] `SKIPPED` line (log line
+  749) and the 0.007 ratio at log line 259 against it. The log does not print its input file's sha256.
+- **Pointers.** The run directory's README gains a section on the log; BOUNDARY_MINIMUM.md line 93 and
+  PARTITION_STABILITY_BOUNDARIES.md line 81 each gain a dated note at the end of the line, as do the rule 8 note
+  in CAMPAIGN_METHODOLOGY.md (line 1190) and the [14] table's text in DEVELOPMENT.md (line 1888), which said the
+  log was not tracked, and seven further lines on documentation/README.md, BOUNDARY_MINIMUM.md,
+  PARTITION_STABILITY_BOUNDARIES.md, PROJECT_OVERVIEW.md, enumeration/LEADERBOARD.md and CRITIQUE.md that said the
+  same.
+- **Tests.** `TestPublishedAnalyzeLog560TQ1256` is new: the log's sha256, size and line count, the absence of
+  strings of the redacted kinds, the marker lines, the cited lines, the notes (each counted by occurrence), the
+  ledger entry and this section, with in-memory mutants that use stand-ins of those kinds.
+- No other page changed, besides the regenerated HISTORY_INDEX.md and inventories, and no canonical sha, count,
+  verdict or theorem changed. Finding by OpenAI Codex (`gpt-6.2-astra`), B2 and DB1; ruling by Claude Fable
+  5.2; built in an Opus lane. Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), one round; its findings
+  narrowed the run README's wording and changed the tests.

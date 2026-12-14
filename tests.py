@@ -82241,7 +82241,7 @@ class TestBatchQ1019Remainder(unittest.TestCase):
         ('documentation/CAMPAIGN_METHODOLOGY.md', 816, '2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically. ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: "sha-stability class" and the "11.2 T+" threshold rest on the host-sensitivity reading that the 2026-09-04 correction above withdrew; that correction does not name them. The same-budget reproductions at 11.2 T and above stand. No run in the record shows a host changing a sha at any scale, 1 T included; read this as a caution about hosts not yet tried.)*'),
         ('documentation/CAMPAIGN_METHODOLOGY.md', 879, 'worth chasing, and the old wording routed the reader away from chasing it.]** ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B4: "What actually varies across host classes is the record set" names no measurement. The two differences this section describes, at 1 T (11,921 records) and at 11.2 T (a different sha), each followed a change of per-cell budget; no run shows a host class changing the record set.)*'),
         ('documentation/CAMPAIGN_METHODOLOGY.md', 1169, '   `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-10, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md\'s 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 1190, '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]\'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1190, '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]\'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*'),   # note appended by Q-1256 (CX-37H-P); pin re-set
         ('documentation/CAMPAIGN_METHODOLOGY.md', 1209, '   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals. ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: this is the size that was run, and it stands for the sections that ran. It does not run [14] or [15] at 560T: [14]\'s sort keys alone are 421 GB (40 B × 10,525,271,997), and [14] holds 798.6 GB at once (those keys, `bmask[]` and the representatives it builds for [15]), which no run here has provided. The same applies to "analyze remains feasible" for 1120T below: at ~18 B records the sort keys alone are about 720 GB.)*'),
         ('documentation/DEPLOYMENT.md', 840, '   the raw VM resource definition is the reliable path *(2026-12-10, Codex final review F12-007#23: the OS disk below read `<hdd-disk-sku>`, against the enum OS-disk rule above, which asks for `<mid-ssd-disk-sku>`)*:'),
         ('documentation/DEPLOYMENT.md', 859, '           \\"osDisk\\":{\\"createOption\\":\\"FromImage\\",\\"managedDisk\\":{\\"storageAccountType\\":\\"<mid-ssd-disk-sku>\\"}},'),
@@ -82253,7 +82253,7 @@ class TestBatchQ1019Remainder(unittest.TestCase):
         ('documentation/DEVELOPMENT.md', 1885, ''),
         ('documentation/DEVELOPMENT.md', 1886, '  The `bmask[]` column is exact (the formula is the allocation). The fourth column is **computed from the code, not measured**:'),
         ('documentation/DEVELOPMENT.md', 1887, '  the three allocations [14] holds together — `bmask[]`, the `PairKey` sort array (`malloc(N × 40)`, every byte written) and the representatives buffer for [15] (`malloc(N × 32)`, written once per distinct pair-ordering, which is every record on a canonical file: the tracked 10T and 100T analyze logs print equal counts, `ratio 1.000x`) — in decimal GB;'),
-        ('documentation/DEVELOPMENT.md', 1888, "  the mmap'd input adds page-cache pressure on top. If the `PairKey` allocation fails, [14] prints `SKIPPED: malloc(… bytes) failed; need more RAM for section 14`, [15] does not run, and the other sections continue. That is what the 560T run did (2026-06-11, 256 GB; `malloc(421010879880 bytes)`; read from that run's log, which is operator-held and not tracked here, so a reader cannot check this line), so **the 560T run produced no [14] or [15] results**, only [14]'s opening lines and that `SKIPPED` line. The RAM column is not a measured minimum: for the first two rows it is the smallest standard size above the sum, and for the 560T row it is the sum itself in binary units."),
+        ('documentation/DEVELOPMENT.md', 1888, "  the mmap'd input adds page-cache pressure on top. If the `PairKey` allocation fails, [14] prints `SKIPPED: malloc(… bytes) failed; need more RAM for section 14`, [15] does not run, and the other sections continue. That is what the 560T run did (2026-06-11, 256 GB; `malloc(421010879880 bytes)`; read from that run's log, which is operator-held and not tracked here, so a reader cannot check this line), so **the 560T run produced no [14] or [15] results**, only [14]'s opening lines and that `SKIPPED` line. The RAM column is not a measured minimum: for the first two rows it is the smallest standard size above the sum, and for the 560T row it is the sum itself in binary units. ⚠ *(Added 2026-12-14, CX-37H-P: that log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line, with the malloc size, is its line 749, and the date is on its line 1; the 256 GB is not in the log.)*"),   # note appended by Q-1256 (CX-37H-P); pin re-set
         ('documentation/DEVELOPMENT.md', 1889, '  Measure before provisioning, and read the'),
         ('documentation/DEVELOPMENT.md', 1890, '  solver\'s own `[masks] Allocating 31 packed bitmaps (… GB total)` startup line. *(2026-12-10, Codex final review F12-009#1: the fourth column was headed "With [14]\'s ~24 GB sort buffer" and read ~27 GB, ~27 GB and ≥ 65 GB, with RAM 32 GB, 32 GB and ≥ 96 GB, and this paragraph called it a lower bound. It added a fixed ~24 GB where [14] allocates 72 bytes per record; the "~24 GB" in the paragraph above the table is that same earlier estimate.)*'),
         ('documentation/DEVELOPMENT.md', 1891, ''),
@@ -82354,6 +82354,306 @@ class TestBatchQ1019Remainder(unittest.TestCase):
         self.assertIn("`TestBatchQ1019Remainder` is new", "\n".join(sec))
 
 # end class TestBatchQ1019Remainder
+
+
+class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
+    """Q-1256 (CX-37H-P): runs/20260608_560T_9a968fa2/analyze_v3_560T.log, the log of the 2026-06-11 560T
+    `--analyze` run, published with three redactions; the run directory's README section on it; the dated notes
+    at BOUNDARY_MINIMUM.md line 93 and PARTITION_STABILITY_BOUNDARIES.md line 81, and at CAMPAIGN_METHODOLOGY.md line
+    1190 and DEVELOPMENT.md line 1888 (the two Q-1019 lines that called the log operator-held, whose
+    TestBatchQ1019Remainder pins are re-set); seven more live lines that called the log not tracked (`SEVEN`:
+    documentation/README.md 46, BOUNDARY_MINIMUM.md 32, PARTITION_STABILITY_BOUNDARIES.md 92, PROJECT_OVERVIEW.md
+    113, enumeration/LEADERBOARD.md 7 and 1373, CRITIQUE.md 7; Fable read 2026-12-12); the ledger entry and the
+    HISTORY section. Exact pins only; `PINS` names them.
+    log:sha     the file's sha256, byte count and line count.
+    log:absent  no string of the redacted kinds is in the file: each `ABSENT` pattern, by name. The redacted
+                strings themselves are deliberately not written in this file.
+    log:marker  `[cloud detail redacted]` stands at lines 1, 7 and 1651 exactly, and nowhere else.
+    log:cited   the lines the pages cite are at their numbers (line 749's SKIPPED line, the 0.007 at line 259,
+                the record count, the end lines).
+    pointers    each page note once, at the end of its line; the README section once, with the full sha256.
+    seven       each of the seven further notes at the end of its line; one in-memory mutant per note.
+    once        every dated note (`_all_notes`: twelve) occurs exactly once in its file, counted by OCCURRENCE,
+                not by line (Codex Q-1256 round, 2026-12-14, finding M3: a second copy of a note at the front of
+                its own line was one line and two occurrences, and every test passed).
+    ledger, history   the entry and the HISTORY section exist once and name this batch.
+    LIMITS: this pins text, not truth. It cannot show the log came from the `9a968fa2…` file (the log prints no
+    input sha), and it does not re-run `--analyze`. `log:absent` matches kinds (machine size names, directory
+    paths, URLs and hosts, UUIDs, IPv4 addresses, cost figures); a new kind of identifier needs a new pattern.
+    Located mutants (test_located_mutants), with stand-ins of the redacted kinds: a machine-size-shaped token or a
+    directory path in place of a marker, or added to another line, is reported as `log:absent` with the
+    pattern's name; a changed figure at line 259 as `log:cited` alone, besides `log:sha`.
+    Fails on the parent tree (no log).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37H-P"     # the ledger id this batch is given at push time; change it here and nowhere else in this class
+    DATE = "2026-12-14"    # the date of the dated notes, of the README section, the HISTORY section and the ledger entry
+    LOG = "runs/20260608_560T_9a968fa2/analyze_v3_560T.log"
+    README = "runs/20260608_560T_9a968fa2/README.md"
+    SHA = "44b82ea0d380f63c2a7cec36268e8761a1504d973fe3f08d3253c8a5c20a32da"
+    SIZE = 132505
+    NLINES = 1813
+    PINS = ("log:sha", "log:absent", "log:marker", "log:cited", "pointers", "seven", "once", "ledger", "history")
+    MARK = "[cloud detail redacted]"
+    MARKED = (
+        (1, "ANALYZE_START=2026-06-11T04:58:40Z ([cloud detail redacted], NEW6 with #146 progress fix)"),
+        (7, "==== ./solve --analyze [cloud detail redacted]/solutions.bin ===="),
+        (1651, "    Reading: [cloud detail redacted]/checkpoint.txt"),
+    )
+    ABSENT = (  # (name, regex): the kinds of the redacted strings, and nearby kinds; the strings themselves are not here
+        ("machine-size-shape", r"(?i)\b[deflmn][0-9]{2,3}[a-z]*(_v[0-9]+)?\b"),
+        ("dir-path", r"/[A-Za-z_][A-Za-z0-9_.-]*/"),
+        ("abs-path", r"(^|[\s(=\[])/[A-Za-z]"),
+        ("url-or-host", r"(?i)https?://|@|\.(com|net|org|io)\b"),
+        ("uuid", r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
+        ("ipv4", r"\b[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b"),
+        ("cost", r"\$[0-9]"),
+    )
+    CITED = (
+        (11, "    records:    10525271997"),
+        (12, "    file size:  336808703936 bytes (32 header + 336808703904 records, 336.81 GB total)"),
+        (259, "      b=25, b'=27  joint=423589  min_single=59030153  ratio=0.007"),
+        (747, "[14] START"),
+        (749, "    SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14"),
+        (751, "[16] Per-(p2, o2) collision-key bug-impact map"),
+        (1812, "==== analyze done in 13631s ===="),
+        (1813, "ANALYZE_END=2026-06-11T08:45:51Z"),
+    )
+    NOTE_TAIL = ("Its three redactions, a machine size name and a mount path, touch no figure. The log does not print "
+                 "its input file's sha256, and the core count, the commits and the selftest sha in the parenthesis above are "
+                 "not in it; the "
+                 "solutions file is still not in this repository.)*")
+    POINTERS = (  # (file, 1-based line, the text that ends the line)
+        ("documentation/BOUNDARY_MINIMUM.md", 93,
+         "selftest sha `403f7202…`.) ⚠ *(Added 2026-12-14, CX-37H-P: a copy of this log is now tracked at "
+         "[`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log), "
+         "sha256 `44b82ea0…32da`, so the 560T §[6]–§[8] and §[24] figures on this page can be read from it. "),
+        ("documentation/PARTITION_STABILITY_BOUNDARIES.md", 81,
+         "selftest sha `403f7202…`) ⚠ *(Added 2026-12-14, CX-37H-P: a copy of this log is now tracked at "
+         "[`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log), "
+         "sha256 `44b82ea0…32da`, so the 560T §[6]–§[8] figures on this page can be read from it. "),
+    )
+    Q1019_POINTERS = (  # the two Q-1019 lines (CX-37H-O) that called the log operator-held: (file, line, exact end)
+        ("documentation/CAMPAIGN_METHODOLOGY.md", 1190, "The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*"),
+        ("documentation/DEVELOPMENT.md", 1888, "for the 560T row it is the sum itself in binary units. ⚠ *(Added 2026-12-14, CX-37H-P: that log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line, with the malloc size, is its line 749, and the date is on its line 1; the 256 GB is not in the log.)*"),
+    )
+    SEVEN = (  # Fable read 2026-12-12: seven more live lines that called the log not tracked; (file, line, note, after)
+        ("documentation/README.md", 46,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the 560T analyze log is now in the checkout, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log).)*",
+         ""),
+        ("documentation/BOUNDARY_MINIMUM.md", 32,
+         "⚠ *(Added 2026-12-14, CX-37H-P: a copy of the analyze log now ships, with three redactions, as `runs/20260608_560T_9a968fa2/analyze_v3_560T.log`; see the note under \"Pre-computed analyze logs\" below.)*",
+         " |"),
+        ("documentation/PARTITION_STABILITY_BOUNDARIES.md", 92,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the 560T log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log), so the 560T rows can be read from it; see §Reproducibility.)*",
+         ""),
+        ("documentation/PROJECT_OVERVIEW.md", 113,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the 560T analyze log that this paragraph calls not tracked is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); its line 259 prints `ratio=0.007` for boundaries 25 and 27.)*",
+         ""),
+        ("enumeration/LEADERBOARD.md", 7,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the 560T analyze log that this paragraph calls not tracked is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); its line 259 prints `ratio=0.007` for boundaries 25 and 27.)*",
+         ""),
+        ("enumeration/LEADERBOARD.md", 1373,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the full 560T `--analyze` log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the run README describes it.)*",
+         ""),
+        ("documentation/CRITIQUE.md", 7,
+         "⚠ *(Added 2026-12-14, CX-37H-P: the 560T analyze log that this paragraph calls not tracked is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); its line 259 prints `ratio=0.007` for boundaries 25 and 27.)*",
+         ""),
+    )
+    README_NOTE = ("is cited and cannot be re-run from this tree. ⚠ *(Added 2026-12-14, CX-37H-P: the 2026-06-11 "
+                   "`--analyze` log is now in this directory; see the section below. The enumeration, `--c3-min` "
+                   "and verify logs are still not here.)*")
+    README_HEAD = "## The `--analyze` log (added 2026-12-14, CX-37H-P)"
+    LEDGER_HEAD = "\n## %s — the 560T `--analyze` log is published, with three redactions ("
+    HIST = "## %s — Q-1256: the 560T `--analyze` log is published, with three redactions"
+
+    def _rd(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _sub(self, s):
+        return s.replace("2026-12-14", self.DATE).replace("CX-37H-P", self.CX)
+
+    def _log_findings(self, data):
+        """Every log pin that fails on `data` (the log's bytes), as 'pin' or 'pin:detail'."""
+        out = []
+        if hashlib.sha256(data).hexdigest() != self.SHA or len(data) != self.SIZE:
+            out.append("log:sha")
+        text = data.decode("utf-8")
+        lines = text.split("\n")
+        if not text.endswith("\n") or len(lines) - 1 != self.NLINES:
+            out.append("log:sha")
+        for name, rx in self.ABSENT:
+            if re.search(rx, text):
+                out.append("log:absent:" + name)
+        if text.count(self.MARK) != len(self.MARKED) or any(
+                n > len(lines) or lines[n - 1] != want for n, want in self.MARKED):
+            out.append("log:marker")
+        if any(n > len(lines) or lines[n - 1] != want for n, want in self.CITED):
+            out.append("log:cited")
+        return sorted(set(out))
+
+    def _log_bytes(self):
+        p = os.path.join(self.ROOT, self.LOG)
+        self.assertTrue(os.path.isfile(p), "the published log is missing: " + self.LOG)
+        with open(p, "rb") as fh:
+            return fh.read()
+
+    def test_log_sha_size_and_lines(self):
+        self.assertNotIn("log:sha", self._log_findings(self._log_bytes()))
+
+    def test_log_redacted_strings_absent(self):
+        self.assertEqual([f for f in self._log_findings(self._log_bytes()) if f.startswith("log:absent")], [])
+
+    def test_log_markers_at_their_lines(self):
+        self.assertNotIn("log:marker", self._log_findings(self._log_bytes()))
+
+    def test_log_cited_lines(self):
+        self.assertNotIn("log:cited", self._log_findings(self._log_bytes()))
+
+    def test_pointers(self):
+        for rel, n, end in self.POINTERS:
+            want = self._sub(end) + self.NOTE_TAIL
+            with self.subTest(file=rel, line=n):
+                ls = self._rd(rel).split("\n")
+                self.assertTrue(ls[n - 1].endswith(want), "%s:%d must end with its Q-1256 note" % (rel, n))
+                self.assertEqual(self._rd(rel).count(self._sub(end)[30:]), 1, "the note, once, in its file")
+        for rel, n, end in self.Q1019_POINTERS:
+            with self.subTest(file=rel, line=n):
+                self.assertTrue(self._rd(rel).split("\n")[n - 1].endswith(self._sub(end)),
+                                "%s:%d must end with its Q-1256 note" % (rel, n))
+        r = self._rd(self.README)
+        self.assertEqual(r.count(self._sub(self.README_NOTE) + "\n"), 1, "the README note, once, at a line end")
+        self.assertEqual(r.split("\n").count(self._sub(self.README_HEAD)), 1, "the README section, once")
+        sec = r[r.index(self._sub(self.README_HEAD)):]
+        self.assertIn("- **sha256:** `%s`" % self.SHA, sec)
+        self.assertIn("- **Size:** 132,505 bytes, 1,813 lines.", sec)
+        self.assertLess(r.index(self._sub(self.README_HEAD)), r.index("\n*Developed with AI assistance"),
+                        "the section sits above the footer")
+
+    def _seven_findings(self, texts):
+        """Every one of the seven notes that is not once in its file and at the end of its line (before `after`)."""
+        out = []
+        for rel, n, note, after in self.SEVEN:
+            t = texts[rel]
+            ls = t.split("\n")
+            want = " " + self._sub(note) + after
+            once = sum(1 for r, _, nt, _ in self.SEVEN if r == rel and nt == note)   # notes of this text in this file
+            if n > len(ls) or not ls[n - 1].endswith(want) or t.count(self._sub(note)) != once:   # occurrences, not lines (Codex M3)
+                out.append("seven:%s:%d" % (rel, n))
+        return out
+
+    def _seven_texts(self):
+        return {rel: self._rd(rel) for rel in sorted(set(r for r, _, _, _ in self.SEVEN))}
+
+    def test_seven_notes(self):
+        self.assertEqual(self._seven_findings(self._seven_texts()), [])
+
+    def test_seven_note_mutants(self):
+        """Each note removed in memory is reported for that note alone."""
+        base = self._seven_texts()
+        self.assertEqual(self._seven_findings(base), [], "control")
+        for rel, n, note, after in self.SEVEN:
+            ls = base[rel].split("\n")
+            ls[n - 1] = ls[n - 1].replace(" " + self._sub(note), "", 1)
+            m = dict(base); m[rel] = "\n".join(ls)
+            with self.subTest(file=rel, line=n):
+                self.assertEqual(self._seven_findings(m), ["seven:%s:%d" % (rel, n)])
+            ls = base[rel].split("\n")
+            ls[n - 1] = self._sub(note) + " " + ls[n - 1]   # Codex M3: a second copy at the front of the same line
+            m = dict(base); m[rel] = "\n".join(ls)
+            with self.subTest(file=rel, line=n, mutant="duplicate at the front of its line"):
+                self.assertEqual(self._seven_findings(m), ["seven:%s:%d" % (rel, n)])
+
+    NOTE_KEY = "⚠ *(Added 2026-12-14, CX-37H-P:"   # how every dated Q-1256 note opens
+    README_NOTE_LINE = 34
+
+    def _all_notes(self):
+        """(file, 1-based line, the note's whole text) for every dated Q-1256 note: the two NOT PUBLIC notes, the
+        two Q-1019 lines' notes, the seven, and the run README's note."""
+        k = self.NOTE_KEY
+        out = [(rel, n, self._sub(end[end.index(k):]) + self.NOTE_TAIL) for rel, n, end in self.POINTERS]
+        out += [(rel, n, self._sub(end[end.index(k):])) for rel, n, end in self.Q1019_POINTERS]
+        out += [(rel, n, self._sub(note)) for rel, n, note, _ in self.SEVEN]
+        out.append((self.README, self.README_NOTE_LINE, self._sub(self.README_NOTE[self.README_NOTE.index(k):])))
+        return out
+
+    def _once_findings(self, texts):
+        """Every note whose text does not occur exactly once in its file, by str.count (occurrences, not lines)."""
+        return ["once:%s:%d" % (rel, n) for rel, n, note in self._all_notes() if texts[rel].count(note) != 1]
+
+    def test_notes_once_by_occurrence(self):
+        """Codex M3. Control, then three in-memory mutants per note, each reported for that note alone: a second
+        copy at the front of the note's own line (the edit Codex found), a second copy on another line, and the
+        note removed."""
+        notes = self._all_notes()
+        self.assertEqual(len(notes), 12, "two + two + seven + the README note")
+        base = {rel: self._rd(rel) for rel in sorted(set(r for r, _, _ in notes))}
+        self.assertEqual(self._once_findings(base), [], "control")
+        for rel, n, note in notes:
+            ls = base[rel].split("\n")
+            self.assertTrue(note.startswith(self._sub(self.NOTE_KEY)) and note.endswith(".)*"), "precondition: a whole note")
+            self.assertEqual(ls[n - 1].count(note), 1, "precondition: %s:%d carries its note once" % (rel, n))
+            other = 0 if n != 1 else 1
+            for name, at, new in (("front of its own line", n - 1, note + " " + ls[n - 1]),
+                                  ("another line", other, ls[other] + " " + note),
+                                  ("removed", n - 1, ls[n - 1].replace(note, "", 1))):
+                m = list(ls); m[at] = new
+                t = dict(base); t[rel] = "\n".join(m)
+                with self.subTest(file=rel, line=n, mutant=name):
+                    self.assertEqual(self._once_findings(t), ["once:%s:%d" % (rel, n)])
+
+    def test_ledger_entry(self):
+        c = self._rd("documentation/CORRECTIONS.md")
+        head = self.LEDGER_HEAD % self.CX
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "the ledger heading, once")
+        self.assertEqual(c.count(head), 1)
+        e = c[c.index(head) + 1:]
+        e = e[:e.index("\n## ")] if "\n## " in e else e
+        e = re.sub(r"\s+", " ", e)
+        self.assertIn("**%s.** **Source.**" % self.DATE, e)
+        for s in ("Backlog Q-1256", self.SHA, "`[cloud detail redacted]`", "finding B2", "finding DB1",
+                  "`TestPublishedAnalyzeLog560TQ1256`"):
+            with self.subTest(text=s):
+                self.assertIn(s, e)
+
+    def test_history_section(self):
+        h = self._rd("documentation/HISTORY.md").split("\n")
+        head = self.HIST % self.DATE
+        self.assertEqual(h.count(head), 1, "the HISTORY heading, once")
+        sec = []
+        for l in h[h.index(head) + 1:]:
+            if l.startswith("## "):
+                break
+            sec.append(l)
+        sec = "\n".join(sec)
+        self.assertIn("(Q-1256, %s)" % self.CX, sec, "the section names the entry")
+        self.assertIn("`TestPublishedAnalyzeLog560TQ1256` is new", sec)
+
+    def test_located_mutants(self):
+        """Neighbour mutants of the real log, in memory: each is reported by exactly the pins listed."""
+        base = self._log_bytes()
+        self.assertEqual(self._log_findings(base), [], "control: the published log passes every log pin")
+        lines = base.decode("utf-8").split("\n")
+
+        def mut(n, new, want):
+            ls = list(lines)
+            ls[n - 1] = new
+            with self.subTest(line=n, new=new[:60]):
+                self.assertEqual(self._log_findings("\n".join(ls).encode("utf-8")), sorted(want))
+
+        L1, L7, L1651 = (lines[n - 1] for n in (1, 7, 1651))
+        SIZE, DIR = "d999", "/scratch/run_x"   # stand-ins of the redacted kinds, not the redacted strings
+        mut(1, L1.replace(self.MARK, SIZE), ["log:sha", "log:absent:machine-size-shape", "log:marker"])
+        mut(7, L7.replace(self.MARK, DIR), ["log:sha", "log:absent:dir-path", "log:absent:abs-path", "log:marker"])
+        mut(1651, L1651.replace(self.MARK, DIR), ["log:sha", "log:absent:dir-path", "log:absent:abs-path", "log:marker"])
+        mut(2, lines[1] + " L999", ["log:sha", "log:absent:machine-size-shape"])
+        mut(3, lines[2] + " /scratch", ["log:sha", "log:absent:abs-path"])
+        mut(259, lines[258].replace("ratio=0.007", "ratio=0.008"), ["log:sha", "log:cited"])
+        mut(7, L7.replace(self.MARK, "<RUN_DIR>"), ["log:sha", "log:marker"])
+
+# end class TestPublishedAnalyzeLog560TQ1256
 
 
 if __name__ == "__main__":

@@ -299,16 +299,16 @@ REVIEWED = {
         ('1', 'reviewed:rule-already-reads-about-one-source-enum-wall'),
     ('documentation/CAMPAIGN_METHODOLOGY.md', '25976d2c8868'):
         ('2', 'reviewed:only-statement-that-the-strict-increase-and-coverage-checks-are-not-yet-tooling'),
-    ('documentation/CAMPAIGN_METHODOLOGY.md', '310d85522c49'):
-        ('1', 'reviewed:text-already-gives-the-measured-13631-s'),
+    # ('documentation/CAMPAIGN_METHODOLOGY.md', '310d85522c49') was read as class 1 (text-already-gives-the-measured-13631-s). Retired 2026-12-14 (Q-1256, CX-37H-P): the row is now class 3 (CITATION LINE GATE, GATE 2c), so the key no longer applies and was reported stale.
+    # The marker line did not change. The Q-1256 note on line 1190 names the path of the 560T analyze log, and that path holds `9a968fa2`, the key of this file's pinned HISTORY.md citation; the attribution ties a pin to every marker whose paragraph holds its key. Restore the key if that tie is narrowed (as for DEPLOYMENT.md cbe96c2b4198 below).
     ('documentation/CAMPAIGN_METHODOLOGY.md', '37af802a0fa3'):
         ('1', 'reviewed:paragraph-above-already-says-byte-identical'),
-    ('documentation/CAMPAIGN_METHODOLOGY.md', '3b2d8fa1806c'):
-        ('1', 'reviewed:text-already-reads-12.5-min-per-pass'),
+    # ('documentation/CAMPAIGN_METHODOLOGY.md', '3b2d8fa1806c') was read as class 1 (text-already-reads-12.5-min-per-pass). Retired 2026-12-14 (Q-1256, CX-37H-P): the row is now class 3 (CITATION LINE GATE, GATE 2c), so the key no longer applies and was reported stale.
+    # The marker line did not change. The Q-1256 note on line 1190 names the path of the 560T analyze log, and that path holds `9a968fa2`, the key of this file's pinned HISTORY.md citation; the attribution ties a pin to every marker whose paragraph holds its key. Restore the key if that tie is narrowed (as for DEPLOYMENT.md cbe96c2b4198 below).
     ('documentation/CAMPAIGN_METHODOLOGY.md', '42581a08033a'):
         ('1', 'reviewed:list-above-already-names-SOLVE_DEPTH'),
-    ('documentation/CAMPAIGN_METHODOLOGY.md', '268015edafc5'):  # re-keyed 2026-11-14, cloud sweep B5/B6 (was 4fc7635b552f; VM size/disk-tier/cost words reworded; verdict re-read, stands)
-        ('1', 'reviewed:text-already-re-derives-from-13631-s'),
+    # ('documentation/CAMPAIGN_METHODOLOGY.md', '268015edafc5') was read as class 1 (text-already-re-derives-from-13631-s). Retired 2026-12-14 (Q-1256, CX-37H-P): the row is now class 3 (CITATION LINE GATE, GATE 2c), so the key no longer applies and was reported stale.
+    # The marker line did not change. The Q-1256 note on line 1190 names the path of the 560T analyze log, and that path holds `9a968fa2`, the key of this file's pinned HISTORY.md citation; the attribution ties a pin to every marker whose paragraph holds its key. Restore the key if that tie is narrowed (as for DEPLOYMENT.md cbe96c2b4198 below).
     ('documentation/CAMPAIGN_METHODOLOGY.md', '630f88baa2c0'):
         ('1', 'reviewed:item-4-already-carries-depth'),
     ('documentation/CAMPAIGN_METHODOLOGY.md', '66a968966a97'):
@@ -963,7 +963,7 @@ REVIEWED = {
     # re-keyed batch 46 (was 945a371c2c4b; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict. Re-keyed FV2-E2 (was 90a94005650f): only the solve.c line cite moved; re-read, same verdict.
     # re-keyed 2026-11-19, CX-37G-L (was 8628a4b667a1; the banner's opening reworded and a dated note appended; the {25, 27}
     # sentence and its CORRECTED marker are unchanged; verdict re-read, stands).
-    ('enumeration/LEADERBOARD.md', 'a0e134559143'):  # re-keyed 2026-11-23, CX-37H-C (was 773b0030412e): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
+    ('enumeration/LEADERBOARD.md', '8a2efa57c452'):  # re-keyed 2026-11-23, CX-37H-C (was 773b0030412e): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was a0e134559143): Q-1256 appended a dated note; re-read, same verdict
         ('1', 'reviewed:sentence-already-calls-it-an-overlap-ratio'),
     ('enumeration/LEADERBOARD.md', '8ff0ea958479'):
         ('1', 'reviewed:qualifier-already-uses-0-based-pair-numbers'),
@@ -1287,7 +1287,7 @@ REVIEWED = {
         ('1', 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'),
     # re-keyed batch 35 (was eaf5abc0b734): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed batch 46 (was 597d3234e446; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict.
-    ('documentation/CRITIQUE.md', '47f90dbe9546'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was e7a0456a1486): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
+    ('documentation/CRITIQUE.md', '4c2cf146e585'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was e7a0456a1486): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was 47f90dbe9546): Q-1256 appended a dated note; re-read, same verdict
         ('1', 'reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007'),
     ('documentation/CRITIQUE.md', '14f8e15eb91d'):
         ('1', 'reviewed:paragraph-already-closes-order-64-Costas-by-construction-and-C1'),

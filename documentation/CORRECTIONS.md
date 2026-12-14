@@ -43990,3 +43990,55 @@ Findings by OpenAI Codex (gpt-6-astra), final review. Text for F12-009#1 and F12
 (claude-fable-5-2), who also ruled on the wording of the other edits; built in an Opus lane. Reviewed before
 landing by OpenAI Codex (`gpt-6.2-astra`), one round and one delta read; its findings narrowed the added text and
 changed the tests. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-P — the 560T `--analyze` log is published, with three redactions (runs/20260608_560T_9a968fa2/analyze_v3_560T.log; runs/20260608_560T_9a968fa2/README.md; documentation/BOUNDARY_MINIMUM.md; documentation/PARTITION_STABILITY_BOUNDARIES.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/DEVELOPMENT.md; documentation/README.md; documentation/PROJECT_OVERVIEW.md; documentation/CRITIQUE.md; enumeration/LEADERBOARD.md; tests.py)
+
+**2026-12-14.** **Source.** OpenAI Codex (`gpt-6.2-astra`), review of the Q-1121 and Q-1019 batches before landing,
+finding B2, and finding DB1 of its delta read of the same batches; Fable ruled on both and recommended publishing
+the log. The operator approved it on 2026-12-11. Backlog Q-1256.
+
+- **The log.** `runs/20260608_560T_9a968fa2/analyze_v3_560T.log` is new: the log of the `./solve --analyze` run
+  on the d3 560T canonical, 2026-06-11, 13,631 s, 1,813 lines, sha256
+  `44b82ea0d380f63c2a7cec36268e8761a1504d973fe3f08d3253c8a5c20a32da`. Pages that cite 560T figures from it said
+  it was operator-held and not public. Three redactions replace a machine size name (line 1) and the mount path
+  of the run directory (lines 7 and 1651) with `[cloud detail redacted]`. No other byte changed and no figure was
+  redacted: that rests on the project's byte comparison with the unredacted log, which is not in this
+  repository, so a reader cannot repeat it. The log does not print the sha256 of the file it read, or the solver
+  commit (`git: unknown`); the run directory's README says so.
+- **runs/20260608_560T_9a968fa2/README.md** gains a section on the log, and a dated note at the end of the
+  paragraph that said the directory holds no run logs.
+- **BOUNDARY_MINIMUM.md line 93 and PARTITION_STABILITY_BOUNDARIES.md line 81**, the "⚠ NOT PUBLIC" lines, each
+  gain a dated note at the end of the line that names the tracked copy and what it does not contain.
+- **CAMPAIGN_METHODOLOGY.md line 1190 and DEVELOPMENT.md line 1888**, added by CX-37H-O, say the log is
+  operator-held and not tracked. Each gains a dated note at the end of the line naming the tracked copy and the
+  `SKIPPED` line's number in it, 749. The four pages keep their line counts.
+- **Seven more lines that called the log not tracked** each gain a dated note at the end of the line:
+  documentation/README.md line 46, BOUNDARY_MINIMUM.md line 32, PARTITION_STABILITY_BOUNDARIES.md line 92,
+  PROJECT_OVERVIEW.md line 113, enumeration/LEADERBOARD.md lines 7 and 1373, and CRITIQUE.md line 7. The three of
+  them that quote the 0.007 ratio (PROJECT_OVERVIEW.md, LEADERBOARD.md line 7, CRITIQUE.md) are told that log line
+  259 prints it. No line count changes.
+
+**Not in this entry.** The older ledger entries, the HISTORY.md text and the two "Revision 2026-09-02" notes
+(BOUNDARY_MINIMUM.md, PARTITION_STABILITY_BOUNDARIES.md) that call the log not public or not tracked are records
+of their dates and are not edited. The 0.007 ratio was not re-measured; it can now be read at log line 259.
+
+**Tests.** `TestPublishedAnalyzeLog560TQ1256` in tests.py is new. It pins the log's sha256, byte count and line
+count; checks that no string of the redacted kinds (machine size names, directory paths) or of nearby kinds
+(URLs and host names, UUIDs, IPv4 addresses, cost figures) is in it; that the redaction marker stands at
+lines 1, 7 and 1651 only; that the lines the pages cite are at their numbers; and that the page notes, the README
+section, this entry and the HISTORY section are present once; each of the seven further notes is pinned
+at its line, and removing any one in memory is reported for that note alone. Each of the twelve dated notes is
+counted by occurrence, not by line, so a second copy of a note on its own line is reported. The two `TestBatchQ1019Remainder` pins for the lines
+that gain a note are re-set to the new lines. In memory it puts stand-ins of the redacted kinds
+in the markers' place and on other lines, and checks which pin reports each; the redacted strings themselves are
+not written in tests.py. It fails on the parent tree. It pins
+text, not truth: it cannot show the log was produced from the `9a968fa2…` file.
+
+**Not changed.** No canonical sha, count of solutions, verdict or measured result.
+
+Finding by OpenAI Codex (`gpt-6.2-astra`), reviews SFB-Q1121-Q1019-20261211 (B2) and
+SFB-Q1121-Q1019-DELTA-20261211 (DB1); ruling by Claude Fable 5.2 (claude-fable-5-2). Redaction, text and tests
+built in an Opus lane (claude-opus-5-5). Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), one round on
+2026-12-14: it reported no identifier and no figure that the log contradicts; its findings narrowed three
+sentences of the run README, tied this entry's sentence on the unchanged bytes to the comparison it rests on, and
+changed how the tests count a note. Fable ruled on each finding. Developed with AI assistance (Claude, Anthropic).

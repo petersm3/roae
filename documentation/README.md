@@ -43,7 +43,7 @@ Three files stay at the repo root for tooling reasons: `README.md` (GitHub landi
 
 ### Stable scientific findings (paper-citable)
 
-These docs hold **paper-citable scientific findings** that have stabilized beyond working-note status. Each has a clear *Result* sentence, reproduction commands for `solve.c` (or `roae.py`), and cross-links to working-version analysis. Inputs are committed for the 10T and 100T canonicals (`runs/*/analyze_output.log.gz`); the 560T analyze log is operator-held and is **not** in the checkout, and PASS1's second-run log was never archived. Promoted here only after the result is unlikely to be revised by further work.
+These docs hold **paper-citable scientific findings** that have stabilized beyond working-note status. Each has a clear *Result* sentence, reproduction commands for `solve.c` (or `roae.py`), and cross-links to working-version analysis. Inputs are committed for the 10T and 100T canonicals (`runs/*/analyze_output.log.gz`); the 560T analyze log is operator-held and is **not** in the checkout, and PASS1's second-run log was never archived. Promoted here only after the result is unlikely to be revised by further work. ⚠ *(Added 2026-12-14, CX-37H-P: the 560T analyze log is now in the checkout, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log).)*
 
 (Convention: docs lived in a top-level `findings/` directory before the 2026-06-11 consolidation into `documentation/`; that directory no longer exists.)
 
