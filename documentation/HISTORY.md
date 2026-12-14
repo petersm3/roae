@@ -13515,3 +13515,39 @@ line number in either file moves. Both sets of reproductions were run again on t
 - Found in review, and designed, by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. Reviewed before
   landing by OpenAI Codex (`gpt-6.3-astra`), one round. Its findings changed how the gate pairs pin rows with
   citations, widened two of the four forms, tightened the test, and corrected this text.
+
+## 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md
+
+- **Why.** Since 2026-12-13 the entries of [CITATIONS.md](CITATIONS.md) carry no consultation dates; the dates
+  are in its appendix. The tests held that appendix fixed as a whole (row counts, and one hash over all rows), so
+  no row could be written for an entry added later. They also held several line counts of the file, so every
+  added source meant re-setting numbers by hand.
+- **What changed in CITATIONS.md.** The appendix gains a second table, "Later entries, additions and readings".
+  The first table is closed and unchanged. Each row of the second table names a section of this file, and that
+  section holds a matching record of the form `appendix-row: #anchor | kind | date(s)`. No entry text changes.
+- **Rows for the 2026-12-13 additions.** The section "2026-12-13 — Xing Wen 1997 is added to CITATIONS.md" above
+  gives these in words; here they are in the form the test reads: `appendix-row: #xingwen1997 | new | 2026-12-13`;
+  `appendix-row: #xingwen1997 | read | 2026-12`; `appendix-row: #xingwen1996 | added | 2026-12-13`;
+  `appendix-row: #shen1936 | added | 2026-12-13`.
+- **How a source is added from now on.** Add the entry, with no date in it. Add a section to this file that says
+  when it was added and read, with one `appendix-row:` record for each row. Add the same rows to the second table.
+  No test constant changes. A full date written `20YY-MM-DD` inside an entry is refused unless the test lists it,
+  and the test requires a reason with each listed date.
+- **Tests.** In `TestQ1026CitationsB1`: the first table keeps its one hash, because it is closed. Every row of
+  the second table must match exactly one `appendix-row:` record in the section it names, and every such record
+  must have its row. The entries that have no "new" row must be exactly the entries that stood before Xing 1997
+  was added (one hash over their anchors). Each table is checked as one block of lines, so a row written in a
+  way the row checks do not read (two spaces after the pipe, or no opening pipe) fails. Every anchor in the
+  entries must be written `<a id="X"></a>`. Full dates are counted for each entry or section, in place of one
+  total of 215. The line count of the entries became a floor. Four content-pinned lines are found by hash, with
+  no line number stored. `TestBatchQ1049D538` and `TestBatchQ1140Operator` no longer hold this file's total line
+  count, and `TestXing1997Citations` no longer requires the Xing 1997 entry to stand directly before the next
+  one. The class plants each fault on copies that carry a made-up control source, so its plants do not depend on
+  what the real rows or the last section of this file hold. Limits: the tests do not read prose and do not check
+  that a date is true; a line added to the entries is no longer a failure; one dated note swapped for another
+  inside the same entry is not caught; a full date of another century (a publication date) is not counted; a
+  section of this file is a line that starts `## ` at the margin.
+- Design by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. Reviewed before landing by OpenAI Codex
+  (`gpt-6.3-astra`), one round. Its findings added the block check, the anchor check and the reason rule, made
+  the class's plants independent of the real rows, and corrected the wording of the appendix paragraph and of
+  this section.

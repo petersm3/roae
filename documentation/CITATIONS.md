@@ -3011,3 +3011,18 @@ the fact (a publication or retrieval date) or of a link address, and the rest ar
 | [#meyer1998](#meyer1998) | read | 2026-07-04 | [analyzed 2026-07-04] |
 | [#yinjiangcheng2023](#yinjiangcheng2023) | read | 2026-10-09 | [read in full 2026-10-09] |
 | [#benjamini-yekutieli2001](#benjamini-yekutieli2001) | added | 2026-11-13 | (added 2026-11-13, CX-37C-K) |
+
+### Later entries, additions and readings
+
+The table above is closed: it holds the dated notes that were moved out of the entries. An entry added later is
+written with no date of reading or addition in it. For those entries, and for later additions to an entry and later
+readings of a source, the dated record is a section of [HISTORY.md](HISTORY.md), named in the last column. That
+section holds one record of the form `appendix-row: #anchor | kind | date(s)` for each row here. Kinds: "new", the
+entry was added on that date; "added", text was added to an entry that already stood; "read", the source was consulted.
+
+| anchor | kind | date(s) | HISTORY.md section that holds the dated record |
+|---|---|---|---|
+| [#xingwen1997](#xingwen1997) | new | 2026-12-13 | 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md |
+| [#xingwen1997](#xingwen1997) | read | 2026-12 | 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md |
+| [#xingwen1996](#xingwen1996) | added | 2026-12-13 | 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md |
+| [#shen1936](#shen1936) | added | 2026-12-13 | 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md |

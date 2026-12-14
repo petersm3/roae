@@ -72109,7 +72109,8 @@ class TestBatchQ1049D538(unittest.TestCase):
     test requires each new text once and each old text nowhere, and the red test puts every old text back and requires
     every site to be reported. Every check is an exact string with a fixed count, written out here. Limits: these
     tests do not parse the prose, do not check that any sentence is true, and do not check the rendering of the
-    Markdown. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+    Markdown. Since Q-1286 the line count of CITATIONS.md is not held here; its exact strings still are.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     CX = "CX-37H-M"   # the ledger id this row is given at push time; change it here and nowhere else in this class
@@ -72150,9 +72151,8 @@ class TestBatchQ1049D538(unittest.TestCase):
             "plausible but not provable from the\ntexts;"),
     )
     ENTRY_DATE = "2026-12-13"   # the date of the ledger entry and of the two dated notes (G and F)
-    LINES = {G: 933, C: 3013, S: 510, F: 193}   # C re-measured on the Q-1026 tree this lands on (2971 at 5a94b8d1;
-                                                # Q-1026 B1-B4 and the Wilhelm & Baynes move leave 2970; this batch adds none)
-                                                # + 43: the Xing 1997 entry and its three additions (push 3), re-measured: 3013
+    LINES = {G: 933, S: 510, F: 193}
+    # Q-1286: CITATIONS.md (C) is no longer held here: its count moved with every added source; TestQ1026CitationsB1 holds the body's floor.
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -76892,7 +76892,8 @@ class TestBatchQ1140Operator(unittest.TestCase):
     knowledge,"; and CORRECTIONS.md says why the cloud sweep left five frozen pre-registrations unedited. Each new
     fragment is present once, each old phrase is left only inside its dated note, each edited file keeps the line
     count it had on the parent tree, the five files still match digests their escrow page publishes, and the ledger
-    and history entries exist. Red on the parent tree, which carries every old phrase outside any note.
+    and history entries exist. Red on the parent tree, which carries every old phrase outside any note. Since Q-1286
+    CITATIONS.md's line count is not held among the N2 siblings; its fragments still are.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; answers recommended by claude-fable-5-2."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -76925,7 +76926,7 @@ class TestBatchQ1140Operator(unittest.TestCase):
     # N2's siblings (Codex review of Q-1153, F9 and F10; PARTITION_STABILITY_BOUNDARIES.md:3 from the v4
     # pre-check, I-1): file -> (lines, [(new, old)], [notes], [old phrases])
     SIBLINGS = {
-        'documentation/CITATIONS.md': (3013, [   # + 43: the Xing 1997 entry and its three additions (push 3); 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J); + 90: the Q-1026 B1 appendix appended at the end; + 2: the Q-1026 B4 reader note under the title; + 1: one more appendix row (B3); - 94: the Wilhelm & Baynes record moved to CORRECTIONS.md CX-37H-L (96 lines out, 2 in)
+        'documentation/CITATIONS.md': (None, [   # Q-1286: the line count is no longer held (was 3013). + 43: the Xing 1997 entry and its three additions (push 3); 2948 + 23: four cite-only entries after the Lean 4 entry (Q-1095, CX-37H-J); + 90: the Q-1026 B1 appendix appended at the end; + 2: the Q-1026 B4 reader note under the title; + 1: one more appendix row (B3); - 94: the Wilhelm & Baynes record moved to CORRECTIONS.md CX-37H-L (96 lines out, 2 in)
             ('Revealed that at three budgets the greedy boundary minimum was 4, 5 and 5 (4 at 10T,',
              'Revealed that the boundary-minimum is monotone non-decreasing with scale (greedy minimum: 4 at 10T,'),
             ('and that KW sits at the C3 ceiling, not the floor, reaffirmed at 560T. (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37G-L)',
@@ -77091,7 +77092,7 @@ class TestBatchQ1140Operator(unittest.TestCase):
         for phrase in olds:
             if phrase in rest:
                 out.append("old phrase outside its dated note: %s" % phrase)
-        if t.count("\n") != n:
+        if n is not None and t.count("\n") != n:   # Q-1286: None = the count is not held (CITATIONS.md)
             out.append("line count changed")
         return out
 
@@ -81164,30 +81165,198 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
 class TestQ1026CitationsB1(unittest.TestCase):
     """Q-1026 sub-batch B1: CITATIONS.md's consultation brackets lose their dates, and the dates move to the
     appendix at the foot of the file, one row per bracket, with the bracket's old words kept verbatim. The
-    eleven bare `*(Added <date>.)*` notes move there too. Nothing above the appendix changes line count.
+    eleven bare `*(Added <date>.)*` notes move there too.
     (a) No consultation bracket in the body holds a date (full or year-month), and no bare Added note is left.
         A correction bracket ([CORRECTED …], [SCOPED …], …) is out of B1's scope and is not judged here.
-    (b) The appendix has exactly the pinned number of rows of each kind, each naming an anchor that exists,
-        each carrying its dates in the date column.
+    (b) The appendix's first table has exactly the pinned number of rows of each kind, each naming an anchor that
+        exists, each carrying its dates in the date column.
     (c) Nothing is lost: every word of each moved bracket, dates aside, is still in its own entry.
-    (d) Line-neutral: the body keeps its line count and the content-pinned lines keep their hashes.
-    (e) Ratchet: the body may not carry more dated lines than B1 left.
+    (d) The body may not lose lines (a floor), and each of four content-pinned lines is found exactly once, by hash.
+    (e) Full dates are counted per entry or section ("segment"), exactly: DATED_PER_SEGMENT plus the rows of
+        DATED_ALLOW. A full date here is one written 20YY-MM-DD, also between underscores. Each DATED_ALLOW row
+        must give a reason, and a date listed n times must stand n times in its segment. Two segments may not
+        share a key. test_e plants each of these on a copy of the body.
+    Q-1286 (2026-12, design by Claude Fable 5.2): the first table is CLOSED. Every row in it was checked word for word
+    against its entry as it stood at 5a94b8d1, and no later row can be, so it keeps one hash and its row counts. Below
+    it, under LATER_HEAD, a second table holds the rows for later entries, later additions and later readings. Each
+    of its rows names a section of HISTORY.md, and that section holds a matching line
+    `appendix-row: #anchor | kind | date(s)`:
+    (h) every later row matches exactly one such record in the section it names, and every such record has its row;
+        each row's anchor stands once in the body; an anchor has at most one "new" row; and the anchors with no "new"
+        row are exactly the anchors that stood before Xing 1997 was added (one hash, LEGACY_ANCHORS_SHA);
+    (i) the same check on planted copies. The plants work on the real files PLUS this class's own control source (an
+        entry, three rows and a HISTORY section, all made-up names, appended by `_fixture`), so they do not depend on
+        what the real second table or the last real HISTORY section hold: a later row deleted, or one digit of its
+        date changed (first, middle and last row); its kind, anchor or section changed; a row duplicated; a row with
+        no record; a record with no row; a new entry with no row; a "new" row for an old entry; an old anchor
+        renamed; an anchor twice; a record moved to another section; a record given twice; a section heading twice.
+        The control source itself is the positive control: a source added and text added to an old entry pass (h)
+        and the date count of (e) with no constant changed.
+    After the Codex round of 2026-12-14 (unit B):
+    (j) each table is checked as ONE BLOCK of lines (finding 1). Its rows are the lines that start `| [#`. They
+        must stand together, directly under the two heading lines of the table, with one empty line after the last
+        and nothing below it. Above the first table's heading lines no line may hold a `|`; above the second
+        table's stand exactly an empty line, LATER_INTRO and an empty line. So a row written another way (two
+        spaces after the pipe, no opening pipe), a line of text glued under the table, or a missing delimiter line
+        fails, in either table; test_i and test_j plant each;
+    (k) every `id` or `name` attribute in the body must be written `<a id="X"></a>` (finding 3): an entry anchored
+        with single quotes or a stray space is otherwise invisible to the anchor set;
+    (l) a `## ` line of HISTORY.md that does not start at the margin fails (finding 5): Markdown reads it as a
+        heading, and this class would not.
+    Adding a source: add the entry, with no date in it; add a section to HISTORY.md that says when it was added and
+    read, with one `appendix-row:` record for each row; add the same rows to the second table. No constant here changes.
+    Limits: nothing here reads prose or checks that a date is true; a source needs no "read" row; a full date of
+    another century (19YY-MM-DD: a publication date) is not counted, and five stand in the entries today; a HISTORY
+    section is a line that starts `## ` and nothing else (a heading underlined with dashes is not seen); the
+    year-month rule of (a) is unchanged and still uses word boundaries; one dated note
+    swapped for another inside the same entry is not caught; a net-zero change of body lines is not caught; a line
+    added to the body is no longer a failure (the floor allows it, so that a source can be added); a pinned line
+    moved with its text unchanged is the citation gate's to report; a new entry placed so that old dated text falls
+    after its anchor moves those dates into the new segment and fails, loudly, until it is placed elsewhere.
     Neighbour mutants (see the lane notes): a date put back in a bracket, a year-month date, a bare Added note
-    put back, a row deleted, a row's anchor bent, a remainder bracket deleted, the heading renamed, a line
-    inserted in the body, a new dated line in the body must each fail; a dated [CORRECTED …] bracket, a
-    retrieval date (`as of`), and a dated bracket inside the appendix must each pass."""
+    put back, a row of the first table deleted, changed, duplicated, moved or added, its anchor bent, a remainder
+    bracket deleted, the heading renamed, a body line deleted, a pinned line edited or duplicated, a new dated line
+    in the body must each fail; a dated [CORRECTED …] bracket, a retrieval date (`as of`), and a dated bracket inside
+    the appendix must each pass."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
     CIT = "documentation/CITATIONS.md"
+    HIS = "documentation/HISTORY.md"
     HEAD = "## Appendix — consultation and revision record (by anchor)"
-    BODY_LINES = 2922   # 2971 + 2: the B4 reader note under the title; - 94: the Wilhelm & Baynes record moved to CX-37H-L
-                        # (96 lines out, 2 in). The one re-pin ran after the body edits, the move and the note.
-                        # + 43: the Xing 1997 entry and its three additions (push 3; TestXing1997Citations), re-measured.
-    ROWS = {"read": 68, "added": 12}   # + 1 added: the B3 Benjamini-Yekutieli note, which named its CX entry
-    DATED_BODY_LINES_MAX = 215   # 235 after B1. - 9: at nine of the ten B3 sites the edited line holds no full date now (the tenth, item 3
-                                 # of "What is original to ROAE", keeps other dates). - 1: one "2026-08-16/29 entry"
-                                 # reference to HISTORY.md became a link (the other one still has a date, inside its
-                                 # link address). - 10: the dated lines of the Wilhelm & Baynes record, moved to CX-37H-L.
-    PINNED = {525: "b30630a81f9a", 540: "2e8f9a93b744", 1688: "84b9a2db2239", 2830: "e7c76e1f71ed"}   # keys re-measured after the Xing 1997 lines (were 521, 536, 1645, 2787); hashes unchanged
+    LATER_HEAD = "### Later entries, additions and readings"   # Q-1286: the second table, below the closed one
+    BODY_LINES_MIN = 2922   # Q-1286: a FLOOR (the body may not lose lines), no longer an exact count, so that a source
+                            # can be added with no re-pin. Measured at 0f4ab0c8 and again at d354615a. History of the old
+                            # exact pin: 2971 + 2 (the B4 reader note) - 94 (the Wilhelm & Baynes record moved to
+                            # CX-37H-L) + 43 (the Xing 1997 entry and its three additions, push 3).
+    ROWS = {"read": 68, "added": 12}   # the first (closed) table; + 1 added: the B3 Benjamini-Yekutieli note, which named its CX entry
+    # Q-1286: the four content-pinned body lines, by hash alone (sha256 of the line plus "\n", 12 hex). Each must be the
+    # hash of exactly one body line; no line number is stored, and test_d prints where each stands.
+    PINNED_HASHES = ("b30630a81f9a", "2e8f9a93b744", "84b9a2db2239", "e7c76e1f71ed")
+    # Q-1286: the number of full dates (YYYY-MM-DD) in each segment of the body, exact both ways. A segment starts at a
+    # line holding `<a id="X"></a>` (key "#X", the first id on the line) or at a Markdown heading (key: the heading
+    # line); text before the first is segment "". Segments with no full date are not listed (their count is 0).
+    # Measured on d354615a: 89 segments, 263 dates. A count here falls only when a date leaves the entries.
+    DATED_PER_SEGMENT = {
+        '### C1 — pair structure (reverse / inverse / complement pairs)': 3,
+        '#kongyingda': 6,
+        '#lixueqin2003': 1,
+        '#mamingzong2023': 2,
+        '### C3 — complement distance minimization': 2,
+        '#barrett2019': 7,
+        '#xugua': 5,
+        '### C5 — transition-distance multiset': 3,
+        '### Pair structure + no-5-line + complement proximity as a *joint* constraint system': 2,
+        '#shaoyong': 2,
+        '#luojianjin2017': 1,
+        '#shiwen1984': 1,
+        '#dinglianghao2024': 9,
+        '## Independent statistical analyses of King Wen vs random permutations': 6,
+        '## The (Z/2)⁶ hexagram algebra and hexagram-level group actions — priority ceded': 3,
+        '#ouyang1992': 1,
+        '#shen1936': 6,
+        '#xingwen2021': 1,
+        '#jiaoxun': 2,
+        '#laizhide': 2,
+        '#wucheng': 10,
+        '#zhuyuansheng': 2,
+        '#yuyan': 7,
+        '#cuishu': 6,
+        '#chenxiejun2001': 1,
+        '#pu2003': 7,
+        '#lishangxin2004': 1,
+        '#jiangguanghui2004': 2,
+        '#wangzhenfu2005': 4,
+        '#xiejinliang2004': 3,
+        '#chenrenren2005': 7,
+        '#fangzhensan2005': 3,
+        '#xiexiangrong2005': 4,
+        '#kondo2005': 2,
+        '#sun-li2008': 3,
+        '#hezeheng2009': 3,
+        '#lishangxin2000': 3,
+        '#lishangxin2002': 5,
+        '#li2007': 2,
+        '#suenaga2012': 3,
+        '#luojianjin2015': 1,
+        '### Additional works reviewed for priority': 1,
+        '#wangjunlong2002': 3,
+        '#suzhi2017': 1,
+        '### The 2026-08 prior-art acquisition round — annotated (added 2026-08-29)': 4,
+        '#huangshisheng1997': 3,
+        '#liuyongkun2024': 1,
+        '#fisher-yates1938': 1,
+        '#purdom1978': 2,
+        '### Equivariance / symmetry arguments': 1,
+        '### SAT solving, proof checking, and certified model counting': 1,
+        '#demoura-ullrich2021': 1,
+        '#lammich2017': 1,
+        '#heule-acl2-2017': 1,
+        '#veripb-dominance2022': 1,
+        '#mice2022': 1,
+        '#zlib': 4,
+        "## What is original to ROAE (to the best of this author's knowledge)": 9,
+        '## The "Uniqueness Conjecture" — attribution note (added 2026-07-11)': 4,
+        '## Attributed candidate rules under population test (2026-07-02)': 2,
+        '#hacker-moore2003': 5,
+        '#yufan': 3,
+        '## Trigram-level theorems (2026-07-11) — per-result credits': 3,
+        '## First-principles optimality of the pairing (C1) — Radisic 2026': 2,
+        '## Textual scholarship (reference)': 1,
+        '#chan2026': 4,
+        '#davis2012': 5,
+        '#drasny2007': 2,
+        '#ge2026': 2,
+        '#hacker1987': 1,
+        '#hershock1991': 1,
+        '#li2008': 1,
+        '#mckenna-mair1979': 1,
+        '#radisic2026': 1,
+        '#schulz1990-motifs': 1,
+        '#schulz2016': 1,
+        '#schulz-cunningham1990': 3,
+        '#shaughnessy2022': 1,
+        '### Classical sources': 1,
+        '#meyer1998': 7,
+        '#vandenberghe1999': 7,
+        '#drasny-yiglobe': 1,
+        '#schoter-yijingalgebra': 1,
+        '#hacker-moore-zhouyi': 10,
+        '## Goldenberg, Daniel S. (1975)': 1,
+        '#wudeng': 2,
+        '#yinjiangcheng2023': 1,
+        '## Multiple testing under dependence — the observable roster (added 2026-11-13)': 1,
+        '## Divisibility of counts, and the Z_4 coordinates — the Q-735 note (added 2026-11-13)': 7,
+    }
+    # Q-1286: a full date that is part of the fact (a publication or retrieval date) in a segment, listed with its
+    # reason: (segment key, date, reason). Each row adds one to its segment's count, and its date must occur there.
+    DATED_ALLOW = ()
+    # Q-1286: sha256 of the sorted anchors that have no "new" row in the second table, joined by "\n" with a final
+    # "\n": the 173 anchors that stood before Xing 1997 was added (measured at 0f4ab0c8 and d354615a).
+    LEGACY_ANCHORS_SHA = "050a828c3eb3697b62c222ce01df54be2a6174dd97070389d5d10c45fe619e64"
+    LATER_INTRO = (
+        "The table above is closed: it holds the dated notes that were moved out of the entries. An entry added later is\n"
+        "written with no date of reading or addition in it. For those entries, and for later additions to an entry and later\n"
+        "readings of a source, the dated record is a section of [HISTORY.md](HISTORY.md), named in the last column. That\n"
+        "section holds one record of the form `appendix-row: #anchor | kind | date(s)` for each row here. Kinds: \"new\", the\n"
+        "entry was added on that date; \"added\", text was added to an entry that already stood; \"read\", the source was consulted.\n")
+    # Codex 2026-12-14 (unit B, finding 1): the two heading lines of each table, and the one problem string per table
+    TABLE_HEAD_1 = ("| anchor | kind | date(s) | record (verbatim, as it stood in the entry) |", "|---|---|---|---|")
+    TABLE_HEAD_2 = ("| anchor | kind | date(s) | HISTORY.md section that holds the dated record |", "|---|---|---|---|")
+    SHAPE_1 = ("table-shape (first table): its rows (the lines that start `| [#`) must stand together directly under its two "
+               "heading lines, with one empty line after the last and nothing below; no line above them may hold a `|`")
+    SHAPE_2 = ("table-shape (second table): under the heading must stand an empty line, the paragraph as written, an empty "
+               "line, the two heading lines of the table, the rows (the lines that start `| [#`), one empty line, and nothing else")
+    ANCHOR_SHAPE = "anchor-shape: %d id or name attribute(s) in the body are not written `<a id=\"X\"></a>`"
+    HIS_HEADING = "history-heading: a `## ` line of HISTORY.md does not start at the margin: "
+    # Codex 2026-12-14 (unit B, finding 4): a full date. Not \b, which an underscore defeats (`_2026-12-15_`).
+    FULL_DATE = re.compile(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)")
+    # Codex 2026-12-14 (unit B, finding 2): this class's own control source, for test_i. Made-up names and a far date.
+    FIX_ANCHOR = "zzcontrol2099"
+    FIX_SEC = "2099-12-31 — a control source is added to CITATIONS.md"
+    FIX_ROWS = (("zzcontrol2099", "new", "2099-12-31"), ("zzcontrol2099", "read", "2099-12"), ("shen1936", "added", "2099-12-31"))
+    LATER_ROW = re.compile(r"^\| \[#([^\]]+)\]\(#\1\) \| (new|added|read) \| ([^|]+?) \| ([^|]+?) \|$")
+    LATER_DATES = re.compile(r"20\d\d-\d\d(-\d\d)?(, 20\d\d-\d\d(-\d\d)?)*")
+    DECL = re.compile(r"`appendix-row: #([^ |`]+) \| (new|added|read) \| ([^|`]+?)`")
+    ANCHOR_SET = "anchor-set: the entries with no \"new\" row are not the entries that stood before Xing 1997 (LEGACY_ANCHORS_SHA)"
     CONS = re.compile(r"\b(read|analyzed|located|obtained|purchased|swept)\b")
     CXHEAD = re.compile(r"\[(CORRECTED|SCOPED|WITHDRAWN|FIRSTNESS|RETRACTED|MEASURED|SUPERSEDED|AMENDED)")
     YM = re.compile(r"\b20\d\d-\d\d(?:-\d\d(?:/\d\d)?)?\b")
@@ -81200,6 +81369,24 @@ class TestQ1026CitationsB1(unittest.TestCase):
         idx = [i for i, l in enumerate(lines) if l == self.HEAD]
         self.assertEqual(len(idx), 1, "appendix heading must occur exactly once; scope not found, NOTHING checked")
         return lines[:idx[0]], lines[idx[0] + 1:]
+
+    def _tables(self, app):
+        """Q-1286: (the first, closed table's lines, the lines under LATER_HEAD). The heading must stand once."""
+        idx = [i for i, l in enumerate(app) if l == self.LATER_HEAD]
+        self.assertEqual(len(idx), 1, "the later-rows heading must occur exactly once in the appendix; scope not found, NOTHING checked")
+        return app[:idx[0]], app[idx[0] + 1:]
+
+    def _shape_ok(self, part, head, above=None):
+        """Codex 2026-12-14 (unit B, finding 1): is the table in `part` one block? Its rows (the lines that start
+        `| [#`) stand together, directly under the two lines `head`; after the last row comes one empty line and
+        nothing more; and the lines above `head` are exactly `above` (when given) or hold no `|` (when not)."""
+        rows = [k for k, l in enumerate(part) if l.startswith("| [#")]
+        if not rows:
+            return False
+        lo, hi = rows[0], rows[-1]
+        if hi - lo + 1 != len(rows) or lo < 2 or tuple(part[lo - 2:lo]) != tuple(head) or part[hi + 1:] != [""]:
+            return False
+        return part[:lo - 2] == above if above is not None else not any("|" in l for l in part[:lo - 2])
 
     def _brackets(self, body):
         text = "\n".join(body)
@@ -81233,7 +81420,7 @@ class TestQ1026CitationsB1(unittest.TestCase):
 
     def test_b_appendix_rows(self):
         body, app = self._split()
-        rows = self._rows(app)
+        rows = self._rows(self._tables(app)[0])
         for kind, n in self.ROWS.items():
             self.assertEqual(sum(1 for r in rows if r[1] == kind), n, kind)
         anchors = set(re.findall(r'<a id="([^"]+)"></a>', "\n".join(body)))
@@ -81257,7 +81444,7 @@ class TestQ1026CitationsB1(unittest.TestCase):
             e = heads[k + 1][0] if k + 1 < len(heads) else len(text)
             block[a] = block.get(a, "") + text[s:e]
         tok = lambda s: re.findall(r"[^\W_]+(?:['’][^\W_]+)?", self.YM.sub(" ", s))
-        for a, kind, dates, rec in self._rows(app):
+        for a, kind, dates, rec in self._rows(self._tables(app)[0]):
             if kind != "read":
                 continue
             have = collections.Counter(tok(block[a]))
@@ -81265,22 +81452,94 @@ class TestQ1026CitationsB1(unittest.TestCase):
             missing = need - have
             self.assertFalse(missing, (a, dict(missing)))
 
-    def test_d_line_neutral(self):
+    def test_d_body_floor_and_content_pins(self):
         body, _ = self._split()
-        self.assertEqual(len(body), self.BODY_LINES + 1)   # the blank line before the heading
+        self.assertGreaterEqual(len(body) - 1, self.BODY_LINES_MIN,   # the blank line before the heading is not counted
+                                "the body lost lines: a deletion in the entries (the floor is a ratchet; raise it only on purpose)")
         self.assertEqual(body[-1], "")
-        for n, h in self.PINNED.items():
-            self.assertEqual(hashlib.sha256((body[n - 1] + "\n").encode("utf-8")).hexdigest()[:12], h, n)
+        at = []
+        for h in self.PINNED_HASHES:
+            where = [i + 1 for i, l in enumerate(body) if hashlib.sha256((l + "\n").encode("utf-8")).hexdigest()[:12] == h]
+            self.assertEqual(len(where), 1, "content-pinned line %s found %d times, want once" % (h, len(where)))
+            at.append(where[0])
+        print("\nB1_PINNED_AT=%s" % ",".join(str(n) for n in at))
+        print("B1_BODY_LINES=%d (floor %d)" % (len(body) - 1, self.BODY_LINES_MIN))
 
-    def test_e_dated_body_ratchet(self):
+    def _segments(self, body):
+        """Q-1286: ({segment key: number of full dates}, {segment key: the segment's text}, [keys that start twice])
+        for the body; see DATED_PER_SEGMENT."""
+        seg, cnt, txt, starts = "", {}, {}, {}
+        for l in body:
+            m = re.search(r'<a id="([^"]+)"></a>', l)
+            if m:
+                seg = "#" + m.group(1)
+                starts[seg] = starts.get(seg, 0) + 1
+            elif re.match(r"#{1,6} ", l):
+                seg = l
+                starts[seg] = starts.get(seg, 0) + 1
+            cnt[seg] = cnt.get(seg, 0) + len(self.FULL_DATE.findall(l))
+            txt[seg] = txt.get(seg, "") + l + "\n"
+        return cnt, txt, sorted(k for k, v in starts.items() if v > 1)
+
+    def _dated_problems(self, body, allow=None):
+        allow = self.DATED_ALLOW if allow is None else allow
+        cnt, txt, twice = self._segments(body)
+        # Codex 2026-12-14 (unit B, finding 4): two segments with one key would share one counter
+        probs = ["segment key stands twice, so its dates cannot be counted apart: %r" % k[:70] for k in twice]
+        want, listed = dict(self.DATED_PER_SEGMENT), {}
+        for k, d, why in allow:
+            want[k] = want.get(k, 0) + 1
+            listed[(k, d)] = listed.get((k, d), 0) + 1
+            if not (isinstance(why, str) and why.strip()):
+                probs.append("DATED_ALLOW row (%r, %s) gives no reason" % (k[:70], d))
+        for k in sorted({k for k, v in cnt.items() if v} | {k for k, v in want.items() if v}):
+            if cnt.get(k, 0) != want.get(k, 0):
+                probs.append("segment %r has %d full date(s), want %d: move a new date to the second table and HISTORY.md, "
+                             "or list it in DATED_ALLOW with the reason it is part of the fact, or lower the count if a date "
+                             "was removed" % (k[:70], cnt.get(k, 0), want.get(k, 0)))
+        for (k, d), n in sorted(listed.items()):   # a date listed n times must stand n times in its segment
+            have = len(re.findall(r"(?<!\d)%s(?!\d)" % re.escape(d), txt.get(k, ""))) if self.FULL_DATE.fullmatch(d) else 0
+            if have < n:
+                probs.append("DATED_ALLOW lists (%r, %s) %d time(s) and its segment holds that full date %d time(s)" % (k[:70], d, n, have))
+        return probs
+
+    def test_e_dated_per_segment(self):
         body, _ = self._split()
-        n = sum(1 for l in body if re.search(r"\b20\d\d-\d\d-\d\d\b", l))
-        self.assertLessEqual(n, self.DATED_BODY_LINES_MAX)
+        self.assertEqual(self._dated_problems(body), [])
+        self.assertEqual(sum(self.DATED_PER_SEGMENT.values()), sum(self._segments(body)[0].values()) - len(self.DATED_ALLOW))
+        # Planted copies of the body (Codex 2026-12-14, unit B, finding 4). The plant goes at the foot of the last
+        # segment; the expected text is built here from DATED_PER_SEGMENT, not taken from the helper.
+        self.assertEqual(body[-1], "")
+        key = list(self._segments(body)[1])[-1]
+        base = self.DATED_PER_SEGMENT.get(key, 0) + sum(1 for k, _, _ in self.DATED_ALLOW if k == key)
+        seg = "segment %r has %d full date(s), want %%d: " % (key[:70], base + 1)
+        head = next(l for l in body if re.match(r"#{1,6} ", l))
+        self.assertNotEqual(head, key, "precondition: the first heading is not the last segment")
+        row = lambda d, why: (key, d, why)
+        for name, extra, allow, want in (
+                ("a full date added to an entry", ["Control 2099-12-31."], (), [seg % base]),
+                ("the same between underscores", ["[read _2099-12-31_]"], (), [seg % base]),
+                ("the same, listed with its reason", ["Control 2099-12-31."], (row("2099-12-31", "a control"),), []),
+                ("listed with an empty reason", ["Control 2099-12-31."], (row("2099-12-31", " "),),
+                 ["DATED_ALLOW row (%r, 2099-12-31) gives no reason" % key[:70]]),
+                ("one date listed twice to let a second date in", ["Control 2099-12-31 and 2099-12-30."],
+                 (row("2099-12-31", "a control"), row("2099-12-31", "a control")),
+                 ["DATED_ALLOW lists (%r, 2099-12-31) 2 time(s) and its segment holds that full date 1 time(s)" % key[:70]]),
+                ("a listed date that is not there", [], (row("2099-12-31", "a control"),),
+                 ["segment %r has %d full date(s), want %d: " % (key[:70], base, base + 1),
+                  "DATED_ALLOW lists (%r, 2099-12-31) 1 time(s) and its segment holds that full date 0 time(s)" % key[:70]]),
+                ("a heading given twice", [head], (),
+                 ["segment key stands twice, so its dates cannot be counted apart: %r" % head[:70]])):
+            got = sorted(self._dated_problems(body[:-1] + extra + [""], tuple(self.DATED_ALLOW) + allow))
+            self.assertEqual(len(got), len(want), (name, got))
+            for g, w in zip(got, sorted(want)):
+                self.assertTrue(g.startswith(w), (name, g, w))
 
     # ---- Codex Q1026I19-05/-03: the rows are checked against a fixed digest measured from the reviewed row lines, the date
     # column is exactly the record's dates, and, when this clone has the base commit, every record is word for word
     # in its own entry as that entry stood there. One record has words left out, marked "…" (a pointer to private notes).
-    APP_ROWS_SHA = "fec96808218455afb3059a0c32226ada9788f914d102370a3b63ffcb559be322"
+    # Q-1286: this is the FIRST (closed) table only; the digest is the old APP_ROWS_SHA, the same value.
+    LEGACY_ROWS_SHA = "fec96808218455afb3059a0c32226ada9788f914d102370a3b63ffcb559be322"
     B1_BASE = "5a94b8d19f0a8e46472f73b96932e03cb292c5ad"
     B1_SHORTENED = {"ouyang1990": ("[analyzed 2026-07; …]", "[analyzed 2026-07; ")}   # anchor: (the row, what must be at base)
     # Codex Q1026I19D-04: the appendix says what the "…" stands for; that sentence is pinned as written
@@ -81296,8 +81555,10 @@ class TestQ1026CitationsB1(unittest.TestCase):
 
     def _row_problems(self, app, base_text=None):
         probs = []
+        if not self._shape_ok(app, self.TABLE_HEAD_1):   # Codex 2026-12-14 (unit B, finding 1): the hash below reads only
+            probs.append(self.SHAPE_1)                    # the lines that start `| [#`, so the block is checked first
         rowlines = [l for l in app if l.startswith("| [#")]
-        if hashlib.sha256(("\n".join(rowlines) + "\n").encode("utf-8")).hexdigest() != self.APP_ROWS_SHA:
+        if hashlib.sha256(("\n".join(rowlines) + "\n").encode("utf-8")).hexdigest() != self.LEGACY_ROWS_SHA:
             probs.append("rows-sha")
         rows = self._rows(app)
         if len(rows) != len(rowlines):
@@ -81325,16 +81586,19 @@ class TestQ1026CitationsB1(unittest.TestCase):
                     probs.append("not-at-base:" + a)
         return probs
 
-    def test_g_rows_pinned_and_word_for_word_at_base(self):
-        _, app = self._split()
+    def _base_text(self):
         have = subprocess.run(["git", "-C", self.ROOT, "cat-file", "-e", self.B1_BASE + "^{commit}"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-        base = None
-        if have:
-            base = subprocess.run(["git", "-C", self.ROOT, "show", self.B1_BASE + ":" + self.CIT], stdout=subprocess.PIPE,
-                                  check=True).stdout.decode("utf-8")
-        self.assertEqual(self._row_problems(app, base), [])
-        print("\nB1_BASE_LEG=%s" % ("PASS (every record is in its own entry at %s; #ouyang1990 as far as its \"…\")" % self.B1_BASE[:8] if have else
+        if not have:
+            return None
+        return subprocess.run(["git", "-C", self.ROOT, "show", self.B1_BASE + ":" + self.CIT], stdout=subprocess.PIPE,
+                              check=True).stdout.decode("utf-8")
+
+    def test_g_rows_pinned_and_word_for_word_at_base(self):
+        _, app = self._split()
+        base = self._base_text()
+        self.assertEqual(self._row_problems(self._tables(app)[0], base), [])
+        print("\nB1_BASE_LEG=%s" % ("PASS (every record is in its own entry at %s; #ouyang1990 as far as its \"…\")" % self.B1_BASE[:8] if base is not None else
                                     "NOT-RUN (%s absent; the hash pin still holds)" % self.B1_BASE[:8]))
 
     # ---- B4 (Fable 2026-12-10, item 21 Q4): the reader note, and the appendix sentence that cannot ship stale ----
@@ -81361,10 +81625,221 @@ class TestQ1026CitationsB1(unittest.TestCase):
                      "the entry or entries of [CORRECTIONS.md](CORRECTIONS.md) that it names hold the date and the old words"):
             self.assertEqual(lines[2].count(need), 1, need)
         body, _ = self._split(text)
-        n = sum(1 for l in body if re.search(r"\b20\d\d-\d\d-\d\d\b", l))
+        n = sum(1 for l in body if self.FULL_DATE.search(l))   # the same reading of a full date as test_e
         m = self.APP_SENTENCE.findall(text)
         self.assertEqual(len(m), 1, "the appendix sentence that states the dated-line count")
         self.assertEqual(int(m[0]), n, "the appendix sentence's count is stale: it says %s, the body has %d" % (m[0], n))
+
+    # ---- Q-1286: the second table, each row checked against the HISTORY.md section that holds its dated record ----
+    def _later_problems(self, cit_text, his_text):
+        """Problem strings for the second table against HISTORY.md (texts, so the planted copies below can use it)."""
+        body, app = self._split(cit_text)
+        idx = [i for i, l in enumerate(app) if l == self.LATER_HEAD]
+        if len(idx) != 1:
+            return ["scope: the later-rows heading stands %d times in the appendix, NOTHING checked" % len(idx)]
+        later = app[idx[0] + 1:]
+        probs, rows = [], []
+        if not self._shape_ok(later, self.TABLE_HEAD_2, [""] + self.LATER_INTRO.split("\n")[:-1] + [""]):
+            probs.append(self.SHAPE_2)   # Codex 2026-12-14 (unit B, finding 1): the loop below reads only `| [#` lines
+        for l in later:
+            if not l.startswith("| [#"):
+                continue
+            m = self.LATER_ROW.match(l)
+            if not m:
+                probs.append("row-shape: " + l)
+                continue
+            a, k, d, s = m.groups()
+            if not self.LATER_DATES.fullmatch(d):
+                probs.append("dates-shape: #%s | %s" % (a, d))
+            rows.append((a, k, d, s))
+        heads, decls, cur = {}, {}, None
+        for l in his_text.split("\n"):
+            if l.startswith("## "):
+                cur = l[3:]
+                heads[cur] = heads.get(cur, 0) + 1
+            elif re.match(r"[ \t]+## ", l):   # Codex 2026-12-14 (unit B, finding 5): a heading to Markdown, not to this loop
+                probs.append(self.HIS_HEADING + l.strip())
+            elif cur is not None:
+                for m in self.DECL.finditer(l):
+                    key = (m.group(1), m.group(2), m.group(3), cur)
+                    decls[key] = decls.get(key, 0) + 1
+        for s in sorted({r[3] for r in rows}):
+            if heads.get(s, 0) != 1:
+                probs.append("section not found once in HISTORY.md (%d): %s" % (heads.get(s, 0), s))
+        rc = {}
+        for r in rows:
+            rc[r] = rc.get(r, 0) + 1
+        for r in sorted(set(rc) | set(decls)):
+            if rc.get(r, 0) != 1 or decls.get(r, 0) != 1:
+                probs.append("row/line #%s | %s | %s | %s: rows=%d lines=%d" % (r + (rc.get(r, 0), decls.get(r, 0))))
+        bodytext = "\n".join(body)
+        for a in sorted({r[0] for r in rows}):
+            n = bodytext.count('<a id="%s"></a>' % a)
+            if n != 1:
+                probs.append("anchor not once in the body (%d): #%s" % (n, a))
+        news = {}
+        for a, k, d, s in rows:
+            if k == "new":
+                news[a] = news.get(a, 0) + 1
+        probs += ["new row twice: #%s" % a for a in sorted(news) if news[a] > 1]
+        anchors = re.findall(r'<a id="([^"]+)"></a>', bodytext)
+        if hashlib.sha256(("\n".join(sorted(a for a in anchors if a not in news)) + "\n").encode("utf-8")).hexdigest() != self.LEGACY_ANCHORS_SHA:
+            probs.append(self.ANCHOR_SET)
+        # Codex 2026-12-14 (unit B, finding 3): an anchor written any other way (single quotes, a space before `>`, a
+        # `name`) is not in `anchors`, so its entry would need no row: every id or name attribute must be in the one form
+        loose = len(re.findall(r'(?i)<[a-z][a-z0-9]*\s[^<>]*?\b(?:id|name)\s*=', bodytext))
+        if loose != len(anchors):
+            probs.append(self.ANCHOR_SHAPE % (loose - len(anchors)))
+        return probs
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_h_later_rows_match_history(self):
+        cit, his = self._read(self.CIT), self._read(self.HIS)
+        self.assertEqual(cit.count(self.LATER_INTRO), 1, "the second table's paragraph, as written")
+        probs = self._later_problems(cit, his)
+        if self.ANCHOR_SET in probs:
+            base = self._base_text()
+            if base is not None:   # a help for the reader only; the verdict is the hash
+                now = set(re.findall(r'<a id="([^"]+)"></a>', "\n".join(self._split(cit)[0])))
+                old = set(re.findall(r'<a id="([^"]+)"></a>', "\n".join(self._split(base)[0])))
+                probs.append("(help) anchors now and not at %s: %s; at %s and not now: %s"
+                             % (self.B1_BASE[:8], sorted(now - old), self.B1_BASE[:8], sorted(old - now)))
+        self.assertEqual(probs, [])
+        print("\nB1_LATER_ROWS=%d" % sum(1 for l in self._tables(self._split(cit)[1])[1] if l.startswith("| [#")))
+
+    def _fixture(self, cit, his, rows=True):
+        """Codex 2026-12-14 (unit B, finding 2): the real files plus this class's own control source. PC1, a source
+        added: an undated entry before the Shen 1936 entry, a "new" row and a "read" row. PC3, text added to an old
+        entry: one sentence in the Shen 1936 entry and an "added" row. The three rows go to the foot of the second
+        table and their three records into one new section at the foot of HISTORY.md, so that section is the last one
+        whatever the real file holds. The names are made up and the dates are far off, so no real row, record or
+        section can collide with them."""
+        self.assertNotIn(self.FIX_ANCHOR, cit, "precondition: the control anchor is a made-up name")
+        self.assertNotIn(self.FIX_SEC, his, "precondition: the control section is a made-up name")
+        self.assertTrue(cit.endswith(" |\n") and his.endswith("\n"), "precondition: both files end in a newline, CITATIONS.md after a row")
+        L = cit.split("\n")
+        at = [i for i, l in enumerate(L) if l == '<a id="shen1936"></a>']
+        self.assertEqual(len(at), 1, "precondition: the Shen 1936 anchor stands on a line of its own, once")
+        L.insert(at[0] + 2, "  One more undated sentence.")
+        L[at[0]:at[0]] = ['<a id="%s"></a>' % self.FIX_ANCHOR, "- **Control, A.** (2099). *A control source*. [read in full]"]
+        c = "\n".join(L)
+        if rows:
+            c += "".join("| [#%s](#%s) | %s | %s | %s |\n" % (a, a, k, d, self.FIX_SEC) for a, k, d in self.FIX_ROWS)
+        h = his + "\n## %s\n\n- %s.\n" % (self.FIX_SEC, "; ".join("`appendix-row: #%s | %s | %s`" % r for r in self.FIX_ROWS))
+        return c, h
+
+    def test_i_later_rows_red_plants(self):
+        cit, his = self._read(self.CIT), self._read(self.HIS)
+        self.assertEqual(self._later_problems(cit, his), [], "precondition: the real files are clean")
+        C, H = self._fixture(cit, his)
+        SEC, FA = self.FIX_SEC, self.FIX_ANCHOR
+        rl = lambda c, r, d: "row/line #%s | %s | %s | %s: rows=%d lines=%d" % (tuple(c) + (r, d))
+        fr = [list(r) + [SEC] for r in self.FIX_ROWS]   # the control rows as four cells each, from the constants
+
+        def red(name, c2, h2, want):
+            self.assertEqual(sorted(self._later_problems(c2, h2)), sorted(want), name)
+
+        # positive controls: a source added (PC1) and text added to an old entry (PC3); no constant of this class changes
+        red("PC1+PC3 the control source: an entry, a sentence, three rows, one HISTORY section", C, H, [])
+        self.assertEqual(self._dated_problems(self._split(C)[0]), [], "PC1+PC3: the date count of (e) needs no constant changed")
+        self.assertGreaterEqual(len(self._split(C)[0]) - 1, self.BODY_LINES_MIN)
+        red("PC1-neg the same with the HISTORY section left out", C, his,
+            [rl(r, 1, 0) for r in fr] + ["section not found once in HISTORY.md (0): " + SEC])
+        red("PC1-neg2 the same with the rows left out", self._fixture(cit, his, rows=False)[0], H,
+            [rl(r, 0, 1) for r in fr] + [self.ANCHOR_SET])
+
+        L = C.split("\n")
+        ri = [i for i, l in enumerate(L) if i > L.index(self.LATER_HEAD) and l.startswith("| [#")]
+        cells = lambda line: line[len("| [#"):].split("](", 1)[:1] + line.split(" | ")[1:3] + [line.split(" | ")[3][:-len(" |")]]
+        self.assertEqual([cells(L[i]) for i in ri[-3:]], fr, "the control rows are the last three rows, read back as written")
+        named = {cells(L[i])[0] for i in ri}
+
+        def edit(fn):
+            M = list(L); fn(M); return "\n".join(M)
+
+        for tag, i in (("first", ri[0]), ("middle", ri[len(ri) // 2]), ("last", ri[-1])):
+            c = cells(L[i])
+            self.assertEqual(C.count(L[i] + "\n"), 1, "precondition: the plant site occurs once")
+            red("M18 later row deleted (%s)" % tag, edit(lambda M: M.pop(i)), H,
+                [rl(c, 0, 1)] + ([self.ANCHOR_SET] if c[1] == "new" else []))
+            c2 = list(c); c2[2] = c[2][:2] + ("8" if c[2][2] == "9" else "9") + c[2][3:]   # one digit; no real row has that year
+            red("M19 one digit of a later row's date changed (%s)" % tag,
+                edit(lambda M: M.__setitem__(i, M[i].replace(" | %s | " % c[2], " | %s | " % c2[2]))), H, [rl(c, 0, 1), rl(c2, 1, 0)])
+        # the plants below work on the control rows alone: `last` is its "added" row, `newi` its "new" row
+        newi, last = ri[-3], ri[-1]
+        cn, c = fr[0], fr[2]
+        red("M20 a later row's kind changed", edit(lambda M: M.__setitem__(last, M[last].replace(" | added | ", " | read | "))), H,
+            [rl(c, 0, 1), rl([c[0], "read", c[2], SEC], 1, 0)])
+        red("M20n a 'new' row's kind changed", edit(lambda M: M.__setitem__(newi, M[newi].replace(" | new | ", " | added | "))), H,
+            [rl(cn, 0, 1), rl([cn[0], "added", cn[2], SEC], 1, 0), self.ANCHOR_SET])
+        self.assertEqual(cit.count('<a id="wucheng"></a>'), 1, "precondition: the anchor used by the plants stands once")
+        red("M21 a later row's anchor bent to another real anchor",
+            edit(lambda M: M.__setitem__(last, M[last].replace("[#shen1936](#shen1936)", "[#wucheng](#wucheng)"))), H,
+            [rl(c, 0, 1), rl(["wucheng"] + c[1:], 1, 0)])
+        hh = [l[3:] for l in his.split("\n") if l.startswith("## ")]
+        other = [x for x in hh if hh.count(x) == 1 and "|" not in x][-1]   # a real section, named once, that a row can name
+        red("M22 a later row names another real HISTORY section", edit(lambda M: M.__setitem__(last, M[last].replace(SEC, other))), H,
+            [rl(c, 0, 1), rl(c[:3] + [other], 1, 0)])
+        red("M23 a later row duplicated", edit(lambda M: M.insert(last, M[last])), H, [rl(c, 2, 1)])
+        red("M23n a 'new' row duplicated", edit(lambda M: M.insert(newi, M[newi])), H, [rl(cn, 2, 1), "new row twice: #" + FA])
+        extra = ["wucheng", "read", "2099-12-30", SEC]
+        red("M24 a row with no HISTORY record", C + "| [#wucheng](#wucheng) | read | 2099-12-30 | %s |\n" % SEC, H, [rl(extra, 1, 0)])
+        red("M25 a HISTORY record with no row", C, H + "- `appendix-row: #wucheng | read | 2099-12-30`\n", [rl(extra, 0, 1)])
+        si = L.index('<a id="shen1936"></a>')
+        red("M26 a new entry with no 'new' row", edit(lambda M: M.insert(si, '<a id="zzplant2099"></a>\n- **Plant, A.** (2099). Undated.')),
+            H, [self.ANCHOR_SET])
+        red("M27 a 'new' row, with its HISTORY record, for an old entry", C + "| [#wucheng](#wucheng) | new | 2099-12-30 | %s |\n" % SEC,
+            H + "- `appendix-row: #wucheng | new | 2099-12-30`\n", [self.ANCHOR_SET])
+        red("M28 an old anchor renamed", C.replace('<a id="wucheng"></a>', '<a id="wucheng2"></a>'), H,
+            [self.ANCHOR_SET] + (["anchor not once in the body (0): #wucheng"] if "wucheng" in named else []))
+        red("M29 the anchor of a 'new' row present twice", edit(lambda M: M.insert(si, '<a id="%s"></a>' % FA)), H,
+            ["anchor not once in the body (2): #" + FA])
+        red("M29b an old anchor present twice", edit(lambda M: M.insert(si, '<a id="shen1936"></a>')), H,
+            ["anchor not once in the body (2): #shen1936", self.ANCHOR_SET])
+        d0 = "`appendix-row: #%s | %s | %s`" % tuple(c[:3])
+        self.assertEqual(H.count(d0), 1, "precondition: the moved record stands once")
+        moved = H.replace(d0, "(moved)").replace("\n## %s\n" % other, "\n## %s\n\n- %s\n" % (other, d0), 1)
+        red("M30 a HISTORY record moved to another section", C, moved, [rl(c, 1, 0), rl(c[:3] + [other], 0, 1)])
+        red("M32 the same HISTORY record twice", C, H + "- " + d0 + "\n", [rl(c, 1, 2)])
+        red("M35 the section heading twice", C, H + "\n## " + SEC + "\n", ["section not found once in HISTORY.md (2): " + SEC])
+        # Codex 2026-12-14 (unit B): findings 3, 5 and 1, each as a plant
+        red("M36 an entry whose anchor is written with single quotes, and no row",
+            edit(lambda M: M.insert(si, "<a id='zzplant2099'></a>\n- **Plant, A.** (2099). Undated.")), H, [self.ANCHOR_SHAPE % 1])
+        red("M36b an entry whose anchor has a space before its `>`, and no row",
+            edit(lambda M: M.insert(si, '<a id="zzplant2099" ></a>\n- **Plant, A.** (2099). Undated.')), H, [self.ANCHOR_SHAPE % 1])
+        self.assertEqual(H.count("\n## %s\n\n" % SEC), 1)
+        red("M37 a ` ## ` heading inside the section, above its records", C,
+            H.replace("\n## %s\n\n" % SEC, "\n## %s\n\n ## An inner heading\n\n" % SEC), [self.HIS_HEADING + "## An inner heading"])
+        two = "|  [#shen1936](#shen1936) | added | 2099-12-30 | %s |" % SEC   # two spaces after the pipe: a row to Markdown
+        red("M38 an unrecorded row with two spaces after its pipe, under the last row", C + two + "\n", H, [self.SHAPE_2])
+        red("M38b the same among the rows", edit(lambda M: M.insert(last, two)), H, [self.SHAPE_2])
+        red("M39 an unrecorded row with no opening pipe", C + two[3:] + "\n", H, [self.SHAPE_2])
+        red("M40 the line under the column names deleted", edit(lambda M: M.pop(ri[0] - 1)), H, [self.SHAPE_2])
+        red("M41 a line of text directly under the last row", C + "A line of text.\n", H, [self.SHAPE_2])
+        red("M42 a line added to the paragraph above the table", edit(lambda M: M.insert(ri[0] - 2, "One more line.")), H, [self.SHAPE_2])
+
+    def test_j_first_table_shape_red_plants(self):
+        """Codex 2026-12-14 (unit B, finding 1), for the first (closed) table. Its hash reads only the lines that start
+        `| [#`, so each plant below leaves the hash as it was: only the block check can see it."""
+        first = self._tables(self._split(self._read(self.CIT))[1])[0]
+        self.assertEqual(self._row_problems(first, None), [], "precondition: the real first table is clean")
+        rows = [k for k, l in enumerate(first) if l.startswith("| [#")]
+        self.assertGreaterEqual(len(rows), 3, "precondition: at least three rows")
+        lo, hi = rows[0], rows[-1]
+        dup = "|  " + first[lo][2:]   # a copy of the first row with two spaces after the pipe: a row to Markdown
+        self.assertFalse(dup.startswith("| [#"))
+        for name, plant in (
+                ("a copied row with two spaces after its pipe, under the last row", first[:hi + 1] + [dup] + first[hi + 1:]),
+                ("the same among the rows", first[:rows[1]] + [dup] + first[rows[1]:]),
+                ("a copied row with no opening pipe, under the last row", first[:hi + 1] + [dup[3:]] + first[hi + 1:]),
+                ("the line under the column names deleted", first[:lo - 1] + first[lo:]),
+                ("a line of text directly under the last row", first[:hi + 1] + ["A line of text."] + first[hi + 1:]),
+                ("a second table below the first", first + ["| a | b |", "|---|---|", "| 1 | 2 |", ""]),
+                ("a table line above the heading lines", first[:lo - 3] + ["| a | b |"] + first[lo - 3:])):
+            self.assertEqual(self._row_problems(plant, None), [self.SHAPE_1], name)
 
 
 class TestQ1026CitationsPointers(unittest.TestCase):
@@ -81627,7 +82102,8 @@ class TestXing1997Citations(unittest.TestCase):
     each of the four added blocks is present exactly once, verbatim; the new anchor occurs once; the new entry holds no
     full date; the two Q-1285 credit lines follow their anchors; the new HISTORY heading is present once.
     Neighbour mutants (lane harness): one character changed in a block, a block duplicated, the anchor deleted, and a
-    full date put into the new entry must each fail (the last also fails the B1 dated-body ratchet, test_e)."""
+    full date put into the new entry must each fail (the last also fails the B1 dated-body ratchet, test_e).
+    Since Q-1286 the new entry need not stand directly before the next one; item 1 and the entry must stay joined."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
     CIT = "documentation/CITATIONS.md"
     HIS = "documentation/HISTORY.md"
@@ -81704,8 +82180,8 @@ class TestXing1997Citations(unittest.TestCase):
                 probs.append("%s present %d times" % (name, n))
         if t.count(self.ANCHOR) != 1:
             probs.append("anchor present %d times" % t.count(self.ANCHOR))
-        if t.count(self.ITEM1 + self.ITEM3 + '<a id="xingwen2021"></a>\n') != 1:
-            probs.append("item 1 and the new entry not directly before #xingwen2021")
+        if t.count(self.ITEM1 + self.ITEM3) != 1:   # Q-1286: what follows the entry is free, so a source can be added after it
+            probs.append("item 1 and the new entry are not joined")
         i = t.find(self.ANCHOR)
         if i >= 0:
             j = t.find("<a id=", i + len(self.ANCHOR))
