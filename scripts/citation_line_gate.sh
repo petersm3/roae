@@ -272,131 +272,135 @@ PYEOF
 # :20994, so both citations are CHECKED. The row_skip branch runs only at n>=31, so the n=9
 # expected blocks do not carry the text. Only the ATTESTED rows below remain in this table.
 # A LANDS row still has leg A behind it: a shift under it fails leg A regardless of this pin.
+# NOTES (Q-1287): a note says WHAT the pinned text is, never WHERE -- no line number of any kind (not where it
+# stands, not where it is cited from, not where it used to be). Run the gate to see where: its PINLOC lines.
 ALL_PINS_DEFAULT=$(cat <<'PINS'
 # file	key	hash	reason
 # ATTESTED (key -): unanchored citations leg A2 met edited in the batch 1-10 range and a person checked by content
-documentation/GT_LADDER_FORMAT.md	-	b766f36ff4eb	ATTESTED: line 21176 opens the 'independent forward brute force (the verification oracle)' block the sentence cites (content-checked 2026-09-25, Opus AF; cited from line 72) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-documentation/GT_LADDER_FORMAT.md	-	3344cd723ce8	ATTESTED: line 21222 is `static void kc_brute(`, the brute-force list builder the sentence cites (content-checked 2026-09-25, Opus AF; cited from line 72) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.c	-	c68b08ebf7c7	ATTESTED: line 23343 is `if (k < 0 || k > fkc->n) {` in kc_g_check_layer_main (CX-89) (content-checked 2026-09-25, Opus AF; cited from line 38643) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.c	-	4a1c17af8436	ATTESTED: line 9719 is `memset(ts->sol_table, 0, (size_t)ts->ht_size * SOL_RECORD_SIZE);`, the per-thread hash-table memset the comment cites (content-checked 2026-09-25, Opus BM; cited from line 40383) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.py	-	1e842b067951	ATTESTED: line 43612 is the sub-canonical gate `if (node_limit > 0 && node_limit < 1000000000000LL ...` (content-checked 2026-09-25, Opus AF; cited from line 6948) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.py	-	c41ad0b2c3ec	ATTESTED: line 23991 is the comment defining alts, the admissible oriented successors with g > 0 (content-checked 2026-09-25, Opus AF; cited from line 14167) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-verify.py	-	0224b4f4cc0a	ATTESTED: line 6817 is `static inline int f5_nuc(int h)`, the encoding restated (content-checked 2026-09-25, Opus AF; cited from line 1977) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
+documentation/GT_LADDER_FORMAT.md	-	b766f36ff4eb	ATTESTED: the opening of the 'independent forward brute force (the verification oracle)' block the sentence cites (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+documentation/GT_LADDER_FORMAT.md	-	3344cd723ce8	ATTESTED: `static void kc_brute(`, the brute-force list builder the sentence cites (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.c	-	c68b08ebf7c7	ATTESTED: `if (k < 0 || k > fkc->n) {` in kc_g_check_layer_main (CX-89) (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.c	-	4a1c17af8436	ATTESTED: `memset(ts->sol_table, 0, (size_t)ts->ht_size * SOL_RECORD_SIZE);`, the per-thread hash-table memset the comment cites (content-checked 2026-09-25, Opus BM) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.py	-	1e842b067951	ATTESTED: the sub-canonical gate `if (node_limit > 0 && node_limit < 1000000000000LL ...` (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.py	-	c41ad0b2c3ec	ATTESTED: the comment defining alts, the admissible oriented successors with g > 0 (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+verify.py	-	0224b4f4cc0a	ATTESTED: `static inline int f5_nuc(int h)`, the encoding restated (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
 PINS
 )
 ALL_PINS="${CITGATE_ALL_PINS-$ALL_PINS_DEFAULT}"
 
 # THE --all-targets PIN TABLE (Q-791): <citing file> TAB <target> TAB <key> TAB <hash> TAB <reason>, for stale
 # citations into files OTHER than solve.c (solve.c's rows are the table above, reused as-is).
+# NOTES (Q-1287): a note says WHAT the pinned text is, never WHERE -- no line number of any kind (not where it
+# stands, not where it is cited from, not where it used to be). Run the gate to see where: its PINLOC lines.
 TARGET_PINS_DEFAULT=$(cat <<'PINS'
 # file	target	key	hash	reason
-documentation/CRITIQUE.md	documentation/CRITIQUE.md	a few hours	ff409f27a01f	LANDS: line 60 is the Gray-code C3 rate bound 'scoped to its sampler', the over-reach correction the note refers back to (self-reference; re-hashed 2026-09-26, Opus EU: only line 60's two solve.c citations moved, +1 for batch 16's solve.c)
-documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	origin/main	f0002261fb9e	LANDS: HISTORY.md line 4158 is the line carrying the 8-hex UUID prefix `3620ba16-…` the sentence describes (re-hashed 2026-11-15, Q-1140 B2c: the cloud-sweep redaction replaced the disk name on that line with a positional marker; the UUID prefix is unchanged)
-documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	origin/main	0a6a430f95ad	LANDS: HISTORY.md line 1907 carries the `d63bb25c…` UUID token the sentence describes
-documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	9a968fa2	db73f707cca7	LANDS: HISTORY.md line 5146-5147 carry the old/new pre-merge shard totals (43,876,464,466) the cell names
-documentation/CITATIONS.md	documentation/CITATIONS.md	6a3feaaa	c92bc6ec35bf	LANDS: line 525 is this section's preamble sentence (Suenaga ... initiated counting) that Q-127/Q-263 read; re-pinned by content 2026-09-25 (Q-791)
+documentation/CRITIQUE.md	documentation/CRITIQUE.md	a few hours	ff409f27a01f	LANDS: the Gray-code C3 rate bound 'scoped to its sampler', the over-reach correction the note refers back to (self-reference; re-hashed 2026-09-26, Opus EU: only that line's two solve.c citations moved, for batch 16's solve.c)
+documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	origin/main	f0002261fb9e	LANDS: the HISTORY.md line carrying the 8-hex UUID prefix `3620ba16-…` the sentence describes (re-hashed 2026-11-15, Q-1140 B2c: the cloud-sweep redaction replaced the disk name on that line with a positional marker; the UUID prefix is unchanged)
+documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	origin/main	0a6a430f95ad	LANDS: the HISTORY.md line that carries the `d63bb25c…` UUID token the sentence describes
+documentation/CAMPAIGN_METHODOLOGY.md	documentation/HISTORY.md	9a968fa2	db73f707cca7	LANDS: the two HISTORY.md lines that carry the old/new pre-merge shard totals (43,876,464,466) the cell names
+documentation/CITATIONS.md	documentation/CITATIONS.md	6a3feaaa	c92bc6ec35bf	LANDS: this section's preamble sentence (Suenaga ... initiated counting) that Q-127/Q-263 read; re-pinned by content 2026-09-25 (Q-791)
 documentation/DEVELOPMENT.md	scripts/perf_bench.sh	--keep-vm	bd706672e0f3	LANDS: the four explicit `teardown` call sites in perf_bench.sh (re-measured 2026-09-25, Q-791: four, not three); the miner's anchors are the teardown function's words
 documentation/DEVELOPMENT.md	scripts/perf_bench.sh	--keep-vm	33f0823c95ee	LANDS: the four explicit `teardown` call sites in perf_bench.sh (re-measured 2026-09-25, Q-791: four, not three); the miner's anchors are the teardown function's words
 documentation/DEVELOPMENT.md	scripts/perf_bench.sh	--keep-vm	33f0823c95ee	LANDS: the four explicit `teardown` call sites in perf_bench.sh (re-measured 2026-09-25, Q-791: four, not three); the miner's anchors are the teardown function's words
 documentation/DEVELOPMENT.md	scripts/perf_bench.sh	--keep-vm	fa1236b01ff5	LANDS: the four explicit `teardown` call sites in perf_bench.sh (re-measured 2026-09-25, Q-791: four, not three); the miner's anchors are the teardown function's words
-documentation/QUERY_INVENTORY.md	solve.py	PENDING	ae4bda73379b	LANDS: solve.py line 13673 is `def atlas_emit_xa`, the XA consumer the ruling describes (re-pinned from line 12062ff, which pointed there at a19682b2)
+documentation/QUERY_INVENTORY.md	solve.py	PENDING	ae4bda73379b	LANDS: `def atlas_emit_xa`, the XA consumer the ruling describes (re-pinned by content from an older pointer, which pointed there at a19682b2)
 documentation/QUERY_INVENTORY.md	solve.py	extrema	57492d7cc487	LANDS: the Q6 'per-distance-class mass, not per-(state,choice)' comment in solve.py (re-pinned 2026-09-25, Q-791); the anchors mined are the row's other words
 documentation/QUERY_INVENTORY.md	solve.py	extrema	7bef2b9d6798	LANDS: the Q6 'per-distance-class mass, not per-(state,choice)' comment in solve.py (re-pinned 2026-09-25, Q-791); the anchors mined are the row's other words
-documentation/QUERY_INVENTORY.md	viz/viz_kc_grammar.md	(d, w)	fa49f1697728	LANDS: viz_kc_grammar.md line 140-141 is where the new-pair category is stated to be undefined in TR-12 section 2 (re-pinned from line 44, Q-791)
-documentation/QUERY_INVENTORY.md	scripts/tr12_repro.sh	TR12_Q7	8cc56d7454e8	LANDS: tr12_repro.sh line 3696 is `agg(){`, the helper definition the sentence names; the row's anchors are the two agg call sites (line 3710/line 3715, which land; re-pinned by content 2026-09-25, Q-430)
-documentation/SOLVE_C_CLI.md	solve.py	--books-verify	b91ac445daea	LANDS: solve.py line 10496-10499 is the Goldenberg attribution block (re-pinned from line 9682-9685, Q-791)
-documentation/SOLVE_C_CLI.md	documentation/CITATIONS.md	--books-verify	2b094b79c0be	LANDS: CITATIONS.md line 2830 is the goldenberg1975 ledger anchor (re-pinned from line 1855, Q-791)
-documentation/SOLVE_PY_CLI.md	solve.py	--tr8-dof-pool-draws	0ced75f2076d	LANDS: solve.py line 1093-1096 writes results.json / RESULTS.md, the results writer the sentence means (re-pinned from line 1023, Q-791)
-documentation/SOLVE_PY_CLI.md	solve.py	"timing-probe"	62c3f79731e3	LANDS: the pool-seed use (line 901) and results writer (line 1093-1096) named in the re-pin note itself (Q-791)
-documentation/SOLVE_PY_CLI.md	solve.py	"timing-probe"	0ced75f2076d	LANDS: the pool-seed use (line 901) and results writer (line 1093-1096) named in the re-pin note itself (Q-791)
-documentation/SOLVE_PY_CLI.md	documentation/DISTRIBUTIONAL_ANALYSIS.md	--joint-density	1a97db3cd038	LANDS: DISTRIBUTIONAL_ANALYSIS.md line 217 opens the de-circularized two-dimension re-run the cell points to
-documentation/VERIFY.md	documentation/CITATIONS.md	exact count	b1fcd3e28e64	LANDS: CITATIONS.md line 540 and line 1688 carry 'validated estimates for C1-C5' beside the exact C1-C2-C4-C5 layer counts (re-pinned from line 346/line 964, Q-791)
-documentation/VERIFY.md	documentation/CITATIONS.md	exact count	9a036f732bdb	LANDS: CITATIONS.md line 540 and line 1688 carry 'validated estimates for C1-C5' beside the exact C1-C2-C4-C5 layer counts (re-pinned from line 346/line 964, Q-791)
-documentation/VERIFY.md	documentation/DESCRIPTION_LENGTH.md	|C1–C7|	5071a89ad75a	LANDS: DESCRIPTION_LENGTH.md line 77 is '|C1∩C4∩C5| = |C1∩C2∩C4∩C5| exactly. The C3 conditional remains sampled by design.'
-reports/TR12_QUERY_PROGRAM.md	viz/viz_kc_grammar.md	(d, w)	fa49f1697728	LANDS: the same viz_kc_grammar.md line 140-141 category-undefined passage as QUERY_INVENTORY.md row V5 (Q-791)
-reports/TR9_PRICING_THE_CONSTRAINTS.md	documentation/DESCRIPTION_LENGTH.md	 relaxation** of	924ab4666b2e	LANDS: DESCRIPTION_LENGTH.md line 54 is the '+ C2 (no-5)' table row, the sibling cell (re-pinned from line 36, which it was at 6ffab778; Q-791)
-reports/TR9_PRICING_THE_CONSTRAINTS.md	documentation/DESCRIPTION_LENGTH.md	 relaxation** of	4370fc8a5cfd	LANDS: DESCRIPTION_LENGTH.md line 205-207 is the 2026-07-10 C2 refinement paragraph, the second sibling (re-pinned from line 127-129, Q-791)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/CORRECTIONS.md	quoted	a624447579f8	LANDS: CORRECTIONS.md line 4146-4147 is the ledger's quotation of the retired 'maximum by construction' sentence (re-pinned from line 4121, where it was at b69f13f1; Q-791) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR6_PARITY_SKELETON.md	at the time of the SAT work (×11,364),	818de1e7b4fb	LANDS: TR6:132-133 carry the qualifier, hard-wrapped across the two lines, so the verbatim fragment is on neither [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR4_SIZE_OF_THE_SPACE.md	sharpens further when S(6..8) land	047717c1306d	LANDS: TR4:361 is the P34 wording ('sharpened by the 2026-07-05 S(6)-S(8) measurement'); the anchor is the retired wording the red test restores [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CLAIM_TO_ARTIFACT.md	canonical	f5e69af0e0ab	LANDS: CLAIM_TO_ARTIFACT.md line 45 is the n=9 26,112 row (row 14; re-pinned from line 41, Q-791); 'canonical' is the word the defect removed [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-hashed 2026-11-14 by content, CX-37C-U: row 14's Reproduce and Status cells were corrected; line 45 is still the n=9 26,112 row and still does not say 'canonical'; was f37fef14dbf6)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/PROJECT_OVERVIEW.md	analyze_output	19b739cabf35	LANDS: PROJECT_OVERVIEW.md line 102 attributes 21,794,755 / 152,468,987 to d3 10T; the anchor is the log path, named elsewhere [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-keyed from `_10T_d3_fresh` when a leading-underscore name became a whole token, CX-35W-F / Fable triage G5c #5)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/LARGE_SCALE_CAMPAIGNS.md	sort + dedup	07cecd264fdd	LANDS: LARGE_SCALE_CAMPAIGNS.md line 1026 is 'There is no S at which you need code that does not exist' (re-pinned from line 995, Q-791) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/exec_lane.sh	documentation/SOLVE_C_CLI.md	./solve	f7fa3e543185	LANDS: SOLVE_C_CLI.md line 3588 quotes the pre-correction build line (re-pinned from line 2061, Q-791)
-scripts/exec_lane.sh	documentation/CORRECTIONS.md	--follow	025e532dcecf	LANDS: CORRECTIONS.md line 3189 carries the bare `git log -S` fragment (re-pinned from line 3164, Q-791)
-scripts/exec_lane_verdict_gate.sh	documentation/BRANCHES_EXPLAINED.md	--branch	a4a6e06c28ce	LANDS: BRANCHES_EXPLAINED.md line 382 is '**All-branch enumeration** (`solve 0 64`)' (re-pinned from line 383, Q-791)
-scripts/pre_commit_generated_gate.sh	roae.py	--seed	9cd17968a666	LANDS: roae.py line 23 is `_global_seed = None`, i.e. seeds nothing by default (re-pinned from line 22, Q-791)
-scripts/tr12_repro.sh	documentation/GT_LADDER_FORMAT.md	--kc-t-check	cb9ac715fe11	LANDS: GT_LADDER_FORMAT.md line 297 is 'integrity checks: they constrain the FILES, not the shared'; this text is a row_skip REASON emitted into the goldens, so it is pinned, not reworded
-scripts/tr12_repro.sh	documentation/GT_LADDER_FORMAT.md	--kc-t-check	cb9ac715fe11	LANDS: the same GT_LADDER_FORMAT.md line 297 sentence, in the sibling row_skip reason (goldens text)
-scripts/tr12_repro.sh	scripts/tr12_repro.sh	by_class	d0a7ac7a7790	LANDS: line 3176 is the F-5 D11 fix in row c_v1 (self-reference, cited from line 3205; re-pinned from line 2260, Q-791)
-scripts/tr12_repro_gate.sh	scripts/tr12_repro_gate.sh	, which is pre_push_gate.sh's variable and is unset here --	00d251fa549e	LANDS: line 228/line 232 are the q2_witness leg's `./scripts/...` repo-relative paths, the idiom named (self-reference, re-pinned from line 306/line 318, Q-791)
-scripts/tr12_repro_gate.sh	scripts/tr12_repro_gate.sh	, which is pre_push_gate.sh's variable and is unset here --	b923394391cb	LANDS: line 228/line 232 are the q2_witness leg's `./scripts/...` repo-relative paths, the idiom named (self-reference, re-pinned from line 306/line 318, Q-791)
-solve.py	tests.py	--kc-tdir	85890e4eebc6	LANDS: tests.py line 6240 is a minimal `"gates": {"fails": 0}` fixture (re-pinned from line 5655, Q-791)
-solve.py	documentation/SOLVE_C_CLI.md	KC_SCAN	11173c521dec	LANDS: SOLVE_C_CLI.md line 2292 opens the corrected paragraph whose next line quotes the claim that this loader closed it (re-pinned from line 2238, Q-791)
-solve.py	viz/viz_kc_field.md	layers	77a7b41c3bc3	LANDS: viz_kc_field.md line 116 is 'Index the ordering by its 32 pair-slots', the published convention the comment quotes
-tests.py	sat.py	--keep	ac0e6d6eba88	LANDS: sat.py line 1854 is the `_run_tool(["d4", ...])` call (re-pinned from line 1823, Q-791); 'd4' is too short to mine
-tests.py	solve.py	--rules	2e018c376311	LANDS: solve.py line 1649-1657 is print_rules' docstring withdrawal plus the retired-banner comment (re-pinned from line 1581, Q-791)
-documentation/DEVELOPMENT.md	scripts/tr12_repro.sh	--kc-o3-rank	a3c7ef14609e	LANDS (rarity rule): line 2658 is the n>=31 rank3 awk the row names; `--kc-o3-rank` occurs on 11 lines of tr12_repro.sh and sits on the comment above the awk, not on it
-documentation/DEVELOPMENT.md	scripts/tr12_repro.sh	--kc-o3-rank	941b26ee7499	LANDS (rarity rule): line 653 is the q1c rank3 awk, the first sibling the row names (re-pinned from line 642 by content, 2026-09-25: 642 was one line of CX-93's shift behind); same common anchor
-documentation/RETRACTED_PHRASES.tsv	documentation/DEVELOPMENT.md	Constraint set	a1e7684b2f3b	LANDS: DEVELOPMENT.md line 2545-2547 is the Xugua sentence the note describes (review S3 re-pin by content, 2026-09-25; +2 for the Q-737 token rows, Opus AJ; +3 for the Q-684 token rows, Opus AS; +20 for the Q-739 GATE 90 section, Opus BH; +38 for the Q-719 GATE 10 section, Opus BJ; +2 for the Q-694 token rows, Opus BK; +4 for the Q-755 token rows, Opus BW; +12 for the 2026-09-26 provenance field-reference rows, Opus EA; +1 for the Q-908 token row, Opus F30A); the mined anchor is the METHODS.md section name the note also quotes
-documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	be32b4e7bc0b	HISTORICAL by its own words: solve.py line 1581 'at the 2026-09-02 HEAD', the run-time banner title; print_rules is at solve.py line 1646 today
+documentation/QUERY_INVENTORY.md	viz/viz_kc_grammar.md	(d, w)	fa49f1697728	LANDS: the viz_kc_grammar.md passage where the new-pair category is stated to be undefined in TR-12 section 2 (re-pinned by content, Q-791)
+documentation/QUERY_INVENTORY.md	scripts/tr12_repro.sh	TR12_Q7	8cc56d7454e8	LANDS: `agg(){` in tr12_repro.sh, the helper definition the sentence names; the row's anchors are the two agg call sites, which land (re-pinned by content 2026-09-25, Q-430)
+documentation/SOLVE_C_CLI.md	solve.py	--books-verify	b91ac445daea	LANDS: the Goldenberg attribution block in solve.py (re-pinned by content, Q-791)
+documentation/SOLVE_C_CLI.md	documentation/CITATIONS.md	--books-verify	2b094b79c0be	LANDS: the goldenberg1975 ledger anchor in CITATIONS.md (re-pinned by content, Q-791)
+documentation/SOLVE_PY_CLI.md	solve.py	--tr8-dof-pool-draws	0ced75f2076d	LANDS: the solve.py lines that write results.json / RESULTS.md, the results writer the sentence means (re-pinned by content, Q-791)
+documentation/SOLVE_PY_CLI.md	solve.py	"timing-probe"	62c3f79731e3	LANDS: the pool-seed use, one of the two texts named in the re-pin note itself; the other, the results writer, is the next row's (Q-791)
+documentation/SOLVE_PY_CLI.md	solve.py	"timing-probe"	0ced75f2076d	LANDS: the results writer, one of the two texts named in the re-pin note itself; the other, the pool-seed use, is the row above's (Q-791)
+documentation/SOLVE_PY_CLI.md	documentation/DISTRIBUTIONAL_ANALYSIS.md	--joint-density	1a97db3cd038	LANDS: the DISTRIBUTIONAL_ANALYSIS.md line that opens the de-circularized two-dimension re-run the cell points to
+documentation/VERIFY.md	documentation/CITATIONS.md	exact count	b1fcd3e28e64	LANDS: of the two CITATIONS.md lines that carry 'validated estimates for C1-C5' beside the exact C1-C2-C4-C5 layer counts, the one in the sentence that claims no originality for the framing (re-pinned by content, Q-791)
+documentation/VERIFY.md	documentation/CITATIONS.md	exact count	9a036f732bdb	LANDS: of the two CITATIONS.md lines that carry 'validated estimates for C1-C5' beside the exact C1-C2-C4-C5 layer counts, the one in the sentence that says the surveyed works are not prior art (re-pinned by content, Q-791)
+documentation/VERIFY.md	documentation/DESCRIPTION_LENGTH.md	|C1–C7|	5071a89ad75a	LANDS: the DESCRIPTION_LENGTH.md line '|C1∩C4∩C5| = |C1∩C2∩C4∩C5| exactly. The C3 conditional remains sampled by design.'
+reports/TR12_QUERY_PROGRAM.md	viz/viz_kc_grammar.md	(d, w)	fa49f1697728	LANDS: the same viz_kc_grammar.md category-undefined passage as QUERY_INVENTORY.md row V5 (Q-791)
+reports/TR9_PRICING_THE_CONSTRAINTS.md	documentation/DESCRIPTION_LENGTH.md	 relaxation** of	924ab4666b2e	LANDS: the '+ C2 (no-5)' table row of DESCRIPTION_LENGTH.md, the sibling cell (re-pinned by content from where it stood at 6ffab778; Q-791)
+reports/TR9_PRICING_THE_CONSTRAINTS.md	documentation/DESCRIPTION_LENGTH.md	 relaxation** of	4370fc8a5cfd	LANDS: the 2026-07-10 C2 refinement paragraph of DESCRIPTION_LENGTH.md, the second sibling (re-pinned by content, Q-791)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/CORRECTIONS.md	quoted	a624447579f8	LANDS: the ledger's quotation of the retired 'maximum by construction' sentence (re-pinned by content from where it stood at b69f13f1; Q-791) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR6_PARITY_SKELETON.md	at the time of the SAT work (×11,364),	818de1e7b4fb	LANDS: the two TR-6 lines that carry the qualifier, hard-wrapped across them, so the verbatim fragment is on neither [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR4_SIZE_OF_THE_SPACE.md	sharpens further when S(6..8) land	047717c1306d	LANDS: the TR-4 P34 wording ('sharpened by the 2026-07-05 S(6)-S(8) measurement'); the anchor is the retired wording the red test restores [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CLAIM_TO_ARTIFACT.md	canonical	f5e69af0e0ab	LANDS: the n=9 26,112 row of CLAIM_TO_ARTIFACT.md (row 14; re-pinned by content, Q-791); 'canonical' is the word the defect removed [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-hashed 2026-11-14 by content, CX-37C-U: row 14's Reproduce and Status cells were corrected; it is still the n=9 26,112 row and still does not say 'canonical'; was f37fef14dbf6)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/PROJECT_OVERVIEW.md	analyze_output	19b739cabf35	LANDS: the PROJECT_OVERVIEW.md line that attributes 21,794,755 / 152,468,987 to d3 10T; the anchor is the log path, named elsewhere [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-keyed from `_10T_d3_fresh` when a leading-underscore name became a whole token, CX-35W-F / Fable triage G5c #5)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/LARGE_SCALE_CAMPAIGNS.md	sort + dedup	07cecd264fdd	LANDS: the LARGE_SCALE_CAMPAIGNS.md line 'There is no S at which you need code that does not exist' (re-pinned by content, Q-791) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/exec_lane.sh	documentation/SOLVE_C_CLI.md	./solve	f7fa3e543185	LANDS: the SOLVE_C_CLI.md line that quotes the pre-correction build line (re-pinned by content, Q-791)
+scripts/exec_lane.sh	documentation/CORRECTIONS.md	--follow	025e532dcecf	LANDS: the CORRECTIONS.md line that carries the bare `git log -S` fragment (re-pinned by content, Q-791)
+scripts/exec_lane_verdict_gate.sh	documentation/BRANCHES_EXPLAINED.md	--branch	a4a6e06c28ce	LANDS: the BRANCHES_EXPLAINED.md line '**All-branch enumeration** (`solve 0 64`)' (re-pinned by content, Q-791)
+scripts/pre_commit_generated_gate.sh	roae.py	--seed	9cd17968a666	LANDS: `_global_seed = None` in roae.py, i.e. seeds nothing by default (re-pinned by content, Q-791)
+scripts/tr12_repro.sh	documentation/GT_LADDER_FORMAT.md	--kc-t-check	cb9ac715fe11	LANDS: the GT_LADDER_FORMAT.md line 'integrity checks: they constrain the FILES, not the shared'; this text is a row_skip REASON emitted into the goldens, so it is pinned, not reworded
+scripts/tr12_repro.sh	documentation/GT_LADDER_FORMAT.md	--kc-t-check	cb9ac715fe11	LANDS: the same GT_LADDER_FORMAT.md sentence, in the sibling row_skip reason (goldens text)
+scripts/tr12_repro.sh	scripts/tr12_repro.sh	by_class	d0a7ac7a7790	LANDS: the F-5 D11 fix in row c_v1 (self-reference; re-pinned by content, Q-791)
+scripts/tr12_repro_gate.sh	scripts/tr12_repro_gate.sh	, which is pre_push_gate.sh's variable and is unset here --	00d251fa549e	LANDS: the q2_witness leg's `[ -x ./scripts/...` test, the first of its two `./scripts/...` repo-relative paths, the idiom named (self-reference, re-pinned by content, Q-791)
+scripts/tr12_repro_gate.sh	scripts/tr12_repro_gate.sh	, which is pre_push_gate.sh's variable and is unset here --	b923394391cb	LANDS: the q2_witness leg's `bash ./scripts/...` run, the second of its two `./scripts/...` repo-relative paths, the idiom named (self-reference, re-pinned by content, Q-791)
+solve.py	tests.py	--kc-tdir	85890e4eebc6	LANDS: a minimal `"gates": {"fails": 0}` fixture in tests.py (re-pinned by content, Q-791)
+solve.py	documentation/SOLVE_C_CLI.md	KC_SCAN	11173c521dec	LANDS: the SOLVE_C_CLI.md line that opens the corrected paragraph whose next line quotes the claim that this loader closed it (re-pinned by content, Q-791)
+solve.py	viz/viz_kc_field.md	layers	77a7b41c3bc3	LANDS: the viz_kc_field.md line 'Index the ordering by its 32 pair-slots', the published convention the comment quotes
+tests.py	sat.py	--keep	ac0e6d6eba88	LANDS: the `_run_tool(["d4", ...])` call in sat.py (re-pinned by content, Q-791); 'd4' is too short to mine
+tests.py	solve.py	--rules	2e018c376311	LANDS: print_rules' docstring withdrawal plus the retired-banner comment in solve.py (re-pinned by content, Q-791)
+documentation/DEVELOPMENT.md	scripts/tr12_repro.sh	--kc-o3-rank	a3c7ef14609e	LANDS (rarity rule): the n>=31 rank3 awk the row names; `--kc-o3-rank` occurs on 11 lines of tr12_repro.sh and sits on the comment above the awk, not on it
+documentation/DEVELOPMENT.md	scripts/tr12_repro.sh	--kc-o3-rank	941b26ee7499	LANDS (rarity rule): the q1c rank3 awk, the first sibling the row names (re-pinned by content, 2026-09-25: the old pointer was one line behind, by CX-93's shift); same common anchor
+documentation/RETRACTED_PHRASES.tsv	documentation/DEVELOPMENT.md	Constraint set	a1e7684b2f3b	LANDS: the DEVELOPMENT.md Xugua sentence the note describes (review S3 re-pin by content, 2026-09-25; re-pointed by content since for the Q-737 token rows, Opus AJ; the Q-684 token rows, Opus AS; the Q-739 GATE 90 section, Opus BH; the Q-719 GATE 10 section, Opus BJ; the Q-694 token rows, Opus BK; the Q-755 token rows, Opus BW; the 2026-09-26 provenance field-reference rows, Opus EA; the Q-908 token row, Opus F30A); the mined anchor is the METHODS.md section name the note also quotes
+documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	be32b4e7bc0b	HISTORICAL by its own words: the run-time banner title of solve.py 'at the 2026-09-02 HEAD'; print_rules is defined further down
 documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	dcdccd4d30ac	HISTORICAL by its own words: the print_rules() comment GATE 6 fired on at the row's 2026-09-02 build
 documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	e849e24fe9f9	HISTORICAL by its own words: the 'B2 MEASURED' negation sites at the row's 2026-09-02 build
-documentation/RETRACTED_PHRASES.tsv	documentation/SOLVE_PY_CLI.md	--rules	3f83ae6f9546	HISTORICAL by its own words: 'B2 MEASURED' at the row's 2026-09-02 build; the negation now sits at SOLVE_PY_CLI.md line 105
+documentation/RETRACTED_PHRASES.tsv	documentation/SOLVE_PY_CLI.md	--rules	3f83ae6f9546	HISTORICAL by its own words: 'B2 MEASURED' at the row's 2026-09-02 build; the negation still stands in SOLVE_PY_CLI.md
 # ATTESTED (key -): unanchored citations leg A2 met edited in the batch 1-10 range and a person checked by content
-documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	6a83f3ad73e2	ATTESTED: TR-12 line 995 is the V3 panel sentence giving the c3_total span 464–1576 over the grid, the value row TR12_V3_C3_SPAN publishes; the citing row was edited only in its artifact column (tr12/ -> reports/tr12/, CX-233) and the cited line only in its evidence path (content-checked 2026-09-29, Opus MV27; cited from line 90)
-documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	2f8e9cbdf0bf	ATTESTED: TR-12 line 83 is the abstract sentence (the label said executive summary; corrected 2026-10-23, G6, Codex FV-FT2A-C1#9) giving the interior total-variation distance 0.0329, the value row TR12_ABS_POSITIONAL_PCT publishes; the row's value and render changed with that sentence (3 pct:0 -> 0.0329 exact; fast-track batch FT2a, CX-369) (content-checked 2026-10-16, Opus FT2a)
-documentation/CLAIMS.tsv	README.md	-	c300d30a081b	ATTESTED: README line 209 is the C1-constants bullet's sentence giving `python3 solve.py --c1-constants-check` (5,455 C1 orderings, the value row C1_CONSTANTS_ORDERINGS publishes); the row was re-pointed 215 -> 209 when the front-page review cut the bullet (fast-track batch FT2b-1, CX-389) (content-checked 2026-10-17, Opus FT2b-1)
-documentation/DOC_GATE_EMITTED_SURFACE_OPEN.tsv	scripts/tr12_repro_gate.sh	-	1e178531ce02	ATTESTED: line 503 is the `printf 'TR12_A=PASS\n...'` fixture literal the row names (review S1 re-pin) (content-checked 2026-09-25, Opus AF; cited from line 50)
-documentation/ROAE_PY_CLI.md	roae.py	-	5dd6051f8a32	ATTESTED: line 5077 is `gate_ok = abs(p_le_648 - 0.04789) <= 0.005`, the constant the sentence names (content-checked 2026-09-25, Opus AF; cited from line 428 and line 436; reason re-pinned from line 4994, Fable HH N2)
-documentation/SOLVE_C_CLI.md	documentation/DEVELOPMENT.md	-	fdde236ba43a	ATTESTED: DEVELOPMENT.md line 1665 (1664 before the Q-908 token row, 2026-09-30, Opus F30A; 1652 before the 2026-09-26 provenance field-reference rows, Opus EA; 1579 before the Q-737, Q-727 and Q-684 token rows; 1588 before the Q-739 GATE 90 section; 1608 before the Q-719 GATE 10 section; 1646 before the Q-694 token rows; 1648 before the Q-755 token rows) is the 'Caveat — cross-host reproducibility' paragraph that bounds the tested toolchain class (content-checked 2026-09-25, Opus AF; cited from line 208)
-documentation/VERIFY.md	documentation/CLAIM_TO_ARTIFACT.md	-	4290dbf0b7bf	ATTESTED: CLAIM_TO_ARTIFACT.md line 34 is row 3, |C1∩C2∩C4∩C5| EXACT, the qualification the sentence means (content-checked 2026-09-25, Opus AF; cited from line 1054) (re-hashed 2026-11-14 by content, CX-37C-U: row 3's method cell was scoped, "independent IE transfer-walk" -> no code or state shared, one lemma shared; the row is still |C1∩C2∩C4∩C5| EXACT; was 8a71d7b9b18c) (re-hashed 2026-11-19 by content, Q-1163 CX-37G-S: row 3 gains a dated note that both instruments read the same King Wen input; the row is still |C1∩C2∩C4∩C5| EXACT; was 76aeda8a90e4)
-scripts/doc_gates.d/20_retract_links_status.sh	reports/TR2_THE_RULES_CONFLICT.md	-	75d1d558ef44	ATTESTED: TR2 line 587 is the bold label 'Stop-flag resolution (v1.12, 2026-07-13)' the comment quotes (content-checked 2026-09-25, Opus AF; cited from line 569) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/70_publication_surfaces.sh	documentation/DESCRIPTION_LENGTH.md	-	01dd010f3e03	ATTESTED: DESCRIPTION_LENGTH.md line 74 carries the decimal ×23.325025987… the fixture names (content-checked 2026-09-25, Opus AF; cited from line 523) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/CITATIONS.md	-	91ee7e608492	ATTESTED: CITATIONS.md line 2226-2227 is the gender/position-parity bullet with the 'at the time of the SAT work' qualifier (content-checked 2026-09-25, Opus AF; cited from line 1566 and line 1580) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEPLOYMENT.md	-	cd04128961fc	ATTESTED: DEPLOYMENT.md line 166 is the d3 100T merge bullet, 'external merge streams in chunks' (an affirmation) (content-checked 2026-09-25, Opus AF; cited from line 1708) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-hashed 2026-11-14, Q-1140 cloud sweep B4a: the bullet's machine size and purchase-type words reworded in place; same line, still 'external merge streams in chunks')
-scripts/exec_lane.sh	documentation/SOLUTIONS_FORMAT.md	-	1a3f74ef552c	ATTESTED: SOLUTIONS_FORMAT.md line 437 is `env | grep -c '^SOLVE_DEPTH='` returning 0 (content-checked 2026-09-25, Opus AF; cited from line 770)
-scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	a3c7ef14609e	ATTESTED: line 2658 is the n>=31 rank3 awk of a2_q7_ranks (review S1 re-pin) (content-checked 2026-09-25, Opus AF; cited from line 101)
-scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	a3c7ef14609e	ATTESTED: line 2658 is the n>=31 rank3 awk of a2_q7_ranks (review S1 re-pin) (content-checked 2026-09-25, Opus AF; cited from line 109)
-scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	941b26ee7499	ATTESTED: line 653 is the q1c rank3 awk, the first sibling (review S1 re-pin) (content-checked 2026-09-25, Opus AF; cited from line 109)
-scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	f78f141c1c02	ATTESTED: lines 2900-2901 are the Q1(c) `--kc-o3-rank` call and its `awk` rank3 parse, the second sibling (re-pointed from line 2846 and re-hashed 2026-10-22, G5c: F04-020#3 split the pipeline so the rank call's status is read; cited from line 109)
-scripts/tr12_repro_gate.sh	scripts/tr12_repro.sh	-	37b8c4bff44f	ATTESTED: line 1202 is `row_begin a0_q4b` (review S1 re-pin) (content-checked 2026-09-25, Opus AF; cited from line 148)
-solve.c	solve.py	-	a2eec7945003	ATTESTED: solve.py line 7111 is `"SOLVE_HASH_LOG2": "16",  # keep RAM use modest on tiny VMs`, quoted (content-checked 2026-09-25, Opus AF; cited from line 40388) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.c	documentation/SOLVE_C_CLI.md	-	13caa29fe0ed	ATTESTED: SOLVE_C_CLI.md line 518 is `set -a; eval "$(./solve --canonical-config 100T)"; set +a` (content-checked 2026-09-25, Opus AF; cited from line 42616) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.c	verify.py	-	e7a7c32b284b	ATTESTED: verify.py line 7127-7128 print KW_PRESENT then KW_REQUIRED, the pair mirrored (content-checked 2026-09-25, Opus AF; cited from line 44079) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU) (re-pointed 7559-7560 -> 7632-7633 by content for batch FV2-V, 2026-10-29, Fable; hash unchanged, the cited lines are verbatim)
-solve.c	documentation/SOLVE_C_CLI.md	-	fc6e90f7a78a	ATTESTED: SOLVE_C_CLI.md line 791 is 'King Wen presence is reported, not enforced' (content-checked 2026-09-25, Opus AF; cited from line 44313) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU)
-solve.c	verify.py	-	e7a7c32b284b	ATTESTED: verify.py line 7127-7128 print KW_PRESENT then KW_REQUIRED, the pair mirrored (content-checked 2026-09-25, Opus AF; cited from line 44514) (re-pointed +1 by content for batch 16, 2026-09-26, Opus EU) (re-pointed 7559-7560 -> 7632-7633 by content for batch FV2-V, 2026-10-29, Fable; hash unchanged, the cited lines are verbatim)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/RETRACTED_PHRASES.tsv	), which is why	7ab898c67148	LANDS: RETRACTED_PHRASES.tsv line 201 is the registered TR-5 summary phrase the comment points at without quoting it (GATE 47 reads that file); the miner's anchors are the neighbouring comment lines' words, and `relabel` no longer matches inside `relabeling` (F05-011#4) (reviewed 2026-10-22, G5c)
+documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	6a83f3ad73e2	ATTESTED: the TR-12 V3 panel sentence giving the c3_total span 464–1576 over the grid, the value row TR12_V3_C3_SPAN publishes; the citing row was edited only in its artifact column (tr12/ -> reports/tr12/, CX-233) and the cited line only in its evidence path (content-checked 2026-09-29, Opus MV27)
+documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	2f8e9cbdf0bf	ATTESTED: the TR-12 abstract sentence (the label said executive summary; corrected 2026-10-23, G6, Codex FV-FT2A-C1#9) giving the interior total-variation distance 0.0329, the value row TR12_ABS_POSITIONAL_PCT publishes; the row's value and render changed with that sentence (the value 3 rendered as a whole percent became 0.0329, rendered exact; fast-track batch FT2a, CX-369) (content-checked 2026-10-16, Opus FT2a)
+documentation/CLAIMS.tsv	README.md	-	c300d30a081b	ATTESTED: the README sentence in the C1-constants bullet giving `python3 solve.py --c1-constants-check` (5,455 C1 orderings, the value row C1_CONSTANTS_ORDERINGS publishes); the row was re-pointed by content when the front-page review cut the bullet (fast-track batch FT2b-1, CX-389) (content-checked 2026-10-17, Opus FT2b-1)
+documentation/DOC_GATE_EMITTED_SURFACE_OPEN.tsv	scripts/tr12_repro_gate.sh	-	1e178531ce02	ATTESTED: the `printf 'TR12_A=PASS\n...'` fixture literal the row names (review S1 re-pin) (content-checked 2026-09-25, Opus AF)
+documentation/ROAE_PY_CLI.md	roae.py	-	5dd6051f8a32	ATTESTED: `gate_ok = abs(p_le_648 - 0.04789) <= 0.005`, the constant the sentence names (content-checked 2026-09-25, Opus AF; reason re-pinned by content, Fable HH N2)
+documentation/SOLVE_C_CLI.md	documentation/DEVELOPMENT.md	-	fdde236ba43a	ATTESTED: the DEVELOPMENT.md 'Caveat — cross-host reproducibility' paragraph that bounds the tested toolchain class (re-pointed by content as the Q-737, Q-727, Q-684, Q-694, Q-755 and Q-908 token rows, the Q-739 GATE 90 and Q-719 GATE 10 sections and the 2026-09-26 provenance field-reference rows were added above it) (content-checked 2026-09-25, Opus AF)
+documentation/VERIFY.md	documentation/CLAIM_TO_ARTIFACT.md	-	4290dbf0b7bf	ATTESTED: row 3 of CLAIM_TO_ARTIFACT.md, |C1∩C2∩C4∩C5| EXACT, the qualification the sentence means (content-checked 2026-09-25, Opus AF) (re-hashed 2026-11-14 by content, CX-37C-U: row 3's method cell was scoped, "independent IE transfer-walk" -> no code or state shared, one lemma shared; the row is still |C1∩C2∩C4∩C5| EXACT; was 8a71d7b9b18c) (re-hashed 2026-11-19 by content, Q-1163 CX-37G-S: row 3 gains a dated note that both instruments read the same King Wen input; the row is still |C1∩C2∩C4∩C5| EXACT; was 76aeda8a90e4)
+scripts/doc_gates.d/20_retract_links_status.sh	reports/TR2_THE_RULES_CONFLICT.md	-	75d1d558ef44	ATTESTED: the TR-2 bold label 'Stop-flag resolution (v1.12, 2026-07-13)' the comment quotes (content-checked 2026-09-25, Opus AF) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/70_publication_surfaces.sh	documentation/DESCRIPTION_LENGTH.md	-	01dd010f3e03	ATTESTED: the DESCRIPTION_LENGTH.md line that carries the decimal ×23.325025987… the fixture names (content-checked 2026-09-25, Opus AF) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/CITATIONS.md	-	91ee7e608492	ATTESTED: the CITATIONS.md gender/position-parity bullet with the 'at the time of the SAT work' qualifier (content-checked 2026-09-25, Opus AF) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged]
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEPLOYMENT.md	-	cd04128961fc	ATTESTED: the DEPLOYMENT.md d3 100T merge bullet, 'external merge streams in chunks' (an affirmation) (content-checked 2026-09-25, Opus AF) [citing file re-keyed from scripts/doc_gates.sh to its Q-797 module, 2026-09-25; hash unchanged] (re-hashed 2026-11-14, Q-1140 cloud sweep B4a: the bullet's machine size and purchase-type words reworded in place; same line, still 'external merge streams in chunks')
+scripts/exec_lane.sh	documentation/SOLUTIONS_FORMAT.md	-	1a3f74ef552c	ATTESTED: `env | grep -c '^SOLVE_DEPTH='` returning 0, in SOLUTIONS_FORMAT.md (content-checked 2026-09-25, Opus AF)
+scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	a3c7ef14609e	ATTESTED: the n>=31 rank3 awk of a2_q7_ranks (review S1 re-pin) (content-checked 2026-09-25, Opus AF)
+scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	a3c7ef14609e	ATTESTED: the n>=31 rank3 awk of a2_q7_ranks (review S1 re-pin) (content-checked 2026-09-25, Opus AF)
+scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	941b26ee7499	ATTESTED: the q1c rank3 awk, the first sibling (review S1 re-pin) (content-checked 2026-09-25, Opus AF)
+scripts/q7ranks_parse_gate.sh	scripts/tr12_repro.sh	-	f78f141c1c02	ATTESTED: the Q1(c) `--kc-o3-rank` call and its `awk` rank3 parse, the second sibling (re-pointed by content and re-hashed 2026-10-22, G5c: F04-020#3 split the pipeline so the rank call's status is read)
+scripts/tr12_repro_gate.sh	scripts/tr12_repro.sh	-	37b8c4bff44f	ATTESTED: `row_begin a0_q4b` (review S1 re-pin) (content-checked 2026-09-25, Opus AF)
+solve.c	solve.py	-	a2eec7945003	ATTESTED: `"SOLVE_HASH_LOG2": "16",  # keep RAM use modest on tiny VMs` in solve.py, quoted (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.c	documentation/SOLVE_C_CLI.md	-	13caa29fe0ed	ATTESTED: `set -a; eval "$(./solve --canonical-config 100T)"; set +a` in SOLVE_C_CLI.md (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.c	verify.py	-	e7a7c32b284b	ATTESTED: the two verify.py lines that print KW_PRESENT then KW_REQUIRED, the pair mirrored (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU) (re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged, the cited lines are verbatim)
+solve.c	documentation/SOLVE_C_CLI.md	-	fc6e90f7a78a	ATTESTED: the SOLVE_C_CLI.md line 'King Wen presence is reported, not enforced' (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU)
+solve.c	verify.py	-	e7a7c32b284b	ATTESTED: the two verify.py lines that print KW_PRESENT then KW_REQUIRED, the pair mirrored (content-checked 2026-09-25, Opus AF) (re-pointed by content for batch 16, 2026-09-26, Opus EU) (re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged, the cited lines are verbatim)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/RETRACTED_PHRASES.tsv	), which is why	7ab898c67148	LANDS: the registered TR-5 summary phrase in RETRACTED_PHRASES.tsv that the comment points at without quoting it (GATE 47 reads that file); the miner's anchors are the neighbouring comment lines' words, and `relabel` no longer matches inside `relabeling` (F05-011#4) (reviewed 2026-10-22, G5c)
 # ATTESTED (key -), Q-1141 (2026-11-15): unanchored citations in doc-gate COMMENTS, each read against its cited lines
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR4_SIZE_OF_THE_SPACE.md	-	9dfc73f293c6	ATTESTED: TR-4 lines 358-359 are the sentence that quantifies the maximum over all boundaries and all conditioning contexts, the case SUPREMUM exempts (re-pointed from line 292, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1692)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/SYMMETRY_SEARCH.md	-	ce08eef07bc1	ATTESTED: SYMMETRY_SEARCH.md line 484 names Goldenberg (1975) in running text (re-pointed from line 485, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1321)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/LARGE_SCALE_CAMPAIGNS.md	-	fcd064a5d17c	ATTESTED: LARGE_SCALE_CAMPAIGNS.md lines 873-879 are the paragraph that documents the external-sort correction and quotes the refuted wording (re-pointed from lines 841-847, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1922)
-scripts/doc_gates.d/20_retract_links_status.sh	reports/evidence/f1/F1_ORBIT_QUOTIENT_2026_07.md	-	75df37bd2ebb	ATTESTED: F1_ORBIT_QUOTIENT_2026_07.md line 9 prints the estimate 1.3287e38 the comment counts as one of its three occurrences (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1096)
-scripts/doc_gates.d/20_retract_links_status.sh	reports/evidence/f1/FH1_RESIDUAL_DOMINANCE.md	-	0419dcb55b7a	ATTESTED: FH1_RESIDUAL_DOMINANCE.md line 181 carries the 1.3287e38 estimator value, the third occurrence the comment counts (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1097)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/SOLVE.md	-	3586e7aaaed0	ATTESTED: SOLVE.md line 133 is the 32! x 2^32 sentence, 'the number of ways to order 32 pairs and choose an orientation for each' (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1796)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/SOLVE.md	-	20a8c11c3532	ATTESTED: SOLVE.md line 682 is 'the pair-only-C4 fiber is 2,703,360 vectors', the published sum the comment quotes (its addends wrap onto line 683) (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1825)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/PREREG_CLASSA_QUERY_SET.md	-	67021235000b	ATTESTED: PREREG_CLASSA_QUERY_SET.md line 127 is the twenty_four_dvd scope cell, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2603)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR12_QUERY_PROGRAM.md	-	3fd49fde7beb	ATTESTED: TR-12 line 2162 is the XA row's 24-divisibility self-check cell, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2604)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR5_SYMMETRY.md	-	2b2484dea3aa	ATTESTED: TR-5 line 159 names the four twenty_four_dvd theorems and the DIV-24 gate, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2604)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	scripts/tr12_repro.sh	-	5f8ac9f13919	ATTESTED: tr12_repro.sh line 3214 echoes the XA-24 gate header, the site in the script the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2604)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/QUERY_INVENTORY.md	-	f70a73dc631f	ATTESTED: QUERY_INVENTORY.md line 272 is the XA-24 row whose wording the sentence unit does not catch (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2605) (re-pointed 278 -> 272 by content, 2026-11-24, Q-1169: the XA-c/d row above it, broken across seven lines, was joined onto one)
-scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CAMPAIGN_METHODOLOGY.md	-	2ea4c7a9631a	ATTESTED: CAMPAIGN_METHODOLOGY.md line 430 carries '65,281 cells (41.2 %)', the exempt sentence the comment measured (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 503)
-scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CORRECTIONS.md	-	ba2da037759d	ATTESTED: CORRECTIONS.md line 4001 is the **BEFORE.** quotation of the retired all-cells orbit-test wording (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 520)
-scripts/doc_gates.d/90_claim_artifacts.sh	reports/METHODS.md	-	9973558dc66b	ATTESTED: METHODS.md line 75 is the |C1-C7| exact-integer row the queued mechanisation names (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 677)
-scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CORRECTIONS.md	-	c5478cb6408d	ATTESTED: CORRECTIONS.md line 3578 is the ledger sentence 'MCKENNA.md:88 said the --fft ...', the one real `said` exemption (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 835)
-scripts/doc_gates.d/95_derived_figures_scope.sh	reports/TR1_EIGHT_CENTURIES_MEASURED.md	-	35cc0904e106	ATTESTED: TR-1 lines 132-134 are the wrap-parity 1/16 = 6.25% reference paragraph, the sibling the allowance held (since corrected in place) (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 404)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	950cf7eac7d5	ATTESTED: DEVELOPMENT.md lines 47-55 are the python3 >= 3.10 prerequisites bullet with its stdlib-core and P2 scope (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 867)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	2752984f16fa	ATTESTED: DEVELOPMENT.md line 51 carries `P2` inside that bullet (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 868)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	231014fe60f6	ATTESTED: DEVELOPMENT.md line 55 carries `P2` again, the bullet's last line (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 868)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/PARTITION_STABILITY_BOUNDARIES.md	-	731f07de757c	ATTESTED: PARTITION_STABILITY_BOUNDARIES.md line 62 is the scale-bounded 4-set identification paragraph, the site of Codex A05 row 7 (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1711)
-scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/README.md	-	f0bf6fc01b2b	ATTESTED: documentation/README.md line 50 is the PARTITION_STABILITY_BOUNDARIES.md index entry carrying 'greedy' (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 1796)
-scripts/doc_gates.sh	reports/METHODS.md	-	01e8d5e76dbc	ATTESTED: METHODS.md line 71 is the C1-C5 space-size row labelled WITHDRAWN 2026-08-24, the GATE 5b candidate fixed that day (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2857)
-scripts/doc_gates.sh	reports/METHODS.md	-	01e8d5e76dbc	ATTESTED: METHODS.md line 71 is the same labelled row (content-checked 2026-11-15, Opus, Q-1141 comment rule; cited from line 2949)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR4_SIZE_OF_THE_SPACE.md	-	9dfc73f293c6	ATTESTED: the TR-4 sentence that quantifies the maximum over all boundaries and all conditioning contexts, the case SUPREMUM exempts (re-pointed by content, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/SYMMETRY_SEARCH.md	-	ce08eef07bc1	ATTESTED: the SYMMETRY_SEARCH.md line that names Goldenberg (1975) in running text (re-pointed by content, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/LARGE_SCALE_CAMPAIGNS.md	-	fcd064a5d17c	ATTESTED: the LARGE_SCALE_CAMPAIGNS.md paragraph that documents the external-sort correction and quotes the refuted wording (re-pointed by content, Q-1141) (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/20_retract_links_status.sh	reports/evidence/f1/F1_ORBIT_QUOTIENT_2026_07.md	-	75df37bd2ebb	ATTESTED: the F1_ORBIT_QUOTIENT_2026_07.md line that prints the estimate 1.3287e38 the comment counts as one of its three occurrences (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/20_retract_links_status.sh	reports/evidence/f1/FH1_RESIDUAL_DOMINANCE.md	-	0419dcb55b7a	ATTESTED: the FH1_RESIDUAL_DOMINANCE.md line that carries the 1.3287e38 estimator value, the third occurrence the comment counts (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/SOLVE.md	-	3586e7aaaed0	ATTESTED: the SOLVE.md 32! x 2^32 sentence, 'the number of ways to order 32 pairs and choose an orientation for each' (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/SOLVE.md	-	20a8c11c3532	ATTESTED: the SOLVE.md line 'the pair-only-C4 fiber is 2,703,360 vectors', the published sum the comment quotes (its addends wrap onto the next line) (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/PREREG_CLASSA_QUERY_SET.md	-	67021235000b	ATTESTED: the twenty_four_dvd scope cell of PREREG_CLASSA_QUERY_SET.md, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR12_QUERY_PROGRAM.md	-	3fd49fde7beb	ATTESTED: the TR-12 XA row's 24-divisibility self-check cell, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	reports/TR5_SYMMETRY.md	-	2b2484dea3aa	ATTESTED: the TR-5 line that names the four twenty_four_dvd theorems and the DIV-24 gate, one of the XA-24 sites the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	scripts/tr12_repro.sh	-	5f8ac9f13919	ATTESTED: the tr12_repro.sh line that echoes the XA-24 gate header, the site in the script the leg names (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/QUERY_INVENTORY.md	-	f70a73dc631f	ATTESTED: the QUERY_INVENTORY.md XA-24 row whose wording the sentence unit does not catch (content-checked 2026-11-15, Opus, Q-1141 comment rule) (re-pointed by content, 2026-11-24, Q-1169: the XA-c/d row above it, broken across seven lines, was joined onto one)
+scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CAMPAIGN_METHODOLOGY.md	-	2ea4c7a9631a	ATTESTED: the CAMPAIGN_METHODOLOGY.md line that carries '65,281 cells (41.2 %)', the exempt sentence the comment measured (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CORRECTIONS.md	-	ba2da037759d	ATTESTED: the CORRECTIONS.md **BEFORE.** quotation of the retired all-cells orbit-test wording (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/90_claim_artifacts.sh	reports/METHODS.md	-	9973558dc66b	ATTESTED: the METHODS.md |C1-C7| exact-integer row the queued mechanisation names (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/90_claim_artifacts.sh	documentation/CORRECTIONS.md	-	c5478cb6408d	ATTESTED: the CORRECTIONS.md ledger sentence that opens with MCKENNA.md's old --fft claim, the one real `said` exemption (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	reports/TR1_EIGHT_CENTURIES_MEASURED.md	-	35cc0904e106	ATTESTED: the TR-1 wrap-parity 1/16 = 6.25% reference paragraph, the sibling the allowance held (since corrected in place) (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	950cf7eac7d5	ATTESTED: the DEVELOPMENT.md python3 >= 3.10 prerequisites bullet with its stdlib-core and P2 scope (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	2752984f16fa	ATTESTED: the first line inside that DEVELOPMENT.md bullet that carries `P2` (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/DEVELOPMENT.md	-	231014fe60f6	ATTESTED: the last line of that DEVELOPMENT.md bullet, which carries `P2` again (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/PARTITION_STABILITY_BOUNDARIES.md	-	731f07de757c	ATTESTED: the PARTITION_STABILITY_BOUNDARIES.md scale-bounded 4-set identification paragraph, the site of Codex A05 row 7 (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.d/95_derived_figures_scope.sh	documentation/README.md	-	f0bf6fc01b2b	ATTESTED: the documentation/README.md index entry for PARTITION_STABILITY_BOUNDARIES.md, carrying 'greedy' (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.sh	reports/METHODS.md	-	01e8d5e76dbc	ATTESTED: the METHODS.md C1-C5 space-size row labelled WITHDRAWN 2026-08-24, the GATE 5b candidate fixed that day (content-checked 2026-11-15, Opus, Q-1141 comment rule)
+scripts/doc_gates.sh	reports/METHODS.md	-	01e8d5e76dbc	ATTESTED: the same labelled METHODS.md row (content-checked 2026-11-15, Opus, Q-1141 comment rule)
 # ATTESTED (key -), Q-1140 cloud sweep D3 follow-up (2026-11-16): SOLVE_C_CLI.md's DEPLOYMENT.md pointers, re-pointed when D3 moved a DEPLOYMENT.md section to the private notes and B3+B4 reworded the cited lines in place; each read against its cited line
-documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	5d135ad2265b	ATTESTED: DEPLOYMENT.md line 296 is the sentence 'The processor underlying the 128-core VM size is AMD EPYC 9V45 (96-core, 128-vCPU)', the processor the architecture correction cites (re-pointed from line 335 by the sweep; the machine-size name reworded to '128-core VM size', B3+B4) (content-checked 2026-11-16, Opus, push batch 1; cited from line 3573)
-documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	133c990c1ed2	ATTESTED: DEPLOYMENT.md line 197 is the bullet 'A 128-core VM with 256 GB → fits, no thrashing', the 256 GB the sentence cites (same line number as at the base; the machine-size name reworded in place, B3+B4) (content-checked 2026-11-16, Opus, push batch 1; cited from line 3601)
-documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	0653c5dd609b	ATTESTED: DEPLOYMENT.md line 1163 is the machine-size reference row '| **Enumeration VM** | 128 | 256 GB | ...', the 256 GB the sentence cites (re-pointed from line 1336 by the D3 section move; the size name reworded, B3+B4) (content-checked 2026-11-16, Opus, push batch 1; cited from line 3601)
-documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	9bec3e3f37b7	ATTESTED: DEPLOYMENT.md line 1187 is the machine-size-to-RAM row '| 128-core | 128 | **256 GB** |', the 256 GB the sentence cites (re-pointed from line 1360 by the D3 section move; the size name reworded, B3+B4) (content-checked 2026-11-16, Opus, push batch 1; cited from line 3601)
+documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	5d135ad2265b	ATTESTED: the DEPLOYMENT.md sentence 'The processor underlying the 128-core VM size is AMD EPYC 9V45 (96-core, 128-vCPU)', the processor the architecture correction cites (re-pointed by content after the sweep; the machine-size name reworded to '128-core VM size', B3+B4) (content-checked 2026-11-16, Opus, push batch 1)
+documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	133c990c1ed2	ATTESTED: the DEPLOYMENT.md bullet 'A 128-core VM with 256 GB → fits, no thrashing', the 256 GB the sentence cites (same line number as at the base; the machine-size name reworded in place, B3+B4) (content-checked 2026-11-16, Opus, push batch 1)
+documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	0653c5dd609b	ATTESTED: the DEPLOYMENT.md machine-size reference row '| **Enumeration VM** | 128 | 256 GB | ...', the 256 GB the sentence cites (re-pointed by content after the D3 section move; the size name reworded, B3+B4) (content-checked 2026-11-16, Opus, push batch 1)
+documentation/SOLVE_C_CLI.md	documentation/DEPLOYMENT.md	-	9bec3e3f37b7	ATTESTED: the DEPLOYMENT.md machine-size-to-RAM row '| 128-core | 128 | **256 GB** |', the 256 GB the sentence cites (re-pointed by content after the D3 section move; the size name reworded, B3+B4) (content-checked 2026-11-16, Opus, push batch 1)
 PINS
 )
 TARGET_PINS="${CITGATE_TARGET_PINS-$TARGET_PINS_DEFAULT}"
@@ -410,28 +414,30 @@ TARGET_PINS="${CITGATE_TARGET_PINS-$TARGET_PINS_DEFAULT}"
 # content-weak landing FAILs, and so does a row that no longer matches one (repaired, or its cited
 # content changed -- re-read it, then re-hash or drop the row). CITGATE_PINROWS=1 prints a CPINROW
 # line per content-weak landing. Each reason says what the cited line IS and why the anchor is off it.
+# NOTES (Q-1287): a note says WHAT the pinned text is, never WHERE -- no line number of any kind (not where it
+# stands, not where it is cited from, not where it used to be). Run the gate to see where: its PINLOC lines.
 CONTENT_PINS_DEFAULT=$(cat <<'PINS'
 # file	target	hash	reason
-documentation/QUERY_INVENTORY.md	solve.c	26292c76c925	CORRECT: solve.c line 37756 is `if (fkc->ooc != NULL) {`, the out-of-core refusal in kc_extremal_main the sentence cites; the mined anchors are the function name and its callees on neighbouring lines (reviewed 2026-10-02, batch 32)
-documentation/QUERY_INVENTORY.md	solve.c	29da842d5d58	CORRECT: solve.c line 28003 opens the `"kernel"` object inside `if (want_raw) {` (line 28002), the block that writes each nonzero `m<a>_<b>` cell; `want_raw` is one line above the cited line (reviewed 2026-10-02, batch 32)
-documentation/SOLVE_C_CLI.md	solve.c	a345c87a8e52	CORRECT: solve.c line 44522 is the --validate printf of `kw_found_v`; the sentence claims the value is PRINTED, so a print line is the right target (reviewed 2026-10-02, batch 32)
-documentation/SOLVE_C_CLI.md	solve.c	686f314dda25	CORRECT: solve.c line 44074 is the --verify printf of `kw_found_v`; the sentence claims the value is PRINTED (reviewed 2026-10-02, batch 32)
-documentation/SOLVE_C_CLI.md	solve.c	9a2c5780a876	CORRECT: solve.c line 42828 is the `snprintf(count_cmd, ..., "wc -l < %s", manifest_path)` the sentence names; `manifest_path` is a print-call argument because the claim is about that formatted command (reviewed 2026-10-02, batch 32)
-documentation/SOLVE_PY_CLI.md	solve.c	66e816717890	CORRECT: solve.c line 39002 is `kc_print_walk(kc, repr, stdout)`, the record-line emission of repr(k) the sentence describes (reviewed 2026-10-02, batch 32)
-lean/README.md	solve.c	8220e36db292	CORRECT: solve.c lines 43795-43798 are the inline partner check (`expected = (h_rev != h) ? h_rev : (h ^ 63)`); the word `partner` is in the error message on the next lines (reviewed 2026-10-02, batch 32)
-reports/TR12_QUERY_PROGRAM.md	solve.c	29da842d5d58	CORRECT: the same solve.c line 28003 `"kernel"` block under `if (want_raw) {` as QUERY_INVENTORY.md row V5 (reviewed 2026-10-02, batch 32)
-reports/TR5_SYMMETRY.md	verify.py	17d5490d8e25	CORRECT: verify.py line 4824 is `def sigma_isomorphism_all48(limit=None):`; the flag is in its docstring on the next line (reviewed 2026-10-02, batch 32) (re-pointed 4786 -> 4824 by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)
-reports/TR5_SYMMETRY.md	verify.py	917054257ea0	CORRECT: verify.py line 4366 is `def twins_bisect(path):`; the flag is in its docstring on the next line (reviewed 2026-10-02, batch 32) (re-pointed 4330 -> 4366 by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)
-sat.py	solve.c	769116ea55af	CORRECT: solve.c lines 15162-15185 are exactly the `if (full31)` branch of f1c5_derive_b0 that takes the full-31 rung from King Wen; the function name is two lines above (reviewed 2026-10-02, batch 32)
-scripts/build_pgo.sh	solve.c	4e6badeb0ab6	CORRECT: solve.c line 49273 is the --branch exit's `printf("ENUM_RUN=%s\n", ...)`, the verdict line the comment cites; the mined anchors are the neighbouring report strings (reviewed 2026-10-02, batch 32)
-scripts/corrections_inventory.sh	documentation/SOLVE.md	55d219e805bd	CORRECT: SOLVE.md line 334 carries the '(Corrected 2026-07-04: previously listed as "4".)' note this fixture copies; 'corrected' is a common word, so it must be on the span (reviewed 2026-10-02, batch 32)
-scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/HISTORY.md	f8b9c58acd28	CORRECT: HISTORY.md line 5942 is 'Its divisor was the maximum', the sentence the exemption names; 'unconditional' is on the wrapped next line (reviewed 2026-10-02, batch 32)
-scripts/tr12_repro.sh	solve.c	26292c76c925	CORRECT: solve.c line 37756 is `if (fkc->ooc != NULL) {`, the refusal the comment cites (reviewed 2026-10-02, batch 32)
-tests.py	sat.py	db7bca64f2aa	CORRECT: sat.py line 696 is `if k < 0:`, the guard in at_most_k the comment cites; the function name is two lines above (reviewed 2026-10-02, batch 32)
-viz/report_figures.py	solve.py	77684f824c39	CORRECT: solve.py line 32 is 'Bit 0 = bottom line, bit 5 = top', the bit convention the comment cites; `binary_hexagrams` is on line 33 (reviewed 2026-10-02, batch 32; re-hashed 2026-10-08, literature batch: line 32 lengthened in place, still the bit convention; re-hashed 2026-11-01, FV2-H CX-36J-I: the line's source wording now reads 'Matches OEIS A102241', still the bit convention)
-documentation/QUERY_INVENTORY.md	solve.c	103d8d916555	CORRECT: solve.c line 32476 is `if (argc < 5) {`, the guard that opens the --kc-profile usage block the row cites; the flag itself is printed in the usage string two lines below (reviewed 2026-10-22, G5c: surfaced when `--kc-profile` stopped matching inside `--kc-profile-selftest`, F05-011#4)
-documentation/SOLVE_C_CLI.md	solve.c	68d79f053232	CORRECT: solve.c lines 40166-40167 are the snprintf that assembles `layer_root`/`layer_names[li]` into the layer path, which is what 'the target is assembled at' cites; flagged because the assembled names are arguments of a print call wrapped over two lines (reviewed 2026-10-22, G5c, F05-011#14)
-documentation/SOLVE_C_CLI.md	solve.c	69965b0f0b04	CORRECT: solve.c lines 43453-43456 are the --regression-test full-enumeration phase's failure branch, ending in the `return 50` the exit-code row names; `dir_full` is the printf argument naming that phase's directory, so a print line is the right anchor (reviewed 2026-12-02, Q-1186, CX-37H-F)
+documentation/QUERY_INVENTORY.md	solve.c	26292c76c925	CORRECT: `if (fkc->ooc != NULL) {`, the out-of-core refusal in kc_extremal_main the sentence cites; the mined anchors are the function name and its callees on neighbouring lines (reviewed 2026-10-02, batch 32)
+documentation/QUERY_INVENTORY.md	solve.c	29da842d5d58	CORRECT: the line that opens the `"kernel"` object inside `if (want_raw) {`, the block that writes each nonzero `m<a>_<b>` cell; `want_raw` is one line above the cited line (reviewed 2026-10-02, batch 32)
+documentation/SOLVE_C_CLI.md	solve.c	a345c87a8e52	CORRECT: the --validate printf of `kw_found_v`; the sentence claims the value is PRINTED, so a print line is the right target (reviewed 2026-10-02, batch 32)
+documentation/SOLVE_C_CLI.md	solve.c	686f314dda25	CORRECT: the --verify printf of `kw_found_v`; the sentence claims the value is PRINTED (reviewed 2026-10-02, batch 32)
+documentation/SOLVE_C_CLI.md	solve.c	9a2c5780a876	CORRECT: the `snprintf(count_cmd, ..., "wc -l < %s", manifest_path)` the sentence names; `manifest_path` is a print-call argument because the claim is about that formatted command (reviewed 2026-10-02, batch 32)
+documentation/SOLVE_PY_CLI.md	solve.c	66e816717890	CORRECT: `kc_print_walk(kc, repr, stdout)`, the record-line emission of repr(k) the sentence describes (reviewed 2026-10-02, batch 32)
+lean/README.md	solve.c	8220e36db292	CORRECT: the inline partner check (`expected = (h_rev != h) ? h_rev : (h ^ 63)`); the word `partner` is in the error message on the next lines (reviewed 2026-10-02, batch 32)
+reports/TR12_QUERY_PROGRAM.md	solve.c	29da842d5d58	CORRECT: the same solve.c `"kernel"` block under `if (want_raw) {` as QUERY_INVENTORY.md row V5 (reviewed 2026-10-02, batch 32)
+reports/TR5_SYMMETRY.md	verify.py	17d5490d8e25	CORRECT: `def sigma_isomorphism_all48(limit=None):`; the flag is in its docstring on the next line (reviewed 2026-10-02, batch 32) (re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)
+reports/TR5_SYMMETRY.md	verify.py	917054257ea0	CORRECT: `def twins_bisect(path):`; the flag is in its docstring on the next line (reviewed 2026-10-02, batch 32) (re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)
+sat.py	solve.c	769116ea55af	CORRECT: exactly the `if (full31)` branch of f1c5_derive_b0 that takes the full-31 rung from King Wen; the function name is two lines above (reviewed 2026-10-02, batch 32)
+scripts/build_pgo.sh	solve.c	4e6badeb0ab6	CORRECT: the --branch exit's `printf("ENUM_RUN=%s\n", ...)`, the verdict line the comment cites; the mined anchors are the neighbouring report strings (reviewed 2026-10-02, batch 32)
+scripts/corrections_inventory.sh	documentation/SOLVE.md	55d219e805bd	CORRECT: the SOLVE.md line that carries the '(Corrected 2026-07-04: previously listed as "4".)' note this fixture copies; 'corrected' is a common word, so it must be on the span (reviewed 2026-10-02, batch 32)
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/HISTORY.md	f8b9c58acd28	CORRECT: the HISTORY.md line 'Its divisor was the maximum', the sentence the exemption names; 'unconditional' is on the wrapped next line (reviewed 2026-10-02, batch 32)
+scripts/tr12_repro.sh	solve.c	26292c76c925	CORRECT: `if (fkc->ooc != NULL) {`, the refusal the comment cites (reviewed 2026-10-02, batch 32)
+tests.py	sat.py	db7bca64f2aa	CORRECT: `if k < 0:`, the guard in at_most_k the comment cites; the function name is three lines above (reviewed 2026-10-02, batch 32)
+viz/report_figures.py	solve.py	77684f824c39	CORRECT: the solve.py line 'Bit 0 = bottom line, bit 5 = top', the bit convention the comment cites; `binary_hexagrams` is on the next line (reviewed 2026-10-02, batch 32; re-hashed 2026-10-08, literature batch: the line lengthened in place, still the bit convention; re-hashed 2026-11-01, FV2-H CX-36J-I: the line's source wording now reads 'Matches OEIS A102241', still the bit convention)
+documentation/QUERY_INVENTORY.md	solve.c	103d8d916555	CORRECT: `if (argc < 5) {`, the guard that opens the --kc-profile usage block the row cites; the flag itself is printed in the usage string two lines below (reviewed 2026-10-22, G5c: surfaced when `--kc-profile` stopped matching inside `--kc-profile-selftest`, F05-011#4)
+documentation/SOLVE_C_CLI.md	solve.c	68d79f053232	CORRECT: the snprintf that assembles `layer_root`/`layer_names[li]` into the layer path, which is what 'the target is assembled at' cites; flagged because the assembled names are arguments of a print call wrapped over two lines (reviewed 2026-10-22, G5c, F05-011#14)
+documentation/SOLVE_C_CLI.md	solve.c	69965b0f0b04	CORRECT: the --regression-test full-enumeration phase's failure branch, ending in the `return 50` the exit-code row names; `dir_full` is the printf argument naming that phase's directory, so a print line is the right anchor (reviewed 2026-12-02, Q-1186, CX-37H-F)
 PINS
 )
 CONTENT_PINS="${CITGATE_CONTENT_PINS-$CONTENT_PINS_DEFAULT}"
@@ -1042,6 +1048,8 @@ def moved_with(bs, a, b, hs, lo, hi):
 
 shift, inhunk, stale, cited = [], [], [], set()
 weak = []   # Q-572: leg-B landings that fail the content rule (blocking unless in CONTENT_PINS)
+# Q-1287: where each citation's cited span is, by citation, for the PINLOC lines (never from a pin's note)
+stale_span, weak_span, cite_at = [], [], defaultdict(list)
 pend, a2 = [], Counter()
 # (Codex CX-35W-F, Fable triage G5c #6) the one-to-one pairing holds ACROSS the new lines of a hunk:
 # one consumption list per hunk (loose path) and per old line (similarity path), kept for the run,
@@ -1166,6 +1174,7 @@ for p in files:
         for tg, lo, hi, t in cs_line:
             h = chash(tsrc(tg)[0], lo, hi)
             att_seen[(p, tg, h)] += 1    # every citation, so an attested pin means the same in both modes
+            cite_at[(p, tg, h)].append((li, lo, hi))
             if not isb:                  # outside leg B's scope: only an ATTESTED pin can vouch for it
                 bstate[(p, li, tg, lo, hi)] = ("unchk", None, h)
                 continue
@@ -1179,7 +1188,7 @@ for p in files:
             st, key, cands = judge_b(tg, lo, hi, ctx, heading, ismd, _lk)
             bstate[(p, li, tg, lo, hi)] = (st, key, h)
             if st == "lands" and JUDGE_B_WEAK[0]:
-                weak.append((p, li, t, tg, cands, key, h))
+                weak.append((p, li, t, tg, cands, key, h)); weak_span.append((lo, hi))
             if st == "unchk":
                 if CMT_SCOPE.match(p) and line.lstrip().startswith("#"):
                     cunchk.append((p, li, t, tg, h))    # the comment rule (Q-1141), judged below
@@ -1187,7 +1196,7 @@ for p in files:
             checked += 1
             sh_ck[tg.endswith(".sh")] += 1
             if st == "stale":
-                stale.append((p, tg, li, t, key, cands, h))
+                stale.append((p, tg, li, t, key, cands, h)); stale_span.append((lo, hi))
                 sh_st[tg.endswith(".sh")] += 1
 
 # Pins are keyed (citing file, target, anchor key, target content hash) -- Q-793. The solve.c table
@@ -1279,6 +1288,63 @@ for p, li, t, tg, h in cbad:
     print("UNVOUCHED %s:%d %s [%s] names no anchor and no attested pin vouches for it" % (p, li, t, tg))
     if os.environ.get("CITGATE_PINROWS") == "1":      # an ATTESTED row to fill in after reading the cited lines
         sys.stderr.write("PINROW\t%s\t%s\t-\t%s\t%s:%d %s\n" % (p, tg, h, p, li, t))
+# Q-1287 (2026-12): a pin's note says WHAT the pinned text is, never WHERE. The hash is the check; the
+# gate works out where each pinned text stands from the citation it matched in this run and prints one
+# PINLOC line per pin row and matched citation. A note that stores a line number in any of four forms is a FAIL,
+# in every row of all three tables, in both --all-files modes (with or without --all-targets: the rule
+# is about the table text). The default document mode does not read the pin tables, so it does not judge
+# the notes and prints no PINLOC line. Limit: a number with none of these markers ("at 525", "row 525")
+# is not judged. tests.py TestQ1287PinNotes restates the four forms with its own code.
+# (Codex 2026-12-14, unit A finding 5) B1 also reads `line no. N`, `line #N`, `line: N`; B4 reads one digit
+# and any run of spaces (`L9`, `L 9`, `ln.  525`), and not a flag such as `-l 4`.
+NOTE_FORMS = (("B1", re.compile(r'(?i)\blines?(?:\s*(?:no|nr|num|number)\b\.?)?[\s#:]*\d')), ("B2", re.compile(r':\d')),
+              ("B3", re.compile(r'\d\s*(?:->|→|=>)\s*\d')), ("B4", re.compile(r'(?i)(?<![\w-])(?:ln|l)\.?\s*#?\d')))
+pin_rows, note_bad = [], []
+for tab, raw, ncol in (("ALL", pins_raw, 4), ("TARGET", tpins_raw, 5), ("CONTENT", cpins_raw, 4)):
+    for r in raw.split("\n"):
+        if not r.strip() or r.lstrip().startswith("#"):
+            continue
+        f = r.split("\t")
+        note = "\t".join(f[ncol - 1:]) if len(f) >= ncol else r
+        if tab == "ALL":
+            row = (f[0], "solve.c", f[1] if len(f) > 1 else "", f[2] if len(f) > 2 else "", True)
+        elif tab == "TARGET":
+            row = (f[0], f[1] if len(f) > 1 else "", f[2] if len(f) > 2 else "", f[3] if len(f) > 3 else "", allt)
+        else:
+            tg0 = f[1] if len(f) > 1 else ""
+            row = (f[0], tg0, None, f[2] if len(f) > 2 else "", allt or tg0 == "solve.c")
+        forms = [nm for nm, rx in NOTE_FORMS if rx.search(note)]
+        if forms:
+            note_bad.append("pin note stores a line number (%s row for %s -> %s #%s, form %s): the hash is the "
+                            "check; say what the pinned text is, not where" % (tab, row[0], row[1], row[3], "+".join(forms)))
+        pin_rows.append((tab,) + row + (note,))
+_st_at, _wk_at = defaultdict(list), defaultdict(list)
+for (p, tg, li, t, k, cs, h), (lo, hi) in zip(stale, stale_span):
+    _st_at[(p, tg, k, h)].append((li, lo, hi))
+for (p, li, t, tg, cs, k, h), (lo, hi) in zip(weak, weak_span):
+    _wk_at[(p, tg, h)].append((li, lo, hi))
+# (Codex 2026-12-14, unit A finding 2) one PINLOC line per ROW AND CITATION. Rows that share a key (citing
+# file, target, anchor key, hash) are taken in table order and the citations they matched in line order, with
+# every occurrence kept, and paired one to one: each row prints under its own note, and a citation that stands
+# twice prints twice. An attested row (key -) vouches for every citation of its content, so citations beyond
+# the rows print under the last row of the key. A row left without a citation is counted and FAILs below.
+_grp = defaultdict(list)
+for tab, p, tg, k, h, scope, note in pin_rows:
+    if scope:
+        _grp[("C", p, tg, None, h) if tab == "CONTENT" else ("P", p, tg, k, h)].append((tab, note))
+pinloc, no_pinloc, _n_rows = [], [], 0
+for (_kind, p, tg, k, h), _rows in _grp.items():      # insertion order: the table order of each key's first row
+    _n_rows += len(_rows)
+    at = sorted(_wk_at[(p, tg, h)] if _kind == "C" else cite_at[(p, tg, h)] if k == "-" else _st_at[(p, tg, k, h)])
+    _n = len(at) if (k == "-" and len(at) > len(_rows)) else min(len(at), len(_rows))
+    for _j in range(_n):
+        (li, lo, hi), (tab, note) = at[_j], _rows[min(_j, len(_rows) - 1)]
+        pinloc.append("PINLOC %s %s:%d -> %s:%s #%s %s" % (tab, p, li, tg, lo if lo == hi else "%d-%d" % (lo, hi), h, note[:60]))
+    for tab, note in _rows[len(at):]:
+        no_pinloc.append("%s %s->%s#%s" % (tab, p, tg, h))
+print("COUNT pinloc=%d pin-rows=%d rows-without-pinloc=%d" % (len(pinloc), _n_rows, len(no_pinloc)))
+for s in pinloc:
+    print(s)
 for s in shift:
     print("SHIFT " + s)
 for s in inhunk:
@@ -1305,7 +1371,10 @@ for _row in _lt.split("\0"):
         _head_blob[_path] = _meta.split()[2]
 _mism = sorted(x for x, h in _read_blobs.items() if _head_blob.get(x) != h)
 print("MEASURED_BYTES_EQUAL_HEAD %s %d" % ("NO" if (_rcl != 0 or _mism) else "YES", len(_read_blobs)))
-bad = []
+bad = list(note_bad)
+if no_pinloc:
+    bad.append("PINLOC: %d pin row(s) in scope matched no citation in this run, so no line says where their "
+               "pinned text stands: " % len(no_pinloc) + ", ".join(no_pinloc[:8]))
 if dangling:
     bad.append("%d citation(s) name a file tracked at BASE and removed since (F05-011#2): %s"
                % (len(dangling), "; ".join(dangling[:6])))
@@ -1373,7 +1442,7 @@ verdict_all() { # $1 root $2 base $3 base-explicit $4 pins [$5 all-targets $6 ta
   else echo FAIL; fi
 }
 print_all() { # the --all-files report; a run that printed no verdict at all (a crash) shows its tail
-  sed -n 's/^COUNT /  [cite] /p;s/^WEAK /  [weak-reviewed] /p;s/^NEWWEAK /  [NEW-weak] /p;s/^WEAKGONE /  [weak-pin-unmatched] /p;s/^SHIFT /  [SHIFT] /p;s/^INHUNK /  [inhunk] /p;s/^REPIN /  [REPIN] /p;s/^NEW /  [NEW] /p;s/^UNVOUCHED /  [UNVOUCHED] /p;s/^OPEN /  [open] /p;s/^VERDICT FAIL /  [FAIL] /p;s/^VERDICT PASS /  [ok] /p;s/^ERROR /  [ERROR] /p;/^PINROW\t/p;/^CPINROW\t/p' "$OUT"
+  sed -n 's/^COUNT /  [cite] /p;s/^WEAK /  [weak-reviewed] /p;s/^NEWWEAK /  [NEW-weak] /p;s/^WEAKGONE /  [weak-pin-unmatched] /p;s/^SHIFT /  [SHIFT] /p;s/^INHUNK /  [inhunk] /p;s/^REPIN /  [REPIN] /p;s/^NEW /  [NEW] /p;s/^UNVOUCHED /  [UNVOUCHED] /p;s/^OPEN /  [open] /p;s/^VERDICT FAIL /  [FAIL] /p;s/^VERDICT PASS /  [ok] /p;s/^ERROR /  [ERROR] /p;/^PINROW\t/p;/^CPINROW\t/p;/^PINLOC /p' "$OUT"
   grep -q '^VERDICT \|^ERROR ' "$OUT" || tail -5 "$OUT" | sed 's/^/  [crash] /'
 }
 
@@ -1443,9 +1512,9 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   sed -i 's/kc_widget_count/alpha_beta_gamma/' "$R/doc.md"   # ONE mutated anchor (exists at :3)
   h=$(verdict_all "$R" HEAD "" "")
   PIN1=$(printf 'doc.md\talpha_beta_gamma\t%s\tselftest pin' "$(hsh "$R/solve.c" 8)")
-  i=$(verdict_all "$R" HEAD "" "$PIN1")
+  i=$(verdict_all "$R" HEAD "" "$PIN1"); io=$(cat "$OUT")
   printf "$L1$L2" 8 10 >"$R/doc.md"        # repaired, but the pin was left behind -> FAIL
-  j=$(verdict_all "$R" HEAD "" "$PIN1")
+  j=$(verdict_all "$R" HEAD "" "$PIN1"); jo=$(cat "$OUT")
   x=$(verdict_all "$R" no-such-ref-q786 1 "")   # an explicit base that does not resolve -> ERROR
   printf 'No citations.\n' >"$R/doc.md"
   y=$(verdict_all "$R" HEAD "" "")            # nothing to measure -> ERROR
@@ -1467,6 +1536,14 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   [ "$h" = FAIL ]  || { echo "  [gate] leg H (--all-files, one mutated anchor) gave $h, want FAIL"; rc=1; }
   [ "$i" = PASS ]  || { echo "  [gate] leg I (--all-files, the same defect pinned) gave $i, want PASS"; rc=1; }
   [ "$j" = FAIL ]  || { echo "  [gate] leg J (--all-files, pin outlived its defect) gave $j, want FAIL"; rc=1; }
+  # Q-1287 (N8): a green leg with a pin has a PINLOC line for it; a pin that matched nothing has none, and is counted
+  # (the expected PINLOC lines are built from printf ARGUMENTS, so this file carries no literal citation of its own)
+  ploc() { printf 'PINLOC %s %s:%d -> %s:%d #%s %s' "$1" "$2" "$3" "$4" "$5" "$6" "$7"; }
+  nloc() { grep -c '^PINLOC ' <<<"$1"; }   # (Codex 2026-12-14, unit A finding 6) the lines are counted, not only found
+  grep -qx 'COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0' <<<"$io" || { echo "  [gate] leg I did not print 'COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0'"; rc=1; }
+  [ "$(nloc "$io")" = 1 ] && grep -qxF "$(ploc ALL doc.md 1 solve.c 8 "$(cut -f3 <<<"$PIN1")" 'selftest pin')" <<<"$io" || { echo "  [gate] leg I did not print exactly one PINLOC line, naming doc.md line 1 -> solve.c line 8 with the pin's hash"; rc=1; }
+  grep -qx 'COUNT pinloc=0 pin-rows=1 rows-without-pinloc=1' <<<"$jo" || { echo "  [gate] leg J did not count its unmatched pin row as rows-without-pinloc=1"; rc=1; }
+  [ "$(nloc "$jo")" = 0 ] && grep -qF "VERDICT FAIL PINLOC: 1 pin row(s) in scope matched no citation in this run, so no line says where their pinned text stands: ALL doc.md->solve.c#$(cut -f3 <<<"$PIN1")" <<<"$jo" || { echo "  [gate] leg J did not fail on the pin row without a PINLOC line, naming that row"; rc=1; }
   [ "$x" = ERROR ] || { echo "  [gate] leg X (--all-files, unresolvable --base) gave $x, want ERROR"; rc=1; }
   [ "$y" = ERROR ] || { echo "  [gate] leg Y (--all-files, no citation) gave $y, want ERROR"; rc=1; }
   [ "$rc" = 0 ] && echo "  [ok] red-test --all-files: E=PASS F=FAIL(shift, leg A alone) G=PASS K=PASS KD=PASS H=FAIL I=PASS J=FAIL X=ERROR Y=ERROR"
@@ -1496,9 +1573,28 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   printf "$D2" 1 9 7 >"$R2/doc2.md"                # ONE digit: the anchored citation now misses
   m5=$(verdict_all "$R2" HEAD "" "" 1 "")
   PIN2=$(printf 'doc2.md\thelper.sh\twidget_total\t%s\tselftest pin' "$(hsh "$R2/helper.sh" 9)")
-  m6=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2")
+  m6=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2"); m6o=$(cat "$OUT")
+  # Q-1287: the same pin row whose note stores a line number, in each of the four forms -> FAIL, by the note rule alone
+  # (the number stands after the note's sixtieth character: the rule reads the whole note, not the part PINLOC prints)
+  m6n_bad=""
+  for _f in "B1:line 9" "B2:$(printf 'helper.sh:%d' 9)" "B3:8 -> 9" "B4:L10"; do
+    PIN2L=$(printf 'doc2.md\thelper.sh\twidget_total\t%s\tselftest pin, a note that runs past its sixtieth character before the number is reached, %s' "$(hsh "$R2/helper.sh" 9)" "${_f#*:}")
+    m6n=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2L"); m6no=$(cat "$OUT")
+    [ "$m6n" = FAIL ] && [ "$(grep -c '^VERDICT ' <<<"$m6no")" = 1 ] \
+      && grep -qx "VERDICT FAIL pin note stores a line number (TARGET row for doc2.md -> helper.sh #$(cut -f4 <<<"$PIN2L"), form ${_f%%:*}): the hash is the check; say what the pinned text is, not where" <<<"$m6no" \
+      || m6n_bad="$m6n_bad ${_f%%:*}($m6n)"
+  done
   printf "$D2" 1 5 7 >"$R2/doc2.md"                # repaired, pin left behind -> FAIL
   m7=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2")
+  # Q-1287 (N7): PINLOC comes from the citation, never from the note. A stale citation of helper.sh line 8, pinned
+  # by its content; then one line is inserted above it and the citation re-pointed to line 9 (the same text):
+  # the PINLOC line must move from line 8 to line 9 with the same hash, while the note says no number at all.
+  printf "$D2" 1 8 7 >"$R2/doc2.md"
+  PIN2M=$(printf 'doc2.md\thelper.sh\twidget_total\t%s\tselftest pin' "$(hsh "$R2/helper.sh" 8)")
+  p1=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2M"); p1o=$(cat "$OUT")
+  { head -7 "$R2/helper.sh"; printf '# inserted above the pinned text\n'; tail -n +8 "$R2/helper.sh"; } >"$R2/h2"; mv "$R2/h2" "$R2/helper.sh"
+  printf "$D2" 1 9 7 >"$R2/doc2.md"
+  p2=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2M"); p2o=$(cat "$OUT")
   [ "$m0" = PASS ] || { echo "  [gate] leg M0 (--all-targets, clean tree) gave $m0, want PASS"; rc=1; }
   [ "$m1" = PASS ] || { echo "  [gate] leg M1 (plain --all-files over a helper.sh shift) gave $m1, want PASS"; rc=1; }
   [ "$m2" = FAIL ] || { echo "  [gate] leg M2 (--all-targets, helper.sh +2 under unmoved citations) gave $m2, want FAIL"; rc=1; }
@@ -1510,7 +1606,16 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   [ "$m5" = FAIL ] || { echo "  [gate] leg M5 (--all-targets, one-digit anchor miss) gave $m5, want FAIL"; rc=1; }
   [ "$m6" = PASS ] || { echo "  [gate] leg M6 (--all-targets, the same defect pinned) gave $m6, want PASS"; rc=1; }
   [ "$m7" = FAIL ] || { echo "  [gate] leg M7 (--all-targets, pin outlived its defect) gave $m7, want FAIL"; rc=1; }
-  [ "$rc" = 0 ] && echo "  [ok] red-test --all-targets: M0=PASS M1=PASS(plain blind) M2=FAIL(shift incl. self-ref) M3=PASS M4=PASS(@sha) M5=FAIL M6=PASS M7=FAIL"
+  grep -qxF "$(ploc TARGET doc2.md 3 helper.sh 9 "$(cut -f4 <<<"$PIN2")" 'selftest pin')" <<<"$m6o" \
+    && grep -q '^COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0$' <<<"$m6o" && [ "$(nloc "$m6o")" = 1 ] || { echo "  [gate] leg M6 did not print one PINLOC line naming doc2.md line 3 -> helper.sh line 9 with the pin's hash"; rc=1; }
+  [ -z "$m6n_bad" ] || { echo "  [gate] leg M6N (the M6 pin with a line number in its note) did not FAIL alone, naming the row and form, for:$m6n_bad"; rc=1; }
+  [ "$p1" = PASS ] || { echo "  [gate] leg P1 (pinned stale citation of helper.sh line 8) gave $p1, want PASS"; rc=1; }
+  [ "$p2" = PASS ] || { echo "  [gate] leg P2 (the same text one line lower, citation re-pointed) gave $p2, want PASS"; rc=1; }
+  _hp=$(cut -f4 <<<"$PIN2M")
+  grep -qxF "$(ploc TARGET doc2.md 3 helper.sh 8 "$_hp" 'selftest pin')" <<<"$p1o" || { echo "  [gate] leg P1 did not print '$(ploc TARGET doc2.md 3 helper.sh 8 "$_hp" 'selftest pin')'"; rc=1; }
+  grep -qxF "$(ploc TARGET doc2.md 3 helper.sh 9 "$_hp" 'selftest pin')" <<<"$p2o" || { echo "  [gate] leg P2 did not print '$(ploc TARGET doc2.md 3 helper.sh 9 "$_hp" 'selftest pin')' (the line must follow the citation)"; rc=1; }
+  for _o in "$p1o" "$p2o"; do grep -qx 'COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0' <<<"$_o" && [ "$(nloc "$_o")" = 1 ] || { echo "  [gate] leg P1/P2 did not print exactly one PINLOC line with rows-without-pinloc=0"; rc=1; }; done
+  [ "$rc" = 0 ] && echo "  [ok] red-test --all-targets: M0=PASS M1=PASS(plain blind) M2=FAIL(shift incl. self-ref) M3=PASS M4=PASS(@sha) M5=FAIL M6=PASS(PINLOC) M6N=FAIL(note stores a line: B1 B2 B3 B4, each alone) M7=FAIL P1=PASS P2=PASS(PINLOC follows the citation)"
 
   # LEG A2, .tsv, CONTENT-HASHED PINS and the .sh RARITY RULE (review S1/S3 + Q-793, 2026-09-25),
   # on a third throwaway repo. helper.sh (base, 12 lines): `widget_total() {` 3, `}` 5,
@@ -1539,9 +1644,18 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   printf "$D3E" 6 8 >"$R3/doc3.md"
   n3=$(verdict_all "$R3" HEAD "" "" 1 "")                       # neither map nor content -> FAIL
   ATT3=$(printf 'doc3.md\thelper.sh\t-\t%s\tselftest attested' "$(hsh "$R3/helper.sh" 6)")
-  n4=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3")                  # a person attested it -> PASS
+  n4=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3"); n4o=$(cat "$OUT")   # a person attested it -> PASS
   G3 add -A; G3 commit -q -m attested                           # published: no range can see it now
-  n4b=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3")                 # the attestation still holds -> PASS
+  n4b=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3"); n4bo=$(cat "$OUT")   # the attestation still holds -> PASS
+  # Q-1287 (Codex 2026-12-14, unit A findings 2 and 3): one PINLOC line per ROW AND CITATION. N4c: the same content
+  # cited a second time -> the one attested row prints two lines. N4d: a second row for the same key -> each row
+  # prints under ITS OWN note, in table order. N4e: two rows and one citation -> the spare row has no line: FAIL.
+  cp "$R3/doc3.md" "$W/doc3.keep"; printf '\nThe same closing brace again: helper.sh:%s.\n' 6 >>"$R3/doc3.md"
+  ATT3B=$(printf '%s\ndoc3.md\thelper.sh\t-\t%s\tselftest attested, the second row' "$ATT3" "$(hsh "$R3/helper.sh" 6)")
+  n4c=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3"); n4co=$(cat "$OUT")
+  n4d=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3B"); n4do=$(cat "$OUT")
+  cp "$W/doc3.keep" "$R3/doc3.md"
+  n4e=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3B"); n4eo=$(cat "$OUT")
   sed -i '6s/.*/  echo "$SOLVE_TOTAL_WIDGETS" edited/' "$R3/helper.sh"
   n5=$(verdict_all "$R3" HEAD "" "" 1 "$ATT3"); n5o=$(cat "$OUT")   # attested content changed -> FAIL
   # A stale .tsv note, committed (so no leg A/A2 range can see it): only leg B's .tsv read can.
@@ -1549,7 +1663,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   G3 add -A; G3 commit -q -m tsv-stale
   n6=$(verdict_all "$R3" HEAD "" "" 1 ""); n6o=$(cat "$OUT")    # stale .tsv -> FAIL
   PIN3=$(printf 'reg.tsv\thelper.sh\trare_marker_fn\t%s\tselftest pin' "$(hsh "$R3/helper.sh" 14)")
-  n7=$(verdict_all "$R3" HEAD "" "" 1 "$PIN3")                  # pinned at its content -> PASS
+  n7=$(verdict_all "$R3" HEAD "" "" 1 "$PIN3"); n7o=$(cat "$OUT")   # pinned at its content -> PASS
   sed -i '14s/four/FOUR/' "$R3/helper.sh"                      # the cited line changes; nothing moves
   n8=$(verdict_all "$R3" HEAD "" "" 1 "$PIN3"); n8o=$(cat "$OUT")   # Q-793: the pin no longer covers it -> FAIL
   # The .sh RARITY RULE. After the +2, `$ARTDIR` is on lines 9 and 11-14; line 10 is `}`. A
@@ -1562,7 +1676,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # rule itself is off (the blind-spot measurement, with the content rule's verdict set aside).
   n10=$(CITGATE_SH_TIGHT=0 verdict_all "$R3" HEAD "" "" 1 ""); n10o=$(cat "$OUT")
   CP3=$(printf 'doc3.md\thelper.sh\t%s\tselftest content pin' "$(hsh "$R3/helper.sh" 10)")
-  n10b=$(CITGATE_SH_TIGHT=0 verdict_all "$R3" HEAD "" "" 1 "" "$CP3")   # the pre-rule window -> PASS (the blind spot)
+  n10b=$(CITGATE_SH_TIGHT=0 verdict_all "$R3" HEAD "" "" 1 "" "$CP3"); n10bo=$(cat "$OUT")   # the pre-rule window -> PASS (the blind spot)
   printf "$D3E"'\nThe `ARTDIR` echo is at helper.sh:%s.\n' 7 8 9 >"$R3/doc3.md"; G3 add -A; G3 commit -q -m rar2
   n11=$(verdict_all "$R3" HEAD "" "" 1 "")                      # on the cited line -> PASS
   # N12 (FV2-G3a; Codex F05-011#4): the SAME stale landing as N9, with a `Codex v1 helper.sh:9:` id earlier on
@@ -1570,6 +1684,25 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   printf "$D3E"'\nCodex v1 helper.sh:%s: noted; the `ARTDIR` echo is at helper.sh:%s.\n' 7 8 9 10 >"$R3/doc3.md"; G3 add -A; G3 commit -q -m codexid
   n12=$(verdict_all "$R3" HEAD "" "" 1 ""); n12o=$(cat "$OUT")  # codex-id beside a stale citation -> FAIL
   [ "$n0" = PASS ] || { echo "  [gate] leg N0 (clean) gave $n0, want PASS"; rc=1; }
+  # Q-1287 (N8): every green leg with a pin (attested, anchored, content) has exactly one PINLOC line, the expected one
+  _ha=$(cut -f4 <<<"$ATT3")
+  one_loc() { grep -qx 'COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0' <<<"$3" && [ "$(nloc "$3")" = 1 ] && grep -qxF "$2" <<<"$3" \
+                || { echo "  [gate] leg $1 did not print exactly one PINLOC line, '$2', with rows-without-pinloc=0"; rc=1; }; }
+  one_loc N4   "$(ploc TARGET doc3.md 1 helper.sh 6 "$_ha" 'selftest attested')" "$n4o"
+  one_loc N4b  "$(ploc TARGET doc3.md 1 helper.sh 6 "$_ha" 'selftest attested')" "$n4bo"
+  one_loc N7   "$(ploc TARGET reg.tsv 2 helper.sh 14 "$(cut -f4 <<<"$PIN3")" 'selftest pin')" "$n7o"
+  one_loc N10b "$(ploc CONTENT doc3.md 5 helper.sh 10 "$(cut -f3 <<<"$CP3")" 'selftest content pin')" "$n10bo"
+  [ "$n4c" = PASS ] && grep -qx 'COUNT pinloc=2 pin-rows=1 rows-without-pinloc=0' <<<"$n4co" && [ "$(nloc "$n4co")" = 2 ] \
+    && grep -qxF "$(ploc TARGET doc3.md 1 helper.sh 6 "$_ha" 'selftest attested')" <<<"$n4co" \
+    && grep -qxF "$(ploc TARGET doc3.md 5 helper.sh 6 "$_ha" 'selftest attested')" <<<"$n4co" \
+    || { echo "  [gate] leg N4c (one attested row, the content cited twice) gave $n4c or did not print exactly the two PINLOC lines"; rc=1; }
+  [ "$n4d" = PASS ] && grep -qx 'COUNT pinloc=2 pin-rows=2 rows-without-pinloc=0' <<<"$n4do" && [ "$(nloc "$n4do")" = 2 ] \
+    && grep -qxF "$(ploc TARGET doc3.md 1 helper.sh 6 "$_ha" 'selftest attested')" <<<"$n4do" \
+    && grep -qxF "$(ploc TARGET doc3.md 5 helper.sh 6 "$_ha" 'selftest attested, the second row')" <<<"$n4do" \
+    || { echo "  [gate] leg N4d (two rows of one key, two citations) gave $n4d or did not print each row under its own note"; rc=1; }
+  [ "$n4e" = FAIL ] && grep -qx 'COUNT pinloc=1 pin-rows=2 rows-without-pinloc=1' <<<"$n4eo" && [ "$(nloc "$n4eo")" = 1 ] \
+    && grep -q '^VERDICT FAIL PINLOC: 1 pin row(s) in scope matched no citation' <<<"$n4eo" \
+    || { echo "  [gate] leg N4e (two rows of one key, one citation) gave $n4e or did not count the spare row"; rc=1; }
   [ "$n1" = FAIL ] || { echo "  [gate] leg N1 (edited citing line, number left behind) gave $n1, want FAIL"; rc=1; }
   grep -qxF "$(printf 'REPIN doc3.md:%d helper.sh:%d [helper.sh] was 5 -> map 7; leg B: no anchor' 1 5)" <<<"$n1o" \
                    || { echo "  [gate] leg N1 did not print the REPIN line"; rc=1; }
@@ -1612,7 +1745,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   q4doc 6; q1=$(verdict_all "$R4" HEAD "" "" "" "" ""); q1o=$(cat "$OUT")        # correct -> PASS
   q4doc 4; q2=$(verdict_all "$R4" HEAD "" "" "" "" ""); q2o=$(cat "$OUT")        # off by two -> FAIL
   q4doc 3; q3=$(verdict_all "$R4" HEAD "" "" "" "" "")                           # print argument -> FAIL
-  q4doc 4; q4=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4")                       # reviewed and pinned -> PASS
+  q4doc 4; q4=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4"); q4o=$(cat "$OUT")    # reviewed and pinned -> PASS
   q4doc 6; q5=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4"); q5o=$(cat "$OUT")    # pin left behind -> FAIL
   q4doc 4; sed -i '4s/done = 0/done = 1/' "$R4/solve.c"; G4 add -A; G4 commit -q -m edit
   q6=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4")                               # pinned content changed -> FAIL
@@ -1623,6 +1756,8 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   grep -q '^NEW \|^SHIFT \|^REPIN ' <<<"$q2o" && { echo "  [gate] leg Q2: another leg fired, so Q2 does not isolate the content rule"; rc=1; }
   [ "$q3" = FAIL ] || { echo "  [gate] leg Q3 (content rule: print argument) gave $q3, want FAIL"; rc=1; }
   [ "$q4" = PASS ] || { echo "  [gate] leg Q4 (content rule: reviewed pin) gave $q4, want PASS"; rc=1; }
+  grep -qxF "$(ploc CONTENT doc.md 1 solve.c 4 "$(cut -f3 <<<"$CP4")" 'selftest content pin')" <<<"$q4o" && [ "$(nloc "$q4o")" = 1 ] \
+    && grep -qx 'COUNT pinloc=1 pin-rows=1 rows-without-pinloc=0' <<<"$q4o" || { echo "  [gate] leg Q4 did not print the content pin's PINLOC line (doc.md line 1 -> solve.c line 4)"; rc=1; }
   [ "$q5" = FAIL ] || { echo "  [gate] leg Q5 (content pin with no weak landing) gave $q5, want FAIL"; rc=1; }
   grep -q '^WEAKGONE ' <<<"$q5o" || { echo "  [gate] leg Q5 did not report the unmatched content pin"; rc=1; }
   [ "$q6" = FAIL ] || { echo "  [gate] leg Q6 (content pin, cited content changed) gave $q6, want FAIL"; rc=1; }

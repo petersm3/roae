@@ -81728,6 +81728,184 @@ class TestXing1997Citations(unittest.TestCase):
 # end class TestXing1997Citations (push 3)
 
 
+class TestQ1287PinNotes(unittest.TestCase):
+    """Q-1287 (2026-12): the pin notes of scripts/citation_line_gate.sh store no line numbers.
+    The gate keeps three pin tables (ALL_PINS, TARGET_PINS, CONTENT_PINS). A row's hash is its check; its note says
+    in words what the pinned text is. Before this change most notes also named the line where that text stood; the
+    gate never read those numbers, and many had gone out of date. Now:
+    (a) no note holds a line number in any of four forms: B1 `line N` / `lines N-M`, also `line no. N`, `line #N`,
+        `line: N`; B2 `name:N`, `(:N)`, a name glued to `:N`; B3 `N -> M` (also with an arrow sign or `=>`); B4 `ln N`,
+        `l. N`, `LN`, `L N` (one digit is enough; a flag such as `-l 4` is not read). The four expressions are written
+        out again here, not imported from the gate, and the tables are read with this class's own parser;
+    (b) each form is planted in the first, a middle and the last note of each table and must be reported exactly
+        once, naming that table and row; text that is not a line number (dates, ids, counts, code, hash prefixes,
+        an offset word) stays silent;
+    (c) the gate prints one PINLOC line per row and citation, worked out from the citation, never from the note.
+        A row is known here by its table, citing file, target, hash and the first 60 characters of its note. A row
+        with an anchor key, and a CONTENT row, is checked by the gate against exactly one citation, so it must have
+        exactly one PINLOC line; an attested row (key `-`) vouches for every citation of its content, so it must
+        have at least one. Every PINLOC line must belong to a row; the printed target line (or range) must stand on
+        the printed citing line as a citation, `:N` or `:N-M`; and this class hashes the printed lines of the target
+        again with its own code and requires the row's hash.
+    Limits: a number with none of the four markers ("at 525", "row 525") is not judged; nothing here judges whether
+    a label describes its text well; for an attested row that vouches for several citations this class cannot say
+    how many lines there should be (the gate's self-test legs N4c-N4e check that count on a fixture); where two
+    rows share citing file, target, key and hash, the gate pairs them with their citations in table order and line
+    order, and nothing can check which citation a person meant, because the two texts are equal; the default mode
+    of the gate does not read the pin tables. Neighbour mutants (the lane harness): rows the parser skips, one form
+    left out, a PINLOC line printed from a shifted number, from the citing line, or from a search of the target for
+    the hash, one table's PINLOC lines not printed, a note column rewritten together with a hash; and, after the
+    Codex round of 2026-12-14 (unit A, findings 2 to 5): the lines of rows that share a key printed once, or all
+    under the first row's note, and a range printed one line off."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    TABLES = (("ALL", "ALL_PINS_DEFAULT", 4), ("TARGET", "TARGET_PINS_DEFAULT", 5), ("CONTENT", "CONTENT_PINS_DEFAULT", 4))
+    FORMS = (("B1", re.compile(r"(?i)\blines?(?:\s*(?:no|nr|num|number)\b\.?)?[\s#:]*\d")),
+             ("B2", re.compile(r":\d")),
+             ("B3", re.compile("\\d\\s*(?:->|→|=>)\\s*\\d")),
+             ("B4", re.compile(r"(?i)(?<![\w-])(?:ln|l)\.?\s*#?\d")))
+    PLANTS = (("B1", "line 525"), ("B1", "lines 873-879"), ("B1", "line 3710/line 3715"), ("B1", "Line 525"),
+              ("B1", "line525"), ("B2", "CITATIONS.md" + ":525"), ("B2", "(" + ":525)"), ("B2", "`x.out`" + ":14"),
+              ("B3", "4786 -> 4824"), ("B3", "4786 → 4824"), ("B3", "4786->4824"), ("B3", "4786 => 4824"),
+              ("B4", "ln 525"), ("B4", "l. 525"), ("B4", "L525"),
+              # Codex 2026-12-14 (unit A, finding 5): spellings the first four expressions let through
+              ("B1", "line #525"), ("B1", "line" + ": 525"), ("B1", "line no. 525"), ("B1", "line number 525"),
+              ("B4", "L 9"), ("B4", "L9"), ("B4", "ln.  525"))
+    CONTROLS = ("re-pinned by content 2026-09-25", "(Q-791)", "(CX-93)", "(F05-011#4)", "(5,455 C1 orderings)",
+                "(43,876,464,466)", "(the c3_total span 464–1576)", "`if (argc < 5) {`", "`3620ba16-…`",
+                "(+1 by content)", "the next line. 2026-09-25", "(Wang et al. 2026)", "(`ls -l 4`)", "(the first of 3 lines)")
+
+    def _src(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _tables(self, src):
+        """{table: [(index into src lines, fields), ...]} for the three heredocs, by this class's own reading."""
+        lines, out = src.split("\n"), {}
+        for tab, name, ncol in self.TABLES:
+            starts = [i for i, l in enumerate(lines) if l == "%s=$(cat <<'PINS'" % name]
+            self.assertEqual(len(starts), 1, "%s table not found once -- NOTHING checked" % name)
+            rows, i = [], starts[0] + 1
+            while i < len(lines) and lines[i] != "PINS":
+                l = lines[i]
+                if l.strip() and not l.lstrip().startswith("#"):
+                    f = l.split("\t")
+                    self.assertEqual(len(f), ncol, "%s row %d has %d columns, want %d" % (tab, len(rows), len(f), ncol))
+                    rows.append((i, f))
+                i += 1
+            self.assertLess(i, len(lines), "%s table has no PINS end line -- NOTHING checked" % name)
+            self.assertTrue(rows, "%s table is empty -- NOTHING checked" % name)
+            out[tab] = rows
+        return out
+
+    def _note_problems(self, src):
+        """(table, row index, form) for each form found in each note."""
+        probs = []
+        for tab, rows in self._tables(src).items():
+            for k, (_, f) in enumerate(rows):
+                for nm, rx in self.FORMS:
+                    if rx.search(f[-1]):
+                        probs.append((tab, k, nm))
+        return probs
+
+    def _with_note_suffix(self, src, tab, k, text):
+        lines = src.split("\n")
+        i = self._tables(src)[tab][k][0]
+        lines[i] = lines[i] + " " + text
+        return "\n".join(lines)
+
+    def test_real_notes_store_no_line_number(self):
+        src = self._src()
+        self.assertEqual(self._note_problems(src), [])
+        n = sum(len(r) for r in self._tables(src).values())
+        print("\nPIN_NOTES=%d clean (%s)" % (n, ", ".join("%s %d" % (t, len(r)) for t, r in self._tables(src).items())))
+
+    def test_planted_numbers_are_reported(self):
+        src = self._src()
+        self.assertEqual(self._note_problems(src), [], "precondition: the unplanted notes are clean")
+        tables = self._tables(src)
+        n = 0
+        for tab, rows in tables.items():
+            self.assertGreaterEqual(len(rows), 3, "precondition: %s has a first, a middle and a last row" % tab)
+            for k in sorted({0, len(rows) // 2, len(rows) - 1}):
+                for form, text in self.PLANTS:
+                    got = self._note_problems(self._with_note_suffix(src, tab, k, text))
+                    self.assertEqual(got, [(tab, k, form)], "plant %r in %s row %d" % (text, tab, k))
+                    n += 1
+        self.assertEqual(n, 3 * 3 * len(self.PLANTS))
+
+    def test_controls_stay_silent(self):
+        src = self._src()
+        tables = self._tables(src)
+        for tab, rows in tables.items():
+            for text in self.CONTROLS:
+                self.assertEqual(self._note_problems(self._with_note_suffix(src, tab, len(rows) // 2, text)), [],
+                                 "control %r in %s" % (text, tab))
+        self.assertEqual(self._note_problems(self._with_note_suffix(src, "ALL", 0, "at 525")), [],
+                         "the stated limit: a bare number is not judged")
+
+    def test_gate_prints_where_each_pin_lands(self):
+        import collections
+        src = self._src()
+        # every row by its identity: (table, citing file, target, hash, the first 60 characters of its note). `exact`
+        # rows are checked by the gate against one citation each; `atleast` rows are attested (key "-").
+        exact, atleast, nrows = collections.Counter(), collections.Counter(), 0
+        for tab, rs in self._tables(src).items():
+            for _, f in rs:
+                ident = (tab, f[0], "solve.c" if tab == "ALL" else f[1], f[-2], f[-1][:60])
+                (atleast if tab != "CONTENT" and f[-3] == "-" else exact)[ident] += 1
+                nrows += 1
+        self.assertTrue(exact and atleast, "precondition: the tables hold rows of both kinds")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CITGATE_")}
+        r = subprocess.run(["bash", self.GATE, "--all-files", "--all-targets"], capture_output=True, text=True,
+                           cwd=self.ROOT, env=env, timeout=600)
+        out = r.stdout.splitlines()
+        self.assertEqual(out.count("CITATION_LINE_GATE=PASS"), 1, "\n".join(out[-8:]))
+        self.assertEqual(r.returncode, 0)
+        rx = re.compile(r"^PINLOC (ALL|TARGET|CONTENT) (\S+):(\d+) -> (\S+):(\d+)(?:-(\d+))? #([0-9a-f]{12}) (.*)$")
+        locs = [l for l in out if l.startswith("PINLOC ")]
+        self.assertTrue(locs, "the gate printed no PINLOC line")
+        got, cache = collections.Counter(), {}
+        for l in locs:
+            m = rx.match(l)
+            self.assertIsNotNone(m, l)
+            tab, cf, cl, tg, lo, hi, h, note = m.groups()
+            cl = int(cl); lo = int(lo); hi = int(hi) if hi else lo
+            ident = (tab, cf, tg, h, note)
+            self.assertTrue(exact[ident] + atleast[ident] > 0, "a PINLOC line that belongs to no pin row (by table, files, hash and note): " + l)
+            got[ident] += 1
+            if tg not in cache:
+                with open(os.path.join(self.ROOT, tg), encoding="utf-8", errors="replace") as fh:
+                    cache[tg] = fh.read().split("\n")
+            t = cache[tg]
+            self.assertTrue(1 <= lo <= hi <= len(t), l)
+            body = "\n".join(x.rstrip() for x in t[lo - 1:hi])
+            self.assertEqual(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12], h,
+                             "the printed lines of the target do not hash to the row's hash: " + l)
+            if cf not in cache:
+                with open(os.path.join(self.ROOT, cf), encoding="utf-8", errors="replace") as fh:
+                    cache[cf] = fh.read().split("\n")
+            self.assertTrue(1 <= cl <= len(cache[cf]), l)
+            # the line is worked out from the citation: the printed number, or the printed range from end to end, stands
+            # on the citing line as a citation (a search of the target for the hash would find the first of several
+            # equal texts, and a range printed one line off would have only one of its two ends there)
+            want = (r":%d(?!\d|\s*[-–]\s*\d)" % lo) if lo == hi else (r":%d\s*[-–]\s*%d(?!\d)" % (lo, hi))
+            self.assertRegex(cache[cf][cl - 1], want, "the printed target line or range is not cited on the printed citing line: " + l)
+        for ident in sorted(set(exact) | set(atleast)):
+            e, a, g = exact[ident], atleast[ident], got[ident]
+            if a == 0:
+                self.assertEqual(g, e, "%d row(s), each checked against one citation, and %d PINLOC line(s): %r" % (e, g, ident))
+            else:
+                self.assertGreaterEqual(g, e + a, "%d row(s) and only %d PINLOC line(s): %r" % (e + a, g, ident))
+        self.assertIn("COUNT pinloc=%d pin-rows=%d rows-without-pinloc=0" % (len(locs), nrows),
+                      [x.replace("  [cite] ", "COUNT ", 1) for x in out])
+        print("\nPINLOC_LINES=%d rows=%d (one line each: %d; attested, one or more: %d) all re-hashed"
+              % (len(locs), nrows, sum(exact.values()), sum(atleast.values())))
+
+# end class TestQ1287PinNotes
+
+
 def _q1121_ref200(root=None):
     """The 200M single-shot reference digest recorded in documentation/CANONICAL_HASHES.md (Q-1121 D1508), or "".
     Same three conditions as solve.py's reader (Fable A1, 2026-12-11): exactly one reference line, directly under its

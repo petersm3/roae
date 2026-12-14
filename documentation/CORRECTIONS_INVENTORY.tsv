@@ -1442,6 +1442,7 @@ INL-76f4da8	-	C3	corrections	inline	documentation/HISTORY.md	13381	the record of
 INL-19bc6f97	-	C1	retracted	inline	documentation/HISTORY.md	13422	VERIFY.md; CITATIONS.md:2787 → 2830 in SOLVE_C_CLI.md; CITATIONS.md:1805 → 1848 in RETRACTED_PHRASES.tsv; the
 INL-3670082a	-	C1	withdrawal	inline	documentation/HISTORY.md	13423	pointer :521 → :525 inside CITATIONS.md itself (the withdrawal note in the #suenaga2012 entry); in
 INL-1a42931	-	C2	scope note	inline	documentation/HISTORY.md	13459	the one budget change at each scale changed it. Two sentences are corrected, and three nearby lines get a scope note.
+INL-52a9bcd	-	C3	corrected	inline	documentation/HISTORY.md	13517	citations, widened two of the four forms, tightened the test, and corrected this text.
 INL-5fecc7a	2026-04-23	C3	correction	inline	documentation/HISTORY_INDEX.md	50	| 20 | 2026-04-23 | prose | 629 | [open](HISTORY.md#april-23-2026-late-evening--pass-1-α-correction-solvec-observability-hardening-1000t-exhaustion-attempt) April 23, 2026 late-evening — Pass 1 α correction, solve.c observability hardening, 1000T exhaustion attempt |
 INL-24d4704	2026-05-30	C3	off-by	inline	documentation/HISTORY_INDEX.md	96	| 66 | 2026-05-30 | prose | 4711 | [open](HISTORY.md#may-30-2026-utc--100t-re-validation-pass--off-by-one-record-count-correction) May 30, 2026 UTC — 100T re-validation PASS + off-by-one record-count correction |
 INL-19156c66	2026-07-02	C3	corrected	inline	documentation/HISTORY_INDEX.md	107	| 77 | 2026-07-02 | prose | 5196 | [open](HISTORY.md#july-2-2026--the-constraint-system-has-a-symmetry-group-after-all-b-order-48-and-a-published-negative-result-is-corrected) July 2, 2026 — The constraint system has a symmetry group after all: B₃ (order 48), and a published negative result is corrected |
@@ -3841,6 +3842,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-e018b0	2026-12-14	C3	correction	git	d354615a	-	Q-1256: the 560T --analyze log is published, with three redactions (CX-37H-P)
 GIT-1ab680a	2026-12-14	C2	scope note	git	ef63a4ef	-	Q-1019 remainder: the --analyze [14] RAM table, the sha-stability wording, a 3 h projection and two DEPLOYMENT.md rows (CX-37H-O)
 GIT-3acb61c1	2026-12-14	C3	corrections	git	42ed74da	-	Q-1121: the extended self-test checks its 200M digest; c8screen, defcheck and execution-lane rows held by tests (CX-37H-N)
 GIT-2c6d8c5b	2026-12-13	C1	retracted	git	0f4ab0c8	-	CITATIONS.md: Xing Wen 1997 is added; HISTORY.md credits the Codex review of Q-1026 and D538 (Q-1285)

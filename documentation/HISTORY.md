@@ -13490,3 +13490,28 @@ line number in either file moves. Both sets of reproductions were run again on t
   verdict or theorem changed. Finding by OpenAI Codex (`gpt-6.2-astra`), B2 and DB1; ruling by Claude Fable
   5.2; built in an Opus lane. Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), one round; its findings
   narrowed the run README's wording and changed the tests.
+
+## 2026-12-15 — the pin notes of the citation gate no longer store line numbers
+
+- **What was wrong.** `scripts/citation_line_gate.sh` keeps three tables of reviewed citations ("pins"). The gate
+  checks each pin by a hash of the cited text. Each pin also has a note in plain words, and most notes named the
+  line where that text stood. The gate never read those numbers, so they went out of date and nothing said so.
+  Measured before this change: of 131 notes, 123 named a line, and in 46 of them that line no longer held
+  the pinned text. No pin was wrong: every hash still matched its text.
+- **What changed.** A note now says what the pinned text is and does not say where it is. In its two `--all-files`
+  modes the gate prints where each pinned text stands (`PINLOC` lines, one for each pin row and the citation it
+  matched), worked out from the citation, and it fails if a note names a line again. The default mode, which reads
+  one document, does not read the pin tables; `doc_gates.sh citation-lines` runs every mode.
+- **Tests.** `TestQ1287PinNotes` is new. It reads the three tables with its own parser and fails if a note holds
+  a line number written as `line N` (also `line no. N`, `line #N`), `name:N`, `N -> M` or `L N`. It plants each of
+  those forms in the first, a middle and the last note of each table and requires each plant to be reported. It
+  also takes every `PINLOC` line the gate prints, requires the printed line or range to stand on the citing line
+  as a citation, and hashes those lines of the target again with its own code. A pin row that the gate checks
+  against one citation must have exactly one `PINLOC` line, under its own note. The gate's `--selftest` gains
+  matching red and green legs. Limits: a number with none of those markers (`at 525`, `row 525`) is not judged. A
+  pin that vouches for several citations must have at least one line in this test; that all of them are printed
+  is checked by the self-test, on a fixture. Where two pins hold the same text, the gate pairs them with their
+  citations in order, and no check can tell which of the two a person meant.
+- Found in review, and designed, by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. Reviewed before
+  landing by OpenAI Codex (`gpt-6.3-astra`), one round. Its findings changed how the gate pairs pin rows with
+  citations, widened two of the four forms, tightened the test, and corrected this text.
