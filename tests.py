@@ -83310,6 +83310,319 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
 # end class TestPublishedAnalyzeLog560TQ1256
 
 
+class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
+    """Q-1280 + Q-1284 (CX-37H-Q): five dated notes appended to DISTRIBUTIONAL_ANALYSIS.md lines, no line added.
+    Line 228: the KDE runs behind 28.6–32.1% placed King Wen at its own float32 amplitude, not the literal 374.77.
+    Line 246: the `--joint-density-v2` recipe is the nearest public command, not the code that made the ten runs.
+    Lines 252 and 341: the per-run outputs are not in roae-private/P2_JOINT_DENSITY.md (withdrawn 7-dim result
+    only). Line 335: the "2-dim ≈ 30% headline" bullet missed by CX-37C-U; the flags are wired, the inputs are not
+    public. Exact pins only.
+    da:lines     the page keeps its 623 lines.
+    da:line:N    the sha256 of each changed line at its number (228, 246, 252, 335, 341).
+    da:old:N     the sha256 of the text before each note: the old words are kept, not reworded in place.
+    da:ctx:N     the sha256 of the unchanged lines the notes read with (250-251, 332-334, 340).
+    da:count     `CX-37H-Q` occurs 10 times on the page (two per note), and each note opens once.
+    da:private-path   no note names a path inside the private repo (`roae-private/` does not occur in a note).
+    ledger, history   the CX-37H-Q entry and the HISTORY section exist once, each pinned by sha256 of its block;
+                 a heading is counted by pattern (any run of `#`, any spacing), not by one exact spelling.
+    src:*        the solve.py facts the notes rely on, read from the PARSED code (ast), so a commented-out line
+                 or a line inside a string does not count: each flag has one add_argument call; the one
+                 `p2_joint_density_v2` call passes `seed=args.joint_density_seed` and
+                 `dims=_jd_dims_arg(args.joint_density_dims)`; `_P2_KW_VALUES` is assigned once, holds
+                 "fft_peak_amplitude" under one key with the value 374.77, and is not stored into later;
+                 `p2_joint_density_v2` takes King Wen's point from `_P2_KW_VALUES` (src:kw-point) and starts
+                 one generator from its seed (src:stream).
+    LIMITS: this pins text, not truth. It does not read the private files the notes name, and it does not show
+    that the KDE runs used King Wen's own value or shared one random stream; that rests on the run's script,
+    which is not in this tree. The parsed-code checks do not follow control flow: a call under a branch that
+    never runs still counts. If solve.py does not parse, every src:* name is reported.
+    test_mutants applies thirty-two neighbour mutants in memory, each reported; test_controls applies five
+    controls, none reported. Fails on the parent tree (no notes, no entry)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DA = "documentation/DISTRIBUTIONAL_ANALYSIS.md"
+    CR = "documentation/CORRECTIONS.md"
+    HI = "documentation/HISTORY.md"
+    SRC = "solve.py"
+    NOTE = " ⚠ **[Corrected 2026-12-15 (CX-37H-Q)"
+    PRIVATE_PREFIX = "roae-private/"
+    LINES = 623
+    LINE_SHA = {
+        228: "bb5aaa870b29a4449e19c6696b5e91b412961ce336bcf0d68f110acde385069d",
+        246: "608a7524510d14d6c375cb5c54b15fbac2005441f49c7d584648bb49d143a76a",
+        252: "c5b4b41e9e46723f07e2360ffbd1d894e185c96690981d46f8fb856cc9ecffd1",
+        335: "8bf7282f40d82e97131ce943765ef16fa1af29e41a4cc14242af52b896696043",
+        341: "78af6ae00d8477816406a97c3b1e8312ab76be356dde3d3c0e9da026bdaf9f2c",
+    }
+    OLD_SHA = {   # the parent's line, byte for byte (9ebbfb92)
+        228: "431dae7fe19fcc6e9e82195d3cafa873fcf55a0668aa788a68daea8a0a09284b",
+        246: "c07dba6095156d15206cb113b7cad32aa4ae173b37e7b1aa20b13b9fdd4e694e",
+        252: "a09e71fe5869ce8d91d12229dd2650cc8668ed683c2d657df9c0f2106c54f2a5",
+        335: "a5155226f11a0b05c125528c034014f865b11e4291eb1a349ff1dc3006134a4a",
+        341: "4ffda7fd4921be01c0abdfa43ce2920a214b2749f8011741ab16525240961681",
+    }
+    CTX_SHA = {
+        250: "b218d494fefb59233b0615412e9e46ae3646c754f01b5da8728919773a91c376",
+        251: "6c220ed87ae7532d8c7ef73691a8a8e0308d797483dbe96e3e900e4f5eea5d1b",
+        332: "ab46f6b4685ab8aa58ff8aad769618039aab51f8ecdd77a8e00b720cffda88c0",
+        333: "52389308ca36aae689c9da7a5812165f1621a01a7641a27cb058f5ea1dd73899",
+        334: "3554549a2db2f8664ffacfbf3286eaeabf0793ec27af04ff34accb6b135e33f3",
+        340: "e174c3db54ef425718bf09718106d93c7c28d2b4a20c39d4056e608778c17889",
+    }
+    ENTRY_HEAD = "\n## CX-37H-Q — "
+    ENTRY_RE = r"(?m)^#+[ \t]*CX-37H-Q\b"
+    ENTRY_SHA = "6cd0ce187fd4d0c18ee347ec27f5bd34a950fc716d5eb7efe05400975e2fdea4"
+    SECTION_HEAD = "\n## 2026-12-15 — DISTRIBUTIONAL_ANALYSIS.md: King Wen's point"
+    SECTION_RE = r"(?m)^#+[ \t]*2026-12-15[ \t]*—[ \t]*DISTRIBUTIONAL_ANALYSIS\.md: King Wen's point"
+    SECTION_SHA = "0048503dea6f75bdeb2244d1cb1610dec69082d2310b6e26ec7b66826db189d6"
+    SRC_NAMES = ("src:dims-flag", "src:seed-flag", "src:seed-passed", "src:dims-passed", "src:literal",
+                 "src:kw-point", "src:stream")
+    # The real lines, used only to BUILD mutants (each mutant asserts its target is present). The checks
+    # themselves read the parsed code, not these strings.
+    SRC_LINES = {
+        "seed-flag": '    parser.add_argument("--joint-density-seed", type=int, default=42,\n',
+        "seed-flag-help": '                        help="P2 v2: sampling seed (default: 42)")\n',
+        "seed-passed": "                            seed=args.joint_density_seed,   # FV2-P D1490, Codex F02-H05#17: dims/seed reachable from the CLI\n",
+        "dims-passed": "                            dims=_jd_dims_arg(args.joint_density_dims)))\n",
+        "literal": '    "fft_peak_amplitude": 374.77,\n',
+        "kw-point": "    fit_data, cols, kw_vals, dropped = _p2_v2_variance_filter(fit_data, cols, _P2_KW_VALUES)\n",
+        "stream": '    rng = np.random.default_rng(seed)\n    print(f"[v2-jd] reading chunks from {chunks_dir} (cols={cols})", flush=True)\n',
+    }
+    V2_STMTS = (   # statements of p2_joint_density_v2, compared after ast.unparse on both sides; each exactly once
+        ("src:stream", "rng = np.random.default_rng(seed)"),
+        ("src:kw-point", "fit_data, cols, kw_vals, dropped = _p2_v2_variance_filter(fit_data, cols, _P2_KW_VALUES)"),
+        ("src:kw-point", "kw_point = np.array(kw_vals, dtype=np.float64).reshape(1, -1)"),
+        ("src:kw-point", "kw_std = (kw_point - mu) / sigma"),
+        ("src:kw-point", "kw_score = float(kde.score_samples(kw_std)[0])"),
+    )
+    V2_SINGLE = {"rng": "src:stream", "kw_vals": "src:kw-point", "kw_point": "src:kw-point",
+                 "kw_std": "src:kw-point", "kw_score": "src:kw-point"}   # each name is assigned once in the function
+    _SRC_CACHE = {}
+
+    @staticmethod
+    def _h(s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {rel: self._r(rel) for rel in (self.DA, self.CR, self.HI, self.SRC)}
+
+    @staticmethod
+    def _block(t, head):
+        i = t.find(head)
+        if i == -1:
+            return None
+        j = t.find("\n## ", i + 1)
+        return t[i: j if j != -1 else len(t)]
+
+    @classmethod
+    def _src_scan(cls, src):
+        import ast
+        try:
+            tree = ast.parse(src)
+        except (SyntaxError, ValueError):
+            return list(cls.SRC_NAMES)
+        bad = set()
+        flags = {"--joint-density-dims": 0, "--joint-density-seed": 0}
+        calls, defs, stores = [], [], 0
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                f = node.func
+                if (isinstance(f, ast.Attribute) and f.attr == "add_argument" and node.args
+                        and isinstance(node.args[0], ast.Constant) and node.args[0].value in flags):
+                    flags[node.args[0].value] += 1
+                if isinstance(f, ast.Name) and f.id == "p2_joint_density_v2":
+                    calls.append(node)
+                if (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "_P2_KW_VALUES"
+                        and f.attr in ("update", "setdefault", "pop", "clear", "__setitem__")):
+                    stores += 1
+            elif isinstance(node, ast.FunctionDef) and node.name == "p2_joint_density_v2":
+                defs.append(node)
+            elif (isinstance(node, ast.Subscript) and isinstance(node.ctx, (ast.Store, ast.Del))
+                  and isinstance(node.value, ast.Name) and node.value.id == "_P2_KW_VALUES"):
+                stores += 1
+        if flags["--joint-density-dims"] != 1:
+            bad.add("src:dims-flag")
+        if flags["--joint-density-seed"] != 1:
+            bad.add("src:seed-flag")
+        kw = {}
+        if len(calls) == 1:
+            kw = {k.arg: ast.unparse(k.value) for k in calls[0].keywords if k.arg}
+        if kw.get("seed") != "args.joint_density_seed":
+            bad.add("src:seed-passed")
+        if kw.get("dims") != "_jd_dims_arg(args.joint_density_dims)":
+            bad.add("src:dims-passed")
+        # the literal: one assignment of the name anywhere, a dict, one such key, the value 374.77, no later store
+        assigns = [n for n in ast.walk(tree)
+                   if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign))
+                   and any(isinstance(t, ast.Name) and t.id == "_P2_KW_VALUES"
+                           for t in (n.targets if isinstance(n, ast.Assign) else [n.target]))]
+        ok = False
+        if len(assigns) == 1 and isinstance(assigns[0], ast.Assign) and isinstance(assigns[0].value, ast.Dict) and not stores:
+            d = assigns[0].value
+            vals = [v for k, v in zip(d.keys, d.values)
+                    if isinstance(k, ast.Constant) and k.value == "fft_peak_amplitude"]
+            ok = (all(k is not None for k in d.keys) and len(vals) == 1
+                  and isinstance(vals[0], ast.Constant) and repr(vals[0].value) == "374.77")
+        if not ok:
+            bad.add("src:literal")
+        # the public function: where King Wen's point comes from, and one generator from the seed
+        if len(defs) != 1:
+            bad.update(("src:kw-point", "src:stream"))
+        else:
+            stmts, targets = [], []
+            for n in ast.walk(defs[0]):
+                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                    stmts.append(ast.unparse(n))
+                    for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                        targets.extend(x.id for x in ast.walk(t) if isinstance(x, ast.Name))
+                elif isinstance(n, (ast.For, ast.AsyncFor, ast.NamedExpr, ast.comprehension)):
+                    targets.extend(x.id for x in ast.walk(n.target) if isinstance(x, ast.Name))
+            for name, s in cls.V2_STMTS:
+                if stmts.count(ast.unparse(ast.parse(s).body[0])) != 1:
+                    bad.add(name)
+            for var, name in cls.V2_SINGLE.items():
+                if targets.count(var) != 1:
+                    bad.add(name)
+        return [n for n in cls.SRC_NAMES if n in bad]
+
+    @classmethod
+    def _src_problems(cls, src):
+        key = cls._h(src)
+        if key not in cls._SRC_CACHE:
+            cls._SRC_CACHE[key] = cls._src_scan(src)
+        return list(cls._SRC_CACHE[key])
+
+    def _problems(self, texts):
+        p = []
+        da = texts[self.DA]
+        if da.count("\n") != self.LINES:
+            p.append("da:lines")
+        lines = da.split("\n")
+        for n, want in self.LINE_SHA.items():
+            line = lines[n - 1] if n <= len(lines) else ""
+            if self._h(line) != want:
+                p.append("da:line:%d" % n)
+            i = line.find(self.NOTE)
+            if i == -1 or self._h(line[:i]) != self.OLD_SHA[n]:
+                p.append("da:old:%d" % n)
+        for n, want in self.CTX_SHA.items():
+            if n > len(lines) or self._h(lines[n - 1]) != want:
+                p.append("da:ctx:%d" % n)
+        if da.count("CX-37H-Q") != 10 or da.count(self.NOTE) != 5:
+            p.append("da:count")
+        if any(self.PRIVATE_PREFIX in lines[n - 1][lines[n - 1].find(self.NOTE):]
+               for n in self.LINE_SHA if n <= len(lines) and self.NOTE in lines[n - 1]):
+            p.append("da:private-path")
+        cr, hi = texts[self.CR], texts[self.HI]
+        if (cr.count(self.ENTRY_HEAD) != 1 or len(re.findall(self.ENTRY_RE, cr)) != 1
+                or self._h(self._block(cr, self.ENTRY_HEAD) or "") != self.ENTRY_SHA):
+            p.append("ledger")
+        if (hi.count(self.SECTION_HEAD) != 1 or len(re.findall(self.SECTION_RE, hi)) != 1
+                or self._h(self._block(hi, self.SECTION_HEAD) or "") != self.SECTION_SHA):
+            p.append("history")
+        p.extend(self._src_problems(texts[self.SRC]))
+        return p
+
+    def test_pins(self):
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def _line_edit(self, texts, n, fn):
+        t = dict(texts)
+        lines = t[self.DA].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        t[self.DA] = "\n".join(lines)
+        return t
+
+    def _sub(self, texts, rel, old, new, count=1):
+        self.assertIn(old, texts[rel], "precondition: %s holds the mutant's target" % rel)
+        t = dict(texts)
+        t[rel] = t[rel].replace(old, new, count)
+        return t
+
+    def _drop_note(self, line):
+        return line[: line.index(self.NOTE)]
+
+    def test_mutants(self):
+        T = self._texts()
+        self.assertEqual(self._problems(T), [], "precondition: the real tree is clean")
+        entry = self._block(T[self.CR], self.ENTRY_HEAD)
+        section = self._block(T[self.HI], self.SECTION_HEAD)
+        L = T[self.DA].split("\n")
+        note341 = L[340][L[340].index(self.NOTE):]
+        S = self.SRC_LINES
+        M = {
+            "M01": (self._line_edit(T, 228, self._drop_note), "da:line:228"),
+            "M02": (self._line_edit(T, 252, self._drop_note), "da:line:252"),
+            "M03": (self._line_edit(T, 335, self._drop_note), "da:line:335"),
+            "M04": (self._line_edit(T, 341, self._drop_note), "da:line:341"),
+            "M05": (self._line_edit(T, 335, lambda s: s.replace(self.NOTE, "\n" + self.NOTE)), "da:lines"),
+            "M06": (self._line_edit(T, 228, lambda s: s.replace("Only the KDE runs behind the 28.6–32.1% seed range placed King Wen at the literal, which moves its standardized point by about 10⁻⁴ of a standard deviation; ", "", 1)), "da:old:228"),
+            "M07": (self._line_edit(T, 251, lambda s: s.replace("P2_JOINT_DENSITY.md", "P2_JOINT_DENSITY_2D.md")), "da:ctx:251"),
+            "M08": (self._sub(T, self.DA, "374.7665710449219 (374.7666 above)", "374.7665710449218 (374.7666 above)"), "da:line:228"),
+            "M09": (self._line_edit(T, 341, lambda s: s + note341), "da:count"),
+            "M10": (self._line_edit(T, 400, lambda s: s + note341), "da:count"),
+            "M11": (self._line_edit(T, 227, lambda s: s + "\n"), "da:lines"),
+            "M12": (self._sub(T, self.CR, entry, ""), "ledger"),
+            "M13": (self._sub(T, self.CR, entry, entry.replace("That is wrong about those runs.", "That is wrong about these runs.")), "ledger"),
+            "M14": (dict(T, **{self.CR: T[self.CR] + entry}), "ledger"),
+            "M15": (self._sub(T, self.HI, section, ""), "history"),
+            "M16": (self._sub(T, self.HI, section, section.replace("read from its record", "read from its row")), "history"),
+            # M17 re-pointed after the Codex round: it removes the whole two-line statement. Removing only the
+            # first line leaves solve.py unparseable, which is M32 (every src:* name reported).
+            "M17": (self._sub(T, self.SRC, S["seed-flag"] + S["seed-flag-help"], ""), "src:seed-flag"),
+            "M18": (self._sub(T, self.SRC, S["dims-passed"], "                            ))\n"), "src:dims-passed"),
+            "M19": (self._sub(T, self.SRC, S["literal"], '    "fft_peak_amplitude": 374.7666,\n'), "src:literal"),
+            "M20": (self._line_edit(T, 252, lambda s: s.replace("honest_results.json", "honest_result.json")), "da:line:252"),
+            # Added after the Codex round (2026-12-15), one or more per finding.
+            # M2: `#` inserted at column 1 of the seed line; the old substring count still found the fragment.
+            "M21": (self._sub(T, self.SRC, S["seed-passed"], "#" + S["seed-passed"]), "src:seed-passed"),
+            # M2: a second, later "fft_peak_amplitude" key in the same dict (the later key wins in Python).
+            "M22": (self._sub(T, self.SRC, S["literal"], S["literal"] + '    "shift_conformant_count": 17,\n    "fft_peak_amplitude": 374.7666,\n'), "src:literal"),
+            # L3: a copy of the entry / the section under a heading with two spaces after `##`.
+            "M23": (dict(T, **{self.CR: T[self.CR] + entry.replace("\n## CX-37H-Q", "\n##  CX-37H-Q", 1)}), "ledger"),
+            "M24": (dict(T, **{self.HI: T[self.HI] + section.replace("\n## 2026-12-15", "\n##  2026-12-15", 1)}), "history"),
+            # H1: the recipe note removed from line 246.
+            "M25": (self._line_edit(T, 246, self._drop_note), "da:line:246"),
+            # M3: a path inside the private repo named again in the line-252 note (a made-up folder name).
+            "M26": (self._line_edit(T, 252, lambda s: s.replace("that run's `honest_results.json`", "`roae-private/scripts/some_run_folder/honest_results.json`")), "da:private-path"),
+            # H1 premise: the public command no longer takes King Wen's point from the literal.
+            "M27": (self._sub(T, self.SRC, S["kw-point"], S["kw-point"].replace("_P2_KW_VALUES)", "dict(_P2_KW_VALUES, fft_peak_amplitude=374.7665710449219))")), "src:kw-point"),
+            # M2 neighbour: the literal overwritten by a later statement, the dict line untouched.
+            "M28": (dict(T, **{self.SRC: T[self.SRC] + '_P2_KW_VALUES["fft_peak_amplitude"] = 374.7666\n'}), "src:literal"),
+            # M2 neighbour: the seed line still present and active, but it no longer passes the flag.
+            "M29": (self._sub(T, self.SRC, S["seed-passed"], S["seed-passed"].replace("seed=args.joint_density_seed,", "seed=42,")), "src:seed-passed"),
+            # M1: the withdrawn over-broad sentence put back on line 228.
+            "M30": (self._sub(T, self.DA, "So the 28.6–32.1% range was computed with King Wen's own value, not with the literal.", "So the literal moves none of the published figures, the 28.6–32.1% range included."), "da:line:228"),
+            # H1 premise: the public command no longer starts its stream from the seed alone.
+            "M31": (self._sub(T, self.SRC, S["stream"], S["stream"].replace("default_rng(seed)", "default_rng(seed + 1)")), "src:stream"),
+            # The builder's first M17: only the first line of the seed flag removed; solve.py no longer parses.
+            "M32": (self._sub(T, self.SRC, S["seed-flag"], ""), "src:seed-flag"),
+        }
+        self.assertEqual(len(M), 32)
+        for name, (texts, want) in M.items():
+            with self.subTest(mutant=name):
+                got = self._problems(texts)
+                self.assertIn(want, got, "%s not reported as %s: %r" % (name, want, got))
+
+    def test_controls(self):
+        T = self._texts()
+        C = {
+            "C2": self._line_edit(T, 400, lambda s: s + " control"),
+            "C3": dict(T, **{self.CR: T[self.CR] + "\n## CX-99Z-Z — control entry\n\ncontrol\n"}),
+            "C4": dict(T, **{self.HI: T[self.HI] + "\n## 2099-01-01 — control section\n\n- control\n"}),
+            "C5": dict(T, **{self.SRC: T[self.SRC] + "# control\n"}),
+        }
+        for name, texts in C.items():
+            with self.subTest(control=name):
+                self.assertEqual(self._problems(texts), [], name)
+
+# end class TestDistributionalNotesQ1280Q1284
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

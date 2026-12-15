@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 312 dated sections, 12 of them among the 236 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 313 dated sections, 12 of them among the 237 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -340,6 +340,7 @@
 | 310 | 2026-12-14 | iso | 13473 | [open](HISTORY.md#2026-12-14--q-1256-the-560t---analyze-log-is-published-with-three-redactions) 2026-12-14 — Q-1256: the 560T `--analyze` log is published, with three redactions |
 | 311 | 2026-12-15 | iso | 13494 | [open](HISTORY.md#2026-12-15--the-pin-notes-of-the-citation-gate-no-longer-store-line-numbers) 2026-12-15 — the pin notes of the citation gate no longer store line numbers |
 | 312 | 2026-12-15 | iso | 13519 | [open](HISTORY.md#2026-12-15--citationsmds-appendix-takes-rows-for-later-entries-each-checked-against-historymd) 2026-12-15 — CITATIONS.md's appendix takes rows for later entries, each checked against HISTORY.md |
+| 313 | 2026-12-15 | iso | 13555 | [open](HISTORY.md#2026-12-15--distributional_analysismd-king-wens-point-in-the-kde-runs-where-the-per-run-outputs-are-and-a-missed-row-17-sibling) 2026-12-15 — DISTRIBUTIONAL_ANALYSIS.md: King Wen's point in the KDE runs, where the per-run outputs are, and a missed row-17 sibling |
 
 ## Sections with no date in the heading, in file order
 

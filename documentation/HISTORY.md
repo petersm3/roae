@@ -13551,3 +13551,26 @@ line number in either file moves. Both sets of reproductions were run again on t
   (`gpt-6.3-astra`), one round. Its findings added the block check, the anchor check and the reason rule, made
   the class's plants independent of the real rows, and corrected the wording of the appendix paragraph and of
   this section.
+
+## 2026-12-15 — DISTRIBUTIONAL_ANALYSIS.md: King Wen's point in the KDE runs, where the per-run outputs are, and a missed row-17 sibling
+
+- **King Wen's point (Q-1284, CX-37H-Q).** The CX-37B-D note on line 228 said the KDE runs behind the 28.6–32.1%
+  range placed King Wen at the literal 374.77. They placed it at King Wen's own float32 amplitude,
+  374.7665710449219, read from its record. A dated note says so, and that the range was computed with that value,
+  not the literal.
+- **Recipe (CX-37H-Q).** A dated note on line 246 says the `--joint-density-v2` recipe is the nearest public
+  command, not the code that made the ten runs: an inline script made them, with King Wen at its own value and
+  with each `cv` run drawing its random numbers after the `silverman` run of the same seed.
+- **Pointers (Q-1284, CX-37H-Q).** Lines 252 and 341 pointed to a private file that holds only the withdrawn
+  seven-dimensional result. Dated notes name the private files that hold the ten per-run results.
+- **Missed sibling (Q-1280, CX-37H-Q).** The §"Reproducibility" bullet for the ≈ 30% headline still said the
+  two flags were not wired. A dated note says they have been since 2026-11-06 and that the inputs and per-run
+  outputs are what is not public.
+- **Tests.** `TestDistributionalNotesQ1280Q1284` is new: line hashes, the old words, the line count, the ledger
+  entry, this section and the `solve.py` facts the notes rely on (read from the parsed code), with thirty-two
+  in-memory mutants and five controls.
+- No other page changed, besides the regenerated HISTORY_INDEX.md and inventories, and no canonical sha, count,
+  verdict or theorem changed. Built in an Opus lane. Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`),
+  one round: its findings added the recipe note, narrowed the sentence on the literal, removed a private folder
+  path, corrected a section name and changed how the tests read `solve.py` and count headings. Ruling on each
+  finding by Claude Fable 5.2 (`claude-fable-5-2`).

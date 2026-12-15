@@ -44042,3 +44042,70 @@ built in an Opus lane (claude-opus-5-5). Reviewed before landing by OpenAI Codex
 2026-12-14: it reported no identifier and no figure that the log contradicts; its findings narrowed three
 sentences of the run README, tied this entry's sentence on the unchanged bytes to the comparison it rests on, and
 changed how the tests count a note. Fable ruled on each finding. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-Q — DISTRIBUTIONAL_ANALYSIS.md: the KDE runs placed King Wen at its own amplitude, the per-run outputs are not where the page said, and a missed sibling of row 17 (documentation/DISTRIBUTIONAL_ANALYSIS.md; tests.py)
+
+**2026-12-15.** **Source.** Backlog Q-1280 and Q-1284, both filed 2026-12-13 while checking where King Wen sits in
+the published joint density. Q-1280 is a sibling that CX-37C-U missed. Q-1284 came from a read-only search for the
+run behind the 28.6–32.1% range (backlog Q-1281, step 1). The run's own script and outputs were read again for this
+entry.
+
+- **King Wen's point in the KDE runs (line 228).** The CX-37B-D note (2026-11-10) says "Only the KDE runs behind the
+  28.6–32.1% seed range placed King Wen at the literal, which moves its standardized point by about 10⁻⁴ of a
+  standard deviation". That is wrong about those runs. The script that made them first read King Wen's own record
+  (the one with `edit_dist_kw == 0`) and placed King Wen at that record's float32 amplitude, 374.7665710449219; its
+  saved outputs carry that value. So the seed range was computed with King Wen's own value, not with the literal
+  374.77. This entry does not say what any figure would be if the literal were used; none was computed that way
+  here. The public `--joint-density-v2` command does take King Wen's point from the literal (`_P2_KW_VALUES` in
+  `solve.py`), but no run of that command produced the range. A dated note at the end of line 228 says so; the
+  old words stay.
+- **The recipe is the nearest public command, not the producing code (lines 241-246).** §"Reproducing this figure"
+  gives a `--joint-density-v2` recipe "run once per recorded seed". The ten runs were not made that way. An inline
+  script in the 2026-07-26 run called `solve.py`'s chunk sampler (`_p2_v2_load_sample`) and scikit-learn directly.
+  It differs from the command in two known ways: King Wen's point (above), and the random stream. For each seed
+  the script ran `silverman` and then `cv` on one generator, so each `cv` run drew its random numbers after the
+  `silverman` run of the same seed; a separate `--joint-density-bandwidth cv` call starts a new stream. A run of
+  the recipe on the same chunks is therefore not expected to return the ten recorded values exactly, and no such
+  run is on record. A dated note at the end of line 246 says so, and the line-335 note points to it.
+- **Where the per-run outputs are (lines 250-252 and 341).** Lines 250-252 said the per-run outputs "(seeds,
+  bandwidths, bin edges)" are archived in `roae-private/P2_JOINT_DENSITY.md`, and line 341 lists that file among
+  the archived outputs. That private file holds only the withdrawn seven-dimensional result (log-density
+  −128,260.1287, percentile 0.000%), with no seeds and no two-dimensional runs. The ten per-run results are in the
+  2026-07-26 run's `honest_results.json`, and the per-run lines are in its `worker.log`. Both are private, and
+  neither holds bin edges: the histogram cross-check is recorded by bin width. A dated note at the end of lines
+  252 and 341 says so.
+- **The missed sibling (lines 332-335).** The bullet "Joint density — the de-circularized 2-dim ≈ 30% headline" in
+  §"Reproducibility" still said "no public invocation reproduces it at this revision" and that `dims=` and
+  `seed=` are not wired to a CLI flag. Both have been on the command line since 2026-11-06 (FV2-P D1490): `solve.py`
+  defines `--joint-density-dims` and `--joint-density-seed` and passes both to `p2_joint_density_v2`. CX-37C-U
+  corrected §"Reproducing this figure" and missed this bullet. A dated note at the end of line 335 says the flags
+  exist and that the figure still cannot be regenerated from the public tree alone, for the reason CX-37C-U gives:
+  the per-seed list, the input chunks and the per-run outputs are not public.
+
+**Not in this entry.** The CX-37B-D entry above repeats the line-228 sentence, and its **After.** paragraph says the
+published figures were computed with the literal. Both are wrong about the KDE runs, as set out here. That entry is
+a record of its date and is not edited. Publishing the per-seed list is open work (backlog Q-1281) and is not done
+here. Line 330 of the page says the withdrawn seven-dimensional figures are "retained only in" HISTORY.md. The
+fuller wording is in §"Joint density — de-circularized re-analysis": they are retained there only as a record of
+the error. Line 330 is not edited here.
+
+**Tests.** `TestDistributionalNotesQ1280Q1284` in tests.py is new. It pins each of the five changed lines by its
+sha256 at its line number, and the text before each note, so the old words cannot be reworded in place. It checks
+that the page keeps its 623 lines, that each note is present once, that no note names a private-repo path, and that
+this entry and the HISTORY section are present once and unchanged. It parses `solve.py` and checks, in the parsed
+code and not in comments or strings, that both flags are defined once, that the one `p2_joint_density_v2` call
+passes both, that `_P2_KW_VALUES` holds the literal 374.77 under a single key, and that `p2_joint_density_v2`
+takes King Wen's point from `_P2_KW_VALUES` and starts one random stream from its seed. In memory it applies
+thirty-two neighbour mutants, each reported, and five controls, none reported. It fails on the parent tree. It
+pins text, not truth: it does not read the private files and does not show what the 2026-07-26 script did.
+
+**Not changed.** No canonical sha, count of solutions, verdict or measured result. No figure on the page changed.
+
+Built in an Opus lane (claude-opus-5-5). Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), one round on
+2026-12-15: it confirmed from the run's script, log and saved results that King Wen was scored at its float32
+amplitude, that the ten saved results match the log and round to 28.6–32.1%, and that the old private file holds
+only the withdrawn result. Its findings added the line-246 note on the recipe, replaced a sentence that said the
+literal moves no published figure, took a private folder path out of the notes, corrected a section name and the
+"bin edges" wording, and made the tests read `solve.py` as parsed code and count headings by pattern. Ruling on
+each finding, the recipe note's wording and the test design by Claude Fable 5.2 (claude-fable-5-2). Developed
+with AI assistance (Claude, Anthropic).
