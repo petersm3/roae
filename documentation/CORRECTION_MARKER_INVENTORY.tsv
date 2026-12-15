@@ -182,6 +182,7 @@ documentation/CRITIQUE.md	158	marker	CORRECTED	1	-	reviewed:proof-already-says-o
 documentation/CRITIQUE.md	226	marker	Corrected	1	-	reviewed:table-already-reads-12/12/8	515c7944c99a
 documentation/CRITIQUE.md	243	marker	Corrected	1	-	reviewed:passage-already-gives-the-circular-14-as-the-circular-reading	1375d35925cf
 documentation/CRITIQUE.md	248	marker	Corrected	1	-	reviewed:sentence-already-says-13:2	d907e831bb97
+documentation/CRITIQUE.md	251	ledger-link	CORRECTION	n/a	-	not-a-marker	8c1aebd68493
 documentation/CRITIQUE.md	269	marker	Corrected	1	-	reviewed:label-only;the-narration-after-it-carries-the-correction	46bddd89bbb5
 documentation/CRITIQUE.md	316	marker	Corrected	1	-	reviewed:sentence-now-says-which-two-statements-survive	51e157d192b4
 documentation/CRITIQUE.md	327	marker	CORRECTED	1	-	reviewed:item-already-says-the-Golomb-G3-construction-gives-order-64	15db5a90707b
@@ -253,6 +254,7 @@ documentation/DISTRIBUTIONAL_ANALYSIS.md	246	ledger-link	CORRECTION	n/a	-	not-a-
 documentation/DISTRIBUTIONAL_ANALYSIS.md	252	ledger-link	CORRECTION	n/a	-	not-a-marker	c5b4b41e9e46
 documentation/DISTRIBUTIONAL_ANALYSIS.md	277	marker	Corrected	1	-	reviewed:dated-label;item-already-states-the-withdrawal	9cb52cb48ee0
 documentation/DISTRIBUTIONAL_ANALYSIS.md	297	marker	Corrected	1	-	reviewed:item-already-credits-C5	9036153ccd7d
+documentation/DISTRIBUTIONAL_ANALYSIS.md	310	ledger-link	CORRECTION	n/a	-	not-a-marker	2b83fb797b96
 documentation/DISTRIBUTIONAL_ANALYSIS.md	335	ledger-link	CORRECTION	n/a	-	not-a-marker	8bf7282f40d8
 documentation/DISTRIBUTIONAL_ANALYSIS.md	341	ledger-link	CORRECTION	n/a	-	not-a-marker	78af6ae00d84
 documentation/DISTRIBUTIONAL_ANALYSIS.md	479	marker	Corrected	1	-	reviewed:text-already-reads-Nyquist	62856d90b93b
@@ -273,7 +275,8 @@ documentation/GUIDE.md	13	marker	CORRECTED	1	-	reviewed:sentence-already-scoped-
 documentation/GUIDE.md	131	marker	Corrected	1	-	reviewed:example-already-reads-2	c4c826ace6cb
 documentation/GUIDE.md	170	marker	Corrected	1	-	reviewed:entry-already-states-the-attainment-quantifier	8359ad050331
 documentation/GUIDE.md	184	marker	Corrected	1	-	reviewed:paragraph-already-limits-the-shared-property-to-Jing-Fang	fd2e19f79b5f
-documentation/GUIDE.md	208	marker	Corrected	1	-	reviewed:sentence-already-says-the-test-only-pointed-the-same-way	81d19959e194
+documentation/GUIDE.md	208	ledger-link	CORRECTION	n/a	-	not-a-marker	0671acf78891
+documentation/GUIDE.md	208	marker	Corrected	1	-	reviewed:sentence-already-says-the-test-only-pointed-the-same-way	0671acf78891
 documentation/GUIDE.md	217	marker	Corrected	1	-	reviewed:cell-already-says-depends-on-the-null	eaab6a5d0d4e
 documentation/GUIDE.md	218	marker	Corrected	1	-	reviewed:cell-already-separates-containment-and-attainment	03acc9f0c5f5
 documentation/GUIDE.md	229	marker	Corrected	1	-	reviewed:sentence-already-states-the-sampler-scoped-rate-bound	28719d8be772
@@ -403,6 +406,7 @@ documentation/PREREG_CLASSA_QUERY_SET.md	613	marker	CORRECTED	3	GATE 86(file)	ga
 documentation/PREREG_TR8_DOF_MATCHED_SAMPLER_20260811_ADDENDUM_A1_20261003.md	66	ledger-link	CORRECTION	n/a	-	not-a-marker	d399f520849e
 documentation/PROJECT_OVERVIEW.md	14	ledger-link	CORRECTION	n/a	-	not-a-marker	3a7d8baee073
 documentation/PROJECT_OVERVIEW.md	18	ledger-link	CORRECTION	n/a	-	not-a-marker	0f293bd21e58
+documentation/PROJECT_OVERVIEW.md	22	ledger-link	CORRECTION	n/a	-	not-a-marker	47668f8b629c
 documentation/PROJECT_OVERVIEW.md	43	ledger-link	CORRECTION	n/a	-	not-a-marker	feb53903acfe
 documentation/PROJECT_OVERVIEW.md	53	ledger-link	CORRECTION	n/a	-	not-a-marker	92255bf4c636
 documentation/PROJECT_OVERVIEW.md	54	ledger-link	CORRECTION	n/a	-	not-a-marker	705ddefdf039
@@ -519,7 +523,9 @@ documentation/SOLVE.md	625	ledger-link	CORRECTION	n/a	-	not-a-marker	8304f9703bc
 documentation/SOLVE.md	625	marker	WITHDRAWN	3	GATE 26	reanchored:GATE-26=ledger-anchor	8304f9703bcd
 documentation/SOLVE.md	665	marker	CORRECTED	1	-	reviewed:subsection-already-says-definition-alone	193a35b41031
 documentation/SOLVE.md	695	marker	Corrected	1	-	reviewed:sentence-already-counts-9-boundaries	7d60c9d3d5e3
-documentation/SOLVE.md	703	marker	Corrected	1	-	reviewed:paragraph-already-says-the-scale-is-not-measured;re-read-2026-10-17-after-CX-404-scoped-the-identifying-set-per-dataset	dcf25802774b
+documentation/SOLVE.md	699	ledger-link	CORRECTION	n/a	-	not-a-marker	09338203a9eb
+documentation/SOLVE.md	703	ledger-link	CORRECTION	n/a	-	not-a-marker	a79edcbc5a97
+documentation/SOLVE.md	703	marker	Corrected	1	-	reviewed:paragraph-already-says-the-scale-is-not-measured;re-read-2026-10-17-after-CX-404-scoped-the-identifying-set-per-dataset	a79edcbc5a97
 documentation/SOLVE.md	715	marker	Corrected	1	-	reviewed:row-already-reads-KW-plus-Jing-Fang	30acb2a34949
 documentation/SOLVE.md	719	ledger-link	CORRECTION	n/a	-	not-a-marker	59fd3abf40bf
 documentation/SOLVE.md	719	marker	Corrected	1	-	reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	59fd3abf40bf
@@ -591,8 +597,8 @@ documentation/SOLVE_PY_CLI.md	1480	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c
 documentation/SOLVE_PY_CLI.md	1607	marker	Corrected	3	GATE 18	reanchored:GATE-18=ruling-token	dd82609b73e9
 documentation/SOLVE_PY_CLI.md	1684	marker	CORRECTED	1	-	reviewed:paragraph-above-already-omits-F5	adef18abb0c4
 documentation/SOLVE_PY_CLI.md	1744	ledger-link	CORRECTION	n/a	-	not-a-marker	468da51ea775
-documentation/SOLVE_SUMMARY.md	290	marker	Corrected	2	-	reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run	83e5f743734d
-documentation/SOLVE_SUMMARY.md	486	ledger-link	CORRECTION	n/a	-	not-a-marker	45753d835645
+documentation/SOLVE_SUMMARY.md	290	marker	Corrected	2	-	reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run	e2afb191bf5d
+documentation/SOLVE_SUMMARY.md	486	ledger-link	CORRECTION	n/a	-	not-a-marker	83ec37ffaa36
 documentation/SPECIFICATION.md	3	marker	CORRECTED	1	-	reviewed:sentence-already-counts-C6-C7-inside-the-boundary-set	f5e885738c62
 documentation/SPECIFICATION.md	35	marker	CORRECTED	1	-	reviewed:note-already-says-orientation-is-definitional	44f715b69340
 documentation/SPECIFICATION.md	99	marker	Corrected	1	-	reviewed:sentence-now-names-the-tail-statistic-and-the-command-interval	d87d46404e82
@@ -609,7 +615,8 @@ documentation/SPECIFICATION.md	170	marker	CORRECTED	1	-	reviewed:statement-alrea
 documentation/SPECIFICATION.md	235	marker	CORRECTED	1	-	reviewed:sentence-already-says-the-command-does-not-test-uniqueness	5f9cd49af177
 documentation/SPECIFICATION.md	254	marker	CORRECTED	1	-	reviewed:bullet-already-gives-the-measured-pair-counts	e98c37bebecb
 documentation/SPECIFICATION.md	256	marker	CORRECTED	1	-	reviewed:entry-already-says-no-pair-suffices	ef9cd60a8d7e
-documentation/SPECIFICATION.md	258	marker	CORRECTED	1	-	reviewed:bare-date-tag;following-sentences-carry-the-correction	05b4538c7973
+documentation/SPECIFICATION.md	258	ledger-link	CORRECTION	n/a	-	not-a-marker	edf3a0404795
+documentation/SPECIFICATION.md	258	marker	CORRECTED	1	-	reviewed:bare-date-tag;following-sentences-carry-the-correction	edf3a0404795
 documentation/SYMMETRY_SEARCH.md	3	marker	Corrected	1	-	reviewed:dated-label;result-already-states-the-order-48-group	487cfe6dbf8a
 documentation/SYMMETRY_SEARCH.md	31	ledger-link	CORRECTION	n/a	-	not-a-marker	33f8d3798162
 documentation/SYMMETRY_SEARCH.md	88	marker	Corrected	1	-	reviewed:paragraph-already-separates-palindromes-and-partners	cd72ebe708fa
@@ -932,6 +939,7 @@ reports/evidence/c8screen/README.md	9	ledger-link	CORRECTION	n/a	-	not-a-marker	
 reports/evidence/c8screen/README.md	76	ledger-link	CORRECTION	n/a	-	not-a-marker	f1b5d4ee4a29
 reports/evidence/c8screen/README.md	224	narration	now reads	1	-	reviewed:narration-inside-a-code-change-note;both-digests-stated-and-correct;CX-354-item-5-carries-the-change	0b049652ee25
 reports/evidence/decoy/README.md	33	marker	CORRECTED	1	-	reviewed:paragraph-already-gives-the-relerr-distribution	debafc91e8e8
+reports/evidence/decoy/README.md	86	ledger-link	CORRECTION	n/a	-	not-a-marker	4b1895c27824
 reports/evidence/f11/README.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	cccf54d463ad
 reports/evidence/f11/README.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	583f0a8a3aa2
 reports/evidence/f11/RESULTS.md	19	ledger-link	CORRECTION	n/a	-	not-a-marker	a22d2ab99d59

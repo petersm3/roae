@@ -307,7 +307,7 @@ orientation-retention convention.*
   problem by using dimensions chosen for general information content";
   the 2026-07-26 circularity audit found the opposite — five of the seven
   KDE dimensions were KW-referencing, and the withdrawn joint-density
-  headline was the predicted signature of that extraction.
+  headline was the predicted signature of that extraction. *[Note added 2026-12-15 (Q-1283; a counting argument of this kind, for C1 orderings, was made earlier in external review, Codex F03-009#2): "can make almost any C1+C2 ordering appear uniquely determined" in this bullet is not a measured frequency, and it does not follow from the extraction reasoning, which shows only that a target satisfies the constraints read off it. The unreproduced historical run, a bounded 50,000-sample search, describes its targets as pair-constrained (C1) orderings, not C1+C2 orderings. Counted exactly, "almost any" does not hold for the following population and set: take an ordering uniformly at random from C1∩C2∩C4 and count the C1∩C2∩C4 orderings that have its transition counts and a complement distance no larger than its own; at most 52,360 × N of the 7.57×10⁴¹ orderings have a count of N or fewer, which is fewer than 1 in 10³¹ for N = one million. The exact frequency is still unknown. The full note, with what it withdraws, is in [SOLVE.md](SOLVE.md) §"is the constraint framework special". [CORRECTIONS.md](CORRECTIONS.md) CX-37H-R.]*
 - **Not a claim about the designers' intent.** Statistical atypicality
   in observable features does not reveal whether this was deliberate
   mathematical design or the accumulation of practice-based aesthetic

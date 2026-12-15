@@ -58684,8 +58684,8 @@ class TestBatchFV2A(unittest.TestCase):
     # ---- CX-36C-E ---------------------------------------------------------------------------------------------------
     def test_reader_and_cli_pages(self):
         self.assertIn("refused for seed-stream", self._r("roae.py"), "precondition: --gs-batches is refused at the gap")
-        self.assertEqual(round(17759 / 250), 71, "precondition: CRITIQUE's reading time")
-        self._has("documentation/README.md", "(~71 min; 17,759 words", "sha256 escrow of sixteen frozen pre-registration files",
+        self.assertEqual(round(21462 / 250), 86, "precondition: CRITIQUE's reading time")   # re-measured by CX-37H-R (Q-1283); 17,759 and ~71 before
+        self._has("documentation/README.md", "(~86 min; 21,462 words", "sha256 escrow of sixteen frozen pre-registration files",
                   "published **before** their answers are extracted from the finished ladders")
         self._has("documentation/PREREGISTRATION_ESCROW.md", "so A1 is the first row published before its run *by design*")
         self._has("documentation/REBUILD_FROM_SPEC.md", "followed by ten explicit", "SOLVE_HASH_LOG2=20 SOLVE_THREADS=$((",
@@ -70390,7 +70390,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "13b288d6a574802400ee1f5aa1c36b2899b8acec44545c52dd8bf3ff0fbe6fbe",
         "a71afd91e5b9cd08238242b5460c437a88d3483afcf8876f582c7579dc8f3954",
         "08df704f698ff3aa8716c2b89e73de402c8d3e4e386d8a83b9aa9a0374164832",
-        "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b",
+        "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c",  # line 290 with the undated sentences appended by CX-37H-R (Q-1283)
         "a0e5608542c6a8126682ed5360a6a2bc7b753743bb598b74b16b13468199499e",
         "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4",
         "2c8625b58ece8db87a8c0dcfb4800d4a6de0c074cfdeb5ba7e7f0d19d7a3fd1d",
@@ -70399,17 +70399,17 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "fedcc50a59832102f9ff8b4864b444c463e96c6b034073aa3f88b6bbd89dbfb1",
         "3a498e8fa58c296507ef2693e4afcc9b2dcbde8f25dccdc7e83570abbd8c08a7",
         "be708bbc0add90697ff0d0ced18ef4db145f1e7249e431f21a657c15aa4aecf1",
-        "45753d835645dd08ef579e54299de626b2f97206e215b7989ee4bf1d532b4aa4",  # line 486 as reworded by CX-37H-K (Q-1049 D728)
+        "83ec37ffaa366ceb2db378e3c39c13ff39047992b5bccc2992249ade60024b54",  # line 486 as reworded by CX-37H-K (Q-1049 D728), one sentence appended by CX-37H-R (Q-1283)
         "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305",
     )
     DATES = (  # (date, sha256 of the line that carries it), sorted
         ("2026-04-19", "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305"),
         ("2026-06-15", "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4"),
         ("2026-07-02", "c6f15bf77d2026a48976c794124c7eec4c4d92883ca17a2de4c1d96b75685576"),
-        ("2026-09-01", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
-        ("2026-09-02", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
-        ("2026-09-04", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
-        ("2026-09-05", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b"),
+        ("2026-09-01", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
+        ("2026-09-02", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
+        ("2026-09-04", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
+        ("2026-09-05", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
     )
     LEDGER = (  # (entry heading prefix, sha256 of the entry from its heading to the next heading, trailing newlines stripped)
         ("## CX-37H-I — ", "0ac6641d82bd26c81be42f073bce8abbf295105291eab070dcd472946ee8a4d5"),
@@ -83621,6 +83621,268 @@ class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
                 self.assertEqual(self._problems(texts), [], name)
 
 # end class TestDistributionalNotesQ1280Q1284
+
+
+class TestQ1283CountingBoundNote(unittest.TestCase):
+    """Q-1283 (CX-37H-R): the counting-bound note on the "9 in 10" caveat. Ten page lines gain text at their end
+    (SOLVE.md 699 and 703, SOLVE_SUMMARY.md 290 and 486, SPECIFICATION.md 258, PROJECT_OVERVIEW.md 22, GUIDE.md 208,
+    DISTRIBUTIONAL_ANALYSIS.md 310, CRITIQUE.md 251, reports/evidence/decoy/README.md 86); CORRECTIONS.md and
+    HISTORY.md gain a tail entry. Exact pins only. Problem tags:
+    line:F:N      the sha256 of the changed line is not on page F exactly once.
+    at:F:N        line N of page F is not that line.
+    prefix:F:N    line N does not start with the parent line (pinned by sha256 and byte length) followed by one space:
+                  the old words are kept byte for byte, and the note is appended to the same line.
+    count:F       the page's number of line ends is not the parent's, or the page does not end in exactly one line
+                  end (so a last line with no line end is reported, though it adds no line end).
+    ss:q1283, ss:note-added, ss:cx   SOLVE_SUMMARY.md names "Q-1283" or "Note added" somewhere, or "CX-37H-R" is
+                  not on exactly one line, the last (CX-37H-I: that page carries no dated note of its own).
+    key:F         the note key ("Note added <DATE> (Q-1283;") does not occur the expected number of times on F
+                  (twice in SOLVE.md, once in each other dated page).
+    ptr:F:N       a dated changed line lacks the key or the `CORRECTIONS.md) CX-37H-R` pointer.
+    num:4.37      the down-rounded "4.37×10⁻³²" occurs on a changed line (the note rounds up, to 4.38).
+    entry, history   the CX-37H-R entry or the HISTORY.md section differs, or its heading does not occur exactly once
+                  as a line (counted by pattern, so a copy at the very start of the file is seen: Codex R3-L3).
+    test_arithmetic recomputes the figures from exact integers: C(35,4) = 52,360; |C1∩C2∩C4| as TR-11 prints it;
+    52,360 × 10⁶ × 10³¹ and 52,360 × 10³⁰ × 10⁷ both below it; 6.92×10⁻³⁸ and 7.5706×10⁴¹ / 7.57×10⁴¹ rounded
+    correctly; 64 × C(36,5) × 2,049 = 49,437,222,912; 1,000 × that / (32! × 2³²) above 4.37×10⁻³² and at most
+    4.38×10⁻³², and 4.37444×10⁻³² to six figures; the bounded-search example: 52,360 × 50,000 / |C1∩C2∩C4| at most
+    3.46×10⁻³³, and that plus 1/50,001 below 1/50,000; 986 = 1,000 − 14 as the decoy README prints them.
+    LIMITS: a pinned line fails on ANY edit, so filling the date or changing the id means recomputing the pins
+    (DATE is one constant; the line, entry and section digests then change). This pins text, not truth: the counting
+    lemma is a proof and is not executed; the arithmetic covers the figures only. A changed line moved whole to
+    another line number is reported by at: (and by count: if the page's line count changes).
+    test_mutants applies nine neighbour mutants in memory, each checked to apply first and each reported (the eighth,
+    Codex R2-L2: a ninetieth line with no line end on the decoy README, which a count of line ends does not see; the
+    ninth, Codex R3-L3: a copy of the HISTORY.md section at the very start of that file, which a search for the
+    heading after a line end does not see);
+    test_controls applies two controls, none reported. Fails on the parent tree (no notes, no entry)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DATE = "2026-12-15"
+    SS = "documentation/SOLVE_SUMMARY.md"
+    CR = "documentation/CORRECTIONS.md"
+    HI = "documentation/HISTORY.md"
+    SITES = (  # (page, line number, sha256 of the line, sha256 of the parent line, parent line length in bytes)
+        ('documentation/SOLVE.md', 699, "09338203a9eb4bef6b2cbc8f17b7924de9b55eec7f784ce2d80f034cd91a6997", "24771756e1fe809cd6e950ffe2dd7e3a2ffd33e1ed96069faa9b0dcef247715d", 1519),
+        ('documentation/SOLVE.md', 703, "a79edcbc5a97e36755951a0c1bef3688363fef61183a2794bcc16e5909fa53dd", "dcf25802774bc516ecd27d278d05c3367e0789d79fb45dbc2943a3ea24441282", 1902),
+        ('documentation/SOLVE_SUMMARY.md', 290, "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b", 3071),
+        ('documentation/SOLVE_SUMMARY.md', 486, "83ec37ffaa366ceb2db378e3c39c13ff39047992b5bccc2992249ade60024b54", "45753d835645dd08ef579e54299de626b2f97206e215b7989ee4bf1d532b4aa4", 183),
+        ('documentation/SPECIFICATION.md', 258, "edf3a04047951bd1f6c6fbe3eae7b075c66fa42048da40fede2d931780773e6a", "05b4538c79734d3bdbd7caf927c3af562e3d2b87122cd508ee08f2ecc22a0914", 2822),
+        ('documentation/PROJECT_OVERVIEW.md', 22, "47668f8b629c67ecd7b537df8adc1550aab854c94d3d28a380b56cec7670e730", "91fbc49111df5eacb23f6b867799744a6934d3c8c3e6e44e26aed7ec393e5606", 2528),
+        ('documentation/GUIDE.md', 208, "0671acf788918807e15eadc309014af6ab87b9ad044d9d90e7d9e908d4a06ada", "81d19959e1940d9aee820835ae3eaa8c6d2575fedc6b95bc7f8eefcdbaf74d0a", 1104),
+        ('documentation/DISTRIBUTIONAL_ANALYSIS.md', 310, "2b83fb797b96185b08110e8e75390d95959164f4c5cd24b63abd29ee593c1e3c", "c83a3fc0bb20efffa34b39108f06de3900ecdf83a8adeac6cfc983c8f20f8966", 58),
+        ('documentation/CRITIQUE.md', 251, "8c1aebd68493b772f80cb2abea6873acd7797d62645a1921582aff6c9aeba857", "6afdb386cd9a9f3e01b694cd56e45dae8c71c3a685e047458af9c824205f4bef", 1376),
+        ('reports/evidence/decoy/README.md', 86, "4b1895c27824df7a8de66bfb02fb9f6ab7638d38dcac5c094b43253d131c519b", "6cbe218289cba233acc2c63d9618cde47357cac3aed4852ab7f978d096399360", 13),
+    )
+    LINE_COUNTS = {
+        'documentation/CRITIQUE.md': 856,
+        'documentation/DISTRIBUTIONAL_ANALYSIS.md': 623,
+        'documentation/GUIDE.md': 282,
+        'documentation/PROJECT_OVERVIEW.md': 208,
+        'documentation/SOLVE.md': 798,
+        'documentation/SOLVE_SUMMARY.md': 486,
+        'documentation/SPECIFICATION.md': 272,
+        'reports/evidence/decoy/README.md': 89,
+    }
+    KEY_COUNTS = {"documentation/SOLVE.md": 2, "documentation/SPECIFICATION.md": 1, "documentation/PROJECT_OVERVIEW.md": 1,
+                  "documentation/GUIDE.md": 1, "documentation/DISTRIBUTIONAL_ANALYSIS.md": 1, "documentation/CRITIQUE.md": 1,
+                  "reports/evidence/decoy/README.md": 1}
+    POINTER = "CORRECTIONS.md) CX-37H-R"
+    DOWN = "4.37×10⁻³²"
+    ENTRY_HEAD = "\n## CX-37H-R — "
+    ENTRY_RE = r"(?m)^#+[ \t]*CX-37H-R\b"
+    ENTRY_SHA = "1e9fa746e3e4c783071f87afdf27720db9c050cadc6de161960bc81c308a7532"
+    SECTION_TAIL = " — the \"9 in 10\" caveat: an upper bound from counting on the exact-count near-uniqueness rate, and one deduction withdrawn\n"
+    SECTION_SHA = "0ff2654d548468d6a9d2bd36d4ba4ddd9a20aa3019625f34ac4413f776cfcd96"
+    OMEGA = 757058601340255440651419713405330315358208
+    TR11 = "reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _h(b):
+        import hashlib
+        return hashlib.sha256(b if isinstance(b, bytes) else b.encode("utf-8")).hexdigest()
+
+    def _texts(self):
+        return {rel: self._r(rel) for rel in sorted(set(self.LINE_COUNTS) | {self.CR, self.HI})}
+
+    def _block(self, t, head):
+        a = t.index(head) + 1
+        e = t.find("\n## ", a)
+        return (t[a:e] if e >= 0 else t[a:]).rstrip("\n")
+
+    def _problems(self, T):
+        import re
+        out = []
+        key = "Note added %s (Q-1283;" % self.DATE
+        for rel, n, new, old, olen in self.SITES:
+            lines = T[rel].split("\n")
+            tag = "%s:%d" % (rel, n)
+            if [self._h(l) for l in lines].count(new) != 1:
+                out.append("line:" + tag)
+            cur = lines[n - 1] if len(lines) >= n else ""
+            if self._h(cur) != new:
+                out.append("at:" + tag)
+            b = cur.encode("utf-8")
+            if not (len(b) > olen and self._h(b[:olen]) == old and b[olen:olen + 1] == b" "):
+                out.append("prefix:" + tag)
+            if rel != self.SS and (cur.count(key) != 1 or self.POINTER not in cur):
+                out.append("ptr:" + tag)
+            if self.DOWN in cur:
+                out.append("num:4.37")
+        for rel, c in self.LINE_COUNTS.items():
+            # Codex R2-L2, R3-L3: the number of line ends, and the page ends in exactly one (a last line with no
+            # line end adds no line end and is caught by the second condition)
+            if T[rel].count("\n") != c or not T[rel].endswith("\n") or T[rel].endswith("\n\n"):
+                out.append("count:" + rel)
+        s = T[self.SS]
+        if "Q-1283" in s:
+            out.append("ss:q1283")
+        if "Note added" in s:
+            out.append("ss:note-added")
+        sl = s.rstrip("\n").split("\n")
+        if [i for i, l in enumerate(sl) if "CX-37H-R" in l] != [len(sl) - 1]:
+            out.append("ss:cx")
+        for rel, c in self.KEY_COUNTS.items():
+            if T[rel].count(key) != c:
+                out.append("key:" + rel)
+        c = T[self.CR]
+        if len(re.findall(self.ENTRY_RE, c)) != 1 or c.count(self.ENTRY_HEAD) != 1 or \
+                self._h(self._block(c, self.ENTRY_HEAD)) != self.ENTRY_SHA:
+            out.append("entry")
+        sh = "\n## " + self.DATE + self.SECTION_TAIL
+        h = T[self.HI]
+        if len(re.findall("(?m)^" + re.escape(sh[1:-1]) + "$", h)) != 1 or h.count(sh) != 1 or \
+                self._h(self._block(h, sh)) != self.SECTION_SHA:
+            out.append("history")
+        return sorted(set(out))
+
+    def test_pins(self):
+        self.assertEqual(len(self.SITES), 10, "precondition: ten changed lines")
+        self.assertEqual(len(self.LINE_COUNTS), 8, "precondition: eight page files")
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def test_arithmetic(self):
+        from fractions import Fraction
+        from math import comb, factorial
+        O = self.OMEGA
+        tr11 = self._r(self.TR11)
+        self.assertTrue("{:,}".format(O) in tr11 or str(O) in tr11, "precondition: TR-11 prints |C1∩C2∩C4|")
+        self.assertIn("{:,}".format(O), self._block(self._r(self.CR), self.ENTRY_HEAD))
+        self.assertEqual(comb(35, 4), 52360)
+        self.assertLess(52360 * 10**6 * 10**31, O)       # fewer than 1 in 10³¹ at N = 10⁶
+        self.assertLess(52360 * 10**30 * 10**7, O)       # fewer than 1 in 10⁷ at N = 10³⁰
+        self.assertLessEqual(Fraction(52360, O), Fraction(692, 10**40))   # at most 6.92×10⁻³⁸ × N (rounded up)
+        self.assertEqual(round(Fraction(O, 10**37)), 75706)               # 7.5706×10⁴¹
+        self.assertEqual(round(Fraction(O, 10**39)), 757)                 # 7.57×10⁴¹
+        signatures = 64 * comb(36, 5) * 2049
+        self.assertEqual(signatures, 49437222912)
+        f = Fraction(1000 * signatures, factorial(32) * 2**32)
+        self.assertGreater(f, Fraction(437, 10**34))
+        self.assertLessEqual(f, Fraction(438, 10**34))
+        self.assertEqual(round(f * 10**37), 437444)                       # ≈4.37444×10⁻³² (the entry's figure)
+        self.assertIn("≈4.37444×10⁻³²", self._block(self._r(self.CR), self.ENTRY_HEAD))
+        small = Fraction(52360 * 50000, O)                                # targets with fewer than 50,001 sharing orderings
+        self.assertLessEqual(small, Fraction(346, 10**35))                # under 3.46×10⁻³³
+        self.assertGreater(small, Fraction(345, 10**35))
+        self.assertLess(small + Fraction(1, 50001), Fraction(1, 50000))   # all but fewer than 1 in 50,000 targets
+        full = self._r("documentation/SOLVE.md").split("\n")[698]
+        for needle in ("3.46×10⁻³³", "1 in 50,001", "is below 1 in 50,000.", "986 of its 1,000 targets"):
+            self.assertEqual(full.count(needle), 1, needle)
+        decoy = self._r("reports/evidence/decoy/README.md")
+        self.assertIn("**14 of the 1,000 targets open with (63,0)**", decoy, "precondition: the decoy README's replay count")
+        self.assertIn("\n986 targets the count is of the C4-opened orderings", decoy, "precondition: the decoy README's 986")
+        self.assertEqual(1000 - 14, 986)
+
+    def _mutate_line(self, T, rel, n, fn):
+        lines = T[rel].split("\n")
+        new = fn(lines[n - 1])
+        self.assertNotEqual(new, lines[n - 1], "precondition: the mutant applies to %s:%d" % (rel, n))
+        lines[n - 1] = new
+        U = dict(T)
+        U[rel] = "\n".join(lines)
+        return U
+
+    def _appended(self, T, rel, n):
+        for r, m, _new, _old, olen in self.SITES:
+            if (r, m) == (rel, n):
+                b = T[rel].split("\n")[n - 1].encode("utf-8")
+                return b[:olen].decode("utf-8"), b[olen:].decode("utf-8")
+        raise AssertionError("no such site")
+
+    def _sub_in_note(self, T, rel, n, a, b):
+        old, note = self._appended(T, rel, n)
+        self.assertIn(a, note, "precondition: %r is in the note on %s:%d" % (a, rel, n))
+        return self._mutate_line(T, rel, n, lambda l: old + note.replace(a, b, 1))
+
+    def test_mutants(self):
+        T = self._texts()
+        self.assertEqual(self._problems(T), [], "precondition: the tree is clean")
+        SO, SP, PO = "documentation/SOLVE.md", "documentation/SPECIFICATION.md", "documentation/PROJECT_OVERVIEW.md"
+        GU, DA, CQ = "documentation/GUIDE.md", "documentation/DISTRIBUTIONAL_ANALYSIS.md", "documentation/CRITIQUE.md"
+        DE = "reports/evidence/decoy/README.md"
+        unknown = "The exact frequency is still unknown. "
+        self.assertTrue(T[DE].endswith("\n") and T[DE].count("\n") == self.LINE_COUNTS[DE],
+                        "precondition: the decoy README ends in a line end and has the pinned number of them")
+        last_line_no_end = dict(T)
+        last_line_no_end[DE] = T[DE] + "x"   # one more logical line; the number of line ends is unchanged
+        self.assertEqual(last_line_no_end[DE].count("\n"), T[DE].count("\n"), "precondition: no line end was added")
+        sh = "\n## " + self.DATE + self.SECTION_TAIL
+        section_at_byte_0 = dict(T)
+        section_at_byte_0[self.HI] = self._block(T[self.HI], sh) + "\n\n" + T[self.HI]
+        self.assertTrue(section_at_byte_0[self.HI].startswith(sh[1:]), "precondition: the copy's heading is at byte 0")
+        self.assertEqual(section_at_byte_0[self.HI].count(sh), 1,
+                         "precondition: a search for the heading after a line end still finds one")
+
+        def byte_in_old_body(l):
+            old, note = self._appended(T, GU, 208)
+            self.assertGreater(len(old), 10, "precondition: the old body is long enough")
+            return old[:10] + ("x" if old[10] != "x" else "y") + old[11:] + note
+
+        def note_on_own_line(l):
+            old, note = self._appended(T, CQ, 251)
+            self.assertTrue(note.startswith(" *[Note added"), "precondition: the note follows one space")
+            return old + "\n" + note[1:]
+
+        mutants = (
+            ("4.38 to 4.37", self._sub_in_note(T, SO, 699, "4.38×10⁻³²", self.DOWN),
+             {"line:%s:699" % SO, "num:4.37"}),
+            ("10³¹ to 10³²", self._sub_in_note(T, SP, 258, "1 in 10³¹", "1 in 10³²"), {"line:%s:258" % SP}),
+            ("unknown removed", self._sub_in_note(T, PO, 22, unknown, ""), {"line:%s:22" % PO}),
+            ("dated label on SOLVE_SUMMARY 290",
+             self._mutate_line(T, self.SS, 290, lambda l: l + " *[Note added %s (Q-1283).]*" % self.DATE),
+             {"line:%s:290" % self.SS, "ss:note-added", "ss:q1283"}),
+            ("byte in old body", self._mutate_line(T, GU, 208, byte_in_old_body), {"line:%s:208" % GU, "prefix:%s:208" % GU}),
+            ("note on its own line", self._mutate_line(T, CQ, 251, note_on_own_line),
+             {"line:%s:251" % CQ, "prefix:%s:251" % CQ, "count:" + CQ}),
+            ("C1∩C2∩C4 to C1∩C2", self._sub_in_note(T, DA, 310, "C1∩C2∩C4", "C1∩C2"), {"line:%s:310" % DA}),
+            ("a ninetieth line with no line end", last_line_no_end, {"count:" + DE}),
+            ("a copy of the HISTORY section at byte 0", section_at_byte_0, {"history"}),
+        )
+        self.assertEqual(len(mutants), 9)
+        for name, U, want in mutants:
+            with self.subTest(mutant=name):
+                p = self._problems(U)
+                self.assertTrue(want <= set(p), (name, sorted(want - set(p)), p))
+
+    def test_controls(self):
+        T = self._texts()
+        self.assertEqual(self._problems(T), [], "precondition: the tree is clean")
+        pinned = {n for r, n, *_ in self.SITES if r == "documentation/SOLVE.md"}
+        self.assertNotIn(1, pinned, "precondition: line 1 is not pinned")
+        U = self._mutate_line(T, "documentation/SOLVE.md", 1, lambda l: l + " x")
+        V = dict(T)
+        V[self.CR] = T[self.CR].rstrip("\n") + "\n\n## CX-99Z-Z — a later entry\n\nBody.\n"
+        V[self.HI] = T[self.HI].rstrip("\n") + "\n\n## 2099-01-01 — a later section\n\n- Body.\n"
+        for name, W in (("unpinned line", U), ("later entry and section", V)):
+            with self.subTest(control=name):
+                self.assertNotEqual(W, T, "precondition: the control applies")
+                self.assertEqual(self._problems(W), [])
+
+# end class TestQ1283CountingBoundNote
 
 
 if __name__ == "__main__":

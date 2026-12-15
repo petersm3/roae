@@ -13574,3 +13574,28 @@ line number in either file moves. Both sets of reproductions were run again on t
   one round: its findings added the recipe note, narrowed the sentence on the literal, removed a private folder
   path, corrected a section name and changed how the tests read `solve.py` and count headings. Ruling on each
   finding by Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-12-15 — the "9 in 10" caveat: an upper bound from counting on the exact-count near-uniqueness rate, and one deduction withdrawn
+
+- **Bound (Q-1283, CX-37H-R).** For a target drawn uniformly from C1∩C2∩C4, at most 52,360 × N of the 7.5706×10⁴¹
+  orderings have a capped set (the C1∩C2∩C4 orderings with the same transition counts and a complement distance no
+  larger) of N or fewer members: under 1 in 10³¹ for N = 10⁶. The exact rate is still unknown, and the bound alone
+  cannot determine how often the historical search finds no other survivor without its sampling protocol, so the
+  historical 9-in-10 figure stays unreproduced and unexplained. A counting argument of this kind was made earlier by
+  OpenAI Codex (F03-009#2), over the C1 population.
+- **Withdrawn.** The pages deduced, from the extraction reasoning, that the extraction "makes almost any sequence
+  appear uniquely determined". That reasoning shows only that a target satisfies the constraints read off it. The
+  deduction is withdrawn: counted exactly it does not hold for the stated population and set, and for bounded searches
+  it is a conjecture whose only support is the unreproduced run. Under one example protocol (Codex) the chance that a
+  50,000-sample search finds no other survivor is below 1 in 50,000. What stands is that a target always satisfies the
+  constraints read off it, so finding it among its own survivors is no evidence that it is special; that alone does
+  not show whether such a constraint is rare or common.
+- **Notes.** SOLVE.md:699 carries the full dated note; SOLVE.md:703, SPECIFICATION.md:258, PROJECT_OVERVIEW.md:22,
+  GUIDE.md:208, DISTRIBUTIONAL_ANALYSIS.md:310, CRITIQUE.md:251 and the decoy evidence README:86 carry shortened ones.
+  SOLVE_SUMMARY.md:290 gains the same facts as undated sentences, following CX-37H-I, and its closing line names the
+  entry. Every addition is at the end of an existing line.
+- **In place.** documentation/README.md's reading time for CRITIQUE.md is re-measured (~86 min, 21,462 words). Four
+  reviewed rows of the correction-marker inventory are re-keyed; their verdicts stand.
+- No other page changed, and no canonical sha, count, verdict or theorem changed. Wording and ruling by Claude Fable
+  5.2 (`claude-fable-5-2`); built in an Opus lane. Reviewed by OpenAI Codex (`gpt-6.3-astra`), three rounds and a
+  fourth one-question check; its findings are listed in the entry.

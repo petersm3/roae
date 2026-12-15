@@ -112,6 +112,6 @@ For a first-time read of the project (times are `wc -w` ÷ 250 words/minute, mea
 
 1. Root [README.md](../README.md) (~33 min; 8,357 words, re-measured 2026-11-23)
 2. [SOLVE_SUMMARY.md](SOLVE_SUMMARY.md) (~35 min; 8,639 words, re-measured 2026-12-04 — gives you the scientific shape)
-3. [CRITIQUE.md](CRITIQUE.md) (~71 min; 17,759 words, re-measured 2026-10-29 — sets the honest framing)
+3. [CRITIQUE.md](CRITIQUE.md) (~86 min; 21,462 words, re-measured 2026-12-15 — sets the honest framing)
 4. Skim [HISTORY.md](HISTORY.md) (long — read the recent dated sections to see where things currently stand)
 5. Then dig into whichever specialty document maps to your interest (technical = [SOLVE.md](SOLVE.md), formal = [SPECIFICATION.md](SPECIFICATION.md), reproducibility = [REBUILD_FROM_SPEC.md](REBUILD_FROM_SPEC.md), distribution = [DISTRIBUTIONAL_ANALYSIS.md](DISTRIBUTIONAL_ANALYSIS.md))

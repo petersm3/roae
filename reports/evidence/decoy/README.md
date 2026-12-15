@@ -83,7 +83,7 @@ count C4-opened orderings under a given multiset. What is not supported is readi
 as a compression *of that target*.]**
 The pre-registered criterion (survives below the 1st percentile, fails between the 5th and 95th)
 returns FAIL for the specialness framing on this axis: the cardinality of King Wen's admissible set is
-unremarkable.
+unremarkable. *[Note added 2026-12-15 (Q-1283; a counting argument of this kind, for C1 orderings, was made earlier in external review, Codex F03-009#2): on the uniqueness rate named above. The historical "9 of 10" was what a bounded 50,000-sample search found, and it remains unreproduced. An upper bound on the exact-count rate needs no run, but it is for a different population and a different set from this file's. Take a target uniformly at random from C1∩C2∩C4 (this file's targets are drawn from C1∩C2 with the opening pair free) and count the C1∩C2∩C4 orderings that have its transition counts and a complement distance no larger than its own (this file's admissible set has no such ceiling, and 986 of its 1,000 targets are not members of the set counted for them). At most 52,360 × N of the 7.5706×10⁴¹ orderings have a count of N or fewer, which is fewer than 1 in 10³¹ for N = one million. This is a counting argument, not a result of this tier, and it is not a statement about the 1,000 figures in this file. See [SOLVE.md](../../../documentation/SOLVE.md) §"is the constraint framework special". [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37H-R.]*
 
 The file is byte-identical to the working copy from which the 2026-09-04 result was written
 (sha256 `0ecedf7f9fcfcfc9b8d0dacdf1fcebbadb7fbcc25a1731f3b287780bbdad8e5b`). Published 2026-09-05.

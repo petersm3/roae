@@ -44109,3 +44109,157 @@ literal moves no published figure, took a private folder path out of the notes, 
 "bin edges" wording, and made the tests read `solve.py` as parsed code and count headings by pattern. Ruling on
 each finding, the recipe note's wording and the test design by Claude Fable 5.2 (claude-fable-5-2). Developed
 with AI assistance (Claude, Anthropic).
+
+## CX-37H-R — the "9 in 10" caveat: how often the extraction leaves a target nearly alone has an upper bound from counting, and the deduction of "almost any … uniquely determined" from the extraction reasoning is withdrawn (documentation/SOLVE.md; documentation/SOLVE_SUMMARY.md; documentation/SPECIFICATION.md; documentation/PROJECT_OVERVIEW.md; documentation/GUIDE.md; documentation/DISTRIBUTIONAL_ANALYSIS.md; documentation/CRITIQUE.md; reports/evidence/decoy/README.md; documentation/README.md; scripts/correction_marker_inventory.sh; tests.py)
+
+**2026-12-15.** **Source.** Backlog Q-1283, while scoping a uniqueness-rate read-off for the pre-registered decoy
+test. A counting argument of this kind was made earlier in external review, over the wider population of all C1
+orderings: OpenAI Codex, finding F03-009#2. The note cites that count for C1. The bound for C1∩C2∩C4 with a
+complement-distance ceiling is worked out in this entry. On the ten page lines below, this entry appends text only: no
+existing sentence is reworded and no existing figure changes. The one line changed in place is the reading-time row of
+documentation/README.md (last bullet). Line numbers are those of the parent tree.
+
+- **What the pages said.** SOLVE.md (lines 699 and 703), SOLVE_SUMMARY.md (line 290), SPECIFICATION.md (line 258),
+  PROJECT_OVERVIEW.md (line 22), GUIDE.md (line 208), CRITIQUE.md (line 251) and the decoy evidence README (line 75)
+  report the historical run or its 9-in-10 figure as unreproduced, or say that the uniqueness-rate tier has not been
+  re-run (GUIDE.md line 208 and CRITIQUE.md line 251 give no figure and name no tier). SOLVE.md, SOLVE_SUMMARY.md and
+  DISTRIBUTIONAL_ANALYSIS.md (line 305) also say the extraction makes "almost any" sequence "appear uniquely
+  determined"; SOLVE.md line 699 and SOLVE_SUMMARY.md line 290 say that this conclusion is supported by the extraction
+  reasoning and does not depend on the 9-in-10 count; and SOLVE.md line 703 and SOLVE_SUMMARY.md line 290 say that
+  nothing in the project reports the frequency and that it is unknown. The exact frequency is still unknown. These
+  sentences leave out two things. For one stated population and one stated set, the exact-count frequency of
+  near-uniqueness has an upper bound, and the bound is very small. And the extraction reasoning does not support
+  "almost any".
+- **The bound.** Take an ordering T uniformly from C1∩C2∩C4 (|C1∩C2∩C4| =
+  757,058,601,340,255,440,651,419,713,405,330,315,358,208 ≈ 7.5706×10⁴¹, TR-11). Its capped set is every ordering in
+  C1∩C2∩C4 with T's transition counts and a complement distance no larger than T's; T is always a member. The
+  transition counts of the 31 boundaries between pairs, over the five distances C2 allows, take at most C(35,4) =
+  52,360 values (TR-9's figure); the 32 within-pair transitions are the same for every C1 ordering. Among the
+  orderings that share one set of counts, every target whose capped set has N or fewer members lies in the capped set
+  of the one with the largest complement distance among them, so there are at most N of them. Hence at most 52,360 × N
+  orderings have a capped set of N or fewer members: a fraction of at most 6.92×10⁻³⁸ × N, which is below 10⁻³¹ for N
+  = 10⁶ and below 10⁻⁷ for N = 10³⁰.
+- **What the bound is not.** It is not a measurement and no run of any tier produced it. It bounds how often a capped
+  set is small, for targets drawn uniformly from C1∩C2∩C4; it does not give the size of any one target's set, and the
+  exact frequency is still unknown. Alone it cannot determine how often the historical search finds no other survivor:
+  that depends on how the search draws its samples, and the historical protocol cannot be recovered. So it neither
+  supports nor explains the 9-in-10 figure.
+- **A bounded search can go either way (Codex's example, second review round).** Draw T uniformly from C1∩C2∩C4, then
+  50,000 distinct other orderings uniformly from the C1∩C2∩C4 orderings that share T's transition counts; a drawn
+  ordering survives when its complement distance is no larger than T's. If at least 50,001 orderings share them, T and
+  the 50,000 are a uniform draw of 50,001 distinct orderings in a uniformly random order, and the search finds no
+  other survivor only if T has the strictly smallest complement distance of the 50,001. At most one of them has it,
+  and each is equally likely to, so the chance is at most 1/50,001. Where fewer than 50,001 orderings share the counts
+  the draw cannot be made, and every such target is counted as finding no other survivor (the third round asked that
+  this be said); those targets are at most 52,360 × 50,000 of |C1∩C2∩C4|, a fraction under 3.46×10⁻³³. The two
+  together are below 1/50,000. Under that protocol a bounded search finds another survivor almost every time. It is an
+  example. It is not a reconstruction of the historical run, whose protocol is lost, and no run was made.
+- **What is withdrawn.** One deduction, on three pages. SOLVE.md line 699 says the bold conclusion ("inflates apparent
+  specialness — it makes almost any sequence appear uniquely determined") is "separately supported by the reasoning in
+  the paragraph below". SOLVE_SUMMARY.md line 290 says that its bold sentence, which carries the second half only,
+  "rests on the reasoning in the next paragraph", and both pages call "almost any" an inference from that mechanism
+  plus the historical run. DISTRIBUTIONAL_ANALYSIS.md line 305 recalls the sentence. The reasoning shows that a target
+  always satisfies the constraints read off it. It does not show that few other orderings satisfy them, and it does
+  not show that a bounded search finds none. So the first half of the conclusion stands, in the sense that finding a
+  target among its own survivors is no evidence that it is special, and the deduction of the second half is withdrawn.
+  Read as a statement about exact counts, for targets drawn uniformly from C1∩C2∩C4 and their capped sets, "almost any
+  … uniquely determined" does not hold. Read as a statement about bounded searches, it is a conjecture whose only
+  support is the unreproduced historical run. The old sentences stay on the pages; the notes say which part does not
+  follow.
+- **What stands.** That C3–C5 are values read off King Wen, so that King Wen's satisfying them is no evidence that it
+  is special. Membership alone does not show whether a constraint read off a target is rare or common among orderings
+  (Codex, third round); the notes on SOLVE.md line 699, SOLVE_SUMMARY.md line 290 and CRITIQUE.md line 251 state that
+  qualification. An example, from SOLVE.md line 701: the absence of zero-distance transitions is read off King Wen and
+  holds for every C1 ordering. Where SOLVE.md line 703 and SOLVE_SUMMARY.md line 290 call the extracted constraints
+  "not individually remarkable" and CRITIQUE.md line 251 calls them "KW-specific rather than universal", this entry
+  affirms the membership point and neither withdraws nor confirms those words beyond it. The statements on GUIDE.md
+  line 208 and CRITIQUE.md line 251 that their conclusions are not withdrawn and do not depend on the historical run
+  are left as they are.
+- **Populations.** The bound is for targets drawn uniformly from C1∩C2∩C4, with the other orderings taken from
+  C1∩C2∩C4 too (the reverse of a target has the same two statistics and is outside C4, so the restriction matters).
+  The historical run describes its targets as random pair-constrained sequences, that is C1. For that population the
+  full note cites Codex's own count: 64 × C(36,5) × 2,049 = 49,437,222,912 is an upper bound on the number of
+  signatures (opening hexagram, transition counts, complement distance), so at most 1,000 × 49,437,222,912 / (32! ×
+  2³²) of the C1 orderings sit in a signature class of 1,000 or fewer. That is ≈4.37444×10⁻³², given in the note as at
+  most 4.38×10⁻³². It is a bound on a fraction of the population and says nothing about the ten unrecorded targets of
+  the historical run. The cardinality tier of `solve.py --extraction-null` draws its targets from C1∩C2 with the
+  opening pair free and counts with the opening pair pinned, so 986 of its 1,000 targets are not members of the set
+  counted for them (decoy README, lines 79 to 81), and it applies no complement-distance ceiling (lines 73 to 75).
+  Neither bound is stated for it: the full note says so, and the decoy README note says it of the C1∩C2∩C4 bound.
+- **The notes.** SOLVE.md line 699 carries the full dated note, in three parts: counted exactly, as seen by a bounded
+  search, and what the note withdraws. Shortened dated notes, each pointing to it, are appended to SOLVE.md line 703
+  (which also says that the mechanism supports neither "almost any" nor "apparent uniqueness"), SPECIFICATION.md line
+  258, PROJECT_OVERVIEW.md line 22, GUIDE.md line 208 (which also says that "pick out" there means only that the
+  sequence satisfies its own extracted constraints), DISTRIBUTIONAL_ANALYSIS.md line 310 (the end of the bullet that
+  begins on line 302; it also says that the historical run describes its targets as C1 orderings, not C1+C2),
+  CRITIQUE.md line 251 and the decoy evidence README line 86 (the end of the paragraph that holds line 75). Each
+  shortened note states the population, the set and the bound as the full note does, and adds only words that tie it
+  to its own line. SPECIFICATION.md and PROJECT_OVERVIEW.md say "inflates apparent specialness" and not "almost any",
+  so their notes carry the bound and no withdrawal. Each note is appended at the end of its line; the old words stay
+  and every page keeps its line count.
+- **SOLVE_SUMMARY.md, and CX-37H-I.** CX-37H-I made that page state its facts without dated labels, and left one dated
+  note in place at the end of the line-290 paragraph. This entry follows that rule and adds no second note. Line 290
+  gains undated sentences after the kept note: the bound in plain words, that the exact frequency is still unknown,
+  that the bound alone cannot determine how often the historical search finds no other survivor, that "almost any"
+  does not rest on the section's reasoning and that step is withdrawn, what stands, and a pointer to SOLVE.md. They
+  carry no date, no label and no entry id. The closing pointer line (line 486) gains one sentence that names this
+  entry. Lines 290 and 486 are pinned whole by `TestDocCleanupSolveSummary`, so their two digests are updated under
+  this entry, as CX-37H-I's limits paragraph provides. The page's calendar dates are still the same seven.
+- **The marker inventory.** Four lines that carry a reviewed correction marker gained a note, so their keys in
+  `scripts/correction_marker_inventory.sh` changed: GUIDE.md line 208, SOLVE.md line 703, SOLVE_SUMMARY.md line 290
+  and SPECIFICATION.md line 258. Each marker was read again against its class. No marker's own text changed, and each
+  verdict stands (class 1 for three, class 2 for SOLVE_SUMMARY.md). The four rows are re-keyed with a dated comment.
+- **The reading-time index (changed in place).** The CRITIQUE.md note adds 211 words, which brings the file to 21,462
+  (`wc -w`; 21,251 on the parent tree). GATE 54 then failed documentation/README.md line 115, which stated ~71 min and
+  17,759 words, the 2026-10-29 count. The row now reads ~86 min and 21,462 words, re-measured 2026-12-15, at the
+  index's own stated rate of 250 words per minute. This follows CX-98 item 8 and CX-101.
+  `TestBatchFV2A.test_reader_and_cli_pages` pinned the old row and now pins the new one.
+
+**Not in this entry.** The historical 9-in-10 figure stays an unreproduced observation; nothing here re-runs or
+reproduces it, and a bounded-search replay stays declined. SOLVE_PY_CLI.md line 1478 names the figure as unreproduced,
+which is still true, and is not annotated. The earlier entries that describe these sentences, and the registry rows
+that retired their older wordings, are records of their dates and are not edited.
+
+**Tests.** `TestDocCleanupSolveSummary`: the digests of lines 290 and 486 are replaced, in the line list and in the
+four date rows that name line 290; nothing else in the class changes, and the date count stays seven.
+`TestBatchFV2A.test_reader_and_cli_pages`: the reading-time pin and its arithmetic precondition take the new count.
+`TestQ1283CountingBoundNote` (new) pins each of the ten changed lines whole by sha256, once on its page and at its
+line number; checks that the parent line, pinned by sha256 and byte length, is a byte-identical prefix of each,
+followed by one space; pins the eight files' counts of line ends and requires each page to end in exactly one (so a
+last line with no line end is reported), pins this entry and the HISTORY.md section, and counts the heading of each by
+pattern, at the start of the file included; requires that SOLVE_SUMMARY.md names Q-1283 and "Note added" nowhere and
+this entry only on its closing line; requires that each dated note opens once on its line (twice in SOLVE.md) and
+points to this entry; and recomputes the notes' figures from exact integers, the 3.46×10⁻³³ and the 1 in 50,000 of the
+bounded-search example included. Nine neighbour mutants, each checked to apply before it is used, must each be
+reported: 4.38 turned to 4.37, 10³¹ turned to 10³², the sentence that the exact frequency is still unknown removed
+from a short note, a dated label added to SOLVE_SUMMARY.md line 290, one byte changed inside an old line body, a note
+moved onto a line of its own, C1∩C2∩C4 turned to C1∩C2 in a note, a ninetieth line with no line end added to the decoy
+README, and a copy of the HISTORY.md section put at the start of that file. Two controls, an edit to an unpinned line
+and an entry appended after this one, must not be. Limits. A pinned line fails on any edit. The arithmetic check
+covers the figures, not the lemma or the exchangeability step, which are proofs and are not executed.
+
+**Not changed.** No canonical sha, count of solutions, verdict, theorem or measured result.
+
+Wording and ruling by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (`claude-opus-5-5`). Reviewed by
+OpenAI Codex (`gpt-6.3-astra`), three rounds and a fourth one-question check. The first confirmed the counting lemma,
+ties included, and the arithmetic. Its findings added the statements that the exact frequency is still unknown and
+that the bound does not explain the 9-in-10 figure, restricted the bound to its population, rounded the cited
+F03-009#2 figure upward, kept SOLVE_SUMMARY.md free of a second dated note, and added the notes at SOLVE.md line 703,
+DISTRIBUTIONAL_ANALYSIS.md and GUIDE.md's "pick out". The second round found that calling "almost any" an inference
+still credited the extraction reasoning with it, and supplied the bounded-search example; the withdrawal is the
+response. It also had the population named again where the exact-count reading is rejected, the two decoy-tier facts
+added to the full note, the candidate population and the set stated in the DISTRIBUTIONAL_ANALYSIS.md and CRITIQUE.md
+notes, the 4.37444 expansion corrected, the earlier C1 argument attributed as such and not as a first, and the
+line-count test made to report a last line with no line end. The third round found no error in the bound or the
+example. Its findings had the DISTRIBUTIONAL_ANALYSIS.md note say that the historical run describes its targets as C1
+orderings, not C1+C2; the statement of what stands cut back to membership, with rarity left undecided; "the one
+population and set that have a bound" removed from two short notes, since the full note gives two bounds; the example
+say how a target with too few sharing orderings is counted; this entry's account of the pages corrected in three
+places; and the HISTORY.md heading counted by pattern. The fourth check asked whether the third-round sentences on
+what stands say more than membership. It passed those sentences on the pages and reported no error in the bound or the
+example. Its findings were acted on as follows: this entry's account of the third round now says "describes its
+targets as"; a closing sentence on King Wen's own narrowing was cut from "What stands", since it went beyond
+membership; "says nothing" about bounded searches, on SOLVE_SUMMARY.md line 290, in this entry and in the HISTORY.md
+section, became what the bound alone cannot determine; the notes that state the rarity qualification are named before
+the example and not after it; and the account of the line-end test was corrected. CRITIQUE.md line 251 was reviewed
+from the referenced sentence and the note only. Developed with AI assistance (Claude, Anthropic).

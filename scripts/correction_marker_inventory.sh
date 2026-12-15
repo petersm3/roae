@@ -537,7 +537,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-reads-monotone-4-then-5'),
     ('documentation/GUIDE.md', 'c4c826ace6cb'):
         ('1', 'reviewed:example-already-reads-2'),
-    ('documentation/GUIDE.md', '81d19959e194'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands)
+    ('documentation/GUIDE.md', '0671acf78891'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands); re-keyed 2026-12-15, CX-37H-R (was 81d19959e194): Q-1283 appended a dated note; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:sentence-already-says-the-test-only-pointed-the-same-way'),
     ('documentation/GUIDE.md', '129f3a5ffef7'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands)
         ('1', 'reviewed:sentence-already-scoped-to-ancient-sources'),
@@ -768,7 +768,7 @@ REVIEWED = {
         ('1', 'reviewed:status-already-gives-the-measured-pair-counts'),
     ('documentation/SOLVE.md', '72382011ced3'):
         ('1', 'reviewed:sentence-already-says-within-its-node-budget'),
-    ('documentation/SOLVE.md', 'dcf25802774b'):
+    ('documentation/SOLVE.md', 'a79edcbc5a97'):  # re-keyed 2026-12-15, CX-37H-R (was dcf25802774b): Q-1283 appended a dated note; the marker's own text is unchanged; re-read, same verdict (the paragraph still says the scale is not measured, and the note says so again)
         ('1', 'reviewed:paragraph-already-says-the-scale-is-not-measured;re-read-2026-10-17-after-CX-404-scoped-the-identifying-set-per-dataset'),
     ('documentation/SOLVE.md', '7d60c9d3d5e3'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands)
         ('1', 'reviewed:sentence-already-counts-9-boundaries'),
@@ -891,9 +891,9 @@ REVIEWED = {
     # re-keyed (was fc0c83cdf4eb): batch 49: only a line-number cite on the line moved; re-read, same verdict.
     ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7'):  # re-keyed 2026-11-23, CX-37H-C (was 727006a07012): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
         ('2', 'reviewed:only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw'),
-    ('documentation/SOLVE_SUMMARY.md', '83e5f743734d'):  # re-keyed 2026-12-04, CX-37H-I (was d11bb25a2b20; two dated labels at the head of the paragraph left the line; the note is unchanged). Verdict changed 1 -> 2: Codex DOC-D1-20261204 A2
+    ('documentation/SOLVE_SUMMARY.md', 'e2afb191bf5d'):  # re-keyed 2026-12-04, CX-37H-I (was d11bb25a2b20; two dated labels at the head of the paragraph left the line; the note is unchanged). Verdict changed 1 -> 2: Codex DOC-D1-20261204 A2; re-keyed 2026-12-15, CX-37H-R (was 83e5f743734d): Q-1283 appended undated sentences after the note; the note is unchanged; re-read, verdict stays 2 (the appended sentences do not say that the tier has not run)
         ('2', 'reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run'),
-    ('documentation/SPECIFICATION.md', '05b4538c7973'):
+    ('documentation/SPECIFICATION.md', 'edf3a0404795'):  # re-keyed 2026-12-15, CX-37H-R (was 05b4538c7973): Q-1283 appended a dated note; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:bare-date-tag;following-sentences-carry-the-correction'),
     ('documentation/SPECIFICATION.md', '092ab0017afc'):
         ('1', 'reviewed:bullet-already-lists-the-8-working-sets'),
