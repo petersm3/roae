@@ -13599,3 +13599,42 @@ line number in either file moves. Both sets of reproductions were run again on t
 - No other page changed, and no canonical sha, count, verdict or theorem changed. Wording and ruling by Claude Fable
   5.2 (`claude-fable-5-2`); built in an Opus lane. Reviewed by OpenAI Codex (`gpt-6.3-astra`), three rounds and a
   fourth one-question check; its findings are listed in the entry.
+
+## 2026-12-16 — DISTRIBUTIONAL_ANALYSIS.md: the ten KDE runs behind the ≈ 30% figure listed, the code and input that made them described, and "all … intermediate data are preserved" corrected for the chunk files
+
+- **Ten runs (Q-1281, CX-37H-S).** After §"Reproducing this figure" a dated note (line 254) and a table (lines
+  256-267) list the ten 2026-07-26 KDE runs (5 seeds × 2 bandwidth methods): bandwidth, count at or below King Wen out
+  of 30,000, percentage, bootstrap 95% interval and King Wen's log-density, copied from the run's log and results
+  file. The smallest and largest percentages, 28.613 and 32.147, are the published 28.6–32.1%.
+- **Code and input (Q-1281, CX-37H-S).** The note names the inline script (chunk sampler plus scikit-learn) as the
+  code that made the runs and calls the `--joint-density-v2` recipe the nearest public command, not a reproduction. It
+  gives three known differences in the density step (King Wen's own amplitude; the `cv` draws coming after the
+  `silverman` run of the same seed; a low-variance step the script did not run) and a fourth before it
+  (`--compute-stats` now casts its FFT input to float64), whose effect on the range has not been assessed. The input
+  is the 100 T d3 canonical, sha256 `915abf30…c3c5`, not public, cut into 3,433 chunks; the chunks were not kept.
+- **Precision (Q-1281, CX-37H-S).** A dated note on line 269: "≤ ±1 pp" holds as a half-width for all ten intervals
+  (largest 0.972), but one interval end is 1.026 points from its run's percentage. No interval and no percentage
+  changes.
+- **Correction (CX-37H-S).** "All scripts and intermediate data are preserved", at the head of §"Reproducibility",
+  does not hold for the per-chunk parquet files: the 2026-07-26 chunk set was not kept and the other runs' chunk sets
+  are not on record as kept. A dated correction on the new line 337 says so and points to the table, which makes the
+  seeds and the per-run results public at the precision shown.
+- **Tests.** `TestQ1281TenRunTableNote` is new: the eighteen new lines by hash, their neighbours, the line count, the
+  figures that can be recomputed from the page, the page statements the notes name, the `solve.py` facts they rely on
+  (read from the parsed code), the ledger entry and this section, with forty in-memory mutants and four controls.
+  `TestDistributionalNotesQ1280Q1284`, `TestQ1283CountingBoundNote` and `TestBatchQ1133` take the new line count and
+  line numbers.
+- **Line citations (CX-37H-S).** The new lines move the page's later lines down by 17 or 18. Five lines of four other
+  files cited moved lines by number and now give the number where the same text is: SOLVE_C_CLI.md line 1264 and
+  SOLVE_PY_CLI.md line 1480 (329-331 becomes 347-349), a comment in
+  `scripts/doc_gates.d/80_repro_reach_claim_shapes.sh` (587 becomes 605) and two comments in `scripts/exec_lane.sh`
+  (432 becomes 450, 523 becomes 541). One review key in `scripts/correction_marker_inventory.sh` follows its line.
+  Dated records keep the line numbers of their dates; the entry lists them. `TestQ1281LineCitationsFollow` is new and
+  pins the five citing lines and the page lines they name, with eleven in-memory mutants and two controls.
+- No old line of the page changed. In other files, apart from the CX-37H-S entry, this section, tests.py and the
+  regenerated HISTORY_INDEX.md, the two inventories and the TR-12 gate stamp, only those line numbers and the one
+  review key changed. No canonical sha, count, verdict or theorem changed. Three lines on other pages and two bullets
+  of §"Reproducibility" keep older wording and are queued (backlog Q-1293); the entry names them. Built in an Opus
+  lane. Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), four rounds; the entry summarizes its findings and
+  says what Codex has not seen. Ruling on each finding and the wording of the notes by Claude Fable 5.2
+  (`claude-fable-5-2`).

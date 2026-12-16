@@ -70559,7 +70559,7 @@ class TestBatchQ1133(unittest.TestCase):
         ('solve.py-d7', "solve.py", "# expectations for those).\nREGISTRY_KW_EXPECTED = [",
          "# expectations for those). D7's 8 is read off KW's own xiaoxi positions, so it is KW-derived (LITERATURE_RULES_POPULATION_TESTS.md; noted 2026-11-14, CX-37C-U).\nREGISTRY_KW_EXPECTED = ["),
     )
-    LINES = {CTA: 59, DA: 623, PO: 208}
+    LINES = {CTA: 59, DA: 641, PO: 208}   # DA: 623 until CX-37H-S (Q-1281) added eighteen lines
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -83312,15 +83312,17 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
 
 class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
     """Q-1280 + Q-1284 (CX-37H-Q): five dated notes appended to DISTRIBUTIONAL_ANALYSIS.md lines, no line added.
+    Line numbers are the page's as of CX-37H-S (Q-1281), which added eighteen lines below line 253: the notes the
+    CX-37H-Q entry places on lines 335 and 341 are now on lines 353 and 359. No pinned hash changed.
     Line 228: the KDE runs behind 28.6–32.1% placed King Wen at its own float32 amplitude, not the literal 374.77.
     Line 246: the `--joint-density-v2` recipe is the nearest public command, not the code that made the ten runs.
-    Lines 252 and 341: the per-run outputs are not in roae-private/P2_JOINT_DENSITY.md (withdrawn 7-dim result
-    only). Line 335: the "2-dim ≈ 30% headline" bullet missed by CX-37C-U; the flags are wired, the inputs are not
+    Lines 252 and 359: the per-run outputs are not in roae-private/P2_JOINT_DENSITY.md (withdrawn 7-dim result
+    only). Line 353: the "2-dim ≈ 30% headline" bullet missed by CX-37C-U; the flags are wired, the inputs are not
     public. Exact pins only.
-    da:lines     the page keeps its 623 lines.
-    da:line:N    the sha256 of each changed line at its number (228, 246, 252, 335, 341).
+    da:lines     the page keeps its 641 lines.
+    da:line:N    the sha256 of each changed line at its number (228, 246, 252, 353, 359).
     da:old:N     the sha256 of the text before each note: the old words are kept, not reworded in place.
-    da:ctx:N     the sha256 of the unchanged lines the notes read with (250-251, 332-334, 340).
+    da:ctx:N     the sha256 of the unchanged lines the notes read with (250-251, 350-352, 358).
     da:count     `CX-37H-Q` occurs 10 times on the page (two per note), and each note opens once.
     da:private-path   no note names a path inside the private repo (`roae-private/` does not occur in a note).
     ledger, history   the CX-37H-Q entry and the HISTORY section exist once, each pinned by sha256 of its block;
@@ -83346,28 +83348,28 @@ class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
     SRC = "solve.py"
     NOTE = " ⚠ **[Corrected 2026-12-15 (CX-37H-Q)"
     PRIVATE_PREFIX = "roae-private/"
-    LINES = 623
+    LINES = 641
     LINE_SHA = {
         228: "bb5aaa870b29a4449e19c6696b5e91b412961ce336bcf0d68f110acde385069d",
         246: "608a7524510d14d6c375cb5c54b15fbac2005441f49c7d584648bb49d143a76a",
         252: "c5b4b41e9e46723f07e2360ffbd1d894e185c96690981d46f8fb856cc9ecffd1",
-        335: "8bf7282f40d82e97131ce943765ef16fa1af29e41a4cc14242af52b896696043",
-        341: "78af6ae00d8477816406a97c3b1e8312ab76be356dde3d3c0e9da026bdaf9f2c",
+        353: "8bf7282f40d82e97131ce943765ef16fa1af29e41a4cc14242af52b896696043",
+        359: "78af6ae00d8477816406a97c3b1e8312ab76be356dde3d3c0e9da026bdaf9f2c",
     }
     OLD_SHA = {   # the parent's line, byte for byte (9ebbfb92)
         228: "431dae7fe19fcc6e9e82195d3cafa873fcf55a0668aa788a68daea8a0a09284b",
         246: "c07dba6095156d15206cb113b7cad32aa4ae173b37e7b1aa20b13b9fdd4e694e",
         252: "a09e71fe5869ce8d91d12229dd2650cc8668ed683c2d657df9c0f2106c54f2a5",
-        335: "a5155226f11a0b05c125528c034014f865b11e4291eb1a349ff1dc3006134a4a",
-        341: "4ffda7fd4921be01c0abdfa43ce2920a214b2749f8011741ab16525240961681",
+        353: "a5155226f11a0b05c125528c034014f865b11e4291eb1a349ff1dc3006134a4a",
+        359: "4ffda7fd4921be01c0abdfa43ce2920a214b2749f8011741ab16525240961681",
     }
     CTX_SHA = {
         250: "b218d494fefb59233b0615412e9e46ae3646c754f01b5da8728919773a91c376",
         251: "6c220ed87ae7532d8c7ef73691a8a8e0308d797483dbe96e3e900e4f5eea5d1b",
-        332: "ab46f6b4685ab8aa58ff8aad769618039aab51f8ecdd77a8e00b720cffda88c0",
-        333: "52389308ca36aae689c9da7a5812165f1621a01a7641a27cb058f5ea1dd73899",
-        334: "3554549a2db2f8664ffacfbf3286eaeabf0793ec27af04ff34accb6b135e33f3",
-        340: "e174c3db54ef425718bf09718106d93c7c28d2b4a20c39d4056e608778c17889",
+        350: "ab46f6b4685ab8aa58ff8aad769618039aab51f8ecdd77a8e00b720cffda88c0",
+        351: "52389308ca36aae689c9da7a5812165f1621a01a7641a27cb058f5ea1dd73899",
+        352: "3554549a2db2f8664ffacfbf3286eaeabf0793ec27af04ff34accb6b135e33f3",
+        358: "e174c3db54ef425718bf09718106d93c7c28d2b4a20c39d4056e608778c17889",
     }
     ENTRY_HEAD = "\n## CX-37H-Q — "
     ENTRY_RE = r"(?m)^#+[ \t]*CX-37H-Q\b"
@@ -83552,19 +83554,19 @@ class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
         entry = self._block(T[self.CR], self.ENTRY_HEAD)
         section = self._block(T[self.HI], self.SECTION_HEAD)
         L = T[self.DA].split("\n")
-        note341 = L[340][L[340].index(self.NOTE):]
+        note359 = L[358][L[358].index(self.NOTE):]
         S = self.SRC_LINES
         M = {
             "M01": (self._line_edit(T, 228, self._drop_note), "da:line:228"),
             "M02": (self._line_edit(T, 252, self._drop_note), "da:line:252"),
-            "M03": (self._line_edit(T, 335, self._drop_note), "da:line:335"),
-            "M04": (self._line_edit(T, 341, self._drop_note), "da:line:341"),
-            "M05": (self._line_edit(T, 335, lambda s: s.replace(self.NOTE, "\n" + self.NOTE)), "da:lines"),
+            "M03": (self._line_edit(T, 353, self._drop_note), "da:line:353"),
+            "M04": (self._line_edit(T, 359, self._drop_note), "da:line:359"),
+            "M05": (self._line_edit(T, 353, lambda s: s.replace(self.NOTE, "\n" + self.NOTE)), "da:lines"),
             "M06": (self._line_edit(T, 228, lambda s: s.replace("Only the KDE runs behind the 28.6–32.1% seed range placed King Wen at the literal, which moves its standardized point by about 10⁻⁴ of a standard deviation; ", "", 1)), "da:old:228"),
             "M07": (self._line_edit(T, 251, lambda s: s.replace("P2_JOINT_DENSITY.md", "P2_JOINT_DENSITY_2D.md")), "da:ctx:251"),
             "M08": (self._sub(T, self.DA, "374.7665710449219 (374.7666 above)", "374.7665710449218 (374.7666 above)"), "da:line:228"),
-            "M09": (self._line_edit(T, 341, lambda s: s + note341), "da:count"),
-            "M10": (self._line_edit(T, 400, lambda s: s + note341), "da:count"),
+            "M09": (self._line_edit(T, 359, lambda s: s + note359), "da:count"),
+            "M10": (self._line_edit(T, 400, lambda s: s + note359), "da:count"),
             "M11": (self._line_edit(T, 227, lambda s: s + "\n"), "da:lines"),
             "M12": (self._sub(T, self.CR, entry, ""), "ledger"),
             "M13": (self._sub(T, self.CR, entry, entry.replace("That is wrong about those runs.", "That is wrong about these runs.")), "ledger"),
@@ -83626,7 +83628,8 @@ class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
 class TestQ1283CountingBoundNote(unittest.TestCase):
     """Q-1283 (CX-37H-R): the counting-bound note on the "9 in 10" caveat. Ten page lines gain text at their end
     (SOLVE.md 699 and 703, SOLVE_SUMMARY.md 290 and 486, SPECIFICATION.md 258, PROJECT_OVERVIEW.md 22, GUIDE.md 208,
-    DISTRIBUTIONAL_ANALYSIS.md 310, CRITIQUE.md 251, reports/evidence/decoy/README.md 86); CORRECTIONS.md and
+    DISTRIBUTIONAL_ANALYSIS.md 327 (line 310 when CX-37H-R landed; CX-37H-S added seventeen lines above it),
+    CRITIQUE.md 251, reports/evidence/decoy/README.md 86); CORRECTIONS.md and
     HISTORY.md gain a tail entry. Exact pins only. Problem tags:
     line:F:N      the sha256 of the changed line is not on page F exactly once.
     at:F:N        line N of page F is not that line.
@@ -83670,13 +83673,13 @@ class TestQ1283CountingBoundNote(unittest.TestCase):
         ('documentation/SPECIFICATION.md', 258, "edf3a04047951bd1f6c6fbe3eae7b075c66fa42048da40fede2d931780773e6a", "05b4538c79734d3bdbd7caf927c3af562e3d2b87122cd508ee08f2ecc22a0914", 2822),
         ('documentation/PROJECT_OVERVIEW.md', 22, "47668f8b629c67ecd7b537df8adc1550aab854c94d3d28a380b56cec7670e730", "91fbc49111df5eacb23f6b867799744a6934d3c8c3e6e44e26aed7ec393e5606", 2528),
         ('documentation/GUIDE.md', 208, "0671acf788918807e15eadc309014af6ab87b9ad044d9d90e7d9e908d4a06ada", "81d19959e1940d9aee820835ae3eaa8c6d2575fedc6b95bc7f8eefcdbaf74d0a", 1104),
-        ('documentation/DISTRIBUTIONAL_ANALYSIS.md', 310, "2b83fb797b96185b08110e8e75390d95959164f4c5cd24b63abd29ee593c1e3c", "c83a3fc0bb20efffa34b39108f06de3900ecdf83a8adeac6cfc983c8f20f8966", 58),
+        ('documentation/DISTRIBUTIONAL_ANALYSIS.md', 327, "2b83fb797b96185b08110e8e75390d95959164f4c5cd24b63abd29ee593c1e3c", "c83a3fc0bb20efffa34b39108f06de3900ecdf83a8adeac6cfc983c8f20f8966", 58),
         ('documentation/CRITIQUE.md', 251, "8c1aebd68493b772f80cb2abea6873acd7797d62645a1921582aff6c9aeba857", "6afdb386cd9a9f3e01b694cd56e45dae8c71c3a685e047458af9c824205f4bef", 1376),
         ('reports/evidence/decoy/README.md', 86, "4b1895c27824df7a8de66bfb02fb9f6ab7638d38dcac5c094b43253d131c519b", "6cbe218289cba233acc2c63d9618cde47357cac3aed4852ab7f978d096399360", 13),
     )
     LINE_COUNTS = {
         'documentation/CRITIQUE.md': 856,
-        'documentation/DISTRIBUTIONAL_ANALYSIS.md': 623,
+        'documentation/DISTRIBUTIONAL_ANALYSIS.md': 641,
         'documentation/GUIDE.md': 282,
         'documentation/PROJECT_OVERVIEW.md': 208,
         'documentation/SOLVE.md': 798,
@@ -83858,7 +83861,7 @@ class TestQ1283CountingBoundNote(unittest.TestCase):
             ("byte in old body", self._mutate_line(T, GU, 208, byte_in_old_body), {"line:%s:208" % GU, "prefix:%s:208" % GU}),
             ("note on its own line", self._mutate_line(T, CQ, 251, note_on_own_line),
              {"line:%s:251" % CQ, "prefix:%s:251" % CQ, "count:" + CQ}),
-            ("C1∩C2∩C4 to C1∩C2", self._sub_in_note(T, DA, 310, "C1∩C2∩C4", "C1∩C2"), {"line:%s:310" % DA}),
+            ("C1∩C2∩C4 to C1∩C2", self._sub_in_note(T, DA, 327, "C1∩C2∩C4", "C1∩C2"), {"line:%s:327" % DA}),
             ("a ninetieth line with no line end", last_line_no_end, {"count:" + DE}),
             ("a copy of the HISTORY section at byte 0", section_at_byte_0, {"history"}),
         )
@@ -83883,6 +83886,579 @@ class TestQ1283CountingBoundNote(unittest.TestCase):
                 self.assertEqual(self._problems(W), [])
 
 # end class TestQ1283CountingBoundNote
+
+
+class TestQ1281TenRunTableNote(unittest.TestCase):
+    """Q-1281 (CX-37H-S): DISTRIBUTIONAL_ANALYSIS.md gains eighteen new lines and no old line changes. Line 254: a
+    dated note on what made the 28.6–32.1% range and from what input. Lines 256-267: the table of the ten KDE runs.
+    Line 269: a dated precision note on "≤ ±1 pp". Line 337: a dated correction under "All scripts and intermediate
+    data are preserved:". CORRECTIONS.md and HISTORY.md gain a tail entry. Exact pins only. Problem tags:
+    da:lines      the page does not have 641 line ends, or does not end in exactly one.
+    da:new:N      the sha256 of new line N (254-270, 337) is not the pinned one at that number.
+    da:ctx:N      an unchanged line next to the new ones (252, 253, 271, 336, 338) differs, so the block moved or a
+                  neighbour was edited.
+    da:count      `CX-37H-S` does not occur four times on the page, or one of the three note openers does not
+                  occur exactly once.
+    da:no-private a new line names a path in the private repo, a home or mount path, or the run's results file or log.
+    da:cite:*     a statement on the page that a new line names is not where the line says: the seed-list clause on
+                  line 245, the seed-list and per-run-output clause on line 353, the "≤ ±1 pp" summary on lines
+                  221-222, the per-chunk parquet item and the 2-dim ≈ 30% bullet in the list under line 337, the
+                  paragraph "Reproducing this figure" above line 254, and the 2026-09-25 revision note with the
+                  amplitude 374.7666015625 and "(4) Not assessed" below it.
+    da:sum        recomputed or checked on the page: the ten rows are seeds 42-46, each `silverman` then `cv`; each
+                  percentage is its count / 30,000 × 100 to three decimals; the smallest and largest round to 28.6
+                  and 32.1; `silverman` rows carry 0.1461 and `cv` rows 0.1110 or 0.1688 (fixed values, not
+                  recomputed); each percentage lies
+                  inside its interval; the precision note's figures agree with the table at the table's rounding
+                  (1.026 = 30.089 − 29.063 exactly; one end of the twenty more than 1 point away); 30 × 3,433 =
+                  102,990; 3,432,399,297 records give 3,433 chunks of 1,000,000, the last short; 9,000 is 30% of
+                  30,000; 374.7665710449219 and 374.7666015625 are float32 values one step (2⁻¹⁵) apart; the
+                  input's sha256 is the one CANONICAL_HASHES.md prints.
+    src:*         the solve.py facts the notes rely on, read from the PARSED code (ast), so a comment or a string
+                  does not count: `_p2_v2_variance_filter` has threshold 1e-6, the population `np.std(col)`, both
+                  denominator branches and the strict test (src:filter); `p2_joint_density_v2` calls it before it
+                  standardizes (src:order), has the default of 30 rows per chunk and passes it to
+                  `_p2_v2_load_sample` before the filter (src:sampler; what the sampler does with that number,
+                  and the command-line default, are not read); `_p2_compute_all_stats` casts its FFT input to
+                  float64 (src:float64).
+    entry, history   the CX-37H-S entry or the HISTORY.md section differs, or its heading does not occur exactly
+                  once as a line (counted by pattern: any run of `#`, any spacing, also at the start of the file).
+    LIMITS: this pins text, not truth. It cannot read the run's private results file, log or script; the copy from
+    them into the table and the notes was checked before landing by a separate private check. The figures of the
+    precision note are measured on unrounded intervals that are not public; here they are only checked against
+    the table's two-decimal intervals. A pinned line fails on ANY edit, so a changed date or id means recomputing
+    the pins (DATE is one constant). The parsed-code checks do not follow control flow. If solve.py does not
+    parse, every src:* name is reported.
+    test_mutants applies forty neighbour mutants in memory, each checked to apply and each reported;
+    test_controls applies four controls, none reported. Fails on the parent tree (no notes, no table, 623 lines)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DATE = "2026-12-16"
+    DA = "documentation/DISTRIBUTIONAL_ANALYSIS.md"
+    CR = "documentation/CORRECTIONS.md"
+    HI = "documentation/HISTORY.md"
+    CH = "documentation/CANONICAL_HASHES.md"
+    SRC = "solve.py"
+    LINES = 641
+    NEW_SHA = {
+        254: "7a715e4e05f7154ce24734a8970771d3f343c2b34e3cfdcc11ce591fc385ecdc",
+        255: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        256: "ddb86d7f80b372a0c8db5d9c3735a6fbca6d3c8cfb2b713d3810f80547009159",
+        257: "2d56e6d684edb5ef0be2d382f1fa6b7cd604046269d7ce8a11809d016af3f541",
+        258: "97f147cd166d163e5ffa173b71a5e05e708a62eb049c10452c19977a43cedf57",
+        259: "39511eeee10321a5e613eaab4c2043e7d0947731c5bcb1acdf7bac1c118b0dc7",
+        260: "f08bf2c8f7a0047350d95afe97b48c24827335a4911a503961bc3a3cb79d1c81",
+        261: "c70d620b5274f63a95c49cc7c9c99a71e85942d10561a402c83e22d9557e2c80",
+        262: "837ebd0bbf6cb83b7cb7f30a57e236263a1b6720d40caa8b2687f44ac46912b1",
+        263: "3939931856da4d36f58db1aa3666243443d0e34cebcca1584490c209c57dde6e",
+        264: "c80012738c796d24bd55f20dffdd1600165c6bea82cd532cfa46fe39c08ae17e",
+        265: "d063bb41bcfd4cac0cc6bb64023af0bcac47a7618026cdf43e5c7eca03cb0a7f",
+        266: "a3fb3a0c3300627d9bd330c0dddbdd0c8555d8af6091a0b69ae0ba7a1c8d463e",
+        267: "3d5365cd5e17f188fe7754fe4bc0d250d6d4c04fb9363951a981486429970275",
+        268: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        269: "4f28322e4b8838840179f598cd18711c44e871b958d094efb1397b9b0648ad7b",
+        270: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        337: "deaaecb88b3dd9c76fd3b1f8a10a1f933d88c6a28b23bc26955e3b6ce2b2ea7b",
+    }
+    CTX_SHA = {
+        252: "c5b4b41e9e46723f07e2360ffbd1d894e185c96690981d46f8fb856cc9ecffd1",
+        253: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        271: "c835dea767adbac115484f9d7488625ecb01ef84763cb0de0f002131bbb99034",
+        336: "8a8edab301f169275d2037895a3df87735f34069feeea1dbd89f6ac2a5b5e7c0",
+        338: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    }
+    CX = "CX-37H-S"
+    OPENERS = ("*[Note added %s (Q-1281): ", "*[Precision %s (Q-1281): ", "⚠ **[Corrected %s (CX-37H-S): ")
+    PRIVATE = ("roae-private/", "/home/", "/mnt/", "honest_results", "worker.log")
+    SHA = "915abf30cc58160fe123c755df2495e7999315afcfc6ef23f0ae22da6b56c3c5"
+    ENTRY_HEAD = "\n## CX-37H-S — "
+    ENTRY_RE = r"(?m)^#+[ \t]*CX-37H-S\b"
+    ENTRY_SHA = "a824e5d950c3f49640d267f7775c1ed737af6b3700043dbdcf2c2d5c70818ea9"
+    SECTION_TAIL = " — DISTRIBUTIONAL_ANALYSIS.md: the ten KDE runs behind the ≈ 30% figure listed, the code and input that made them described, and \"all … intermediate data are preserved\" corrected for the chunk files\n"
+    SECTION_SHA = "0ba02936b4c331f14aa628d6e7c9aa7feac545c341cf9a5bbbddaef0cee4f830"
+    SRC_NAMES = ("src:filter", "src:order", "src:sampler", "src:float64")
+    FILTER_STMTS = ("sd = float(np.std(col))", "mu = float(np.mean(col)) if abs(np.mean(col)) > 1e-12 else 1.0",
+                    "cv = sd / abs(mu)")
+    FILTER_CALL = "fit_data, cols, kw_vals, dropped = _p2_v2_variance_filter(fit_data, cols, _P2_KW_VALUES)"
+    STANDARDIZE = "data_std = (fit_data - mu) / sigma"
+    SAMPLE_CALL = "fit_data, n_chunks = _p2_v2_load_sample(chunks_dir, cols, samples_per_chunk, rng)"
+    FFT_STMT = "F = np.fft.fft(seq_zm.astype(np.float64), axis=1)"
+    # The real source lines, used only to BUILD mutants (each mutant asserts its target is present).
+    SRC_LINES = {
+        "std": "        sd = float(np.std(col))\n",
+        "threshold": "def _p2_v2_variance_filter(data, columns, kw_values, threshold=1e-6):\n",
+        "branch": "        mu = float(np.mean(col)) if abs(np.mean(col)) > 1e-12 else 1.0\n",
+        "fft": "    F = np.fft.fft(seq_zm.astype(np.float64), axis=1)\n",
+        "call": "    fit_data, cols, kw_vals, dropped = _p2_v2_variance_filter(fit_data, cols, _P2_KW_VALUES)\n",
+        "standardize": "    data_std = (fit_data - mu) / sigma\n    kw_point = np.array(kw_vals, dtype=np.float64).reshape(1, -1)\n",
+        "per-chunk": "def p2_joint_density_v2(chunks_dir, out_md, samples_per_chunk=30,\n",
+    }
+    _SRC_CACHE = {}
+
+    @staticmethod
+    def _h(s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {rel: self._r(rel) for rel in (self.DA, self.CR, self.HI, self.CH, self.SRC)}
+
+    @staticmethod
+    def _block(t, head):
+        a = t.find(head)
+        if a == -1:
+            return ""
+        e = t.find("\n## ", a + 1)
+        return (t[a + 1:e] if e >= 0 else t[a + 1:]).rstrip("\n")
+
+    @classmethod
+    def _src_scan(cls, src):
+        import ast
+        try:
+            tree = ast.parse(src)
+        except (SyntaxError, ValueError):
+            return list(cls.SRC_NAMES)
+        norm = lambda s: ast.unparse(ast.parse(s).body[0])
+        defs = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef):
+                defs.setdefault(node.name, []).append(node)
+
+        def one(name):
+            return defs[name][0] if len(defs.get(name, [])) == 1 else None
+
+        def stmts(fn):   # (unparsed statement, line number) of every assignment in the function
+            return [(ast.unparse(n), n.lineno) for n in ast.walk(fn)
+                    if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign))]
+
+        def default_of(fn, arg):
+            a = fn.args
+            pos = a.posonlyargs + a.args
+            for x, d in zip(pos[len(pos) - len(a.defaults):], a.defaults):
+                if x.arg == arg:
+                    return ast.unparse(d)
+            for x, d in zip(a.kwonlyargs, a.kw_defaults):
+                if x.arg == arg and d is not None:
+                    return ast.unparse(d)
+            return None
+
+        bad = set()
+        f = one("_p2_v2_variance_filter")
+        if f is None:
+            bad.add("src:filter")
+        else:
+            got = [s for s, _ in stmts(f)]
+            tests = [ast.unparse(n.test) for n in ast.walk(f) if isinstance(n, ast.If)]
+            if (default_of(f, "threshold") != "1e-06" or any(got.count(norm(s)) != 1 for s in cls.FILTER_STMTS)
+                    or tests.count("cv < threshold") != 1
+                    or sum(1 for s in got if s.startswith(("sd =", "mu =", "cv ="))) != 3):
+                bad.add("src:filter")
+        v = one("p2_joint_density_v2")
+        if v is None or one("_p2_v2_load_sample") is None:
+            bad.update(("src:order", "src:sampler"))
+        else:
+            got = stmts(v)
+            at = lambda s: [ln for t, ln in got if t == norm(s)]
+            call, std, samp = at(cls.FILTER_CALL), at(cls.STANDARDIZE), at(cls.SAMPLE_CALL)
+            if not (len(call) == 1 and len(std) == 1 and call[0] < std[0]
+                    and sum(1 for t, _ in got if "_p2_v2_variance_filter(" in t) == 1
+                    and sum(1 for t, _ in got if t.startswith("data_std =")) == 1):
+                bad.add("src:order")
+            if not (len(samp) == 1 and default_of(v, "samples_per_chunk") == "30"
+                    and len(call) == 1 and samp[0] < call[0]):
+                bad.add("src:sampler")
+        c = one("_p2_compute_all_stats")
+        if c is None:
+            bad.add("src:float64")
+        else:
+            got = [s for s, _ in stmts(c)]
+            ffts = [ast.unparse(n) for n in ast.walk(c) if isinstance(n, ast.Call)
+                    and ast.unparse(n.func) == "np.fft.fft"]
+            if got.count(norm(cls.FFT_STMT)) != 1 or len(ffts) != 1:
+                bad.add("src:float64")
+        return [n for n in cls.SRC_NAMES if n in bad]
+
+    @classmethod
+    def _src_problems(cls, src):
+        key = cls._h(src)
+        if key not in cls._SRC_CACHE:
+            cls._SRC_CACHE[key] = cls._src_scan(src)
+        return list(cls._SRC_CACHE[key])
+
+    def _sum_ok(self, lines, ch):
+        """True if every figure that can be recomputed from the page agrees (see da:sum in the docstring)."""
+        import struct
+        from decimal import Decimal as D
+        if len(lines) < 337:
+            return False
+        note, prec = lines[253], lines[268]
+        rows = []
+        for l in lines[257:267]:
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            m = re.fullmatch(r"([0-9],[0-9]{3}) of 30,000", c[3]) if len(c) == 7 else None
+            iv = re.fullmatch(r"([0-9]{2}\.[0-9]{2})–([0-9]{2}\.[0-9]{2})", c[5]) if len(c) == 7 else None
+            if not (m and iv and re.fullmatch(r"[0-9]{2}\.[0-9]{3}", c[4]) and re.fullmatch(r"-[0-9]\.[0-9]{4}", c[6])):
+                return False
+            rows.append((c[0], c[1], c[2], int(m.group(1).replace(",", "")), D(c[4]), D(iv.group(1)), D(iv.group(2))))
+        want = [(str(s), "`%s`" % b) for s in (42, 43, 44, 45, 46) for b in ("silverman", "cv")]
+        if [(r[0], r[1]) for r in rows] != want:
+            return False
+        for seed, meth, bw, n, pct, lo, hi in rows:
+            q = (20 * n + 3) // 6            # n / 30,000 × 100 = n / 300, to three decimals (10n/3 is never a tie)
+            if pct != D(q) / 1000 or not (lo < pct < hi):
+                return False
+            if bw not in (("0.1461",) if meth == "`silverman`" else ("0.1110", "0.1688")):
+                return False
+        pcts = [r[4] for r in rows]
+        one = lambda x: str(x.quantize(D("0.1")))
+        if (one(min(pcts)), one(max(pcts))) != ("28.6", "32.1") or "28.6–32.1% range" not in note:
+            return False
+        by = {(r[0], r[1]): r for r in rows}
+        # the precision note against the table: its figures are measured on unrounded intervals, so they can
+        # differ from the table's by the rounding of an end (0.005), of a percentage and of the figure (0.0005 each)
+        tol = D("0.006")
+        r44, r45, r42 = by[("44", "`cv`")], by[("45", "`cv`")], by[("42", "`cv`")]
+        dist = sorted([r[4] - r[5] for r in rows] + [r[6] - r[4] for r in rows])
+        half = [(r[6] - r[5]) / 2 for r in rows]
+        if not (prec.count("is 1.026 points above that run's percentage (30.089 against 29.063)") == 1
+                and D("30.089") - D("29.063") == D("1.026") and r44[4] == D("29.063")
+                and r44[6] == D("30.089").quantize(D("0.01")) and abs((r44[6] - r44[4]) - D("1.026")) <= tol
+                and prec.count("the largest is 0.972 (seed 45, `cv`)") == 1
+                and abs((r45[6] - r45[5]) / 2 - D("0.972")) <= tol and max(half) <= D("0.972") + tol < 1
+                and prec.count("the largest of those nineteen distances is 0.991 (seed 42, `cv`, lower end)") == 1
+                and abs((r42[4] - r42[5]) - D("0.991")) <= tol
+                and [d > 1 for d in dist] == [False] * 19 + [True] and dist[-1] == r44[6] - r44[4]
+                and dist[-2] <= D("0.991") + tol):
+            return False
+        f32 = lambda x: struct.unpack("<f", struct.pack("<f", x))[0] == x
+        if not (note.count("(30 rows from each chunk, 102,990 rows in all)") == 1 and 30 * 3433 == 102990
+                and note.count("102,990-row fit sample") == 1
+                and note.count("(3,432,399,297 records)") == 1 and note.count("which gave 3,433 chunks, the last one short") == 1
+                and -(-3432399297 // 10**6) == 3433 and 3432399297 % 10**6 != 0
+                and note.count("--compute-stats-workers 4 --compute-stats-chunk-size 1000000`") == 1
+                and note.count("drew 9,000 of those 30,000 scores") == 1 and 30000 * 30 == 9000 * 100
+                and note.count("is 374.7666015625, not the 374.7665710449219 the run read") == 1
+                and note.count("at its own float32 amplitude, 374.7665710449219, where the command uses the literal 374.77.") == 1
+                and f32(374.7665710449219) and f32(374.7666015625)
+                and 374.7665710449219 + 2.0 ** -15 == 374.7666015625
+                and note.count("sha256 `%s` (3,432,399,297 records)" % self.SHA) == 1 and ch.count(self.SHA) >= 1
+                and "3,432,399,297" in ch):
+            return False
+        return True
+
+    def _cite_problems(self, lines):
+        p = []
+        da = "\n".join(lines)
+        get = lambda n: lines[n - 1] if n <= len(lines) else ""
+        if "the list of recorded seeds and an archived output are not public" not in get(245):
+            p.append("da:cite:245")
+        if "the per-seed list, the input chunks and the per-run outputs are not public" not in get(353):
+            p.append("da:cite:353")
+        if not (get(221).endswith("per-run bootstrap") and get(222).startswith("95% CIs ≤ ±1 pp;")):
+            p.append("da:cite:summary")
+        item = ("- **Stat computation:** `solve.py --compute-stats` — per-record 10-dim\n"
+                "  vector, output as per-chunk parquet directory")
+        head = "## Reproducibility\n"
+        if not (da.count(item) == 1 and da.count(head) == 1 and da.find(head) < da.find(get(337)) < da.find(item)):
+            p.append("da:cite:parquet")
+        bullet = "- **Joint density — the de-circularized 2-dim ≈ 30% headline:**"
+        if not (da.count(bullet) == 1 and get(350).startswith(bullet)):
+            p.append("da:cite:bullet")
+        para = "**Reproducing this figure — the flags are public, the inputs are not"
+        if not (da.count(para) == 1 and any(l.startswith(para) for l in lines[:253])):
+            p.append("da:cite:above")
+        rev = [i for i, l in enumerate(lines) if l.startswith("*Revision 2026-09-25 (float32 FFT;")]
+        if not (len(rev) == 1 and rev[0] > 337 and rev[0] >= len(lines) - 5
+                and "`solve.py` now casts that array to float64" in lines[rev[0]]
+                and "King Wen's stored `fft_peak_amplitude` moves up by one float32 step, to 374.7666015625." in lines[rev[0]]
+                and "(4) Not assessed: the KDE seed range 28.6–32.1%." in lines[rev[0]]):
+            p.append("da:cite:rev")
+        return p
+
+    def _problems(self, T):
+        p = []
+        da = T[self.DA]
+        if da.count("\n") != self.LINES or not da.endswith("\n") or da.endswith("\n\n"):
+            p.append("da:lines")
+        lines = da.split("\n")
+        get = lambda n: lines[n - 1] if n <= len(lines) else ""
+        for n, want in self.NEW_SHA.items():
+            if self._h(get(n)) != want:
+                p.append("da:new:%d" % n)
+        for n, want in self.CTX_SHA.items():
+            if self._h(get(n)) != want:
+                p.append("da:ctx:%d" % n)
+        if da.count(self.CX) != 4 or any(da.count(o % self.DATE) != 1 for o in self.OPENERS):
+            p.append("da:count")
+        if any(x in get(n) for n in self.NEW_SHA for x in self.PRIVATE):
+            p.append("da:no-private")
+        p.extend(self._cite_problems(lines))
+        if not self._sum_ok(lines, T[self.CH]):
+            p.append("da:sum")
+        c = T[self.CR]
+        if (len(re.findall(self.ENTRY_RE, c)) != 1 or c.count(self.ENTRY_HEAD) != 1
+                or self._h(self._block(c, self.ENTRY_HEAD)) != self.ENTRY_SHA):
+            p.append("entry")
+        sh = "\n## " + self.DATE + self.SECTION_TAIL
+        h = T[self.HI]
+        pat = r"(?m)^#+[ \t]*" + re.escape(self.DATE) + r"[ \t]*—[ \t]*DISTRIBUTIONAL_ANALYSIS\.md: the ten KDE runs\b"
+        if len(re.findall(pat, h)) != 1 or h.count(sh) != 1 or self._h(self._block(h, sh)) != self.SECTION_SHA:
+            p.append("history")
+        p.extend(self._src_problems(T[self.SRC]))
+        return sorted(set(p))
+
+    def test_pins(self):
+        self.assertEqual(len(self.NEW_SHA), 18, "precondition: eighteen new lines")
+        self.assertEqual(sorted(self.NEW_SHA), list(range(254, 271)) + [337])
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def _sub(self, T, rel, old, new):
+        self.assertEqual(T[rel].count(old), 1, "precondition: %s holds the mutant's target once: %r" % (rel, old[:60]))
+        U = dict(T)
+        U[rel] = T[rel].replace(old, new)
+        self.assertNotEqual(U[rel], T[rel], "precondition: the mutant applies")
+        return U
+
+    def _edit(self, T, fn):
+        lines = T[self.DA].split("\n")
+        new = fn(list(lines))
+        self.assertNotEqual(new, lines, "precondition: the mutant applies")
+        U = dict(T)
+        U[self.DA] = "\n".join(new)
+        return U
+
+    def test_mutants(self):
+        T = self._texts()
+        self.assertEqual(self._problems(T), [], "precondition: the tree is clean")
+        DA, CR, HI, SRC, S = self.DA, self.CR, self.HI, self.SRC, self.SRC_LINES
+        L = T[DA].split("\n")
+        entry = self._block(T[CR], self.ENTRY_HEAD)
+        sh = "\n## " + self.DATE + self.SECTION_TAIL
+        section = self._block(T[HI], sh)
+        self.assertTrue(entry.startswith("## CX-37H-S — ") and section.startswith(sh[1:-1]), "precondition: both blocks found")
+        at_byte_0 = dict(T)
+        at_byte_0[HI] = section + "\n\n" + T[HI]
+        self.assertEqual(at_byte_0[HI].count(sh), 1, "precondition: a search after a line end still finds one heading")
+
+        def swap(a, b):
+            def fn(x):
+                x[a - 1], x[b - 1] = x[b - 1], x[a - 1]
+                return x
+            return fn
+
+        def drop(n):
+            return lambda x: x[:n - 1] + x[n:]
+
+        def move_note(x):   # the note and its blank line moved to after the precision note's blank line
+            return x[:253] + x[255:270] + x[253:255] + x[270:]
+
+        def add(n, text):
+            def fn(x):
+                x[n - 1] = x[n - 1] + text
+                return x
+            return fn
+
+        pointer = ("Separately, on the list below: the five seeds and the ten per-run results are now public, at the precision "
+                   "shown, in the Q-1281 table above, so the bullet on the 2-dim ≈ 30% headline no longer holds where it says "
+                   "the per-seed list and the per-run outputs are not public. Apart from that pointer, this note covers")
+        M = (
+            # the table
+            ("a percentage changed in its last digit", self._sub(T, DA, "| 31.767 |", "| 31.768 |"), {"da:new:258", "da:sum"}),
+            ("a count off by one", self._sub(T, DA, "9,644 of", "9,645 of"), {"da:new:259", "da:sum"}),
+            ("two rows swapped (seed 44)", self._edit(T, swap(262, 263)), {"da:new:262", "da:new:263", "da:sum"}),
+            ("a cv bandwidth set to the silverman value", self._sub(T, DA, "| 0.1688 | 8,719", "| 0.1461 | 8,719"), {"da:new:263", "da:sum"}),
+            ("an interval end changed by 0.01", self._sub(T, DA, "27.69–29.53", "27.68–29.53"), {"da:new:267"}),
+            ("an interval end moved past its percentage", self._sub(T, DA, "27.69–29.53", "28.69–29.53"), {"da:new:267", "da:sum"}),
+            ("a log-density digit", self._sub(T, DA, "| -2.7345 |", "| -2.7354 |"), {"da:new:267"}),
+            # the main note
+            ("the input sha changed in one hex digit", self._sub(T, DA, "c3c5` (3,432,399,297 records)", "c3c6` (3,432,399,297 records)"), {"da:new:254", "da:sum"}),
+            ("3,433 chunks to 3,434", self._sub(T, DA, "which gave 3,433 chunks", "which gave 3,434 chunks"), {"da:new:254", "da:sum"}),
+            ("the stored amplitude from the float64 FFT changed in its last digit", self._sub(T, DA, "is 374.7666015625, not", "is 374.7666015626, not"), {"da:new:254", "da:sum"}),
+            ("round 3's wording of the command line put back (H2)",
+             self._sub(T, DA, "The `solve.py` arguments just given are the run's own, with the chunk directory shown as `<chunks_dir>` and the Python launcher left out,",
+                       "The `--compute-stats` line just given is the run's own, with the name of the chunk directory left open,"), {"da:new:254"}),
+            ("the divisor of the standard deviation removed (H3)",
+             self._sub(T, DA, " (the population form, with the number of rows as its divisor)", ""), {"da:new:254"}),
+            ("'on record' turned back into 'has not been tested'",
+             self._sub(T, DA, "is not expected, and no run of the command on these chunks is on record", "is not expected and has not been tested"), {"da:new:254"}),
+            ("a private path added to the note", self._edit(T, add(254, " `%sx`" % self.PRIVATE[0])), {"da:new:254", "da:no-private"}),
+            ("the note moved to after the table", self._edit(T, move_note), {"da:new:254", "da:new:269", "da:sum"}),
+            ("the blank line between the note and the table removed", self._edit(T, drop(255)), {"da:lines", "da:new:255"}),
+            # the precision note
+            ("1.026 to 1.027", self._sub(T, DA, "is 1.026 points", "is 1.027 points"), {"da:new:269", "da:sum"}),
+            ("30.089 to 30.088", self._sub(T, DA, "30.089 against", "30.088 against"), {"da:new:269", "da:sum"}),
+            ("round 2's false bound put back",
+             self._sub(T, DA, "is less than 1 percentage point for every one of the ten intervals; the largest is 0.972 (seed 45, `cv`)",
+                       "is at most 0.97 percentage points (seed 45, `cv`)"), {"da:new:269", "da:sum"}),
+            ("the largest half-width given to seed 42", self._sub(T, DA, "the largest is 0.972 (seed 45, `cv`)", "the largest is 0.972 (seed 42, `cv`)"), {"da:new:269", "da:sum"}),
+            # the Reproducibility correction
+            ("round 3's 'only from the input' put back (H1)",
+             self._sub(T, DA, "Making chunks again with `--compute-stats` needs the input `solutions.bin`, which is not in the public tree and would itself have to be obtained or regenerated,",
+                       "Chunks can be made again only from the input `solutions.bin`, which is not in the public tree,"), {"da:new:337"}),
+            ("the pointer to the table removed (H4)", self._sub(T, DA, pointer, "This note covers"), {"da:new:337"}),
+            ("line 337 deleted", self._edit(T, drop(337)), {"da:lines", "da:new:337", "da:count"}),
+            ("a blank line between the sentence and its correction",
+             self._edit(T, lambda x: x[:336] + [""] + x[336:]), {"da:lines", "da:new:337", "da:ctx:338"}),
+            ("the corrected sentence itself reworded", self._sub(T, DA, "All scripts and intermediate data are preserved:\n", "All scripts are preserved:\n"), {"da:ctx:336"}),
+            ("another date in the correction's opener",
+             self._sub(T, DA, self.OPENERS[2] % self.DATE, self.OPENERS[2] % "2026-11-30"), {"da:new:337", "da:count"}),
+            # neighbours and cited statements
+            ("one character of old line 252", self._edit(T, add(252, "x")), {"da:ctx:252"}),
+            ("the id on an unpinned line as well", self._edit(T, add(400, " CX-37H-S")), {"da:count"}),
+            ("the seed-list clause of line 245 reworded",
+             self._sub(T, DA, "chunks, the list of recorded seeds and an archived output are not public, so the ≈ 30% figure", "chunks and an archived output are not public, so the ≈ 30% figure"), {"da:cite:245"}),
+            ("the revision note's amplitude", self._sub(T, DA, "moves up by one float32 step, to 374.7666015625.", "moves up by one float32 step, to 374.7666015626."), {"da:cite:rev"}),
+            # solve.py
+            ("the sample standard deviation (divisor N-1)", self._sub(T, SRC, S["std"], S["std"].replace("np.std(col)", "np.std(col, ddof=1)")), {"src:filter"}),
+            ("the threshold", self._sub(T, SRC, S["threshold"], S["threshold"].replace("1e-6", "1e-5")), {"src:filter"}),
+            ("the near-zero-mean branch", self._sub(T, SRC, S["branch"], S["branch"].replace("> 1e-12 else 1.0", "> 1e-09 else 1.0")), {"src:filter"}),
+            ("the float64 cast kept only in a comment",
+             self._sub(T, SRC, S["fft"], "    F = np.fft.fft(seq_zm, axis=1)   # was: F = np.fft.fft(seq_zm.astype(np.float64), axis=1)\n"), {"src:float64"}),
+            ("the filter called after standardizing",
+             self._sub(self._sub(T, SRC, S["call"], ""), SRC, S["standardize"], S["standardize"] + S["call"]), {"src:order"}),
+            ("50 rows per chunk", self._sub(T, SRC, S["per-chunk"], S["per-chunk"].replace("=30,", "=50,")), {"src:sampler"}),
+            ("solve.py does not parse", self._sub(T, SRC, S["threshold"], S["threshold"].replace("):\n", ")\n")), set(self.SRC_NAMES)),
+            # the ledgers
+            ("the entry's heading written with ###", self._sub(T, CR, self.ENTRY_HEAD, "\n### CX-37H-S — "), {"entry"}),
+            ("a second copy of the entry under a heading with two spaces",
+             dict(T, **{CR: T[CR] + "\n" + entry.replace("## CX-37H-S", "##  CX-37H-S", 1) + "\n"}), {"entry"}),
+            ("a copy of the HISTORY section at the very start of the file", at_byte_0, {"history"}),
+        )
+        self.assertEqual(len(M), 40)
+        for name, U, want in M:
+            with self.subTest(mutant=name):
+                got = set(self._problems(U))
+                self.assertTrue(want <= got, (name, sorted(want - got), sorted(got)))
+
+    def test_controls(self):
+        T = self._texts()
+        self.assertEqual(self._problems(T), [], "precondition: the tree is clean")
+        pinned = set(self.NEW_SHA) | set(self.CTX_SHA) | {221, 222, 245, 350, 353}
+        self.assertNotIn(400, pinned, "precondition: line 400 is not pinned")
+        lines = T[self.DA].split("\n")
+        lines[399] += " control"
+        C = (
+            ("an unpinned page line", dict(T, **{self.DA: "\n".join(lines)})),
+            ("a later entry", dict(T, **{self.CR: T[self.CR].rstrip("\n") + "\n\n## CX-99Z-Z — a later entry\n\nBody.\n"})),
+            ("a later section", dict(T, **{self.HI: T[self.HI].rstrip("\n") + "\n\n## 2099-01-01 — a later section\n\n- Body.\n"})),
+            ("a comment added to solve.py", dict(T, **{self.SRC: T[self.SRC] + "# control\n"})),
+        )
+        self.assertEqual(len(C), 4)
+        for name, U in C:
+            with self.subTest(control=name):
+                self.assertNotEqual(U, T, "precondition: the control applies")
+                self.assertEqual(self._problems(U), [])
+
+# end class TestQ1281TenRunTableNote
+
+
+class TestQ1281LineCitationsFollow(unittest.TestCase):
+    """Q-1281 (CX-37H-S): the eighteen new lines of DISTRIBUTIONAL_ANALYSIS.md move its later lines down (the
+    parent's lines 254-319 by 17, its lines from 320 on by 18). Five lines of four other files cited moved lines by
+    number and were re-pointed to the same text: SOLVE_C_CLI.md and SOLVE_PY_CLI.md 329-331 -> 347-349, a comment in
+    scripts/doc_gates.d/80_repro_reach_claim_shapes.sh 587 -> 605, two comments in scripts/exec_lane.sh 432 -> 450
+    and 523 -> 541 (84 did not move; nor did 217, which the SOLVE_PY_CLI.md line also cites and which is pinned
+    with its 347-349). Exact pins only. Problem tags:
+    cite:F:N     the citing line (pinned by sha256; N is its line number at this landing) is not in F exactly once.
+                 It is looked up by content, so lines added above it in F do not report.
+    target:F:N   the page lines that citation names, joined by a newline, are not the pinned text.
+    LIMITS: this pins text. That the pinned page lines are the ones each citation means was read once, at this
+    landing (they are the parent's cited lines byte for byte). A later change of a citing line, or any line added
+    above a cited page line, reports here and the pins are then recomputed; scripts/citation_line_gate.sh is the
+    standing check. Dated records that give older line numbers of the page are not read.
+    test_mutants applies eleven mutants in memory, each checked to apply and each reported with the tags it must
+    raise; test_controls applies two controls, none reported. Fails on the parent tree (the five old numbers)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DA = "documentation/DISTRIBUTIONAL_ANALYSIS.md"
+    SITES = (   # file, line at this landing, sha256 of the citing line, page lines cited, sha256 of those lines
+        ("documentation/SOLVE_C_CLI.md", 1264, "146211320601d3fc3bc75179981949200fb3a83b4ba92eeb78d6ffea9b20a1bc",
+         (347, 348, 349), "3e04e5915ee895e83ce7d4ce5c062f8253e19bb48089b1d81614ab67bc6c9dd8"),
+        ("documentation/SOLVE_PY_CLI.md", 1480, "850cfd57be9eb8481cea0629ae0ddc2238b210d7d331ec52acfab8220726b963",
+         (347, 348, 349, 217), "23ab166a0ed2b3e49f18055b621f984847dc19c2ee3a4dd76b48dd087b34091e"),
+        ("scripts/doc_gates.d/80_repro_reach_claim_shapes.sh", 1063, "1dfcdc62ca270437538cf98497289c9de5b4614dddfe6cc8801a9a5c1f4f9f1e",
+         (605,), "0ee3fcdb749d5d5368cb236de6d04c2ef8af7aeb2e25f1677d5ce92c3ba4a498"),
+        ("scripts/exec_lane.sh", 433, "14b75af7dfd588aca396d852c42955213805c608c0fff8755bc11e86f6c29fc9",
+         (450,), "f427f89f1b2694953998e9ee28b6836a3326308008716b42ad210f28625bc825"),
+        ("scripts/exec_lane.sh", 1473, "d841f27e4e2d3aa18f82e65112075343252ea41e52ff536ea9c8d580b23f3d14",
+         (84, 450, 541), "de7b6ef0da34cb00f31d0435405349fb0b53eaed8d077413c0355baef76fa2c3"),
+    )
+
+    def _read(self):
+        out = {}
+        for f in sorted(set([s[0] for s in self.SITES] + [self.DA])):
+            with open(os.path.join(self.ROOT, f), encoding="utf-8", newline="") as fh:
+                out[f] = fh.read()
+        return out
+
+    def _problems(self, texts):
+        hx = lambda s: hashlib.sha256(s.encode("utf-8")).hexdigest()
+        page, out = texts[self.DA].split("\n"), []
+        for f, n, cite, nums, target in self.SITES:
+            if [hx(l) for l in texts[f].split("\n")].count(cite) != 1:
+                out.append("cite:%s:%d" % (f, n))
+            if max(nums) > len(page) or hx("\n".join(page[k - 1] for k in nums)) != target:
+                out.append("target:%s:%d" % (f, n))
+        return out
+
+    def test_pins(self):
+        self.assertEqual(len(self.SITES), 5)
+        self.assertEqual(self._problems(self._read()), [])
+
+    def test_mutants(self):
+        T = self._read()
+        self.assertEqual(self._problems(T), [])          # precondition: the tree itself is clean
+        C, P, D, G, X = ("documentation/SOLVE_C_CLI.md", "documentation/SOLVE_PY_CLI.md", self.DA,
+                         "scripts/doc_gates.d/80_repro_reach_claim_shapes.sh", "scripts/exec_lane.sh")
+        def ins(s, n, line):                              # a new line n
+            L = s.split("\n"); L.insert(n - 1, line); return "\n".join(L)
+        def dele(s, n):
+            L = s.split("\n"); del L[n - 1]; return "\n".join(L)
+        def edit(s, n, f):
+            L = s.split("\n"); L[n - 1] = f(L[n - 1]); return "\n".join(L)
+        t = lambda f, n: "target:%s:%d" % (f, n)
+        c = lambda f, n: "cite:%s:%d" % (f, n)
+        allt = [t(C, 1264), t(P, 1480), t(G, 1063), t(X, 433), t(X, 1473)]
+        hx = lambda s: hashlib.sha256(s.encode("utf-8")).hexdigest()
+        twice = [l for l in T[C].split("\n") if hx(l) == self.SITES[0][2]]
+        self.assertEqual(len(twice), 1)                  # precondition: the citing line is found by content, once
+        M = [   # name, file, mutated text, the exact problems it must raise
+            ("SOLVE_C_CLI.md back to 329-331", C, T[C].replace("(DISTRIBUTIONAL_ANALYSIS.md):347-349)", "(DISTRIBUTIONAL_ANALYSIS.md):329-331)"), [c(C, 1264)]),
+            ("SOLVE_PY_CLI.md back to 329-331", P, T[P].replace("(DISTRIBUTIONAL_ANALYSIS.md):347-349 states", "(DISTRIBUTIONAL_ANALYSIS.md):329-331 states"), [c(P, 1480)]),
+            ("SOLVE_PY_CLI.md off by one, 348-350", P, T[P].replace("(DISTRIBUTIONAL_ANALYSIS.md):347-349 states", "(DISTRIBUTIONAL_ANALYSIS.md):348-350 states"), [c(P, 1480)]),
+            ("the gate comment back to 587", G, T[G].replace("DISTRIBUTIONAL_ANALYSIS.md:605, both", "DISTRIBUTIONAL_ANALYSIS.md:587, both"), [c(G, 1063)]),
+            ("exec_lane.sh comment back to 432", X, T[X].replace("# DISTRIBUTIONAL_ANALYSIS.md:450)", "# DISTRIBUTIONAL_ANALYSIS.md:432)"), [c(X, 433)]),
+            ("exec_lane.sh list back to 84/432/523", X, T[X].replace("DISTRIBUTIONAL_ANALYSIS.md:84/450/541 and", "DISTRIBUTIONAL_ANALYSIS.md:84/432/523 and"), [c(X, 1473)]),
+            ("a citing line twice", C, T[C] + "\n" + twice[0] + "\n", [c(C, 1264)]),
+            ("a line added at the top of the page", D, ins(T[D], 1, ""), allt),
+            ("the new line 337 taken out of the page", D, dele(T[D], 337), [t(C, 1264), t(P, 1480), t(G, 1063), t(X, 433), t(X, 1473)]),
+            ("page line 348 edited", D, edit(T[D], 348, lambda l: l + " "), [t(C, 1264), t(P, 1480)]),
+            ("page line 217 edited", D, edit(T[D], 217, lambda l: l + " "), [t(P, 1480)]),
+        ]
+        self.assertEqual(len(M), 11)
+        for name, f, m, want in M:
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, T[f], name + ": did not apply")
+                U = dict(T); U[f] = m
+                self.assertEqual(self._problems(U), want, name)
+
+    def test_controls(self):
+        T = self._read()
+        C_ = [  # edits that move no cited text and change no citing line
+            ("a line added at the end of the page", self.DA, T[self.DA] + "x\n"),
+            ("a line added at the top of SOLVE_C_CLI.md", "documentation/SOLVE_C_CLI.md", "x\n" + T["documentation/SOLVE_C_CLI.md"]),
+        ]
+        self.assertEqual(len(C_), 2)
+        for name, f, m in C_:
+            with self.subTest(control=name):
+                self.assertNotEqual(m, T[f], name)
+                U = dict(T); U[f] = m
+                self.assertEqual(self._problems(U), [], name)
+
+# end class TestQ1281LineCitationsFollow
 
 
 if __name__ == "__main__":

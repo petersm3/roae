@@ -1060,7 +1060,7 @@ for f in files:
     # read as PROSE before, where a marker on another row exempted it.
     _L, KIND, _b, _u = md_parse("\n".join(lines))
     # 🔴 PARAGRAPH WINDOW, not a single line. Measured 2026-08-28 while building this gate: a
-    # line-level rule flagged reports/TR4:72 and DISTRIBUTIONAL_ANALYSIS.md:587, both of which
+    # line-level rule flagged reports/TR4:72 and DISTRIBUTIONAL_ANALYSIS.md:605, both of which
     # ARE correctly marked -- TR4 carries the figures on one line and its marker on the next
     # (wrapped prose), and DISTRIBUTIONAL holds "null P = 0.034" INSIDE the quoted text of its own
     # correction marker. Flagging correctly-marked prose is the always-fires failure that gets a

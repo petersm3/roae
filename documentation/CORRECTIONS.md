@@ -44263,3 +44263,138 @@ membership; "says nothing" about bounded searches, on SOLVE_SUMMARY.md line 290,
 section, became what the bound alone cannot determine; the notes that state the rarity qualification are named before
 the example and not after it; and the account of the line-end test was corrected. CRITIQUE.md line 251 was reviewed
 from the referenced sentence and the note only. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-S — DISTRIBUTIONAL_ANALYSIS.md: the ten KDE runs behind 28.6–32.1% are listed and the code and input that made them are described, and "all … intermediate data are preserved" is corrected for the chunk files (documentation/DISTRIBUTIONAL_ANALYSIS.md; documentation/SOLVE_C_CLI.md; documentation/SOLVE_PY_CLI.md; scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; scripts/exec_lane.sh; scripts/correction_marker_inventory.sh; tests.py)
+
+**2026-12-16.** **Source.** Backlog Q-1281, steps 2 and 3, after the step-1 search for the run behind the 28.6–32.1%
+range (CX-37H-Q). The run's own results file, log and script were read again for this entry. Eighteen lines are added
+to the page (254-270 and 337). No existing line is changed.
+
+- **The ten runs, published (lines 254-267).** §"Reproducing this figure" said the list of recorded seeds is not
+  public. A dated note (line 254) and a table (lines 256-267) now give all ten runs of 2026-07-26 (5 seeds × 2
+  bandwidth methods): seed, bandwidth method, bandwidth, the count of scored rows at or below King Wen out of 30,000,
+  the percentage, the bootstrap 95% interval and King Wen's log-density. Bandwidth, percentage and log-density are
+  copied as the run's log printed them. The count comes from the run's results file. The interval comes from the
+  results file, rounded to two decimals. Each value in the percentage column is 100 times its count divided by 30,000,
+  rounded to three decimals. The smallest and the largest, 28.613 and 32.147, are the published 28.6–32.1%.
+- **The code that made them (line 254).** A script that ran Python inline made the ten runs. For each seed it started
+  one random generator, called `solve.py`'s chunk sampler `_p2_v2_load_sample` (30 rows from each chunk, 102,990 rows
+  in all) and then called scikit-learn directly. No `--joint-density-v2` invocation produced these ten results, so the
+  recipe on the page is the nearest public command, not a reproduction. CX-37H-Q gave two known differences between
+  the script and the command. The note keeps both and adds detail: King Wen's own float32 amplitude applies to both
+  bandwidth methods; the order of the random draws applies to `cv` only, and both runs of a seed used one fit sample,
+  drawn first. It adds a third difference in the same step. Before it standardizes the fit sample, the command drops
+  any dimension whose standard deviation in that sample (the population form, with the number of rows as its divisor),
+  divided by the size of its mean, is below one millionth; where the size of the mean is 10⁻¹² or less, it divides by
+  1 instead. The script had no such step. The step is not expected to drop either dimension, but the run did not
+  record the sample figures that would confirm it. The `solve.py` revision and the NumPy and scikit-learn versions the
+  script ran with were not recorded. No run of the command on these chunks is on record, and no comparison of its
+  output with the ten results.
+- **A fourth difference, before the density step (line 254).** `solve.py --compute-stats` has since been changed to
+  cast its FFT input to float64 (the page's 2026-09-25 revision note). Chunks made with the public `solve.py` from the
+  same input are therefore not expected to be identical to the run's chunks. By that revision note King Wen's own
+  amplitude in them is 374.7666015625, one float32 step above the 374.7665710449219 the run read. The effect of this
+  on the 28.6–32.1% range has not been assessed.
+- **The input (step 3; line 254).** The 100 T d3 canonical `solutions.bin`, sha256
+  `915abf30cc58160fe123c755df2495e7999315afcfc6ef23f0ae22da6b56c3c5`, 3,432,399,297 records, which is not in the
+  public tree. It was cut into 3,433 chunks, the last one short, by `solve.py --compute-stats solutions.bin
+  <chunks_dir> --compute-stats-workers 4 --compute-stats-chunk-size 1000000`. Those `solve.py` arguments are the run's
+  own; the chunk directory is shown as `<chunks_dir>` and the Python launcher is left out. The chunks were not kept.
+- **How each run was scored (line 254).** Each run scored 30,000 rows drawn without replacement from its seed's fit
+  sample. Each of its 1,000 bootstrap resamples drew 9,000 of those 30,000 scores with replacement, with the fitted
+  density held fixed. The interval runs from the 2.5th to the 97.5th percentile of the 1,000 resampled percentages.
+  The count takes in ties.
+- **Older statements that no longer hold in full (lines 245 and 353).** With the table, the five seeds and the ten
+  per-run results are public at the precision shown. To that extent three statements on the page no longer hold: that
+  the list of recorded seeds is not public (line 245, and the CX-37H-Q note on line 353, which was line 335), and that
+  the per-run outputs are not public (line 353). Neither line is edited. The line-254 note names them, and the new
+  line 337, at the head of §"Reproducibility", points a reader of that section to the table.
+- **"per-run bootstrap 95% CIs ≤ ±1 pp" (line 269).** A dated precision note after the table. Its figures are measured
+  on the unrounded intervals in the run's results file and are given to three decimals. Half the distance between the
+  two ends is less than 1 percentage point for every one of the ten intervals (the largest is 0.972, seed 45 `cv`), so
+  the phrase holds as a half-width. It does not hold for every end measured from the run's own percentage: the upper
+  end of the seed 44 `cv` interval is 1.026 points above that run's percentage (30.089 against 29.063). The other
+  nineteen ends are within 1 point (the largest distance is 0.991, seed 42 `cv`, lower end). No interval and no
+  percentage changes. The summary on lines 221-222 is not edited.
+- **"All scripts and intermediate data are preserved" (line 337).** This sentence opens §"Reproducibility" and has
+  been on the page since the page's first commit (`18bb454b`). It does not hold for the per-chunk parquet output of
+  `--compute-stats`. The chunk set of the 2026-07-26 run was not kept, and the chunk sets of the other runs behind the
+  page are not on record as kept either. A dated correction on a new line directly under the sentence says so. It also
+  says that making chunks again with `--compute-stats` needs the input `solutions.bin`, which is not in the public
+  tree and would itself have to be obtained or regenerated, and that chunks made with the public `solve.py` are not
+  expected to be identical to the earlier ones. Apart from its pointer to the table, the correction covers the
+  per-chunk parquet only; the other items in that list were not re-checked for it.
+
+**Not changed, and what is left open.** No canonical sha, count of solutions, verdict or theorem changed, and no
+figure, percentage or interval on the page changed. The ≈ 30% figure still cannot be regenerated from the public tree
+alone: the input is not public, its chunks were not kept, and the run's results file, log and script stay private. The
+exact 2-D histogram figures (29.32 / 31.01 / 33.85%) are not touched. Three lines on other pages still carry the older
+wording and are queued (backlog Q-1293): `documentation/README.md` line 31 and `documentation/PROJECT_OVERVIEW.md`
+line 193, which say the seed list is not public, and `documentation/CLAIM_TO_ARTIFACT.md` line 48, which says that of
+the seed list and the per-run outputs and carries "≤ ±1 pp". Two bullets of the page's §"Reproducibility" list are
+queued under the same row and are not corrected here: the "Input" bullet, whose statement of where `solutions.bin` is
+held was not re-checked, and "uniform subsample" in the bullet for the bivariate plots, where line 181 of the page
+already gives the sampling as 500 rows per chunk. The CX-37H-Q entry above says the script "differs from the command
+in two known ways"; that entry is a record of its date and is not edited.
+
+**Line citations that follow the new lines.** The new lines move the later lines of the page down: the text that was
+on lines 254-319 is 17 lines lower, and the text from line 320 on is 18 lines lower. Outside tests.py, five lines of
+four other files cited moved lines by number from text that is kept current. Each number is changed to the one where
+the same text now is, and nothing else on those lines is changed. `documentation/SOLVE_C_CLI.md` line 1264 and
+`documentation/SOLVE_PY_CLI.md` line 1480: 329-331 becomes 347-349 (the sentence on the figures withdrawn as
+evidence). A comment on line 1063 of `scripts/doc_gates.d/80_repro_reach_claim_shapes.sh`: 587 becomes 605. Comments
+on lines 433 and 1473 of `scripts/exec_lane.sh`: 432 becomes 450, and 523 becomes 541. In
+`scripts/correction_marker_inventory.sh` the review key of the SOLVE_C_CLI.md line follows the line's new text
+(`1a0038252308` becomes `146211320601`); the verdict recorded for it is unchanged. Dated records are not edited:
+entries of this ledger and of HISTORY.md, line 272 of `documentation/RETRACTED_PHRASES.tsv` and a dated revision row
+of `reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md` (line 573) give line numbers of the page as of their dates. The
+numbers that were still right before this landing have moved: what they call lines 304, 305, 310, 329-331 and 604 is
+now on lines 321, 322, 327, 347-349 and 622. One number found in the same search was already off before this landing:
+the text that two entries of this ledger (its lines 1611 and 3135) call line 358 was on line 587 and is now on line
+605. The citations were found by `scripts/citation_line_gate.sh` when this landing was built, and by a search of the
+tracked files for the page's name followed by a line number. `TestQ1281LineCitationsFollow` in tests.py is new. It
+pins the five citing lines and the page lines they name by sha256 (line 217, which the SOLVE_PY_CLI.md line also
+names, did not move and is pinned with the others), and in memory it applies eleven mutants, each reported, and two
+controls, none reported. It fails on the parent tree.
+
+**Tests.** `TestQ1281TenRunTableNote` in tests.py is new. It pins each of the eighteen new lines by its sha256 at its
+line number, five unchanged lines next to them, the page's 641 lines, the three note openers and the four occurrences
+of this entry's id. It recomputes from the page each percentage from its count and the 28.6–32.1% range. It checks the
+order of seeds and methods, that each bandwidth is one of three fixed values (0.1461 for `silverman`; 0.1110 or 0.1688
+for `cv`), which it does not recompute, and that the figures of the precision note agree with the table within
+rounding. It checks the note's arithmetic (30 × 3,433 = 102,990; 3,432,399,297 records in chunks of 1,000,000 give
+3,433, the last short; 9,000 is 30% of 30,000; the two amplitudes are float32 values one step apart) and that the
+input's sha256 is the one CANONICAL_HASHES.md prints. It checks that the statements the notes name are where the notes
+say. In the parsed `solve.py` it checks the low-variance step (threshold, the population standard deviation, both
+branches, its place before standardizing), the float64 cast, and that the command's function has the default of 30
+rows per chunk and passes it to the sampler; it does not check what the sampler does with that number. It pins this
+entry and the HISTORY section by sha256. In memory it applies forty neighbour mutants, each reported, and four
+controls, none reported. It fails on the parent tree. It pins text, not truth: it cannot read the run's private
+results file, log or script, and the copy from those files into the table and the notes was checked before landing by
+a separate private check. `TestDistributionalNotesQ1280Q1284`, `TestQ1283CountingBoundNote` and `TestBatchQ1133` take
+the page's new line count and line numbers; no hash value in them changes.
+
+Built in an Opus lane (claude-opus-5-5). Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), four rounds on
+2026-12-15: three on the page's new lines, and a fourth on this entry, the HISTORY section, the tests, the line
+citations and the commit message. Codex checked all 70 table cells against the run's results file and log, and the
+figures of the notes against those two files, the run's script, the public `solve.py` and the page's revision notes.
+Its first round brought: "not expected" in place of "cannot be reproduced" for the `cv` results, the low-variance
+step, the unrecorded versions, the interval end that is more than 1 point from its percentage, the statement on line
+245 that the seed list is not public, the limit of the invocation sentence to these ten results, the scoring and
+bootstrap details, and the rounding of the percentage column. Its second round found a bound in the precision note
+that was false on the unrounded values (an error in the second draft; the note now gives no bound on a rounded
+figure), and brought the near-zero-mean branch, the "All scripts and intermediate data are preserved" sentence, the
+per-run-outputs statement, the float64 change and "on record" in place of "has not been tested". Its third round found
+no numerical error. Its findings were adapted, not copied: "only" was taken out of the sentence on making chunks
+again, the command's arguments were named as the run's own, and the divisor of the standard deviation was added; the
+pointer to the table, which Codex proposed as an addition to line 353, was put on the new line 337 in other words; one
+more, on the bivariate bullet, is queued as said above. The re-pointed citing lines and the paragraph on them were
+made after the third round, when the first build of this landing stopped at the marker inventory: the citation line
+gate, which the inventory runs, failed on a comment citation the new lines had moved. Codex's fourth round read the
+text with those changes. It found no numerical error and no error in the five re-pointed citing lines. Its findings
+were on the tests and on this record. The citation test now also pins page line 217 and has an eleventh mutant, and
+one of its mutants was rebuilt. This entry, the HISTORY section and the commit message were reworded on what the tests
+recompute and check, on the first build, on the rounds of review and who brought what, on the rounding of the
+percentages, on what changed in other files, and in their headings. Codex has not seen the changes made after its
+fourth round. Ruling on each finding, the wording and the re-pointing by Claude Fable 5.2 (claude-fable-5-2).
+Developed with AI assistance (Claude, Anthropic).

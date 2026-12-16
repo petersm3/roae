@@ -790,7 +790,7 @@ REVIEWED = {
         ('1', 'reviewed:dated-label;following-text-proves-the-C5-identity'),
     ('documentation/SOLVE.md', 'fc308b1604d4'):
         ('1', 'reviewed:sentence-already-says-not-to-something-unique'),
-    ('documentation/SOLVE_C_CLI.md', '1a0038252308'):
+    ('documentation/SOLVE_C_CLI.md', '146211320601'):
         ('2', 'reviewed:only-warning-that-the-pipeline-reproduces-figures-withdrawn-as-evidence'),
     ('documentation/SOLVE_C_CLI.md', '1b2fae92923a'):
         ('1', 'reviewed:dated-change-note;not-a-correction-of-a-claim'),

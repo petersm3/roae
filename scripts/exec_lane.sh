@@ -430,7 +430,7 @@ def placeholder(c):
     if re.search(r'<[A-Za-z](?:[A-Za-z0-9 _.|/:-]*[A-Za-z0-9])?>', c) or re.search(r'<[^>]*>', unsq(c)) or '...' in c or '…' in c: return True   # D1107 rule C (Fable 2026-12-10): a WORD-LIKE <metavar> anywhere (`<` then a letter, `>` after a letter or digit, only letters, digits, space and _ . | / : - between), or any <...> OUTSIDE single quotes; inside single quotes a non-word-like `<...>` is program text and may RUN; everywhere else it is SKIP
     if '<<' in unq0: return True                      # heredoc marker OUTSIDE quotes (`<< i` in a
                                                       # quoted Python program is a shift, measured
-                                                      # DISTRIBUTIONAL_ANALYSIS.md:432)
+                                                      # DISTRIBUTIONAL_ANALYSIS.md:450)
     # A dangling operator is a synopsis alternation or a cut pipeline, not a command. Measured
     # 2026-09-02: SAT_CLI.md:22 `python3 sat.py --decode MODEL.txt [TARGET] ... | [--f1-pairs N]`
     # strips to `python3 sat.py --decode MODEL.txt |` and ran as a bash syntax error, FAIL(rc=2).
@@ -1470,7 +1470,7 @@ for f in files:
                 raw = (raw[:-1] if raw.endswith('\\') else raw) + ' ' + lines[j].strip()
             # A quoted program that spans lines (`python3 -c "` ... `"`) is ONE command: keep
             # joining, newline-separated and indentation kept, until the quotes balance or the
-            # fence ends. Measured pre-fix: DISTRIBUTIONAL_ANALYSIS.md:84/432/523 and
+            # fence ends. Measured pre-fix: DISTRIBUTIONAL_ANALYSIS.md:84/450/541 and
             # VERIFY.md:1159 were extracted as their opening line alone (`python3 -c "`) and each
             # ran as an unterminated-quote error, FAIL(rc=2). A block that never balances is
             # still emitted (it fails closed as before) -- a silent drop would hide a defect.
