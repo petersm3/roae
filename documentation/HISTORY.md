@@ -13638,3 +13638,55 @@ line number in either file moves. Both sets of reproductions were run again on t
   lane. Reviewed before landing by OpenAI Codex (`gpt-6.3-astra`), four rounds; the entry summarizes its findings and
   says what Codex has not seen. Ruling on each finding and the wording of the notes by Claude Fable 5.2
   (`claude-fable-5-2`).
+
+## 2026-12-17 — the citation gate's pin notes: 24 reworded to drop current occurrence totals and counted line steps, six corrected (CX-37H-T); CLAUDE.md's line count is no longer held
+
+- **What was wrong.** Since 2026-12-15 a pin note in `scripts/citation_line_gate.sh` says what the pinned text is,
+  not on which line it stands. Some notes still held numbers that the pin's hash does not cover: a count over a
+  whole file ("occurs on 11 lines of tr12_repro.sh", "of the two CITATIONS.md lines that carry …") or a counted
+  step from the cited line ("the function name is two lines above", "on the next line"). Nothing checked these
+  numbers, so they could go out of date silently. The original census (backlog Q-1292) scored all of them as
+  holding. By the corrected assessment following review, against the tree of 2026-12-15, the counts and steps
+  held, with one exception: two notes said "one of the two texts named in the re-pin note itself", and that note, in
+  SOLVE_PY_CLI.md, names three texts, of which two are pinned. Two more of these notes quoted CITATIONS.md
+  loosely: both gave 'validated estimates for C1-C5', where one line reads "validated estimates for C1–C5" and
+  the other "C1–C5/C1–C7 remain validated estimates". (The census scored their count of two lines by subject, so
+  it held; the quotation is scored apart.) These four notes are recorded in CORRECTIONS.md as CX-37H-T.
+- **What changed.** 24 notes are reworded to say what the text is: 13 that counted occurrences or items, and 11
+  that counted lines up or down from the cited line. None of the 24 now gives a current total of occurrences or
+  items, or a counted line step. Four of them keep a dated re-measurement in its own words ("re-measured
+  2026-09-25, Q-791: four, not three"). The four notes named above now name both texts without a count, and
+  quote each CITATIONS.md line as it reads. Two further notes, found by the sibling search of CX-37H-T, are
+  corrected. One wrote a hyphen where the TR-4 line has an en dash. The other is the second of the two `extrema`
+  rows: the two rows previously shared a note, only the first row's line contained its quotation, and the second
+  now identifies the comment that its line opens and describes that comment's subsequent Q6 qualification. 26
+  notes change in all. No pin hash changed.
+- **The rule, and what holds it.** A pin note should not give a count over a file or a counted step from the cited
+  line, because the hash covers neither. Review holds this rule. The gate's only wording checks on a note are the
+  four line-number forms of 2026-12-15: it does not look for such a count, and it does not compare a note's
+  quotation with the pinned text. The 24 notes were found by reading all 131 (backlog Q-1292). A wording check for
+  counts was drafted for the gate and is not part of this change: two review rounds by OpenAI Codex found gaps in
+  its forms and in its tests (backlog Q-1311, open).
+- **CLAUDE.md.** `TestBatchQ1140R1` no longer asserts how many lines CLAUDE.md has. The count guarded only one
+  batch's promise to keep the file's length, and it had been re-set twice (463, then 467, then 472) for unrelated
+  changes. No gate, test or script checks a line position in CLAUDE.md or the file's length. Two comments name
+  old CLAUDE.md line numbers (in `scripts/correction_marker_inventory.sh` and in `tests.py`); both are dated and
+  are about text that has left the file. The test still checks the exact sentence, the dated note and the
+  red-on-old case.
+- **Tests.** `TestQ1292PinNoteRewording` is new. It is exact byte pins and nothing more. It reads
+  `scripts/citation_line_gate.sh` as bytes and asserts that each of the 23 distinct notes of the 26 changed rows,
+  with the tab before it, occurs in the file the number of times the class gives for it (26 in all), and that
+  each of 18 fragments of the old wording of the 24 reworded notes occurs nowhere in the file. It asserts the
+  sha256 of the bytes of the ledger entry and of this section, each from its heading to the next `## ` heading
+  or the end of the file. Its other asserts are about itself: its two lists are held by a sha256, its reader
+  must return bytes unchanged, and its counts must go red on changed bytes in memory. Of the tree it asserts
+  nothing else: not which row carries a note, not what follows a note on its line, not how the gate reads the
+  file, not that a note is true of its text, and no quotation. It does not look for new count wordings. A later
+  change inside one of these notes or sections needs the class changed with it.
+- No other page changed, besides CORRECTIONS.md, and no canonical sha, count, verdict or theorem changed. Ruling
+  by Claude Fable 5.2 (`claude-fable-5-2`) on a census built in Opus lanes; built in an Opus lane and revised by
+  Fable. Reviewed by OpenAI Codex (`gpt-6.3-astra`): its first round found the "two texts" wording and the two
+  loose CITATIONS.md quotations, its first two rounds found the gaps in the drafted wording check, and its third
+  and fourth found changes that earlier forms of `TestQ1292PinNoteRewording` let pass and wording points in this
+  section and in the ledger entry. After the fourth round the class was cut down to the byte pins described
+  above. Codex has not read that last form of the class or the sentences changed after its fourth round.

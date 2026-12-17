@@ -76585,7 +76585,11 @@ class TestBatchQ1140R1(unittest.TestCase):
     once, the CX-37C-Y wording survives only inside the quoted dated note, the file keeps 463 lines, the cited
     section says what the sentence leans on, and the ledger and history entries exist. Red on the parent tree,
     which carries the old wording outside any note.
-    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; text drafted by claude-fable-5-2."""
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; text drafted by claude-fable-5-2.
+    Q-1289 (2026-12-17, Fable ruling on the census): "the file keeps 463 lines" above was this batch's one-time
+    line-neutral promise, and the count is no longer asserted. No gate, test or script checks a line position in
+    CLAUDE.md or the file's length (the two comments that name old CLAUDE.md line numbers are dated, and are
+    about text that has left the file); the exact strings and the red-on-old test are the check."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     NEW = ("proves these are invariant to shard partitioning, including enumeration vs. independent-shard-merge paths, "
@@ -76619,7 +76623,7 @@ class TestBatchQ1140R1(unittest.TestCase):
     def test_q1140_r1_wording(self):
         t = self._r("CLAUDE.md")
         self.assertEqual(self._problems(t), [])
-        self.assertEqual(t.count("\n"), 472)   # 463 until Q-1093 (2026-11-24, a 4-line dated note); 467 until Q-1098 (2026-11-24, the 5-line cake_lpr_run.py bullet)
+        # Q-1289 (2026-12-17, Fable ruling): CLAUDE.md's line count is no longer held (463 at first; re-pinned to 467 and to 472 for unrelated batches)
 
     def test_q1140_r1_red_on_old(self):
         t = self._r("CLAUDE.md")
@@ -82380,6 +82384,165 @@ class TestQ1287PinNotes(unittest.TestCase):
               % (len(locs), nrows, sum(exact.values()), sum(atleast.values())))
 
 # end class TestQ1287PinNotes
+
+
+class TestQ1292PinNoteRewording(unittest.TestCase):
+    """Q-1292 / Q-1289 (2026-12-17, CX-37H-T): exact byte pins for that change, and nothing more. Every file is
+    read as bytes, with no decoding and no newline conversion. What is asserted:
+    (1) scripts/citation_line_gate.sh: for each of the 23 entries of NEW, a tab byte followed by the entry's
+        string occurs in the file exactly the number of times written beside it (bytes.count; 26 in all);
+    (2) the same file: each of the 18 strings of OLD occurs zero times, anywhere in the file;
+    (3) documentation/CORRECTIONS.md holds the bytes HEAD_C once, and the bytes from HEAD_C up to the next
+        b"\\n## " (or to the end of the file) have the sha256 SHA_C; the same for documentation/HISTORY.md with
+        HEAD_H and SHA_H; and, in memory, a b"\\n## " section added at the end of either file leaves those bytes
+        as they are;
+    (4) NEW and OLD, joined as the test joins them, have the sha256 LISTS_SHA; and the reader returns the bytes
+        of one temporary file unchanged (the file holds carriage returns and bytes that are not UTF-8).
+    The red test runs the counts of (1) and (2) on changed bytes, in memory: each NEW string cut by its last
+    byte, each with a space for its tab, each NEW string once more, each OLD string once.
+    NOT asserted here, and left to review: which row or table a NEW string stands in; what follows it on its
+    line; how the gate reads the file; that a note is true of its pinned text; any quotation; any wording that
+    is not one of these exact strings (a note that counts in other words passes); how either Markdown section
+    renders. That the OLD strings stood in the file before this change is not checked here either.
+    Cost, by design: a later change inside one of the 23 held strings, or any byte added inside either section
+    (a dated note included), turns this class red until NEW and LISTS_SHA, or the section's sha256, are
+    changed with it.
+    Form ruled by claude-fable-5-2 after four review rounds by OpenAI Codex (gpt-6.3-astra), 2026-12-15.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    NEW = (
+        (4, "LANDS: one of the explicit `teardown` call sites in perf_bench.sh that the sentence cites (re-measured "
+            "2026-09-25, Q-791: four, not three); the miner's anchors are the teardown function's words"),
+        (1, "LANDS: the line that opens the 'QUALIFIED, NOT BARE' comment in solve.py, which goes on to say of Q6 "
+            "that the atlas carries per-distance-class mass, not per-(state,choice) (re-pinned 2026-09-25, Q-791); "
+            "the anchors mined are the row's other words"),
+        (1, "LANDS: `agg(){` in tr12_repro.sh, the helper definition the sentence names; the row's anchors are the "
+            "agg call sites the same sentence cites, which land (re-pinned by content 2026-09-25, Q-430)"),
+        (1, "LANDS: the pool-seed use, a text the re-pin note itself names; the results writer, which that note also "
+            "names, has its own row (Q-791)"),
+        (1, "LANDS: the results writer, a text the re-pin note itself names; the pool-seed use, which that note also "
+            "names, has its own row (Q-791)"),
+        (1, "LANDS: in the sentence that claims no originality for the framing, the CITATIONS.md line that names the "
+            "C1∩C2∩C4 and C1∩C2∩C4∩C5 layers of the exact counts and reads '(with validated estimates for C1–C5 and' "
+            "(re-pinned by content, Q-791)"),
+        (1, "LANDS: in the sentence that says the surveyed works are not prior art, the CITATIONS.md line that names "
+            "the exact C1∩C2∩C4 and C1∩C2∩C4∩C5 counts and reads 'C1–C5/C1–C7 remain validated estimates' (re-pinned "
+            "by content, Q-791)"),
+        (1, "LANDS: the TR-4 P34 wording ('sharpened by the 2026-07-05 S(6)–S(8) measurement'); the anchor is the "
+            "retired wording the red test restores [citing file re-keyed from scripts/doc_gates.sh to its Q-797 "
+            "module, 2026-09-25; hash unchanged]"),
+        (1, "LANDS: the q2_witness leg's `[ -x ./scripts/...` test, a `./scripts/...` repo-relative path, the idiom "
+            "named (self-reference, re-pinned by content, Q-791)"),
+        (1, "LANDS: the q2_witness leg's `bash ./scripts/...` run, a `./scripts/...` repo-relative path, the idiom "
+            "named (self-reference, re-pinned by content, Q-791)"),
+        (1, "LANDS: the SOLVE_C_CLI.md line that opens the corrected paragraph, which goes on to quote the claim that "
+            "this loader closed it (re-pinned by content, Q-791)"),
+        (1, "LANDS (rarity rule): the n>=31 rank3 awk the row names; `--kc-o3-rank` occurs on many lines of "
+            "tr12_repro.sh and sits on the comment above the awk, not on it"),
+        (1, "ATTESTED: the F1_ORBIT_QUOTIENT_2026_07.md line that prints the estimate 1.3287e38, one of the "
+            "occurrences the comment counts (content-checked 2026-11-15, Opus, Q-1141 comment rule)"),
+        (1, "ATTESTED: the SOLVE.md line 'the pair-only-C4 fiber is 2,703,360 vectors', the published sum the comment "
+            "quotes (its addends follow in the same sentence, past the line wrap) (content-checked 2026-11-15, Opus, "
+            "Q-1141 comment rule)"),
+        (1, "CORRECT: the line that opens the `\"kernel\"` object inside `if (want_raw) {`, the block that writes each "
+            "nonzero `m<a>_<b>` cell; `want_raw` is on the `if (want_raw) {` line that opens the block, not on the "
+            "cited line (reviewed 2026-10-02, batch 32)"),
+        (1, "CORRECT: the inline partner check (`expected = (h_rev != h) ? h_rev : (h ^ 63)`); the word `partner` is "
+            "in the error message the check prints, not on the cited lines (reviewed 2026-10-02, batch 32)"),
+        (1, "CORRECT: `def sigma_isomorphism_all48(limit=None):`; the flag is in its docstring (reviewed 2026-10-02, "
+            "batch 32) (re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)"),
+        (1, "CORRECT: `def twins_bisect(path):`; the flag is in its docstring (reviewed 2026-10-02, batch 32) "
+            "(re-pointed by content for batch FV2-V, 2026-10-29, Fable; hash unchanged)"),
+        (1, "CORRECT: exactly the `if (full31)` branch of f1c5_derive_b0 that takes the full-31 rung from King Wen; "
+            "the function name is on the function's opening line, not on the cited lines (reviewed 2026-10-02, batch "
+            "32)"),
+        (1, "CORRECT: the HISTORY.md line 'Its divisor was the maximum', the sentence the exemption names; "
+            "'unconditional' is in the same sentence, past the line wrap (reviewed 2026-10-02, batch 32)"),
+        (1, "CORRECT: `if k < 0:`, the guard inside `at_most_k` the comment cites; the function name is not on the "
+            "cited line (reviewed 2026-10-02, batch 32)"),
+        (1, "CORRECT: the solve.py line 'Bit 0 = bottom line, bit 5 = top', the bit convention the comment cites; "
+            "this solve.py comment heads the `binary_hexagrams` list (reviewed 2026-10-02, batch 32; re-hashed "
+            "2026-10-08, literature batch: the line lengthened in place, still the bit convention; re-hashed "
+            "2026-11-01, FV2-H CX-36J-I: the line's source wording now reads 'Matches OEIS A102241', still the bit "
+            "convention)"),
+        (1, "CORRECT: `if (argc < 5) {`, the guard that opens the --kc-profile usage block the row cites; the flag "
+            "itself is printed in the usage block this guard opens (reviewed 2026-10-22, G5c: surfaced when "
+            "`--kc-profile` stopped matching inside `--kc-profile-selftest`, F05-011#4)"))
+    OLD = ("the four explicit `teardown` call sites", "the row's anchors are the two agg call sites",
+           "one of the two texts named in the re-pin note itself",
+           "of the two CITATIONS.md lines that carry 'validated estimates for C1-C5'",
+           "the first of its two `./scripts/...` repo-relative paths", "the second of its two `./scripts/...` repo-relative paths",
+           "whose next line quotes the claim", "occurs on 11 lines of tr12_repro.sh",
+           "the comment counts as one of its three occurrences", "its addends wrap onto the next line",
+           "`want_raw` is one line above the cited line", "is in the error message on the next lines",
+           "the flag is in its docstring on the next line", "the function name is two lines above",
+           "'unconditional' is on the wrapped next line", "the function name is three lines above",
+           "`binary_hexagrams` is on the next line", "printed in the usage string two lines below")
+    LISTS_SHA = "645ddc8c2f2ee75ff2f1a5f7ec79d321cf264d327bc88c98c031cabd2fc66892"
+    HEAD_C = "\n## CX-37H-T — "
+    SHA_C = "6fb58b56dc66c0dd776012e6c5cf2a5ffe14292c1ee2440478c73cdd4cce320f"
+    HEAD_H = ("\n## 2026-12-17 — the citation gate's pin notes: 24 reworded to drop current occurrence totals and "
+              "counted line steps, six corrected (CX-37H-T); CLAUDE.md's line count is no longer held\n")
+    SHA_H = "2fb153930eda6f638b3c340709dd53cff53fc8f5967cecec0d0570149155c1bd"
+
+    def _b(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read()
+
+    def _problems(self, data):
+        out = []
+        for i, (want, s) in enumerate(self.NEW):
+            got = data.count(b"\t" + s.encode("utf-8"))
+            if got != want:
+                out.append("NEW[%d]: %d, want %d" % (i, got, want))
+        for i, s in enumerate(self.OLD):
+            got = data.count(s.encode("utf-8"))
+            if got != 0:
+                out.append("OLD[%d]: %d, want 0" % (i, got))
+        return out
+
+    def _section(self, data, head):
+        h = head.encode("utf-8")
+        self.assertEqual(data.count(h), 1, "the heading bytes, once: %r" % head[:40])
+        return h + data.split(h, 1)[1].split(b"\n## ", 1)[0]
+
+    def test_lists_and_reader(self):
+        self.assertEqual((len(self.NEW), sum(n for n, _ in self.NEW), len(self.OLD)), (23, 26, 18))
+        lists = "\0".join(["%d\t%s" % ns for ns in self.NEW] + list(self.OLD)).encode("utf-8")
+        self.assertEqual(hashlib.sha256(lists).hexdigest(), self.LISTS_SHA)
+        raw = b"a\r\nb\rc\n\xff\x00 \xe2\x80\x93\r"
+        fd, path = tempfile.mkstemp(prefix="q1292_reader_")
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(raw)
+            self.assertEqual(self._b(path), raw)
+        finally:
+            os.unlink(path)
+
+    def test_gate_file_bytes(self):
+        self.assertEqual(self._problems(self._b(self.GATE)), [])
+
+    def test_red_on_changed_bytes(self):
+        data = self._b(self.GATE)
+        for i, (want, s) in enumerate(self.NEW):
+            b = b"\t" + s.encode("utf-8")
+            self.assertEqual(self._problems(data.replace(b, b[:-1])), ["NEW[%d]: 0, want %d" % (i, want)])
+            self.assertEqual(self._problems(data.replace(b, b" " + b[1:])), ["NEW[%d]: 0, want %d" % (i, want)])
+            self.assertEqual(self._problems(data + b), ["NEW[%d]: %d, want %d" % (i, want + 1, want)])
+        for i, s in enumerate(self.OLD):
+            self.assertEqual(self._problems(data + s.encode("utf-8")), ["OLD[%d]: 1, want 0" % i])
+
+    def test_ledger_and_history_bytes(self):
+        for rel, head, want in (("documentation/CORRECTIONS.md", self.HEAD_C, self.SHA_C),
+                                ("documentation/HISTORY.md", self.HEAD_H, self.SHA_H)):
+            data = self._b(rel)
+            sec = self._section(data, head)
+            self.assertEqual(hashlib.sha256(sec).hexdigest(), want, rel)
+            self.assertEqual(self._section(data + b"\n## a later section\n\ntext\n", head), sec, rel)
+
+# end class TestQ1292PinNoteRewording
 
 
 def _q1121_ref200(root=None):

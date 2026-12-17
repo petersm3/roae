@@ -44398,3 +44398,60 @@ recompute and check, on the first build, on the rounds of review and who brought
 percentages, on what changed in other files, and in their headings. Codex has not seen the changes made after its
 fourth round. Ruling on each finding, the wording and the re-pointing by Claude Fable 5.2 (claude-fable-5-2).
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-T — six pin notes of the citation gate: "one of the two texts" where the cited note names three, and quotations the pinned lines do not carry (scripts/citation_line_gate.sh; tests.py)
+
+**2026-12-17.** **Source.** OpenAI Codex (`gpt-6.3-astra`), round 1 of its review of the Q-1292 rewording of pin
+notes (findings 2 and 3), ruled by Claude Fable 5.2 (`claude-fable-5-2`); and this entry's sibling search. The
+census behind that rewording (backlog Q-1292, Q-1289) and Fable's first review of it had read the first four
+notes below and passed them.
+
+**What was published, and what it says now.** Each row of the three pin tables in `scripts/citation_line_gate.sh`
+carries a hash of the pinned lines and a note in words. The hash is the check. The gate's only wording checks on
+a note are the four line-number forms of 2026-12-15. It does not compare a note with the text, so a note can say
+something the text does not.
+- Two TARGET rows for SOLVE_PY_CLI.md's citations of `solve.py` (anchor `"timing-probe"`), from 2026-12-15, when
+  the notes were rewritten without line numbers: "the pool-seed use, one of the two texts named in the re-pin note
+  itself; the other, the results writer, is the next row's", and the same with the two texts exchanged and "the
+  row above's". The re-pin note in SOLVE_PY_CLI.md names three texts: the `timing-probe` derivation, the
+  pool-seed use and the results writer. Two is the number of them that have a pin row, not the number the note
+  names. Before 2026-12-15 the two rows named the two texts and gave no count. Now: "the pool-seed use, a text
+  the re-pin note itself names; the results writer, which that note also names, has its own row", and its mirror.
+- Two TARGET rows for VERIFY.md's citations of CITATIONS.md (anchor `exact count`), since the pins were written on
+  2026-09-25 (Q-791): both notes said the two CITATIONS.md lines "carry 'validated estimates for C1-C5' beside the
+  exact C1-C2-C4-C5 layer counts". Neither line carries those words. One reads "(with validated estimates for
+  C1–C5 and"; the other reads "C1–C5/C1–C7 remain validated estimates", in another word order. Both lines name two
+  layers, C1∩C2∩C4 and C1∩C2∩C4∩C5, where the notes named one, with hyphens. Each note now quotes its own line
+  as it reads and names both layers.
+
+The four pins were right before and after: every hash matched its text, no hash changed and no citation moved.
+
+- **Sibling search:** for the count, every one of the 131 notes was read (the census, backlog Q-1292). 24 gave a
+  count over a file or a counted step from the cited line. The original census scored all 24 as holding. By the
+  corrected assessment following review, on the tree of 2026-12-15, 22 held and 2 did not (the first item). The 22
+  include the two notes of the second item: the census scored their count, "the two CITATIONS.md lines", by subject
+  (two lines of CITATIONS.md carry the words "validated estimates", and they are the two pinned lines), and their
+  quotation is scored apart, as the second item. All 24 are reworded without the count (HISTORY.md, 2026-12-17).
+  For the quotations, a script (not published) took every text of four or more characters that a note puts in
+  single quotes and looked for it in the target lines that the gate's PINLOC lines locate for that pin
+  (`--all-files --all-targets`): 43 quotations, repeats counted, of which 29 stand in the pinned lines and 14 do
+  not. Of the 14, 2 are the second item. 8 are not quotations of the pinned line, by the note's own words: words of
+  the citing text (4), a word the note says the line does not carry or carries past the line wrap (3), and a common
+  word named in lower case that the line has with a capital (1). 2 differ from the line only by the page's bold
+  markers and are left as they are. 2 are repaired here; after the repair 33 of the 43 stand in the pinned lines.
+  One is the TARGET row for TR-4 (pin hash `047717c1306d`), which wrote "S(6)-S(8)" with a
+  hyphen where the line has an en dash. The other is the second of two TARGET rows for QUERY_INVENTORY.md's
+  citations of `solve.py` (anchor `extrema`). Both rows carried one note, "the Q6 'per-distance-class mass, not
+  per-(state,choice)' comment". Those words stand on the first row's line. The second row's line opens another
+  comment, 'QUALIFIED, NOT BARE', which says the same of Q6 further on in capitals; its note now names that
+  comment. Commit `6d0694c4` already contained the hyphenated TR-4 quotation and the shared extrema description.
+  The extrema notes date the Q-791 re-pin to 2026-09-25. Both errors were still present at `9571377d`, and the two
+  affected target lines read the same in both trees. 4 sites found, 4 repaired; with the search, 2 more found and 2
+  repaired.
+
+**Not changed.** No pin hash, no cited line, no page other than HISTORY.md, and no figure, token, verdict or
+canonical sha. The gate does not compare a note's words with the pinned text, before or after this entry;
+review holds that.
+
+Found by OpenAI Codex (the first four notes) and by the sibling search (the other two); ruled and reworded by
+Claude Fable 5.2; built in an Opus lane. Developed with AI assistance (Claude, Anthropic).
