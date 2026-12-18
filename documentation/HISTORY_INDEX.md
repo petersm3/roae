@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 317 dated sections, 12 of them among the 241 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 318 dated sections, 12 of them among the 242 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -345,6 +345,7 @@
 | 315 | 2026-12-16 | iso | 13603 | [open](HISTORY.md#2026-12-16--distributional_analysismd-the-ten-kde-runs-behind-the--30-figure-listed-the-code-and-input-that-made-them-described-and-all--intermediate-data-are-preserved-corrected-for-the-chunk-files) 2026-12-16 — DISTRIBUTIONAL_ANALYSIS.md: the ten KDE runs behind the ≈ 30% figure listed, the code and input that made them described, and "all … intermediate data are preserved" corrected for the chunk files |
 | 316 | 2026-12-17 | iso | 13642 | [open](HISTORY.md#2026-12-17--the-citation-gates-pin-notes-24-reworded-to-drop-current-occurrence-totals-and-counted-line-steps-six-corrected-cx-37h-t-claudemds-line-count-is-no-longer-held) 2026-12-17 — the citation gate's pin notes: 24 reworded to drop current occurrence totals and counted line steps, six corrected (CX-37H-T); CLAUDE.md's line count is no longer held |
 | 317 | 2026-12-18 | iso | 13694 | [open](HISTORY.md#2026-12-18--solvemds-438-solution-analyses-results-of-the-sample-that-were-stated-as-forced-by-c1c5-and-the-scope-of-mandatory-for-boundaries-25-27) 2026-12-18 — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, and the scope of "mandatory" for boundaries {25, 27} |
+| 318 | 2026-12-18 | iso | 13733 | [open](HISTORY.md#2026-12-18--the-dated-page-notes-of-cx-37h-u-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-18 — the dated page notes of CX-37H-U are taken off the pages and kept in the ledger |
 
 ## Sections with no date in the heading, in file order
 

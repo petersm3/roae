@@ -2580,7 +2580,7 @@ Tracked in detail in `LONG_TERM_PLAN.md` (project-local staging in
    same three scales. No 4-set identifies King Wen beyond 10T, so the
    4-boundary framing is scale-bounded, not a live hypothesis. The
    greedy search selected boundaries 25 and 27 in each of the four datasets
-   tested. ⚠ *(reworded 2026-12-18, CX-37H-U: this said that the sub-claim of a mandatory {25, 27} survived every scale and partition tested and is the one durable part. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)* Full table, method and scope note in
+   tested. Full table, method and scope note in
    [PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md);
    the 560T survivor-count correction is in
    [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md).

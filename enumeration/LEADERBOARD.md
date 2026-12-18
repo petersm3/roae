@@ -203,7 +203,7 @@ interacts very differently with different position-2 pairs.
   - The d3 10T analysis of the now-deprecated `f7b8c4fb…` file found **8** working 4-sets, all containing {25, 27} and two of `{1,2,3,4,5,6}` (not
     {21, 22}).
   - **Implication**: the broader "one-of-{2,3} ∪ one-of-{21,22}" phrasing is d2-specific.
-    Only boundaries 25 and 27 occur in every working four-set in both 10T analyses. ⚠ *(reworded 2026-12-18, CX-37H-U: this item gave the four-boundary minimum and the two boundaries' place in every working 4-set without the 10T budget, and called the two boundaries' status mandatory and stable across partition depths. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+    Only boundaries 25 and 27 occur in every working four-set in both 10T analyses.
 - **Whether the "estimated dead" branches are truly dead.** They produced zero valid ⚠ **[NOTE 2026-11-01 — answered for the 742M archive: §[11] gives every one of the 12 pairs a positive first-level count (see the qualifier under the position-2 table), and the dead-branch classification is retired. CX-35X-I.]**
   orderings in partial exploration, but exhaustive proof requires completing them. Four branches
   previously classified as dead were reclassified as live in the 10T run.

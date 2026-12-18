@@ -84628,8 +84628,8 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R43  each of the 43 wording changes put back (the old text in place of the new), one at a time
 #        (the four output lines of solve.py among them)
-#   N01  the dated note of the CITATIONS.md place removed
-#   N02  the note of the CRITIQUE.md place names CX-37H-K, not this entry
+#   N01  a warning sign put back at the end of SOLVE.md line 502
+#   N02  the id of the first entry written at the end of CITATIONS.md (no page may name it)
 #   F01  the three blank lines around SOLVE.md line 516 and line 518 turned into fences of four, three and four
 #        backticks (the mutant OpenAI Codex built against the parity check of an earlier class, D728R1-07)
 #   F02  an HTML comment opened at the end of the blank line above SOLVE.md line 502
@@ -84653,6 +84653,7 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 #        the closing brace of the table; K08 a second inventory row for the same file, line, kind and token with
 #        class 2 and review wrong-review (OpenAI Codex, Q1328R2-03)
 #   L07-L09 must be reported by the ENTRY check alone and K07, K08 by the MARKER check alone (ONLY, below).
+#   L04  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to SOLVE.md line 527 (between two places, outside both pins);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to CITATIONS.md.
 # The counterexample test has its own controls: five orderings that each break a rule, with the rules they break.
@@ -84660,7 +84661,7 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 
 
 class TestQ1328SampleScope(unittest.TestCase):
-    """Q-1328 (CXA below; state A of two): exact pins for that change, and a check of its counterexamples.
+    """Q-1328 (CXA below; state B of two): exact pins for that change, and a check of its counterexamples.
     Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the two entry ids,
     the date and the new backlog row (CXA, CXB, DATE, ROW) are written as fixed tokens, so filling those four
     constants, and the same four strings in the pages, the ledger and HISTORY.md, needs no re-pin. A pinned text
@@ -84668,10 +84669,10 @@ class TestQ1328SampleScope(unittest.TestCase):
     What is asserted:
     (1) PLACES: for each of the twenty-four places (four of them single output lines of solve.py), the sha256 of
         its changed lines together with the one line above and the one line below them, at those line numbers;
-    (2) ABSENT: each phrase occurs zero times anywhere in its file;
+    (2) ABSENT: each phrase occurs zero times anywhere in its file (in state B that includes the first entry's id in the five pages);
     (3) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
-        from it up to the next "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the
-        HISTORY.md section; and each entry id of this change heads exactly one entry (the first id) or none (the second) in the ledger, whatever its title
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256: the ledger entries and the
+        HISTORY.md sections; and each entry id of this change heads exactly one entry in the ledger, whatever its title
         and however the heading is spaced (up to three spaces before the hashes, spaces or tabs after them, the id
         followed by a space, a tab or the end of the line);
     (4) COUNTEREXAMPLES: each ordering that the ledger entry names is rebuilt from verify.py's KW list by the
@@ -84716,33 +84717,33 @@ class TestQ1328SampleScope(unittest.TestCase):
     HIST = "documentation/HISTORY.md"
     MSCRIPT = "scripts/correction_marker_inventory.sh"
     MTSV = "documentation/CORRECTION_MARKER_INVENTORY.tsv"
-    CXB_ENTRIES = 0   # entries headed by CXB in this state
+    CXB_ENTRIES = 1   # entries headed by CXB in this state
     MARKERS = (   # (file, line, token of the marker row, review under the key): class 1, no legs
         (CRIT, 5, "Corrected", "reviewed:note-already-says-the-boundary-minimum-did-not-shift"),
         (SOLVE, 568, "CORRECTED", "reviewed:bullet-already-says-orientation-is-definitional"),
         (SOLVE, 612, "CORRECTED", "reviewed:status-already-gives-the-measured-pair-counts"),
     )
     PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
-        (SOLVE, 306, 308, "463913452708c71e58cdc5669e987a7d7665a394d88313ba7f42cf55eff1def8"),
-        (SOLVE, 389, 391, "1f6d068f4af23d8d794245ecd3b767cec207e7a5f84904a98df5e736308a420c"),
+        (SOLVE, 306, 308, "3ac045ec0cdf1b99a7e97661cad60075605b9522346d6fa62889d72725093d5f"),
+        (SOLVE, 389, 391, "977b761236e8aed6bb53c2468f0636c504f517c9620457c39efec92feca5f288"),
         (SOLVE, 397, 397, "3773b5d77ded21846d65db6c76af23478a9eb752e8af91a4450ba1dd00a5d091"),
-        (SOLVE, 413, 413, "e031cfafd68fd0db5188807cbe671705a533a16ee7998da7e3c5408acb7b6f9f"),
+        (SOLVE, 413, 413, "c74ef079d8c2323136b32f170b2b30ce25f8912fa4b758f7f0116a4646ebbced"),
         (SOLVE, 490, 490, "35e37adb9d4a1841541513f0c7959e60e4bd5977ec8e7eacaa7acb4767412a3e"),
-        (SOLVE, 500, 502, "799869c7496c67a4f38ad1d4c7e297ba7843e1c5351e92ac5589afbb5376b9e5"),
-        (SOLVE, 506, 520, "aed703cf57ecf930c44ce77149fa2d0c9ca2f2b01add1ea5703f25efef0c4070"),
+        (SOLVE, 500, 502, "f676466b1e30aa742672451f9ae4fa9e8dd1979838042b1a9626b3d71a1499b5"),
+        (SOLVE, 506, 520, "1b570f9f17c3c7172d25ce447fa0c3a610e128d88944ac77c8d68d8ed58891e9"),
         (SOLVE, 524, 524, "923f4182c686a6744c8d869e00197a9d61c229c87dae5d009d5213cc70a2a62c"),
-        (SOLVE, 530, 534, "2b4848a4f65355338e826ea94dd736055569904b1171357be930eedf76857647"),
-        (SOLVE, 538, 540, "6681dfd39fcbf2e4e4619dd4988da4aedcbd01d575aa70c66783f1cbffa5703b"),
-        (SOLVE, 544, 546, "949ad7bd13f80eabfd7885d1c3d0cd863912ac1cc9649114224fdbc5b23644ba"),
-        (SOLVE, 550, 556, "e79693b2a7ddaed9c87cb15ef0639bfa7616a6fa06a92c0777f4b2e736eeb7ff"),
-        (SOLVE, 560, 560, "bfc4a1a5af96258777ce5a964088c446309330742bf38e34db1b23d2839bf7bc"),
-        (SOLVE, 568, 568, "168a8550604aa88b319b4dc7a32fe5b00992a179fd7a0de14e19d1c92e63b501"),
-        (SOLVE, 612, 612, "aef3bb120af4137c7b6234a4b9441011a0629acacdf46a7b637c6481736192bd"),
-        (SOLVE, 693, 693, "eb9a7087d595958932aafb19da411bc0e6ef8a4247f508910a8bc0c282c9dc60"),
-        (CRIT, 5, 5, "9d238a226c099bcf2a234c6f6ce06aa277a71413dab94e75068e466e69c3c694"),
-        (CIT, 2138, 2138, "07ae58d98da0e11aa46c51ff1610e7a1f7a3c661512bf1c3f684dfd979776899"),
-        (LEAD, 198, 206, "2c78ad9a352b1c6bb4e5a327a18e4b73f91f9ae1e8e23b627b9f53b5f5c91d1e"),
-        (DEV, 2582, 2583, "6a3ad94daf4b9b0bf76e3e608839989b9e29bdb8413d2a206a7f7ab200b8ec10"),
+        (SOLVE, 530, 534, "b8a57fb194027f9c0ea804cba52db60e6bb731b9dc64a49e35cdfad512d918fa"),
+        (SOLVE, 538, 540, "f6dff31ec80acb4a55c0a07bd9310225a1ee5d71b4f66f639ac65cb7b236ba5a"),
+        (SOLVE, 544, 546, "22c5fe6614d631ade4596678e13b24ee85bd36f75fb5fe23ea207f317afe1001"),
+        (SOLVE, 550, 556, "383670c28b8caace2916d2e86b989174962b29d38594c2d96d632b7bf730f4ec"),
+        (SOLVE, 560, 560, "33ba9ea096469fb796e782d9d46cc86e6fe0dce6d232ef07225d1ca0950a274e"),
+        (SOLVE, 568, 568, "d935fa266e6d24e8c33fdafffa3015c8b2426e2685e6092dc320f3cd606147da"),
+        (SOLVE, 612, 612, "d00e1c3b68a09175af119a09816ef136e1b5111123b691b23ea3c53034ada833"),
+        (SOLVE, 693, 693, "c9799d603326cbbcdb27f225e39a9f48bb0b4ed76282429336dab823cffe1072"),
+        (CRIT, 5, 5, "2f67907c84606ae9dfeced8365bac50ebb45666180d7a0ee11535577f381e8fc"),
+        (CIT, 2138, 2138, "28ceb75ddbb8898626b123b9936a7ef72754caf5c18b54f373d66876e62b2d9a"),
+        (LEAD, 198, 206, "754ace941cfdd0e47896181ecaacca069b18977c6de12865943331388eebcf89"),
+        (DEV, 2582, 2583, "94a82d0a8c63f99d4cda9a390c83788f38cf91e91e2e9e005a298915b1555917"),
         (PY, 3416, 3416, "9a883d032c11c31bb7312ae8607b57bae86ace0d794ca1abddef374f7b9424b2"),
         (PY, 3482, 3482, "df055a176015dc4f3998cb35a5bae49beda73aefae659f923a1988c82f791ffc"),
         (PY, 3511, 3511, "5b70962c3175e4d8cf5b66d4f42dd63eb891f0f3103d739b4e91a3d194cc563e"),
@@ -84785,12 +84786,21 @@ class TestQ1328SampleScope(unittest.TestCase):
         (PY, "same in ALL solutions"),
         (PY, "ALL survivors share are forced"),
         (PY, "Universal adjacencies (forced by rules)"),
+        (SOLVE, "%CXA%"),
+        (CRIT, "%CXA%"),
+        (CIT, "%CXA%"),
+        (LEAD, "%CXA%"),
+        (DEV, "%CXA%"),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, "## %CXA% — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, with counterexamples, and the scope of \"mandatory\" for boundaries {25, 27}",
          "64d7675a778e72f5b045da256f049723badbf68e45630d514dd6ab5cce443279"),
         (HIST, "## %DATE% — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, and the scope of \"mandatory\" for boundaries {25, 27}",
          "049db158c8887d3220f36b9d6b60edbfe4a2c5256ef379269e358f826f2796c0"),
+        (LEDGER, "## %CXB% — the eighteen dated page notes of %CXA% are taken off the pages and kept here",
+         "5698f559040c1c2e19f2cbe80d02ee4d2f232c0bef2a43a817736a37db34aac9"),
+        (HIST, "## %DATE% — the dated page notes of %CXA% are taken off the pages and kept in the ledger",
+         "3361a8f3b6188f8922c0a0f9ada04f3951f2b26bf5cc9a0426f22104a2795fe2"),
     )
     REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
         (SOLVE, "at positions 2/3 and 24/25 occur in all four runs. The three d3 runs also have a twin at 4/5.)* The edit-distance histogram peaks at 30 differing pair positions in each of the four published analyzer logs",
@@ -84803,8 +84813,8 @@ class TestQ1328SampleScope(unittest.TestCase):
          "sit at 9.96 bits and 10.63 bits — mid-pack. Their mandatory status is due to structural independence, not informational weight"),
         (SOLVE, "boundaries 25 and 27, which are in every working 4-set in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`)",
          "the mandatory boundaries"),
-        (SOLVE, "(pairs pinned, orientation free) — in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`). At 100T and 560T no set of four boundaries identifies King Wen, and {25, 27} are shown there only to be in the one greedy minimum found ([PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md)).",
-         "(pairs pinned, orientation free) — across both d2 and d3 partition depths. Why those two windows specifically? Currently unknown. Open Question: is there a combinatorial or symmetry reason these two second-half adjacencies are irreplaceable?"),
+        (SOLVE, "in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`). At 100T and 560T no set of four boundaries identifies King Wen, and {25, 27} are shown there only to be in the one greedy minimum found ([PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md)). Why those two windows specifically? Currently unknown. Open Question: why do all the working four-boundary sets in the two 10T analyses include those windows",
+         "across both d2 and d3 partition depths. Why those two windows specifically? Currently unknown. Open Question: is there a combinatorial or symmetry reason these two second-half adjacencies are irreplaceable"),
         (SOLVE, "Five pair orders in the 438-solution sample differ from King Wen by a single transposition. This comparison ignores orientations within pairs",
          "5 alternative orderings are exactly 1 swap (2 pair positions) away from King Wen"),
         (SOLVE, "Three of the five swaps preserve the within-pair distance and XOR product. The boundary distances can change, and valid orientations must still be found: with every pair kept in its King Wen orientation, each of the five swaps breaks C5. The other two swaps exchange pairs with different within-pair distances",
@@ -84869,8 +84879,8 @@ class TestQ1328SampleScope(unittest.TestCase):
          "{25, 27} mandatory status is stable across partition depth"),
         (DEV, "greedy search selected boundaries 25 and 27 in each of the four datasets",
          "mandatory-{25, 27} sub-claim survived every scale and partition tested and"),
-        (DEV, "   tested.",
-         "   is the one durable part. Full table, method and scope note in"),
+        (DEV, "   tested. Fu",
+         "   is the one durable part. Fu"),
         (PY, " in all survivors): ",
          " in ALL solutions): "),
         (PY, "marked ALL SURVIVORS occur in every survivor found by this search",
@@ -84980,14 +84990,8 @@ class TestQ1328SampleScope(unittest.TestCase):
         for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
             M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
 
-        def n01(t):
-            i = t[self.CIT].find(" ⚠ *(Reworded %s, %s:" % (self.DATE, self.CXA))
-            self.assertGreaterEqual(i, 0, "mutant precondition: the CITATIONS.md note is not there")
-            j = t[self.CIT].index(")*", i) + 2
-            t[self.CIT] = t[self.CIT][:i] + t[self.CIT][j:]
-        M.append(("N01", n01))
-        M.append(("N02", lambda t: self._rep(t, self.CRIT, "*(reworded %s, %s: this list called" % (self.DATE, self.CXA),
-                                             "*(reworded %s, CX-37H-K: this list called" % self.DATE)))
+        M.append(("N01", lambda t: self._line(t, self.SOLVE, 502, lambda l: l + " ⚠")))
+        M.append(("N02", lambda t: t.__setitem__(self.CIT, t[self.CIT] + "(%s)\n" % self.CXA)))
 
         def f01(t):
             lines = t[self.SOLVE].split("\n")
@@ -85096,6 +85100,17 @@ class TestQ1328SampleScope(unittest.TestCase):
             self._rep(t, self.MTSV, row % ("1", "reviewed:note-already-says-the-boundary-minimum-did-not-shift"),
                       row % ("1", "reviewed:note-already-says-the-boundary-minimum-did-not-shift") + row % ("2", "wrong-review"))
         M.append(("K08", k08))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 2)
+            self._rep(t, rel, "**The notes, as they stood.**", "**The notes, as they stand.**", i)
+        M.append(("L04", l04))
+
+        def h02(t):
+            rel, i = self._sec_start(t, 3)
+            self._rep(t, rel, "**Notes moved to the ledger (", "**Notes mowed to the ledger (", i)
+        M.append(("H02", h02))
+
         return M
 
     def test_each_mutant_is_reported(self):

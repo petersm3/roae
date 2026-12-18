@@ -13729,3 +13729,20 @@ line number in either file moves. Both sets of reproductions were run again on t
   and the first draft by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex reviewed the original two patches in
   round 1 (Q1328R1-01 to -15) and the revised patches in round 2. The second review preceded any changes made in
   response to it. Round 2 found Q1328R2-01 to -12; rulings and the revised wording by Fable.
+
+## 2026-12-18 — the dated page notes of CX-37H-U are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37H-V).** The eighteen dated notes that CX-37H-U put beside its reworded lines in
+  SOLVE.md, CRITIQUE.md, CITATIONS.md, LEADERBOARD.md and DEVELOPMENT.md are removed from the pages; CORRECTIONS.md
+  CX-37H-V records each one word for word. The reworded sentences are not touched, and the five pages retain their
+  line numbers.
+- **The marker inventory (CX-37H-V).** CRITIQUE.md line 5 and SOLVE.md lines 568 and 612 carry correction markers that
+  `scripts/correction_marker_inventory.sh` tracks by a hash of the line. The reviewed keys and the rows in
+  `documentation/CORRECTION_MARKER_INVENTORY.tsv` are re-keyed on the lines as they now stand, and the rows of the
+  notes' links are gone; each verdict was read again and stands.
+- **Tests.** `TestQ1328SampleScope` retakes its place pins on the lines without the notes, requires that CX-37H-U be
+  named nowhere in the five pages, pins the new ledger entry and this section, and checks the re-keyed rows. Its pins
+  fail on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`); OpenAI Codex
+  (`gpt-6.3-astra`) reviewed the original two patches in round 1 and the revised patches in round 2. The second review
+  preceded any changes made in response to it.

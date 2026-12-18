@@ -44795,3 +44795,99 @@ text for most of its findings and that text is used here, changed where the "Rev
 round Codex worked from the two patches and a clone of the public tree at the parent commit. In round 2 it ran this
 change's test class on both states; it did not run the full test suite or the shell documentation gates in either
 round.
+
+## CX-37H-V — the eighteen dated page notes of CX-37H-U are taken off the pages and kept here (documentation/SOLVE.md; documentation/CRITIQUE.md; documentation/CITATIONS.md; enumeration/LEADERBOARD.md; documentation/DEVELOPMENT.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-18.** **What changed.** CX-37H-U reworded thirty-nine lines on five pages and put eighteen dated notes
+beside them. This entry removes those eighteen notes from the pages and records each one below, word for word. The
+record of that change is kept in this ledger and not on the pages. The reworded sentences themselves are not touched:
+after this entry each page reads as CX-37H-U left it, without the note. The old wording of every place, the new
+wording and the reasons are in CX-37H-U above. Line numbers are those of the parent tree; the five pages retain their
+line numbers, and each note was the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **SOLVE.md line 306.** ⚠ *(reworded 2026-12-18, CX-37H-U: the last sentence gave a peak at 16 differences and a
+  second one at 29. The histogram of each of the four analyzer logs has its mode at 30. The sentence before it gave
+  distance-2 twins at positions 4/5 "at every canonical scale"; the d2 10T log has none there.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 308.** ⚠ *(reworded 2026-12-18, CX-37H-U: this sentence gave the 0.0018% as measured among the
+  solutions "in the full enumeration". No published run is attached to the figure. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 391.** ⚠ *(reworded 2026-12-18, CX-37H-U: the paragraph above called the result for the two
+  boundaries a stable finding without naming the two 10T analyses, and this one gave 10.63 bits for boundary 27, where
+  the log has 10.6354, and gave structural independence as the cause. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes
+  the old wording.)*
+- **SOLVE.md line 413.** ⚠ *(reworded 2026-12-18, CX-37H-U: this sentence gave its scope as both partition depths, and
+  its closing question called the two adjacencies irreplaceable. The line that introduces the two boundaries, above,
+  called them "the mandatory boundaries" with no scope. That the two are in every working 4-set is shown in the two
+  10T analyses. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 502.** ⚠ *(reworded 2026-12-18, CX-37H-U: this paragraph said that position 31 never takes part in a
+  swap and called it the most constrained position of the free region. The first line of this subsection gave the five
+  swaps without naming the 438-solution sample, and the paragraph above called three of the swaps exchanges of
+  interchangeable parts. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 520.** ⚠ *(reworded 2026-12-18, CX-37H-U: the sentence above the table said that most of the
+  differences are forced by the rules, the last column of the table was headed "Forced?", and the two paragraphs under
+  the table called the absence of the pure trigrams and the 3/3/3 distribution forced, the first of them in every
+  valid ordering. Both hold in the sample because of the pairs that its orderings share, and the exchange of positions
+  12 and 27 shows that C1–C5 do not force them. This conclusion gave the remaining hexagrams as the cause of every
+  difference in the table. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 534.** ⚠ *(reworded 2026-12-18, CX-37H-U: this subsection called the complement distance constraint
+  a rule that the two members of each super-pair be near each other, gave the match rates and the locked complement
+  partners without naming the sample and its explanation of them as a fact, called the self-complementary pairs more
+  rigid than any other pair of the free region and gave that as the reason why Pair 31 takes part in no swap, and said
+  here that C7 constrains Pair 24 through the budget. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old
+  wording.)*
+- **SOLVE.md line 540.** ⚠ *(reworded 2026-12-18, CX-37H-U: the maximum was said to be among all solutions; it is
+  among the 438 solutions of the sample. The last sentence spoke of every single heuristic.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 546.** ⚠ *(reworded 2026-12-18, CX-37H-U: this sentence said that the seven bigrams are forbidden in
+  all solutions and forced by the rules; six of the seven occur in orderings that satisfy C1–C5. The paragraph above
+  called its three bigrams forbidden only in King Wen. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old
+  wording.)*
+- **SOLVE.md line 556.** ⚠ *(reworded 2026-12-18, CX-37H-U: the four paragraphs of this subsection now name the
+  sample. The first spoke of each valid ordering, of the center of the solution space and of the top 6%, without the
+  tie. The second also said that the most common pairs of the nine positions do not form a valid ordering together,
+  which is not shown and is taken out. The third called King Wen central in terms of closeness.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 560.** ⚠ *(reworded 2026-12-18, CX-37H-U: the last sentence said that neither measurement reveals a
+  hidden rule, and the two percentiles stood without a statement that their population is not recorded.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 568.** ⚠ *(reworded 2026-12-18, CX-37H-U: this said that four different pairs can end the sequence
+  validly and gave the 35% as a share of solutions. Both figures are those of the 438-solution sample.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **SOLVE.md line 612.** ⚠ *(reworded 2026-12-18, CX-37H-U: the last sentence said that the budget-slack analysis
+  remains valid as an explanation of why later positions are freer. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes
+  the old wording.)*
+- **SOLVE.md line 693.** ⚠ *(reworded 2026-12-18, CX-37H-U: this note said that the budget analysis applies within the
+  branch that fixes the pair at position 2, and that the general principle, more slack at later positions, remains
+  valid. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **CRITIQUE.md line 5.** ⚠ *(reworded 2026-12-18, CX-37H-U: this list called {25, 27} "mandatory boundaries", named
+  partition-stability claims, and gave the inclusion of the 100T set in the 560T set as the reason why its items hold
+  at 560T. Inclusion does not carry a greedy selection over to a larger dataset; the 560T analysis made the same
+  selection. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **CITATIONS.md line 2138.** ⚠ *(Reworded 2026-12-18, CX-37H-U: this item gave its scope as both d2 and d3 and called
+  the two boundaries mandatory; no set of four boundaries works at d3 100T or 560T. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37H-U quotes the old wording.)*
+- **LEADERBOARD.md line 206.** ⚠ *(reworded 2026-12-18, CX-37H-U: this item gave the four-boundary minimum and the two
+  boundaries' place in every working 4-set without the 10T budget, and called the two boundaries' status mandatory and
+  stable across partition depths. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-U quotes the old wording.)*
+- **DEVELOPMENT.md line 2583.** ⚠ *(reworded 2026-12-18, CX-37H-U: this said that the sub-claim of a mandatory {25,
+  27} survived every scale and partition tested and is the one durable part. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-U
+  quotes the old wording.)*
+
+**The marker inventory.** CRITIQUE.md line 5 and SOLVE.md lines 568 and 612 each carry a correction marker that
+`scripts/correction_marker_inventory.sh` tracks by a hash of the line. CX-37H-U re-keyed the three on the lines with
+their notes. They are re-keyed here on the lines as they now stand, and
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` carries the three new hashes and no longer has the eighteen rows of
+the notes' links. No marker's own text is changed; each verdict was read again and stands. The rows were taken from
+the script's enumeration (`--list`); the measured run that assigns classes was not repeated.
+
+**Tests.** `TestQ1328SampleScope` retakes its place pins on the lines without the notes, requires that CX-37H-U be
+named nowhere in the five pages, pins this entry and its HISTORY.md section, and requires the script's three reviewed
+keys and the table's three rows to carry the hashes of the lines as they stand. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic).
+Drafted by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex (`gpt-6.3-astra`) reviewed it together with CX-37H-U:
+the original two patches in round 1, when there were nine notes (Q1328R1-12 and -15 changed text recorded here), and
+the revised patches in round 2. The second review preceded any changes made in response to it; one note, that of
+SOLVE.md line 306, was lengthened afterwards.
