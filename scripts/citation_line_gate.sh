@@ -442,8 +442,54 @@ PINS
 )
 CONTENT_PINS="${CITGATE_CONTENT_PINS-$CONTENT_PINS_DEFAULT}"
 
+# THE ANCHOR RULE (Q-1288, 2026-12-17), judged only under --all-files --all-targets. A line citation into
+# an ANCHOR TARGET moves on any insertion above the cited line, and every such insertion then costs one
+# re-pointed number per citation. A new pointer into an anchor target names the entry's anchor instead
+# (`[CITATIONS.md](CITATIONS.md#<id>)`), or, for a record of a past tree, a revision pin (`<file>:N@<sha>`).
+# The citations kept as line numbers are budgeted per citing file: the live count (the citations this gate
+# reads, after all its exclusions) must EQUAL the row's count. More, or a file with no row: FAIL, naming
+# each citing line. Fewer, or a row for a file with none: FAIL, lower or drop the row. WHAT IS ENFORCED is
+# that equality, on the tree and the table as they stand: the gate keeps no history, so a row raised in the
+# same change that adds a citation passes HERE. That a row only ever goes down is review policy, held by
+# tests.py (TestQ1288AnchorRule pins every row by exact text, so a raised row is a visible edit there).
+# A malformed row (count not a positive integer, empty reason, a target that is not an anchor
+# target, a second row for one pair) is an ERROR. A target that is not tracked in the measured tree is not
+# judged (the COUNT line says how many are; tests.py pins targets=1 on the real tree).
+# KNOWN LIMITS. (1) The rule counts what this gate READS. A citation in a form or a file the gate does not
+# read, or one it excludes as a record (a revision pin, a dated row, a Codex locator, an excluded ledger
+# path), is not counted: the population and the exclusions are this gate's, with their blind spots.
+# (2) A swap inside one file (one citation removed, one added) keeps the count, and so does a single line
+# widened to a range; leg B judges a new citation's content only in the file types it reads.
+# ANCHOR_TARGETS: one tracked path per line. LINECITE_BUDGET: <citing file> TAB <target> TAB <count> TAB
+# <reason>. The reason says what each pointer points at, in words, under the Q-1287 note rule (no line
+# number of any kind); the gate's [SHIFT] lines say where. CITGATE_ANCHOR_TARGETS and CITGATE_LINECITE_BUDGET
+# override the two (for fixtures). They are read with `-`, so an EMPTY value is a value: BOTH empty switch
+# the rule off (the targets alone empty leave the default rows naming no anchor target, a malformed-row
+# ERROR; the budget alone empty leaves every counted citation above its row, a FAIL). pre_push_gate.sh
+# refuses both names when inherited, empty or not (Q-949; CITGATE_BASE is the one CITGATE_* name it drops
+# instead of refusing).
+ANCHOR_TARGETS_DEFAULT=$(cat <<'BUDGET'
+documentation/CITATIONS.md
+BUDGET
+)
+ANCHOR_TARGETS="${CITGATE_ANCHOR_TARGETS-$ANCHOR_TARGETS_DEFAULT}"
+LINECITE_BUDGET_DEFAULT=$(cat <<'BUDGET'
+# citing file	target	count	reason
+documentation/CITATIONS.md	documentation/CITATIONS.md	1	the WITHDRAWN marker's pointer to its section's preamble sentence; a dated note, kept as written
+documentation/RETRACTED_PHRASES.tsv	documentation/CITATIONS.md	2	two registry notes' census sites (the Huang Shisheng entry; the C1 pair-structure sentence); records of a registration
+documentation/SOLVE_C_CLI.md	documentation/CITATIONS.md	1	the dated correction note's pointer to the goldenberg1975 ledger entry
+documentation/VERIFY.md	documentation/CITATIONS.md	2	the dated note's two sites that carry "validated estimates"
+scripts/corrections_inventory.sh	documentation/CITATIONS.md	1	the comment on the C3 scope-qualifier marker; keeps that marker gate-anchored in the marker inventory
+scripts/doc_gates.d/80_repro_reach_claim_shapes.sh	documentation/CITATIONS.md	2	the two comments on the wrapped "strongest measured literature" bullet the gate guards
+tests.py	documentation/CITATIONS.md	4	fixtures and a test that need a marker line (two markers, three citations) or the title line (one); they keep those markers gate-anchored
+BUDGET
+)
+LINECITE_BUDGET="${CITGATE_LINECITE_BUDGET-$LINECITE_BUDGET_DEFAULT}"
+
 _run_all() { # $1 root  $2 base ref  $3 base-explicit (1|"")  $4 pins  $5 all-targets (1|"")  $6 target pins  $7 content pins
-  ROOT="$1" BASE="$2" BASE_EXPLICIT="$3" PINS="$4" ALLT="${5:-}" TPINS="${6:-}" CPINS="${7:-}" python3 - <<'PYEOF'
+  # (Q-1288) the anchor rule's two tables travel as the environment, $ANCHOR_TARGETS and $LINECITE_BUDGET
+  ROOT="$1" BASE="$2" BASE_EXPLICIT="$3" PINS="$4" ALLT="${5:-}" TPINS="${6:-}" CPINS="${7:-}" \
+    ATGT="${ANCHOR_TARGETS-}" LCB="${LINECITE_BUDGET-}" python3 - <<'PYEOF'
 import difflib, hashlib, os, re, subprocess, sys
 from collections import Counter, defaultdict
 root, base, base_explicit, pins_raw = (os.environ[k] for k in ("ROOT", "BASE", "BASE_EXPLICIT", "PINS"))
@@ -609,10 +655,12 @@ BTFILE = re.compile(r'`([^`\s]+\.[A-Za-z]{1,5})`:(?=\d)')
 MDLINK = re.compile(r'\[[^\]\n]*\]\(`?([^)\s#`]+\.[A-Za-z]{1,5})`?\):(?=\d)')
 def cites(line, citer, prev=(), quiet=False):
     """(target, lo, hi, text) for every live citation on the line; exclusions counted."""
-    if allt:     # a markdown link glued to its line number, `[CITATIONS.md](CITATIONS.md):2105`, is the
+    if allt:     # a markdown link glued to its line number, `[CITATIONS.md](CITATIONS.md):<N>`, is the
         # same citation: read it as one -- and a link destination is RELATIVE TO THE CITING DOCUMENT
         # (F05-011#16), so it is rewritten to that tracked path when there is one, never left bare for
         # a root-level homonym to win.
+        # (Q-1288) the example above is written with <N>, not a number: with digits it is itself a live citation
+        # of whatever tracked file bears that name, now or later.
         def _mdl(m):
             rel = os.path.normpath(os.path.join(os.path.dirname(citer), m.group(1)))
             return " " + (rel if rel in tracked_set else m.group(1)) + ":"
@@ -1056,6 +1104,7 @@ pend, a2 = [], Counter()
 # so a second new line cannot re-use an old citation the first one already took.
 _a2_avail = {}
 bstate, sh_ck, sh_st, att_seen = {}, Counter(), Counter(), Counter()
+anc_at = defaultdict(list)
 cunchk = []   # Q-1141: unanchored citations on doc-gate comment lines
 totA = totB = checked = 0
 for p in files:
@@ -1174,6 +1223,7 @@ for p in files:
         for tg, lo, hi, t in cs_line:
             h = chash(tsrc(tg)[0], lo, hi)
             att_seen[(p, tg, h)] += 1    # every citation, so an attested pin means the same in both modes
+            anc_at[(p, tg)].append((li, t))    # (Q-1288) the anchor rule counts exactly these
             cite_at[(p, tg, h)].append((li, lo, hi))
             if not isb:                  # outside leg B's scope: only an ATTESTED pin can vouch for it
                 bstate[(p, li, tg, lo, hi)] = ("unchk", None, h)
@@ -1228,6 +1278,22 @@ for r in cpins_raw.split("\n"):
               "TAB reason): %r" % r); sys.exit(0)
     if allt or f[1] == "solve.c":
         cpins[(f[0], f[1], f[2])] += 1
+
+# Q-1288 THE ANCHOR RULE (see ANCHOR_TARGETS above): read only under --all-targets. One row per (citing file,
+# target); a malformed row is an ERROR, as for the pin tables.
+anc_t, budget, anc_rows = [], {}, []
+if allt:
+    anc_t = [x.strip() for x in os.environ.get("ATGT", "").split("\n") if x.strip() and not x.lstrip().startswith("#")]
+    for r in os.environ.get("LCB", "").split("\n"):
+        if not r.strip() or r.lstrip().startswith("#"):
+            continue
+        f = r.split("\t")
+        if (len(f) < 4 or not f[0] or f[1] not in anc_t or not re.fullmatch(r'[0-9]+', f[2]) or int(f[2]) < 1
+                or not "\t".join(f[3:]).strip() or (f[0], f[1]) in budget):
+            print("ERROR malformed LINECITE_BUDGET row (need citing file TAB anchor target TAB count >= 1 TAB reason, "
+                  "one row per citing file and target): %r" % r); sys.exit(0)
+        budget[(f[0], f[1])] = f[2]            # the count as written; compared as a number below
+        anc_rows.append((f[0], f[1], "\t".join(f[3:])))
 
 if totB == 0 or checked == 0:
     print("ERROR leg B found %d citation(s), %d checkable -- measured nothing" % (totB, checked)); sys.exit(0)
@@ -1371,7 +1437,31 @@ for _row in _lt.split("\0"):
         _head_blob[_path] = _meta.split()[2]
 _mism = sorted(x for x, h in _read_blobs.items() if _head_blob.get(x) != h)
 print("MEASURED_BYTES_EQUAL_HEAD %s %d" % ("NO" if (_rcl != 0 or _mism) else "YES", len(_read_blobs)))
-bad = list(note_bad)
+# Q-1288: the anchor rule. The live count of line citations per (citing file, anchor target) equals the row.
+anc_bad = []
+if allt:
+    for f0, f1, note in anc_rows:      # the budget's reasons are notes too (Q-1287): what, never where
+        forms = [nm for nm, rx in NOTE_FORMS if rx.search(note)]
+        if forms:
+            note_bad.append("budget reason stores a line number (LINECITE_BUDGET row for %s -> %s, form %s): say what "
+                            "each pointer points at, not where" % (f0, f1, "+".join(forms)))
+    live_t = [x for x in anc_t if x in tracked_set]
+    seen_f = {k: v for k, v in anc_at.items() if k[1] in live_t}
+    for k in sorted(set(seen_f) | {k for k in budget if k[1] in live_t}):
+        n, b = len(seen_f.get(k, ())), int(budget.get(k, "0"))
+        if n > b:
+            anc_bad.append("anchor rule (Q-1288): %s cites %s by line number %d time(s), above its LINECITE_BUDGET row "
+                           "(%s) -- point at the entry's anchor instead, %s#<id>, or revision-pin a record of a past "
+                           "tree, <file>:N@<sha>: %s" % (k[0], k[1], n, b if k in budget else "no row",
+                                                       os.path.basename(k[1]),
+                                                       ", ".join("%s:%d %s" % (k[0], li, t) for li, t in seen_f[k])))
+        elif n < b:
+            anc_bad.append("anchor rule (Q-1288): %s cites %s by line number %d time(s), below its LINECITE_BUDGET row "
+                           "(%d) -- the budget only goes down: lower or drop the row" % (k[0], k[1], n, b))
+    print("COUNT anchor-rule targets=%d files=%d line-cites=%d budget=%d"
+          % (len(live_t), len([k for k in seen_f if seen_f[k]]), sum(len(v) for v in seen_f.values()),
+             sum(int(budget[k]) for k in budget if k[1] in live_t)))
+bad = list(note_bad) + anc_bad
 if no_pinloc:
     bad.append("PINLOC: %d pin row(s) in scope matched no citation in this run, so no line says where their "
                "pinned text stands: " % len(no_pinloc) + ", ".join(no_pinloc[:8]))
@@ -1762,6 +1852,163 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   grep -q '^WEAKGONE ' <<<"$q5o" || { echo "  [gate] leg Q5 did not report the unmatched content pin"; rc=1; }
   [ "$q6" = FAIL ] || { echo "  [gate] leg Q6 (content pin, cited content changed) gave $q6, want FAIL"; rc=1; }
   [ "$rc" = 0 ] && echo "  [ok] red-test content rule (Q-572): Q1=PASS Q2=FAIL(off-by-two, alone) Q3=FAIL(print arg) Q4=PASS(pinned) Q5=FAIL(pin unmatched) Q6=FAIL(pinned content changed)"
+  # Q-1288 THE ANCHOR RULE (2026-12-17), on a fifth throwaway repo whose anchor target is refs.md. The sandbox
+  # passes its own target and budget, as the legs above pass their own pin tables. refs.md: the alpha entry's
+  # anchor on line 3 and its text on line 4, the beta entry's anchor on line 5 and its text on line 6. notes.md
+  # cites solve.c and other.md (not an anchor target), so leg B always has something to measure.
+  # (Every number is a printf ARGUMENT, so this file carries no literal citation of its own.)
+  R5="$W/r5"; mkdir -p "$R5/documentation"; rc5=0
+  G5() { git -C "$R5" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G5 init -q
+  printf 'static int kc_widget_count;\n' >"$R5/solve.c"
+  mk_r5() { { printf "$1"; printf '# Refs\n\n<a id="alpha"></a>\n**Alpha 1999.** The alpha_ledger_entry text.\n<a id="beta"></a>\n**Beta 2001.** The beta_ledger_entry text.\n'; } >"$R5/refs.md"; }
+  mk_r5 ''
+  printf 'The gamma_word_entry line.\n' >"$R5/other.md"
+  N5='The counter `kc_widget_count` lives at solve.c:%d.\n\nThe `gamma_word_entry` line is other.md:%d.\n'
+  CA='The `alpha_ledger_entry` entry is at refs.md:%d.\n'
+  CB='\nThe `beta_ledger_entry` entry is at refs.md:%s.\n'
+  printf "$N5" 1 1 >"$R5/notes.md"; printf "$CA" 4 >"$R5/doc.md"
+  # (Codex round 4, finding 3) -f: a user's ignore rules (a global `*.txt`, say) do not keep a fixture file out
+  c5() { G5 add -A -f && G5 commit -q -m "$1" || { echo "  [gate] anchor-rule fixture: the commit '$1' failed -- the legs after it measured another tree"; rc5=1; }; }
+  c5 base
+  AT5='refs.md'; B5=$(printf 'doc.md\trefs.md\t1\tselftest row: the alpha entry')
+  av() { ANCHOR_TARGETS="$AT5" LINECITE_BUDGET="$1" verdict_all "$R5" HEAD "" "" "${2-1}" ""; }
+  acount() { printf 'COUNT anchor-rule targets=%d files=%d line-cites=%d budget=%d' "$@"; }
+  one_v() { [ "$(grep -c '^VERDICT ' <<<"$1")" = 1 ]; }
+  l0=$(av "$B5"); l0o=$(cat "$OUT")                                  # L0: one citation, row 1 -> PASS
+  printf "$CA$CB" 4 6 >"$R5/doc.md"; c5 l1
+  l1=$(av "$B5"); l1o=$(cat "$OUT")                                  # L1: a second pointer, same file -> FAIL
+  l6=$(av "$B5" ""); l6o=$(cat "$OUT")                               # L6: the same tree, plain --all-files
+  printf "$CA"'\nThe `beta_ledger_entry` entry is in [refs.md](refs.md#beta).\n' 4 >"$R5/doc.md"; c5 l1a
+  l1a=$(av "$B5"); l1ao=$(cat "$OUT")                                # L1a: as an anchor link -> PASS
+  printf "$CA$CB" 4 "6@$(git -C "$R5" rev-parse --short=12 HEAD)" >"$R5/doc.md"; c5 l1b
+  l1b=$(av "$B5"); l1bo=$(cat "$OUT")                                # L1b: with a revision pin -> PASS
+  printf "$CA" 4 >"$R5/doc.md"; printf "$CA" 4 >"$R5/other2.md"; c5 l2
+  l2=$(av "$B5"); l2o=$(cat "$OUT")                                  # L2: a file with no row -> FAIL
+  rm "$R5/other2.md"; printf 'The `alpha_ledger_entry` entry is in [refs.md](refs.md#alpha).\n' >"$R5/doc.md"; c5 l3
+  l3=$(av "$B5"); l3o=$(cat "$OUT")                                  # L3: the citation removed -> FAIL
+  printf "$CA"'\nThe `gamma_word_entry` line is other.md:%d.\n' 4 1 >"$R5/doc.md"; c5 l4
+  l4=$(av "$B5"); l4o=$(cat "$OUT")                                  # L4: another target, same file -> PASS
+  printf "$CA" 4 >"$R5/doc.md"; c5 l5
+  mk_r5 '# an inserted line\n'; printf "$CA" 5 >"$R5/doc.md"          # L5a: insertion above, citation re-pointed (uncommitted)
+  l5a=$(av "$B5"); l5ao=$(cat "$OUT")
+  [ "$(sed -n 1p "$R5/refs.md")" = '# an inserted line' ] && [ "$(cat "$R5/doc.md")" = "$(printf "$CA" 5)" ] \
+    || { echo "  [gate] anchor-rule fixture: leg L5a's insertion or re-pointed citation is not in the tree"; rc5=1; }
+  c5 l5a; sed -i '5s/ text\./ text, edited in place./' "$R5/refs.md"  # L5b: the cited line edited (uncommitted)
+  [ "$(sed -n 5p "$R5/refs.md")" = '**Alpha 1999.** The alpha_ledger_entry text, edited in place.' ] \
+    || { echo "  [gate] anchor-rule fixture: leg L5b's edit of the cited line did not apply"; rc5=1; }
+  l5b=$(av "$B5"); l5bo=$(cat "$OUT")
+  mk_r5 ''; printf "$CA" 4 >"$R5/doc.md"; printf "$N5$CB" 1 1 6 >"$R5/notes.md"; c5 l7
+  B7=$(printf '%s\nnotes.md\trefs.md\t1\tselftest row: the beta entry' "$B5")
+  l7a=$(av "$B7"); l7ao=$(cat "$OUT")                                # L7a: one each, rows 1 and 1 -> PASS
+  printf 'The `alpha_ledger_entry` entry is in [refs.md](refs.md#alpha).\n' >"$R5/doc.md"
+  printf "$N5$CB"'\nThe `alpha_ledger_entry` entry is at refs.md:%d.\n' 1 1 6 4 >"$R5/notes.md"; c5 l7
+  l7=$(av "$B7"); l7o=$(cat "$OUT")                                  # L7: moved from doc.md to notes.md -> FAIL
+  printf "$N5" 1 1 >"$R5/notes.md"; printf "$CA" 4 >"$R5/doc.md"; c5 l8
+  l8_bad=""                                                          # L8: malformed rows -> ERROR
+  for _r in "doc.md	refs.md	0	selftest row" "doc.md	refs.md	x	selftest row" "doc.md	refs.md	1	 " \
+            "doc.md	other.md	1	selftest row" "$B5
+$B5"; do
+    _v=$(av "$_r"); grep -q '^ERROR malformed LINECITE_BUDGET row' "$OUT" && [ "$_v" = ERROR ] || l8_bad="$l8_bad [$(head -c 30 <<<"$_r" | tr '\t\n' '  ')]($_v)"
+  done
+  l8z=$(av "$(printf 'doc.md\trefs.md\t01\tselftest row: the alpha entry')"); l8zo=$(cat "$OUT")   # L8z: `01` is the number 1 -> PASS
+  l9=$(av "$(printf 'doc.md\trefs.md\t1\tselftest row: the alpha entry, %s' 'line 4')"); l9o=$(cat "$OUT")   # L9: the note rule -> FAIL
+  printf "$CA" 4 >"$R5/documentation/HISTORY.md"; c5 l10
+  l10=$(av "$B5"); l10o=$(cat "$OUT")                                # L10: an excluded ledger path -> PASS
+  printf "$CA" 4 >"$R5/extra.txt"; c5 l11
+  git -C "$R5" ls-files --error-unmatch extra.txt >/dev/null 2>&1 \
+    || { echo "  [gate] anchor-rule fixture: leg L11's extra.txt is not tracked, so the leg did not measure it"; rc5=1; }
+  l11=$(av "$B5"); l11o=$(cat "$OUT")                                # L11: no row, from a .txt (not a leg-B file type) -> FAIL
+  # (Codex round 2, finding 6) two wrong counters passed L0..L11: one that counts a (line, citation) pair once,
+  # and one that drops the rule's verdicts when the base is explicit, as it is on the push path.
+  CD='The `alpha_ledger_entry` entry is at refs.md:%d and again at refs.md:%d.\n'
+  rm "$R5/extra.txt"; printf "$CD" 4 4 >"$R5/doc.md"; c5 l12
+  [ "$(cat "$R5/doc.md")" = "$(printf "$CD" 4 4)" ] && [ "$(wc -l <"$R5/doc.md")" -eq 1 ] && [ ! -e "$R5/extra.txt" ] \
+    || { echo "  [gate] anchor-rule fixture: leg L12's two identical citations are not on one line of doc.md"; rc5=1; }
+  l12=$(av "$B5"); l12o=$(cat "$OUT")                                # L12: the same citation twice on one line, row 1 -> FAIL
+  l12a=$(av "$(printf 'doc.md\trefs.md\t2\tselftest row: the alpha entry, named twice')"); l12ao=$(cat "$OUT")   # L12a: row 2 -> PASS
+  avb() { ANCHOR_TARGETS="$AT5" LINECITE_BUDGET="$1" verdict_all "$R5" "$2" 1 "" 1 ""; }   # the base given explicitly (--base, $CITGATE_BASE)
+  printf "$CA" 4 >"$R5/doc.md"; c5 l13a; b13a=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
+  l13a=$(avb "$B5" "$b13a"); l13ao=$(cat "$OUT")                     # L13a: one citation, row 1, explicit base -> PASS
+  printf "$CA$CB" 4 6 >"$R5/doc.md"; c5 l13; b13=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
+  l13=$(avb "$B5" "$b13"); l13o=$(cat "$OUT")                        # L13: a second pointer, explicit base -> FAIL
+  # (Codex round 3, finding 6) not a NAME: a name can be this fixture's own branch (init.defaultBranch). An
+  # ancestor far beyond the fixture's few commits, checked not to resolve before the leg runs.
+  X13='HEAD~9999'
+  git -C "$R5" rev-parse -q --verify "$X13^{tree}" >/dev/null 2>&1 \
+    && { echo "  [gate] anchor-rule fixture: leg L13x's base $X13 resolves, so the leg did not measure an unresolvable base"; rc5=1; }
+  l13x=$(avb "$B5" "$X13"); l13xo=$(cat "$OUT")                      # L13x: the wrapper's base IS explicit: unresolvable -> ERROR
+  [ -n "$b13a" ] && [ -n "$b13" ] && [ "$b13a" != "$b13" ] && [ "$b13" != "$(git -C "$R5" rev-parse HEAD)" ] \
+    || { echo "  [gate] anchor-rule fixture: legs L13a and L13 did not get two resolvable bases behind HEAD"; rc5=1; }
+  # (Codex round 4, finding 4) a range, a directory before the file name, and two different citations on one
+  # line, from a file with no row: the list is compared whole, so a range cut short, or a directory added,
+  # dropped or doubled, is not the line. The target is documentation/deep.md; no budget row is given.
+  printf '**Deep 2003.** The delta_ledger_entry text.\nIts second line.\n' >"$R5/documentation/deep.md"
+  printf 'The `delta_ledger_entry` entry is at documentation/deep.md:%d-%d and its first line is deep.md:%d.\n' 1 2 1 >"$R5/far.md"; c5 l14
+  l14=$(ANCHOR_TARGETS='documentation/deep.md' LINECITE_BUDGET='' verdict_all "$R5" HEAD "" "" 1 ""); l14o=$(cat "$OUT")
+  # (Codex round 4, finding 5) the base is MEASURED, not only reported. One line is inserted above both cited
+  # lines of refs.md and committed, the citations left as they were. From the commit before it, leg A reports
+  # both as shifted; from HEAD, given just as explicitly, it reports none.
+  mk_r5 '# an inserted line\n'; c5 l15
+  b15=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}'); h15=$(git -C "$R5" rev-parse -q --verify 'HEAD^{commit}')
+  B15=$(printf 'doc.md\trefs.md\t2\tselftest row: both entries')
+  l15=$(avb "$B15" "$b15"); l15o=$(cat "$OUT")                       # L15: base = the commit before the insertion -> FAIL, leg A
+  l15h=$(avb "$B15" "$h15"); l15ho=$(cat "$OUT")                     # L15h: base = HEAD, explicit -> PASS, nothing shifted
+  [ -n "$b15" ] && [ -n "$h15" ] && [ "$b15" != "$h15" ] && [ "$(sed -n 1p "$R5/refs.md")" = '# an inserted line' ] \
+    && [ "$(cat "$R5/doc.md")" = "$(printf "$CA$CB" 4 6)" ] \
+    || { echo "  [gate] anchor-rule fixture: leg L15 did not get a committed insertion under two unmoved citations and two bases"; rc5=1; }
+  # (Codex round 3, finding 9) every leg that lists citing lines compares the WHOLE line, as a fixed string:
+  # a list with an entry missing, or a file name with another character for its dot, is not the line.
+  afail() { # $1 citing file  $2 count  $3 row  then (citing line, cited line) pairs -> the whole `above` line
+    local f=$1 n=$2 b=$3 s=""; shift 3
+    while [ $# -ge 2 ]; do s="$s${s:+, }$(printf '%s:%d refs.md:%d' "$f" "$1" "$2")"; shift 2; done
+    printf "VERDICT FAIL anchor rule (Q-1288): %s cites refs.md by line number %d time(s), above its LINECITE_BUDGET row (%s) -- point at the entry's anchor instead, refs.md#<id>, or revision-pin a record of a past tree, <file>:N@<sha>: %s" "$f" "$n" "$b" "$s"; }
+  abelow() { printf 'VERDICT FAIL anchor rule (Q-1288): %s cites refs.md by line number %d time(s), below its LINECITE_BUDGET row (%d) -- the budget only goes down: lower or drop the row' "$@"; }
+  [ "$l0" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l0o" || { echo "  [gate] leg L0 (one line citation, row 1) gave $l0 or not '$(acount 1 1 1 1)'"; rc5=1; }
+  [ "$l1" = FAIL ] && one_v "$l1o" && grep -Fqx "$(afail doc.md 2 1 1 4 3 6)" <<<"$l1o" \
+    || { echo "  [gate] leg L1 (a second line citation in the same file) gave $l1 or did not fail alone, naming doc.md line 3"; rc5=1; }
+  [ "$l6" = PASS ] && ! grep -q '^COUNT anchor-rule' <<<"$l6o" || { echo "  [gate] leg L6 (plain --all-files) gave $l6 or printed the anchor-rule COUNT line"; rc5=1; }
+  [ "$l1a" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l1ao" || { echo "  [gate] leg L1a (the pointer as an anchor link) gave $l1a, want PASS"; rc5=1; }
+  [ "$l1b" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l1bo" || { echo "  [gate] leg L1b (the pointer with a revision pin) gave $l1b, want PASS"; rc5=1; }
+  [ "$l2" = FAIL ] && one_v "$l2o" && grep -Fqx "$(afail other2.md 1 'no row' 1 4)" <<<"$l2o" \
+    || { echo "  [gate] leg L2 (a citing file with no row) gave $l2 or did not name other2.md"; rc5=1; }
+  [ "$l3" = FAIL ] && one_v "$l3o" && grep -qx "VERDICT FAIL anchor rule (Q-1288): doc.md cites refs.md by line number 0 time(s), below its LINECITE_BUDGET row (1) -- the budget only goes down: lower or drop the row" <<<"$l3o" \
+    || { echo "  [gate] leg L3 (the citation removed, row unchanged) gave $l3 or did not say lower or drop"; rc5=1; }
+  [ "$l4" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l4o" || { echo "  [gate] leg L4 (a citation of another target from the same file) gave $l4, want PASS, line-cites=1"; rc5=1; }
+  [ "$l5a" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l5ao" \
+    && grep -qx 'COUNT legA2 edited=1 fresh=0 followed=1 moved-with=0 anchored=0 pinned=0 attested=0 repin=0' <<<"$l5ao" \
+    || { echo "  [gate] leg L5a (an insertion in the target, the citation re-pointed) gave $l5a, want PASS with the edited citation followed (edited=1 followed=1)"; rc5=1; }
+  [ "$l5b" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l5bo" && grep -qxF "$(printf 'INHUNK doc.md:%d refs.md:%d [refs.md]' 1 5)" <<<"$l5bo" \
+    || { echo "  [gate] leg L5b (the cited line edited) gave $l5b, want PASS with the citation reported inside the edited hunk"; rc5=1; }
+  [ "$l7a" = PASS ] && grep -qx "$(acount 1 2 2 2)" <<<"$l7ao" || { echo "  [gate] leg L7a (one citation in each of two files, two rows) gave $l7a, want PASS"; rc5=1; }
+  [ "$l7" = FAIL ] && [ "$(grep -c '^VERDICT ' <<<"$l7o")" = 2 ] && grep -qx "$(acount 1 1 2 2)" <<<"$l7o" \
+    && grep -Fqx "$(abelow doc.md 0 1)" <<<"$l7o" && grep -Fqx "$(afail notes.md 2 1 5 6 7 4)" <<<"$l7o" \
+    || { echo "  [gate] leg L7 (one citation moved between files, total equal) gave $l7 or did not name both files"; rc5=1; }
+  [ -z "$l8_bad" ] || { echo "  [gate] leg L8 (malformed budget rows) did not give ERROR for:$l8_bad"; rc5=1; }
+  [ "$l8z" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l8zo" || { echo "  [gate] leg L8z (count written 01) gave $l8z, want PASS: the count is a number"; rc5=1; }
+  [ "$l9" = FAIL ] && one_v "$l9o" && grep -qx 'VERDICT FAIL budget reason stores a line number (LINECITE_BUDGET row for doc.md -> refs.md, form B1): say what each pointer points at, not where' <<<"$l9o" \
+    || { echo "  [gate] leg L9 (a budget reason that stores a line number) gave $l9 or did not fail by the note rule alone"; rc5=1; }
+  [ "$l10" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l10o" || { echo "  [gate] leg L10 (a citation from an excluded ledger path) gave $l10, want PASS, line-cites=1"; rc5=1; }
+  [ "$l11" = FAIL ] && one_v "$l11o" && grep -Fqx "$(afail extra.txt 1 'no row' 1 4)" <<<"$l11o" \
+    || { echo "  [gate] leg L11 (a citation from a .txt file with no row) gave $l11 or did not fail alone, naming extra.txt"; rc5=1; }
+  [ "$l12" = FAIL ] && one_v "$l12o" && grep -qx "$(acount 1 1 2 1)" <<<"$l12o" \
+    && grep -Fqx "$(afail doc.md 2 1 1 4 1 4)" <<<"$l12o" \
+    || { echo "  [gate] leg L12 (the same citation twice on one line, row 1) gave $l12 or did not fail alone, naming doc.md line 1 twice"; rc5=1; }
+  [ "$l12a" = PASS ] && grep -qx "$(acount 1 1 2 2)" <<<"$l12ao" || { echo "  [gate] leg L12a (the same citation twice on one line, row 2) gave $l12a, want PASS, line-cites=2"; rc5=1; }
+  [ "$l13a" = PASS ] && grep -qx "$(acount 1 1 1 1)" <<<"$l13ao" || { echo "  [gate] leg L13a (one line citation, row 1, explicit base) gave $l13a, want PASS"; rc5=1; }
+  [ "$l13" = FAIL ] && one_v "$l13o" && grep -qx "$(acount 1 1 2 1)" <<<"$l13o" && grep -Fqx "$(afail doc.md 2 1 1 4 3 6)" <<<"$l13o" \
+    || { echo "  [gate] leg L13 (a second line citation, explicit base) gave $l13 or did not fail alone, naming doc.md line 3"; rc5=1; }
+  [ "$l13x" = ERROR ] && grep -q '^ERROR base ref .* does not resolve to a commit or a tree$' <<<"$l13xo" \
+    || { echo "  [gate] leg L13x (an explicit unresolvable base) gave $l13x, want ERROR: legs L13a and L13 did not run with an explicit base"; rc5=1; }
+  [ "$l14" = FAIL ] && one_v "$l14o" && grep -Fqx "$(printf "VERDICT FAIL anchor rule (Q-1288): far.md cites documentation/deep.md by line number 2 time(s), above its LINECITE_BUDGET row (no row) -- point at the entry's anchor instead, deep.md#<id>, or revision-pin a record of a past tree, <file>:N@<sha>: far.md:%d documentation/deep.md:%d-%d, far.md:%d deep.md:%d" 1 1 2 1 1)" <<<"$l14o" \
+    || { echo "  [gate] leg L14 (a range and a directory-qualified citation on one line, no row) gave $l14 or did not print the whole list"; rc5=1; }
+  [ "$l15" = FAIL ] && [ "$(grep -c '^SHIFT ' <<<"$l15o")" -eq 2 ] \
+    && grep -Fqx "$(printf 'SHIFT doc.md:%d refs.md:%d [refs.md] -> map %d' 1 4 5)" <<<"$l15o" \
+    && grep -Fqx "$(printf 'SHIFT doc.md:%d refs.md:%d [refs.md] -> map %d' 3 6 7)" <<<"$l15o" \
+    && [ "$l15h" = PASS ] && ! grep -q '^SHIFT ' <<<"$l15ho" \
+    || { echo "  [gate] leg L15 (a committed insertion; base the commit before it, then HEAD) gave $l15 then $l15h, or leg A did not measure from the base it was given"; rc5=1; }
+  [ "$rc5" = 0 ] && echo "  [ok] red-test anchor rule (Q-1288): L0=PASS L1=FAIL(new pointer, alone) L1a=PASS(anchor link) L1b=PASS(revision pin) L2=FAIL(no row) L3=FAIL(lower or drop) L4=PASS(other target) L5=PASS(insertion re-pointed, followed; cited line edited, inhunk) L6=PASS(plain: not judged) L7=FAIL(moved, both named) L8=ERROR(0, x, empty reason, not a target, twice) L8z=PASS(01) L9=FAIL(note rule) L10=PASS(excluded path) L11=FAIL(no row, .txt) L12=FAIL(same citation twice on one line; row 2 passes) L13=FAIL(explicit base; one citation passes; unresolvable is an ERROR) L14=FAIL(range, directory, two on one line: whole list) L15=FAIL(shift measured from the given base; none from HEAD)"
+  [ "$rc5" = 0 ] || rc=1
   if [ "$rc" = 0 ]; then echo "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, content-pinned) N11=PASS N12=FAIL(codex-id scoped to its own citation)"
                          echo "CITATION_LINE_GATE=PASS"; exit 0
   else echo "CITATION_LINE_GATE=FAIL"; exit 40; fi

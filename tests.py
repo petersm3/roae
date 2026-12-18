@@ -36226,7 +36226,7 @@ class TestQ949Q950PrepushEnvAndRegistry(unittest.TestCase):
                # command line; RUN_SOLVE / RUN_ROOT are assigned empty at the top of d5_04 and set per call.
                "Q7M Q7X RUN_ROOT RUN_SOLVE "
                # Q-1032 (Q-1048 group 6): ADV_SID is assigned empty in pre_push_gate.sh before _adv_kill reads it.
-               "ADV_SID PSREC SB").split()   # Q-1159 (U6-6): PSREC is set on the python3 command line of exec_lane.sh early_closer, as CMD is. Q-1158 (L7): SB is assigned empty in atlas_path_portability_gate.sh before its EXIT trap reads it
+               "ADV_SID PSREC SB ANCHOR_TARGETS LINECITE_BUDGET ATGT LCB").split()   # Q-1159 (U6-6): PSREC is set on the python3 command line of exec_lane.sh early_closer, as CMD is. Q-1158 (L7): SB is assigned empty in atlas_path_portability_gate.sh before its EXIT trap reads it. Q-1288 (push 11): ANCHOR_TARGETS and LINECITE_BUDGET are assigned at the top of citation_line_gate.sh, unconditionally, before _run_all reads them (their inherited inputs are the CITGATE_ names, which the hook refuses); ATGT and LCB are set on its python3 command line, as CMD is
     BUILTIN = ("BASH_VERSINFO",)
     SCOPE_EXCLUDE = ("tests.py", "perf_bench.sh")
     SCOPE_EXCLUDE_PREFIX = ("pre_commit_",)
@@ -59232,11 +59232,11 @@ class TestBatchFV2G3a(unittest.TestCase):
         """F06-002#1: a nested link inside `[CORRECTED 2026-09-01 ... [SOLVE.md](SOLVE.md) ...]` closed the
         marker early and CITATIONS.md:110 was dated 2026-04-20; F05-006#1: a failed mktemp skipped selftest
         cases 15/16/18 and the selftest still passed."""
-        line = self._r("documentation/CITATIONS.md").split("\n")[109]
-        self.assertIn("[CORRECTED 2026-09-01", line, "precondition: the marker at CITATIONS.md:110")
+        cite = "CITATIONS.md:110"; line = self._r("documentation/CITATIONS.md").split("\n")[int(cite.rsplit(":", 1)[1]) - 1]   # Q-1288: one edit re-points this test
+        self.assertIn("[CORRECTED 2026-09-01", line, "precondition: the marker at " + cite)
         self.assertIn("[SOLVE.md](SOLVE.md)", line[line.index("[CORRECTED 2026-09-01"):], "precondition: the nested link inside it")
-        rows = [l.split("\t") for l in self._r("documentation/CORRECTIONS_INVENTORY.tsv").split("\n") if "\tdocumentation/CITATIONS.md\t110\t" in l]
-        self.assertEqual(len(rows), 1, "precondition: one inventory row for CITATIONS.md:110")
+        rows = [l.split("\t") for l in self._r("documentation/CORRECTIONS_INVENTORY.tsv").split("\n") if "\tdocumentation/CITATIONS.md\t%s\t" % cite.rsplit(":", 1)[1] in l]
+        self.assertEqual(len(rows), 1, "precondition: one inventory row for " + cite)
         self.assertEqual(rows[0][1], "2026-09-01", rows[0][:7])
         d = self._d()
         cnt = os.path.join(d, "count")
@@ -84622,6 +84622,635 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
                 self.assertEqual(self._problems(U), [], name)
 
 # end class TestQ1281LineCitationsFollow
+
+
+class TestQ1288AnchorRule(unittest.TestCase):
+    """Q-1288 (2026-12-17): line citations into documentation/CITATIONS.md are budgeted, and a new one fails.
+    A line citation into CITATIONS.md moves on any insertion above the cited line. scripts/citation_line_gate.sh
+    now keeps a constant ANCHOR_TARGETS (that one path) and a table LINECITE_BUDGET (citing file, target, count,
+    reason), judged only under `--all-files --all-targets`: the live count of line citations per citing file
+    (the ones the gate reads, after all its exclusions) must equal the row. More, or a file with no row, FAILs
+    and names each citing line; fewer FAILs until the row is lowered or dropped; a malformed row is an ERROR; a
+    reason that stores a line number FAILs by the Q-1287 note rule. The gate checks that equality on the tree and
+    the table as they stand; that a row only ever goes down is review policy, and (a) below is what holds it: a
+    raised row is an edit of ROWS here. This class checks, with exact pins only:
+    (a) the constant and the seven rows, by exact text, the dated DEVELOPMENT.md note, whole, and the gate
+        comment's sentence on the two override variables, whole;
+    (b) nineteen neighbour mutants of the rule, each planted in a copy of the gate: its self-test exits 40 with
+        one FAIL verdict and prints the killing leg's line WHOLE, with the verdict the mutant really gives, so
+        a crash (`gave ERROR`) kills nothing (the list was written before the code was run; N14 re-made and
+        N15 added after Codex round 1, findings 11 and 12; N16 and N17 added and every line pinned whole
+        after round 2, findings 5 and 6; N18 added after round 3, finding 9; N19 after round 4, finding 4).
+        The planted cases of the rule
+        live in those self-test legs, on the small repository the gate builds for itself: a second citation
+        and a file with no row FAIL, the whole FAIL line compared; the same citation as an anchor link or
+        with a revision pin passes;
+    (c) the real gate on this checkout as it stands (the checkout is not copied and nothing is planted in
+        it): it passes with the census line exact; one real row raised by one, given through
+        CITGATE_LINECITE_BUDGET, FAILs with the whole `below` line; one real row removed FAILs naming that
+        file, and FAILs with the same line when the base is given by `--base` and by CITGATE_BASE, the push
+        path's input (the run reports that base, on the one line leg A prints: with its counts when a
+        tracked file differs from the base, or, on a clean committed checkout, as the base no tracked file
+        is changed against); an unresolvable base given either way is an ERROR (Codex round 3, finding 8;
+        round 4, finding 5);
+    (d) the test of TestBatchFV2G3a that cites the marker line of the C3 scope qualifier takes its number from one
+        constant. The lookup is run on the real documents as committed; every moved or damaged case is run on
+        an isolated copy (the marker line and its inventory row, between filler lines), so no neighbouring
+        line of the real documents is assumed (Codex round 2, finding 1): there, with a line inserted above
+        the marker, changing only the constant re-points the test, and each of its four assertions fails
+        alone, with its own message. Nothing else is asked of the text of that test (round 3, finding 5);
+    (e) the push hook's environment guard, run with empty input in an environment of its allowed names only:
+        the control prints one PREPUSH_ENV=CLEAN and refuses nothing; every other combination of the two
+        override names (each absent, empty or set: eight) exits 1 with one PREPUSH_ENV=REFUSED and exactly
+        those names refused; CITGATE_BASE is dropped, not refused;
+    (f) the two override variables on this checkout: the targets alone empty is a malformed-row ERROR, the
+        budget alone empty FAILs every citing file, both empty switch the rule off (census targets=0);
+    (g) the environment this class gives its subprocesses, that it has one place where it starts one, and
+        that this place refuses an environment holding a repository selector or a bash start-up name.
+    No scratch repository is built here and git is never called by this class (Codex round 3, findings 1 to 4
+    and 11: the scratch copy of rounds 1 and 2 is removed, with the tests of it). Every run is given no
+    inherited GIT_* or CITGATE_* name and no bash start-up name (BASH_ENV, ENV, BASH_FUNC_*: a start-up file
+    can put the other names back; round 4, finding 1). The gate on this checkout keeps the user's
+    configuration FILES (HOME, and the three names that say which files git reads), is passed the
+    safe.directory pairs an inherited GIT_CONFIG_COUNT gave, in their order, and takes no optional lock
+    (round 4, finding 2). The self-test, which builds repositories of its own, gets an empty HOME and the
+    user and system configuration switched off. (b) and (c) are run from an environment that holds such
+    names, a start-up file that exports the selectors among them: in (b) nothing may appear where they
+    point, in (c) the gate must still measure this checkout.
+    No line number of CITATIONS.md or VERIFY.md is written in this class (Codex round 1, finding 2): the marker
+    number is read from the one constant, and a citing file's citations are taken from the gate's own FAIL line.
+    Limits. On the real tree, (c) and (f) hold a FAIL line's list to a LOWER BOUND only: the right number of
+    entries, each whole `<citing file>:<line> <citation>`, and the citing file's own line holding `:<number>`
+    at least as often as listed. The directory a listed citation gives before `CITATIONS.md` and the end of a
+    range are not checked there (round 3, finding 7); the whole line is compared in the self-test legs, and
+    leg L14's fixture holds a range, a directory and two different citations on one line (round 4, finding 4;
+    N19). That a base is MEASURED, not only reported, is shown by the self-test's leg L15 on its fixture, not
+    by (c): there the base is HEAD under another spelling (round 4, finding 5). Which of its two lines leg A
+    prints for a tree is not checked: (c) takes either, and each must name the base given. A citation planted in a real
+    document is not tested (the self-test's L1 is that case on the fixture). (e) runs the guard alone: no ref
+    is pushed and the rest of the push environment is absent. On this checkout the gate reads the user's
+    configuration files as a developer's own run does, so a setting there (a stale diff.orderFile, a trace
+    target) acts as it does for them; safe.directory given only in GIT_CONFIG_PARAMETERS is not passed on, and
+    that git honours the pairs passed on is not exercised; a checkout that git finds only with some other
+    inherited GIT_* name is not found, and the tests of it fail. The system git configuration is switched off for
+    the self-test and that switch is not exercised. A test here that built its environment without _env()
+    is stopped by _run() only when that environment holds a selector or a start-up name. The rule
+    counts what the gate reads (its population and exclusion grammar); a swap inside one file (one citation
+    removed, one added) keeps the count and passes; leg B still judges the new citation's content.
+    Spec by Fable (claude-fable-5-2, 2026-12-15); reviewed by Codex (gpt-6.3-astra), rounds 1 to 4.
+    Later than round 4 (Fable, 2026-12-17): leg A's line in its two forms in (c), and the core.fileMode plant.
+    Rounds 1 to 4 ran this class on uncommitted trees only; committed, (c) failed for want of the line with
+    counts, and the plant it then had (a diff.orderFile that names no file) is read only when a file differs.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    TARGETS = ["documentation/CITATIONS.md"]
+    ROWS = [
+        "documentation/CITATIONS.md\tdocumentation/CITATIONS.md\t1\tthe WITHDRAWN marker's pointer to its section's preamble sentence; a dated note, kept as written",
+        "documentation/RETRACTED_PHRASES.tsv\tdocumentation/CITATIONS.md\t2\ttwo registry notes' census sites (the Huang Shisheng entry; the C1 pair-structure sentence); records of a registration",
+        "documentation/SOLVE_C_CLI.md\tdocumentation/CITATIONS.md\t1\tthe dated correction note's pointer to the goldenberg1975 ledger entry",
+        "documentation/VERIFY.md\tdocumentation/CITATIONS.md\t2\tthe dated note's two sites that carry \"validated estimates\"",
+        "scripts/corrections_inventory.sh\tdocumentation/CITATIONS.md\t1\tthe comment on the C3 scope-qualifier marker; keeps that marker gate-anchored in the marker inventory",
+        "scripts/doc_gates.d/80_repro_reach_claim_shapes.sh\tdocumentation/CITATIONS.md\t2\tthe two comments on the wrapped \"strongest measured literature\" bullet the gate guards",
+        "tests.py\tdocumentation/CITATIONS.md\t4\tfixtures and a test that need a marker line (two markers, three citations) or the title line (one); they keep those markers gate-anchored",
+    ]
+    CENSUS = "  [cite] anchor-rule targets=1 files=7 line-cites=13 budget=13"
+    # The whole dated note, as appended to the CITATION_LINE_GATE row of DEVELOPMENT.md's verdict-token table.
+    NOTE = (" — **Anchor rule** (Q-1288, 2026-12-17): under `--all-files --all-targets`, the line citations into "
+            "`documentation/CITATIONS.md` (the gate's `ANCHOR_TARGETS`) that the gate reads are counted per citing file "
+            "and compared with its `LINECITE_BUDGET` table (citing file, target, count, and a reason in words that, like "
+            "a pin note, stores no line number). The check is equality: the count of resolved, non-excluded line "
+            "citations from each file must equal that file's row. More than the row, or a file with no row, is a `FAIL` "
+            "that names each citing line; fewer is a `FAIL` until the row is lowered or dropped. The gate compares the "
+            "tree and the table as they stand and keeps no history, so that a row only ever goes down is review policy: "
+            "`tests.py` (`TestQ1288AnchorRule`) pins every row by exact text, and a raised row is a visible edit there. "
+            "An anchor target that is not tracked in the measured tree is not judged; the census line "
+            "`[cite] anchor-rule targets=… files=… line-cites=… budget=…` says how many targets were. To point at a "
+            "CITATIONS.md entry from now on, link to its anchor, `CITATIONS.md#<id>`; to record a past tree, "
+            "use a revision pin, `<file>:N@<sha>`. Limits: the rule counts only what the gate reads, so a citation in a "
+            "form or a file the gate does not read, or one it excludes as a record, is not counted; a swap inside one "
+            "file (one citation removed, one added) and a single line widened to a range keep the count; leg B judges a "
+            "new citation's content only in the file types it reads |")
+    FAILHEAD = ("  [FAIL] anchor rule (Q-1288): %s cites documentation/CITATIONS.md by line number %d time(s), above its "
+                "LINECITE_BUDGET row (%s) -- point at the entry's anchor instead, CITATIONS.md#<id>, or revision-pin a "
+                "record of a past tree, <file>:N@<sha>: ")
+    # The gate comment's sentence on the two override variables, whole (Codex round 2, finding 9); (e) and (f)
+    # execute each clause of it.
+    OVERRIDE = ("# override the two (for fixtures). They are read with `-`, so an EMPTY value is a value: BOTH empty switch\n"
+                "# the rule off (the targets alone empty leave the default rows naming no anchor target, a malformed-row\n"
+                "# ERROR; the budget alone empty leaves every counted citation above its row, a FAIL). pre_push_gate.sh\n"
+                "# refuses both names when inherited, empty or not (Q-949; CITGATE_BASE is the one CITGATE_* name it drops\n"
+                "# instead of refusing).\n")
+    # (mutant, [(live text, replacement), ...], the self-test's killing line, WHOLE, after "  [gate] ")
+    _CMP = '        n, b = len(seen_f.get(k, ())), int(budget.get(k, "0"))\n'
+    _L1 = "leg L1 (a second line citation in the same file) gave PASS or did not fail alone, naming doc.md line 3"
+    _L3 = "leg L3 (the citation removed, row unchanged) gave PASS or did not say lower or drop"
+    _L8 = ("leg L8 (malformed budget rows) did not give ERROR for: [doc.md refs.md 0 selftest row ](FAIL) [doc.md refs.md x selftest row ](FAIL) "
+           "[doc.md refs.md 1   ](FAIL) [doc.md other.md 1 selftest row](FAIL) [doc.md refs.md 1 selftest row:](PASS)")
+    MUTANTS = [
+        ("N1 the comparison disabled", [("bad = list(note_bad) + anc_bad\n", "bad = list(note_bad)\n")], _L1),
+        ("N2 only more checked", [("        elif n < b:\n", "        elif False:\n")], _L3),
+        ("N3 only fewer checked", [("        if n > b:\n            anc_bad.append(", "        if False:\n            anc_bad.append(")], _L1),
+        ("N4 the target filter dropped", [("seen_f = {k: v for k, v in anc_at.items() if k[1] in live_t}",
+                                           "seen_f = {k: v for k, v in anc_at.items()}")],
+         "leg L4 (a citation of another target from the same file) gave FAIL, want PASS, line-cites=1"),
+        ("N5 no anchor target", [("live_t = [x for x in anc_t if x in tracked_set]", "live_t = []")], _L1),
+        ("N6 a file with no row passes", [("        if n > b:\n            anc_bad.append(", "        if n > b and k in budget:\n            anc_bad.append(")],
+         "leg L2 (a citing file with no row) gave PASS or did not name other2.md"),
+        ("N7 a row with nothing seen passes", [("        elif n < b:\n", "        elif 0 < n < b:\n")], _L3),
+        ("N8 revision-pinned citations counted",   # both exclusions: an `N@<sha>` is excluded as at-N, and again as rev-pin
+         [('excluded["at-N"] += 1; pinned = m.group("file") is not None; continue', 'excluded["at-N"] += 1; pinned = m.group("file") is not None'),
+          ('excluded["rev-pin"] += 1; pinned = m.group("file") is not None; continue', 'excluded["rev-pin"] += 1; pinned = m.group("file") is not None')],
+         "leg L1b (the pointer with a revision pin) gave FAIL, want PASS"),
+        ("N9 excluded ledger paths counted", [("EXCL_PATH = re.compile(r'^(?:documentation/", "EXCL_PATH = re.compile(r'^(?!)(?:documentation/")],
+         "leg L10 (a citation from an excluded ledger path) gave FAIL, want PASS, line-cites=1"),
+        ("N10 the rule judged in plain mode", [("anc_t, budget, anc_rows = [], {}, []\nif allt:", "anc_t, budget, anc_rows = [], {}, []\nif True:"),
+                                               ("anc_bad = []\nif allt:", "anc_bad = []\nif True:")],
+         "leg L6 (plain --all-files) gave FAIL or printed the anchor-rule COUNT line"),
+        ("N11 counts summed over files", [(_CMP, '        n, b = sum(len(v) for kk, v in seen_f.items() if kk[1] == k[1]), '
+                                                 'sum(int(c) for kk, c in budget.items() if kk[1] == k[1])\n')],
+         "leg L7 (one citation moved between files, total equal) gave PASS or did not name both files"),
+        ("N12 a malformed row accepted", [('            print("ERROR malformed LINECITE_BUDGET row', '            continue\n            print("ERROR malformed LINECITE_BUDGET row')],
+         _L8),
+        ("N13 the note rule not applied to the table", [("    for f0, f1, note in anc_rows:", "    for f0, f1, note in []:")],
+         "leg L9 (a budget reason that stores a line number) gave PASS or did not fail by the note rule alone"),
+        # (Codex round 1, finding 11) only the two comparisons read the count as text; the numbers printed stay
+        # numbers, so the mutant gives a wrong FAIL on L8z, not a crash. The killing line is pinned whole: an
+        # ERROR (a crash) would read `gave ERROR` and not satisfy it.
+        ("N14 the count compared as text",
+         [("        if n > b:\n            anc_bad.append(", '        if str(n) > budget.get(k, "0"):\n            anc_bad.append('),
+          ("        elif n < b:\n", '        elif str(n) < budget.get(k, "0"):\n')],
+         "leg L8z (count written 01) gave FAIL, want PASS: the count is a number"),
+        # (Codex round 1, finding 12) the rule counts every file the gate reads, not only leg B's file types.
+        # (Round 2, finding 5) the line is whole: with `isb` undefined the mutant is a NameError, the leg reads
+        # `gave ERROR`, and that is not this line.
+        ("N15 only leg-B file types counted",
+         [("            anc_at[(p, tg)].append((li, t))    # (Q-1288) the anchor rule counts exactly these\n",
+           "            if isb: anc_at[(p, tg)].append((li, t))\n")],
+         "leg L11 (a citation from a .txt file with no row) gave PASS or did not fail alone, naming extra.txt"),
+        # (Codex round 2, finding 6) two wrong counters that passed L0..L11 and both real-tree tests
+        ("N16 a (line, citation) pair counted once",
+         [("    seen_f = {k: v for k, v in anc_at.items() if k[1] in live_t}\n",
+           "    seen_f = {k: sorted(set(v)) for k, v in anc_at.items() if k[1] in live_t}\n")],
+         "leg L12 (the same citation twice on one line, row 1) gave PASS or did not fail alone, naming doc.md line 1 twice"),
+        ("N17 the rule's verdicts dropped when the base is explicit",
+         [("bad = list(note_bad) + anc_bad\n", "bad = list(note_bad) + ([] if base_explicit else anc_bad)\n")],
+         "leg L13 (a second line citation, explicit base) gave PASS or did not fail alone, naming doc.md line 3"),
+        # (Codex round 3, finding 9) Codex's hand edit of a diagnostic, as a mutant: the list loses its first entry
+        # when its entries differ. The legs of round 2 matched only the list's last entry and let it through.
+        ("N18 the FAIL list loses its first entry when its entries differ",
+         [('", ".join("%s:%d %s" % (k[0], li, t) for li, t in seen_f[k])))',
+           '", ".join("%s:%d %s" % (k[0], li, t) for li, t in (seen_f[k][1:] if len(set(seen_f[k])) > 1 else seen_f[k]))))')],
+         "leg L1 (a second line citation in the same file) gave FAIL or did not fail alone, naming doc.md line 3"),
+        # (Codex round 4, finding 4) a range cut to its first number passed every leg of round 3: no fixture held one
+        ("N19 a range in the FAIL list cut to its first number",
+         [('", ".join("%s:%d %s" % (k[0], li, t) for li, t in seen_f[k])))',
+           '", ".join("%s:%d %s" % (k[0], li, t.partition("-")[0]) for li, t in seen_f[k])))')],
+         "leg L14 (a range and a directory-qualified citation on one line, no row) gave FAIL or did not print the whole list"),
+    ]
+
+    def _src(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _read(self, *parts):
+        with open(os.path.join(*parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _heredoc(self, src, name):
+        lines = src.split("\n")
+        i = [k for k, l in enumerate(lines) if l == "%s=$(cat <<'BUDGET'" % name]
+        self.assertEqual(len(i), 1, "%s not found once -- NOTHING checked" % name)
+        out, k = [], i[0] + 1
+        while lines[k] != "BUDGET":
+            if lines[k].strip() and not lines[k].lstrip().startswith("#"):
+                out.append(lines[k])
+            k += 1
+        return out
+
+    # The names that tell git WHICH repository, index or object store to use. Inherited (tests run from a hook),
+    # they would point the gate, and the repositories its self-test builds, at the caller's (Codex round 3, finding 1).
+    SELECTORS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+                 "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
+    # (Codex round 4, finding 1) what bash reads before a script's first line; with BASH_FUNC_* (functions it
+    # imports), a way for the names dropped below to come back inside the child.
+    BASH_START = ("BASH_ENV", "ENV")
+    # The names that say which configuration FILES git reads. They stay, with HOME, for the gate on this checkout.
+    CONFIG_FILES = ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM")
+
+    def _env(self, home=None, inherited=None, **extra):
+        """The environment of a gate run, made from `inherited` (this process's own when not given; this
+        process's environment is never changed). Every GIT_*, CITGATE_* and BASH_FUNC_* name goes, and BASH_ENV
+        and ENV (round 3, finding 1; round 4, findings 1 and 2). Without `home`: the real gate on this
+        checkout. The configuration FILES stay, as for a developer's run (HOME, CONFIG_FILES); of the
+        configuration given in the environment only the safe.directory pairs of GIT_CONFIG_COUNT are passed
+        on, in their order (an empty value resets the list, so the order is part of the setting); optional
+        locks are off. With `home` (the self-test, which builds its own repositories): HOME is that empty
+        directory and the user and system configuration are switched off (round 3, findings 6 and 11)."""
+        src = dict(os.environ if inherited is None else inherited)
+        e = {k: v for k, v in src.items()
+             if not k.startswith(("CITGATE_", "GIT_", "BASH_FUNC_")) and k not in self.BASH_START}
+        if home is not None:
+            e.update(HOME=home, XDG_CONFIG_HOME=home, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        else:
+            e.update({k: src[k] for k in self.CONFIG_FILES if k in src})
+            n = src.get("GIT_CONFIG_COUNT", "")
+            pairs = [(src.get("GIT_CONFIG_KEY_%d" % i), src.get("GIT_CONFIG_VALUE_%d" % i))
+                     for i in range(int(n) if re.fullmatch(r"[0-9]{1,4}", n) else 0)]
+            safe = [v for k, v in pairs if k is not None and v is not None and k.lower() == "safe.directory"]
+            if safe:
+                e["GIT_CONFIG_COUNT"] = str(len(safe))
+            for i, v in enumerate(safe):
+                e["GIT_CONFIG_KEY_%d" % i], e["GIT_CONFIG_VALUE_%d" % i] = "safe.directory", v
+            e["GIT_OPTIONAL_LOCKS"] = "0"
+        e.update(extra)
+        return e
+
+    def _run(self, argv, cwd, env, timeout=900, stdin=None):
+        """The one place this class starts a process. The environment is always given, never inherited whole, and
+        one that holds a repository selector or a bash start-up name is refused (Codex round 4, finding 1)."""
+        self.assertEqual(sorted(k for k in env if k in self.SELECTORS + self.BASH_START or k.startswith("BASH_FUNC_")), [],
+                         "no process is started with a repository selector or a bash start-up name in its environment")
+        return subprocess.run(argv, cwd=cwd, env=env, input=stdin, capture_output=True, text=True, timeout=timeout)
+
+    def _hostile(self, config=False):
+        """A copy of this process's environment that also holds names that would send git to another repository,
+        a bash start-up file that exports those names again (Codex round 4, finding 1), a command-scope
+        core.fileMode that is no boolean, with which every git command fails, on a clean checkout too (finding 2;
+        a diff.orderFile that names no file is read only when some file differs), and, with `config`, git configuration that breaks every commit, given in a
+        HOME file (which also ignores every file) and again in GIT_CONFIG_* names. Returns it, and the paths
+        that must still not exist afterwards."""
+        h = _class_tmpdir(type(self), prefix="q1288h_")
+        self.addCleanup(shutil.rmtree, h, True)
+        home = os.path.join(h, "home")
+        os.makedirs(home)
+        with open(os.path.join(home, "ignore"), "w", encoding="utf-8") as fh:
+            fh.write("*\n")
+        with open(os.path.join(home, ".gitconfig"), "w", encoding="utf-8") as fh:
+            fh.write("[commit]\n\tgpgSign = true\n[gpg]\n\tprogram = false\n[core]\n\texcludesFile = %s\n" % os.path.join(home, "ignore"))
+        gone = [os.path.join(h, n) for n in ("sentinel.git", "sentinel_worktree", "sentinel.index")]
+        inherited = dict(os.environ, GIT_DIR=gone[0], GIT_WORK_TREE=gone[1], GIT_INDEX_FILE=gone[2])
+        self.assertNotIn("'", h, "precondition: the temporary path can stand between single quotes")
+        with open(os.path.join(h, "startup.sh"), "w", encoding="utf-8") as fh:
+            fh.write("export GIT_DIR='%s' GIT_WORK_TREE='%s' GIT_INDEX_FILE='%s'\n" % tuple(gone))
+        inherited.update(BASH_ENV=os.path.join(h, "startup.sh"), GIT_CONFIG_PARAMETERS="'core.fileMode=q1288-not-a-boolean'")
+        if config:      # the same breakage twice over: in HOME's file, and in GIT_CONFIG_* names (not selectors)
+            inherited.update(HOME=home, XDG_CONFIG_HOME=home, GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="commit.gpgSign",
+                             GIT_CONFIG_VALUE_0="true", GIT_CONFIG_KEY_1="gpg.program", GIT_CONFIG_VALUE_1="false")
+        return inherited, gone
+
+    RC = {"CITATION_LINE_GATE=PASS": 0, "CITATION_LINE_GATE=FAIL": 40, "CITATION_LINE_GATE=ERROR": 41}
+
+    def _gate(self, *args, inherited=None, **env):
+        """The real gate, run in this checkout as it stands."""
+        r = self._run(["bash", os.path.join(self.ROOT, self.GATE), "--all-files", "--all-targets"] + list(args), self.ROOT,
+                      self._env(inherited=inherited, **env))
+        v = [l for l in r.stdout.split("\n") if l.startswith("CITATION_LINE_GATE=")]
+        self.assertEqual(len(v), 1, "want exactly one verdict line\n" + r.stdout[-1500:])
+        self.assertEqual(r.returncode, self.RC.get(v[0]), "the exit status does not match %s" % v[0])
+        return v[0], r.stdout.split("\n")
+
+    def _row(self, citing):
+        row = [r for r in self.ROWS if r.startswith(citing + "\t")]
+        self.assertEqual(len(row), 1, "precondition: one row for %s" % citing)
+        return row[0], int(row[0].split("\t")[2])
+
+    def _entries(self, citing, text, n):
+        """The list that ends an anchor-rule FAIL line, held to something the gate's formatter did not write (Codex
+        round 2, finding 4): a LOWER BOUND. It is exactly n entries, each WHOLE `<citing file>:<line> <citation>`,
+        the line and the number positive; and the citing file's own line holds `:<number>` at least as often as
+        the list gives that number on that line (a multiset: two citations on one line are two entries). The
+        directory a citation gives before `CITATIONS.md` and a range's end are not checked (round 3, finding
+        7): the gate prints a link or a backticked name rewritten to a path, and telling those forms apart
+        here would be a second copy of the gate's grammar. A directory with no file name after it is not an
+        entry (round 4, finding 4)."""
+        import collections
+        parts = text.split(", ")
+        self.assertEqual(len(parts), n, text)
+        src = self._read(self.ROOT, *citing.split("/")).split("\n")
+        got = []
+        for x in parts:
+            m = re.fullmatch(r'%s:([1-9][0-9]*) (?:(?:[A-Za-z0-9_./-]*/)?CITATIONS\.md)?:([1-9][0-9]*)(?:\s*[-\u2013]\s*[1-9][0-9]*)?' % re.escape(citing), x)
+            self.assertIsNotNone(m, "not a whole `<file>:<line> <citation>` entry: %r" % x)
+            got.append((int(m.group(1)), m.group(2)))
+        for (li, num), k in collections.Counter(got).items():
+            self.assertLessEqual(li, len(src), "%s has no line %d" % (citing, li))
+            here = len(re.findall(r':%s(?![0-9])' % num, src[li - 1]))
+            self.assertGreaterEqual(here, k, "%s line %d holds `:%s` %d time(s), the gate lists it %d time(s)" % (citing, li, num, here, k))
+
+    def _legA(self, out, base):
+        """The one line leg A prints must name `base`, in either of its two forms: with its counts when some
+        tracked file differs from the base, or, compared whole, the line that says no tracked file is changed
+        against it (a clean committed checkout). `legA2` is another line: the prefix ends with a space."""
+        legA = [l for l in out if l.startswith("  [cite] legA ")]
+        self.assertEqual(len(legA), 1, legA)
+        self.assertTrue(legA[0].startswith("  [cite] legA base=%s " % base)
+                        or legA[0] == "  [cite] legA no tracked file is changed against %s -- nothing moved, leg A vacuous" % base,
+                        "leg A does not report the base %r: %r" % (base, legA[0]))
+
+    def _no_row(self, out, citing):
+        """The one FAIL line of `out` for a citing file with no row, whole head, its list checked by _entries."""
+        _, n = self._row(citing)
+        head = self.FAILHEAD % (citing, n, "no row")
+        hit = [l for l in out if l.startswith(head)]
+        self.assertEqual(len(hit), 1, "want one FAIL line for %s\n%s" % (citing, "\n".join(l for l in out if l.startswith("  [FAIL] "))[-1500:]))
+        self._entries(citing, hit[0][len(head):], n)
+        return hit[0]
+
+    def test_constant_rows_and_note_exact(self):
+        src = self._src()
+        self.assertEqual(self._heredoc(src, "ANCHOR_TARGETS_DEFAULT"), self.TARGETS)
+        self.assertEqual(self._heredoc(src, "LINECITE_BUDGET_DEFAULT"), self.ROWS)
+        self.assertEqual(src.count('ANCHOR_TARGETS="${CITGATE_ANCHOR_TARGETS-$ANCHOR_TARGETS_DEFAULT}"\n'), 1)
+        self.assertEqual(src.count('LINECITE_BUDGET="${CITGATE_LINECITE_BUDGET-$LINECITE_BUDGET_DEFAULT}"\n'), 1)
+        dev = self._read(self.ROOT, "documentation", "DEVELOPMENT.md").split("\n")
+        rows = [l for l in dev if l.startswith("| `CITATION_LINE_GATE` |")]
+        self.assertEqual(len(rows), 1, "precondition: one CITATION_LINE_GATE row in the verdict-token table")
+        self.assertTrue(rows[0].endswith("The document mode does not read the pin tables" + self.NOTE), rows[0][-300:])
+        self.assertEqual("\n".join(dev).count("**Anchor rule** (Q-1288"), 1)
+        # the syntax example in the gate's comment is written with <N>, so no file name can make it a citation
+        self.assertEqual(src.count("`[CITATIONS.md](CITATIONS.md):<N>`"), 1)
+        # \d, the checker's own digit class, not [0-9] (Codex round 2, finding 8): it reads a non-ASCII digit as a number too
+        self.assertIsNone(re.search(r'\]\([^)\s]*\):\d', src), "a link glued to a number in the gate's own text is a live citation")
+        self.assertEqual(src.count(self.OVERRIDE), 1, "the comment on the two override variables, whole")
+
+    def test_neighbour_mutants_turn_the_selftest_red(self):
+        src = self._src()
+        hostile, gone = self._hostile(config=True)
+        tmp = _class_tmpdir(type(self), prefix="q1288m_")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        home = os.path.join(tmp, "home")
+        os.makedirs(home)
+        env = self._env(home=home, inherited=hostile)
+        try:
+            r = self._run(["bash", os.path.join(self.ROOT, self.GATE), "--selftest"], tmp, env)
+            self.assertEqual(r.returncode, 0, "precondition: the unmutated self-test passes\n" + r.stdout[-1500:])
+            self.assertEqual([l for l in r.stdout.split("\n") if l.startswith("CITATION_LINE_GATE=")], ["CITATION_LINE_GATE=PASS"])
+            self.assertIn("  [ok] red-test anchor rule (Q-1288): L0=PASS", r.stdout)
+            self.assertNotIn("  [gate] ", r.stdout, "precondition: the unmutated self-test names no failed leg")
+            self.assertEqual(len(self.MUTANTS), 19)
+            self.assertEqual(len({m[0].split()[0] for m in self.MUTANTS}), 19)
+            for name, edits, leg in self.MUTANTS:
+                with self.subTest(mutant=name):
+                    m = src
+                    for live, repl in edits:
+                        self.assertEqual(m.count(live), 1, "precondition: the mutated text is present once: %r" % live)
+                        m = m.replace(live, repl)
+                    p = os.path.join(tmp, "gate_%s.sh" % name.split()[0])
+                    with open(p, "w", encoding="utf-8") as fh:
+                        fh.write(m)
+                    r = self._run(["bash", p, "--selftest"], tmp, env)
+                    out = r.stdout.split("\n")
+                    self.assertEqual(r.returncode, 40, "%s: the self-test did not exit 40\n%s" % (name, r.stdout[-1500:]))
+                    self.assertEqual([l for l in out if l.startswith("CITATION_LINE_GATE=")], ["CITATION_LINE_GATE=FAIL"])
+                    # the WHOLE line, with the verdict the mutant really gives: a crash reads `gave ERROR` and is not it
+                    self.assertIn("  [gate] " + leg, out, "%s was not killed by its leg's own line\n%s"
+                                  % (name, "\n".join(l for l in out if l.startswith("  [gate] "))[-2500:]))
+        finally:
+            # (Codex round 3, finding 1; round 4, finding 1) the self-test built and committed to its repositories
+            # twenty times, from an environment that held GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE and a bash
+            # start-up file that exports them again: nothing may stand at those paths
+            self.assertEqual([x for x in gone if os.path.lexists(x)], [],
+                             "the self-test wrote where an inherited GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE points")
+
+    def test_real_tree_row_raised_or_removed_fails_and_the_base_is_the_callers(self):
+        hostile, _ = self._hostile()      # selectors that point nowhere: the gate must still measure THIS checkout
+        v, out = self._gate(inherited=hostile)
+        self.assertEqual(v, "CITATION_LINE_GATE=PASS", "precondition: this checkout passes\n" + "\n".join(out[-20:]))
+        self.assertIn(self.CENSUS, out)
+        self._legA(out, "HEAD")      # precondition: with no base given, leg A reports HEAD
+        head = "# citing file\ttarget\tcount\treason\n"
+        vf, cf = "documentation/VERIFY.md", "scripts/corrections_inventory.sh"
+        vrow, vn = self._row(vf)
+        f = vrow.split("\t")      # the count's own field, however it is spelt (`02` is 2; Codex round 4, finding 8)
+        raised = "\t".join(f[:2] + [str(vn + 1)] + f[3:])
+        self.assertEqual(len(f), 4); self.assertEqual(int(f[2]), vn); self.assertNotEqual(raised, vrow)
+        rows = [raised if r == vrow else r for r in self.ROWS]
+        self.assertEqual(len(rows), len(self.ROWS))
+        v, out = self._gate(inherited=hostile, CITGATE_LINECITE_BUDGET=head + "\n".join(rows))
+        self.assertEqual(v, "CITATION_LINE_GATE=FAIL", "\n".join(out[-20:]))
+        self.assertEqual([l for l in out if l.startswith("  [FAIL] ")],
+                         ["  [FAIL] anchor rule (Q-1288): %s cites documentation/CITATIONS.md by line number %d time(s), below its "
+                          "LINECITE_BUDGET row (%d) -- the budget only goes down: lower or drop the row" % (vf, vn, vn + 1)])
+        removed = head + "\n".join(r for r in self.ROWS if not r.startswith(cf + "\t"))
+        self.assertEqual(removed.count("\n"), len(self.ROWS) - 1)
+        v, out = self._gate(inherited=hostile, CITGATE_LINECITE_BUDGET=removed)
+        self.assertEqual(v, "CITATION_LINE_GATE=FAIL", "\n".join(out[-20:]))
+        want = [self._no_row(out, cf)]
+        self.assertEqual([l for l in out if l.startswith("  [FAIL] ")], want)
+        # the same, with the base given explicitly: by --base, and by CITGATE_BASE as the push hook gives it (Codex
+        # round 2, finding 6; round 3, finding 8). The base is HEAD under another spelling, and leg A reports the
+        # spelling it was given, so the run shows which input set its base.
+        spelt = "HEAD^{commit}"
+        for how, args, env in (("--base", ["--base", spelt], {}), ("CITGATE_BASE", [], {"CITGATE_BASE": spelt})):
+            with self.subTest(base_by=how):
+                v, out = self._gate(*args, inherited=hostile, CITGATE_LINECITE_BUDGET=removed, **env)
+                self.assertEqual(v, "CITATION_LINE_GATE=FAIL", "\n".join(out[-20:]))
+                self.assertEqual([l for l in out if l.startswith("  [FAIL] ")], want)
+                self._legA(out, spelt)
+        # an unresolvable base is an ERROR only when the caller gave it, by either input (Codex round 4, finding
+        # 5): a name with spaces is no revision
+        nobase = "q1288 no such revision"
+        for how, args, env in (("--base", ["--base", nobase], {}), ("CITGATE_BASE", [], {"CITGATE_BASE": nobase})):
+            with self.subTest(unresolvable_base_by=how):
+                v, out = self._gate(*args, inherited=hostile, **env)
+                self.assertEqual(v, "CITATION_LINE_GATE=ERROR", "\n".join(out[-20:]))
+                self.assertEqual([l for l in out if l.startswith("  [ERROR] ")],
+                                 ["  [ERROR] base ref %r does not resolve to a commit or a tree" % nobase])
+
+    def test_marker_test_follows_one_constant(self):
+        import inspect, textwrap
+        src = inspect.getsource(TestBatchFV2G3a.test_corrections_inventory_binds_the_enclosing_marker_and_fails_a_skipped_case)
+        lines = src.split("\n")
+        # the assignment of the one constant: a statement that starts its line, alone on it or followed by `;`
+        asg = r'(\s*cite = "CITATIONS\.md:)([0-9]+)"(?=;|\s*(?:#.*)?$)'
+        a = [i for i, l in enumerate(lines) if re.match(asg, l)]
+        self.assertEqual(len(a), 1, "the one constant")
+        m = re.match(asg, lines[a[0]])
+        num = int(m.group(2))                                                             # read, never written here
+        cite, cite2 = "CITATIONS.md" + ":%d" % num, "CITATIONS.md" + ":%d" % (num + 1)
+        b = [i for i, l in enumerate(lines) if l.strip().startswith('self.assertEqual(rows[0][1], "2026-09-01"')]
+        self.assertEqual(len(b), 1)
+        self.assertLess(a[0], b[0])
+        ran = lines[a[0]:b[0] + 1]
+        body = textwrap.dedent("\n".join(ran))
+        # (Codex round 3, finding 5; round 4, finding 6) nothing is asked of the rest of the method's text: no
+        # substring is banned from it or counted in it. The re-pointed copy differs in the assignment's own
+        # literal and nowhere else; that the lookups follow the constant is shown below by running both on moved
+        # documents.
+        body2 = textwrap.dedent("\n".join([m.group(1) + "%d" % (num + 1) + ran[0][m.end(2):]] + ran[1:]))
+        self.assertEqual([i for i, (x, y) in enumerate(zip(body.split("\n"), body2.split("\n"))) if x != y], [0])
+        self.assertEqual(len(body.split("\n")), len(body2.split("\n")))
+        cit = self._read(self.ROOT, "documentation", "CITATIONS.md")
+        inv = self._read(self.ROOT, "documentation", "CORRECTIONS_INVENTORY.tsv")
+        key, key2 = "\tdocumentation/CITATIONS.md\t%d\t" % num, "\tdocumentation/CITATIONS.md\t%d\t" % (num + 1)
+        case = self
+
+        class _Stub:
+            def __init__(self, c, i):
+                self.files = {"documentation/CITATIONS.md": c, "documentation/CORRECTIONS_INVENTORY.tsv": i}
+
+            def _r(self, rel):
+                return self.files[rel]
+
+            def assertIn(self, *a):
+                case.assertIn(*a)
+
+            def assertEqual(self, *a):
+                case.assertEqual(*a)
+
+        def run(b, c, i):
+            exec(compile(b, "q1288_marker_test", "exec"), {"self": _Stub(c, i)})
+
+        def fails(b, c, i, msg):
+            with self.assertRaises(AssertionError) as cm:
+                run(b, c, i)
+            self.assertIn(msg, str(cm.exception))
+
+        run(body, cit, inv)                       # the real documents, as committed: passes
+        # Everything else runs on an ISOLATED copy (Codex round 2, finding 1): the marker line and its inventory
+        # row, as the passing lookup above just found them, between filler lines. Nothing is asked of the real
+        # documents' neighbouring lines or neighbouring rows.
+        mark = cit.split("\n")[num - 1]
+        row = [l for l in inv.split("\n") if key in l]
+        self.assertEqual(len(row), 1)
+        tag, link = "[CORRECTED 2026-09-01", "[SOLVE.md](SOLVE.md)"
+        at = mark.index(tag)
+
+        def doc(line, above=num - 1):
+            return "filler\n" * above + line + "\nfiller\nfiller\n"
+
+        head = "id\tdate\tclass\tmatched\tsource\tdocument\tline\ttext\n"
+        icit, iinv = doc(mark), head + row[0] + "\n"
+        icit_m, iinv_m = doc(mark, num), iinv.replace(key, key2)
+        self.assertEqual(iinv.count(key), 1); self.assertEqual(iinv_m.count(key2), 1); self.assertEqual(iinv_m.count(key), 0)
+        run(body, icit, iinv)                     # the isolated copy: passes
+        run(body2, icit_m, iinv_m)                # both moved, the one constant re-pointed: passes
+        # each lookup fails alone, with its own message naming the citation in force
+        fails(body, icit_m, iinv, "precondition: the marker at " + cite)                 # only the document moved
+        fails(body, icit, iinv_m, "precondition: one inventory row for " + cite)         # only the inventory moved
+        fails(body2, icit, iinv, "precondition: the marker at " + cite2)                 # only the constant moved
+        fails(body2, icit_m, iinv, "precondition: one inventory row for " + cite2)       # constant and document moved
+        # each of the four assertions fails alone on a line or a row damaged in that one respect
+        # (Codex round 3, finding 13; round 4, finding 7) all four cases of a link BEFORE the marker and a link
+        # INSIDE it, each built here: the link is first taken out of both parts, so nothing rests on whether the
+        # real line happens to hold one before its marker. Only the link inside decides.
+        pre, post = mark[:at].replace(link, "SOLVE.md"), mark[at:]
+        self.assertIn(link, post, "precondition: the nested link stands inside the marker")
+        nopost = post.replace(link, "SOLVE.md")
+        self.assertNotIn(link, pre); self.assertNotIn(link, nopost)
+        self.assertTrue(post.startswith(tag)); self.assertTrue(nopost.startswith(tag))
+        decoy = "See " + link + ". "
+        run(body, doc(pre + post), iinv)                                                # none before, one inside: passes
+        run(body, doc(decoy + pre + post), iinv)                                        # one before, one inside: passes
+        fails(body, doc(pre + nopost), iinv, "precondition: the nested link inside it")             # none, none
+        fails(body, doc(decoy + pre + nopost), iinv, "precondition: the nested link inside it")     # one before, none inside
+        fails(body, doc(mark.replace(tag, "[corrected 2026-09-01")), iinv, "precondition: the marker at " + cite)
+        fails(body, icit, iinv + row[0] + "\n", "precondition: one inventory row for " + cite)     # the row twice
+        f = row[0].split("\t")
+        self.assertEqual(f[1], "2026-09-01")
+        fails(body, icit, head + "\t".join(f[:1] + ["2026-04-20"] + f[2:]) + "\n", "'2026-04-20' != '2026-09-01'")   # the date alone
+        fails(body, icit, head + "\t".join(f[:1] + ["2026-09-02"] + f[2:]) + "\n", "'2026-09-02' != '2026-09-01'")
+
+    def test_prepush_hook_refuses_both_override_names(self):
+        hook = os.path.join(self.ROOT, "scripts", "pre_push_gate.sh")
+        self.assertEqual(len(re.findall(r"^PREPUSH_ENV_REFUSE_FAMILIES='[^']* CITGATE_\* ", self._read(hook), re.M)), 1,
+                         "precondition: the hook's refusal families name CITGATE_*")
+        # An environment of names the hook allows, and nothing else (Codex round 2, finding 3): with an inherited
+        # refused name (ATLAS, say) every run is REFUSED, the control too, and the cases below would prove nothing.
+        base = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR") if k in os.environ}
+        names = ("CITGATE_ANCHOR_TARGETS", "CITGATE_LINECITE_BUDGET")
+        for name in names:
+            self.assertEqual(self._src().count('="${%s-$' % name), 1, "precondition: the gate reads %s with `-`, so empty is a value" % name)
+
+        def push(extra):
+            r = self._run(["bash", hook, "origin", "https://example.invalid/x.git"], self.ROOT, dict(base, **extra), timeout=300, stdin="")
+            out = r.stdout.split("\n")
+            return (r.returncode, [l for l in out if l.startswith("PREPUSH_ENV=")], sorted(l for l in out if "[refused]" in l),
+                    [l for l in out if "[note] dropped inherited" in l])
+
+        self.assertEqual(push({}), (0, ["PREPUSH_ENV=CLEAN"], [], []), "precondition: the control is clean and refuses nothing")
+        # every combination of the two names absent (None), empty or set, but the control (Codex round 3, finding 12)
+        cases = [{n: v for n, v in zip(names, vs) if v is not None} for vs in itertools.product((None, "", "x"), repeat=2)]
+        self.assertEqual(cases[0], {}); cases = cases[1:]
+        self.assertEqual(len(cases), 8)
+        for extra in cases:
+            with self.subTest(env=extra):
+                self.assertEqual(push(extra), (1, ["PREPUSH_ENV=REFUSED"], sorted("    [refused] %s" % n for n in extra), []))
+        # the one CITGATE_* name the hook drops instead of refusing (the gate comment says so)
+        for v in ("", "x"):
+            with self.subTest(dropped=v):
+                self.assertEqual(push({"CITGATE_BASE": v}), (0, ["PREPUSH_ENV=CLEAN"], [],
+                                 ["pre-push: [note] dropped inherited CITGATE_BASE (this hook sets it itself where a leg needs it)"]))
+                rc, tok, ref, note = push(dict({"CITGATE_BASE": v}, **dict.fromkeys(names, v)))
+                self.assertEqual((rc, tok, ref, len(note)), (1, ["PREPUSH_ENV=REFUSED"], sorted("    [refused] %s" % n for n in names), 1))
+
+    def test_real_tree_empty_overrides(self):
+        """(f) what the gate comment says of the two override variables, on this checkout (Codex round 2, finding 9)."""
+        v, out = self._gate(CITGATE_ANCHOR_TARGETS="")
+        self.assertEqual(v, "CITATION_LINE_GATE=ERROR", "\n".join(out[-20:]))
+        # the row as the checker prints it, with %r (Codex round 3, finding 10): its quotes follow the row's text
+        self.assertEqual([l for l in out if l.startswith("  [ERROR] ")],
+                         ['  [ERROR] malformed LINECITE_BUDGET row (need citing file TAB anchor target TAB count >= 1 TAB reason, one row '
+                          'per citing file and target): %r' % self.ROWS[0]])
+        v, out = self._gate(CITGATE_LINECITE_BUDGET="")
+        self.assertEqual(v, "CITATION_LINE_GATE=FAIL", "\n".join(out[-20:]))
+        self.assertIn("  [cite] anchor-rule targets=1 files=7 line-cites=13 budget=0", out)
+        fails = [l for l in out if l.startswith("  [FAIL] ")]
+        self.assertEqual(len(fails), len(self.ROWS), fails)
+        # one line for each row's citing file, found by that file and not by its place in the table (round 3, finding 10)
+        self.assertEqual(sorted(self._no_row(out, row.split("\t")[0]) for row in self.ROWS), sorted(fails))
+        v, out = self._gate(CITGATE_ANCHOR_TARGETS="", CITGATE_LINECITE_BUDGET="")
+        self.assertEqual(v, "CITATION_LINE_GATE=PASS", "\n".join(out[-20:]))
+        self.assertIn("  [cite] anchor-rule targets=0 files=0 line-cites=0 budget=0", out)
+        self.assertEqual([l for l in out if "anchor rule (Q-1288)" in l], [])
+
+    def test_subprocess_environment(self):
+        """(g) what _env() gives, from an environment written here; the class starts a process in one place, and
+        that place refuses a selector or a bash start-up name."""
+        import inspect
+        planted = {"GIT_DIR": "/x/.git", "GIT_WORK_TREE": "/x", "GIT_INDEX_FILE": "/x/index", "GIT_COMMON_DIR": "/x/c",
+                   "GIT_OBJECT_DIRECTORY": "/x/o", "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/x/a", "GIT_NAMESPACE": "n", "GIT_PREFIX": "p/",
+                   "GIT_CONFIG_GLOBAL": "/x/gitconfig", "GIT_CONFIG_NOSYSTEM": "0", "GIT_AUTHOR_NAME": "a", "CITGATE_BASE": "b",
+                   "CITGATE_ROOT": "/x", "CITGATE_LINECITE_BUDGET": "", "HOME": "/x/home", "Q1288_KEPT": "kept",
+                   # (Codex round 4, findings 1 and 2) start-up names, trace names, command-scope configuration
+                   "BASH_ENV": "/x/rc", "ENV": "/x/rc", "BASH_FUNC_git%%": "() { :; }", "GIT_TRACE": "/x/trace",
+                   "GIT_TRACE2_EVENT": "/x/t2", "GIT_OPTIONAL_LOCKS": "1", "GIT_CONFIG_PARAMETERS": "'core.worktree=/x'",
+                   "GIT_CONFIG_COUNT": "5", "GIT_CONFIG_KEY_0": "core.worktree", "GIT_CONFIG_VALUE_0": "/x",
+                   "GIT_CONFIG_KEY_1": "safe.directory", "GIT_CONFIG_VALUE_1": "/a",
+                   "GIT_CONFIG_KEY_2": "diff.orderFile", "GIT_CONFIG_VALUE_2": "/x/order",
+                   "GIT_CONFIG_KEY_3": "Safe.Directory", "GIT_CONFIG_VALUE_3": "*",
+                   "GIT_CONFIG_KEY_4": "safe.directory"}          # no value: not a pair
+        self.assertEqual(sorted(k for k in planted if k.startswith("GIT_") and k in self.SELECTORS), sorted(self.SELECTORS),
+                         "precondition: every selector is planted")
+        self.assertEqual(self._env(), self._env(inherited=dict(os.environ)), "with nothing given, this process's own environment is the source")
+        before = dict(planted)
+        real, own, given = self._env(inherited=planted), self._env(home="/h", inherited=planted), self._env(inherited=planted, CITGATE_BASE="mine")
+        self.assertEqual(planted, before, "the source is not changed")
+        kept = {"HOME": "/x/home", "Q1288_KEPT": "kept", "GIT_CONFIG_GLOBAL": "/x/gitconfig", "GIT_CONFIG_NOSYSTEM": "0",
+                "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "/a",
+                "GIT_CONFIG_KEY_1": "safe.directory", "GIT_CONFIG_VALUE_1": "*", "GIT_OPTIONAL_LOCKS": "0"}
+        self.assertEqual(real, kept, "the real gate: the configuration files' names and the safe.directory pairs, in order; "
+                                     "no other GIT_*, CITGATE_* or start-up name; optional locks off")
+        self.assertEqual(own, {"HOME": "/h", "XDG_CONFIG_HOME": "/h", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "Q1288_KEPT": "kept"},
+                         "the self-test: no inherited GIT_*, CITGATE_* or start-up name, an empty HOME, the configuration switched off")
+        self.assertEqual(given, dict(kept, CITGATE_BASE="mine"), "what the caller gives is given")
+        self.assertEqual(self._env(inherited={"A": "b", "GIT_CONFIG_COUNT": "x", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "/a"}),
+                         {"A": "b", "GIT_OPTIONAL_LOCKS": "0"}, "a count that is not a number gives no pair")
+        # _run() refuses each selector and each start-up name; were the refusal gone, the command run is `:`
+        for name in self.SELECTORS + self.BASH_START + ("BASH_FUNC_git%%",):
+            with self.subTest(refused=name):
+                with self.assertRaises(AssertionError) as cm:
+                    self._run(["bash", "-c", ":"], self.ROOT, {"PATH": os.environ.get("PATH", os.defpath), name: "/x/none"})
+                self.assertIn("no process is started with", str(cm.exception))
+        src = inspect.getsource(type(self))
+        self.assertEqual(src.count("subprocess" + ".run("), 1, "the class starts a process in _run() only")
+        self.assertEqual(src.count("os" + ".system(") + src.count("Popen" + "(") + src.count("check_" + "output("), 0)
+        self.assertEqual(len(re.findall(r'self\._run\(', src)), 5, "the gate, the self-test, its mutants, the hook, the refusal check")
+        self.assertEqual(len(re.findall(r'self\._run\(\["bash", ', src)), 5, "each of the five starts bash, never git")
+
+# end class TestQ1288AnchorRule
 
 
 if __name__ == "__main__":

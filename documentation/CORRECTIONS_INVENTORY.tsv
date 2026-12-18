@@ -3873,6 +3873,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-f3f11b7	2026-12-17	C1	retracted	git	9047efbc	-	Q-1292 / Q-1289: 24 pin notes of the citation gate reworded without current counts or counted line steps, six corrected (CX-37H-T); CLAUDE.md's line count no longer held
 GIT-47eca59	2026-12-16	C3	corrected	git	ee8aa13a	-	Q-1281: the ten KDE runs behind 28.6–32.1% are listed and the code and input that made them described, and "all … intermediate data are preserved" is corrected for the chunk files (CX-37H-S)
 GIT-3804086d	2026-12-15	C1	withdrawn	git	9571377d	-	Q-1283: the "9 in 10" caveat gets a counting bound on the exact-count near-uniqueness rate, and the deduction of "almost any … uniquely determined" from the extraction reasoning is withdrawn (CX-37H-R)
 GIT-2601ae0d	2026-12-15	C1	withdrawn	git	25f39cce	-	Q-1280 + Q-1284: DISTRIBUTIONAL_ANALYSIS.md gets five dated notes on King Wen's point in the KDE runs, the recipe, the per-run outputs and a missed row-17 sibling (CX-37H-Q)
