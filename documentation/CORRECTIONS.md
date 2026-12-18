@@ -44455,3 +44455,343 @@ review holds that.
 
 Found by OpenAI Codex (the first four notes) and by the sibling search (the other two); ruled and reworded by
 Claude Fable 5.2; built in an Opus lane. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-U — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, with counterexamples, and the scope of "mandatory" for boundaries {25, 27} (documentation/SOLVE.md; documentation/CRITIQUE.md; documentation/CITATIONS.md; enumeration/LEADERBOARD.md; documentation/DEVELOPMENT.md; solve.py; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-18.** **Source.** Backlog Q-1328. OpenAI Codex (`gpt-6.3-astra`) found the two false universals, SOLVE.md
+lines 516 and 546, in its first review of the change that rescoped the wording about the enumeration (finding
+D728R1-06), and gave a counterexample for each. Claude Fable 5.2 (`claude-fable-5-2`) re-ran both with a checker
+written for the purpose, searched the rest of the 438-solution analyses (SOLVE.md lines 488 to 560) for results worded
+as forced, as always or never so, or as true of all solutions, and searched the public pages for the same statements
+elsewhere. Codex's final review (gpt-6-astra, F12-023) had earlier recorded, outside the scope of that review, a
+counterexample to the statement about position 31 (item 3(b) under "Why"), and that no implementation of the
+centrality and optimization measures is in the tracked files. Codex then reviewed a first draft of this entry
+(findings Q1328R1-01 to -15): it found more places, showed that one of the draft's reasons was false (item 3(e) under
+"Why") and showed that the sample can be rebuilt (item 2). Codex's review of the revised entry (findings Q1328R2-01 to
+-12) showed that two statements of the entry itself were wrong: the opening of item 3, which called every example an
+exchange of pairs that satisfies C1–C5, and the end of item 7, which said that both of its exchanges change the
+boundary distances of the last nine positions. Line numbers are those of the parent tree. The five edited pages and
+`solve.py` retain their line numbers: each change is made inside its line. Thirty-nine lines change on five pages,
+four output lines of `solve.py` change, and eighteen dated notes point here.
+
+**What was published, and what it says now.**
+- **SOLVE.md line 306.** Was: "Distance-2 twins occur at the front (positions 2/3, 4/5) and middle (22-25) at every
+  canonical scale.)* The edit distance distribution peaks at 16 differences, with a secondary peak at 29, reflecting
+  the large number of solutions with completely different pair orderings in the free region." Now: "Distance-2 twins
+  at positions 2/3 and 24/25 occur in all four runs. The three d3 runs also have a twin at 4/5.)* The edit-distance
+  histogram peaks at 30 differing pair positions in each of the four published analyzer logs."
+- **SOLVE.md line 308.** Was: "Among 6 billion C3-valid solutions in the full enumeration, only 0.0018% satisfy both
+  C6+C7." Now: "An earlier run reported that 0.0018% of six billion C3-valid records, including orientation variants,
+  satisfied both C6 and C7. Its command and input are undocumented."
+- **SOLVE.md line 389.** Was: "the canonical claim "{25, 27} are mandatory" is a stable finding." Now: "in both 10T
+  analyses, every working four-set includes boundaries 25 and 27."
+- **SOLVE.md line 391.** Was: "Boundaries 25 and 27 sit at 9.96 bits and 10.63 bits — mid-pack. Their mandatory status
+  is due to structural independence, not informational weight ⚠ **[SCOPE CORRECTED" Now: "Boundaries 25 and 27 reduce
+  the sum of marginal entropies by 9.96 and 10.64 bits respectively. The exhaustive four-set searches show that both
+  are in every working four-set at 10T. The entropy measurements do not explain that. ⚠ **[SCOPE CORRECTED"
+- **SOLVE.md line 397.** Was: "KW's pair content at the mandatory boundaries (1-indexed positions;" Now: "KW's pair
+  content at boundaries 25 and 27, which are in every working 4-set in both 10T analyses (d2 `a09280fb…` and d3
+  `f7b8c4fb…`) (1-indexed positions;"
+- **SOLVE.md line 413.** Was: "(pairs pinned, orientation free) — across both d2 and d3 partition depths. Why those
+  two windows specifically? Currently unknown. Open Question: is there a combinatorial or symmetry reason these two
+  second-half adjacencies are irreplaceable?" Now: "(pairs pinned, orientation free) — in both 10T analyses (d2
+  `a09280fb…` and d3 `f7b8c4fb…`). At 100T and 560T no set of four boundaries identifies King Wen, and {25, 27} are
+  shown there only to be in the one greedy minimum found
+  ([PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md)). Why those two windows specifically?
+  Currently unknown. Open Question: why do all the working four-boundary sets in the two 10T analyses include those
+  windows?"
+- **SOLVE.md line 490.** Was: "5 alternative orderings are exactly 1 swap (2 pair positions) away from King Wen." Now:
+  "Five pair orders in the 438-solution sample differ from King Wen by a single transposition. This comparison ignores
+  orientations within pairs."
+- **SOLVE.md line 500.** Was: "3 of 5 nearest alternatives swap pairs that are **structurally equivalent** — same
+  within-pair distance and same XOR product. These pairs are interchangeable parts; King Wen's specific placement
+  among them is a choice between equals. The other 2 swaps cross different pair types, violating structural
+  equivalence." Now: "Three of the five swaps preserve the within-pair distance and XOR product. The boundary
+  distances can change, and valid orientations must still be found: with every pair kept in its King Wen orientation,
+  each of the five swaps breaks C5. The other two swaps exchange pairs with different within-pair distances."
+- **SOLVE.md line 502.** Was: "Position 31 (䷼ #61 / ䷽ #62) never participates in any distance-2 swap, making it the
+  most constrained position in the free region." Now: "In the sample, position 31 (䷼ #61 / ䷽ #62) takes part in none
+  of these five swaps. C1–C5 do not force that: King Wen with the pairs at positions 6 and 31 exchanged satisfies
+  C1–C5."
+- **SOLVE.md line 506.** Was: "The locked region (pairs 1-23) and free region (pairs 24-32) have different structural
+  characters, but most differences are forced by the rules:" Now: "In the 438-solution sample, the locked region
+  (pairs 1-23) and free region (pairs 24-32) have different structural characters. Every ordering of the sample has
+  King Wen's pairs at positions 1-23, and therefore the same nine pairs at positions 24-32; that is why the rows
+  marked 100% hold throughout the sample. C1–C5 do not force them (see below the table):"
+- **SOLVE.md line 508.** Was: "| Property | Locked (1-23) | Free (24-32) | Forced? |" Now: "| Property | Locked (1-23)
+  | Free (24-32) | Same in every ordering of the sample? |"
+- **SOLVE.md line 516.** Was: "The free region excludes the two pure trigrams (all-yang ☰ Qian/Heaven, all-yin ☷
+  Kun/Earth) entirely. This is forced — all hexagrams containing pure Heaven or Earth trigrams are consumed by the
+  locked region in every valid ordering. The free region deals exclusively with "mixed" trigrams." Now: "In King Wen,
+  and so in every ordering of the sample, the free region excludes the two pure trigrams (all-yang ☰ Qian/Heaven,
+  all-yin ☷ Kun/Earth) entirely: every hexagram containing a pure Heaven or Earth trigram sits in the locked region,
+  and the free region deals exclusively with "mixed" trigrams. C1–C5 do not force this. King Wen with the pairs at
+  positions 12 and 27 exchanged satisfies C1–C5 and has hexagrams 23 and 24, each containing ☷ Kun, at position 27."
+- **SOLVE.md line 518.** Was: "The perfectly uniform 3/3/3 within-pair distance distribution in the free region is
+  also forced by the global difference distribution constraint (Rule 6), not a separate design principle." Now: "The
+  3/3/3 within-pair distance distribution follows from the nine pairs occupying the free region. The global difference
+  distribution constraint (Rule 6) does not force it: in the exchanged ordering above, positions 24-32 have 4/3/2."
+- **SOLVE.md line 520.** Was: "The structural differences between them are consequences of which hexagrams remain
+  after the first 23 positions are filled." Now: "The shared pair sets explain the three rows marked 100%. Boundary
+  distances and trigram links also depend on pair order and orientation."
+- **SOLVE.md line 524.** Was: "The complement distance constraint is essentially a constraint on super-pair placement:
+  each super-pair's two members must be placed near each other." Now: "C3 bounds the total complement distance. Wider
+  separation of one complement couple can be offset by closer placement of others."
+- **SOLVE.md line 530.** Was: "The 2 anchored pairs are at positions 24 and 25 — the most constrained free positions
+  (74% and 43% match rates respectively). Their complement partners are locked at positions 2 and 11, forcing
+  positions 24 and 25 to stay nearby. This explains why freedom concentrates at the end of the free region (positions
+  26-32) rather than the beginning." Now: "In King Wen the two anchored pairs occupy positions 24 and 25. Among the
+  nine free positions, positions 24 and 25 have the two highest King Wen match rates in the sample (74% and 43%,
+  respectively). Their complement partners occupy positions 11 and 2 respectively. The shared prefix and C3 restrict
+  how far the anchored pairs can move. The analysis did not establish why the match rates differ."
+- **SOLVE.md line 532.** Was: "Self-complementary pairs have immovable complement distance (always 1), making them the
+  most rigid free-region members. This explains why Pair 31 never participates in pair swaps." Now:
+  "Self-complementary pairs have complement distance 1 wherever they are placed, because the two hexagrams are each
+  other's complement and C1 keeps them adjacent. Such a pair therefore adds the same amount to C3 at every position,
+  and one of the sample's five swaps (27 ↔ 32) exchanges two of them. In the sample, Pair 31 takes part in none of the
+  five swaps; C1–C5 do not force that (§Pair swap analysis above)."
+- **SOLVE.md line 534.** Was: "The other split member (Pair 24, anchored to locked Pair 11) is immediately adjacent,
+  so C7 indirectly constrains it via the budget." Now: "With King Wen's first 23 pairs fixed, C3 and C7 together
+  require pair 24 to occupy position 24."
+- **SOLVE.md line 538.** Was: "3 are extremal for King Wen (maximum among all solutions):" Now: "3 are extremal for
+  King Wen (maximum among the 438 solutions of the sample):"
+- **SOLVE.md line 540.** Was: "No single heuristic reproduces King Wen's exact ordering." Now: "None of the heuristics
+  tested in that analysis reproduced King Wen's exact pair order."
+- **SOLVE.md line 544.** Was: "Analyzing consecutive pairs of boundary distances reveals 3 bigrams forbidden only in
+  King Wen (present in other solutions but not King Wen): (1→1), (1→4), and (2→1)." Now: "King Wen lacks three
+  boundary-distance bigrams that occur elsewhere in the sample: 1→1, 1→4 and 2→1."
+- **SOLVE.md line 546.** Was: "7 additional bigrams are forbidden in ALL solutions (forced by the rules): all
+  transitions involving distance 6 except 6→3 and 2→6." Now: "7 additional bigrams occur in none of the 438 solutions
+  of the sample: all transitions involving distance 6 except 6→3 and 2→6. Of those seven absences, only the absence of
+  6→6 follows from the rules: C1 fixes eight pairs whose two hexagrams differ in all six lines and C5 fixes nine
+  6-line transitions in all, so exactly one of the 31 boundaries between pairs has distance 6 (machine-checked for
+  every ordering that satisfies C1 and C5: `boundary_budget_general` in `lean/TrigramTheorems.lean`). The other six
+  (1→6, 3→6, 4→6, 6→1, 6→2, 6→4) each occur in an ordering that satisfies C1–C5. King Wen with only the pair at
+  position 18 reversed, every pair at its King Wen position, has 4→6."
+- **SOLVE.md line 550.** Was: "Treating each valid ordering as a node in a graph (connected at edit distance ≤ 2),
+  King Wen is **near the center of the solution space** — ranking 28th of 438 (top 6%) by mean edit distance. It is
+  not the absolute medoid (the most central solution is 3 edits away), but it's in the top tier of centrality." Now:
+  "Treating each pair order of the sample as a node in a graph (connected at edit distance ≤ 2), King Wen is tied for
+  28th of 438 by mean pair-position edit distance. A pair order with the smallest mean differs from King Wen at three
+  positions."
+- **SOLVE.md line 552.** Was: "King Wen matches the position-by-position consensus (most common pair at each slot) at
+  5 of 9 free positions. No solution matches the full consensus — the most popular choices at each position don't form
+  a valid ordering together." Now: "Counting tied modes as matches, King Wen's pair is among the most frequent at five
+  of the nine free positions. No sampled order matches all nine modes."
+- **SOLVE.md line 554.** Was: "Betweenness centrality (how many shortest paths pass through a node) is unremarkable —
+  55th percentile. King Wen is central in terms of closeness but not a structural hub." Now: "The original analysis
+  reported the 55th percentile for betweenness centrality (how many shortest paths pass through a node). Its
+  shortest-path counting convention was not recorded."
+- **SOLVE.md line 556.** Was: "most solutions differ at 5-7 pair positions" Now: "most solutions of the sample differ
+  at 5-7 pair positions"
+- **SOLVE.md line 560.** Was: "Neither reveals a hidden rule." Now: "The two percentiles are those the original
+  analysis reported; their population and ranking convention were not recorded. These measurements did not reveal a
+  consistent ordering rule."
+- **SOLVE.md line 568.** Was: "Four different pairs can validly end the sequence. King Wen's choice (䷾ #63 / ䷿ #64) is
+  the most common (35% of solutions) but not forced." Now: "Four different pairs end orderings in the 438-solution
+  sample. King Wen's ending pair (䷾ #63 / ䷿ #64) is the most frequent there (35%)."
+- **SOLVE.md line 612.** Was: "The budget-slack analysis remains valid for explaining why later positions are freer,
+  but the specific "23 locked" boundary does not hold." Now: "The available boundary-distance budget depends on the
+  preceding oriented sequence. The earlier analysis did not establish a general explanation for greater freedom at
+  later positions, and the specific "23 locked" boundary does not hold."
+- **SOLVE.md line 693.** Was: "The budget analysis applies within a specific branch (fixed pair at position 2), not
+  universally. The general principle — that later positions have more slack — remains valid.**" Now: "The budget
+  analysis applies to orderings that begin with King Wen's first 46 hexagrams, not universally; fixing the pair at
+  position 2 alone does not fix that budget. The available boundary-distance budget depends on the preceding oriented
+  sequence. The earlier analysis did not establish a general explanation for greater freedom at later positions.**"
+- **CRITIQUE.md line 5.** Was: "**Findings whose validity is robust under the 100T → 560T extension** (because the
+  100T solution set is a strict subset of the 560T set): KW's membership in the canonical, KW vs C3-ceiling, mandatory
+  boundaries {25, 27}, partition-stability claims — all reaffirmed at 560T." Now: "**Findings reaffirmed at 560T**:
+  King Wen is a member of the 560T canonical. The 560T analysis again found King Wen at the C3 ceiling of 776 and
+  selected boundaries 25 and 27 on its greedy path, as the 100T analysis had."
+- **CITATIONS.md line 2138.** Was: "boundaries {25, 27} are mandatory in every working 4-boundary set at BOTH d2 and
+  d3, while" Now: "boundaries {25, 27} are in every working 4-boundary set in both 10T analyses (d2 `a09280fb…` and d3
+  `f7b8c4fb…`), while"
+- **LEADERBOARD.md line 198.** Was: "Four boundary constraints are the empirical minimum at both d2 and d3 —" Now: "At
+  the 10T budget, four boundary constraints are the empirical minimum at both d2 and d3 —"
+- **LEADERBOARD.md line 200.** Was: "are mandatory in every working 4-set at both scales." Now: "are in every working
+  4-set of both 10T analyses."
+- **LEADERBOARD.md line 202.** Was: "- d2 has **4** working 4-sets:" Now: "- d2 10T has **4** working 4-sets:"
+- **LEADERBOARD.md line 203.** Was: "- d3 has **8** working 4-sets," Now: "- The d3 10T analysis of the now-deprecated
+  `f7b8c4fb…` file found **8** working 4-sets,"
+- **LEADERBOARD.md line 206.** Was: "Only {25, 27} mandatory status is stable across partition depths." Now: "Only
+  boundaries 25 and 27 occur in every working four-set in both 10T analyses."
+- **DEVELOPMENT.md line 2582.** Was: "mandatory-{25, 27} sub-claim survived every scale and partition tested and" Now:
+  "greedy search selected boundaries 25 and 27 in each of the four datasets"
+- **DEVELOPMENT.md line 2583.** Was: "is the one durable part. Full table, method and scope note in" Now: "tested.
+  Full table, method and scope note in"
+- **solve.py line 3416.** Was: "Locked positions (same in ALL solutions):" Now: "Locked positions (same in all
+  survivors):"
+- **solve.py line 3482.** Was: "Adjacencies that ALL survivors share are forced by the rules." Now: "Adjacencies
+  marked ALL SURVIVORS occur in every survivor found by this search."
+- **solve.py line 3511.** Was: "note = "UNIVERSAL (forced by rules)"" Now: "note = "ALL SURVIVORS""
+- **solve.py line 3522.** Was: "Universal adjacencies (forced by rules):" Now: "Adjacencies shared by all survivors:"
+
+The eighteen dated notes are on SOLVE.md lines 306, 308, 391, 413, 502, 520, 534, 540, 546, 556, 560, 568, 612 and
+693, CRITIQUE.md line 5, CITATIONS.md line 2138, LEADERBOARD.md line 206 and DEVELOPMENT.md line 2583.
+
+**Why.**
+1. *What the sample is.* SOLVE.md's note under §Summary says that its analyses of centrality, pair swaps,
+   optimization, boundary bigrams and the locked and free regions were made on 438 solutions from one branch of an
+   early search. A position is called locked there when every one of the 438 has King Wen's pair at it, and positions
+   1 to 23 are locked. So all 438 have the same nine pairs at positions 24 to 32. Whatever follows from those nine
+   pairs alone, such as their within-pair distances and the trigrams they contain, is the same in all 438 for that
+   reason. It is a property of the sample. The pages called it forced by the rules.
+2. *The sample rebuilt.* A bounded Rule 7a search at this revision reproduces 438 distinct pair orders and the
+   reported structural figures. The original search cutoff and saved sample have not been independently authenticated.
+   (Found by Codex, Q1328R1-04, and re-run for this entry.) The command is `python3 solve.py --fingerprint --max-nodes
+   3000000 --time-limit 3000`, the time limit set high so that the node budget is what stops the search: it stops with
+   7,712 solutions, 438 distinct pair orders, and positions 1 to 23 locked. That search keeps only orderings whose C3
+   equals King Wen's, takes the pairs in King Wen's order, and keeps the first orientation it finds of each pair
+   order. A separate re-implementation of the search gives the same counts, and each of its 438 orderings satisfies
+   C1–C5. All 438 begin with King Wen's first 46 hexagrams, pairs and orientations alike. On them the page's figures
+   are found again: the five single transpositions; 324 and 187 of 438 at positions 24 and 25 (74% and 43%), the two
+   highest counts among positions 24 to 32; 378 of 438 (86%); 146; 171; a tie for 28th to 32nd by mean edit distance,
+   the smallest mean belonging to an order three positions from King Wen; edit distances with their mode at 6, five
+   orders at 2 and twenty at 9; and four ending pairs, King Wen's in 154 of 438 (35%). Three things were not found
+   again or not tried. The betweenness of line 554 is at about the 62nd percentile by ordinary fractional betweenness
+   (270 of 438 nodes below King Wen), and at about the 55th if a node is counted once for each pair of endpoints that
+   has at least one shortest path through it (240 of 438). The two percentiles of line 560, the 17 objective functions
+   of line 538 and the heuristic of line 540 were not recomputed. No figure on the page is changed on the strength of
+   the reconstruction.
+3. *Counterexamples.* Each example starts from King Wen. Positions 1 to 32 count pairs. Exchanged pairs keep their
+   King Wen orientations unless a reversal is specified. A reversal exchanges the two hexagrams at that position after
+   any swaps. The orderings in (a) through (e) and (g) satisfy C1–C5. Part (f) tests five swaps in King Wen's
+   orientations, all of which fail C5. The test below checks both the valid and invalid cases. (a) Pure trigrams and
+   the 3/3/3 distribution (lines 506 to 518): positions 12 and 27 exchanged, C3 = 736. Hexagrams 23 and 24 stand at
+   position 27, so positions 24 to 32 contain ☷ Kun, seven of the eight trigrams in all, and their within-pair
+   distances are 4/3/2 for distances 2/4/6. Codex's counterexample is King Wen with the third and fourth lines of
+   every hexagram exchanged, C3 = 776; it has hexagrams with a pure trigram at positions 26, 27 and 29. (b) Position
+   31 (lines 502 and 532): positions 6 and 31 exchanged, C3 = 776; and, from Codex's final review (F12-023), positions
+   3 and 31 exchanged and both pairs reversed, C3 = 760. (c) The bigrams of line 546. 4→6: positions 2 and 18
+   exchanged, C3 = 536 (Codex's counterexample). 3→6: positions 18 and 24 exchanged. 6→4: positions 21 and 25
+   exchanged. 6→1: positions 13 and 31 exchanged and positions 21 and 24 exchanged. 6→2: positions 5 and 7 exchanged,
+   then the pair at position 19 reversed. 1→6: positions 26 and 28 exchanged, then the pairs at positions 19, 29 and
+   30 reversed. (d) Line 530 called the complement partners of the pairs at positions 24 and 25 locked: in the 4→6
+   ordering King Wen's second pair stands at position 18, and King Wen with positions 11 and 21 exchanged also
+   satisfies C1–C5. (e) The pairs that the sample shares do not account for its missing bigrams. King Wen with only
+   the pair at position 18 reversed has every pair at its King Wen position and C3 = 776, and its boundaries 17 to 19
+   have distances 2, 4, 6 where King Wen's have 4, 2, 6, so it has 4→6 (found by Codex, Q1328R1-01; the first draft of
+   this entry gave the shared pairs as the reason for all three observations). In the rebuilt sample the bigrams with
+   a 6 are the same in every ordering because the first 46 hexagrams are: the one boundary of distance 6 is boundary
+   19, between a 2 and a 3. (f) The five swaps of lines 490 to 500: with every pair kept in its King Wen orientation,
+   each of the five breaks C5, and three of them break C2 as well. (g) Line 524: King Wen with positions 18 and 24
+   exchanged has C3 = 776; one complement couple is 21 positions apart where it was 15, and another is 7 apart where
+   it was 13.
+4. *Line 538.* The tracked tree does not define the three features that line 538 calls extremal, so the line now says
+   only that the maximum is over the sample. Read as taken over boundaries 24 to 31 and over the hexagrams of
+   positions 24 to 32, the three features give 146 joint maxima on the rebuilt sample, the page's figure; with
+   boundary 23 included they give 232. Under that reading King Wen is not the maximum over C1–C5 for any of the three.
+   The 1→6 ordering above has a boundary of distance 6 there and a variance of 2.19, against King Wen's largest
+   distance of 4 and variance of 1.00. King Wen with positions 12 and 32 exchanged satisfies C1–C5 and has a mean
+   complement distance of 12.67 over those eighteen hexagrams, against King Wen's 10.56.
+5. *What is proved.* Four statements in the new wording hold for every ordering concerned. First, 6→6 never occurs: C1
+   fixes the 32 pairs, eight of which join two hexagrams that differ in all six lines, and C5 fixes nine 6-line
+   transitions in all, so exactly one of the 31 boundaries between pairs has distance 6. This is the machine-checked
+   theorem `boundary_budget_general` in `lean/TrigramTheorems.lean`, for every ordering that satisfies C1 and C5.
+   Second, the two hexagrams of a self-complementary pair are each other's complement and C1 keeps them adjacent, so
+   each is at distance 1 from its complement wherever the pair stands. Third, an ordering that satisfies C1 and has
+   King Wen's pairs at positions 1 to 23 has King Wen's other nine pairs at positions 24 to 32, because C1's 32 pairs
+   are fixed. Fourth, with King Wen's pairs at positions 1 to 23, C3 keeps King Wen's pairs 24 and 25 within positions
+   24 to 28, and if King Wen's pairs also stand at positions 25 and 26 (C7), C3 puts pair 24 at position 24 (lines 530
+   and 534). The test named below checks the second, third and fourth by direct computation, the fourth over all 9!
+   orders of the nine pairs, and for the first it checks that eight of C1's pairs have distance 6.
+6. *"Mandatory".* PARTITION_STABILITY_BOUNDARIES.md states the scope of its own analysis. In the two 10T analyses (d2
+   `a09280fb…`, and d3 `f7b8c4fb…`, a file since deprecated) all C(31, 4) = 31,465 sets of four boundaries were
+   tested, and 25 and 27 are in every set that works. At 100T and 560T no set of four works; the two boundaries are on
+   the one greedy path that each analysis returns, and no set of five without them has been tested. SOLVE.md lines 389
+   and 397, CRITIQUE.md line 5, LEADERBOARD.md lines 198 to 206 and DEVELOPMENT.md line 2582 gave the result without
+   that scope, and SOLVE.md line 413 and CITATIONS.md line 2138 gave the scope as both partition depths, which takes
+   in d3 at 100T and 560T. CRITIQUE.md line 5 also gave the inclusion of the 100T set in the 560T set as the reason;
+   inclusion keeps King Wen a member, but a greedy selection made on one dataset is not thereby made on a larger one.
+   SOLVE.md line 391 gave 10.63 bits for boundary 27 where section [18] of the d3 10T log has 10.6354, and gave
+   structural independence as the cause of the result; the entropy figures show no cause. LEADERBOARD.md line 189
+   names the present d3 10T canonical, `b85c8871…`, a few lines above the eight working sets of line 203, which were
+   measured on `f7b8c4fb…`; line 203 now names that file.
+7. *Four more statements about searches.* SOLVE.md line 306 gave an edit-distance peak at 16 differences and a second
+   at 29; section [28] of each of the four tracked analyzer logs has its mode at 30. The same line gave distance-2
+   twins at positions 4/5 at every canonical scale; section [24] of the d2 10T log lists thirteen distance-2 twins and
+   none at 4/5, and each of the four logs has one at 2/3 and one at 24/25. Line 308 gave the 0.0018% as measured in
+   the full enumeration; SOLVE_SUMMARY.md says of the same figure that its run is not named and that no command for it
+   is published. Line 568 gave four ending pairs and 35% without the sample; SOLVE_SUMMARY.md's table has seven pairs
+   at position 32 in each of its three datasets. Lines 612 and 693 kept, as still valid, a general account of why
+   later positions are freer, and line 693 tied the budget to the pair at position 2. The exchanges of positions 12
+   and 27 and of positions 18 and 24 above both leave King Wen's pair at position 2. Exchanging positions 12 and 27
+   changes the within-pair counts for distances 2, 4 and 6 at positions 24 to 32 from 3/3/3 to 4/3/2 and leaves all
+   nine distances at boundaries 23 to 31 unchanged. Exchanging positions 18 and 24 changes the counts for distances 1,
+   2, 3 and 4 at those boundaries from 2/1/5/1 to 2/2/3/2.
+8. *`solve.py`.* The `--fingerprint` report printed "UNIVERSAL (forced by rules)" beside an adjacency that all the
+   survivors of its budgeted search share, and called the locked positions the same in all solutions. Its four labels
+   now speak of the survivors that the search found. The run of item 2 printed 22 such adjacencies; the exchange of
+   positions 6 and 31, which has C3 = 776, breaks two of them.
+
+**The search for the same statements elsewhere.** On the parent tree, over the public Markdown pages other than this
+ledger and HISTORY.md, `git grep -n -i -E 'pure.trigram|pure (Heaven|Earth)|forbidden in ALL|consumed by the
+locked|forced by the rules|in every valid ordering|in ALL solutions|among all solutions|never participates'` gives 11
+lines. Six are SOLVE.md lines 502, 506, 516, 532, 538 and 546, all changed here. The other five are left:
+PREREG_CLASSA_QUERY_SET.md line 201, SOLVE_SUMMARY.md line 178, lean/README.md line 588 and two `viz/` pages each
+state a result that is proved for every ordering, or fixed by C4's definition. `git grep -n -i mandatory`, kept to
+lines whose text also has 25 or 27, gives 38 lines. Four are about other things. Of the 34 that are about the two
+boundaries, seven are changed here (SOLVE.md lines 389, 391 and 413, CRITIQUE.md line 5, CITATIONS.md line 2138,
+LEADERBOARD.md line 206 and DEVELOPMENT.md line 2582; SOLVE.md line 397 and the other LEADERBOARD.md lines, also
+changed, have neither number beside the word). Two, SEARCH_SPACE_SIZE.md line 113 and CRITIQUE.md line 107, are lists
+recorded for a separate change (backlog Q-1248 and Q-1253); that change also rewords the lists of SEARCH_SPACE_SIZE.md
+lines 77 and 91 and CRITIQUE.md line 104, which name mandatory boundaries without a number and are not touched here.
+22 carry their scope in the sentence, in the lines beside them or in a definition on the same page: the two 10T
+datasets, or the greedy minimum. Three are in `viz/archive/viz_pca.md`, an archived page kept as written, whose
+opening note says that no four-boundary set identifies King Wen at 100T and 560T; they are left.
+
+**Seen and not changed here** (backlog Q-1330, open).
+- PROJECT_OVERVIEW.md line 96 says that what puts {25, 27} in every greedy minimum is that the information they carry
+  is structurally independent of the other boundaries. It stands beside a full statement of scope, but it is an
+  explanation of the kind that SOLVE.md line 391 gave, and it was not tested here.
+- SOLVE.md's note under §Summary still says that the findings of the 438-solution sample "may not generalize"; for the
+  statements changed here it is now known that they do not. The table of line 492 still heads a column "Pattern" and
+  calls three swaps "Structural equivalents".
+- SOLVE.md lines 583 and 608 call {25, 27} mandatory "at every scale tested" and "in every greedy minimum"; each has
+  the greedy scope beside it.
+
+**The marker inventory.** CRITIQUE.md line 5 and SOLVE.md lines 568 and 612 each carry a correction marker that
+`scripts/correction_marker_inventory.sh` tracks by a hash of the line. Each reviewed key is re-keyed on the line as it
+stands in this commit, with its dated note, and `documentation/CORRECTION_MARKER_INVENTORY.tsv` carries the three new
+hashes and one row for each of the eighteen notes' links to this ledger. No marker's own text is changed; each verdict
+was read again and stands. The rows were taken from the script's enumeration (`--list`); the measured run that assigns
+classes was not repeated.
+
+**Tests.** `TestQ1328SampleScope` is new. It pins the changed lines of each place with the line above and below, the
+four changed lines of `solve.py`, old phrases that must be nowhere in each file, and the sha256 of this entry and of
+the HISTORY.md section, with this entry's id and date written as fixed tokens. It checks the form of the id, the date
+and the backlog row, that each id heads one entry however the heading is spaced, and that each of the three re-keyed
+markers has one key in the script, with its exact verdict line, and one row in the table, the exact one. It lists its
+in-memory neighbour mutants and controls before the class. It also rebuilds every ordering named under "Why" from King
+Wen, by recipes that are themselves pinned (the ordering with two lines exchanged by the sha256 of its 64 hexagrams),
+and checks C1 to C5 and the stated property of each with its own short checker, which must reject five orderings that
+each break a rule. The pins fail on the parent tree. The class does not check any figure of the 438-solution sample,
+that any other sentence is true, or how a page renders.
+
+**Review.** Codex's replacement text is used, word for word or joined to the words that stand before it on the line,
+at SOLVE.md lines 306, 308, 389, 490, 518, 520, 524, 530, 534, 540, 544, 550, 552 and 568 (line 568 keeps the two
+hexagram signs), at LEADERBOARD.md lines 198, 203 and 206, in the closing question of SOLVE.md line 413, in the
+opening of item 3 and the last three sentences of item 7 under "Why", in the first sentences of the HISTORY.md section
+and in its sentence about line numbers. It is changed in these places. Item 7 names its two exchanges where Codex
+wrote "Both exchanges", and says that the within-pair counts are those of positions 24 to 32. Line 391 says that both
+boundaries are in every working four-set at 10T where Codex wrote that the search establishes their necessity, because
+the marker on the same line records that a wider reading of necessity is false. Line 413 puts the new question in
+place of the old "Open Question" and keeps the question before it. Line 500 adds what was checked (each swap breaks C5
+in King Wen's orientations) and keeps a sentence for the other two swaps. Line 546 gives the reversal of the pair at
+position 18 as its example. Lines 554, 560, 612 and 693 keep parts of their old sentences around Codex's words.
+CRITIQUE.md line 5 keeps a sentence for King Wen's membership before Codex's sentence. DEVELOPMENT.md keeps its true
+first sentence and changes the second only. The `solve.py` sentence of line 3482 is reworded so that it names the
+label it explains. One of Codex's proposals is not taken: SEARCH_SPACE_SIZE.md lines 77 and 91 and CRITIQUE.md line
+104 are reworded by the separate change named above.
+
+No canonical sha, count, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic). Found by OpenAI
+Codex (`gpt-6.3-astra`, D728R1-06: lines 516 and 546, with their counterexamples); the search of the rest of the
+section, the further counterexamples, the sibling search and the first draft by Claude Fable 5.2 (`claude-fable-5-2`).
+OpenAI Codex reviewed the original two patches in round 1 (Q1328R1-01 to -15) and the revised patches in round 2. The
+second review preceded any changes made in response to it. Round 2 (`gpt-6.3-astra`) found Q1328R2-01 to -12. Each
+finding of both rounds was checked on the tree and ruled, and the wording revised, by Fable. Codex gave replacement
+text for most of its findings and that text is used here, changed where the "Review" paragraph above says so. In each
+round Codex worked from the two patches and a clone of the public tree at the parent commit. In round 2 it ran this
+change's test class on both states; it did not run the full test suite or the shell documentation gates in either
+round.

@@ -84624,6 +84624,720 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 # end class TestQ1281LineCitationsFollow
 
 
+# Neighbour mutants for TestQ1328SampleScope, listed before the class.
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R43  each of the 43 wording changes put back (the old text in place of the new), one at a time
+#        (the four output lines of solve.py among them)
+#   N01  the dated note of the CITATIONS.md place removed
+#   N02  the note of the CRITIQUE.md place names CX-37H-K, not this entry
+#   F01  the three blank lines around SOLVE.md line 516 and line 518 turned into fences of four, three and four
+#        backticks (the mutant OpenAI Codex built against the parity check of an earlier class, D728R1-07)
+#   F02  an HTML comment opened at the end of the blank line above SOLVE.md line 502
+#   S01  a blank line inserted above SOLVE.md line 397 (every place below it moves)
+#   O01  the old bigram sentence appended at the end of SOLVE.md, outside every place
+#   O02  "mandatory boundaries {25, 27}" appended at the end of CRITIQUE.md
+#   V01  the counterexample of SOLVE.md line 516 names positions 12 and 28; V02 that of line 546 the pair at position 19
+#   D01  the table row of SOLVE.md line 510 reads 4/3/2 (perfectly uniform) (OpenAI Codex, Q1328R1-13)
+#   L01  the first entry's C3 = 736 becomes 737; L02 its quotations wrapped in an HTML comment;
+#   L03  a second copy of its heading appended; H01 one letter of the first HISTORY.md section changed
+#   L05  a second copy of the first entry's heading put at byte zero of the ledger
+#   T01  the date of the first entry written as the literal token <DATE>; T02 its backlog row as <ROW>
+#   L06  a second entry headed by the first entry's id, under another title, appended to the ledger (Q1328R1-13)
+#   K01  the marker row of CRITIQUE.md line 5 carries the hash of the line before this change;
+#   K02  the reviewed key of that line in the script does; K03 the review verdict under that key is changed
+#        to wrong-review; K04 the file of that row is written xdocumentation/CRITIQUE.md (Q1328R1-13);
+#   K05  the marker row of SOLVE.md line 568 carries the old hash; K06 the reviewed key of SOLVE.md line 612 does
+#   L07  a second heading with the first entry's id and two spaces after the hashes put at byte zero of the ledger;
+#   L08  the same with a tab after the hashes; L09 the same with the id alone on the line (OpenAI Codex, Q1328R2-04)
+#   K07  a second REVIEWED entry with the key of CRITIQUE.md line 5 and the verdict ('2', 'wrong-review') put before
+#        the closing brace of the table; K08 a second inventory row for the same file, line, kind and token with
+#        class 2 and review wrong-review (OpenAI Codex, Q1328R2-03)
+#   L07-L09 must be reported by the ENTRY check alone and K07, K08 by the MARKER check alone (ONLY, below).
+# Controls (none reported): C01 a word appended to SOLVE.md line 527 (between two places, outside both pins);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to CITATIONS.md.
+# The counterexample test has its own controls: five orderings that each break a rule, with the rules they break.
+# The constants test has its own mutants: 2026-12-99, Q-134O, CX-37H-9 and equal ids (Q1328R1-13).
+
+
+class TestQ1328SampleScope(unittest.TestCase):
+    """Q-1328 (CXA below; state A of two): exact pins for that change, and a check of its counterexamples.
+    Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the two entry ids,
+    the date and the new backlog row (CXA, CXB, DATE, ROW) are written as fixed tokens, so filling those four
+    constants, and the same four strings in the pages, the ledger and HISTORY.md, needs no re-pin. A pinned text
+    that already holds one of the four tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the twenty-four places (four of them single output lines of solve.py), the sha256 of
+        its changed lines together with the one line above and the one line below them, at those line numbers;
+    (2) ABSENT: each phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the
+        HISTORY.md section; and each entry id of this change heads exactly one entry (the first id) or none (the second) in the ledger, whatever its title
+        and however the heading is spaced (up to three spaces before the hashes, spaces or tabs after them, the id
+        followed by a space, a tab or the end of the line);
+    (4) COUNTEREXAMPLES: each ordering that the ledger entry names is rebuilt from verify.py's KW list by the
+        stated exchanges and reversals, satisfies C1 to C5 under the short checker below (written from the
+        definitions of C1 to C5; it shares no code with verify.py, from which only the KW list is read), has the stated C3 and the stated
+        property; the checker rejects five orderings that each break a rule, naming the rules broken; the
+        finite facts the new wording calls proved hold (three over all 64 hexagrams, one over all 9! orders of
+        King Wen's last nine pairs); and the recipes themselves (ORDERINGS) have the pinned sha256, so a recipe
+        cannot be changed without the pin; the ordering with two lines of every hexagram exchanged, which is not
+        in ORDERINGS, is pinned by the sha256 of its 64 hexagrams (OpenAI Codex, Q1328R2-08).
+    (5) MARKER: for CRITIQUE.md line 5 and SOLVE.md lines 568 and 612, the first 12 hex of the sha256 of the line
+        as it stands is the key of exactly one entry of the REVIEWED table of scripts/correction_marker_inventory.sh
+        whose next line gives the pinned class and review, and the script has that file and key written as a key
+        nowhere else (a second entry would replace the first when the table is read); and
+        documentation/CORRECTION_MARKER_INVENTORY.tsv has exactly one row with that file, line, kind and token,
+        which is the whole pinned row with that hash.
+    (6) CONSTANTS: the two entry ids differ and each is CX-37H- and one or two capital letters; the date is the
+        placeholder or a real calendar date from 2026-12-18 on; the backlog row is the placeholder or Q- and four
+        digits. Checked on the constants as written, before any normalisation.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any other sentence is true; any figure of the 438-solution sample (the ledger entry says
+    which were recomputed, and with what; none is recomputed here); that a recipe equals the words of the ledger
+    entry (the recipes are pinned, the entry is pinned, and a reader compares them); how a page renders (a
+    code fence or an HTML comment opened further from a place than the line above it is not looked for); any line
+    outside the pinned windows, apart from the ABSENT phrases; any other file. A later change inside a pinned
+    window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition (the
+    counterexample test and the constants test do not read the pages and pass on any tree).
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2, on the form of
+    TestBatchQ1247To1253TraversalScope."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE, ROW = "CX-37H-U", "CX-37H-V", "2026-12-18", "Q-1330"   # filled by REBUILDING (build_q1328.sh with Q1328_CXA, Q1328_CXB, Q1328_DATE, Q1328_ROW set), never by hand
+    SOLVE = "documentation/SOLVE.md"
+    CRIT = "documentation/CRITIQUE.md"
+    CIT = "documentation/CITATIONS.md"
+    LEAD = "enumeration/LEADERBOARD.md"
+    DEV = "documentation/DEVELOPMENT.md"
+    PY = "solve.py"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    MSCRIPT = "scripts/correction_marker_inventory.sh"
+    MTSV = "documentation/CORRECTION_MARKER_INVENTORY.tsv"
+    CXB_ENTRIES = 0   # entries headed by CXB in this state
+    MARKERS = (   # (file, line, token of the marker row, review under the key): class 1, no legs
+        (CRIT, 5, "Corrected", "reviewed:note-already-says-the-boundary-minimum-did-not-shift"),
+        (SOLVE, 568, "CORRECTED", "reviewed:bullet-already-says-orientation-is-definitional"),
+        (SOLVE, 612, "CORRECTED", "reviewed:status-already-gives-the-measured-pair-counts"),
+    )
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (SOLVE, 306, 308, "463913452708c71e58cdc5669e987a7d7665a394d88313ba7f42cf55eff1def8"),
+        (SOLVE, 389, 391, "1f6d068f4af23d8d794245ecd3b767cec207e7a5f84904a98df5e736308a420c"),
+        (SOLVE, 397, 397, "3773b5d77ded21846d65db6c76af23478a9eb752e8af91a4450ba1dd00a5d091"),
+        (SOLVE, 413, 413, "e031cfafd68fd0db5188807cbe671705a533a16ee7998da7e3c5408acb7b6f9f"),
+        (SOLVE, 490, 490, "35e37adb9d4a1841541513f0c7959e60e4bd5977ec8e7eacaa7acb4767412a3e"),
+        (SOLVE, 500, 502, "799869c7496c67a4f38ad1d4c7e297ba7843e1c5351e92ac5589afbb5376b9e5"),
+        (SOLVE, 506, 520, "aed703cf57ecf930c44ce77149fa2d0c9ca2f2b01add1ea5703f25efef0c4070"),
+        (SOLVE, 524, 524, "923f4182c686a6744c8d869e00197a9d61c229c87dae5d009d5213cc70a2a62c"),
+        (SOLVE, 530, 534, "2b4848a4f65355338e826ea94dd736055569904b1171357be930eedf76857647"),
+        (SOLVE, 538, 540, "6681dfd39fcbf2e4e4619dd4988da4aedcbd01d575aa70c66783f1cbffa5703b"),
+        (SOLVE, 544, 546, "949ad7bd13f80eabfd7885d1c3d0cd863912ac1cc9649114224fdbc5b23644ba"),
+        (SOLVE, 550, 556, "e79693b2a7ddaed9c87cb15ef0639bfa7616a6fa06a92c0777f4b2e736eeb7ff"),
+        (SOLVE, 560, 560, "bfc4a1a5af96258777ce5a964088c446309330742bf38e34db1b23d2839bf7bc"),
+        (SOLVE, 568, 568, "168a8550604aa88b319b4dc7a32fe5b00992a179fd7a0de14e19d1c92e63b501"),
+        (SOLVE, 612, 612, "aef3bb120af4137c7b6234a4b9441011a0629acacdf46a7b637c6481736192bd"),
+        (SOLVE, 693, 693, "eb9a7087d595958932aafb19da411bc0e6ef8a4247f508910a8bc0c282c9dc60"),
+        (CRIT, 5, 5, "9d238a226c099bcf2a234c6f6ce06aa277a71413dab94e75068e466e69c3c694"),
+        (CIT, 2138, 2138, "07ae58d98da0e11aa46c51ff1610e7a1f7a3c661512bf1c3f684dfd979776899"),
+        (LEAD, 198, 206, "2c78ad9a352b1c6bb4e5a327a18e4b73f91f9ae1e8e23b627b9f53b5f5c91d1e"),
+        (DEV, 2582, 2583, "6a3ad94daf4b9b0bf76e3e608839989b9e29bdb8413d2a206a7f7ab200b8ec10"),
+        (PY, 3416, 3416, "9a883d032c11c31bb7312ae8607b57bae86ace0d794ca1abddef374f7b9424b2"),
+        (PY, 3482, 3482, "df055a176015dc4f3998cb35a5bae49beda73aefae659f923a1988c82f791ffc"),
+        (PY, 3511, 3511, "5b70962c3175e4d8cf5b66d4f42dd63eb891f0f3103d739b4e91a3d194cc563e"),
+        (PY, 3522, 3522, "d48e74001e4945dc779f858f19c967d12b72db3d5f67745004b778496a62dd0c"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it); %CXA% stands for the first entry's id
+        (SOLVE, "forbidden in ALL"),
+        (SOLVE, "consumed by the locked region"),
+        (SOLVE, "most differences are forced by the rules"),
+        (SOLVE, "| Forced? |"),
+        (SOLVE, "also forced by the global"),
+        (SOLVE, "never participates"),
+        (SOLVE, "most rigid"),
+        (SOLVE, "maximum among all solutions"),
+        (SOLVE, "near the center of the solution space"),
+        (SOLVE, "don't form a valid ordering together"),
+        (SOLVE, "at the mandatory boundaries"),
+        (SOLVE, "across both d2 and d3 partition depths"),
+        (SOLVE, "3 bigrams forbidden only in King Wen"),
+        (SOLVE, "These pairs are interchangeable parts"),
+        (SOLVE, "peaks at 16 differences"),
+        (SOLVE, "Distance-2 twins occur at the front"),
+        (SOLVE, "in the full enumeration, only 0.0018%"),
+        (SOLVE, "Their mandatory status is due to structural independence"),
+        (SOLVE, "is a stable finding"),
+        (SOLVE, "Neither reveals a hidden rule"),
+        (SOLVE, "can validly end the sequence"),
+        (SOLVE, "The budget-slack analysis remains valid"),
+        (SOLVE, "remains valid.**"),
+        (SOLVE, "not a structural hub"),
+        (SOLVE, "must be placed near each other"),
+        (CRIT, "mandatory boundaries {25, 27}"),
+        (CRIT, "strict subset of the 560T set"),
+        (CRIT, "all reaffirmed at 560T"),
+        (CIT, "at BOTH d2 and d3"),
+        (LEAD, "Only {25, 27} mandatory status"),
+        (LEAD, "are mandatory in every working 4-set at both scales"),
+        (DEV, "mandatory-{25, 27} sub-claim survived"),
+        (PY, "UNIVERSAL (forced by rules)"),
+        (PY, "same in ALL solutions"),
+        (PY, "ALL survivors share are forced"),
+        (PY, "Universal adjacencies (forced by rules)"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, "## %CXA% — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, with counterexamples, and the scope of \"mandatory\" for boundaries {25, 27}",
+         "64d7675a778e72f5b045da256f049723badbf68e45630d514dd6ab5cce443279"),
+        (HIST, "## %DATE% — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, and the scope of \"mandatory\" for boundaries {25, 27}",
+         "049db158c8887d3220f36b9d6b60edbfe4a2c5256ef379269e358f826f2796c0"),
+    )
+    REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
+        (SOLVE, "at positions 2/3 and 24/25 occur in all four runs. The three d3 runs also have a twin at 4/5.)* The edit-distance histogram peaks at 30 differing pair positions in each of the four published analyzer logs",
+         "occur at the front (positions 2/3, 4/5) and middle (22-25) at every canonical scale.)* The edit distance distribution peaks at 16 differences, with a secondary peak at 29, reflecting the large number of solutions with completely different pair orderings in the free region"),
+        (SOLVE, "n earlier run reported that 0.0018% of six billion C3-valid records, including orientation variants, satisfied both C6 and C7. Its command and input are undocumented",
+         "mong 6 billion C3-valid solutions in the full enumeration, only 0.0018% satisfy both C6+C7"),
+        (SOLVE, "in both 10T analyses, every working four-set includes boundaries 25 and 27",
+         "the canonical claim \"{25, 27} are mandatory\" is a stable finding"),
+        (SOLVE, "reduce the sum of marginal entropies by 9.96 and 10.64 bits respectively. The exhaustive four-set searches show that both are in every working four-set at 10T. The entropy measurements do not explain that.",
+         "sit at 9.96 bits and 10.63 bits — mid-pack. Their mandatory status is due to structural independence, not informational weight"),
+        (SOLVE, "boundaries 25 and 27, which are in every working 4-set in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`)",
+         "the mandatory boundaries"),
+        (SOLVE, "(pairs pinned, orientation free) — in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`). At 100T and 560T no set of four boundaries identifies King Wen, and {25, 27} are shown there only to be in the one greedy minimum found ([PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md)).",
+         "(pairs pinned, orientation free) — across both d2 and d3 partition depths. Why those two windows specifically? Currently unknown. Open Question: is there a combinatorial or symmetry reason these two second-half adjacencies are irreplaceable?"),
+        (SOLVE, "Five pair orders in the 438-solution sample differ from King Wen by a single transposition. This comparison ignores orientations within pairs",
+         "5 alternative orderings are exactly 1 swap (2 pair positions) away from King Wen"),
+        (SOLVE, "Three of the five swaps preserve the within-pair distance and XOR product. The boundary distances can change, and valid orientations must still be found: with every pair kept in its King Wen orientation, each of the five swaps breaks C5. The other two swaps exchange pairs with different within-pair distances",
+         "3 of 5 nearest alternatives swap pairs that are **structurally equivalent** — same within-pair distance and same XOR product. These pairs are interchangeable parts; King Wen's specific placement among them is a choice between equals. The other 2 swaps cross different pair types, violating structural equivalence"),
+        (SOLVE, "In the sample, position 31 (䷼ #61 / ䷽ #62) takes part in none of these five swaps. C1–C5 do not force that: King Wen with the pairs at positions 6 and 31 exchanged satisfies C1–C5",
+         "Position 31 (䷼ #61 / ䷽ #62) never participates in any distance-2 swap, making it the most constrained position in the free region"),
+        (SOLVE, "In the 438-solution sample, the locked region (pairs 1-23) and free region (pairs 24-32) have different structural characters. Every ordering of the sample has King Wen's pairs at positions 1-23, and therefore the same nine pairs at positions 24-32; that is why the rows marked 100% hold throughout the sample. C1–C5 do not force them (see below the table)",
+         "The locked region (pairs 1-23) and free region (pairs 24-32) have different structural characters, but most differences are forced by the rules"),
+        (SOLVE, "Same in every ordering of the sample",
+         "Forced"),
+        (SOLVE, "In King Wen, and so in every ordering of the sample, the free region excludes the two pure trigrams (all-yang ☰ Qian/Heaven, all-yin ☷ Kun/Earth) entirely: every hexagram containing a pure Heaven or Earth trigram sits in the locked region, and the free region deals exclusively with \"mixed\" trigrams. C1–C5 do not force this. King Wen with the pairs at positions 12 and 27 exchanged satisfies C1–C5 and has hexagrams 23 and 24, each containing ☷ Kun, at position 27",
+         "The free region excludes the two pure trigrams (all-yang ☰ Qian/Heaven, all-yin ☷ Kun/Earth) entirely. This is forced — all hexagrams containing pure Heaven or Earth trigrams are consumed by the locked region in every valid ordering. The free region deals exclusively with \"mixed\" trigrams"),
+        (SOLVE, "3/3/3 within-pair distance distribution follows from the nine pairs occupying the free region. The global difference distribution constraint (Rule 6) does not force it: in the exchanged ordering above, positions 24-32 have 4/3/2",
+         "perfectly uniform 3/3/3 within-pair distance distribution in the free region is also forced by the global difference distribution constraint (Rule 6), not a separate design principle"),
+        (SOLVE, "hared pair sets explain the three rows marked 100%. Boundary distances and trigram links also depend on pair order and orientation",
+         "tructural differences between them are consequences of which hexagrams remain after the first 23 positions are filled"),
+        (SOLVE, "C3 bounds the total complement distance. Wider separation of one complement couple can be offset by closer placement of others",
+         "The complement distance constraint is essentially a constraint on super-pair placement: each super-pair's two members must be placed near each other"),
+        (SOLVE, "In King Wen the two anchored pairs occupy positions 24 and 25. Among the nine free positions, positions 24 and 25 have the two highest King Wen match rates in the sample (74% and 43%, respectively). Their complement partners occupy positions 11 and 2 respectively. The shared prefix and C3 restrict how far the anchored pairs can move. The analysis did not establish why the match rates differ",
+         "The 2 anchored pairs are at positions 24 and 25 — the most constrained free positions (74% and 43% match rates respectively). Their complement partners are locked at positions 2 and 11, forcing positions 24 and 25 to stay nearby. This explains why freedom concentrates at the end of the free region (positions 26-32) rather than the beginning"),
+        (SOLVE, "complement distance 1 wherever they are placed, because the two hexagrams are each other's complement and C1 keeps them adjacent. Such a pair therefore adds the same amount to C3 at every position, and one of the sample's five swaps (27 ↔ 32) exchanges two of them. In the sample, Pair 31 takes part in none of the five swaps; C1–C5 do not force that (§Pair swap analysis above)",
+         "immovable complement distance (always 1), making them the most rigid free-region members. This explains why Pair 31 never participates in pair swaps"),
+        (SOLVE, "With King Wen's first 23 pairs fixed, C3 and C7 together require pair 24 to occupy position 24",
+         "The other split member (Pair 24, anchored to locked Pair 11) is immediately adjacent, so C7 indirectly constrains it via the budget"),
+        (SOLVE, "ong the 438 solutions of the sample):",
+         "ong all solutions):"),
+        (SOLVE, "ne of the heuristics tested in that analysis reproduced King Wen's exact pair order",
+         " single heuristic reproduces King Wen's exact ordering"),
+        (SOLVE, "King Wen lacks three boundary-distance bigrams that occur elsewhere in the sample: 1→1, 1→4 and 2→1",
+         "Analyzing consecutive pairs of boundary distances reveals 3 bigrams forbidden only in King Wen (present in other solutions but not King Wen): (1→1), (1→4), and (2→1)"),
+        (SOLVE, "occur in none of the 438 solutions of the sample: all transitions involving distance 6 except 6→3 and 2→6. Of those seven absences, only the absence of 6→6 follows from the rules: C1 fixes eight pairs whose two hexagrams differ in all six lines and C5 fixes nine 6-line transitions in all, so exactly one of the 31 boundaries between pairs has distance 6 (machine-checked for every ordering that satisfies C1 and C5: `boundary_budget_general` in `lean/TrigramTheorems.lean`). The other six (1→6, 3→6, 4→6, 6→1, 6→2, 6→4) each occur in an ordering that satisfies C1–C5. King Wen with only the pair at position 18 reversed, every pair at its King Wen position, has 4",
+         "are forbidden in ALL solutions (forced by the rules): all transitions involving distance 6 except 6→3 and 2"),
+        (SOLVE, "pair order of the sample as a node in a graph (connected at edit distance ≤ 2), King Wen is tied for 28th of 438 by mean pair-position edit distance. A pair order with the smallest mean differs from King Wen at three positions",
+         "valid ordering as a node in a graph (connected at edit distance ≤ 2), King Wen is **near the center of the solution space** — ranking 28th of 438 (top 6%) by mean edit distance. It is not the absolute medoid (the most central solution is 3 edits away), but it's in the top tier of centrality"),
+        (SOLVE, "Counting tied modes as matches, King Wen's pair is among the most frequent at five of the nine free positions. No sampled order matches all nine modes",
+         "King Wen matches the position-by-position consensus (most common pair at each slot) at 5 of 9 free positions. No solution matches the full consensus — the most popular choices at each position don't form a valid ordering together"),
+        (SOLVE, "The original analysis reported the 55th percentile for betweenness centrality (how many shortest paths pass through a node). Its shortest-path counting convention was not recorded",
+         "Betweenness centrality (how many shortest paths pass through a node) is unremarkable — 55th percentile. King Wen is central in terms of closeness but not a structural hub"),
+        (SOLVE, "ons of the sample diff",
+         "ons diff"),
+        (SOLVE, "The two percentiles are those the original analysis reported; their population and ranking convention were not recorded. These measurements did not reveal a consistent ordering",
+         "Neither reveals a hidden"),
+        (SOLVE, "end orderings in the 438-solution sample. King Wen's ending pair (䷾ #63 / ䷿ #64) is the most frequent there (35%)",
+         "can validly end the sequence. King Wen's choice (䷾ #63 / ䷿ #64) is the most common (35% of solutions) but not forced"),
+        (SOLVE, "available boundary-distance budget depends on the preceding oriented sequence. The earlier analysis did not establish a general explanation for greater freedom at later positions, and",
+         "budget-slack analysis remains valid for explaining why later positions are freer, but"),
+        (SOLVE, "to orderings that begin with King Wen's first 46 hexagrams, not universally; fixing the pair at position 2 alone does not fix that budget. The available boundary-distance budget depends on the preceding oriented sequence. The earlier analysis did not establish a general explanation for greater freedom at later positions",
+         "within a specific branch (fixed pair at position 2), not universally. The general principle — that later positions have more slack — remains valid"),
+        (CRIT, "reaffirmed at 560T**: King Wen is a member of the 560T canonical. The 560T analysis again found King Wen at the C3 ceiling of 776 and selected boundaries 25 and 27 on its greedy path, as the 100T analysis had",
+         "whose validity is robust under the 100T → 560T extension** (because the 100T solution set is a strict subset of the 560T set): KW's membership in the canonical, KW vs C3-ceiling, mandatory boundaries {25, 27}, partition-stability claims — all reaffirmed at 560T"),
+        (CIT, "in every working 4-boundary set in both 10T analyses (d2 `a09280fb…` and d3 `f7b8c4fb…`)",
+         "mandatory in every working 4-boundary set at BOTH d2 and d3"),
+        (LEAD, "At the 10T budget, f",
+         "F"),
+        (LEAD, "in every working 4-set of both 10T analys",
+         "mandatory in every working 4-set at both scal"),
+        (LEAD, " d2 10T has ",
+         " d2 has "),
+        (LEAD, "The d3 10T analysis of the now-deprecated `f7b8c4fb…` file found",
+         "d3 has"),
+        (LEAD, "boundaries 25 and 27 occur in every working four-set in both 10T analyse",
+         "{25, 27} mandatory status is stable across partition depth"),
+        (DEV, "greedy search selected boundaries 25 and 27 in each of the four datasets",
+         "mandatory-{25, 27} sub-claim survived every scale and partition tested and"),
+        (DEV, "   tested.",
+         "   is the one durable part. Full table, method and scope note in"),
+        (PY, " in all survivors): ",
+         " in ALL solutions): "),
+        (PY, "marked ALL SURVIVORS occur in every survivor found by this search",
+         "that ALL survivors share are forced by the rules"),
+        (PY, " = \"ALL SURVIVORS\"",
+         " = \"UNIVERSAL (forced by rules)\""),
+        (PY, "Adjacencies shared by all survivors:    ",
+         "Universal adjacencies (forced by rules):"),
+    )
+    # (name, pair positions exchanged, pair positions reversed afterwards, C3)
+    ORDERINGS = (
+        ("12-27", ((12, 27),), (), 736),
+        ("6-31", ((6, 31),), (), 776),
+        ("4->6", ((2, 18),), (), 536),
+        ("3->6", ((18, 24),), (), 776),
+        ("6->4", ((21, 25),), (), 776),
+        ("6->1", ((13, 31), (21, 24)), (), 760),
+        ("6->2", ((5, 7),), (19,), 744),
+        ("1->6", ((26, 28),), (19, 29, 30), 776),
+        ("11-21", ((11, 21),), (), 696),
+        ("12-32", ((12, 32),), (), 776),
+        ("18r", (), (18,), 776),
+        ("3-31", ((3, 31),), (3, 31), 760),
+    )
+    ORDERINGS_SHA = "06d20709b638103664e896fc2ae09742bcb4bc5230a44ed9abcb2f78b744fd00"   # sha256 of repr(ORDERINGS)
+    LINE_EXCHANGE_SHA = "65f0779624410b9ee60bf350b9995eefce4a459a5216cbace59a6986875a1ed3"   # sha256 of its 64 bytes
+    ONLY = {"L07": "ENTRY", "L08": "ENTRY", "L09": "ENTRY", "K07": "MARKER", "K08": "MARKER"}   # the one check that reports each
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return (s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+                .replace(self.ROW, "<ROW>"))
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>", "<ROW>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}
+                          | {self.MSCRIPT, self.MTSV}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(self._fill(phrase))
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (self._fill(phrase), n, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        for cx, want in ((self.CXA, 1), (self.CXB, self.CXB_ENTRIES)):
+            n = len(re.findall(r"(?m)^ {0,3}##[ \t]+%s(?=[ \t]|\r?$)" % re.escape(cx), tree[self.LEDGER]))
+            if n != want:
+                P.append("ENTRY id %s heads %d entr(ies) of the ledger, not %d" % (cx, n, want))
+        for rel, ln, token, review in self.MARKERS:
+            key = hashlib.sha256(tree[rel].split("\n")[ln - 1].encode("utf-8")).hexdigest()[:12]
+            pat = r"^    \('%s', '%s'\):[^\n]*\n        \('1', '%s'\),$" % (re.escape(rel), key, re.escape(review))
+            keys = len(re.findall(r"\(\s*['\x22]%s['\x22]\s*,\s*['\x22]%s['\x22]\s*\)\s*:" % (re.escape(rel), key), tree[self.MSCRIPT]))
+            if len(re.findall(pat, tree[self.MSCRIPT], re.M)) != 1 or keys != 1:
+                P.append("MARKER the script must have exactly one entry %s, with the pinned verdict, for %s line %d as it stands (keys written: %d)" % (key, rel, ln, keys))
+            row = "%s\t%d\tmarker\t%s\t1\t-\t%s\t%s" % (rel, ln, token, review, key)
+            same = [l for l in tree[self.MTSV].split("\n") if l.split("\t")[:4] == [rel, str(ln), "marker", token]]
+            if same != [row]:
+                P.append("MARKER the inventory must have exactly one row for %s line %d %s, the whole pinned row with the hash %s (rows: %d)" % (rel, ln, token, key, len(same)))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+
+        def n01(t):
+            i = t[self.CIT].find(" ⚠ *(Reworded %s, %s:" % (self.DATE, self.CXA))
+            self.assertGreaterEqual(i, 0, "mutant precondition: the CITATIONS.md note is not there")
+            j = t[self.CIT].index(")*", i) + 2
+            t[self.CIT] = t[self.CIT][:i] + t[self.CIT][j:]
+        M.append(("N01", n01))
+        M.append(("N02", lambda t: self._rep(t, self.CRIT, "*(reworded %s, %s: this list called" % (self.DATE, self.CXA),
+                                             "*(reworded %s, CX-37H-K: this list called" % self.DATE)))
+
+        def f01(t):
+            lines = t[self.SOLVE].split("\n")
+            self.assertEqual([lines[514], lines[516], lines[518]], ["", "", ""], "mutant precondition: blank lines")
+            lines[514], lines[516], lines[518] = "````", "```", "````"
+            t[self.SOLVE] = "\n".join(lines)
+        M.append(("F01", f01))
+
+        def f02(t):
+            self.assertEqual(t[self.SOLVE].split("\n")[500], "", "mutant precondition: line 501 is blank")
+            self._line(t, self.SOLVE, 501, lambda l: l + " <!--")
+        M.append(("F02", f02))
+
+        def s01(t):
+            lines = t[self.SOLVE].split("\n")
+            lines.insert(396, "")
+            t[self.SOLVE] = "\n".join(lines)
+        M.append(("S01", s01))
+        M.append(("O01", lambda t: t.__setitem__(self.SOLVE, t[self.SOLVE] + "7 additional bigrams are forbidden in ALL solutions\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.CRIT, t[self.CRIT] + "mandatory boundaries {25, 27}\n")))
+        M.append(("V01", lambda t: self._rep(t, self.SOLVE, "at positions 12 and 27 exchanged satisfies",
+                                             "at positions 12 and 28 exchanged satisfies")))
+        M.append(("V02", lambda t: self._rep(t, self.SOLVE, "only the pair at position 18 reversed",
+                                             "only the pair at position 19 reversed")))
+
+        def d01(t):
+            self.assertIn("| 3/3/3 (perfectly uniform) |", t[self.SOLVE].split("\n")[509], "mutant precondition: line 510")
+            self._line(t, self.SOLVE, 510, lambda l: l.replace("| 3/3/3 (perfectly uniform) |", "| 4/3/2 (perfectly uniform) |"))
+        M.append(("D01", d01))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "C3 = 736", "C3 = 737", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**What was published, and what it says now.**\n",
+                      "**What was published, and what it says now.**\n<!--\n", i)
+            self._rep(t, rel, "\n**Why.**", "\n-->\n**Why.**", i)
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**The sample rebuilt (", "**The sample rebuild (", i)
+        M.append(("H01", h01))
+
+        def l05(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = self._fill(head) + "\n" + t[rel]
+        M.append(("L05", l05))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("T01", t01))
+
+        def t02(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "(backlog %s, open)" % self.ROW, "(backlog <ROW>, open)", i)
+        M.append(("T02", t02))
+        M.append(("L06", lambda t: t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n## %s — another title\n\ntext\n" % self.CXA)))
+
+        def key_of(t, rel, ln):
+            return hashlib.sha256(t[rel].split("\n")[ln - 1].encode("utf-8")).hexdigest()[:12]
+
+        def k01(t):
+            self._rep(t, self.MTSV, "documentation/CRITIQUE.md\t5\tmarker\tCorrected\t1\t-\t"
+                      "reviewed:note-already-says-the-boundary-minimum-did-not-shift\t%s\n" % key_of(t, self.CRIT, 5),
+                      "documentation/CRITIQUE.md\t5\tmarker\tCorrected\t1\t-\t"
+                      "reviewed:note-already-says-the-boundary-minimum-did-not-shift\td64c6b1d26bf\n")
+        M.append(("K01", k01))
+        M.append(("K02", lambda t: self._rep(t, self.MSCRIPT, "('documentation/CRITIQUE.md', '%s'):" % key_of(t, self.CRIT, 5),
+                                             "('documentation/CRITIQUE.md', 'd64c6b1d26bf'):")))
+
+        def k03(t):
+            i = t[self.MSCRIPT].find("('documentation/CRITIQUE.md', '%s'):" % key_of(t, self.CRIT, 5))
+            self.assertGreaterEqual(i, 0, "mutant precondition: the key of CRITIQUE.md line 5")
+            self._rep(t, self.MSCRIPT, "('1', 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'),",
+                      "('1', 'wrong-review'),", i)
+        M.append(("K03", k03))
+        M.append(("K04", lambda t: self._rep(t, self.MTSV, "\ndocumentation/CRITIQUE.md\t5\tmarker\tCorrected\t",
+                                             "\nxdocumentation/CRITIQUE.md\t5\tmarker\tCorrected\t")))
+        M.append(("K05", lambda t: self._rep(t, self.MTSV, "definitional\t%s\n" % key_of(t, self.SOLVE, 568),
+                                             "definitional\t41337d7b166b\n")))
+        M.append(("K06", lambda t: self._rep(t, self.MSCRIPT, "('documentation/SOLVE.md', '%s'):" % key_of(t, self.SOLVE, 612),
+                                             "('documentation/SOLVE.md', '6690d92f942f'):")))
+        for name, head in (("L07", "##  %s — another title"), ("L08", "##\t%s — another title"), ("L09", "## %s")):
+            M.append((name, lambda t, head=head: t.__setitem__(self.LEDGER, head % self.CXA + "\n\ntext\n\n" + t[self.LEDGER])))
+
+        def k07(t):
+            i = t[self.MSCRIPT].find("\nREVIEWED = {\n")
+            j = t[self.MSCRIPT].find("\n}\n", i)
+            self.assertTrue(0 <= i < j, "mutant precondition: the REVIEWED table and its closing brace")
+            t[self.MSCRIPT] = (t[self.MSCRIPT][:j] + "\n    ('documentation/CRITIQUE.md', '%s'): ('2', 'wrong-review')," % key_of(t, self.CRIT, 5)
+                               + t[self.MSCRIPT][j:])
+        M.append(("K07", k07))
+
+        def k08(t):
+            row = ("documentation/CRITIQUE.md\t5\tmarker\tCorrected\t%%s\t-\t%%s\t%s\n" % key_of(t, self.CRIT, 5))
+            self._rep(t, self.MTSV, row % ("1", "reviewed:note-already-says-the-boundary-minimum-did-not-shift"),
+                      row % ("1", "reviewed:note-already-says-the-boundary-minimum-did-not-shift") + row % ("2", "wrong-review"))
+        M.append(("K08", k08))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            found = self._problems(t)
+            self.assertNotEqual(found, [], "mutant %s is not reported" % name)
+            if name in self.ONLY:
+                self.assertEqual([x.split(" ")[0] for x in found], [self.ONLY[name]], "mutant %s: %r" % (name, found))
+            names.append(name)
+        self.assertLessEqual(set(self.ONLY), set(names))
+        self.assertEqual(len(names), len(set(names)))
+        print("\nQ1328_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SOLVE, 527, lambda l: l + " later")                     # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.CIT] = t[self.CIT] + "A later line.\n"                              # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+    # ---- (4) the counterexamples: a checker written from the definitions of C1-C5 ----
+    @staticmethod
+    def _ham(a, b):
+        return bin(a ^ b).count("1")
+
+    @staticmethod
+    def _partner(h):
+        r = int(format(h, "06b")[::-1], 2)
+        return r if r != h else h ^ 63
+
+    def _kw(self):
+        with open(os.path.join(self.ROOT, "verify.py"), encoding="utf-8") as fh:
+            m = re.search(r"^KW = \[(.*?)\]", fh.read(), re.S | re.M)
+        kw = [int(x) for x in re.findall(r"\d+", re.sub(r"#.*", "", m.group(1)))]
+        self.assertEqual(sorted(kw), list(range(64)))
+        return kw
+
+    def _c3(self, s):
+        pos = {v: i for i, v in enumerate(s)}
+        return sum(abs(pos[v] - pos[v ^ 63]) for v in range(64))
+
+    def _broken(self, s, kw):
+        """The rules among C1-C5 that the 64-hexagram sequence s breaks (the reference wave and C3 cap are King Wen's)."""
+        wave = lambda q: sorted(self._ham(q[i], q[i + 1]) for i in range(63))
+        bad = []
+        if sorted(s) != list(range(64)) or any(s[2 * k + 1] != self._partner(s[2 * k]) for k in range(32)):
+            bad.append("C1")
+        if any(self._ham(s[i], s[i + 1]) == 5 for i in range(63)):
+            bad.append("C2")
+        if self._c3(s) > self._c3(kw):
+            bad.append("C3")
+        if (s[0], s[1]) != (63, 0):
+            bad.append("C4")
+        if wave(s) != wave(kw):
+            bad.append("C5")
+        return bad
+
+    @staticmethod
+    def _build(kw, exchanges, reversed_at=()):
+        s = list(kw)
+        for i, j in exchanges:
+            s[2 * i - 2:2 * i], s[2 * j - 2:2 * j] = s[2 * j - 2:2 * j], s[2 * i - 2:2 * i]
+        for k in reversed_at:
+            s[2 * k - 2], s[2 * k - 1] = s[2 * k - 1], s[2 * k - 2]
+        return s
+
+    def test_counterexamples_satisfy_c1_to_c5(self):
+        kw = self._kw()
+        num = {h: i + 1 for i, h in enumerate(kw)}                       # King Wen number of each hexagram
+        bd = lambda s: [self._ham(s[2 * k - 1], s[2 * k]) for k in range(1, 32)]     # boundary k at index k - 1
+        bigrams = lambda s: set(zip(bd(s), bd(s)[1:]))
+        pure = lambda h: (h & 7) in (0, 7) or (h >> 3) in (0, 7)
+        pure_at = lambda s: [k for k in range(1, 33) if pure(s[2 * k - 2]) or pure(s[2 * k - 1])]
+        within = lambda s, a, b: [[self._ham(s[2 * k - 2], s[2 * k - 1]) for k in range(a, b + 1)].count(d) for d in (2, 4, 6)]
+        var = lambda v: sum((x - sum(v) / len(v)) ** 2 for x in v) / len(v)
+        cmean = lambda s: sum(abs(s.index(h) - s.index(h ^ 63)) for h in s[46:]) / 18.0
+        self.assertEqual(self._broken(kw, kw), [])
+        self.assertEqual(self._c3(kw), 776)
+        S = {}
+        for name, ex, rv, c3 in self.ORDERINGS:
+            s = self._build(kw, ex, rv)
+            self.assertNotEqual(s, kw, name)
+            self.assertEqual(self._broken(s, kw), [], name)
+            self.assertEqual(self._c3(s), c3, name)
+            S[name] = s
+        self.assertEqual(len(S), 12)
+        self.assertEqual(hashlib.sha256(repr(self.ORDERINGS).encode("utf-8")).hexdigest(), self.ORDERINGS_SHA,
+                         "a recipe of ORDERINGS changed: the ledger entry gives these recipes in words")
+        # King Wen itself, as the pages describe it
+        self.assertEqual([k for k in pure_at(kw) if k >= 24], [])
+        self.assertEqual((within(kw, 1, 23), within(kw, 24, 32)), ([9, 9, 5], [3, 3, 3]))
+        self.assertEqual(sorted(b for b in bigrams(kw) if 6 in b), [(2, 6), (6, 3)])
+        # (a) positions 12 and 27 exchanged: hexagrams 23 and 24 at position 27, a pure trigram there, 4/3/2
+        s = S["12-27"]
+        self.assertEqual(sorted(num[h] for h in s[52:54]), [23, 24])
+        self.assertEqual([k for k in pure_at(s) if k >= 24], [27])
+        self.assertTrue(all((h & 7) == 0 or (h >> 3) == 0 for h in s[52:54]))      # each contains the all-yin trigram
+        self.assertEqual(len({t for h in s[46:] for t in (h & 7, h >> 3)}), 7)
+        self.assertEqual(within(s, 24, 32), [4, 3, 2])
+        # (a) OpenAI Codex's counterexample: the third and fourth lines of every hexagram exchanged
+        t = [(h & 0b110011) | ((h >> 2 & 1) << 3) | ((h >> 3 & 1) << 2) for h in kw]
+        self.assertEqual((self._broken(t, kw), self._c3(t)), ([], 776))
+        self.assertEqual(hashlib.sha256(bytes(t)).hexdigest(), self.LINE_EXCHANGE_SHA)     # OpenAI Codex, Q1328R2-08
+        u = list(t); u[6], u[7] = u[7], u[6]                             # Codex's mutant: valid, and not the recipe
+        self.assertEqual((self._broken(u, kw), self._c3(u)), ([], 776))
+        self.assertNotEqual(hashlib.sha256(bytes(u)).hexdigest(), self.LINE_EXCHANGE_SHA)
+        self.assertEqual([k for k in pure_at(t) if k >= 24], [26, 27, 29])
+        # (b) position 31 takes part in a single exchange
+        self.assertEqual(sorted(num[h] for h in S["6-31"][10:12]), [61, 62])
+        self.assertEqual(sorted(num[h] for h in S["3-31"][4:6]), [61, 62])        # OpenAI Codex, F12-023
+        # (c) the six bigrams with a 6 that the page had called forbidden; none is in King Wen
+        for name in ("4->6", "3->6", "6->4", "6->1", "6->2", "1->6"):
+            b = (int(name[0]), int(name[-1]))
+            self.assertNotIn(b, bigrams(kw), name)
+            self.assertIn(b, bigrams(S[name]), name)
+            self.assertEqual(bd(S[name]).count(6), 1, name)
+        # (d) King Wen's second pair at position 18, its eleventh at position 21
+        self.assertEqual(sorted(num[h] for h in S["4->6"][34:36]), [3, 4])
+        self.assertEqual(sorted(num[h] for h in S["11-21"][40:42]), [21, 22])
+        # line 538, under the reading stated in the ledger entry
+        k8, s8 = bd(kw)[23:], bd(S["1->6"])[23:]
+        self.assertEqual((max(k8), "%.2f" % var(k8), max(s8), "%.2f" % var(s8)), (4, "1.00", 6, "2.19"))
+        self.assertEqual(("%.2f" % cmean(kw), "%.2f" % cmean(S["12-32"])), ("10.56", "12.67"))
+        # (e) only the pair at position 18 reversed: every pair at its King Wen position, and 4->6
+        s = S["18r"]
+        pid = {frozenset(kw[2 * k:2 * k + 2]): k + 1 for k in range(32)}
+        order = lambda q: [pid[frozenset(q[2 * k:2 * k + 2])] for k in range(32)]
+        self.assertEqual(order(s), list(range(1, 33)))
+        self.assertEqual((bd(kw)[16:19], bd(s)[16:19]), ([4, 2, 6], [2, 4, 6]))
+        self.assertIn((4, 6), bigrams(s))
+        self.assertEqual(bd(kw)[17:20], [2, 6, 3])                       # King Wen's one 6 is boundary 19
+        # (f) the five swaps of the sample, with every pair kept in its King Wen orientation
+        five = ((24, 25), (26, 28), (26, 29), (27, 32), (28, 30))
+        self.assertEqual([self._broken(self._build(kw, (x,)), kw) for x in five],
+                         [["C2", "C5"], ["C5"], ["C2", "C5"], ["C5"], ["C2", "C5"]])
+        wx = lambda k: (self._ham(kw[2 * k - 2], kw[2 * k - 1]), kw[2 * k - 2] ^ kw[2 * k - 1])
+        self.assertEqual([wx(i) == wx(j) for i, j in five], [False, False, True, True, True])
+        self.assertEqual([wx(i)[0] != wx(j)[0] for i, j in five[:2]], [True, True])
+        # (g) positions 18 and 24 exchanged: one complement couple further apart, another closer, C3 the same
+        comp = {k: pid[frozenset(h ^ 63 for h in kw[2 * k - 2:2 * k])] for k in range(1, 33)}
+        sep = lambda q: {(a, b): abs(order(q).index(a) - order(q).index(b)) for a, b in comp.items() if a < b}
+        k0, k1 = sep(kw), sep(S["3->6"])
+        self.assertEqual({c: (k0[c], k1[c]) for c in k0 if k0[c] != k1[c]}, {(3, 18): (15, 21), (11, 24): (13, 7)})
+        self.assertEqual(self._c3(kw), 16 + 8 * sum(k0.values()))
+        self.assertEqual((comp[24], comp[25]), (11, 2))
+        # King Wen's pair stays at position 2 in both exchanges that the ledger cites for lines 612 and 693
+        self.assertEqual((order(S["12-27"])[1], order(S["3->6"])[1]), (2, 2))
+        # ... 12-27 changes the within-pair counts of positions 24-32 and none of the nine distances at boundaries
+        # 23-31; 18-24 changes those distances (OpenAI Codex, Q1328R2-01: the ledger had said that both change them)
+        cnt = lambda v: [v.count(d) for d in (1, 2, 3, 4)]
+        self.assertEqual(len(bd(kw)[22:]), 9)
+        self.assertEqual(bd(S["12-27"])[22:], bd(kw)[22:])
+        self.assertEqual((within(kw, 24, 32), within(S["12-27"], 24, 32)), ([3, 3, 3], [4, 3, 2]))
+        self.assertEqual((cnt(bd(kw)[22:]), cnt(bd(S["3->6"])[22:])), ([2, 1, 5, 1], [2, 2, 3, 2]))
+        self.assertEqual((bd(kw)[22:], bd(S["3->6"])[22:]), ([3, 3, 4, 1, 2, 3, 3, 1, 3], [4, 2, 4, 1, 2, 3, 3, 1, 3]))
+        # the 6-31 exchange has C3 = 776 and breaks two adjacencies of King Wen's first 23 pairs (solve.py labels)
+        o31 = order(S["6-31"])
+        self.assertEqual([k for k in range(1, 23) if (o31[k - 1], o31[k]) != (k, k + 1)], [5, 6])
+        # the checker rejects, and names what is broken
+        C = (
+            ("positions 5 and 11 exchanged", self._build(kw, ((5, 11),)), ["C3"]),
+            ("positions 2 and 3 exchanged", self._build(kw, ((2, 3),)), ["C5"]),
+            ("positions 2 and 5 exchanged", self._build(kw, ((2, 5),)), ["C2", "C5"]),
+            ("the first pair reversed", self._build(kw, (), (1,)), ["C4", "C5"]),
+            ("the third and fifth hexagrams exchanged", kw[:2] + [kw[4], kw[3], kw[2]] + kw[5:], ["C1", "C5"]),
+        )
+        for name, s, want in C:
+            self.assertEqual(self._broken(s, kw), want, name)
+        # the three finite facts the new wording calls proved
+        pairs = {frozenset((h, self._partner(h))) for h in range(64)}
+        self.assertEqual(len(pairs), 32)
+        dist = [self._ham(*sorted(p)) for p in pairs]
+        self.assertEqual([dist.count(d) for d in (2, 4, 6)], [12, 12, 8])       # with C5's nine 6s: one boundary 6
+        self.assertEqual(sum(1 for p in pairs if {h ^ 63 for h in p} == set(p)), 8)
+        self.assertEqual(pairs - {frozenset(kw[2 * k:2 * k + 2]) for k in range(23)},
+                         {frozenset(kw[2 * k:2 * k + 2]) for k in range(23, 32)})
+        # the fourth: King Wen's pairs at positions 1-23, all 9! orders of the other nine, C3 alone. C3 is
+        # 16 + 8 * (sum of the separations of the twelve two-pair complement couples); only four couples move.
+        g = lambda p: abs(p[24] - 11) + abs(p[25] - 2) + abs(p[26] - p[29]) + abs(p[28] - p[30])
+        base = g({k: k for k in range(24, 33)})
+        probe = self._build(kw, ((24, 27), (26, 30)))                    # the formula against a full recount
+        po = order(probe)
+        self.assertEqual(self._c3(probe) - self._c3(kw), 8 * (g({k: po.index(k) + 1 for k in range(24, 33)}) - base))
+        at24, at25, c7 = set(), set(), []
+        for perm in itertools.permutations(range(24, 33)):               # perm[i] = the pair at position 24 + i
+            p = {pair: 24 + i for i, pair in enumerate(perm)}
+            if g(p) > base:
+                continue
+            at24.add(p[24]); at25.add(p[25])
+            if perm[1] == 25 and perm[2] == 26:
+                c7.append(p[24])
+        self.assertEqual((sorted(at24), sorted(at25)), ([24, 25, 26, 27, 28], [24, 25, 26, 27, 28]))
+        self.assertEqual((len(c7), set(c7)), (312, {24}))
+        print("\nQ1328_ORDERINGS_CHECKED=%d CONTROLS_REJECTED=%d" % (len(S) + 1, len(C)))
+
+    # ---- (6) the four constants, as written
+    @staticmethod
+    def _bad_constants(cxa, cxb, date, row):
+        import datetime
+        bad = []
+        for name, cx in (("CXA", cxa), ("CXB", cxb)):
+            if not re.fullmatch(r"CX-37H-[A-Z]{1,2}", cx):
+                bad.append(name)
+        if cxa == cxb:
+            bad.append("CXA=CXB")
+        if date != "2026-12-NN":
+            try:
+                ok = re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) and datetime.date.fromisoformat(date) >= datetime.date(2026, 12, 18)
+            except ValueError:
+                ok = False
+            if not ok:
+                bad.append("DATE")
+        if row != "Q-NNNN" and not re.fullmatch(r"Q-\d{4}", row):
+            bad.append("ROW")
+        return bad
+
+    def test_constants_are_well_formed(self):
+        self.assertEqual(self._bad_constants(self.CXA, self.CXB, self.DATE, self.ROW), [])
+        good = ("CX-37H-U", "CX-37H-V", "2026-12-19", "Q-1340")
+        self.assertEqual(self._bad_constants(*good), [])
+        for i, value, want in ((2, "2026-12-99", ["DATE"]), (2, "2026-12-9", ["DATE"]), (2, "2026-12-17", ["DATE"]),
+                               (3, "Q-134O", ["ROW"]), (3, "Q-13400", ["ROW"]), (0, "CX-37H-9", ["CXA"]),
+                               (1, "CX-37H-U", ["CXA=CXB"]), (1, "cx-37h-v", ["CXB"])):
+            c = list(good); c[i] = value
+            self.assertEqual(self._bad_constants(*c), want, (i, value))
+
+# end class TestQ1328SampleScope
+
+
 class TestQ1288AnchorRule(unittest.TestCase):
     """Q-1288 (2026-12-17): line citations into documentation/CITATIONS.md are budgeted, and a new one fails.
     A line citation into CITATIONS.md moves on any insertion above the cited line. scripts/citation_line_gate.sh

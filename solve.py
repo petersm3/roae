@@ -3413,7 +3413,7 @@ def print_fingerprint(max_nodes=30_000_000, time_limit=120):
     locked = [i for i in range(32) if not position_varies[i]]
     free = [i for i in range(32) if position_varies[i]]
 
-    print(f"Locked positions (same in ALL solutions): {len(locked)}/32")
+    print(f"Locked positions (same in all survivors): {len(locked)}/32")
     print(f"Free positions (vary across solutions):   {len(free)}/32")
     print()
 
@@ -3479,7 +3479,7 @@ def print_fingerprint(max_nodes=30_000_000, time_limit=120):
     print("=" * 70)
     print()
     print("For each pair adjacency in King Wen, how many survivors share it?")
-    print("Adjacencies that ALL survivors share are forced by the rules.")
+    print("Adjacencies marked ALL SURVIVORS occur in every survivor found by this search.")
     print("Adjacencies unique to King Wen are the distinguishing constraints.")
     print()
 
@@ -3508,7 +3508,7 @@ def print_fingerprint(max_nodes=30_000_000, time_limit=120):
         rate = count / len(survivors) * 100
         note = ""
         if count == len(survivors):
-            note = "UNIVERSAL (forced by rules)"
+            note = "ALL SURVIVORS"
             universal.append(pos)
         elif count == 1:
             note = "UNIQUE TO KING WEN"
@@ -3519,7 +3519,7 @@ def print_fingerprint(max_nodes=30_000_000, time_limit=120):
         print(f"{pos + 1:>8} {count:>10} {'of':>3} {len(survivors):>5} {rate:>6.1f}% {note}")
 
     print()
-    print(f"Universal adjacencies (forced by rules): {len(universal)}/31")
+    print(f"Adjacencies shared by all survivors:     {len(universal)}/31")
     print(f"Rare adjacencies (<10% of survivors):    {len(rare)}/31")
     print(f"Unique to King Wen:                      {len(unique_to_kw)}/31")
 

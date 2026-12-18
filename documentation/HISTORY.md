@@ -13690,3 +13690,42 @@ line number in either file moves. Both sets of reproductions were run again on t
   and fourth found changes that earlier forms of `TestQ1292PinNoteRewording` let pass and wording points in this
   section and in the ledger entry. After the fourth round the class was cut down to the byte pins described
   above. Codex has not read that last form of the class or the sentences changed after its fourth round.
+
+## 2026-12-18 — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, and the scope of "mandatory" for boundaries {25, 27}
+
+- **Sample results stated as rules (Q-1328, CX-37H-U).** SOLVE.md's analysis of a 438-solution sample from one branch
+  treated the absence of pure trigrams, the 3/3/3 within-pair distances and the absence of seven boundary-distance
+  bigrams as consequences of the rules. Sharing King Wen's pairs at positions 1 to 23 explains the first two
+  observations. The boundary bigrams also depend on pair order and orientation. King Wen with the pairs at positions
+  12 and 27 exchanged satisfies C1–C5 and has hexagrams 23 and 24, with ☷ Kun, at position 27 and distances 4/3/2 at
+  positions 24 to 32. Six of the seven bigrams occur in orderings that satisfy C1–C5 (King Wen with only the pair at
+  position 18 reversed has 4→6); only the absence of 6→6 is forced, by the theorem `boundary_budget_general` in
+  `lean/TrigramTheorems.lean`.
+- **Position 31, the swaps and the super-pairs (CX-37H-U).** Lines 502 and 532 said that position 31 never takes part
+  in a swap and that self-complementary pairs are the most rigid. King Wen with the pairs at positions 6 and 31
+  exchanged satisfies C1–C5, and a self-complementary pair adds the same amount to C3 wherever it stands. Lines 500,
+  524, 530 and 534 no longer call swapped pairs interchangeable, C3 a rule on each super-pair, or the match rates
+  explained.
+- **The sample rebuilt (CX-37H-U).** `python3 solve.py --fingerprint --max-nodes 3000000 --time-limit 3000` gives 438
+  distinct pair orders with positions 1 to 23 locked, and the page's structural figures are found again on them. The
+  original cutoff and saved sample are not authenticated, and no figure is changed. Lines 490 and 538 to 568 now name
+  the sample, the tie for 28th, the tied modes, and what was not recorded about the percentiles.
+- **"Mandatory" (CX-37H-U).** SOLVE.md lines 389, 391, 397 and 413, CRITIQUE.md line 5, CITATIONS.md line 2138,
+  LEADERBOARD.md lines 198 to 206 and DEVELOPMENT.md line 2582 now give the scope of the result for boundaries {25,
+  27}: in every working 4-set in the two 10T analyses, and on the greedy path at 100T and 560T.
+- **Four more statements (CX-37H-U).** SOLVE.md line 306 (the edit-distance mode is 30 in the four analyzer logs),
+  line 308 (the 0.0018% has no published run), and lines 612 and 693 (the budget account of why later positions are
+  freer is no longer called valid). `solve.py`'s `--fingerprint` report no longer prints "forced by rules" for what
+  the survivors of a budgeted search share.
+- **Seen and not changed.** PROJECT_OVERVIEW.md line 96 explains the two boundaries by structural independence;
+  SOLVE.md's note under §Summary still says "may not generalize"; SOLVE.md lines 583 and 608 keep the word mandatory
+  with the greedy scope beside it. Backlog Q-1330, open.
+- **Tests.** `TestQ1328SampleScope` is new: exact pins of the changed places and of the four `solve.py` lines, old
+  phrases that must be nowhere in each file, the sha256 of the ledger entry and of this section, the re-keyed marker
+  rows, and a check that rebuilds each counterexample from King Wen and tests C1 to C5. Its pins fail on the parent
+  tree.
+- The five edited pages and `solve.py` retain their line numbers, so their line citations do not move. No canonical
+  sha, count, verdict or theorem changed. Found by OpenAI Codex (`gpt-6.3-astra`, D728R1-06); the rest of the search
+  and the first draft by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex reviewed the original two patches in
+  round 1 (Q1328R1-01 to -15) and the revised patches in round 2. The second review preceded any changes made in
+  response to it. Round 2 found Q1328R2-01 to -12; rulings and the revised wording by Fable.

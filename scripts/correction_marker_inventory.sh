@@ -752,7 +752,7 @@ REVIEWED = {
         ('1', 'reviewed:list-already-opens-with-boundary-4'),
     ('documentation/SOLVE.md', '3d33e04ce530'):
         ('1', 'reviewed:bullets-already-give-the-measured-pair-counts'),
-    ('documentation/SOLVE.md', '41337d7b166b'):
+    ('documentation/SOLVE.md', 'f9808cf987c6'):  # re-keyed 2026-12-18, CX-37H-U (was 41337d7b166b): Q-1328 reworded another sentence of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:bullet-already-says-orientation-is-definitional'),
     ('documentation/SOLVE.md', '469f1664eeb1'):
         ('1', 'reviewed:paragraph-already-closes-the-Costas-question'),
@@ -764,7 +764,7 @@ REVIEWED = {
         ('2', 'reviewed:the-dead-branch-figures-it-withdraws-still-follow-it'),
     ('documentation/SOLVE.md', '6054d313347c'):
         ('1', 'reviewed:paragraph-already-says-slice-not-C1-C5'),
-    ('documentation/SOLVE.md', '6690d92f942f'):
+    ('documentation/SOLVE.md', '90dab94e6a31'):  # re-keyed 2026-12-18, CX-37H-U (was 6690d92f942f): Q-1328 reworded another sentence of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:status-already-gives-the-measured-pair-counts'),
     ('documentation/SOLVE.md', '72382011ced3'):
         ('1', 'reviewed:sentence-already-says-within-its-node-budget'),
@@ -1283,7 +1283,7 @@ REVIEWED = {
     # gate leg, and were read here by the CX-266 rule (class 2 = the withdrawn wording still stands,
     # or the marker holds the only statement of something the text relies on). The SOLVE_C_CLI.md and
     # layer_curve.md rows are batch-34 markers that reached the table after CX-266 was read.
-    ('documentation/CRITIQUE.md', 'd64c6b1d26bf'):  # re-keyed 2026-11-14, cloud sweep B6 (was f6d65e4b454d; VM size/region/cost words reworded; verdict re-read, stands)
+    ('documentation/CRITIQUE.md', 'feb0e9d2d6a7'):  # re-keyed 2026-11-14, cloud sweep B6 (was f6d65e4b454d; VM size/region/cost words reworded; verdict re-read, stands); re-keyed 2026-12-18, CX-37H-U (was d64c6b1d26bf): Q-1328 reworded another sentence of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'),
     # re-keyed batch 35 (was eaf5abc0b734): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed batch 46 (was 597d3234e446; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict.

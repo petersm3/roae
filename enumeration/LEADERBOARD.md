@@ -195,15 +195,15 @@ interacts very differently with different position-2 pairs.
   greedy boundary minimum was **4, 5 and 5** across 10T → 100T → 560T, and the working-4-subset
   count (§[8]) **drops to 0 at 560T** — at canonical depth no 4-tuple reduces survivors to ≤ 1. That
   is stated in this document's own boundary-minimum note near the top of this page. ⚠ (Reworded 2026-11-19, CX-37G-L: this said the boundary-minimum "is monotone non-decreasing in scale", and called that banner "this document's own second-novel-finding note", its heading until that day. Three budgets are three measurements, not a rule about scale; the numbers are unchanged.) **Which specific boundaries** remains a
-  live question. Four boundary constraints are the empirical minimum at both d2 and d3 —
+  live question. At the 10T budget, four boundary constraints are the empirical minimum at both d2 and d3 —
   all 4,495 three-subsets fail at each. **What is partition-stable**: boundaries **{25, 27}**
-  are mandatory in every working 4-set at both scales. **What is partition-dependent**: the
+  are in every working 4-set of both 10T analyses. **What is partition-dependent**: the
   other 2 boundaries.
-  - d2 has **4** working 4-sets: `{2,21,25,27}`, `{2,22,25,27}`, `{3,21,25,27}`, `{3,22,25,27}` — structure `{25,27} ∪ one-of-{2,3} ∪ one-of-{21,22}`.
-  - d3 has **8** working 4-sets, all containing {25, 27} and two of `{1,2,3,4,5,6}` (not
+  - d2 10T has **4** working 4-sets: `{2,21,25,27}`, `{2,22,25,27}`, `{3,21,25,27}`, `{3,22,25,27}` — structure `{25,27} ∪ one-of-{2,3} ∪ one-of-{21,22}`.
+  - The d3 10T analysis of the now-deprecated `f7b8c4fb…` file found **8** working 4-sets, all containing {25, 27} and two of `{1,2,3,4,5,6}` (not
     {21, 22}).
   - **Implication**: the broader "one-of-{2,3} ∪ one-of-{21,22}" phrasing is d2-specific.
-    Only {25, 27} mandatory status is stable across partition depths.
+    Only boundaries 25 and 27 occur in every working four-set in both 10T analyses. ⚠ *(reworded 2026-12-18, CX-37H-U: this item gave the four-boundary minimum and the two boundaries' place in every working 4-set without the 10T budget, and called the two boundaries' status mandatory and stable across partition depths. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-U quotes the old wording.)*
 - **Whether the "estimated dead" branches are truly dead.** They produced zero valid ⚠ **[NOTE 2026-11-01 — answered for the 742M archive: §[11] gives every one of the 12 pairs a positive first-level count (see the qualifier under the position-2 table), and the dead-branch classification is retired. CX-35X-I.]**
   orderings in partial exploration, but exhaustive proof requires completing them. Four branches
   previously classified as dead were reclassified as live in the 10T run.

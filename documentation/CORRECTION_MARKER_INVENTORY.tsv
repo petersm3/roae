@@ -142,6 +142,7 @@ documentation/CITATIONS.md	2115	ledger-link	CORRECTION	n/a	-	not-a-marker	348cd5
 documentation/CITATIONS.md	2124	marker	Corrected	1	-	reviewed:list-already-omits-the-nonexistent-file	bc2854ad3918
 documentation/CITATIONS.md	2132	marker	CORRECTED	1	-	reviewed:item-already-states-toolchain-scope-and-budget-condition	8837789bd77d
 documentation/CITATIONS.md	2134	ledger-link	CORRECTION	n/a	-	not-a-marker	606d6e16b86a
+documentation/CITATIONS.md	2138	ledger-link	CORRECTION	n/a	-	not-a-marker	d62fb63f9774
 documentation/CITATIONS.md	2235	marker	CORRECTED	1	-	reviewed:entry-already-drops-the-edition-label	a53ab4f07e27
 documentation/CITATIONS.md	2452	ledger-link	CORRECTION	n/a	-	not-a-marker	a6bf82b56da3
 documentation/CITATIONS.md	2641	marker	CORRECTED	1	-	reviewed:entry-already-drops-the-edition-claim	cdcd6af5e472
@@ -160,7 +161,8 @@ documentation/CLAIM_TO_ARTIFACT.md	43	marker	CORRECTED	1	-	reviewed:row-already-
 documentation/CLAIM_TO_ARTIFACT.md	45	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	f5e69af0e0ab
 documentation/CLAIM_TO_ARTIFACT.md	46	marker	Corrected	1	-	reviewed:row-already-cites-kw_valid-and-kw_no_five	9e353b0b2b4b
 documentation/CLAIM_TO_ARTIFACT.md	48	marker	Corrected	1	-	reviewed:row-already-gives-the-invocation-and-says-the-figures-are-not-reproducible-from-the-tree	51464cd5f30f
-documentation/CRITIQUE.md	5	marker	Corrected	1	-	reviewed:note-already-says-the-boundary-minimum-did-not-shift	d64c6b1d26bf
+documentation/CRITIQUE.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	feb0e9d2d6a7
+documentation/CRITIQUE.md	5	marker	Corrected	1	-	reviewed:note-already-says-the-boundary-minimum-did-not-shift	feb0e9d2d6a7
 documentation/CRITIQUE.md	7	marker	CORRECTED	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	4c2cf146e585
 documentation/CRITIQUE.md	7	marker	Correction	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	4c2cf146e585
 documentation/CRITIQUE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	3df76fd79ac3
@@ -244,6 +246,7 @@ documentation/DEVELOPMENT.md	2372	marker	CORRECTED	1	-	reviewed:text-above-alrea
 documentation/DEVELOPMENT.md	2382	ledger-link	CORRECTION	n/a	-	not-a-marker	f97ed9e5beb3
 documentation/DEVELOPMENT.md	2544	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	60f2309a6798
 documentation/DEVELOPMENT.md	2572	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	d7c754123dd8
+documentation/DEVELOPMENT.md	2583	ledger-link	CORRECTION	n/a	-	not-a-marker	9a815114e820
 documentation/DEVELOPMENT.md	2588	marker	CORRECTED	1	-	reviewed:item-above-already-reads-as-completed	82e7fe10b5e5
 documentation/DISTRIBUTIONAL_ANALYSIS.md	11	marker	Corrected	1	-	reviewed:dated-label-on-a-bold-heading;paragraph-is-the-corrected-version	f80e50122968
 documentation/DISTRIBUTIONAL_ANALYSIS.md	37	marker	Corrected	1	-	reviewed:dated-label;following-sentences-carry-the-withdrawal	a3904a2f87ba
@@ -503,6 +506,8 @@ documentation/SOLVE.md	267	marker	Corrected	1	-	reviewed:dated-label;following-t
 documentation/SOLVE.md	271	marker	Corrected	1	-	reviewed:item-already-gives-12.1%-ledger-and-12.09%-direct-estimate	5f0ddf10cb02
 documentation/SOLVE.md	279	marker	Corrected	1	-	reviewed:paragraph-already-gives-12.1%-ledger-and-12.09%-direct-estimate	78ad22311840
 documentation/SOLVE.md	304	marker	CORRECTED	1	-	reviewed:paragraph-already-gives-the-measured-pair-counts	083326300fa5
+documentation/SOLVE.md	306	ledger-link	CORRECTION	n/a	-	not-a-marker	d199bc4092a8
+documentation/SOLVE.md	308	ledger-link	CORRECTION	n/a	-	not-a-marker	dd0662f5d720
 documentation/SOLVE.md	329	ledger-link	CORRECTION	n/a	-	not-a-marker	2dd9b258de02
 documentation/SOLVE.md	329	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	2dd9b258de02
 documentation/SOLVE.md	329	marker	Correction	3	CITATION LINE GATE,GATE 2c	gate-anchored	2dd9b258de02
@@ -511,20 +516,32 @@ documentation/SOLVE.md	343	marker	CORRECTED	1	-	reviewed:list-already-opens-with
 documentation/SOLVE.md	351	ledger-link	CORRECTION	n/a	-	not-a-marker	64d3e30103cb
 documentation/SOLVE.md	351	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	64d3e30103cb
 documentation/SOLVE.md	365	marker	Corrected	1	-	reviewed:bullet-already-gives-the-1-in-10-tie-share	f68f5f29f9dc
+documentation/SOLVE.md	391	ledger-link	CORRECTION	n/a	-	not-a-marker	cfae20d4ba96
 documentation/SOLVE.md	403	marker	Corrected	1	-	reviewed:sentence-already-says-a-boundary-fixes-the-pair-not-orientation	328ca31d5f05
+documentation/SOLVE.md	413	ledger-link	CORRECTION	n/a	-	not-a-marker	7d980c8e91af
 documentation/SOLVE.md	442	marker	CORRECTED	1	-	reviewed:bullet-already-names-boundary-1-2-or-3	339c19d61221
 documentation/SOLVE.md	454	marker	CORRECTED	1	-	reviewed:paragraph-already-says-slice-not-C1-C5	6054d313347c
 documentation/SOLVE.md	468	marker	CORRECTED	2	-	reviewed:the-dead-branch-figures-it-withdraws-still-follow-it	5216af68c2c2
-documentation/SOLVE.md	568	marker	CORRECTED	1	-	reviewed:bullet-already-says-orientation-is-definitional	41337d7b166b
+documentation/SOLVE.md	502	ledger-link	CORRECTION	n/a	-	not-a-marker	8c8d6fcf0732
+documentation/SOLVE.md	520	ledger-link	CORRECTION	n/a	-	not-a-marker	b0e384d20141
+documentation/SOLVE.md	534	ledger-link	CORRECTION	n/a	-	not-a-marker	b47f0d31ac6f
+documentation/SOLVE.md	540	ledger-link	CORRECTION	n/a	-	not-a-marker	8c2e11ca4c9b
+documentation/SOLVE.md	546	ledger-link	CORRECTION	n/a	-	not-a-marker	c62cd1e427ab
+documentation/SOLVE.md	556	ledger-link	CORRECTION	n/a	-	not-a-marker	5590986dd93b
+documentation/SOLVE.md	560	ledger-link	CORRECTION	n/a	-	not-a-marker	f9a76fcf1536
+documentation/SOLVE.md	568	ledger-link	CORRECTION	n/a	-	not-a-marker	f9808cf987c6
+documentation/SOLVE.md	568	marker	CORRECTED	1	-	reviewed:bullet-already-says-orientation-is-definitional	f9808cf987c6
 documentation/SOLVE.md	577	marker	CORRECTED	1	-	reviewed:bullets-already-give-the-measured-pair-counts	3d33e04ce530
 documentation/SOLVE.md	583	ledger-link	CORRECTION	n/a	-	not-a-marker	2e87c300cb07
 documentation/SOLVE.md	583	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	2e87c300cb07
 documentation/SOLVE.md	597	marker	CORRECTED	1	-	reviewed:proof-already-separates-containment-and-attainment	87e1c1e30461
 documentation/SOLVE.md	601	marker	Corrected	1	-	reviewed:status-already-reads-4-then-5	a99732fec1d5
-documentation/SOLVE.md	612	marker	CORRECTED	1	-	reviewed:status-already-gives-the-measured-pair-counts	6690d92f942f
+documentation/SOLVE.md	612	ledger-link	CORRECTION	n/a	-	not-a-marker	90dab94e6a31
+documentation/SOLVE.md	612	marker	CORRECTED	1	-	reviewed:status-already-gives-the-measured-pair-counts	90dab94e6a31
 documentation/SOLVE.md	625	ledger-link	CORRECTION	n/a	-	not-a-marker	8304f9703bcd
 documentation/SOLVE.md	625	marker	WITHDRAWN	3	GATE 26	reanchored:GATE-26=ledger-anchor	8304f9703bcd
 documentation/SOLVE.md	665	marker	CORRECTED	1	-	reviewed:subsection-already-says-definition-alone	193a35b41031
+documentation/SOLVE.md	693	ledger-link	CORRECTION	n/a	-	not-a-marker	7533a14a81b9
 documentation/SOLVE.md	695	marker	Corrected	1	-	reviewed:sentence-already-counts-9-boundaries	7d60c9d3d5e3
 documentation/SOLVE.md	699	ledger-link	CORRECTION	n/a	-	not-a-marker	09338203a9eb
 documentation/SOLVE.md	703	ledger-link	CORRECTION	n/a	-	not-a-marker	a79edcbc5a97
@@ -655,6 +672,7 @@ enumeration/LEADERBOARD.md	81	ledger-link	CORRECTION	n/a	-	not-a-marker	b81099d8
 enumeration/LEADERBOARD.md	102	marker	CORRECTED	1	-	reviewed:paragraph-already-reads-from-the-742M-archive	2cb7abe5c0a2
 enumeration/LEADERBOARD.md	175	marker	CORRECTED	1	-	reviewed:qualifier-already-uses-0-based-pair-numbers	8ff0ea958479
 enumeration/LEADERBOARD.md	192	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	653e853d6ca7
+enumeration/LEADERBOARD.md	206	ledger-link	CORRECTION	n/a	-	not-a-marker	762be80a6bcb
 enumeration/LEADERBOARD.md	413	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	e79b03f29431
 enumeration/LEADERBOARD.md	430	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	619d3f0a9291
 enumeration/LEADERBOARD.md	481	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	e95c160ef73b
