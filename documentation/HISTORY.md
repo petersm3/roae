@@ -13746,3 +13746,31 @@ line number in either file moves. Both sets of reproductions were run again on t
 - No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`); OpenAI Codex
   (`gpt-6.3-astra`) reviewed the original two patches in round 1 and the revised patches in round 2. The second review
   preceded any changes made in response to it.
+
+## 2026-12-18 — the marker inventory: a marker that the citation line gate depends on was listed as class 2; it is class 3 (CX-37H-W)
+
+- **What was wrong (Q-1296, CX-37H-W).** `documentation/CORRECTION_MARKER_INVENTORY.tsv` listed the
+  `[CORRECTED 2026-09-22 …]` marker on line 156 of `documentation/SOLVE_PY_CLI.md` as class 2 with legs `-`. The
+  marker holds the page's `solve.c` citation that a reviewed content pin of the citation line gate vouches for. With
+  that one marker removed and nothing else changed, `scripts/citation_line_gate.sh --all-files --all-targets` goes
+  from PASS to FAIL. The page's two `population` rows (legs `CITATION LINE GATE` and `GATE 2c`) said that its citing
+  markers were class 3 by line, which was wrong for this marker, and two sentences of CX-282 §3 were wrong for this
+  one row. CX-37H-W records when each was published and qualifies CX-282.
+- **What changed.** `scripts/correction_marker_inventory.sh` has a new table, `SOLO_MEASURED`: markers that a gate
+  was shown to depend on by removing that one marker. It holds this marker, whose row now reads class 3 with legs
+  `CITATION LINE GATE(solo)`. The review texts of the two population rows are corrected. The table changes in these
+  three rows only, and no marker moves. A `SOLO_MEASURED` key that matches no marker line, or more than one, is an
+  `UNATTRIBUTED` finding, and a run with such a finding does not read COMPLETE. The script's header says what its
+  classes do not cover.
+- **What stays open.** One-marker removals have been run for a part of the table's marker rows only, and under the
+  citation gate only, so this change does not say that this was the only wrong row. A general repair stays open
+  under Q-1296.
+- **Tests.** The script's own selftest has 16 new known answers for `SOLO_MEASURED`; tests.py runs that selftest
+  (`TestQ935ParenthesisedCorrectionMarkers.test_selftest_passes`). Each of 22 neighbour mutants of the new code
+  failed exactly the known answers predicted for it. No tests.py class is added.
+- No page text, canonical sha, count, verdict or theorem changed. Ruling and implementation by Claude Fable 5.2
+  (`claude-fable-5-2`). OpenAI Codex (`gpt-6.3-astra`) reviewed Q-1296 in four rounds. Rounds 1 and 2 read wider
+  drafts, which were not landed; rounds 3 and 4 read this change, and the round-4 wording was applied as written.
+  After round 4, Fable added one sentence to the ledger entry and one script comment, and the landing named its
+  own tree in the entry's sentence on where the removal was measured and wrote this section; Codex has not read
+  these.

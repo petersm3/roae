@@ -41,6 +41,17 @@
 #   only fails once EVERY marker is gone is attributed to each marker in the cited block, never
 #   missed. It deletes the whole span, including any withdrawn wording quoted inside it, which is
 #   what moving the marker into the ledger would do.
+#   LIMIT, stated 2026-12-18 (Q-1296, CX-37H-W). The joint run does not test each marker in isolation.
+#   A gate can fail when ONE marker is removed and pass again when all are removed. The rules can
+#   also read a diagnostic as a count or treat its file as already explained by another marker.
+#   Such a dependency CAN BE MISSED even when another diagnostic gives the marker a leg.
+#   With no leg from any source, a reviewed marker reads class 1 or 2 and an unreviewed one `1|2`.
+#   One missed dependency was found by measuring the published tree. A marker of SOLVE_PY_CLI.md
+#   holds a solve.c citation covered by a content pin of the citation gate. Removing the marker
+#   alone fails that gate. The table said class 2. SOLO_MEASURED below records the measurement.
+#   Classes 1 and 2 therefore record the absence of an assigned leg. A gate may still depend on
+#   the marker, and COMPLETE does not cover that difference. A proposed move of a marker should
+#   be checked with the gates themselves. A general repair remains open under Q-1296.
 #
 # WHAT IS A MARKER, AND WHAT IS NOT
 #   kind=marker     a bracketed `[CORRECTED`, `[CORRECTION <date>`, `[WITHDRAWN`, `[RETRACTED`,
@@ -81,12 +92,18 @@
 #   CMI_KEEP_LOGS=DIR …                               # also keep the two gate logs in DIR, and
 #   scripts/correction_marker_inventory.sh --attribute BASE.log ABL.log   # re-attribute them
 #   scripts/correction_marker_inventory.sh --snapshot NEWDIR  # the tree both gate runs read, committed (snapshot())
-# Verdict: one whole line CORRECTION_MARKER_INVENTORY=<COMPLETE|INCOMPLETE|ERROR> on stderr.
-#   COMPLETE   every changed gate line was attributed to a marker line;
-#   INCOMPLETE some gate's population moved with no marker nameable (listed; `population` rows);
-#              the TSV is still written;
-#   ERROR      nothing trustworthy was measured (no markers found, a gate run failed to start,
-#              or the positive control below failed); nothing is written.
+# Verdict (restated 2026-12-18, Q-1296, CX-37H-W). The default run and --stdout report
+# CORRECTION_MARKER_INVENTORY=<COMPLETE|INCOMPLETE|ERROR> on stderr.
+#   ERROR      a required check or operation failed, including the positive control below.
+# Once the checks and TSV output succeed, the attribution diagnostics decide the verdict.
+#   COMPLETE   no line begins UNATTRIBUTED. No attribution finding is outstanding under the
+#              rules implemented here. This speaks of this run's attribution only (see LIMIT and SCOPE).
+#   INCOMPLETE at least one line begins UNATTRIBUTED. These lines report unreviewed population
+#              pairs (`3?` rows), unexplained changed findings, or SOLO_MEASURED keys matching
+#              zero or more than one marker line. The TSV is still written.
+# --attribute prints the attribution diagnostics and TSV without a COMPLETE or INCOMPLETE verdict.
+# A key finding can arise even with identical logs, which with the shipped tables also leaves
+# the full run's GATE 27 positive control unsatisfied.
 # POSITIVE CONTROL: GATE 27 exempts a withdrawn figure only when its block carries a marker, and
 #   this corpus has WITHDRAWN markers beside registered withdrawn figures. If the ablation produces
 #   no GATE 27 attribution the detector is blind, and the run is an ERROR, not an empty class 3.
@@ -889,8 +906,8 @@ REVIEWED = {
         ('1', 'reviewed:paragraph-above-already-omits-F5'),
     # re-keyed batch 35 (was d929e80c48aa): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed (was fc0c83cdf4eb): batch 49: only a line-number cite on the line moved; re-read, same verdict.
-    ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7'):  # re-keyed 2026-11-23, CX-37H-C (was 727006a07012): only the solve.c line cite moved, by the batch's line map; re-read, same verdict
-        ('2', 'reviewed:only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw'),
+    # ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7') (re-keyed 2026-11-23, CX-37H-C, was 727006a07012: only the solve.c line cite moved, by the batch's line map; re-read, same verdict) was read as class 2 (only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw). Retired 2026-12-18 (Q-1296, CX-37H-W): the row is class 3 by SOLO_MEASURED below, so this key no longer applies and would be reported stale.
+    # The marker line did not change. The class-2 reading stands as the editorial verdict for the day the gate is re-anchored.
     ('documentation/SOLVE_SUMMARY.md', 'e2afb191bf5d'):  # re-keyed 2026-12-04, CX-37H-I (was d11bb25a2b20; two dated labels at the head of the paragraph left the line; the note is unchanged). Verdict changed 1 -> 2: Codex DOC-D1-20261204 A2; re-keyed 2026-12-15, CX-37H-R (was 83e5f743734d): Q-1283 appended undated sentences after the note; the note is unchanged; re-read, verdict stays 2 (the appended sentences do not say that the tier has not run)
         ('2', 'reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run'),
     ('documentation/SPECIFICATION.md', 'edf3a0404795'):  # re-keyed 2026-12-15, CX-37H-R (was 05b4538c7973): Q-1283 appended a dated note; the marker's own text is unchanged; re-read, same verdict
@@ -1351,14 +1368,18 @@ REVIEWED = {
         ('n/a', 'reviewed:summary-counts-only;legB-all-targets-and-excluded-counts-fall-with-citations-written-inside-deleted-spans;legA-A2-summary-moves-on-any-edit;verdict-tokens-follow-FAILs-already-tied-by-line'),
     ('documentation/SOLVE.md', 'pop:CITATION LINE GATE'):
         ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line'),
+    # Review text corrected 2026-12-18 (Q-1296, CX-37H-W; Codex gpt-6.3-astra, round 3) in this value and in the GATE 2c one
+    # below. Both ended `its-citing-markers-are-class-3-by-line`. That was false for the marker that holds the pinned
+    # citation: no line of the joint run was placed on it, and it read class 2. It is class 3 by SOLO_MEASURED. The
+    # pairs stay class n/a: they name no marker of their own.
     ('documentation/SOLVE_PY_CLI.md', 'pop:CITATION LINE GATE'):
-        ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;its-citing-markers-are-class-3-by-line'),
+        ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-not-by-a-cited-line'),
     ('-', 'pop:GATE 2c'):
         ('n/a', 'reviewed:summary-counts-of-the-embedded-citation-run-only;counts-fall-with-citations-inside-deleted-spans;legA2-moves-on-any-edit;FAILs-already-tied-by-line'),
     ('documentation/SOLVE.md', 'pop:GATE 2c'):
         ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line'),
     ('documentation/SOLVE_PY_CLI.md', 'pop:GATE 2c'):
-        ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;its-citing-markers-are-class-3-by-line'),
+        ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-for-the-citation-gate-not-by-a-cited-line;GATE-2c-was-not-run-with-one-marker-removed'),
     ('documentation/SOLVE_C_CLI.md', 'pop:GATE 2'):
         ('n/a', 'reviewed:documented-flag-count-211-to-210-because-a-deleted-span-names-a-flag;verdict-stays-ok;SOLVE_C_CLI.md-one-file-run'),
     ('documentation/SOLVE_PY_CLI.md', 'pop:GATE 2'):
@@ -1528,6 +1549,37 @@ SOLO_ANCHORED = {
     # gate falls under its floor of 2 and reports that it is measuring nothing.
     ('documentation/MCKENNA.md', '3a92c159f931'):
         ('GATE 44', 'solo:span-holds-one-of-the-two-null-spectrum-verdicts-the-gate-floor-needs'),
+}
+
+# SOLO_MEASURED (Q-1296, 2026-12-18, CX-37H-W) -- markers a gate was shown to depend on by removing that ONE marker
+# (newlines kept, every other marker left in place) and running the gate, where the joint ablation and the rules of
+# attribute() gave the row no leg. Key (file, line_sha), value (gate leg, review). The row gets the leg with a
+# `(solo)` suffix and is class 3. Unlike SOLO_ANCHORED this writes LEGS ONLY: it explains no changed line and marks
+# no section attributed, so every UNATTRIBUTED line of the run stands as it was; and it applies whatever the run's
+# logs hold, because the measurement was made outside the run. Each entry records a measurement of
+# one tree. Before retiring it, repeat the one-marker measurement and establish that the gate passes.
+# WHAT THE KEY CHECKS (Codex, round 3 of Q-1296). The key checks the file and the first 12 hex digits
+# of the hash of the token line's text. It cannot establish the identity of the measured occurrence.
+# Zero matching marker lines or more than one distinct matching line produces one UNATTRIBUTED
+# finding per key. All matching marker and narration rows keep the leg. Rows on the same line count
+# as one match. The finding persists while the key has zero or multiple matching lines. Recheck the
+# measurement and resolve the key before relying on the affected rows.
+# An ordinary text edit, even white space outside the marker, changes the line hash. If exactly one
+# unedited copy remains elsewhere in the file, that copy can retain the leg without a key finding.
+# The key does not validate surrounding text, continuation lines of a multiline marker, the gate,
+# its pins or the cited target. Changes to any of these can invalidate the measurement.
+SOLO_MEASURED = {
+    # The marker holds this page's solve.c citation that the reviewed content pin of the citation gate (CONTENT_PINS
+    # row SOLVE_PY_CLI.md -> solve.c) vouches for. Measured 2026-12-17 on the published tree: with this marker alone
+    # removed, `citation_line_gate.sh --all-files --all-targets` goes from PASS to FAIL (the pin matches no citation;
+    # the content rule fails). GATE 2c was not run with the one marker removed, so the leg is the citation gate alone.
+    # How the joint run missed it: the clean run's PINLOC line for the pin is gone, and a vanished line that is not a
+    # finding is skipped; the `[weak-pin-unmatched]` line that names the pin is not in the finding pattern, so it is
+    # read as a count and becomes a population row; and the content-rule failure names the pin with no key, so it goes
+    # to the file-level pass, where another marker of the page had already explained the file. The marker that
+    # shares its paragraph was removed alone too, and the gate stayed green: it has no entry.
+    ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7'):
+        ('CITATION LINE GATE', 'solo:holds-the-content-pinned-solve.c-citation;removed-alone-the-citation-gate-fails'),
 }
 
 def md_files():
@@ -1876,6 +1928,21 @@ def attribute(base, abl):
     unattr = sorted(s for s in changed if s not in attributed)
     untied_secs = {s for (s, _) in untied}
     pop |= {(s, '-') for s in unattr if s not in untied_secs and not any(p[0] == s for p in pop)}
+    # Q-1296: SOLO_MEASURED (see the table). It runs last and writes legs only.
+    seen_sm = {}   # key -> the lines of its marker rows (rows of one line are one match)
+    for r in rows:
+        k = (r['file'], r['sha'])
+        if k not in SOLO_MEASURED or r['kind'] not in ('marker', 'narration'): continue
+        seen_sm.setdefault(k, set()).add(r['line']); leg, why = SOLO_MEASURED[k]
+        r.setdefault('legs', set()).add(leg + '(solo)'); r['solo'] = ';'.join(x for x in (r.get('solo'), why) if x)
+    # Either finding below persists while its key has zero or multiple matching lines. The words in brackets in
+    # the two messages are a first step, not what clears the finding: see WHAT THE KEY CHECKS at the table.
+    for k in sorted(SOLO_MEASURED):
+        nl = len(seen_sm.get(k, ()))
+        if nl == 0:
+            untied.append(('== %s ==' % SOLO_MEASURED[k][0], 'Q-1296 SOLO_MEASURED key matches no marker line (the line changed: measure it again): %s %s' % k))
+        elif nl > 1:
+            untied.append(('== %s ==' % SOLO_MEASURED[k][0], 'Q-1296 SOLO_MEASURED key matches marker rows on %d lines (which one was measured is not known: measure again): %s %s' % ((nl,) + k)))
     return rows, unattr, sorted(anyedit), sorted(pop), sorted(set(untied))
 
 def pop_rows(pop):
@@ -1998,6 +2065,89 @@ elif mode == 'selftest':
     ablate('.')
     chk('ablation keeps every newline and deletes span + phrase', open('A.md').read(), 'one \n two\nthe text  y\nthree  four\n')
     chk('HISTORY.md is never ablated', open('HISTORY.md').read(), t)
+    # Q-1296 (found by Codex gpt-6.3-astra; ruled by Fable claude-fable-5-2): SOLO_MEASURED. Each case is a small tree and
+    # two gate logs written here (no gate is run). Wanted: {file: {(line, kind): (class, legs, review)}} and the number of
+    # UNATTRIBUTED findings. A line citation is written `@N` here and becomes a colon and N when the case is built: the
+    # citation gate reads this file, and a literal one would be a citation of a file that does not exist.
+    SP, S7 = 'documentation/SOLVE_PY_CLI.md', dict(SOLO_MEASURED)
+    chk('Q-1296 n7 the table as shipped: one measured row, retired from REVIEWED; its paragraph neighbour is still a reviewed class 2',
+        (sorted(S7), [v[0] for v in S7.values()], (SP, 'e7c1a21b83f7') in REVIEWED, REVIEWED.get((SP, '871c547dbacd'), ('',))[0], sorted(set(S7) & set(REVIEWED))),
+        ([(SP, 'e7c1a21b83f7')], ['CITATION LINE GATE'], False, '2', []))
+    CG, G27 = '== CITATION LINE GATE ==', '== GATE 27: w =='
+    KL, OL, WL, LL = 'keyed [CORRECTED k]', 'other [CORRECTED o]', 'fig 123 [WITHDRAWN k]', '[CORRECTIONS.md](CORRECTIONS.md) and [CORRECTED k]'
+    NL, WP = 'keyed [CORRECTED k] and it now reads x', '  [weak-pin-unmatched] A.md -> solve.c #66e816717890'
+    TOY = lambda line: {('A.md', lsha(line)): ('CITATION LINE GATE', 'solo:toy')}
+    HIT3, FREE = ('3', 'CITATION LINE GATE(solo)', 'gate-anchored;solo:toy'), ('1|2', '-', 'unreviewed')
+    cases = [
+        ('n1 the keyed marker reads class 3 with the solo leg; another marker of the file and the same line in another file do not',
+         {'A.md': KL + '\n\n' + OL + '\n', 'B.md': KL + '\n'}, TOY(KL), [CG, '  [cite] x=1'], [CG, '  [cite] x=2'],
+         {'A.md': {(1, 'marker'): HIT3, (3, 'marker'): FREE}, 'B.md': {(1, 'marker'): FREE}}, 0),
+        ('n2 the entry applies when the two logs are identical', {'A.md': KL + '\n'}, TOY(KL), [CG], [CG], {'A.md': {(1, 'marker'): HIT3}}, 0),
+        ('n3 a key that matches no marker line is UNATTRIBUTED', {'A.md': OL + '\n'}, TOY(KL), [CG], [CG], {'A.md': {(1, 'marker'): FREE}}, 1),
+        ('n4 legs only: a finding of the same section that names no file stays UNATTRIBUTED',
+         {'A.md': KL + '\n'}, TOY(KL), [CG], [CG, '  [FAIL] a summary that names no file'], {'A.md': {(1, 'marker'): HIT3}}, 1),
+        ('n5 a re-anchored leg beside the solo leg does not read reanchored',
+         {'A.md': WL + '\n'}, TOY(WL), [G27, CG], [G27, '  [FAIL] A.md@1 a withdrawn figure', CG],
+         {'A.md': {(1, 'marker'): ('3', 'CITATION LINE GATE(solo),GATE 27', 'gate-anchored;solo:toy')}}, 0),
+        ('n5b the same tree and logs with an empty table read reanchored',
+         {'A.md': WL + '\n'}, {}, [G27, CG], [G27, '  [FAIL] A.md@1 a withdrawn figure', CG],
+         {'A.md': {(1, 'marker'): ('3', 'GATE 27', 'reanchored:GATE-27=ledger-anchor')}}, 0),
+        ('n6 a ledger link on the keyed line is not tagged', {'A.md': LL + '\n'}, TOY(LL), [CG, '  [cite] x=1'], [CG, '  [cite] x=2'],
+         {'A.md': {(1, 'ledger-link'): ('n/a', '-', 'not-a-marker'), (1, 'marker'): HIT3}}, 0),
+        # R4 (Codex gpt-6.3-astra, round 3 of Q-1296). An eighth value is the wanted population pairs of attribute().
+        ('n9 a population pair that names the keyed file survives the solo leg',
+         {'A.md': KL + '\n'}, TOY(KL), [CG], [CG, WP], {'A.md': {(1, 'marker'): HIT3}}, 0, [(CG, 'A.md')]),
+        ('n10 the same with a finding on a line no marker covers: it stays UNATTRIBUTED and the pair stands',
+         {'A.md': KL + '\n\nplain text\n'}, TOY(KL), [CG], [CG, WP, '  [FAIL] A.md@3 a finding no marker covers'],
+         {'A.md': {(1, 'marker'): HIT3}}, 1, [(CG, 'A.md')]),
+        ('n11 the key is the whole path: the same line in a file of the same name elsewhere is not tagged',
+         {'sub/A.md': KL + '\n', 'A.md': KL + '\n'}, {('sub/A.md', lsha(KL)): ('CITATION LINE GATE', 'solo:toy')}, [CG], [CG],
+         {'sub/A.md': {(1, 'marker'): HIT3}, 'A.md': {(1, 'marker'): FREE}}, 0, []),
+        ('n12 a key that matches marker rows on two lines is UNATTRIBUTED; both rows keep the leg',
+         {'A.md': KL + '\n\n' + KL + '\n'}, TOY(KL), [CG], [CG], {'A.md': {(1, 'marker'): HIT3, (3, 'marker'): HIT3}}, 1),
+        ('n13 a marker and a narration phrase on the one keyed line are one match',
+         {'A.md': NL + '\n'}, TOY(NL), [CG], [CG], {'A.md': {(1, 'marker'): HIT3, (1, 'narration'): HIT3}}, 0),
+        ('n15 a key matching three lines adds one finding and preserves the uncovered finding',
+         {'A.md': KL + '\n\n' + KL + '\n\n' + KL + '\n\nplain text\n'}, TOY(KL),
+         [CG], [CG, WP, '  [FAIL] A.md@7 a finding no marker covers'],
+         {'A.md': {(1, 'marker'): HIT3, (3, 'marker'): HIT3, (5, 'marker'): HIT3}}, 2, [(CG, 'A.md')]),
+    ]
+    import contextlib, io
+    at = lambda x: re.sub(r'@(?=[0-9])', ':', x)
+    differ = []   # n8: the cases on which the table changed anything but the keyed rows' legs and the stale-key finding
+    for i, (name, files, table, bl_, al_, want, want_untied, *want_pop) in enumerate(cases):
+        cd = os.path.join(d, 'q1296_%d' % i); os.makedirs(cd); os.chdir(cd)
+        subprocess.run(['git', 'init', '-q'], check=True)
+        for fn, tx in files.items():
+            if os.path.dirname(fn): os.makedirs(os.path.dirname(fn), exist_ok=True)
+            open(fn, 'w', encoding='utf-8').write(tx)
+        subprocess.run(['git', 'add', '--'] + sorted(files), check=True)
+        open('base.log', 'w', encoding='utf-8').write('\n'.join(at(x) for x in bl_) + '\n')
+        open('abl.log', 'w', encoding='utf-8').write('\n'.join(at(x) for x in al_) + '\n')
+        SOLO_MEASURED.clear(); buf = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(buf):   # the stale-key notes name the real corpus, not this tree
+                rows0, ua0, ae0, pop0, untied0 = attribute('base.log', 'abl.log')   # the same tree and logs, empty table
+                SOLO_MEASURED.update(table)
+                rows_, ua_, ae_, pop_, untied_ = attribute('base.log', 'abl.log'); emit(rows_, True)
+        finally:
+            SOLO_MEASURED.clear(); SOLO_MEASURED.update(S7)
+        sig = lambda r: (r['file'], r['line'], r['kind'], r['token'], sorted(r.get('legs', ())), sorted(r.get('red', ())), r.get('solo'))
+        keyed = lambda r: (r['file'], r['sha']) in table and r['kind'] in ('marker', 'narration')
+        if ((ua0, ae0, pop0) != (ua_, ae_, pop_) or not set(untied0) <= set(untied_)
+                or any(not x[1].startswith('Q-1296 SOLO_MEASURED key matches ') for x in set(untied_) - set(untied0))
+                or [sig(r) for r in rows0 if not keyed(r)] != [sig(r) for r in rows_ if not keyed(r)]):
+            differ.append(name.split()[0])
+        got = {}
+        for c in (l.split('\t') for l in buf.getvalue().split('\n')[1:] if l):
+            got.setdefault(c[0], {})[(int(c[1]), c[2])] = (c[4], c[5], c[6])
+        chk('Q-1296 ' + name, (got, len(untied_)) + ((pop_,) if want_pop else ()), (want, want_untied) + tuple(want_pop))
+        os.chdir(d)
+    chk('Q-1296 n8 the differential: against an empty table, the population pairs, any-edit rows, unattributed sections, other findings and every row that is not keyed are the same (cases that differ)', differ, [])
+    PK = [(SP, 'pop:CITATION LINE GATE'), (SP, 'pop:GATE 2c')]; SK = [('documentation/SOLVE.md', k[1]) for k in PK]; BYL = 'class-3-by-' + 'line'
+    chk('Q-1296 n14 the two population review cells of the page: class n/a, the by-line suffix gone, SOLO_MEASURED named; the SOLVE.md cells keep it',
+        ([REVIEWED[k][0] for k in PK], [BYL in REVIEWED[k][1] for k in PK], ['SOLO_MEASURED' in REVIEWED[k][1] for k in PK], [BYL in REVIEWED[k][1] for k in SK]),
+        (['n/a', 'n/a'], [False, False], [True, True], [True, True]))
     print('CORRECTION_MARKER_INVENTORY_SELFTEST=' + ('PASS' if ok else 'FAIL'))
     sys.exit(0 if ok else 1)   # F06-002#9: a failed known answer is a failed process, not just a word
 PY

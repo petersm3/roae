@@ -585,7 +585,7 @@ documentation/SOLVE_C_CLI.md	3574	marker	Corrected	3	CITATION LINE GATE,GATE 2c	
 documentation/SOLVE_C_CLI.md	3602	marker	Corrected	1	-	reviewed:paragraph-already-reads-256-GB	cecef1272b2a
 documentation/SOLVE_C_CLI.md	3611	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	f27afff66d20
 documentation/SOLVE_PY_CLI.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	76e7c2e90141
-documentation/SOLVE_PY_CLI.md	156	marker	CORRECTED	2	-	reviewed:only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw	e7c1a21b83f7
+documentation/SOLVE_PY_CLI.md	156	marker	CORRECTED	3	CITATION LINE GATE(solo)	gate-anchored;solo:holds-the-content-pinned-solve.c-citation;removed-alone-the-citation-gate-fails	e7c1a21b83f7
 documentation/SOLVE_PY_CLI.md	174	marker	CORRECTED	2	-	reviewed:paragraph-above-still-says-the-sampler-is-not-on-main	871c547dbacd
 documentation/SOLVE_PY_CLI.md	241	marker	Corrected	1	-	reviewed:row-already-pins-hexagram-63-first	a9311de1c5bb
 documentation/SOLVE_PY_CLI.md	310	ledger-link	CORRECTION	n/a	-	not-a-marker	48d2d2b3ac8d
@@ -1025,7 +1025,7 @@ viz/viz_tr4_boundary_information.md	46	marker	CORRECTED	1	-	reviewed:dated-note-
 viz/viz_tr4_boundary_information.md	79	ledger-link	CORRECTION	n/a	-	not-a-marker	5ae76a22f09d
 -	-	population	-	n/a	CITATION LINE GATE	reviewed:summary-counts-only;legB-all-targets-and-excluded-counts-fall-with-citations-written-inside-deleted-spans;legA-A2-summary-moves-on-any-edit;verdict-tokens-follow-FAILs-already-tied-by-line	-
 documentation/SOLVE.md	-	population	-	n/a	CITATION LINE GATE	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line	-
-documentation/SOLVE_PY_CLI.md	-	population	-	n/a	CITATION LINE GATE	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;its-citing-markers-are-class-3-by-line	-
+documentation/SOLVE_PY_CLI.md	-	population	-	n/a	CITATION LINE GATE	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-not-by-a-cited-line	-
 -	-	population	-	n/a	GATE 18	reviewed:stale-exemption-text-of-the-GATE-18-FAIL-for-the-SOLVE_PY_CLI.md-allow-row-that-matches-nothing;the-SOLVE_PY_CLI.md-one-file-run-prints-it;that-files-marker-is-class-3-GATE-18	-
 -	-	population	-	n/a	GATE 21	reviewed:path-token-count-469-to-465-falls-with-backticked-paths-inside-deleted-spans;verdict-stays-ok;CLAUDE.md-CITATIONS.md-TR12-runs	-
 -	-	population	-	n/a	GATE 25	reviewed:documented-flag-use-count-1965-to-1922-falls-with-commands-inside-deleted-spans;no-finding;18-one-file-runs-move-it	-
@@ -1039,7 +1039,7 @@ documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2	reviewed:documented-flag
 documentation/VERIFY.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-167-to-165-because-deleted-spans-name-flags;verdict-stays-ok;VERIFY.md-one-file-run	-
 -	-	population	-	n/a	GATE 2c	reviewed:summary-counts-of-the-embedded-citation-run-only;counts-fall-with-citations-inside-deleted-spans;legA2-moves-on-any-edit;FAILs-already-tied-by-line	-
 documentation/SOLVE.md	-	population	-	n/a	GATE 2c	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line	-
-documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2c	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;its-citing-markers-are-class-3-by-line	-
+documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2c	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-for-the-citation-gate-not-by-a-cited-line;GATE-2c-was-not-run-with-one-marker-removed	-
 -	-	population	-	n/a	GATE 33	reviewed:superlative-count-7-to-6-falls-with-a-superlative-inside-a-deleted-span;no-finding;LITERATURE_RULES_POPULATION_TESTS-one-file-run	-
 -	-	population	-	n/a	GATE 38	reviewed:claim-count-126-to-121-and-quoted-retired-copy-1-to-0-fall-with-text-inside-deleted-spans;no-finding;lean-README-and-TR12-runs	-
 -	-	population	-	n/a	GATE 39	reviewed:SE-row-count-9-to-8-and-its-gap-exemption-4-to-3-fall-together;no-finding;TR10-one-file-run	-

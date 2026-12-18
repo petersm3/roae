@@ -44891,3 +44891,82 @@ Drafted by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex (`gpt-6.3-astra`)
 the original two patches in round 1, when there were nine notes (Q1328R1-12 and -15 changed text recorded here), and
 the revised patches in round 2. The second review preceded any changes made in response to it; one note, that of
 SOLVE.md line 306, was lengthened afterwards.
+
+## CX-37H-W — the marker inventory listed as class 2 a marker that the citation line gate depends on; the row is now class 3, two review cells are corrected, CX-282 §3 is qualified, and the script says what its classes do not cover (documentation/CORRECTION_MARKER_INVENTORY.tsv; scripts/correction_marker_inventory.sh)
+
+**2026-12-18.** **Source.** Backlog Q-1296. Class C3: a published value was wrong. No claim of any report changes.
+
+- **What was published.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` listed the `[CORRECTED 2026-09-22 …]`
+  marker on line 156 of `documentation/SOLVE_PY_CLI.md` (line_sha `e7c1a21b83f7`) as class 2 with legs `-`. In that
+  table class 3 means that a gate's verdict depends on the marker, and an empty legs column means that no gate was
+  found to. Two `population` rows of the same table (page `documentation/SOLVE_PY_CLI.md`, legs `CITATION LINE GATE`
+  and `GATE 2c`) carried a review text that ends `its-citing-markers-are-class-3-by-line`. And CX-282 §3 said of the
+  population rows: "None of them is a marker the joint run missed, except the two in §4", and of the content rule's
+  `[weak-pin-unmatched]` list that it "comes from the one-file run of a file whose markers are already class 3 for
+  that gate".
+- **What is true.** The citation line gate depends on that marker. The marker holds the page's `solve.c` citation
+  that a reviewed content pin of the gate vouches for (pin hash `66e816717890`). With that one marker removed and
+  nothing else changed, `scripts/citation_line_gate.sh --all-files --all-targets` goes from PASS to FAIL: the pin
+  matches no citation, and the content rule fails. So the row was class 3, the two review cells were wrong for this
+  marker, and the two sentences of CX-282 §3 were wrong for this one row: the `[weak-pin-unmatched]` line behind
+  those two population rows names this pin, and the marker that holds its citation was not class 3 in the table.
+  CX-282 is not reworded; this entry qualifies it.
+- **For how long.** Three dates, each a different statement.
+  - The dependency is as old as the pin. The pin was added in Batch 32 (`ec0e1ef9`). On that commit the same
+    one-marker removal turns that commit's gate from PASS to FAIL. The table there listed the row as `1|2`,
+    `unreviewed`, legs `-`: no class had been given yet, and no leg was shown.
+  - The wrong class was published from Batches 33–34 (`f9b50120`), the first commit that lists the row as class 2.
+    The removal fails the gate on that commit too. The line's hash was `d929e80c48aa` then; its present hash
+    dates from `e416986b`, when a line-number citation on the line moved.
+  - The two review cells and the sentences of CX-282 §3 were published in Batch 36 (`35782834`), which also first
+    reported the verdict `CORRECTION_MARKER_INVENTORY=COMPLETE`.
+  The removal was measured on `ec0e1ef9`, `f9b50120`, `ee8aa13a` and the tree this entry corrects (`78f2d160`).
+  The round-3 review also reproduced the dependency with the Python checker at `35782834`.
+  These checks establish the result at specific revisions.
+- **Why it was missed.** The inventory removes every marker at once and reads what the gates then print. Three of
+  its rules passed over this dependency. The clean run prints a location line for the
+  pin (`PINLOC CONTENT …`); in the all-markers run that line is gone, and a line that vanishes and is not a
+  finding is skipped. The all-markers run prints a `[weak-pin-unmatched]` line that names the pin; that tag is not
+  in the script's list of finding tags, so the line was read as a count and became the population row, which names
+  the page and no marker. The content rule's `[FAIL]` line names the file, target and hash without
+  a bracketed key. It reached the file-level rule, which treated the page as explained because
+  the same gate section had already attributed a diagnostic to another marker on the page.
+- **What changed.**
+  - The script has a new table, `SOLO_MEASURED`: markers that a gate was shown to depend on by removing that one
+    marker. It has one entry, this marker. The row now reads class 3, legs `CITATION LINE GATE(solo)`, review
+    `gate-anchored;solo:holds-the-content-pinned-solve.c-citation;removed-alone-the-citation-gate-fails`. Its
+    class-2 review entry is retired in the script with a dated note. `GATE 2c` was not run with the one marker
+    removed, so the row carries the citation gate's leg only.
+  - The two population rows keep their class `n/a`. Their review text no longer says "by line": it now ends
+    `the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-not-by-a-cited-line` for the citation gate,
+    and the `GATE 2c` cell adds that `GATE 2c` was not run with one marker removed.
+  - So the table changes in three rows: one classification, and two review texts. No other row changes.
+  - A `SOLO_MEASURED` key matching zero or more than one marker line produces an `UNATTRIBUTED`
+    finding. Once the full run's checks and TSV output succeed, its verdict is COMPLETE if no
+    attribution diagnostic begins `UNATTRIBUTED` and INCOMPLETE otherwise.
+- **What stays open.** This corrects one row by measurement. A gate can fail when one marker is
+  removed and pass when all are removed. The attribution rules can also read a diagnostic as a
+  count or treat its file as already explained. Such a dependency can be missed even when another
+  diagnostic gives the marker a leg. With no leg from any source, a reviewed marker reads class 1
+  or 2 and an unreviewed marker reads `1|2`. COMPLETE covers attribution under these rules only.
+  A proposed move of a marker should be checked with the gates themselves. The `SOLO_MEASURED`
+  key can still match a single unedited copy elsewhere in the file after the measured line is
+  edited. It does not validate the surrounding text, the gate, its pins or the cited target.
+  A general repair remains open under Q-1296. One-marker removals have been run for a part of the table's marker rows only; this entry does not say that this was the only wrong row.
+- **What did not happen.** This change moves no marker. The corrected marker remains on line 156.
+  The marker on line 174, in the same paragraph and also class 2, was removed alone as well. The gate stayed green,
+  and its row is unchanged.
+
+**Review and attribution.** Measurement on the published tree identified the wrong row. In round 3
+of Q-1296, OpenAI Codex found the proposed reclassification sound and reported four medium-severity
+and four low-severity findings. The review identified the error in the diagnostic line count, the
+two incorrect review cells and the need to qualify CX-282 §3. It distinguished the historical dates
+and reproduced the dependency with the Batch 32 Python checker. The Batch 32 gate was subsequently
+run here with the same result. The review also called for a more precise limit and verdict definition,
+documenting the limits of the line-text key, and checking ambiguous matches. Three new regression
+cases cover the two code changes that escaped the previous selftest. Three further known answers
+cover ambiguous matches, multiple rows on one line and the revised population review cells.
+Codex reviewed the changes from round 3 and the R4 draft of this entry in round 4.
+Round 4 supplied replacement wording and one more known answer, for a key that matches three lines.
+Rulings and implementation by Claude Fable 5.2 (claude-fable-5-2).
+Developed with AI assistance (Claude, Anthropic).
