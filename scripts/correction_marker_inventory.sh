@@ -980,7 +980,7 @@ REVIEWED = {
     # re-keyed batch 46 (was 945a371c2c4b; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict. Re-keyed FV2-E2 (was 90a94005650f): only the solve.c line cite moved; re-read, same verdict.
     # re-keyed 2026-11-19, CX-37G-L (was 8628a4b667a1; the banner's opening reworded and a dated note appended; the {25, 27}
     # sentence and its CORRECTED marker are unchanged; verdict re-read, stands).
-    ('enumeration/LEADERBOARD.md', 'f17a1ff92122'):  # re-keyed 2026-11-23, CX-37H-C (was 773b0030412e): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was a0e134559143): Q-1256 appended a dated note; re-read, same verdict; re-keyed 2026-12-19, CX-37H-X (was 8a2efa57c452): Q-1254 reworded other sentences of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict
+    ('enumeration/LEADERBOARD.md', '5534e3ec4680'):  # re-keyed 2026-11-23, CX-37H-C (was 773b0030412e): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was a0e134559143): Q-1256 appended a dated note; re-read, same verdict; re-keyed 2026-12-19, CX-37H-X (was 8a2efa57c452): Q-1254 reworded other sentences of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict; re-keyed 2026-12-19, CX-37H-Y (was f17a1ff92122): the dated note of CX-37H-X is taken off the line; re-read, same verdict
         ('1', 'reviewed:sentence-already-calls-it-an-overlap-ratio'),
     ('enumeration/LEADERBOARD.md', '8ff0ea958479'):
         ('1', 'reviewed:qualifier-already-uses-0-based-pair-numbers'),
@@ -1304,7 +1304,7 @@ REVIEWED = {
         ('1', 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'),
     # re-keyed batch 35 (was eaf5abc0b734): only a line-number cite on the line moved; re-read, same verdict.
     # re-keyed batch 46 (was 597d3234e446; CX-340, Q-993): the solve.c cite became the span 46159-46160; re-read, same verdict.
-    ('documentation/CRITIQUE.md', 'e751409781ea'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was e7a0456a1486): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was 47f90dbe9546): Q-1256 appended a dated note; re-read, same verdict; re-keyed 2026-12-19, CX-37H-X (was 4c2cf146e585): Q-1254 reworded other sentences of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict
+    ('documentation/CRITIQUE.md', 'bd0e6d6b30bb'):  # re-keyed FV2-E2 (was fdeca61f4d29): only the solve.c line cite moved; re-read, same verdict; re-keyed 2026-11-23, CX-37H-C (was e7a0456a1486): only the solve.c line cite moved, by the batch's line map; re-read, same verdict; re-keyed 2026-12-14, CX-37H-P (was 47f90dbe9546): Q-1256 appended a dated note; re-read, same verdict; re-keyed 2026-12-19, CX-37H-X (was 4c2cf146e585): Q-1254 reworded other sentences of the line and put a dated note on it; the marker's own text is unchanged; re-read, same verdict; re-keyed 2026-12-19, CX-37H-Y (was e751409781ea): the dated note of CX-37H-X is taken off the line; re-read, same verdict
         ('1', 'reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007'),
     ('documentation/CRITIQUE.md', '14f8e15eb91d'):
         ('1', 'reviewed:paragraph-already-closes-order-64-Costas-by-construction-and-C1'),

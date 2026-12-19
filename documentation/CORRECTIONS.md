@@ -45117,3 +45117,59 @@ its mutants is made on a copy in memory and must be reported. Its page pins fail
 Found by OpenAI Codex (`gpt-6.2-astra`); ruled, searched and reworded by Claude Fable 5.2 (`claude-fable-5-2`); the
 draft reviewed by OpenAI Codex (`gpt-6.3-astra`). The [25] and [27] observation is Fable's, from the sibling search,
 and Codex checked it against the log and the code. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-Y — the nine dated page notes of CX-37H-X are taken off the pages and kept here (documentation/PROJECT_OVERVIEW.md; documentation/CRITIQUE.md; documentation/BOUNDARY_MINIMUM.md; documentation/PARTITION_STABILITY_BOUNDARIES.md; documentation/SOLVE.md; enumeration/LEADERBOARD.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-19.** **What changed.** CX-37H-X reworded nine lines on six pages and put a dated note on each. This entry
+removes those nine notes from the pages and records each one below, word for word. The record of that change is kept
+in this ledger and not on the pages. The reworded sentences themselves are not touched: after this entry each page
+reads as CX-37H-X left it, without the note. The old wording of every place, the new wording and the reasons are in
+CX-37H-X above. Line numbers are those of the parent tree; the six pages retain their line numbers, and each note was
+the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **PROJECT_OVERVIEW.md line 109.** ⚠ *(reworded 2026-12-19, CX-37H-X: this sentence called the pass "full" and said
+  that it "was completed". It did not say that [14] was skipped, that [15] did not run, or what [25] and [27] print,
+  and it listed c0ec4c3, a fix to the progress output, among the algorithmic rewrites.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+- **PROJECT_OVERVIEW.md line 119.** ⚠ *(reworded 2026-12-19, CX-37H-X: this line began "Full §[1]–§[28] analyze
+  findings" and named the HISTORY.md entry, which gives selected findings, and the private file.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+- **PROJECT_OVERVIEW.md line 137.** ⚠ *(reworded 2026-12-19, CX-37H-X: this sentence said that the analysis of section
+  [14] was run "across the canonical datasets"; the 560T run skipped [14]. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X
+  quotes the old wording.)*
+- **CRITIQUE.md line 7.** ⚠ *(reworded 2026-12-19, CX-37H-X: the heading of this update read "full 560T `--analyze`
+  complete", its second sentence began "The complete analyze shows", and this pointer began "Full findings".
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+- **BOUNDARY_MINIMUM.md line 104.** ⚠ *(reworded 2026-12-19, CX-37H-X: this sentence began "For the full §[1]-§[28]
+  560T findings"; the run printed no [14] or [15] results. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old
+  wording.)*
+- **PARTITION_STABILITY_BOUNDARIES.md line 92.** ⚠ *(reworded 2026-12-19, CX-37H-X: this sentence read "for the full
+  §[1]-§[28] 560T findings"; the run printed no [14] or [15] results. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes
+  the old wording.)*
+- **SOLVE.md line 9.** ⚠ *(reworded 2026-12-19, CX-37H-X: the first of these sentences said that the pass "completed
+  2026-06-11" and did not name the two sections, and its pointers gave no page for the C3 minimum; the last said that
+  findings depending on King Wen's membership "transfer directly to 560T" because the 100T set is a subset of the 560T
+  set. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+- **LEADERBOARD.md line 7.** ⚠ *(reworded 2026-12-19, CX-37H-X: the heading of this note read "with full 560T
+  `--analyze`", and this sentence ended "for the full §[1]–§[28] dump".
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+- **LEADERBOARD.md line 1373.** ⚠ *(reworded 2026-12-19, CX-37H-X: this note gave the pointer of the note near the top
+  as "for the full §[1]–§[28] dump"; that note no longer has those words.
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-X quotes the old wording.)*
+
+**The marker inventory.** CRITIQUE.md line 7 and LEADERBOARD.md line 7 each carry correction markers that
+`scripts/correction_marker_inventory.sh` tracks by a hash of the line. CX-37H-X re-keyed them on the lines with their
+notes. They are re-keyed here on the lines as they now stand, and `documentation/CORRECTION_MARKER_INVENTORY.tsv`
+carries the new hashes and no longer has the link rows that were added for the notes. No marker's own text is changed;
+each verdict was read again and stands. The rows were taken from the script's enumeration (`--list`); the measured run
+that assigns classes was not repeated.
+
+**Tests.** `TestQ1254AnalyzeScope560T` retakes its pins on the lines without the notes, requires that CX-37H-X be
+named nowhere in the six pages, requires each of the two ids to head one entry of the ledger, pins this entry and its
+HISTORY.md section, checks that each note stands here word for word, and requires the inventory rows of the changed
+lines to be exactly the expected rows, with the reviewed entries in the script on the hashes of the lines as they
+stand. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`).
+Developed with AI assistance (Claude, Anthropic).

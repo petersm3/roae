@@ -13800,3 +13800,18 @@ line number in either file moves. Both sets of reproductions were run again on t
 - The six pages retain their line numbers. No canonical sha, count, verdict or theorem changed. Found by OpenAI Codex
   (`gpt-6.2-astra`, finding B1 of its review of 2026-12-11); ruled, searched and reworded by Claude Fable 5.2
   (`claude-fable-5-2`); the draft reviewed by OpenAI Codex (`gpt-6.3-astra`, 2026-12-18).
+
+## 2026-12-19 — the dated page notes of CX-37H-X are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37H-Y).** The nine dated notes that CX-37H-X put beside its reworded lines in
+  PROJECT_OVERVIEW.md, CRITIQUE.md, BOUNDARY_MINIMUM.md, PARTITION_STABILITY_BOUNDARIES.md, SOLVE.md and
+  LEADERBOARD.md are removed from the pages; CORRECTIONS.md CX-37H-Y records each one word for word. The reworded
+  sentences are not touched, and the six pages retain their line numbers.
+- **The marker inventory (CX-37H-Y).** CRITIQUE.md line 7 and LEADERBOARD.md line 7 carry correction markers that
+  `scripts/correction_marker_inventory.sh` tracks by a hash of the line. The reviewed keys and the rows in
+  `documentation/CORRECTION_MARKER_INVENTORY.tsv` are re-keyed on the lines as they now stand, and the link rows added
+  for the notes are gone; each verdict was read again and stands.
+- **Tests.** `TestQ1254AnalyzeScope560T` retakes its pins on the lines without the notes, requires that CX-37H-X be
+  named nowhere in the six pages, pins the new ledger entry and this section, and checks the exact inventory rows of
+  the changed lines. Its pins fail on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`).
