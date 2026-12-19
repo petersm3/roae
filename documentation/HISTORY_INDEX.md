@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 319 dated sections, 12 of them among the 243 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 13 place(s) over all 320 dated sections, 12 of them among the 244 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -347,6 +347,7 @@
 | 317 | 2026-12-18 | iso | 13694 | [open](HISTORY.md#2026-12-18--solvemds-438-solution-analyses-results-of-the-sample-that-were-stated-as-forced-by-c1c5-and-the-scope-of-mandatory-for-boundaries-25-27) 2026-12-18 — SOLVE.md's 438-solution analyses: results of the sample that were stated as forced by C1–C5, and the scope of "mandatory" for boundaries {25, 27} |
 | 318 | 2026-12-18 | iso | 13733 | [open](HISTORY.md#2026-12-18--the-dated-page-notes-of-cx-37h-u-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-18 — the dated page notes of CX-37H-U are taken off the pages and kept in the ledger |
 | 319 | 2026-12-18 | iso | 13750 | [open](HISTORY.md#2026-12-18--the-marker-inventory-a-marker-that-the-citation-line-gate-depends-on-was-listed-as-class-2-it-is-class-3-cx-37h-w) 2026-12-18 — the marker inventory: a marker that the citation line gate depends on was listed as class 2; it is class 3 (CX-37H-W) |
+| 320 | 2026-12-19 | iso | 13778 | [open](HISTORY.md#2026-12-19--the-scope-of-the-560t---analyze-run-clarified--14-was-skipped-and-15-did-not-run) 2026-12-19 — the scope of the 560T `--analyze` run clarified — [14] was skipped and [15] did not run |
 
 ## Sections with no date in the heading, in file order
 

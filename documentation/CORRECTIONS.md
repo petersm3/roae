@@ -44970,3 +44970,150 @@ Codex reviewed the changes from round 3 and the R4 draft of this entry in round 
 Round 4 supplied replacement wording and one more known answer, for a key that matches three lines.
 Rulings and implementation by Claude Fable 5.2 (claude-fable-5-2).
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-X — the scope of the 560T `--analyze` run clarified on six pages; [14] was skipped and [15] did not run (documentation/PROJECT_OVERVIEW.md; documentation/CRITIQUE.md; documentation/BOUNDARY_MINIMUM.md; documentation/PARTITION_STABILITY_BOUNDARIES.md; documentation/SOLVE.md; enumeration/LEADERBOARD.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-19.** **Source.** Backlog Q-1254. OpenAI Codex (`gpt-6.2-astra`) found it on 2026-12-11, in its review of
+the batch that became CX-37H-O (finding B1); Claude Fable 5.2 (`claude-fable-5-2`) ruled on it. CX-37H-O put a scope
+note on rule 8 of CAMPAIGN_METHODOLOGY.md and named five other pages under "Not in this entry". This entry is that
+follow-up. Fable read the run's log again, reworded the sentences and searched the tracked files for the same
+statement elsewhere. OpenAI Codex (`gpt-6.3-astra`) reviewed the draft on 2026-12-18 (finding ids Q1254R1-01 to -08);
+the wording on the two checkpoint sections and on the headings, two of the sentences added from the sibling search and
+the stricter tests follow that review. Line numbers are those of the parent tree. The six pages retain their line
+numbers: each change is made inside its line. Eleven replacements are made on nine lines of six pages.
+
+**What the log shows.** The log of the run is tracked at `runs/20260608_560T_9a968fa2/analyze_v3_560T.log` (CX-37H-P).
+Its lines 746 to 749 read `[14] Orient-coupling generalization`, `[14] START`, `Grouping 10525271997 records by
+pair-index sequence (orient masked) ...` and `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section
+14`. Line 751 is the heading of [16]. The text `[15]` is nowhere in the log: section [15] works on what [14] collects,
+and it did not run. The headings of [1] to [14] and of [16] to [28] are in the log, 27 in all, and line 749 is its
+only `SKIPPED` line. Lines 1811 to 1813 read `[28] DONE`, `==== analyze done in 13631s ====` and
+`ANALYZE_END=2026-06-11T08:45:51Z`; the log does not record an exit status. Two more sections ran and reported zero
+counts. Section [25] prints `Total entries: 0 (EXHAUSTED/COMPLETE: 0, BUDGETED: 0, INTERRUPTED: 0)` on line 1652, and
+section [27] prints `Sub-branch commit lines parsed: 0` on line 1765. Line 1769, `Saturation signal: ZERO sub-branches
+exhausted → budget-limited run`, follows from the zero count of exhausted sub-branches alone and is not a measurement.
+These zeros count the checkpoint lines that the two sections read. They are not yields of the enumeration, and they do
+not show that its checkpoint files were empty. The log does not say why the counts are zero. CX-151 records that the
+reader of that time read only `checkpoint.txt` and not the per-worker `checkpoint_t<N>.txt` files, and that on a test
+run it printed `Total entries: 0`; that is a likely cause, and it was not confirmed on the June input files. Of the 28
+sections, 24 printed file metadata or results from the records, two printed checkpoint summaries with zero entries or
+commit lines ([25] and [27]), one started and was skipped ([14]), and one did not run ([15]).
+
+**What was wrong.** Five pages described the 560T analysis as full or complete or pointed to full findings. SOLVE.md
+dated the completion of the pass without naming the two sections that gave no results. A reader of the five would take
+all 28 sections to have given results at 560T. They did not. The search found no previously published 560T numerical
+finding that relied on sections [14], [15], [25] or [27] of this run. No published figure changes. The pointers were
+also too wide: the HISTORY.md entry that three of them name gives selected findings, as LEADERBOARD.md's dated note
+(1) already said.
+
+**Two more sentences, changed with them.** PROJECT_OVERVIEW.md line 137 said that section [14] was run "across the
+canonical datasets". It ran in the archived d2 10T, d3 10T and d3 100T runs: lines 252, 258 and 241 of their tracked
+logs (the `analyze_output.log.gz` in each run's directory under `runs/`, decompressed) print one variant for every
+pair-ordering. At 560T it was skipped, and the one King Wen record of that run is counted by [4] (log line 192, `KW
+records found: 1`). SOLVE.md line 9 went on to say that findings depending on King Wen's membership "transfer directly
+to 560T because the 100T set is a strict subset of the 560T set". The nesting of the two sets was reported with
+records keyed by pair order and orientation ignored (PARTITION_INVARIANCE.md, as a recorded measurement). It carries
+membership at that granularity and no other finding; CX-37H-U took the same reasoning out of CRITIQUE.md line 5. The
+sentence's pointers also named no page for the C3 comparison; it now names SOLVE_SUMMARY.md, which gives King Wen's
+776 and the 560T minimum of 392.
+
+**What was published, and what it says now.**
+- **PROJECT_OVERVIEW.md line 109, the sentences on the pass.** Was: "The full `--analyze` pass over the 10.5 B
+  canonical record set was completed 2026-06-11 (3 h 47 m on a 128-core VM with the algorithmic rewrites in commits
+  8ac5e8f / fe58e71 / bf8d8a5 / c0ec4c3 — see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry)." Now: "The
+  `--analyze` pass over the 10.5 B canonical record set ran on 2026-06-11 (3 h 47 m on a 128-core VM with the
+  algorithmic rewrites in commits 8ac5e8f / fe58e71 / bf8d8a5 and the progress fix in c0ec4c3 — see
+  [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry). The run reached [28] and printed `analyze done in 13631s`.
+  Section [14] started but was skipped when its `malloc(421010879880 bytes)` failed, and [15] did not run. Section
+  [25] reported zero checkpoint entries and [27] reported zero sub-branch commit lines parsed. These two summaries
+  give no measurement of the enumeration's sub-branch yields or exhaustion status."
+- **PROJECT_OVERVIEW.md line 119.** Was: "Full §[1]–§[28] analyze findings: see [HISTORY.md](HISTORY.md) "June 10-11,
+  2026" entry (public)" Now: "The run's output, section by section: see the tracked log
+  [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log) (its line
+  749 is the `SKIPPED` line of [14], and it has no [15] heading). Selected findings: see [HISTORY.md](HISTORY.md)
+  "June 10-11, 2026" entry (public)"
+- **PROJECT_OVERVIEW.md line 137, the sentence on [14].** Was: "Running the orient-coupling generalization analysis
+  (`--analyze` section [14]) across the canonical datasets shows:" Now: "Section [14] of `--analyze` reported one
+  stored variant per pair-ordering in the archived d2 10T, d3 10T (`f7b8c4fb…`, deprecated) and d3 100T runs. The 560T
+  run skipped [14]; its count of one King Wen record comes from [4]."
+- **CRITIQUE.md line 7, the heading and the last pointer.** Was: "> **Update (2026-06-11, corrected 2026-07-04): full
+  560T `--analyze` complete.** `verify.py --jobs 64` PASS on all 10,525,271,997 records. The complete analyze shows:"
+  Now: "> **Update (2026-06-11, corrected 2026-07-04): 560T `--analyze` run, every section except [14] (skipped) and
+  [15] (not run).** `verify.py --jobs 64` PASS on all 10,525,271,997 records. The analyze run shows:" Was: "Full
+  findings: see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" + [HISTORY.md](HISTORY.md) "June
+  10-11, 2026" entry." Now: "Further findings, and what the run did not print: see
+  [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" + [HISTORY.md](HISTORY.md) "June 10-11, 2026"
+  entry."
+- **BOUNDARY_MINIMUM.md line 104.** Was: "For the full §[1]-§[28] 560T findings, see
+  [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md)" Now: "For the 560T findings, see [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md) (the
+  560T run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run
+  [15]; see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results")"
+- **PARTITION_STABILITY_BOUNDARIES.md line 92.** Was: "for the full §[1]-§[28] 560T findings, see
+  `documentation/PROJECT_OVERVIEW.md` §"560T canonical results"" Now: "for the 560T findings, see
+  `documentation/PROJECT_OVERVIEW.md` §"560T canonical results" (that run printed headings for [1] through [14] and
+  [16] through [28], skipped [14] after it started and did not run [15])"
+- **SOLVE.md line 9, to the end of the line.** Was: "The 560T `--analyze` pass completed 2026-06-11; findings that
+  re-evaluated at 560T (boundary-minimum analysis, KW vs C3-minimum, top pairwise MI, conditional entropy) are
+  summarized in [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" and in [CRITIQUE.md](CRITIQUE.md)
+  §"Update (2026-06-11, corrected 2026-07-04)". Structural findings depending on KW's membership in the canonical set
+  transfer directly to 560T because the 100T set is a strict subset of the 560T set." Now: "The 560T `--analyze` pass
+  ran on 2026-06-11, with section [14] skipped and [15] not run. The boundary minimum, top pairwise mutual information
+  and conditional entropy are summarized in [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" and
+  [CRITIQUE.md](CRITIQUE.md) §"Update (2026-06-11, corrected 2026-07-04)". For King Wen's C3 of 776 and the observed
+  560T minimum of 392, see [SOLVE_SUMMARY.md](SOLVE_SUMMARY.md#rule-3). The reported nesting of the 100T and 560T sets
+  is by pair order, with orientation ignored. Section [4] of the 560T log directly confirms King Wen's presence. Other
+  findings about the 100T sample require their own evidence at 560T."
+- **LEADERBOARD.md line 7, the heading and the last pointer.** Was: "updated 2026-06-11 with full 560T
+  [`--analyze`](../documentation/SOLVE_C_CLI.md#--analyze); corrected 2026-07-04):**" Now: "updated 2026-06-11 with
+  the 560T [`--analyze`](../documentation/SOLVE_C_CLI.md#--analyze) run; corrected 2026-07-04):**" Was:
+  "[HISTORY.md](../documentation/HISTORY.md) "June 10-11, 2026" entry for the full §[1]–§[28] dump." Now:
+  "[HISTORY.md](../documentation/HISTORY.md) "June 10-11, 2026" entry for further 560T findings; the 560T run printed
+  headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15]."
+- **LEADERBOARD.md line 1373, dated note (1).** Was: "CX-37G-L renamed it) points to
+  [HISTORY.md](../documentation/HISTORY.md) "for the full §[1]–§[28] dump"." Now: "CX-37G-L renamed it) points to
+  [HISTORY.md](../documentation/HISTORY.md) "for further 560T findings"; it used to read "for the full §[1]–§[28]
+  dump"."
+
+Each changed line also carries a dated note pointing to this entry.
+
+- **Sibling search.** Two line-based searches of selected tracked text files looked for wording of completeness near
+  references to the analysis and for section ranges ending at [28]. CRITIQUE.md line 5 dates the end of the pass; line
+  7 states the exceptions. A third search read every tracked file whose bytes decode as text, with the compressed logs
+  decompressed and a match allowed to run across line ends. It looked for a word of completeness within 200 characters
+  of a reference to the analysis and near a 560T identifier, for section ranges from [1] to [28], and for every
+  mention of section [14] or [15]. Every hit was read, except those in this ledger and its inventory, tests.py, the
+  program and proof sources and the logs of the other runs. The scripts are not published. Found and reworded here:
+  the five pages of CX-37H-O's list, and four more places, the two sentences in SOLVE.md, the sentence on [14] in
+  PROJECT_OVERVIEW.md, and LEADERBOARD.md's dated note (1), which quoted, as the present wording, the words this entry
+  takes out of the note it describes. Found and left: CRITIQUE.md line 5, as said above; and rule 8 of
+  CAMPAIGN_METHODOLOGY.md, which still reads "finished a full --analyze on the 560T canonical". The scope note of
+  CX-37H-O stands on that sentence and names both sections, and a second note says that the stated machine does not
+  run [14] or [15] at 560T; the sentence and its notes are left for the clean-up of dated notes (backlog Q-1326). Not
+  errors: the [14] table in DEVELOPMENT.md and the README of the run directory already say what was skipped;
+  HISTORY.md's entry says the run "completed in **3 h 47 m wall**" and calls its findings "Selected", and it is a
+  record of its date; "the full 560T `--analyze` log" in LEADERBOARD.md's note (1) is about the log file, which is
+  whole. Seen and not rechecked: LARGE_SCALE_CAMPAIGNS.md says that at 560T all 158,364 cells checkpointed at budget
+  and cites CAMPAIGN_METHODOLOGY.md §7 for it, not these two sections.
+
+**The marker inventory.** CRITIQUE.md line 7 and LEADERBOARD.md line 7 each carry correction markers that
+`scripts/correction_marker_inventory.sh` tracks by a hash of the line. Their reviewed keys are re-keyed on the lines
+as they now stand, and `documentation/CORRECTION_MARKER_INVENTORY.tsv` carries the new hashes and a link row for each
+changed line that had none. No marker's own text is changed; each verdict was read again and stands. The rows were
+taken from the script's enumeration (`--list`); the measured run that assigns classes was not repeated.
+
+**Not changed.** No figure, canonical sha, verdict or theorem. The run time (13,631 s, 3 h 47 m) stands. The pointers
+to private working files on these lines stand as they were. Sections [25] and [27] were not rerun here with the worker
+checkpoint files.
+
+**Tests.** `TestQ1254AnalyzeScope560T` in tests.py is new. It pins the eleven replacement strings on their lines and
+the whole of each changed line by sha256, and checks each dated note at its place. It requires that no old sentence
+and no listed old phrase stand on any of the six pages outside those notes. It pins the tracked log by sha256 and
+checks the lines quoted above, the exact list of the 27 section headings, the sections that print `START` and `DONE`,
+the absence of `[15]` and the one `SKIPPED` line. It requires this entry's id to head one entry of the ledger,
+verifies the digests of this entry and of its HISTORY.md section, and requires the inventory rows of the changed lines
+to be exactly the expected rows, with one reviewed entry and its verdict in the script for each marker line. Each of
+its mutants is made on a copy in memory and must be reported. Its page pins fail on the parent tree.
+
+Found by OpenAI Codex (`gpt-6.2-astra`); ruled, searched and reworded by Claude Fable 5.2 (`claude-fable-5-2`); the
+draft reviewed by OpenAI Codex (`gpt-6.3-astra`). The [25] and [27] observation is Fable's, from the sibling search,
+and Codex checked it against the log and the code. Developed with AI assistance (Claude, Anthropic).

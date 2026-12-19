@@ -13774,3 +13774,29 @@ line number in either file moves. Both sets of reproductions were run again on t
   After round 4, Fable added one sentence to the ledger entry and one script comment, and the landing named its
   own tree in the entry's sentence on where the removal was measured and wrote this section; Codex has not read
   these.
+
+## 2026-12-19 — the scope of the 560T `--analyze` run clarified — [14] was skipped and [15] did not run
+
+- **The scope of the run (Q-1254, CX-37H-X).** Five pages described the 560T analysis as full or complete or pointed
+  to full findings. SOLVE.md dated the completion of the pass without naming the two sections that gave no results.
+  The run is the 2026-06-11 `--analyze` run on the 560T canonical. Its log, tracked at
+  `runs/20260608_560T_9a968fa2/analyze_v3_560T.log`, shows that section [14] printed `SKIPPED: malloc(421010879880
+  bytes) failed; need more RAM for section 14` (line 749) and that [15] did not run. Section [25] reported zero
+  checkpoint entries and [27] zero sub-branch commit lines parsed (lines 1652 and 1765); those two summaries are not
+  measurements of the enumeration.
+- **The sentences (CX-37H-X).** PROJECT_OVERVIEW.md lines 109, 119 and 137, CRITIQUE.md line 7, BOUNDARY_MINIMUM.md
+  line 104, PARTITION_STABILITY_BOUNDARIES.md line 92, SOLVE.md line 9 and LEADERBOARD.md lines 7 and 1373 now say
+  what the run printed and what it did not. PROJECT_OVERVIEW.md points to the tracked log for the output, calls the
+  HISTORY.md findings selected, and says that [14] gave its result in the three archived smaller runs and not at 560T.
+  SOLVE.md no longer says that findings transfer to 560T because the 100T set is a subset of it. The search found no
+  previously published 560T numerical finding that relied on sections [14], [15], [25] or [27] of this run. No
+  published figure changes.
+- **Seen and not changed.** CRITIQUE.md line 5 dates the end of the pass, and line 7 states the exceptions. Rule 8 of
+  CAMPAIGN_METHODOLOGY.md keeps "finished a full --analyze" with its scope notes of 2026-12-14 beside it (backlog
+  Q-1326).
+- **Tests.** `TestQ1254AnalyzeScope560T` is new: pins of the new sentences, the changed lines and the notes, old
+  wording that must be gone from the six pages, the tracked log and its section headings, the ledger entry and this
+  section, and the exact inventory rows of the changed lines. Its page pins fail on the parent tree.
+- The six pages retain their line numbers. No canonical sha, count, verdict or theorem changed. Found by OpenAI Codex
+  (`gpt-6.2-astra`, finding B1 of its review of 2026-12-11); ruled, searched and reworded by Claude Fable 5.2
+  (`claude-fable-5-2`); the draft reviewed by OpenAI Codex (`gpt-6.3-astra`, 2026-12-18).
