@@ -13815,3 +13815,142 @@ line number in either file moves. Both sets of reproductions were run again on t
   named nowhere in the six pages, pins the new ledger entry and this section, and checks the exact inventory rows of
   the changed lines. Its pins fail on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-11-12 — Q-1094: the 24 archived certificates checked a third time, by the LRAT checker that ships with Lean 4
+
+*(Written 2026-12-18, in a history catch-up. Commit d86add6e published this change, after the Q-1065 commit,
+without a section of its own; the run and the ledger entry are dated 2026-11-12.)*
+
+- **What was added.** `reports/certificates/verify_all.sh` gains section 3d. For each archived certificate it runs
+  drat-trim's `-L` conversion of the archived proof to LRAT, renumbers the proof's ids in order
+  (`scripts/lratcheck/renumber_lrat.py`), and checks the result with `lratcheck_padded`, a second executable of the
+  Lake project in `scripts/lratcheck/` (`MainPad.lean`), built on the formally verified LRAT checker that ships
+  with Lean 4 (v4.31.0). A certificate passes only on the whole line `LRAT_LEAN=VERIFIED` with exit code 0. One run
+  of the shipped harness gave `LRAT_LEAN_CERTS_CHECKED=24` (24 PASS, 0 FAIL), `LRAT_LEAN_AXIOMS=PASS`, and
+  `LRAT_LEAN_PLANT=REJECTED_AS_EXPECTED`: the plant is `core_gender_ccn4_unsat`'s renumbered proof with its middle
+  add line deleted. The certificates README's checker table gains a fourth column, and SAT_CLI.md a paragraph,
+  "A third checker".
+- **Why a second executable.** 17 of the 24 proofs use solver extension variables above the CNF's largest
+  variable. The library checker sizes its formula from the CNF and drops such steps, so the unchanged `lratcheck`
+  rejects all 17. `lratcheck_padded` adds one tautological clause on the proof's largest variable, and Lean proves
+  that if the padded formula is unsatisfiable, so is the original CNF (`unsat_of_padTaut_unsat`, chained to the
+  library's `check_sound`; `#print axioms` lists `propext`, `Classical.choice` and `Quot.sound` only). On the 7
+  proofs that stay in range, the unchanged checker agrees (7 of 7). `Main.lean`, the program that ran for the
+  n=12 and n=10 pieces (the results of 2026-11-10), is unchanged, and its sha256 is pinned by a test.
+- **Scope.** Lean checks drat-trim's conversion of each proof, as cake_lpr does. The padding step is proved in
+  Lean. The renumbering, and the reading of drat-trim's hint-less fresh-variable steps as RAT steps, are untrusted
+  preprocessing that cannot cause a false `VERIFIED`, because the checker judges what they write. The DIMACS
+  parser, the library's LRAT parser, and the Lean compiler and runtime are trusted, and regenerating the CNF is in
+  the trust base, as for the other two checkers. Without the built binary the leg skips by name
+  (`LRAT_LEAN_LEG=SKIP_NO_LRATCHECK`); a `LRATCHECK_PADDED` that is set but missing is a FAIL, and so is a
+  certificate whose drat-trim step failed.
+- **A correction (ledger entry Q-1094).** SAT_CLI.md said `scripts/lratcheck/` is byte-identical to what ran, and
+  the certificates README said "Two external checkers are used". With a second executable and a third checker,
+  both now carry dated notes: "byte-identical" is scoped to `Main.lean`, `lean-toolchain` and
+  `lake-manifest.json`. The new SAT_CLI.md paragraph moves the lines below it by 49, so three line citations into
+  SAT_CLI.md were re-pinned; the cited text is unchanged. DEVELOPMENT.md's three statements of the interim skip
+  limit now say 9, following Q-1065.
+- **Tests.** `TestBatchQ1094` (17 tests) pins `Main.lean`'s sha256 and the byte-for-byte copy of its DIMACS parser
+  in `MainPad.lean`, the theorem statements word for word with no `sorry`, and the renumbering rules and their
+  errors. It runs section 3d against stubs: whole-line gating, a count of PASS lines only, a failed drat-trim
+  step, the plant that must be rejected, the named skip, the missing binary, a verdict line with exit code 1, and
+  each certificate judged against its own CNF. Where `lake` is installed it also runs both binaries on small
+  examples, the axiom check, a DIMACS round trip and malformed inputs, which must give `LRAT_LEAN=ERROR` and never a
+  verdict. It fails on the parent tree.
+- No count, mass, canonical sha, certificate or verdict changed, and the n=12 and n=10 results of 2026-11-10 stand.
+  The operator's three decisions are dated in the ledger entry. Built, run and first reviewed by Claude Fable 5.1
+  (`claude-fable-5-1`), which found why the 17 proofs were rejected and designed the padding; rebased by Claude
+  Fable 5.2 (`claude-fable-5-2`); a second review, by a separate Claude Fable 5.2 lane of this project (GO_WITH_FIXES), tightened the scope
+  sentences and added two tests, applied in an Opus lane. The commit records no OpenAI Codex review.
+
+## 2026-11-14/15 — the cloud sweep: machine sizes, regions, resource names and cost wording leave the public tree, the ledgers included
+
+*(Written 2026-12-18, in a history catch-up. The D5 and D7 sections above, dated 2026-11-15, are two batches of
+this sweep; this section covers the rest. Ledger entries CX-37E-A and CX-37E-B record it batch by batch.)*
+
+- **The decision.** On 2026-11-14 the operator decided that the public record names no cloud details and gives no
+  costs, in the current tree and in the append-only ledgers. Cloud details are machine sizes and size families,
+  regions, disk product tiers, and the names of the project's VMs, disks, networks and resource groups. Costs are
+  prices, price ratios, discounts and stories about bills. Core counts, memory sizes and wall times stay, because
+  they are methods; so does running on interruptible (Spot) capacity, and the provider's name in technical
+  sentences. The decision extends two earlier redactions, CX-230 (dollar figures) and
+  CX-242 (storage detail).
+- **The gate first (B1 and its follow-ups).** An append-only ledger can only change where GATE 10 allows it.
+  GATE 10 now accepts `[cloud detail redacted]` and `[cost detail redacted]` by CX-242's positional rule: a marker
+  stands for one span, and every other character on the line is unchanged. Each span must also be the kind of
+  detail its marker names: it must hold a cue of its class, and with the cues removed only a few neutral words may
+  remain, so a marker over a negation, a verdict word, a count or a name fails. After a Fable review, follow-ups
+  removed false failures from the gate's line aligner, narrowed the cues, required a number in a cost span to be an
+  amount or a ratio, and added cues for details the first batches could not mark. `TestBatchFV2H` now passes the
+  old file through GATE 10's own aligner before its prefix check. The corrections inventory redacts the same
+  details in three commit subjects. New tests: `TestCX1140AppendOnlyCloudRedaction`,
+  `TestCX1140AlignerFollowUp` and `TestCX1140CueFollowUp`.
+- **The ledgers (B2a, B2b, B2c).** In earlier entries of CORRECTIONS.md, 65 spans on 52 lines were replaced in
+  place (54 cloud, 11 cost); six notes in RETRACTED_PHRASES.tsv were reworded, and no registered phrase changed. In
+  this file, 836 spans on 427 lines were replaced in place (759 cloud, 77 cost). No line was added, removed or
+  moved. Left as written: run-directory names, which published records cite by path; section titles that contain
+  the word "cost" but no cost; and a few kinds of wording the gate's cues cannot isolate.
+- **A personal detail (C4, C5, 2026-11-15).** By a further operator decision, one more marker,
+  `[personal detail redacted]`, may stand for exactly one whole email address and nothing else. It replaces one
+  personal detail on 4 lines of this file.
+- **The live pages (B3 to B9).** 22 files under documentation/ and lean/README.md, CLAUDE.md and DEPLOYMENT.md, the
+  reports, the run and evidence READMEs, and comments and printed strings in the programs and gates were reworded
+  in place. A machine size became its cores and memory, a disk tier became plain words, a region was dropped, a
+  resource name became its role, and a cost clause was dropped or became its lesson. TR-3, TR-4, TR-5, TR-11 and
+  TR-12 each gained a revision row, and the reports index's TR-3 row no longer gives the Spot price ratio. Machine
+  outputs in seven run or evidence directories were redacted in place, and the README beside each records the edit
+  and the file's sha256 before it. A new runs/README.md says why some older run-directory names still carry a
+  machine size or region (decision D1).
+- **Two sets of sections taken out (D3).** The cloud-operations sections of CLAUDE.md and DEPLOYMENT.md were taken
+  out of the public tree. Short stubs that state the rules stay in their place. CLAUDE.md's stubs keep the old
+  headings as bold labels, so that references in the append-only ledgers and a frozen pre-registration still
+  resolve, and DEPLOYMENT.md keeps its headings. CLAUDE.md went from
+  529 lines to 463 and DEPLOYMENT.md from 1,380 to 1,207, so the lines after the removed sections have new numbers;
+  four SOLVE_C_CLI.md pointers into DEPLOYMENT.md were checked by content and attested in the citation gate. One
+  stub word was changed after review: the teardown is registered "before the create", as Codex's finding
+  F12-007#15 had corrected (CX-37C-N).
+- **The R11 battery driver (CX-37F-C).** As D5 did for three ops scripts, the archived R11 Phase-2 driver's hourly
+  rate input has no default now: missing or malformed, it exits 2 before it starts anything.
+  `TestD5R11BatteryRateRequired` holds it.
+- No count, digest, theorem, verdict or published result changed. The generated inventories were regenerated, and
+  rows whose source line changed got new ids. The plan and its style guide are by an Opus scoping lane
+  (2026-11-14); the batches were built in Opus lanes. Fable reviewed B1 and its follow-ups and the first ledger
+  batch before publication, and Claude Fable 5.2 (`claude-fable-5-2`) reviewed the restacked sweep and wrote
+  CX-37E-B's wording and counts. The placeholders follow the precedent of OpenAI Codex (`gpt-6-astra`) findings
+  F10-001#3, F10-002#4 and F10-003#3 (CX-36B-C).
+
+## 2026-12-17 — the citation gate's anchor rule: line citations into CITATIONS.md are counted per citing file, and a new one fails
+
+*(Written 2026-12-18, in a history catch-up. Commit 4e803a6e published this change without a section of its own.)*
+
+- **What was wrong.** A line citation into `documentation/CITATIONS.md` (a `CITATIONS.md:N` pointer) moves
+  whenever text is inserted above the cited line, and each such insertion then costs one re-pointed number for
+  every citation below it.
+- **What changed.** Under `--all-files --all-targets`, `scripts/citation_line_gate.sh` now counts, for each citing
+  file, the line citations into the files named in its `ANCHOR_TARGETS` (CITATIONS.md only) that it reads after all
+  its exclusions, and compares each count with that file's row in its `LINECITE_BUDGET` table. The check is
+  equality. More than the row, or a file with no row, is a FAIL that names each citing line; fewer is a FAIL until
+  the row is lowered or dropped; a malformed row is an ERROR; and a row's reason, like a pin note, may not hold a
+  line number. The gate's census line reads `anchor-rule targets=1 files=7 line-cites=13 budget=13`: the thirteen
+  line citations that stand today are kept, in seven rows. A new pointer names the entry's anchor,
+  `CITATIONS.md#<id>`, or, to record a past tree, a revision pin, `<file>:N@<sha>`. DEVELOPMENT.md's row for the
+  gate gains a dated note.
+- **What it does not hold.** The gate keeps no history, so that a row only ever goes down is review policy; the
+  test pins every row by exact text, so raising one is a visible edit. The rule counts only what the gate reads: a
+  citation in a form or file the gate does not read is not counted, and a swap inside one file, or one line widened
+  to a range, keeps the count. One gate comment gave an example of a markdown link glued to a line number; with
+  digits it was itself a live citation, and it now writes the number as `<N>`.
+- **Tests.** `TestQ1288AnchorRule` is new. It pins the rule's constant, the seven rows, the dated note and a comment
+  sentence by exact text. It runs the gate's self-test clean and under nineteen neighbour mutants of the rule, each
+  planted in a copy of the gate, and runs the real gate on the checkout, green, and red through the gate's own
+  override inputs, in an environment that drops inherited settings which could change the result. Its docstring
+  lists what it does not assert. The self-test gains a fifth throwaway repository with the rule's legs. One
+  `TestBatchFV2G3a` test names its CITATIONS.md line through one constant, with no assertion changed, and
+  `TestQ949Q950PrepushEnvAndRegistry` learns the four new names the gate reads.
+- No ledger entry, and no canonical sha, count of solutions, verdict or theorem changed. Findings by OpenAI Codex
+  (`gpt-6.3-astra`) in four review rounds: the first brought sixteen, six of them about blind spots the gate had
+  before this change, which are queued apart; the second, third and fourth found changes that earlier forms of
+  the test or the self-test let pass (2, 6 and 1 rated HIGH). Design, the ruling on each finding and the final form
+  of the gate and the test by Claude Fable 5.2 (`claude-fable-5-2`); built and checked in an Opus lane. Codex has
+  not seen the changes made after its fourth round: the test's handling of a clean checkout, a stricter hostile git
+  setting, the lines added to the test and the self-test after that round, and the fix to the push-path test.
