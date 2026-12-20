@@ -64,7 +64,7 @@ sudo apt-get install -y build-essential zlib1g-dev
   KDE modes — matching the list above. Re-verified 2026-09-02: `pandas` and `scipy`
   are imported nowhere in `solve.py`, `verify.py`, `roae.py`, `sat.py` or `tests.py`.
   The warning is retired; the only remaining mentions of those two names in the repo
-  are this paragraph and the import-blocking test method described above.)* Seven more `solve.py` modes, not in the list above, stop with `ModuleNotFoundError` when the module named here is not installed: `--keystone-analysis`, `--branch-yield-report` (after checking the header and reading the first record chunk), `--encode-solutions` and `--v3-spectrum` on numpy; `--uniform-marginals` and `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on numpy, then pyarrow, then scikit-learn. The `pip install` line above covers all of them.
+  are this paragraph and the import-blocking test method described above.)* Six more `solve.py` modes, not in the list above, stop with `ModuleNotFoundError` when the module named here is not installed: `--keystone-analysis`, `--encode-solutions` and `--v3-spectrum` on numpy; `--uniform-marginals` and `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on numpy, then pyarrow, then scikit-learn. The `pip install` line above covers all of them. `--branch-yield-report` needs no third-party module: without numpy it checks the records in plain Python.
 - **Lean 4** (only for `lean/`) — via [elan](https://github.com/leanprover/elan). The pin is
   `lean/lean-toolchain` (`leanprover/lean4:v4.31.0`), and elan honours it only when `lean` is run
   from inside `lean/` (it resolves the toolchain from the working directory upward, not from the

@@ -7897,9 +7897,9 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
             # G5a (Codex F04-015#7): a VALID primary file, so the refusal is the secondary
             # input's own guard; with the text file both cases stopped at SOLUTIONS_BIN first.
             (["--branch-yield-report", self.valid, "--branch-yield-manifest", M + ".json"], 2,
-             r"ERROR: --branch-yield-report: cannot read MANIFEST_JSON .*", ("numpy",)),
+             r"ERROR: --branch-yield-report: cannot read MANIFEST_JSON .*"),   # Q-1324: no numpy mark; the mode runs without it
             (["--branch-yield-report", self.valid, "--branch-yield-baseline", M + ".bin"], 2,
-             r"ERROR: --branch-yield-report: cannot read BASELINE_BIN .*", ("numpy",)),
+             r"ERROR: --branch-yield-report: cannot read BASELINE_BIN .*"),    # Q-1324
             (["--keystone-analysis", M + ".bin", os.path.join(self.tmp, "ks.md")], 1,
              r"KEYSTONE_ANALYSIS=FAIL cannot read .*: No such file or directory", ("numpy",)),
             (["--compare-depth-profile", M + ".a", M + ".b"], 2,
@@ -51248,8 +51248,8 @@ exit 0
     def test_branch_yield_depth1_cannot_hide_a_default_subbranch_change(self):
         # F04-010#13: at depth 1 an override's p2/o2 was ignored and the whole (p1, o1) bucket called
         # extended, so a changed DEFAULT-budget sub-branch read as the expected change: PASS.
-        if importlib.util.find_spec("numpy") is None:        # Q-1318
-            self.skipTest("numpy absent: --branch-yield-report needs it")
+        # Q-1324: runs without numpy. The Q-1318 numpy skip that stood here is gone: the record
+        # scan this mode calls now has a plain-Python path (TestQ1324BranchYieldReportRunsWithoutNumpy).
         S = self._solve()
         def rec(p1, p2, tail_o):
             rest = [p for p in range(1, 32) if p not in (p1, p2)]
@@ -61846,8 +61846,8 @@ class TestBatchFV2P(unittest.TestCase):
 
     def test_d1504_reserved_header_bytes_must_be_zero(self):
         """D1504 (Codex F04-010#9): _read_header never checked bytes 16-31."""
-        if importlib.util.find_spec("numpy") is None:        # Q-1318
-            self.skipTest("numpy absent: --branch-yield-report needs it")
+        # Q-1324: runs without numpy. The Q-1318 numpy skip that stood here is gone: the record
+        # scan this mode calls now has a plain-Python path (TestQ1324BranchYieldReportRunsWithoutNumpy).
         d = self._d()
         ok = self._py([self.solve_py, "--branch-yield-report", self._bin(d, "ok.bin")])
         self._need(ok.returncode == 0, "precondition: a valid file is read")
@@ -61856,8 +61856,8 @@ class TestBatchFV2P(unittest.TestCase):
 
     def test_d1505_deeper_override_does_not_set_a_shallower_budget(self):
         """D1505 (Codex F04-010#6): a depth-2 override was applied to its depth-1 parent bucket."""
-        if importlib.util.find_spec("numpy") is None:        # Q-1318
-            self.skipTest("numpy absent: --branch-yield-report needs it")
+        # Q-1324: runs without numpy. The Q-1318 numpy skip that stood here is gone: the record
+        # scan this mode calls now has a plain-Python path (TestQ1324BranchYieldReportRunsWithoutNumpy).
         d = self._d()
         man, js = os.path.join(d, "m.json"), os.path.join(d, "o.json")
         with open(man, "w") as fh:
@@ -86411,6 +86411,304 @@ class TestQ1254AnalyzeScope560T(unittest.TestCase):
             c = list(good); c[i] = value
             self.assertEqual(self._bad_constants(*c), want, (i, value))
 # end class TestQ1254AnalyzeScope560T
+
+
+class TestQ1324BranchYieldReportRunsWithoutNumpy(unittest.TestCase):
+    """Q-1324 (CX-37I-B): `solve.py --branch-yield-report` runs on the standard library alone again.
+
+    Commit 159c4832 (Q-846) put an unconditional `import numpy` in `_pidx_scan`, the record scan this mode
+    calls, so without numpy the mode stopped with ModuleNotFoundError (measured by Claude Fable 5.2 with
+    `python3 -S -E`). Now numpy is the fast path when installed, and without it `_pidx_first_bad_py` scans
+    the bytes in plain Python with the same checks and the same refusal text.
+      - the no-numpy runs are child processes under `-S -E` that also set sys.modules["numpy"] = None, so
+        numpy cannot be imported even where it sits on the standard path; a probe run under the same BLOCK,
+        with a stand-in numpy.py first on sys.path, asserts that first;
+      - the report on a valid file, and the refusal on a pair index of 32..63, on a reserved bit 0, on
+        both in one record, on the same bad byte in two records, and on bad bytes either side of a record
+        boundary, must be byte-equal (raw stdout and stderr bytes and the exit code) between the numpy and
+        the no-numpy runs (the comparison is left out where numpy is not installed; the no-numpy run and
+        its own checks always run). The class temp dir name holds "numpy", so the check that the report
+        does not mention numpy is made with the temp path taken out;
+      - in-process, `_pidx_first_bad_py` must agree with a plain loop written here (the oracle: the
+        first record with a byte that has bit 7 or bit 0 set; inside it the first bit-0 byte, else the
+        first byte >= 0x80) on every byte value at several positions, on repeated bad bytes, on record
+        boundaries and on seeded random records, and `_pidx_first_bad_np` must agree with both when numpy
+        is installed;
+      - `_pidx_scan` with numpy blocked raises the same exception class and text as with numpy, and with a
+        token prints the same `TOKEN=FAIL` and `ERROR:` lines and exits 1;
+      - `_pidx_scan` calls `_pidx_first_bad_np` when numpy imports and `_pidx_first_bad_py` only when it
+        does not.
+    RED before: the no-numpy runs print ModuleNotFoundError, rc 1, and `_pidx_first_bad_py` does not exist.
+    Neighbour mutants, each shown failing this class when it was built: a valid-byte table that also accepts
+    bit 0 (mask 0x80), a scan that never reports, a scan that reports the first bad byte of the record
+    without checking bit 0 first, the unconditional numpy import put back, and (after the review by OpenAI
+    Codex, gpt-6.3-astra) `find` -> `rfind`, a record slice one byte too long, a dispatch that always takes
+    the plain scan, one that always takes the numpy scan, a bit-0 branch that ignores the token, and a
+    BLOCK without the numpy sentinel."""
+
+    BLOCK = ("import sys, runpy; sys.modules['numpy'] = None; p = sys.argv[1]; sys.argv = sys.argv[1:]; "
+             "runpy.run_path(p, run_name='__main__')")
+    KW = bytes(i << 2 for i in range(32))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1324_numpy_")   # "numpy" in the path on purpose (Codex Q1324 R1 #2)
+        cls.HERE = os.path.dirname(os.path.abspath(__file__))
+        cls.S = _load("solve")
+        if importlib.util.find_spec("numpy") is not None:
+            importlib.import_module("numpy")   # held in sys.modules, so blocking and restoring never reloads it
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _file(self, name, recs):
+        p = os.path.join(self.tmp, name)
+        with open(p, "wb") as fh:
+            fh.write(b"ROAE" + struct.pack("<IQ", 1, len(recs)) + bytes(16) + b"".join(recs))
+        return p
+
+    def _run(self, argv, numpy_ok):
+        # Raw bytes, not text mode (Codex Q1324 R1 #3), so the numpy / no-numpy comparison is byte equality.
+        pre = [sys.executable] + (["-S", "-E", "-c", self.BLOCK] if not numpy_ok else [])
+        r = subprocess.run(pre + [_py_src("solve")] + argv, capture_output=True,
+                           timeout=300, cwd=self.HERE)
+        return r.returncode, r.stdout, r.stderr
+
+    @staticmethod
+    def _blocked(fn):
+        saved = sys.modules.get("numpy", "<unset>")
+        sys.modules["numpy"] = None
+        try:
+            return fn()
+        finally:
+            if saved == "<unset>":
+                del sys.modules["numpy"]
+            else:
+                sys.modules["numpy"] = saved
+
+    def _rec(self, *bad):
+        b = bytearray(self.KW)
+        for i, v in bad:
+            b[i] = v
+        return bytes(b)
+
+    @staticmethod
+    def _oracle(data):
+        for r in range(len(data) // 32):
+            rec = data[r * 32:(r + 1) * 32]
+            if any(x & 0x81 for x in rec):
+                for j, x in enumerate(rec):
+                    if x & 0x01:
+                        return r * 32 + j, x, True
+                for j, x in enumerate(rec):
+                    if x >= 0x80:
+                        return r * 32 + j, x, False
+        return None
+
+    def test_precondition_the_child_cannot_import_numpy(self):
+        # Codex Q1324 R1 #4: the probe runs under the BLOCK the children use, with a stand-in numpy.py first on
+        # sys.path, so it fails if BLOCK stops blocking the import; the control shows the stand-in imports
+        # without BLOCK.
+        fake = os.path.join(self.tmp, "stand_in")
+        os.makedirs(fake, exist_ok=True)
+        with open(os.path.join(fake, "numpy.py"), "w") as fh:
+            fh.write("STAND_IN = True\n")
+        probe = os.path.join(self.tmp, "probe.py")
+        with open(probe, "w") as fh:
+            fh.write("import sys\nsys.path.insert(0, sys.argv[1])\ntry:\n    import numpy\n    print('NUMPY_IMPORTED')\n"
+                     "except ImportError:\n    print('NUMPY_ABSENT')\n")
+        for pre, want in (([sys.executable, "-S", "-E", "-c", self.BLOCK], "NUMPY_ABSENT"),
+                          ([sys.executable, "-S", "-E"], "NUMPY_IMPORTED")):
+            r = subprocess.run(pre + [probe, fake], capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.stdout.splitlines(), [want], r.stdout + r.stderr)
+
+    def test_report_runs_without_numpy_and_equals_the_numpy_report(self):
+        p = self._file("ok.bin", [self.KW, self.KW])
+        base = self._file("base.bin", [self.KW])
+        for depth in ("1", "2", "3"):
+            argv = ["--branch-yield-report", p, "--branch-yield-baseline", base, "--branch-yield-depth", depth]
+            with self.subTest(depth=depth):
+                rc, out, err = self._run(argv, numpy_ok=False)
+                o, e = os.fsdecode(out), os.fsdecode(err)
+                self.assertNotIn("Traceback", e, e[-600:])
+                self.assertNotIn("numpy", (o + e).replace(self.tmp, "<tmp>"))   # Codex Q1324 R1 #2
+                self.assertEqual(rc, 0, o[-600:] + e[-600:])
+                self.assertIn("Reading %s ..." % p, o.splitlines())
+                self.assertIn("  max:     2", o.splitlines())
+                if importlib.util.find_spec("numpy") is None:
+                    continue
+                self.assertEqual(self._run(argv, numpy_ok=True), (rc, out, err),
+                                 "the numpy and the no-numpy reports differ")
+
+    def test_refusals_without_numpy_carry_the_same_text_as_with_numpy(self):
+        cases = (
+            ("pidx", [self.KW, self._rec((5, 0x84))],
+             "PAIR_INDEX_OUT_OF_RANGE: {p} record 1 byte 5 = 0x84 decodes pair index 33, outside the 32-entry "
+             "pair table (SOLUTIONS_FORMAT.md: byte = (pair_index<<2)|(orient<<1)); refusing to decode"),
+            ("bit0", [self.KW, self.KW, self._rec((20, 0x05))],
+             "RESERVED_BIT_SET: {p} record 2 byte 20 = 0x05 has reserved bit 0 set; MUST be zero per "
+             "SOLUTIONS_FORMAT.md"),
+            ("both", [self._rec((3, 0x80), (9, 0x11))],
+             "RESERVED_BIT_SET: {p} record 0 byte 9 = 0x11 has reserved bit 0 set; MUST be zero per "
+             "SOLUTIONS_FORMAT.md"),
+            ("last", [self.KW, self._rec((31, 0xFC))],
+             "PAIR_INDEX_OUT_OF_RANGE: {p} record 1 byte 31 = 0xFC decodes pair index 63, outside the 32-entry "
+             "pair table (SOLUTIONS_FORMAT.md: byte = (pair_index<<2)|(orient<<1)); refusing to decode"),
+            # Codex Q1324 R1 #1: the same bad byte in two records (first one wins), and a bad byte at the end of a
+            # record before a bit-0 byte at the start of the next (the next record must not decide).
+            ("repeat", [self.KW, self._rec((5, 0x84)), self._rec((5, 0x84))],
+             "PAIR_INDEX_OUT_OF_RANGE: {p} record 1 byte 5 = 0x84 decodes pair index 33, outside the 32-entry "
+             "pair table (SOLUTIONS_FORMAT.md: byte = (pair_index<<2)|(orient<<1)); refusing to decode"),
+            ("boundary", [self._rec((31, 0x80)), self._rec((0, 0x01))],
+             "PAIR_INDEX_OUT_OF_RANGE: {p} record 0 byte 31 = 0x80 decodes pair index 32, outside the 32-entry "
+             "pair table (SOLUTIONS_FORMAT.md: byte = (pair_index<<2)|(orient<<1)); refusing to decode"),
+        )
+        for name, recs, msg in cases:
+            p = self._file("bad_%s.bin" % name, recs)
+            line = "ERROR: --branch-yield-report: cannot read SOLUTIONS_BIN %s: %s" % (p, msg.format(p=p))
+            with self.subTest(case=name):
+                rc, out, err = self._run(["--branch-yield-report", p], numpy_ok=False)
+                o, e = os.fsdecode(out), os.fsdecode(err)
+                self.assertNotIn("Traceback", e, e[-600:])
+                self.assertEqual(rc, 2, o[-600:] + e[-600:])
+                self.assertIn(line, o.splitlines())
+                if importlib.util.find_spec("numpy") is None:
+                    continue
+                self.assertEqual(self._run(["--branch-yield-report", p], numpy_ok=True), (rc, out, err))
+
+    def test_plain_scan_agrees_with_the_oracle_and_with_numpy(self):
+        S = self.S
+        np = importlib.import_module("numpy") if importlib.util.find_spec("numpy") else None
+        self.assertEqual(len(S._PIDX_VALID_BYTES), 64)
+        datas = [b"", self.KW, self.KW * 3]
+        for pos in (0, 1, 16, 31, 32, 63, 95):
+            for v in range(256):
+                b = bytearray(self.KW * 3)
+                b[pos] = v
+                datas.append(bytes(b))
+        # Codex Q1324 R1 #1: the same bad value in more than one record (kills `find` -> `rfind`), and a bad
+        # byte at the end of a record next to a bad byte at the start of the next (kills a record slice one
+        # byte too long), with Codex's two fixtures.
+        for v in (0x80, 0x01, 0x84, 0x81, 0xFC):
+            for recs in ((0, 1), (1, 2), (0, 2), (0, 1, 2)):
+                b = bytearray(self.KW * 3)
+                for r in recs:
+                    b[r * 32 + 5] = v
+                datas.append(bytes(b))
+        for end in (31, 63):
+            for a in (0x80, 0x84, 0xFC):
+                for z in (0x01, 0x05, 0x81, 0xFD):
+                    b = bytearray(self.KW * 3)
+                    b[end], b[end + 1] = a, z
+                    datas.append(bytes(b))
+        datas += [(b"\x80" + bytes(31)) * 2, bytes(31) + b"\x80\x01" + bytes(31)]
+        rnd = random.Random(1324)
+        for _ in range(400):
+            n = rnd.randint(1, 6)
+            b = bytearray(rnd.choice(S._PIDX_VALID_BYTES) for _ in range(32 * n))
+            for _ in range(rnd.randint(0, 3)):
+                b[rnd.randrange(len(b))] = rnd.randrange(256)
+            datas.append(bytes(b))
+        seen = set()
+        for d in datas:
+            want = self._oracle(d)
+            seen.add(None if want is None else want[2])
+            self.assertEqual(S._pidx_first_bad_py(d), want, d.hex())
+            if np is not None:
+                self.assertEqual(S._pidx_first_bad_np(d, np), want, d.hex())
+        self.assertEqual(seen, {None, True, False}, "precondition: clean, bit-0 and pair-index cases all occur")
+
+    def test_pidx_scan_with_numpy_blocked_raises_the_same_exception(self):
+        S = self.S
+        cases = ((self.KW + self._rec((7, 0x81)), S.ReservedBitSet),
+                 (self.KW + self._rec((2, 0xA0)), S.PairIndexOutOfRange))
+        clean = self.KW * 2
+        for data, cls in cases:
+            with self.subTest(cls=cls.__name__):
+                saved = sys.modules.get("numpy", "<unset>")
+                sys.modules["numpy"] = None
+                try:
+                    self.assertIs(S._pidx_scan(clean, "f.bin", 4), clean)   # control: clean bytes pass through
+                    with self.assertRaises(cls) as cm:
+                        S._pidx_scan(data, "f.bin", 4)
+                finally:
+                    if saved == "<unset>":
+                        del sys.modules["numpy"]
+                    else:
+                        sys.modules["numpy"] = saved
+                plain = str(cm.exception)
+                self.assertIn("f.bin record 5 byte", plain)
+                if importlib.util.find_spec("numpy") is None:
+                    continue
+                with self.assertRaises(cls) as cm2:
+                    S._pidx_scan(data, "f.bin", 4)
+                self.assertEqual(str(cm2.exception), plain)
+
+    def test_pidx_scan_with_a_token_prints_the_refusal_and_exits_1(self):
+        # Codex Q1324 R1 #4: the `token` branch, with numpy blocked and (where installed) with numpy.
+        S = self.S
+        tok = "Q1324_TOKEN"
+
+        def call(d):
+            o, e = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+                try:
+                    got = S._pidx_scan(d, "f.bin", 4, token=tok)
+                except SystemExit as x:
+                    got = ("exit", x.code)
+            return got, o.getvalue(), e.getvalue()
+
+        clean = self.KW * 2
+        self.assertEqual(self._blocked(lambda: call(clean)), (clean, "", ""))   # control: clean bytes pass through
+        for data, cls in ((self.KW + self._rec((7, 0x81)), S.ReservedBitSet),
+                          (self.KW + self._rec((2, 0xA0)), S.PairIndexOutOfRange)):
+            with self.subTest(cls=cls.__name__):
+                with self.assertRaises(cls) as cm:
+                    self._blocked(lambda: S._pidx_scan(data, "f.bin", 4))
+                msg = str(cm.exception)
+                self.assertIn("f.bin record 5 byte", msg)
+                want = (("exit", 1), "%s=FAIL %s\n" % (tok, msg), "ERROR: %s\n" % msg)
+                self.assertEqual(self._blocked(lambda: call(data)), want)
+                if importlib.util.find_spec("numpy") is not None:
+                    self.assertEqual(call(data), want)
+
+    def test_pidx_scan_takes_the_numpy_path_when_numpy_imports(self):
+        # Codex Q1324 R1 #4: which scan `_pidx_scan` calls. A stand-in module as numpy must reach
+        # `_pidx_first_bad_np` and not the plain scan; numpy blocked must reach the plain scan only; where
+        # numpy is installed, the real module must reach `_pidx_first_bad_np`.
+        S = self.S
+        calls = []
+        clean = self.KW * 2
+        stand_in = type(sys)("numpy")
+        saved = (S._pidx_first_bad_np, S._pidx_first_bad_py, sys.modules.get("numpy", "<unset>"))
+
+        def restore_numpy():
+            if saved[2] == "<unset>":
+                sys.modules.pop("numpy", None)
+            else:
+                sys.modules["numpy"] = saved[2]
+
+        S._pidx_first_bad_np = lambda records, np: calls.append(("np", np))
+        S._pidx_first_bad_py = lambda data: calls.append(("py", data))
+        try:
+            for name, mod, want in (("stand-in", stand_in, [("np", stand_in)]), ("blocked", None, [("py", clean)])):
+                with self.subTest(numpy=name):
+                    del calls[:]
+                    sys.modules["numpy"] = mod
+                    self.assertIs(S._pidx_scan(clean, "f.bin", 0), clean)
+                    self.assertEqual(calls, want)
+            restore_numpy()
+            if importlib.util.find_spec("numpy") is not None:
+                del calls[:]
+                self.assertIs(S._pidx_scan(clean, "f.bin", 0), clean)
+                self.assertEqual([c[0] for c in calls], ["np"])
+                self.assertIs(calls[0][1], sys.modules["numpy"])
+                self.assertTrue(hasattr(calls[0][1], "frombuffer"))
+        finally:
+            S._pidx_first_bad_np, S._pidx_first_bad_py = saved[0], saved[1]
+            restore_numpy()
+# end class TestQ1324BranchYieldReportRunsWithoutNumpy (Q-1324, CX-37I-B)
 
 
 if __name__ == "__main__":

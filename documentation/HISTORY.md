@@ -14015,3 +14015,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   their line numbers.
 - No canonical sha, count, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5); the two page
   sentences by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
+
+## 2026-12-20 — `solve.py --branch-yield-report` runs without numpy again
+
+- **Stdlib-only operation restored (Q-1324, CX-37I-B).** Since commit `159c4832`, the record scan that
+  `--branch-yield-report` calls imported numpy on every call, so without numpy the mode stopped with
+  `ModuleNotFoundError`, although `solve.py` says it has no external dependency. The scan now uses numpy when it is
+  installed and plain Python otherwise, with the same checks and the same refusal text. DEVELOPMENT.md and
+  SOLVE_PY_CLI.md no longer list the mode as needing numpy.
+- **Tests.** `TestQ1324BranchYieldReportRunsWithoutNumpy` runs the mode with numpy blocked and compares its output
+  with the numpy run; the five numpy skips Q-1318 added for this mode are removed.
+- No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
+  fingerprinted input. Measured by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5). Reviewed in one round by OpenAI Codex (gpt-6.3-astra), staged material only (no repository
+  checkout, no NumPy in its sandbox): no blocker or major finding; three minor findings and one note were fixed.

@@ -1674,7 +1674,7 @@ python3 solve.py --tr8-dof-merge out/
 | **Role** | KW as a fixed sequence (29 analysis sections; 28 statistical + the theorem-backed `--parity`) | Constraint-structure analyses, ground truth, P2/P3 pipelines | Canonical enumeration of the C1–C5 space |
 | **Reference** | [ROAE_PY_CLI.md](ROAE_PY_CLI.md) | this doc | [SOLVE_C_CLI.md](SOLVE_C_CLI.md) |
 | **Scale** | single sequence | single sequence + population post-processing | up to 560T-node canonical runs |
-| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes). Outside P2, three more modes need `numpy`: `--keystone-analysis`, `--v3-spectrum`, and `--branch-yield-report` after checking the header and reading the first record chunk. | gcc, pthread, sha256sum |
+| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes). Outside P2, two more modes need `numpy`: `--keystone-analysis` and `--v3-spectrum`. `--branch-yield-report` needs no third-party module. | gcc, pthread, sha256sum |
 
 `solve.py` is the **ground-truth authority**: `solve.c`'s ports of F4′, F6, the
 registry rules and the Davis / Van den Berghe candidates are gated two-language

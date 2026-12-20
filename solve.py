@@ -19960,24 +19960,30 @@ def _pidx_scan(records, path="<records>", first=0, token=None):
     solve.c would. On a bad byte: with `token` None, raise PairIndexOutOfRange; with a token, print
     `TOKEN=FAIL <message>` on stdout (the mode's existing refusal shape) and `ERROR: <message>` on
     stderr, then exit 1. It never clamps or skips a record. Scanning every byte rather than just the
-    bytes a reader decodes is deliberate: a record with any bad byte is not a valid record."""
-    import numpy as np
+    bytes a reader decodes is deliberate: a record with any bad byte is not a valid record.
+
+    Q-1324 (2026-12-20): numpy is the fast path when it is installed. Without numpy, bytes input
+    is scanned in plain Python (`_pidx_first_bad_py`) with the same checks and the same refusal
+    text, so `--branch-yield-report` runs on the standard library alone again (the numpy import
+    entered here at Q-846 and made that mode fail with ModuleNotFoundError)."""
     # Q-850 (2026-09-26): the scan also refuses reserved bit 0 (mask 0x81, not 0x80).
     # SOLUTIONS_FORMAT.md makes a set bit 0 a MUST-reject, and `./solve --verify` (rc 30),
     # `--validate` and verify.py all refuse it; these readers masked it away and decoded the
     # record. The first record holding either defect is reported. Within it, bit 0 is checked
     # across the whole record first, as `--verify` does, and the text is `--verify`'s.
-    flat = np.frombuffer(bytes(records), dtype=np.uint8) if isinstance(
-        records, (bytes, bytearray)) else np.asarray(records).reshape(-1)
-    hit = np.flatnonzero(flat & 0x81) if flat.size else flat[:0]
-    if hit.size == 0:
+    try:
+        import numpy as np
+    except ImportError:                     # Q-1324: stdlib-only path (bytes input only)
+        np = None
+    if np is None:
+        bad = _pidx_first_bad_py(bytes(records))
+    else:
+        bad = _pidx_first_bad_np(records, np)
+    if bad is None:
         return records
-    r = int(hit[0]) // 32
-    rec = flat[r * 32:(r + 1) * 32]
-    b0 = np.flatnonzero(rec & 0x01)
-    k = r * 32 + int(b0[0] if b0.size else np.flatnonzero(rec >= 0x80)[0])
-    v = int(flat[k])
-    if b0.size:
+    k, v, b0 = bad
+    r = k // 32
+    if b0:
         exc = ReservedBitSet(
             "RESERVED_BIT_SET: %s record %d byte %d = 0x%02X has reserved bit 0 set; MUST be "
             "zero per SOLUTIONS_FORMAT.md" % (path, first + r, k % 32, v))
@@ -19991,6 +19997,49 @@ def _pidx_scan(records, path="<records>", first=0, token=None):
     if token is None:
         raise exc
     _pidx_refuse(exc, token)
+
+
+# Q-1324: the 64 byte values a record may hold (bit 7 and reserved bit 0 clear).
+_PIDX_VALID_BYTES = bytes(b for b in range(256) if not b & 0x81)
+
+
+def _pidx_first_bad_np(records, np):
+    """Q-1324: the numpy scan of `_pidx_scan` (unchanged from Q-846/Q-850), split out so the
+    plain-Python scan can be checked against it. Return None when every byte is valid, else
+    (k, v, b0): the flat index of the byte to report, its value, and whether it is the reserved
+    bit-0 case (checked across the whole first bad record first, as `--verify` does)."""
+    flat = np.frombuffer(bytes(records), dtype=np.uint8) if isinstance(
+        records, (bytes, bytearray)) else np.asarray(records).reshape(-1)
+    hit = np.flatnonzero(flat & 0x81) if flat.size else flat[:0]
+    if hit.size == 0:
+        return None
+    r = int(hit[0]) // 32
+    rec = flat[r * 32:(r + 1) * 32]
+    b0 = np.flatnonzero(rec & 0x01)
+    k = r * 32 + int(b0[0] if b0.size else np.flatnonzero(rec >= 0x80)[0])
+    return k, int(flat[k]), bool(b0.size)
+
+
+def _pidx_first_bad_py(data):
+    """Q-1324: the same answer as `_pidx_first_bad_np` for `data` (bytes), in plain Python.
+
+    `bytes.translate(None, valid)` deletes every valid byte, so an empty result means the input is
+    clean (one C-speed pass; the common case). Otherwise the first bad byte is located with
+    `bytes.find` over the distinct bad values, and the report byte is chosen inside its record
+    exactly as the numpy path chooses it."""
+    rest = data.translate(None, _PIDX_VALID_BYTES)
+    if not rest:
+        return None
+    first = min(i for i in (data.find(bytes((b,))) for b in set(rest)) if i >= 0)
+    r = first // 32
+    rec = data[r * 32:(r + 1) * 32]
+    for j, x in enumerate(rec):
+        if x & 0x01:
+            return r * 32 + j, x, True
+    for j, x in enumerate(rec):
+        if x >= 0x80:
+            return r * 32 + j, x, False
+    raise AssertionError("unreachable: record %d holds a bad byte" % r)
 
 
 def _pidx_refuse(exc, token):

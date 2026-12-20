@@ -45355,3 +45355,66 @@ note that opens on line 61, stays.
 No figure, canonical sha, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5) from the form of
 CX-37H-Y; the two page sentences, and the ruling to keep them, by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex
 has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37I-B — `solve.py --branch-yield-report` stopped with `ModuleNotFoundError` without numpy from commit `159c4832`, while `solve.py` said it had no external dependency; the mode runs on the standard library alone again (solve.py; tests.py; documentation/DEVELOPMENT.md; documentation/SOLVE_PY_CLI.md)
+
+**2026-12-20.** **Source.** Backlog Q-1324, filed from a ruling on Q-1318 (CX-37H-Z). Claude Fable 5.2 ran
+`python3 -S -E solve.py --branch-yield-report` on a valid two-record file with numpy not installed: the parent of
+commit `159c4832` printed the report, rc 0; commit `9047efbc` stopped with `ModuleNotFoundError: No module named
+'numpy'`, rc 1.
+
+- **The claim.** `solve.py` line 8 says "Standalone — no external dependencies (Python 3 only)." From commit
+  `159c4832` (Q-846, the bound on pair indices that CX-184 records) that was not true of `--branch-yield-report`:
+  the record scan it calls, `_pidx_scan`, imported numpy on every call. That commit's message does not mention
+  numpy. CX-37H-Z and CX-37I-A then recorded the dependency on two pages, and this change takes it off them.
+- **The fix.** `_pidx_scan` keeps numpy as the fast path when it is installed. When numpy cannot be imported, it
+  scans the bytes in plain Python (`_pidx_first_bad_py`): `bytes.translate` deletes the 64 valid byte values, so an
+  empty result means every byte is valid; otherwise it finds the first record that holds a byte with bit 7 or the
+  reserved bit 0 set, and inside that record it reports the first bit-0 byte, else the first byte of 0x80 or more,
+  as the numpy path does. The refusal texts (`PAIR_INDEX_OUT_OF_RANGE: ...` and `RESERVED_BIT_SET: ...`) are
+  unchanged and are built by the same code for both paths. The numpy scan itself is unchanged; it moved into its
+  own function, `_pidx_first_bad_np`, so the two can be compared.
+- **The pages.** Two sentences that named numpy for this mode now say it needs no third-party module.
+  - DEVELOPMENT.md line 67 said: "Seven more `solve.py` modes, not in the list above, stop with
+    `ModuleNotFoundError` when the module named here is not installed: `--keystone-analysis`,
+    `--branch-yield-report` (after checking the header and reading the first record chunk), `--encode-solutions`
+    and `--v3-spectrum` on numpy; [...]". It now names six modes, without `--branch-yield-report`, and ends with
+    the sentence "`--branch-yield-report` needs no third-party module: without numpy it checks the records in
+    plain Python."
+  - SOLVE_PY_CLI.md line 1677, in the `solve.py` cell of the Deps row, said: "Outside P2, three more modes need
+    `numpy`: `--keystone-analysis`, `--v3-spectrum`, and `--branch-yield-report` after checking the header and
+    reading the first record chunk." It now says: "Outside P2, two more modes need `numpy`: `--keystone-analysis`
+    and `--v3-spectrum`. `--branch-yield-report` needs no third-party module."
+  - Both pages retain their line numbers. The CX-37H-Z and CX-37I-A entries and the HISTORY.md section of
+    CX-37H-Z stay as they are; they were true of the code when they were written.
+- **Tests.** `TestQ1324BranchYieldReportRunsWithoutNumpy` is new (7 tests). Its runs without numpy are child
+  processes started with `-S -E` that also block the import of numpy; a probe run under the same block, with a
+  stand-in `numpy.py` placed first on the import path, checks that first. It requires the report at depths 1, 2
+  and 3 to run without numpy and, where numpy is installed, to be byte-equal to the report with numpy (exit code
+  and the raw bytes of stdout and stderr); it requires the refusal on a pair index of 32 or more, on a reserved
+  bit 0, on both in one record, on the same bad byte in two records, and on bad bytes either side of a record
+  boundary, to carry the exact text without numpy and the same exit code and raw output bytes with numpy; it
+  compares the plain-Python scan with a loop written in the test, and with the numpy scan where numpy is
+  installed, on every byte value at seven positions, on repeated bad bytes, on record boundaries and on 400
+  seeded random inputs; it calls `_pidx_scan` with numpy blocked and requires the same exception and text as
+  with numpy, and the same `TOKEN=FAIL` and `ERROR:` lines and exit code 1 when a token is given; and it checks
+  that `_pidx_scan` calls the numpy scan when numpy can be imported and the plain scan only when it cannot. On
+  the parent tree its tests fail. Ten neighbour mutants of `solve.py` were each shown to fail it: a table of
+  valid bytes that also accepts bit 0, a scan that never reports, a scan that does not check bit 0 first inside
+  the record, the unconditional numpy import put back, `find` changed to `rfind`, a record slice one byte too
+  long, a dispatch that always takes the plain scan, one that always takes the numpy scan, a bit-0 branch that
+  ignores the token, and CRLF line endings on the run without numpy. The five numpy skips that Q-1318
+  added for this mode are removed: two rows of `TestMissingInputIsRefusedNotCrashed`, the depth-1 test of
+  `TestBatchG5b`, and D1504 and D1505 of `TestBatchFV2P`. In a virtual environment without numpy or pyarrow they
+  run and pass; with the parent's `solve.py` they fail there.
+
+**Not changed.** No canonical sha, count of solutions, verdict or measured result. On valid input the report is
+the same as before; the numpy path is the same code as before.
+
+Measured by Claude Fable 5.2 (`claude-fable-5-2`), whose ruling on Q-1318 found the regression and its commit.
+Built in an Opus lane (claude-opus-5-5) to the operator's choice of fix. Reviewed in one round by OpenAI Codex
+(gpt-6.3-astra): no blocker or major finding; its three minor findings (two scan mutants the tests did not catch,
+a test that a temp path holding "numpy" could fail, and a byte-equality claim the text-mode comparison did not
+support) and one note (the import-block probe, the dispatch to numpy, and the token branch) were fixed before
+this commit. Codex reviewed the staged material only: it had no repository checkout and no NumPy in its sandbox.
+Developed with AI assistance (Claude, Anthropic).
