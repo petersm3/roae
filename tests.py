@@ -7783,7 +7783,8 @@ class TestP2GzipInputIsTheDocumentedInput(unittest.TestCase):
     gone after the run), and `verify.py --check-t5-c3` opened the file raw and printed
     `T5_C3_AGREE=FAIL bad magic` on an artifact every other mode accepts. Both fixtures here
     are built by the tools themselves from King Wen, so no data file is needed; both tests
-    skip when pyarrow is absent because the modes under test cannot run without it."""
+    skip when pyarrow is absent because the modes under test cannot run without it, and (Q-1318)
+    when numpy is absent, because `--encode-solutions`, which builds the fixture, imports it."""
 
     @classmethod
     def setUpClass(cls):
@@ -7791,6 +7792,8 @@ class TestP2GzipInputIsTheDocumentedInput(unittest.TestCase):
             import pyarrow  # noqa: F401
         except ImportError:
             raise unittest.SkipTest("pyarrow absent: --compute-stats and --check-t5-c3 need it")
+        if importlib.util.find_spec("numpy") is None:                # Q-1318
+            raise unittest.SkipTest("numpy absent: --encode-solutions needs it")
         cls.tmp = _class_tmpdir(cls, prefix="p2gz_")
         S = _load("solve")
         kw = ",".join(str(h) for h in S.binary_hexagrams)
@@ -7838,7 +7841,10 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
     scripts/exec_lane.sh grades a "No such file" line as SKIP-MISSING-INPUT -- a broken command
     scored as skipped. Every case below was also shown FAILING on a per-site mutant that reverts
     its guard (scratch record in the private sweep note). Each row: argv, expected rc, and a
-    regex that must match one whole line of the combined output."""
+    regex that must match one whole line of the combined output. Q-1318: a fourth field names the
+    third-party modules the tool imports before the refusal being tested; with one absent the row
+    cannot reach its check, so it skips, naming the module (find_spec, not an import: a module that
+    is present but broken still runs the row and fails loudly)."""
 
     @classmethod
     def setUpClass(cls):
@@ -7873,6 +7879,11 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
         self.assertTrue(any(re.match(line_re + r"$", l) for l in out.splitlines()),
                         "no line matches %r in:\n%s" % (line_re, out))
 
+    def _skip_if_absent(self, mode, needs=()):
+        for mod in needs:                                    # Q-1318
+            if importlib.util.find_spec(mod) is None:
+                self.skipTest("%s absent: %s needs it" % (mod, mode))
+
     def test_the_eleven_solvepy_input_paths_refuse(self):
         M, T = self.missing, self.text
         cases = [
@@ -7880,34 +7891,35 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
              r"ERROR: \[atlas\] .*: cannot read the atlas \(No such file or directory\)"),
             (["--atlas-selftest", M + ".json"], 1, r"ATLAS_CONSUMER=FAIL:refused-at-load"),
             (["--compute-stats", M + ".bin", os.path.join(self.tmp, "cs")], 1,
-             r"COMPUTE_STATS=FAIL cannot read .*: No such file or directory"),
+             r"COMPUTE_STATS=FAIL cannot read .*: No such file or directory", ("pyarrow",)),
             (["--branch-yield-report", M + ".bin"], 2,
              r"ERROR: --branch-yield-report: cannot read SOLUTIONS_BIN .*: No such file or directory"),
             # G5a (Codex F04-015#7): a VALID primary file, so the refusal is the secondary
             # input's own guard; with the text file both cases stopped at SOLUTIONS_BIN first.
             (["--branch-yield-report", self.valid, "--branch-yield-manifest", M + ".json"], 2,
-             r"ERROR: --branch-yield-report: cannot read MANIFEST_JSON .*"),
+             r"ERROR: --branch-yield-report: cannot read MANIFEST_JSON .*", ("numpy",)),
             (["--branch-yield-report", self.valid, "--branch-yield-baseline", M + ".bin"], 2,
-             r"ERROR: --branch-yield-report: cannot read BASELINE_BIN .*"),
+             r"ERROR: --branch-yield-report: cannot read BASELINE_BIN .*", ("numpy",)),
             (["--keystone-analysis", M + ".bin", os.path.join(self.tmp, "ks.md")], 1,
-             r"KEYSTONE_ANALYSIS=FAIL cannot read .*: No such file or directory"),
+             r"KEYSTONE_ANALYSIS=FAIL cannot read .*: No such file or directory", ("numpy",)),
             (["--compare-depth-profile", M + ".a", M + ".b"], 2,
              r"ERROR: cannot read A=.* \(No such file or directory\)"),
             (["--tr8-dof-merge", M], 1, r"cannot read OUT_DIR .* — nothing to merge"),
             (["--h2-verify", M + ".dump"], 1, r"H2 VERIFY: FAIL \(unreadable dump\)"),
             (["--h2-mass", M + ".dump"], 1, r"h2-mass: .*: cannot read the dump \(.*\) — aborting"),
         ]
-        for argv, rc, line_re in cases:
+        for argv, rc, line_re, *needs in cases:
             with self.subTest(argv=argv):
+                self._skip_if_absent(argv[0], *needs)
                 self._check("solve.py", argv, rc, line_re)
 
     def test_wrong_format_inputs_refuse_in_the_same_vocabulary(self):
         T = self.text
         cases = [
             (["--compute-stats", T, os.path.join(self.tmp, "cs2")], 1,
-             r"COMPUTE_STATS=FAIL .*: Not v1 solutions\.bin \(magic=.*\)"),
+             r"COMPUTE_STATS=FAIL .*: Not v1 solutions\.bin \(magic=.*\)", ("pyarrow",)),
             (["--keystone-analysis", T, os.path.join(self.tmp, "ks2.md")], 1,
-             r"KEYSTONE_ANALYSIS=FAIL .*: Not v1 solutions\.bin \(magic=.*\)"),
+             r"KEYSTONE_ANALYSIS=FAIL .*: Not v1 solutions\.bin \(magic=.*\)", ("numpy",)),
             (["--branch-yield-report", T], 2,
              r"ERROR: --branch-yield-report: cannot read SOLUTIONS_BIN .*: bad magic: .*"),
             (["--atlas-queries", T, "--atlas-out", self.tmp], 2,
@@ -7928,8 +7940,9 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
              r"--tr8-dof-sampler: n_pool \(1001\) must be a positive multiple of n_shards \(4\).*"),
             (["--h2-verify", T, "abc"], 2, r"solve\.py: error: --h2-verify DUMPFILE \[N\]: N must be an integer, got 'abc'"),
         ]
-        for argv, rc, line_re in cases:
+        for argv, rc, line_re, *needs in cases:
             with self.subTest(argv=argv):
+                self._skip_if_absent(argv[0], *needs)
                 self._check("solve.py", argv, rc, line_re)
 
     def test_verifypy_modes_refuse(self):
@@ -7939,12 +7952,13 @@ class TestMissingInputIsRefusedNotCrashed(unittest.TestCase):
              r"ATLAS_ORBIT_FRAMES=ERROR \(cannot read .*: No such file or directory\)"),
             (["--check-atlas-orbit-frames", T], 2, r"ATLAS_ORBIT_FRAMES=ERROR \(cannot read .*\)"),
             (["--check-t5-c3", M + ".bin", self.tmp], 2,
-             r"T5_C3_AGREE=ERROR cannot read .*: No such file or directory"),
+             r"T5_C3_AGREE=ERROR cannot read .*: No such file or directory", ("numpy", "pyarrow")),
             (["--q6-extremes-oracle", M + ".txt"], 1,
              r"Q6_EXTREMES_ORACLE=FAIL \(cannot read .*: No such file or directory\)"),
         ]
-        for argv, rc, line_re in cases:
+        for argv, rc, line_re, *needs in cases:
             with self.subTest(argv=argv):
+                self._skip_if_absent(argv[0], *needs)
                 self._check("verify.py", argv, rc, line_re)
 
     def test_guard_is_narrow_a_real_bug_still_surfaces(self):
@@ -9977,6 +9991,8 @@ class TestQ690V3SpectrumVerdictIsABareLine(unittest.TestCase):
 
     def _run(self, grid):
         import io, contextlib
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent: --v3-spectrum needs it")
         S = _load("solve")
         buf = io.StringIO()
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(buf):
@@ -10095,6 +10111,8 @@ class TestQ699VisualizeRefusesGzipAndReadsLegacy(unittest.TestCase):
     RED before: NameError in both legs."""
 
     def _viz(self):
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent (viz/ is an optional external surface)")
         spec = importlib.util.spec_from_file_location("visualize_q699", os.path.join(
             os.path.dirname(os.path.abspath(__file__)), "viz", "visualize.py"))
         m = importlib.util.module_from_spec(spec)
@@ -31027,6 +31045,8 @@ class TestE31R12bFalseAcceptsPython(unittest.TestCase):
             import pyarrow  # noqa: F401
         except ImportError:
             self.skipTest("pyarrow absent: --compute-stats and --check-t5-c3 need it")
+        if importlib.util.find_spec("numpy") is None:                # Q-1318
+            self.skipTest("numpy absent: --encode-solutions needs it")
         S = _load("solve")
         kw = ",".join(str(h) for h in S.binary_hexagrams)
         stream = self._write("t5_kw.out", "record\tcd=387\t%s\n" % kw, mode="w")
@@ -49974,6 +49994,7 @@ class TestBatchG5a(unittest.TestCase):
             sol = V.load_solutions(p)
             self.assertEqual(len(sol), want, "%s decoded as %d records" % (label, len(sol)))
 
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "numpy absent")   # Q-1318
     def test_telemetry_progress_and_downtime(self):  # F04-019#6/#7/#8, F12-022#11
         sys.path.insert(0, os.path.join(self.ROOT, "viz"))
         try:
@@ -50920,11 +50941,14 @@ class TestBatchG5b(unittest.TestCase):
             self.assertNotIn("Traceback", err, flag)
             self.assertIn(tok, err.splitlines(), flag)
             self.assertEqual(rc, 2, flag)
-        S = self._solve()
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            rc = S.v3_spectrum(miss, os.path.join(self.tmp, "v3_out.tsv"))
-        self.assertIn("V3_SPECTRUM=FAIL", buf.getvalue().splitlines())
+        with self.subTest(mode="--v3-spectrum"):
+            if importlib.util.find_spec("numpy") is None:    # Q-1318: the two legs above still ran
+                self.skipTest("numpy absent: --v3-spectrum needs it")
+            S = self._solve()
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = S.v3_spectrum(miss, os.path.join(self.tmp, "v3_out.tsv"))
+            self.assertIn("V3_SPECTRUM=FAIL", buf.getvalue().splitlines())
 
     def _swap(self, atlas, walks, extra):
         S = self._solve()
@@ -51224,6 +51248,8 @@ exit 0
     def test_branch_yield_depth1_cannot_hide_a_default_subbranch_change(self):
         # F04-010#13: at depth 1 an override's p2/o2 was ignored and the whole (p1, o1) bucket called
         # extended, so a changed DEFAULT-budget sub-branch read as the expected change: PASS.
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent: --branch-yield-report needs it")
         S = self._solve()
         def rec(p1, p2, tail_o):
             rest = [p for p in range(1, 32) if p not in (p1, p2)]
@@ -61581,9 +61607,11 @@ class TestBatchFV2P(unittest.TestCase):
             spec = importlib.util.spec_from_file_location("roae_fv2p", os.path.join(cls.ROOT, "roae.py"))
             cls.R = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(cls.R)
-            spec = importlib.util.spec_from_file_location("visualize_fv2p", os.path.join(cls.ROOT, "viz", "visualize.py"))
-            cls.V = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(cls.V)
+            cls.V = None                                     # Q-1318: visualize.py imports numpy at load
+            if importlib.util.find_spec("numpy") is not None:
+                spec = importlib.util.spec_from_file_location("visualize_fv2p", os.path.join(cls.ROOT, "viz", "visualize.py"))
+                cls.V = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(cls.V)
         finally:
             sys.argv = argv
         cls.KW = list(cls.S.binary_hexagrams)
@@ -61818,6 +61846,8 @@ class TestBatchFV2P(unittest.TestCase):
 
     def test_d1504_reserved_header_bytes_must_be_zero(self):
         """D1504 (Codex F04-010#9): _read_header never checked bytes 16-31."""
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent: --branch-yield-report needs it")
         d = self._d()
         ok = self._py([self.solve_py, "--branch-yield-report", self._bin(d, "ok.bin")])
         self._need(ok.returncode == 0, "precondition: a valid file is read")
@@ -61826,6 +61856,8 @@ class TestBatchFV2P(unittest.TestCase):
 
     def test_d1505_deeper_override_does_not_set_a_shallower_budget(self):
         """D1505 (Codex F04-010#6): a depth-2 override was applied to its depth-1 parent bucket."""
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent: --branch-yield-report needs it")
         d = self._d()
         man, js = os.path.join(d, "m.json"), os.path.join(d, "o.json")
         with open(man, "w") as fh:
@@ -61841,6 +61873,8 @@ class TestBatchFV2P(unittest.TestCase):
 
     def test_d1506_d1507_keystone_dumps_and_guide(self):
         """D1506 (F04-010#7): a reused dump dir kept stale dumps. D1507 (F04-010#8): "disjoint => independent"."""
+        if importlib.util.find_spec("numpy") is None:        # Q-1318
+            self.skipTest("numpy absent: --keystone-analysis needs it")
         d = self._d()
         stale = os.path.join(d, "keystone_mask15_drop-27.bin")
         with open(stale, "w") as fh:
@@ -62184,6 +62218,8 @@ class TestBatchFV2P(unittest.TestCase):
         """D1602 (Codex F04-019#9): a weekday-daytime eviction resumed at 10:00 was captioned "deferred to 18:01"."""
         from datetime import datetime, timezone, timedelta
         PT = timezone(timedelta(hours=-7))
+        if self.V is None:                                   # Q-1318
+            self.skipTest("numpy absent (viz/ is an optional external surface)")
         f = self.V._eviction_regime
         self._need(f(datetime(2026, 11, 3, 9, 0, tzinfo=PT), datetime(2026, 11, 3, 18, 5, tzinfo=PT))[0] == "defer", "defer")
         self._need(f(datetime(2026, 11, 1, 9, 0, tzinfo=PT), datetime(2026, 11, 1, 10, 20, tzinfo=PT))[0] == "retry", "retry")
@@ -62191,6 +62227,8 @@ class TestBatchFV2P(unittest.TestCase):
                    "a 10:00 resume was labelled by policy")
 
     def _vload(self, data, cap=None):
+        if self.V is None:                                   # Q-1318
+            self.skipTest("numpy absent (viz/ is an optional external surface)")
         d = self._d()
         p = os.path.join(d, "s.bin")
         with open(p, "wb") as fh:
@@ -69952,7 +69990,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 2852,  # 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 2999,  # 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -76920,7 +76958,7 @@ class TestBatchQ1140Operator(unittest.TestCase):
             "The numbers are unchanged; the old opening is quoted in "
             "[CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37G-L.)*",
             ["Second novel finding", "monotone non-decreasing in scale: 4 → 5 → 5"]),
-        "README.md": (571, [
+        "README.md": (573, [   # 571 until Q-1318 (the verify build line and the setup pointer, +2)
             ("survivors of 16,504 above). To our knowledge, what no prior author did is the measurement",
              "survivors of 16,504 above). What no prior author did is the measurement")],
             " ⚠ *(Reworded 2026-11-19, CX-37G-L: \"To our knowledge,\" added; the sentence opened \"What no prior "

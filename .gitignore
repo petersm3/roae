@@ -12,6 +12,7 @@ wave.dot.svg
 wave.mid
 # Compiled binary
 solve
+/verify
 # Large binary outputs (sha256 is the reproducibility anchor, not the bytes).
 # This one is DELIBERATE: `solutions.bin` is never committed (CLAUDE.md
 # §"Never commit to this repo"), and nothing below re-includes it under

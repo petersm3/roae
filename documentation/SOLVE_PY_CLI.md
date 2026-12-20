@@ -1674,7 +1674,7 @@ python3 solve.py --tr8-dof-merge out/
 | **Role** | KW as a fixed sequence (29 analysis sections; 28 statistical + the theorem-backed `--parity`) | Constraint-structure analyses, ground truth, P2/P3 pipelines | Canonical enumeration of the C1–C5 space |
 | **Reference** | [ROAE_PY_CLI.md](ROAE_PY_CLI.md) | this doc | [SOLVE_C_CLI.md](SOLVE_C_CLI.md) |
 | **Scale** | single sequence | single sequence + population post-processing | up to 560T-node canonical runs |
-| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes) | gcc, pthread, sha256sum |
+| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes) *(2026-12-20, CX-37H-Z: three modes outside P2 also need numpy, and without it stop with a `ModuleNotFoundError` traceback: `--keystone-analysis`, `--v3-spectrum`, and `--branch-yield-report` after checking the header and reading the first record chunk (since commit `159c4832`). The "Not covered" sentence earlier on this page names `pyarrow`, `matplotlib` and `sklearn`, not numpy, and its missing-module clause covers P2 modes only.)* | gcc, pthread, sha256sum |
 
 `solve.py` is the **ground-truth authority**: `solve.c`'s ports of F4′, F6, the
 registry rules and the Davis / Van den Berghe candidates are gated two-language

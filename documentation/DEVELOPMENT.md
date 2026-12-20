@@ -64,7 +64,7 @@ sudo apt-get install -y build-essential zlib1g-dev
   KDE modes — matching the list above. Re-verified 2026-09-02: `pandas` and `scipy`
   are imported nowhere in `solve.py`, `verify.py`, `roae.py`, `sat.py` or `tests.py`.
   The warning is retired; the only remaining mentions of those two names in the repo
-  are this paragraph and the import-blocking test method described above.)
+  are this paragraph and the import-blocking test method described above.)* *(2026-12-20, CX-37H-Z: the list of P2 modes above names five `solve.py` modes. Seven more stop with `ModuleNotFoundError` on Python 3.12.3 when the module named here is not installed: `--keystone-analysis`, `--branch-yield-report` (after checking the header and reading the first record chunk; since commit `159c4832`, before which it ran without numpy), `--encode-solutions` and `--v3-spectrum` on numpy; `--uniform-marginals` and `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on numpy, then pyarrow, then scikit-learn. The `pip install` line above covers all of them.)*
 - **Lean 4** (only for `lean/`) — via [elan](https://github.com/leanprover/elan). The pin is
   `lean/lean-toolchain` (`leanprover/lean4:v4.31.0`), and elan honours it only when `lean` is run
   from inside `lean/` (it resolves the toolchain from the working directory upward, not from the
@@ -2850,3 +2850,150 @@ This row extends the verdict-token table above. It sits at the end of the page s
 | token | emitter | values, and what the verdict rests on |
 |---|---|---|
 | `TMP_LEAK_GUARD` · `TMP_LEAK_GUARD_SELFTEST` | `scripts/tmp_leak_guard.sh [--selftest] [--] CMD...` (default CMD `python3 tests.py`; not yet wired into any leg) | `TMP_LEAK_GUARD` is `PASS` \| `FAIL` \| `ERROR`, whole line; exit 0 / 1 / 2. The guard runs CMD with `TMPDIR` set to a fresh private directory and then lists what CMD left at its top level. An entry is allowed when its name matches a row of `scripts/tmp_leak_guard.allow` (one ERE and a reason per row); allowed entries never count. `FAIL`: CMD left at least one entry that is not allowed, whatever CMD's own exit status; each is printed as `[LEAK] <name>`. `PASS`: CMD exited 0 and left no entry that is not allowed. `ERROR`: CMD exited non-zero and left no entry that is not allowed; or the guard could not set up; or the listing could not be taken (the directory is unreadable, or its path no longer holds a real directory, for example because it was removed or replaced by a link; the allowlist exists but is not a regular file or cannot be read; or an allowlist row is not a valid ERE). A missing allowlist is read as an empty one, so every entry counts. The guard checks only that the path still holds a real directory; it does not check that this is the same directory it made, so a command that moves its `TMPDIR` away and makes a new empty one there is not caught. It sees only what goes through `TMPDIR`. A write to a hard-coded `/tmp` path is not measured; the guard prints a `[warn]` line only for entries in `/tmp` that this user owns, that are newer than the run, and whose names start with one of the prefixes in its `FIXED_TMP_RE` (the known hard-coded sites), and a warn line never changes the verdict. `TMP_LEAK_GUARD_SELFTEST` is `PASS` \| `FAIL`, whole line, exit 0 only on PASS: a planted temporary directory must be a leak, a cleaned one must not, a failing command must be `ERROR`, an allowlisted keep must pass and must fail once its row is gone, an invalid allowlist ERE, an allowlist that is a directory, an unreadable directory and a directory replaced by a link must be `ERROR`, and an entry named by a single newline must be a leak. The test is `TestTmpLeakGuardQ1158` in `tests.py`, which also checks that a copy of the guard that measures a different directory fails its own selftest. |
+
+## Setup on a fresh machine: what to expect
+
+*Setup note (Q-1318).* This adds to [Build prerequisites](#build-prerequisites) and
+replaces none of it; the dated 133-test / 96 s figure there is kept as recorded and is now historical.
+Where this section and Build prerequisites differ on Lean memory, plan by this section.
+At `ee8aa13a`, the earlier stdlib-only test result is historical too. To reproduce run 2, install the
+Python and Lean extras below before starting the tests. Without pyarrow, run 1 reported three
+failures. Four tests also use Lake outside `lean/`.
+
+**What was measured.** Two runs, each from its own fresh public clone at `ee8aa13a`. Each run started
+with an empty home directory, a plain `PATH` and no `PYTHONPATH`, on one Linux x86-64 machine with
+8 vCPUs and about 31 GiB of RAM (Ubuntu 24.04, gcc 13.3.0, Python 3.12.3). That machine was not a minimal install: the
+OS packages supplied numpy, matplotlib and scipy, and the SAT solvers kissat, cadical and minisat
+were also present. pyarrow and scikit-learn were absent, and `lean`, `lake`, `elan` and `drat-trim`
+were not on `PATH`. Only Python 3.12.3 was used.
+
+- *Run 1 (2026-12-16), the machine as it stood.* No extras installed; `./verify` not built; `./solve`
+  built with `-O3 -march=native` in place of the `-O2` below; the clone on a detached HEAD at that
+  commit. It ran `python3 tests.py` and then `bash scripts/doc_gates.sh all`.
+- *Run 2 (2026-12-17), with the extras.* The first three commands below, as written, after
+  installing the optional Python modules in a virtual environment and elan in the home directory
+  (both described under the skips below); the clone left on `main`. It did not run `doc_gates.sh`.
+
+**The commands** we recommend, from the repository root of a normal `git clone`, rebuilding the
+binaries after every checkout. If you want the optional Python and Lean tests to run, install those
+extras (listed below) before starting `python3 tests.py`, which took about 2½ hours on that machine
+in both runs:
+
+```
+gcc -O2 -pthread -fopenmp -o solve solve.c -lm -lz && ./solve --selftest
+gcc -O2 -Wall -Wextra -o verify verify.c -lz -lpthread -lm
+python3 tests.py
+bash scripts/doc_gates.sh all
+```
+
+The `verify` line is the one `scripts/q908_join_accept.sh` gives; one test needs both `./solve` and
+`./verify` (or `Q908_SOLVE_BIN` / `Q908_VERIFY_BIN` naming them). At `ee8aa13a`, `.gitignore` lists
+`solve` and not `verify`, so after run 2 `git status` showed one entry, `verify`, as an untracked
+file.
+
+- **`python3 tests.py`, run 1.** The harness reported 3,333 tests in 8,827 s (about 2 h 27 min);
+  the count grows as tests are added, and the harness prints its own. The run ended
+  `FAILED (failures=3, skipped=22)`: three subtests of `TestMissingInputIsRefusedNotCrashed` failed
+  when pyarrow was absent. Each gives its tool a missing or malformed input file and expects the
+  tool's line about that file. Without pyarrow, `solve.py --compute-stats` stops first with a
+  `ModuleNotFoundError` traceback (two subtests; Build prerequisites already describes that
+  traceback), and `verify.py --check-t5-c3` refuses first with a line naming the missing module (one
+  subtest). That is a defect in the tests at `ee8aa13a`, not a setup mistake: the header of
+  `tests.py` says tests that need numpy or pyarrow skip, naming it, when it is absent, and these
+  three fail instead. It is corrected in the same change set (HISTORY 2026-12-20): in run 1's
+  environment without pyarrow, those three subtests now skip, naming the module. These three
+  subtests failed in run 1, where pyarrow was absent. They passed in run 2, with numpy and pyarrow
+  installed in the virtual environment.
+- **`python3 tests.py`, run 2.** The harness reported 3,335 tests in 8,761 s (about 2 h 26 min) and
+  ended `OK (skipped=5)`. The three subtests above passed, 17 of run 1's 22 skips ran and passed (the
+  skipped class ran as its two tests, hence 3,335), and the five skips left are the opt-in one and
+  the four in the last item of the list below.
+- **The 22 skips reported in run 1** (one of them a whole test class, whose tests then do not run)
+  each print their reason:
+  - 12 skip reasons mention `pyarrow` (3 of them also `sklearn`). Those point to the optional P2
+    modules in Build prerequisites. One way to install them is a virtual environment. For Ubuntu
+    24.04's default Python, install `python3-venv` if venv support is missing
+    (`sudo apt-get install -y python3-venv`). The measured machine already had it, so this apt-get
+    command was not run (`python3-full` was not installed there). Then, from the repository root,
+    with `../roae-venv` a new directory of your own that does not exist yet:
+    `python3 -m venv ../roae-venv`, `. ../roae-venv/bin/activate` and
+    `python3 -m pip install numpy pyarrow scikit-learn matplotlib`, then run the tests in that same
+    shell. Run 2 did exactly that (it installed pyarrow 26.0.1, scikit-learn 1.10.0, numpy 2.5.5 and
+    matplotlib 3.11.2), and the tests behind all 12 then ran and passed.
+  - 4 mention `lake`, the Lean 4 build tool: install [elan](https://github.com/leanprover/elan) and,
+    in the shell that will run the tests, put its directory on `PATH`. Run 2 used these commands,
+    without sudo, from the repository root. The first line needs `curl` and network access: it
+    downloads elan's installer script and the shell runs it. If you prefer, download the script,
+    read it, and then run it with the same flags.
+
+    ```
+    curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+    export PATH="$HOME/.elan/bin:$PATH"
+    (cd lean && lean --version && lake --version)
+    (cd lean && elan show)
+    ```
+
+    Expect Lean 4.31.0; `elan show`, run in `lean/`, names the selected toolchain (the pin is
+    `leanprover/lean4:v4.31.0`). The first call may download that toolchain. The checks are in
+    subshells, so the commands after them still run from the repository root. Run 2 installed elan
+    4.5.0 this way; the first call downloaded the pinned toolchain, both commands named Lean version
+    4.31.0, `elan show` named `leanprover/lean4:v4.31.0`, and all 4 tests then passed. The
+    installer's interactive form was not run.
+  - 1 is the `./solve` + `./verify` test above; in run 2, with both binaries built, it passed.
+  - 1 is opt-in: `ROAE_Q1065_N9=1 python3 tests.py` runs it.
+  - 4 more skipped with the public checkout as supplied: 1 needs the project's private checkout
+    (`ROAE_PRIVATE_DIR`), 1 needs a `solutions.bin` sample that the repository does not ship, and 2
+    are mutation-test cases that skip on this revision by design.
+
+  Separately, our pre-push certification requires a run's skips to be exactly the six listed
+  in `scripts/test_skip_allowlist.tsv`, each with a reason containing the text listed for it; an
+  ordinary local run may skip fewer (for example with `./verify` built or `ROAE_Q1065_N9=1` set).
+  Run 2's five skips are five of those six.
+- **Not measured in these two runs.** Any Python other than 3.12.3; any other operating system; a minimal install,
+  such as one without numpy; a machine with less memory (neither run recorded peak memory, so
+  whether `python3 tests.py` fits on a 16 GB machine is not known from these runs); the `apt-get`
+  step; a full build of the Lean proofs and `reports/certificates/verify_all.sh` (the four Lean
+  tests that ran in run 2 build the LRAT checker under `scripts/lratcheck`, not the proofs under
+  `lean/`); `doc_gates.sh` with the extras installed or with the clone left on `main`; and the two
+  gate overrides described below, whose behaviour is stated from the gate scripts.
+- **Lean memory: plan for at least 12 GB available.** That is the requirement
+  `reports/certificates/verify_all.sh` documents. The "~10 GB" in Build prerequisites comes from
+  measured workloads, whose heaviest file, `lean/Automorphism.lean`, peaked at about 9.6 GB resident
+  ([lean/README.md](../lean/README.md) §"Verify yourself"); that README calls 16 GB comfortable.
+  `verify_all.sh` warns, without stopping, when `MemAvailable` in `/proc/meminfo` is below
+  `LEAN_MIN_GB` (default 12). For its DRAT section, put [drat-trim](https://github.com/marijnheule/drat-trim)
+  on `PATH`.
+- **Python.** The repository's minimum is 3.10: `roae.py` calls `int.bit_count`, new in 3.10, with
+  no fallback. The reviewer package documents its own minimum, 3.8 ([reviewer/README.md](../reviewer/README.md));
+  that figure is for the package alone. Neither minimum was tested on an older interpreter here.
+- **`bash scripts/doc_gates.sh all`.** In run 1 it took 427 s, printed 101 gate-section
+  headers, and ended `DOC GATES: PASS` (its banner says this covers the hard gates only). Three
+  gates depend on your network or checkout:
+  - GATE 19 lists the remote's branches with `git ls-remote --heads origin`, so on a clone of the
+    public repository it needs network access; if the listing fails or times out (25 s by default)
+    the gate FAILS. `DOC_GATES_ALLOW_STALE_REMOTE=1 bash scripts/doc_gates.sh all` lets it fall back,
+    only in that case, to the local remote-tracking refs cached under `refs/remotes/origin/`, which
+    may include stale branches; it then prints
+    `BRANCH_REGISTRY_SOURCE=local-cache` and the modification time of `.git/FETCH_HEAD` when
+    available, otherwise `an unknown fetch time`, and the verdict is about that copy,
+    which may be stale, not about what is published now.
+  - GATE 10b checks that `documentation/CORRECTIONS.md` and `documentation/HISTORY.md` lost no line
+    from their committed versions. Before the version floor the gate prints, CORRECTIONS.md
+    versions are still checked for lost lines (not order) and HISTORY.md versions are not checked.
+    The gate judges ledger lines missing from your working copy, not the state of your branch:
+    missing lines found only on other, unmerged remote branches are reported as `[note]`s. On a
+    clone left on `main` the gate also compares against `origin/main`. Missing lines from versions
+    already in HEAD's history fail. For additional checked versions on `origin/main` outside HEAD's
+    history, missing lines get a `[note]` when HEAD is purely behind and a FAIL when the histories
+    diverge. On a detached HEAD (after `git checkout <sha>`) that comparison
+    is off and the gate says so in a `[note]`; other remote branches are still walked.
+    `DOC_GATES_PUBLISHED_REF=<commit>` turns it on there: a name that is not a commit in your clone
+    FAILS at once; a commit your checkout already contains adds no new published baseline (newer
+    remote versions can still produce merge-gap notes, but this setting gives them no
+    published-baseline status), and other remote branches are still walked; a commit outside
+    your checkout's history, such as a newer `origin/main`, is treated as published, so lines missing
+    from your working copy that are in its checked history (the floor rules above still apply) are a
+    FAIL even when your checkout is merely behind. Our pre-push hook sets it, in the detached worktree
+    it checks, to the remote commits that the particular pushed commit replaces (empty for a new
+    ref).
+  - GATE 21's private-checkout legs skip by name without `ROAE_PRIVATE_DIR`; its public leg runs.

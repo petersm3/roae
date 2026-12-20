@@ -387,6 +387,7 @@ compared as a fraction.
 ## Quick start
 ```
 gcc -O2 -pthread -fopenmp -o solve solve.c -lm -lz && ./solve --selftest  # must print PASS
+gcc -O2 -Wall -Wextra -o verify verify.c -lz -lpthread -lm  # the independent C verifier; one tests.py test needs ./solve and ./verify
 python3 roae.py                          # the analysis battery (29 sections; 28 analyses, most with null models — see CRITIQUE.md — plus the theorem-backed --parity)
 python3 solve.py --registry-verify       # the Python ground-truth gate for the 31 registry rules (31/31 must PASS)
 python3 sat.py                           # SAT layer usage + targets
@@ -400,6 +401,7 @@ It probes for each up front and reports any dependent check as **SKIP**, not FAI
 tool is absent, never that a certificate failed to verify. SKIPs do not pass the run — the exit
 status distinguishes them — so a machine without drat-trim and Lean gives a partial, honestly-labelled
 result rather than a wall of failures.
+What a fresh machine should expect — run times, which tests skip and what turns them on, memory for Lean, and the network and checkout needs of the documentation gates: [DEVELOPMENT §Setup on a fresh machine](documentation/DEVELOPMENT.md#setup-on-a-fresh-machine-what-to-expect).
 Full CLI references: [SOLVE_C_CLI](documentation/SOLVE_C_CLI.md) · [ROAE_PY_CLI](documentation/ROAE_PY_CLI.md).
 
 **Checking our numbers on a laptop?** The [reviewer package](reviewer/README.md) is one

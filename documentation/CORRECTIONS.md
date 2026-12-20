@@ -45173,3 +45173,148 @@ stand. Its pins fail on the parent tree.
 
 No sentence, figure, canonical sha, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`).
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37H-Z — the tests.py header said the tests that need numpy or pyarrow skip when it is absent; tests in eight classes failed or errored instead, and with neither module installed one class did not run at all (tests.py; documentation/DEVELOPMENT.md; documentation/SOLVE_PY_CLI.md)
+
+**2026-12-20.** **Source.** Backlog Q-1318 (replication from a clean environment). A run of
+`python3 tests.py` on a machine with numpy but without pyarrow ended `FAILED`, on three subtests of
+`TestMissingInputIsRefusedNotCrashed`. That class was then run in a virtual environment
+without numpy or pyarrow: seven of its subtests failed. With that class
+fixed, the whole suite was run in the same kind of environment, at the parent of `9047efbc`: it ran 3270
+tests and ended `FAILED (errors=8, skipped=58)`. The eight errors were seven test errors and one class-setup
+error, in five other classes (`TestBatchFV2P`, `TestBatchG5a`, `TestBatchG5b`,
+`TestQ690V3SpectrumVerdictIsABareLine`, `TestQ699VisualizeRefusesGzipAndReadsLegacy`). The class-setup error
+was in `TestBatchFV2P`, so none of its 43 tests ran; with that setup guarded, two more of its tests failed
+and one errored without numpy. In review, OpenAI Codex found two more guards, the class setup of
+`TestP2GzipInputIsTheDocumentedInput` (two tests) and one test of `TestE31R12bFalseAcceptsPython`, that check
+for pyarrow but not for numpy, which those three tests also need; pyarrow can be installed without numpy.
+
+- **The claim.** The header of `tests.py` (line 11) says: "Stdlib only: the few tests that need numpy or
+  pyarrow skip, naming it, when it is absent." That was not true of these eight classes. Each failing test
+  reaches a tool, or loads `viz/visualize.py`, that imports numpy or pyarrow before the refusal or result
+  being tested, and the test failed or errored rather than skipped.
+  - `TestMissingInputIsRefusedNotCrashed`: seven rows give a tool a missing or malformed input.
+    `solve.py --compute-stats` imports pyarrow (two rows), `solve.py --keystone-analysis` imports numpy
+    (two rows), `solve.py --branch-yield-report` imports numpy after it has read and checked its primary
+    file's header and read a first chunk of records (two rows), and `verify.py --check-t5-c3` imports
+    numpy and then pyarrow (one row). With numpy but not pyarrow, three of the seven failed; with neither,
+    all seven.
+  - `viz/visualize.py` imports numpy when it is loaded (its own docstring says it requires matplotlib and
+    numpy). The affected tests that load it: the class setup of `TestBatchFV2P` and its tests D1602, D1603 and D1604;
+    one test in `TestBatchG5a`; two in `TestQ699VisualizeRefusesGzipAndReadsLegacy`.
+  - `solve.py --v3-spectrum` imports numpy before it reads its grid: two tests in
+    `TestQ690V3SpectrumVerdictIsABareLine` and the last leg of one test in `TestBatchG5b`.
+  - `solve.py --branch-yield-report` imports numpy for its record scan: one test in `TestBatchG5b` and
+    D1504, D1505 in `TestBatchFV2P`.
+  - `solve.py --keystone-analysis` imports numpy: D1506/D1507 in `TestBatchFV2P`.
+  - `solve.py --encode-solutions` imports numpy: the class setup of `TestP2GzipInputIsTheDocumentedInput`
+    and one test of `TestE31R12bFalseAcceptsPython` build their fixture with it after checking only for
+    pyarrow. With pyarrow installed and numpy absent, the class setup errored and the test failed
+    (measured with each new guard removed: the class setup errored on `ModuleNotFoundError: No module named 'numpy'` inside `--encode-solutions`, and the test failed because `ENCODE_ROUNDTRIP=PASS` was not printed).
+- **Since when.** The header sentence was added in commit `80292605`
+  (`git log -S'Stdlib only: the few tests that need numpy or pyarrow skip' -- tests.py`). At that commit
+  `TestMissingInputIsRefusedNotCrashed` already held the `--compute-stats`, `--keystone-analysis` and
+  `--check-t5-c3` rows, and that commit's tools, run without the modules on a missing input, stop at the
+  same imports (re-measured in a virtual environment without the modules: `solve.py` stopped with `ModuleNotFoundError` on pyarrow (`--compute-stats`) and on numpy (`--keystone-analysis`), and `verify.py --check-t5-c3` printed its own missing-module message and `T5_C3_AGREE=ERROR`, rc 2, before it looked for the file). So the sentence was not true when it was written. (The tools at that
+  commit were run; the test suite at that commit was not. When each of the other classes first failed
+  without its module was not established.)
+- **The fix.** `tests.py` only. Every new guard asks whether the module is installed with
+  `importlib.util.find_spec`, not by importing it, so a module that is installed but broken is not skipped by a
+  new guard: the test runs and fails loudly. That holds for the new guards only. The older pyarrow guards at the
+  two review sites import the module and catch `ImportError`, so a pyarrow that is installed but fails to import
+  still skips there as "pyarrow absent". Each skip names the module.
+  - `TestMissingInputIsRefusedNotCrashed`: each of the seven rows names the modules its tool imports before
+    the refusal being tested, and the row skips, naming the module and the mode, when one of them is not
+    installed (for example `pyarrow absent: --compute-stats needs it`). The two `--branch-yield-report`
+    rows about its primary file report a missing or malformed file correctly without numpy, so they are
+    not marked and still run everywhere.
+  - `TestQ690V3SpectrumVerdictIsABareLine`: the helper that runs `--v3-spectrum` skips without numpy.
+  - `TestQ699VisualizeRefusesGzipAndReadsLegacy`: the helper that loads `viz/visualize.py` skips without
+    numpy.
+  - `TestBatchG5a`: the telemetry test carries the same numpy skip decorator its neighbour already had.
+  - `TestBatchG5b`: in the missing-input test only the `--v3-spectrum` leg skips, inside its own subtest;
+    the `--qoy-verify` and `--c8-print` legs still run without numpy. The depth-1 `--branch-yield-report`
+    test skips without numpy.
+  - `TestBatchFV2P`: the class setup loads `viz/visualize.py` only when numpy is installed, so the class
+    runs without it; D1602 and the loader used by D1603 and D1604 skip when it was not loaded; D1504 and
+    D1505 skip without numpy (`--branch-yield-report`), and D1506/D1507 skip without numpy
+    (`--keystone-analysis`).
+  - `TestP2GzipInputIsTheDocumentedInput` (class setup) and `TestE31R12bFalseAcceptsPython`'s
+    `--check-t5-c3` header-version test: after the existing pyarrow check, each also skips without numpy,
+    naming `--encode-solutions`.
+- **Not every traceback is a stated limit.** The `solve.py` P2 modes' traceback when their module is missing is a
+  stated limit (DEVELOPMENT.md, "Build prerequisites"; SOLVE_PY_CLI.md, "Not covered"). Three of the modes
+  above are not P2 modes: `--v3-spectrum`, `--keystone-analysis` and `--branch-yield-report`. Before this
+  change, three prerequisite passages did not name numpy for them: DEVELOPMENT.md's list and SOLVE_PY_CLI.md's
+  Deps row and "Not covered" sentence omitted them, the "Not covered" sentence names pyarrow, matplotlib and sklearn but not numpy, and
+  `documentation/SOLVE.md` ("Requirements") says without qualification that `solve.py` needs no external
+  dependency. `--branch-yield-report` is different from the other two: it ran without numpy until commit
+  `159c4832`, which added a numpy record scan; run without numpy on a valid file, the parent of that commit
+  printed the report and `9047efbc` stopped with `ModuleNotFoundError` (re-measured on a valid two-record file in a virtual environment without the modules: the parent printed the report, rc 0; `159c4832` and `9047efbc` stopped with `ModuleNotFoundError`, rc 1). `solve.py`
+  line 8 still says "Standalone — no external dependencies (Python 3 only)". The dated notes this change adds
+  name the dependency. Restoring the mode's operation without numpy, or else correcting the two lines that say
+  `solve.py` has no external dependency, is a separate backlog row (Q-1324); in `tests.py` this change only
+  makes the tests skip, naming numpy.
+- **The same defect before.** Q-1106 (commit `49d4f1e7`) was the same kind of fault in another test of
+  `TestBatchG5b`: a test that needs pyarrow errored instead of skipping; the fix changed no tool.
+- **A dated record that stopped holding.** DEVELOPMENT.md says `python3 tests.py` needs no third-party
+  module, "re-confirmed 2026-08-30" with 77 tests. That was a record of its date. It does not hold for the
+  suite at the parent of this change; when it stopped holding is not established, because the suite was not
+  run without the modules at the commits in between.
+- **Sibling: the lists of modes that need numpy or pyarrow.** DEVELOPMENT.md's "Build prerequisites" names
+  five `solve.py` P2 modes and omits, by name, seven more measured to stop with `ModuleNotFoundError`
+  without these modules: `--keystone-analysis`, `--branch-yield-report` (past its primary-file check,
+  since `159c4832`), `--encode-solutions` and `--v3-spectrum` on numpy; `--uniform-marginals` and
+  `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on numpy, then
+  pyarrow, then scikit-learn. SOLVE_PY_CLI.md's Deps row already covers the P2 modes in general ("numpy/
+  pyarrow for P2", scikit-learn for the stratified modes), and that page places `--encode-solutions` at P2
+  stage 0 and the stratified and permutation modes under P2 v2; what it does not cover is the three modes
+  outside P2 (`--keystone-analysis`, `--v3-spectrum`, `--branch-yield-report`), and its "Not covered"
+  sentence omits numpy. A dated note on each page says so. Each note extends an existing line, so no line
+  is added or moved; the old words stay.
+- **The whole suite without the modules.** In a virtual environment with none of numpy, pyarrow,
+  scikit-learn, matplotlib and scipy installed, on a machine with Lean
+  installed and without the compiled `./solve` and `./verify`, the full `python3 tests.py`, at commit `4e803a6e`
+  with this change applied, ran
+  3324 tests and ended `OK (skipped=83)`; with this change, the header's sentence holds for that run. The suite at
+  that commit has 3346
+  tests; three classes that predate this change skip in their class setup there, which hides 22 of them
+  (2, 8 and 12), and each counts as one skip.
+
+**Tests.** No new test. The change was checked by running the six classes and the two review sites in four
+environments: with every module installed (182 tests, no skip, so a run with every module installed still runs all 182 of
+these tests), with none of numpy, pyarrow, scikit-learn, matplotlib and scipy (180 tests, 41 named skips, no failure or error), with numpy but not pyarrow or scikit-learn
+(180 tests, 8 named skips: the three pyarrow rows of `TestMissingInputIsRefusedNotCrashed`, the two review sites' existing pyarrow skips, and three skips that predate this change), and with pyarrow alone (180 tests, 39 named skips; the two `--compute-stats` rows run and pass, and the two review sites skip naming numpy). Each of the thirteen guards added for the
+sibling classes and the review sites was removed, one at a time, and an error or failure appeared
+in an environment without its module. For eleven of the thirteen it was the original error or failure. For the
+two guards in `TestBatchFV2P` that ask whether `viz/visualize.py` was loaded (in D1602, and in the loader used by
+D1603 and D1604) it was a `NoneType` error, one and two of them: the guarded class setup leaves the module
+unloaded, so the original setup error cannot come back there. Each guard's module name was misspelt, or its condition replaced
+so it skips regardless, and the run with every module then showed an unexpected skip. The seven row marks
+of `TestMissingInputIsRefusedNotCrashed` were checked the same way in an earlier build of the narrow change; in review OpenAI Codex
+repeated analogous removal and over-skip checks for those rows.
+In `TestBatchG5b`, a broken expected token in the `--qoy-verify` leg made the test fail without numpy, which
+shows that leg still runs; with the numpy skip moved above that leg the same broken token was hidden by a
+skip. Limits: a guarded test skips as a whole, so two checks that do not need numpy are skipped with the
+rest of their test without it: D1504's bad-header leg, and the last check of the `TestBatchG5a` telemetry
+test, which reads `viz/visualize.py` as text and compares the positions of the launch-clock line and the
+warm-up trim. Both run wherever numpy is installed. One case is not guarded: matplotlib installed without
+numpy, which is a broken install, since matplotlib requires numpy. The tests of `TestBatchG5a` that check for
+matplotlib alone then reach numpy and fail or error; in review OpenAI Codex reproduced two failures and three
+errors there with stand-in modules. A test wrongly marked as needing a module still runs
+wherever that module is installed, so such a mark can only turn a result on a machine without it into a
+named skip.
+
+**Not changed.** No tool, canonical sha, count of solutions, verdict or measured result.
+
+Built in an Opus lane (claude-opus-5-5) to a design by Claude Fable 5.2 (claude-fable-5-2), which grew the
+change from one class to six after the whole-suite run; Fable's design replaced an earlier one that added a
+module check to `solve.py`, which OpenAI Codex (`gpt-6.3-astra`) reviewed in two rounds and whose findings
+led to dropping it. This change was reviewed before landing by OpenAI Codex in two rounds (2026-12-18 and 2026-12-19):
+round 1 found the two pyarrow-only guards, the doc notes' line moves and several counts and wordings; nine of
+its ten findings were applied and the tenth needed no action. Round 2 found the line-count pin that the setup
+section landing beside this change moves, the notes' account of when `--branch-yield-report` imports numpy, and
+several counts and wordings; its ten findings were applied, in wording ruled by Claude Fable 5.2 where Codex
+gave none. Codex has not seen the wording applied after round 2, or the entry that takes the notes off the
+pages. Ruling on each finding by Claude Fable 5.2. Developed with AI assistance
+(Claude, Anthropic).

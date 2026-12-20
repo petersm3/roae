@@ -13954,3 +13954,55 @@ this sweep; this section covers the rest. Ledger entries CX-37E-A and CX-37E-B r
   of the gate and the test by Claude Fable 5.2 (`claude-fable-5-2`); built and checked in an Opus lane. Codex has
   not seen the changes made after its fourth round: the test's handling of a clean checkout, a stricter hostile git
   setting, the lines added to the test and the self-test after that round, and the fix to the push-path test.
+
+## 2026-12-20 — tests.py: tests in eight classes that need numpy or pyarrow now skip, naming it, when it is absent
+
+- **The header was not true (Q-1318, CX-37H-Z).** `tests.py` says the tests that need numpy or pyarrow
+  skip, naming it, when it is absent. Without those modules, seven subtests of
+  `TestMissingInputIsRefusedNotCrashed` failed, and seven tests and one class setup in five other classes
+  errored; the class-setup error, in `TestBatchFV2P`, kept its 43 tests from running (with the setup
+  guarded, three more of them failed or errored without numpy). In review, OpenAI Codex found two more guards,
+  covering three tests, that check for pyarrow where the test also needs numpy.
+  Each now skips, naming the module, when it is not installed; every new guard uses
+  `importlib.util.find_spec`, so a module that is installed but broken is not skipped by a new guard. The same kind of fault as Q-1106.
+- **Lists of modes (CX-37H-Z).** Dated notes in DEVELOPMENT.md and SOLVE_PY_CLI.md name the modes measured
+  to need numpy, pyarrow or scikit-learn beyond those each page already names.
+- **One mode lost stdlib-only operation.** `--branch-yield-report` ran without numpy until commit
+  `159c4832`; restoring that, or else correcting the two lines that say `solve.py` has no external dependency, is
+  backlog row Q-1324.
+- **The whole suite without the modules.** The full suite at commit `4e803a6e` with this change applied, run in
+  a virtual environment with none of numpy, pyarrow, scikit-learn, matplotlib and scipy installed, ran 3324 tests
+  and ended `OK (skipped=83)`.
+- No tool changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a fingerprinted input. Built in an
+  Opus lane to a design by Claude Fable 5.2 (`claude-fable-5-2`). Reviewed before landing by OpenAI Codex
+  (`gpt-6.3-astra`), two rounds. Ruling on each finding by Claude Fable 5.2. Codex has not seen the wording applied
+  after its second round, or the section below that takes the notes off the pages.
+
+## 2026-12-20 — Q-1318: setup notes for a reviewer's own machine, from two measured fresh-clone runs
+
+We recorded two runs of `python3 tests.py`, each from a fresh public clone at `ee8aa13a`, on one Linux machine
+with 8 vCPUs and about 31 GiB of RAM. Each run started with an empty home directory, a plain `PATH` and no
+personal configuration. The first, with the machine as it stood, reported 3,333 tests in about 2 h 27 min, where
+the dated Build prerequisites example gave 133 tests in about 96 s. It reported 22 skips, each naming its reason
+(mostly pyarrow or the Lean toolchain absent), and 3 failures: three subtests of
+`TestMissingInputIsRefusedNotCrashed` failed when pyarrow was absent, although the header of `tests.py` says such
+tests skip. That defect is corrected in the same change set (the section above): without pyarrow those three subtests now
+skip, naming the module. The second run, with the optional Python modules
+installed in a virtual environment, elan installed and both binaries built, reported 3,335 tests in about
+2 h 26 min and ended `OK (skipped=5)`. The first run also ran `bash scripts/doc_gates.sh all`, which passed in
+427 s. The separate setup sections had not reconciled the Lean memory figures (about 10 GB of free RAM in
+DEVELOPMENT.md and the reviewer package; at least 12 GB in `verify_all.sh`) or the two Python minimums (3.10 for
+the repository, 3.8 for the reviewer package). The README Quick start did not build `verify`, which one test
+needs.
+
+DEVELOPMENT.md gains a section, "Setup on a fresh machine: what to expect": the recommended commands, the
+two runs and the machine, the failures and what causes them, the skips and what each needs (with the virtual
+environment and elan commands as they were run), what was not measured in these two runs, at least 12 GB of
+available memory for Lean, the two Python minimums and what each covers, and how GATE 19 (network, with an
+offline fallback), GATE 10b (missing ledger lines and the published-history comparison on a detached HEAD) and
+GATE 21 depend on your network or checkout. The README Quick start gains the `verify` build line and a pointer to
+the section; the reviewer package's "What you need" gains a note. `.gitignore` now lists `/verify`, so the
+built verifier no longer shows as untracked. The setup notes changed no earlier line. No count, canonical sha, verdict or
+theorem changed. Drafted in Opus lanes; the second-run text, the failure wording and the not-measured list by
+Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. Reviewed by OpenAI Codex
+(`gpt-6.3-astra`) in three rounds; this change applies the fixes from each.

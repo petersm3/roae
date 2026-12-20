@@ -202,6 +202,12 @@ the steps.
   `$TMPDIR` (default `/tmp`), so it must allow both writing and running programs. If `/tmp` is
   mounted `noexec`, set `TMPDIR` to a directory that allows it. Step 2 writes a few MB there; step 9
   about 200 MB.
+- *Setup note.* The "3.8 or later" above is this package's own documented minimum.
+  The full repository needs Python 3.10 or later, because its `roae.py` calls `int.bit_count` (new in
+  3.10). For the full repository's Lean proofs, plan for at least 12 GB of available memory, the
+  requirement its `reports/certificates/verify_all.sh` documents; the "about 10 GB of free RAM" in
+  "What this package does not show you" comes from measured workloads, the heaviest peaking at about
+  9.6 GB on `lean/Automorphism.lean` (*reported upstream (measured)*). Neither applies to the 13 steps.
 
 ## The steps
 
