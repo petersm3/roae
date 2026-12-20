@@ -45318,3 +45318,40 @@ several counts and wordings; its ten findings were applied, in wording ruled by 
 gave none. Codex has not seen the wording applied after round 2, or the entry that takes the notes off the
 pages. Ruling on each finding by Claude Fable 5.2. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37I-A — the two dated page notes of CX-37H-Z are taken off the pages and kept here (documentation/DEVELOPMENT.md; documentation/SOLVE_PY_CLI.md)
+
+**2026-12-20.** **What changed.** CX-37H-Z put a dated note on one line of each of two pages, naming the modes of `solve.py`
+measured to need numpy, pyarrow or scikit-learn beyond those each page already named. This entry takes those two
+notes off the pages and records each one below, word for word. Each page keeps what its note established as a plain
+sentence in the same place, without the date, the entry id and the commit history; the two sentences are quoted
+below. The record of the change is kept in this ledger and not on the pages. The two pages retain their line numbers.
+The closing `*` that CX-37H-Z added after the existing parenthesis on DEVELOPMENT.md line 67, which closes the italic
+note that opens on line 61, stays.
+
+**The notes, as they stood.**
+- **DEVELOPMENT.md line 67.** *(2026-12-20, CX-37H-Z: the list of P2 modes above names five `solve.py` modes. Seven
+  more stop with `ModuleNotFoundError` on Python 3.12.3 when the module named here is not installed:
+  `--keystone-analysis`, `--branch-yield-report` (after checking the header and reading the first record chunk; since
+  commit `159c4832`, before which it ran without numpy), `--encode-solutions` and `--v3-spectrum` on numpy;
+  `--uniform-marginals` and `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on
+  numpy, then pyarrow, then scikit-learn. The `pip install` line above covers all of them.)*
+- **SOLVE_PY_CLI.md line 1677, in the `solve.py` cell of the Deps row.** *(2026-12-20, CX-37H-Z: three modes outside
+  P2 also need numpy, and without it stop with a `ModuleNotFoundError` traceback: `--keystone-analysis`,
+  `--v3-spectrum`, and `--branch-yield-report` after checking the header and reading the first record chunk (since
+  commit `159c4832`). The "Not covered" sentence earlier on this page names `pyarrow`, `matplotlib` and `sklearn`, not
+  numpy, and its missing-module clause covers P2 modes only.)*
+
+**What the pages say now, in the same places.**
+- **DEVELOPMENT.md line 67.** Seven more `solve.py` modes, not in the list above, stop with `ModuleNotFoundError` when
+  the module named here is not installed: `--keystone-analysis`, `--branch-yield-report` (after checking the header
+  and reading the first record chunk), `--encode-solutions` and `--v3-spectrum` on numpy; `--uniform-marginals` and
+  `--joint-permutation-test` on numpy, then pyarrow; `--stratified-by-position-2-pair` on numpy, then pyarrow, then
+  scikit-learn. The `pip install` line above covers all of them.
+- **SOLVE_PY_CLI.md line 1677, in the `solve.py` cell of the Deps row.** Outside P2, three more modes need `numpy`:
+  `--keystone-analysis`, `--v3-spectrum`, and `--branch-yield-report` after checking the header and reading the first
+  record chunk.
+
+No figure, canonical sha, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5) from the form of
+CX-37H-Y; the two page sentences, and the ruling to keep them, by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex
+has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

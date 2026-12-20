@@ -14006,3 +14006,12 @@ built verifier no longer shows as untracked. The setup notes changed no earlier 
 theorem changed. Drafted in Opus lanes; the second-run text, the failure wording and the not-measured list by
 Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. Reviewed by OpenAI Codex
 (`gpt-6.3-astra`) in three rounds; this change applies the fixes from each.
+
+## 2026-12-20 — the two dated page notes of CX-37H-Z are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37I-A).** The two dated notes that CX-37H-Z put on DEVELOPMENT.md line 67 and in the
+  `solve.py` cell of SOLVE_PY_CLI.md's Deps row are taken off the pages; CORRECTIONS.md CX-37I-A records each one word
+  for word. Each page keeps the modes its note named as a plain sentence in the same place. The two pages retain
+  their line numbers.
+- No canonical sha, count, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5); the two page
+  sentences by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
