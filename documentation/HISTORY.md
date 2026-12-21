@@ -14091,3 +14091,20 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`); reviewed by
   OpenAI Codex (`gpt-6.3-astra`) in one round, before the last changes of wording.
+
+## 2026-12-21 — tests.py: without graphviz `dot` or numpy, two test classes now skip by name instead of failing
+
+- **Skips where a fresh machine failed (Q-1318, CX-37I-E).** A run on a fresh stock Ubuntu 24.04 machine at
+  `4716d865` found two test classes that failed where the `tests.py` header says a test that needs an optional tool
+  skips and names it. `TestQ984Batch44Generated`'s test_a and test_d failed because GATE 8 FAILs, by design, when
+  graphviz `dot` is not on `PATH`; they and test_c now skip the generated leg by name when that line is the gate's
+  only `[FAIL]`. `TestQ430V3JoinRunsInTheBattery`'s full-31 test failed on the battery's own named skip of the V3
+  join when numpy was absent; it now asks the battery's numpy probe and skips by name only when numpy is absent.
+  test_b and GATE 8 are unchanged.
+- **The heavy-gate lock file is closed at exit (CX-37I-E),** so a full run no longer ends with a `ResourceWarning`.
+- **Tests.** `TestQ1318GeneratedLegWithoutDot`, `TestQ1318V3JoinSkipsWithoutNumpy` and
+  `TestQ1318HeavyLockClosedAtExit` are new; they fail with the fixes taken out, and eleven neighbour mutants of the
+  fixes each fail them.
+- No script, canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is
+  a fingerprinted input. Designed by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.

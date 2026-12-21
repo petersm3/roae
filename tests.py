@@ -10234,6 +10234,7 @@ class TestQ430V3JoinRunsInTheBattery(unittest.TestCase):
                  re.search(r'(?m)^if \[ "\$N_PAIRS" -ge [0-9]+ \].*\n(?:.*\n){0,3}?    v3_join_row .*\nfi$', src),
                  re.search(r"(?ms)^v3_fig_verdict\(\)\{.*?^\}$", src)]
         cls.fn = "\n".join(m.group(0) for m in parts) if all(parts) else None
+        cls.prelude = parts[0].group(0) if parts[0] else None   # Q-1318: the battery's own py_import_state
         with open(os.path.join(cls.HERE, "viz", "report_figures.py"), encoding="utf-8") as fh:
             cls.reader = fh.read()
 
@@ -10265,9 +10266,22 @@ class TestQ430V3JoinRunsInTheBattery(unittest.TestCase):
                            cwd=self.HERE)
         return r, art, raw
 
+    def _numpy_state(self):
+        """Q-1318: the battery's own `py_import_state numpy`, run with the python3 that _run's bash finds
+        (the same env and cwd), not with sys.executable: the two can differ."""
+        env = dict(os.environ, FN=self.prelude, REPO_ROOT=self.HERE)
+        r = subprocess.run(["bash", "-c", 'LOG=/dev/null\neval "$FN"\npy_import_state numpy\n'],
+                           capture_output=True, text=True, env=env, cwd=self.HERE)
+        return r.stdout
+
     def test_full31_writes_the_path_c_viz_reads(self):
         r, art, raw = self._run(31)
         out = r.stdout + r.stderr
+        # Q-1318 (build-list item 2): without numpy the battery skips the join by name. Only an exact ABSENT
+        # skips here, and only after the exact skip row is seen; PRESENT and BROKEN run the assertions below.
+        if self._numpy_state() == "ABSENT\n":
+            self.assertEqual(["ROW_SKIP c_v3_fig TR12_V3_FIG SKIP:no-v3-join"], r.stdout.splitlines(), out)
+            self.skipTest("numpy absent: the V3 join (solve.py --v3-spectrum) needs it")
         self.assertIn("ROW_END TR12_V3_FIG 0", r.stdout.splitlines(), out)
         with open(os.path.join(raw, "c_v3_join.txt")) as fh:
             self.assertIn("V3_SPECTRUM=PASS", fh.read().splitlines())
@@ -42636,11 +42650,28 @@ class TestQ979Q986Batch44(unittest.TestCase):
         return any(needle in l for l in out.split("\n")
                    if "FAIL" in l or "FINDING" in l or l.startswith("      "))
 
+    # Q-1318 (build-list item 1; Claude Fable 5.2's design): without graphviz `dot`, GATE 8 cannot regenerate
+    # example/wave.dot.png and .svg and FAILs by design. That FAIL is about the host, so test_a, test_c and
+    # test_d skip the generated leg by name, but only when the `dot` line is the leg's ONLY [FAIL] line: a
+    # second, real [FAIL] (a renderer mismatch, a hand-edited report) stays a failure. test_b and GATE 8
+    # itself are unchanged (test_b also needs a FAIL line naming the plant's file, so it still judges).
+    G8_NO_DOT = "graphviz 'dot' absent: GATE 8 cannot regenerate example/wave.dot.png/.svg; install graphviz"
+
+    @staticmethod
+    def _g8_only_dot_absent(out):
+        fails = [l for l in out.split("\n") if l.startswith("  [FAIL]")]
+        return len(fails) == 1 and fails[0].startswith("  [FAIL] graphviz 'dot' is not on PATH")
+
+    def _skip_g8_without_dot(self, leg, rc, out):
+        if leg == "generated" and rc != 0 and self._g8_only_dot_absent(out):
+            self.skipTest(self.G8_NO_DOT)
+
     def test_a_unplanted_tree_is_green_on_every_leg(self):
         self._use(self.fixed)
         for leg in sorted(set(p[1] for p in self.PLANTS)):
             with self.subTest(leg=leg):
                 rc, out = self._leg(leg)
+                self._skip_g8_without_dot(leg, rc, out)   # Q-1318
                 self.assertEqual(rc, 0, out[-3000:])
 
     def test_b_every_plant_fails_on_the_fixed_scripts(self):
@@ -42656,6 +42687,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
         for pid, leg, needle, plant, ctl in self.PLANTS:
             with self.subTest(plant=pid, leg=leg, scripts="fixed"):
                 rc, out = self._leg(leg, ctl)
+                self._skip_g8_without_dot(leg, rc, out)   # Q-1318: without dot, rc 1 says nothing about the control
                 self.assertEqual(rc, 1, out[-3000:])
         if self.uncured is None:
             return
@@ -42664,6 +42696,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
             for pid, leg, needle, plant, ctl in self.PLANTS:
                 with self.subTest(plant=pid, leg=leg, scripts="uncured"):
                     rc, out = self._leg(leg, ctl)
+                    self._skip_g8_without_dot(leg, rc, out)   # Q-1318
                     self.assertEqual(rc, 1, "the un-evaded twin passes the uncured scripts, so the plant's "
                                      "pass there is not an evasion:\n" + out[-3000:])
         finally:
@@ -42685,12 +42718,15 @@ class TestQ979Q986Batch44(unittest.TestCase):
                 if leg in LEDGER_SCHEMA_MOVED:
                     continue
                 with self.subTest(leg=leg, precondition="unplanted tree green on the uncured scripts"):
-                    self.assertEqual(self._leg(leg)[0], 0, "precondition: uncured %s is green unplanted" % leg)
+                    rc, out = self._leg(leg)
+                    self._skip_g8_without_dot(leg, rc, out)   # Q-1318
+                    self.assertEqual(rc, 0, "precondition: uncured %s is green unplanted" % leg)
             for pid, leg, needle, plant, ctl in self.PLANTS:
                 if leg in LEDGER_SCHEMA_MOVED:
                     skipped.append(pid); continue
                 with self.subTest(plant=pid, leg=leg):
                     rc, out = self._leg(leg, plant)
+                    self._skip_g8_without_dot(leg, rc, out)   # Q-1318
                     self.assertEqual(rc, 0, "the uncured scripts already catch this plant, so its red "
                                      "test does not discriminate:\n" + out[-3000:])
         finally:
@@ -87032,6 +87068,281 @@ class TestQ1324BranchYieldReportRunsWithoutNumpy(unittest.TestCase):
 # end class TestQ1324BranchYieldReportRunsWithoutNumpy (Q-1324, CX-37I-B)
 
 
+class TestQ1318GeneratedLegWithoutDot(unittest.TestCase):
+    """Q-1318 (build-list item 1 of Claude Fable 5.2's read of the fresh-machine run): on a machine without
+    graphviz `dot`, GATE 8 FAILs by design, and TestQ984Batch44Generated's test_a and test_d failed for that
+    reason alone (three failure records in the fresh-machine run at 4716d865). test_a, test_c and test_d now
+    skip the generated leg by name when the gate's `dot` line is its ONLY `  [FAIL]` line.
+      - the helper is true on the gate output recorded in that run (test_a's, quoted below);
+      - neighbour outputs are false: the same output with one more [FAIL] line; a green output; an output
+        whose only [FAIL] is a byte mismatch of example/wave.dot.png (a renderer difference stays a failure);
+        the timeout output that _leg already skips; the dot line without its two-space indent; and it stays
+        true when an [ok] line mentions "[FAIL]" in its prose;
+      - the gate still prints the exact text the helper keys on, so a reworded gate message breaks this
+        class and not the skip;
+      - the skip decision itself, run with PATH set to an empty directory: it skips only for the generated
+        leg, a nonzero rc and a dot-only output;
+      - end to end: test_a and test_b of TestQ984Batch44Generated run in a child process whose PATH is a
+        directory of links to every program on this PATH except `dot`; test_a must skip with the named
+        reason and test_b must pass (it is still a real test without `dot`).
+    Limits: the end-to-end arm hides `dot` by name only; test_c's skip is not run end to end.
+    RED before: the helper does not exist, and in the child test_a FAILS."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join(ROOT, "scripts", "doc_gates.d", "40_generated_appendonly_ledger_regdupes.sh")
+    # test_a's gate output in the fresh-machine run at 4716d865 (no graphviz), as the harness printed it
+    RECORDED = (
+        '== GATE 8: generated artifacts match their generator (seed 20260904) ==',
+        '  regenerating (3 runs, ~45s each, --seed 20260904): --all to stdout, then --markdown and --html into a temp dir',
+        '  [ok]   example/report.txt is BYTE-IDENTICAL to a fresh roae.py --all --seed 20260904 (digits included)',
+        '  [ok]   example/report.md is BYTE-IDENTICAL to a fresh roae.py --markdown --seed 20260904 (digits included)',
+        '  [ok]   example/README.md is BYTE-IDENTICAL to a fresh roae.py --markdown --seed 20260904 (digits included)',
+        '  [ok]   example/report.html is BYTE-IDENTICAL to a fresh roae.py --html --seed 20260904 (digits included)',
+        '  [ok]   example/README.md is BYTE-IDENTICAL to example/report.md (digits included)',
+        '  [ok]   example/hexagrams.csv is BYTE-IDENTICAL to a fresh roae.py --csv (digits included)',
+        '  [ok]   example/hexagrams.json is BYTE-IDENTICAL to a fresh roae.py --json (digits included)',
+        '  [ok]   example/hexagrams.svg is BYTE-IDENTICAL to a fresh roae.py --svg (digits included)',
+        '  [ok]   example/wave.dot is BYTE-IDENTICAL to a fresh roae.py --dot (digits included)',
+        '  [ok]   example/wave.mid is BYTE-IDENTICAL to a fresh roae.py --midi (digits included)',
+        "  [FAIL] graphviz 'dot' is not on PATH, so example/wave.dot.png and",
+        '         example/wave.dot.svg could not be regenerated and NOTHING compared them.',
+        '         They are tracked and shipped. This is not a skip — install graphviz',
+        '         (apt-get install graphviz) or push with the bypass and say why.',
+        '',
+        'DOC GATES: FINDINGS (see above)',
+    )
+    DOT = ("  [FAIL] graphviz 'dot' is not on PATH, so example/wave.dot.png and",
+           "         example/wave.dot.svg could not be regenerated and NOTHING compared them.",
+           "         They are tracked and shipped. This is not a skip \u2014 install graphviz",
+           "         (apt-get install graphviz) or push with the bypass and say why.")
+
+    def _h(self, lines):
+        f = getattr(TestQ979Q986Batch44, "_g8_only_dot_absent", None)
+        self.assertIsNotNone(f, "TestQ979Q986Batch44 has no _g8_only_dot_absent helper")
+        return f("\n".join(lines))
+
+    def _swap(self, new):
+        rec = list(self.RECORDED)
+        i = rec.index(self.DOT[0])
+        self.assertEqual(tuple(rec[i:i + 4]), self.DOT)   # precondition: the recorded dot block is where we cut
+        return rec[:i] + list(new) + rec[i + 4:]
+
+    def test_a_recorded_output_is_dot_absent_only(self):
+        self.assertEqual(sum(1 for l in self.RECORDED if l.startswith("  [FAIL]")), 1)
+        self.assertTrue(self._h(self.RECORDED))
+
+    def test_b_neighbour_outputs(self):
+        more = self._swap(("  [FAIL] example/report.txt differs BYTE-FOR-BYTE from a fresh roae.py --all --seed 20260904 -- hand-edited?",)
+                          + self.DOT)
+        green = [l for l in self._swap(
+            ("  [ok]   example/wave.dot.png is BYTE-IDENTICAL to a fresh roae.py --dot (digits included)",
+             "  [ok]   example/wave.dot.svg is BYTE-IDENTICAL to a fresh roae.py --dot (digits included)"))
+            if l != "DOC GATES: FINDINGS (see above)"] + ["DOC GATES: PASS  (generated)"]
+        render = self._swap(("  [ok]   example/wave.dot.svg is BYTE-IDENTICAL to a fresh roae.py --dot (digits included)",
+                             "  [FAIL] example/wave.dot.png differs BYTE-FOR-BYTE from a fresh roae.py --dot \u2014 hand-edited?",
+                             "           (binary; first difference: x y differ: byte 120, line 1)",
+                             "         Fix the SOURCE (roae.py) and regenerate; never edit the artifact:",
+                             "           ( cd example && python3 ../roae.py --dot --seed 20260904 )"))
+        timeout = [self.RECORDED[0], self.RECORDED[1],
+                   "  [FAIL] the generator itself did not run cleanly (timed out after 300 s)", "",
+                   "DOC GATES: FINDINGS (see above)"]
+        unindented = self._swap((self.DOT[0].lstrip(),) + self.DOT[1:])
+        for name, lines in (("one more [FAIL]", more), ("green", green), ("renderer mismatch", render),
+                            ("timeout", timeout), ("dot line not indented", unindented)):
+            with self.subTest(output=name):
+                self.assertFalse(self._h(lines))
+        prose = self._swap(("  [ok]   example/x.txt: the string [FAIL] in this line is prose, not a finding",) + self.DOT)
+        self.assertTrue(self._h(prose))
+
+    def test_e_the_skip_decision(self):
+        # with PATH set to an empty directory, so a skip keyed on shutil.which("dot") would show here
+        inst = TestQ979Q986Batch44("test_a_unplanted_tree_is_green_on_every_leg")
+        self.assertTrue(hasattr(inst, "_skip_g8_without_dot"), "no _skip_g8_without_dot")
+        more = self._swap(("  [FAIL] example/report.txt differs BYTE-FOR-BYTE from a fresh roae.py --all --seed 20260904 -- hand-edited?",)
+                          + self.DOT)
+        rec = "\n".join(self.RECORDED)
+        empty = tempfile.mkdtemp(prefix="q1318_empty_")
+        self.addCleanup(shutil.rmtree, empty, ignore_errors=True)
+        saved = os.environ.get("PATH", "")
+        os.environ["PATH"] = empty
+        try:
+            for leg, rc, out, want in (("generated", 1, rec, inst.G8_NO_DOT), ("generated", 1, "\n".join(more), None),
+                                       ("generated", 0, rec, None), ("retract", 1, rec, None),
+                                       ("published-consistency", 1, rec, None)):
+                with self.subTest(leg=leg, rc=rc, want=want):
+                    got = None
+                    try:
+                        inst._skip_g8_without_dot(leg, rc, out)
+                    except unittest.SkipTest as e:
+                        got = str(e)
+                    self.assertEqual(want, got)
+        finally:
+            os.environ["PATH"] = saved
+
+    def test_c_gate_message_pin(self):
+        with open(self.GATE, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(src.count('echo "  [FAIL] graphviz \'dot\' is not on PATH, so example/wave.dot.png and"'), 1)
+        self.assertEqual(src.count("graphviz 'dot' is not on PATH"), 1)
+
+    def test_d_end_to_end_without_dot(self):
+        d = tempfile.mkdtemp(prefix="q1318_nodot_")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        seen = set()
+        for p in os.environ.get("PATH", "").split(os.pathsep):
+            if not p or not os.path.isdir(p):
+                continue
+            for name in sorted(os.listdir(p)):
+                f = os.path.join(p, name)
+                if name == "dot" or name in seen or not os.path.isfile(f) or not os.access(f, os.X_OK):
+                    continue
+                seen.add(name)
+                os.symlink(f, os.path.join(d, name))
+        # preconditions: dot is hidden, and the programs the leg needs are not
+        self.assertIsNone(shutil.which("dot", path=d))
+        for t in ("bash", "git", "python3", "nice", "timeout", "sha256sum", "cmp", "diff", "sed", "grep"):
+            self.assertIsNotNone(shutil.which(t, path=d), t)
+        env = dict(os.environ, PATH=d)
+        r = subprocess.run([sys.executable, os.path.join(self.ROOT, "tests.py"), "-v",
+                            "TestQ984Batch44Generated.test_a_unplanted_tree_is_green_on_every_leg",
+                            "TestQ984Batch44Generated.test_b_every_plant_fails_on_the_fixed_scripts"],
+                           cwd=self.ROOT, env=env, capture_output=True, text=True, timeout=3000)
+        out = r.stdout + r.stderr
+        lines = out.split("\n")
+        self.assertEqual(r.returncode, 0, out[-4000:])
+        self.assertIn("ROAE_TESTS_SKIPS=1", lines, out[-4000:])
+        self.assertIn("ROAE_TESTS_SKIP=skip\tTestQ984Batch44Generated.test_a_unplanted_tree_is_green_on_every_leg\t"
+                      "graphviz 'dot' absent: GATE 8 cannot regenerate example/wave.dot.png/.svg; install graphviz",
+                      lines, out[-4000:])
+        self.assertIn("test_b_every_plant_fails_on_the_fixed_scripts (__main__.TestQ984Batch44Generated."
+                      "test_b_every_plant_fails_on_the_fixed_scripts) ... ok", lines, out[-4000:])
+        self.assertIn("OK (skipped=1)", lines, out[-4000:])
+# end class TestQ1318GeneratedLegWithoutDot (Q-1318)
+
+
+class TestQ1318V3JoinSkipsWithoutNumpy(unittest.TestCase):
+    """Q-1318 (build-list item 2 of Claude Fable 5.2's read of the fresh-machine run): without numpy,
+    scripts/tr12_repro.sh skips the V3 join by name (SKIP:no-v3-join), and
+    TestQ430V3JoinRunsInTheBattery.test_full31_writes_the_path_c_viz_reads failed on that skip in the
+    stdlib-only run at 4716d865. It now asks the battery's own `py_import_state numpy` (the python3 the
+    battery finds on PATH, not sys.executable) and skips by name only on an exact ABSENT, after asserting
+    that the battery printed exactly the one skip row.
+    The test method is run in this process with a `python3` shim first on PATH:
+      - a shim that runs the real interpreter with -S (numpy cannot be imported) gives the named skip;
+      - neighbour mutants that must still FAIL: a shim whose `import numpy` raises an error other than a
+        missing module (BROKEN); numpy absent with TR12_V3_TSV not PASS and a wrong row printed; numpy
+        absent with the skip row's reason changed; numpy present (a stand-in module) with the join removed;
+        and, where the guard stops before the import (TR12_V3_TSV not PASS) so the battery prints exactly the
+        skip row, a BROKEN numpy and a present one.
+    Each case first asserts the state the shim gives (ABSENT, BROKEN or PRESENT).
+    RED before: the -S shim case FAILS (the method had no skip)."""
+
+    SKIP = "numpy absent: the V3 join (solve.py --v3-spectrum) needs it"
+
+    def _shim(self, fake=None, dash_s=True):
+        d = tempfile.mkdtemp(prefix="q1318_shim_")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        real = shutil.which("python3")
+        self.assertIsNotNone(real)
+        pre = ""
+        if fake is not None:
+            fd = os.path.join(d, "fake")
+            os.makedirs(fd)
+            with open(os.path.join(fd, "numpy.py"), "w") as fh:
+                fh.write(fake)
+            pre = 'PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" ' % fd
+        bd = os.path.join(d, "bin")
+        os.makedirs(bd)
+        with open(os.path.join(bd, "python3"), "w") as fh:
+            fh.write('#!/bin/sh\n%sexec "%s"%s "$@"\n' % (pre, real, " -S" if dash_s else ""))
+        os.chmod(os.path.join(bd, "python3"), 0o755)
+        return bd
+
+    def _case(self, bindir, fn_edit=None, v3_tsv=None):
+        C = TestQ430V3JoinRunsInTheBattery
+        C.setUpClass()
+        case = C("test_full31_writes_the_path_c_viz_reads")
+        if fn_edit is not None:
+            old, new = fn_edit
+            self.assertEqual(C.fn.count(old), 1, old)
+            case.fn = C.fn.replace(old, new)
+        if v3_tsv is not None:
+            case._run = lambda n, **k: C._run(case, n, v3_tsv=v3_tsv, **k)
+        saved = os.environ.get("PATH", "")
+        os.environ["PATH"] = bindir + os.pathsep + saved
+        try:
+            state = subprocess.run(["bash", "-c", 'LOG=/dev/null\neval "$FN"\npy_import_state numpy\n'],
+                                   capture_output=True, text=True, cwd=C.HERE,
+                                   env=dict(os.environ, FN=C.fn.split("\n", 1)[0], REPO_ROOT=C.HERE)).stdout
+            res = unittest.TestResult()
+            case.run(res)
+        finally:
+            os.environ["PATH"] = saved
+        return state, res
+
+    def test_a_numpy_hidden_gives_the_named_skip(self):
+        state, res = self._case(self._shim())
+        self.assertEqual(state, "ABSENT\n")
+        self.assertEqual([], [t for _, t in res.failures + res.errors])
+        self.assertEqual([self.SKIP], [r for _, r in res.skipped])
+
+    def test_b_broken_numpy_still_fails(self):
+        # with TR12_V3_TSV not PASS the guard stops before the import, so the battery prints exactly the
+        # skip row; the test must still fail, because the state is BROKEN, not ABSENT
+        for v3 in (None, "FAIL:output-mismatch"):
+            with self.subTest(v3_tsv=v3):
+                state, res = self._case(self._shim(fake="raise ImportError('planted: not a missing module')\n"), v3_tsv=v3)
+                self.assertEqual(state, "BROKEN\n")
+                self.assertEqual(([], 1, 0), (res.skipped, len(res.failures), len(res.errors)))
+
+    def test_c_absent_with_a_wrong_row_still_fails(self):
+        extra = ('    elif [ -z "${TOKSTATE[TR12_V3_FIG]+x}" ]; then\n',
+                 '    elif [ -z "${TOKSTATE[TR12_V3_FIG]+x}" ]; then\n        echo "ROW_SKIP c_v3_join TR12_V3_FIG SKIP:planted"\n')
+        renamed = ('"SKIP:no-v3-join"', '"SKIP:no-v3-input"')
+        for name, edit in (("an extra row", extra), ("the reason changed", renamed)):
+            with self.subTest(mutant=name):
+                state, res = self._case(self._shim(), fn_edit=edit, v3_tsv="FAIL:output-mismatch")
+                self.assertEqual(state, "ABSENT\n")
+                self.assertEqual(([], 1, 0), (res.skipped, len(res.failures), len(res.errors)))
+
+    def test_d_present_with_the_join_removed_still_fails(self):
+        edit = ('    v3_join_row "$ARTDIR/v3_rel_grid.tsv" "$ARTDIR/consumer"\n', '    :\n')
+        state, res = self._case(self._shim(fake="", dash_s=True), fn_edit=edit)
+        self.assertEqual(state, "PRESENT\n")
+        self.assertEqual(([], 1, 0), (res.skipped, len(res.failures), len(res.errors)))
+        # numpy present (the stand-in) and TR12_V3_TSV not PASS: exactly the skip row is printed, and the test
+        # must still fail, because the battery's numpy is PRESENT
+        state, res = self._case(self._shim(fake="", dash_s=True), v3_tsv="FAIL:output-mismatch")
+        self.assertEqual(state, "PRESENT\n")
+        self.assertEqual(([], 1, 0), (res.skipped, len(res.failures), len(res.errors)))
+# end class TestQ1318V3JoinSkipsWithoutNumpy (Q-1318)
+
+
+class TestQ1318HeavyLockClosedAtExit(unittest.TestCase):
+    """Q-1318 (build-list item 8): a full run takes the heavy-gate lock (Q-1032) and kept its file open to
+    the end, so the run ended with `ResourceWarning: unclosed file <... .roae_heavy_gate.lock ...>`. The file
+    is now closed at exit. A child run with no test named (one test selected with a single `-k...` token,
+    which the lock code does not count as a name) takes the lock at a temporary ROAE_HEAVY_LOCK path;
+    the precondition is that the lock file was created there, and stderr must hold no ResourceWarning.
+    RED before: stderr names the lock file in a ResourceWarning."""
+
+    def test_no_resource_warning(self):
+        d = tempfile.mkdtemp(prefix="q1318_lock_")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        lock = os.path.join(d, "heavy.lock")
+        env = {k: v for k, v in os.environ.items() if k not in ("ROAE_HEAVY_LOCK_HELD", "PYTHONWARNINGS")}
+        env["ROAE_HEAVY_LOCK"] = lock
+        here = os.path.dirname(os.path.abspath(__file__))
+        r = subprocess.run([sys.executable, "-W", "default::ResourceWarning", os.path.join(here, "tests.py"),
+                            "-kTestQ1318GeneratedLegWithoutDot.test_c_gate_message_pin"],
+                           cwd=here, env=env, capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        self.assertIn("Ran 1 test", r.stderr)
+        self.assertTrue(os.path.isfile(lock), "precondition: the child did not take the lock at %s" % lock)
+        self.assertNotIn("ResourceWarning", r.stderr, r.stderr[-3000:])
+# end class TestQ1318HeavyLockClosedAtExit (Q-1318)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
@@ -87043,6 +87354,8 @@ if __name__ == "__main__":
         _q1032_path = os.environ.get("ROAE_HEAVY_LOCK", "") or os.path.join(os.path.expanduser("~"), ".roae_heavy_gate.lock")   # a lock path, not a source (TestBatchG5a)
         try:
             _q1032_fh = open(_q1032_path, "a")
+            import atexit   # Q-1318 (build-list item 8): closed at exit, so the run ends without a ResourceWarning
+            atexit.register(_q1032_fh.close)
             try:
                 fcntl.flock(_q1032_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:

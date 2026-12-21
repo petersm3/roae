@@ -45771,3 +45771,69 @@ parent tree.
 Developed with AI assistance (Claude, Anthropic). Drafted by Claude Fable 5.2 (`claude-fable-5-2`). Reviewed by OpenAI
 Codex (gpt-6.3-astra) together with CX-37I-C, in that entry's second round; D728R2-02, -03, -08 and -12 changed text
 recorded here. Codex has not read this entry as it stands after that round.
+
+## CX-37I-E — on a fresh machine without graphviz `dot`, or without numpy, two test classes failed where `tests.py` says a test that needs an optional tool skips and names it; they now skip there by name (tests.py)
+
+**2026-12-21.** **Source.** Backlog Q-1318 (replication from a clean environment). On a fresh stock Ubuntu 24.04
+machine at commit `4716d865`, with only the documented setup steps, `python3 tests.py` ran 3,365 tests with the
+optional Python modules and Lean installed and ended `FAILED (failures=3, skipped=5)`, and 3,343 tests on the same
+machine with those extras off `PATH` and ended `FAILED (failures=4, skipped=81)`. Claude Fable 5.2 read the run and
+its logs, ran the numpy case again with numpy hidden and with it present, and traced each failure to its cause.
+
+- **The claim.** Line 11 of `tests.py` says: "Stdlib only: the few tests that need numpy or pyarrow skip, naming
+  it, when it is absent." Two test classes did not skip:
+  - `TestQ984Batch44Generated`. Its test_a and test_d run GATE 8 (`scripts/doc_gates.sh generated`), which
+    regenerates `example/wave.dot.png` and `example/wave.dot.svg` with graphviz's `dot`. When `dot` is not on
+    `PATH`, GATE 8 FAILs by design, so that a missing renderer never reads as a pass. Neither test had a skip for
+    that, so on a machine without graphviz they gave three failure records from two test methods (test_a once,
+    test_d twice). test_c passed there for the wrong reason: it asserts only that each control exits 1, and
+    without `dot` GATE 8 exits 1 whatever the control does.
+  - `TestQ430V3JoinRunsInTheBattery.test_full31_writes_the_path_c_viz_reads`. Without numpy,
+    `scripts/tr12_repro.sh` skips the V3 join by name (`ROW_SKIP c_v3_fig TR12_V3_FIG SKIP:no-v3-join`), and the
+    test, which asserted the join's result, failed on that skip.
+- **The fix.**
+  - test_a, test_c and test_d skip the generated leg, with the reason "graphviz 'dot' absent: GATE 8 cannot
+    regenerate example/wave.dot.png/.svg; install graphviz", only when the leg exits non-zero and GATE 8's line
+    `[FAIL] graphviz 'dot' is not on PATH` is its only `[FAIL]` line. A second `[FAIL]`, such as a renderer that
+    gives different bytes or a hand-edited report, is still a failure. test_c skips before its exit-code
+    assertion. test_b, which also needs a FAIL line naming the plant's file and so still judges without `dot`, is
+    not changed, and neither is GATE 8.
+  - The TestQ430 test asks the battery's own `py_import_state numpy`, run with the `python3` that the battery
+    finds on `PATH` (which can differ from the interpreter running `tests.py`). Only when it prints ABSENT, and
+    after asserting that the battery printed exactly the one skip row, does the test skip, with the reason "numpy
+    absent: the V3 join (solve.py --v3-spectrum) needs it". A numpy that fails to import for another reason
+    (BROKEN) is still a failure.
+  - A full run takes the heavy-gate lock (`~/.roae_heavy_gate.lock`, or the path in `ROAE_HEAVY_LOCK`) and kept
+    its file open to the end, so the run ended with `ResourceWarning: unclosed file` naming that file. The file is
+    now closed at exit.
+- **Tests.** Three classes are new.
+  - `TestQ1318GeneratedLegWithoutDot` checks the new helper on the gate output recorded in the fresh-machine run
+    (true) and on neighbour outputs (false): one more `[FAIL]` line, a green output, an output whose only `[FAIL]`
+    is a byte mismatch of `example/wave.dot.png`, the timeout output that the leg already skips, and the `dot` line
+    without its indent; an `[ok]` line that mentions "[FAIL]" in its prose does not count. It checks the skip
+    decision with `PATH` set to an empty directory, pins the gate's exact message, and runs test_a and test_b of
+    `TestQ984Batch44Generated` in a child process whose `PATH` is a directory of links to every program except
+    `dot`: test_a must skip with the reason above and test_b must pass.
+  - `TestQ1318V3JoinSkipsWithoutNumpy` runs the TestQ430 test in-process with a `python3` shim first on `PATH`. A
+    shim that runs the real interpreter with `-S`, so that numpy cannot be imported, must give the named skip.
+    These must still fail: an `import numpy` that raises another error (BROKEN), with the join's input passing and
+    with it failing; numpy absent with an extra row printed, or with the skip row's reason changed; and numpy
+    present (a stand-in module) with the join removed, or with the join's input failing.
+  - `TestQ1318HeavyLockClosedAtExit` starts a child run that takes the lock at a temporary path and requires the
+    lock file to exist and stderr to hold no `ResourceWarning`.
+  - With the fixes taken out and the new classes kept, the classes fail (the helper and the skip decision do not
+    exist; the child's test_a fails; the `-S` shim case fails; the child names the lock file in a
+    `ResourceWarning`). Eleven neighbour mutants of the fixes were each shown to fail them: a skip of the whole
+    generated leg inside `_leg` when `shutil.which("dot")` finds nothing, the skip keyed on `shutil.which("dot")`,
+    a helper that ignores other `[FAIL]` lines, one that counts `[FAIL]` anywhere in a line, one that is true for
+    an output with no `[FAIL]`, one keyed on the word graphviz, a numpy skip on any state other than PRESENT, a
+    numpy skip without the exact-row assertion, one decided with the test's own interpreter, one that only needs
+    the skip row among the lines, and a lock close that is never registered.
+
+**Not changed.** No script, gate, canonical sha, count of solutions, verdict or measured result.
+`scripts/test_skip_allowlist.tsv` is unchanged: our pre-push certification still requires exactly the six skips
+it lists, so a certifying host without `dot` would now fail that check by name instead of failing the tests.
+
+Designed by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the fresh-machine run, which found the three
+failures' causes, the test_c false pass and the lock warning. Built and measured in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
