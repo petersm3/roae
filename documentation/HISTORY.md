@@ -14029,3 +14029,49 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   fingerprinted input. Measured by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5). Reviewed in one round by OpenAI Codex (gpt-6.3-astra), staged material only (no repository
   checkout, no NumPy in its sandbox): no blocker or major finding; three minor findings and one note were fixed.
+
+## 2026-12-21 — the scope of the enumeration: how King Wen comes to be in a budgeted run, which comparisons the enumerated set supports, a count given as a rate, and "every valid arrangement"
+
+- **Presence (Q-1251, CX-37I-C).** BRANCHES_EXPLAINED.md:515 drew King Wen's presence in the enumeration from its
+  validity. It now records King Wen's presence in the 100T and 560T canonicals and explains that the published
+  traversal reaches King Wen's leaf within its own cell's budget.
+- **The comparison set (Q-1247, Q-1249, CX-37I-C).** SEARCH_SPACE_SIZE.md:77 compared King Wen with "everything else
+  that is valid"; it now says the other orderings in a reproducible, budgeted slice, under the fixed published regime.
+  LEADERBOARD.md:28 said the project was cataloging every valid arrangement; it now says valid arrangements in
+  reproducible, budgeted slices. Two siblings found by Codex say the same now: CITATIONS.md:334-335 (budgeted slices
+  of the space, not the space) and the descriptions of `--analyze` and `--c3-dist` in SOLVE_C_CLI.md (the records of
+  the solutions file, not the whole solution set).
+- **The list of comparisons (Q-1248, Q-1253, CX-37I-C).** SEARCH_SPACE_SIZE.md:77, :91 and :113 and CRITIQUE.md:104
+  listed "complement-distance percentile, mandatory boundaries, position-1 forcing" as comparisons over the enumerated
+  set (:113 called them structural invariants the enumerations expose). The lists now give one example, the boundary
+  minimum. Position 1 is fixed by C4's definition for every valid ordering. The lists did not identify a particular
+  published percentile or specify a tie convention. Three percentiles of complement distance are reported against
+  three reference sets. On the 100T canonical the midrank percentile is 95.04%, and 9.91% of the records tie with King
+  Wen at C3's ceiling of 776. `{25, 27}` are shown to be in every working 4-set only at the two 10T datasets; at 100T
+  and 560T they are in the greedy minimum found. CRITIQUE.md:107 now says that `{25, 27}` occur in the greedy boundary
+  minimum in each of the four datasets examined, and presents partition stability as a comparison across those
+  datasets, not as something the truncation of one dataset leaves untouched. The drafts' reasons for the last two
+  items were wrong and were corrected after Codex's reviews (D728R1-01, D728R1-02, D728R2-01).
+- **Findability (Q-1247, CX-37I-C).** SEARCH_SPACE_SIZE.md:79's "a shallow, early-reachable leaf, not a deep or rare
+  one" and its "10²⁷ other solutions", a figure that came with the withdrawn distinct-canonical total, are replaced by
+  the measured fact with its scope: in the published traversal order King Wen is the first C3-valid leaf its cell's
+  search reaches (TR-4 §Sections item 6), which is a property of the order, not of King Wen. That check places King
+  Wen within its own cell only, so SEARCH_SPACE_SIZE.md:73 and CRITIQUE.md:104 no longer give a count of nodes or
+  records before King Wen surfaces. SEARCH_SPACE_SIZE.md:75 no longer calls the traversal exhaustive, no longer says
+  that under a reversed ordering King Wen would appear near the end, and gives ≈10³⁸ as the expected number of
+  independent uniform draws, with replacement, from the raw valid orderings. SEARCH_SPACE_SIZE.md:79 says that almost
+  all of the estimated ≈10³⁸ raw valid orderings lie outside what the 560T budget visits.
+- **A rate, not a count (Q-1250, CX-37I-C).** GUIDE.md:229 called the combination of the three rules common in the
+  pair-constrained family and cited the billions of enumerated orderings; it now gives the measured joint rate given
+  C1, 0.305832% of 10⁹ sampled orderings.
+- **Seen and not changed.** PROJECT_OVERVIEW.md:113 and :116 use the label "Mandatory boundaries"; line 113 scopes it
+  to the greedy minimum. SOLVE.md:516 and the label at CRITIQUE.md:5 and SOLVE.md:397 were repaired by CX-37H-U
+  (backlog Q-1328).
+- **Tests.** `TestBatchQ1247To1253TraversalScope` is new and is exact pins: the changed lines of the fourteen places
+  with the line above and below each, old phrases that must be nowhere in each page, and the sha256 of the ledger
+  entry and of this section. It lists its in-memory neighbour mutants and controls before the class, and it fails on
+  the parent tree. It does not check truth or rendering.
+- No line is added or removed on any page, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings by Claude Fable 5.2 (`claude-fable-5-2`) and OpenAI Codex (`gpt-6.2-astra`); first draft in an
+  Opus lane (claude-opus-5-5); reviewed by OpenAI Codex (`gpt-6.3-astra`) in two rounds (D728R1-01 to -09, D728R2-01
+  to -12); rulings and the revised wording by Fable. Codex has not read the text as it stands after its second round.

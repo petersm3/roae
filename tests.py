@@ -84662,6 +84662,311 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 # end class TestQ1281LineCitationsFollow
 
 
+# Neighbour mutants for TestBatchQ1247To1253TraversalScope, listed before the class.
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R19  each of the 19 wording changes put back (the old text in place of the new), one at a time
+#   N01  the dated note of the GUIDE.md place removed
+#   N02  the note of the BRANCHES_EXPLAINED.md place names CX-37H-K, not this entry
+#   F01  the three blank lines around the Implications item 1 place of SEARCH_SPACE_SIZE.md turned into fences of
+#        four, three and four backticks (the mutant OpenAI Codex built against the first draft's parity check)
+#   F02  an HTML comment opened at the end of the line above the BRANCHES_EXPLAINED.md place
+#   S01  a blank line inserted above the first SEARCH_SPACE_SIZE.md place (every place below moves)
+#   O01  the old LEADERBOARD.md sentence appended at the end of that file, outside every place
+#   O02  "position-1 forcing" appended at the end of SEARCH_SPACE_SIZE.md
+#   V01  the GUIDE.md rate loses its last digit; V02 the BRANCHES_EXPLAINED.md place widened to "10T, 100T and 560T"
+#   L01  the first entry's rate loses its last digit; L02 its quotations wrapped in an HTML comment;
+#   L03  a second copy of its heading appended; H01 one letter of the first HISTORY.md section changed
+#   L05  a second copy of the first entry's heading put at byte zero of the ledger (OpenAI Codex, D728R2-09)
+#   T01  the date of the first entry written as the literal token <DATE>; T02 its backlog row as <ROW> (D728R2-10)
+# Controls (none reported): C01 a word appended to Implications item 2 of SEARCH_SPACE_SIZE.md (two lines below a
+# place, outside its pin); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line
+# appended to GUIDE.md.
+
+
+class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
+    """Q-1247, Q-1248, Q-1249, Q-1250, Q-1251, Q-1253 (CXA below; state A of two): exact pins for that change, and
+    nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
+    two entry ids, the date and the backlog row (CXA, CXB, DATE, ROW) are written as fixed tokens, so filling
+    those four constants, and the same four strings in the pages, the ledger and HISTORY.md, needs no re-pin. A
+    pinned text that already holds one of the four tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the fourteen places, the sha256 of its changed lines together with the one line above
+        and the one line below them, at those line numbers;
+    (2) ABSENT: each phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders (a code fence or an HTML comment opened further
+    from a place than the line above it is not looked for); any line outside the pinned windows, apart from the
+    ABSENT phrases; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2, after a first form by claude-opus-5-5 and
+    OpenAI Codex's reviews (gpt-6.3-astra: D728R1-07 and D728R1-08 of that form, D728R2-09 to D728R2-11 of the
+    next)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE, ROW = "CX-37I-C", "CX-37I-D", "2026-12-21", "Q-1328"   # filled at push time, here and nowhere else in this class
+    SSS = "documentation/SEARCH_SPACE_SIZE.md"
+    CRIT = "documentation/CRITIQUE.md"
+    LB = "enumeration/LEADERBOARD.md"
+    GUIDE = "documentation/GUIDE.md"
+    BR = "documentation/BRANCHES_EXPLAINED.md"
+    CIT = "documentation/CITATIONS.md"
+    CLI = "documentation/SOLVE_C_CLI.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (SSS, 73, 73, "71124a58117235ade353d2d92514bd3907c721a44e2f968ea8b0e90aebd937cd"),
+        (SSS, 75, 75, "ff4566f910d998b9f181bfa28d09a63127cd8b4df5257d9c06605a5f3f569a38"),
+        (SSS, 77, 77, "8ecc72f3f5a504af4fe7629506dffa34fd17cf49f54fe7f644f86c546b226214"),
+        (SSS, 79, 79, "6a3e1a90c03bd8e2a72853ebd19977b39d8e64d45cd3b3e130b2dba9123fa5cb"),
+        (SSS, 91, 91, "048a3576cc07ed20702c88f26179d78f1d9bb0b9c2a4249f1416ab2e230fda03"),
+        (SSS, 113, 113, "8ba421f792d212d7b9f949392ce85bc7d8d75a0f8d2412349c7dfa65eb78dc64"),
+        (CRIT, 104, 104, "9b1176af2e1295373059e3b37551f6265baa0882d6f223e11d4f904750ef84a6"),
+        (CRIT, 107, 107, "2b90030e138074bcaae9a405aeda12c449647ae4ef889b23caf2165ab2e4775c"),
+        (LB, 28, 30, "06cbd6653c29a855428338486821b044e2c92c95a93f71463df20be6173c08b6"),
+        (GUIDE, 229, 229, "9e23eb29d1fd445fca275b3b39c7e34dfd352e72d321fac557be4270ee03be56"),
+        (BR, 515, 515, "877f6ac772e6fb76aba828669b88ccfc5f8630ffa9677efe2f7fefe1fa6dc221"),
+        (CIT, 334, 338, "9e94a01c6cf4f49a2dba65b4962352b57d35c67d25774c42db1527cb43f7ca10"),
+        (CLI, 2814, 2821, "fb6139a67314357595d7861098bcfcc5d49d427ffc622cb10b9df0c4c679b98c"),
+        (CLI, 2938, 2942, "6b5338c069697228dacdb1e6802aeb95f8366ccc1ae5aae6c938246ce1903dbf"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it); %CXA% stands for the first entry's id
+        (SSS, "first few billion"),
+        (SSS, "exhaustive depth-first"),
+        (SSS, "would indeed require"),
+        (SSS, "everything else that is valid"),
+        (SSS, "complement-distance percentile"),
+        (SSS, "position-1 forcing"),
+        (SSS, "mandatory boundaries"),
+        (SSS, "structural invariants"),
+        (SSS, "10²⁷ other"),
+        (SSS, "early-reachable"),
+        (SSS, "deep or rare"),
+        (SSS, "depth beyond"),
+        (CRIT, "surfaces King Wen"),
+        (CRIT, "complement-distance percentile"),
+        (CRIT, "position-1 forcing"),
+        (LB, "cataloging every"),
+        (LB, "every valid arrangement"),
+        (GUIDE, "combination is common"),
+        (GUIDE, "lists billions"),
+        (BR, "shows up in the enumeration"),
+        (CIT, "THAT distribution"),
+        (CLI, "entire solution set"),
+        (CLI, "solution-space distribution"),
+        (CLI, "whole population"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, "## %CXA% — the scope of the enumeration at fourteen places on seven pages",
+         "4ec359af585c77a9b60cf333d2ced3b6b28e95eaa26614ebeab1f18832261128"),
+        (HIST, "## %DATE% — the scope of the enumeration: how King Wen comes to be in a budgeted run",
+         "35855b2acddad2e5e92c268626aeb4d181a159527c98f906c9612af4412527d5"),
+    )
+    REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
+        (SSS, "side the node budget of a single cell",
+         " the first few billion nodes"),
+        (SSS, " depth-first traversal in a fixed order, cut off in each cell by a node budget",
+         "n exhaustive depth-first traversal in a fixed order"),
+        (SSS, "For independent uniform draws with replacement from the ≈10³⁸ raw valid orderings, the expected number of draws to hit King Wen specifically would be about 10³⁸",
+         "King Wen's prefix (its first few pairs) is visited early in the ordered DFS, so its leaf is reached early; reverse the ordering and the same solution would appear near the \"end.\" Drawing orderings *uniformly at random* would indeed require ≈10³⁸ draws to hit King Wen specifically"),
+        (SSS, "a reproducible, budgeted slice of the rest of the valid space — so that properties of King Wen (for example, the boundary minimum: how many boundary matches it takes to single King Wen out within a dataset, [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md)) can be measured *relative to* the other orderings in that slice, under the fixed published regime (scoped below, under \"Why this changes no finding\")",
+         "the rest of the valid space — so King Wen's properties (complement-distance percentile, mandatory boundaries, position-1 forcing) can be measured *relative to* everything else that is valid"),
+        (SSS, ", and in the published traversal order it is the first C3-valid leaf that cell's search reaches ([TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md) §Sections item 6). Almost all of the estimated ≈10³⁸ raw valid orderings lie outside the portions of the search trees visited at the 560T budget. That King Wen's leaf is reached early in its cell is a property of this traversal order, not of King Wen (next section)",
+         " and is reached within that cell's shallow budgeted region. We never traverse 10²⁷ other solutions before it — the ≈10³⁸ total is spread across all cells and, overwhelmingly, across the **depth beyond every cell's budget**. King Wen is a shallow, early-reachable leaf, not a deep or rare one"),
+        (SSS, "** (for example, the boundary minimum) ar",
+         "** (complement-distance percentile, mandatory boundaries, position-1 forcing) ar"),
+        (SSS, "relative comparisons** they support under the fixed published regime (for example, the boundary minimum; scoped under \"Why this changes no finding\" abov",
+         "structural invariants** they expose (mandatory boundaries, KW's position-1 forcing, complement-distance percentil"),
+        (CRIT, "a budgeted enumeration of ~10¹⁰ records (the 560T canonical) contains King Wen, when the valid set is estimated at ~10³⁸ raw orderings,",
+         "the enumeration surfaces King Wen after ~10¹⁰ records rather than ~10³⁸"),
+        (CRIT, "for example, the boundary minimum",
+         "complement-distance percentile, mandatory boundaries, position-1 forcing"),
+        (CRIT, "e partition-stability findings are comparisons across the datasets tested. For example, `{25, 27}` occur in the greedy boundary minimum in each of the four datasets examined in [PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md). The truncation does",
+         "is does NOT affect the partition-stable findings (`{25, 27}` mandatory boundaries, KW position-1 forcing, the yield-DENSITY-class results, etc.) — those depend on relative comparisons within the same uniformly-truncated dataset. It DOES"),
+        (LB, "catalogs valid arrangements in reproducible, budgeted slices (the full set is far too large to enumerate)",
+         "is cataloging every valid arrangement"),
+        (GUIDE, ", where C1 holds by construction, 0.305832% of 10⁹ sampled orderings also satisfied C2 and C3 (the measured joint rate given C1; [SOLVE_SUMMARY.md](SOLVE_SUMMARY.md)",
+         " the combination is common (the enumeration itself lists billions"),
+        (BR, "and the 100T and 560T canonicals record it as present. Validity alone would not put it there. In the published traversal order, King Wen is the first C3-valid leaf reached in its own cell (see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) on why King Wen is found early)",
+         "so it shows up in the enumeration"),
+        (CIT, "budgeted slices of ",
+         ""),
+        (CIT, "the orderings in those slices",
+         "THAT distribution"),
+        (CLI, "all records of the solutions file",
+         "the entire solution set"),
+        (CLI, "distribution of that file's records",
+         "solution-space distribution"),
+        (CLI, "the records of the solutions file (si",
+         "the solution set (si"),
+        (CLI, "all of the file's records",
+         "the whole population"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return (s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+                .replace(self.ROW, "<ROW>"))
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>", "<ROW>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(self._fill(phrase))
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (self._fill(phrase), n, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+
+        def n01(t):
+            i = t[self.GUIDE].find(" *(Reworded %s, %s:" % (self.DATE, self.CXA))
+            self.assertGreaterEqual(i, 0, "mutant precondition: the GUIDE.md note is not there")
+            j = t[self.GUIDE].index(")*", i) + 2
+            t[self.GUIDE] = t[self.GUIDE][:i] + t[self.GUIDE][j:]
+        M.append(("N01", n01))
+        M.append(("N02", lambda t: self._rep(t, self.BR, "*(Reworded %s, %s: this line drew" % (self.DATE, self.CXA),
+                                             "*(Reworded %s, CX-37H-K: this line drew" % self.DATE)))
+
+        def f01(t):
+            lines = t[self.SSS].split("\n")
+            self.assertEqual([lines[109], lines[111], lines[113]], ["", "", ""], "mutant precondition: blank lines")
+            lines[109], lines[111], lines[113] = "````", "```", "````"
+            t[self.SSS] = "\n".join(lines)
+        M.append(("F01", f01))
+        M.append(("F02", lambda t: self._line(t, self.BR, 514, lambda l: l + " <!--")))
+
+        def s01(t):
+            lines = t[self.SSS].split("\n")
+            lines.insert(72, "")
+            t[self.SSS] = "\n".join(lines)
+        M.append(("S01", s01))
+        M.append(("O01", lambda t: t.__setitem__(self.LB, t[self.LB] + "This project is cataloging every valid arrangement\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.SSS, t[self.SSS] + "position-1 forcing\n")))
+        M.append(("V01", lambda t: self._rep(t, self.GUIDE, "0.305832% of 10⁹ sampled", "0.30583% of 10⁹ sampled")))
+        M.append(("V02", lambda t: self._rep(t, self.BR, "and the 100T and 560T canonicals record",
+                                             "and the 10T, 100T and 560T canonicals record")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "0.305832%", "0.30583%", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**What was published, and what it says now.**\n",
+                      "**What was published, and what it says now.**\n<!--\n", i)
+            self._rep(t, rel, "\n**Why.**", "\n-->\n**Why.**", i)
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**Presence (", "**Presense (", i)
+        M.append(("H01", h01))
+
+        def l05(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = self._fill(head) + "\n" + t[rel]
+        M.append(("L05", l05))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("T01", t01))
+
+        def t02(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "(backlog %s)" % self.ROW, "(backlog <ROW>)", i)
+        M.append(("T02", t02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nD728_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SSS, 115, lambda l: l + " later")                       # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.GUIDE] = t[self.GUIDE] + "A later line.\n"                          # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestBatchQ1247To1253TraversalScope
+
+
 # Neighbour mutants for TestQ1328SampleScope, listed before the class.
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R43  each of the 43 wording changes put back (the old text in place of the new), one at a time

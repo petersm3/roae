@@ -512,7 +512,7 @@ see [CANONICAL_HASHES.md](CANONICAL_HASHES.md) §Deprecated.
 What this tells us about King Wen:
 
 - **King Wen is one of these.** Its specific ordering is a valid C1-C5
-  solution, so it shows up in the enumeration.
+  solution, and the 100T and 560T canonicals record it as present. Validity alone would not put it there. In the published traversal order, King Wen is the first C3-valid leaf reached in its own cell (see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) on why King Wen is found early). *(Reworded 2026-12-21, CX-37I-C: this line drew King Wen's presence in the enumeration from its validity alone; [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes it.)*
 - **King Wen is NOT mathematically forced.** With BILLIONS of other
   valid orderings, the constraints alone don't pick out King Wen.
 - **King Wen MAY be statistically special — but the tested measures say

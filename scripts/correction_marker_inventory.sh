@@ -545,7 +545,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-gives-the-5000-trial-modes'),
     ('documentation/GUIDE.md', 'c398db7af695'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands)
         ('1', 'reviewed:paragraph-already-gives-the-optimality-characterization'),
-    ('documentation/GUIDE.md', '28719d8be772'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands)
+    ('documentation/GUIDE.md', '8c6a894b0f1f'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands); re-keyed 2026-12-21, CX-37I-C (was 28719d8be772): another sentence of the line was reworded and a dated note put on it; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:sentence-already-states-the-sampler-scoped-rate-bound'),
     ('documentation/GUIDE.md', '8359ad050331'):
         ('1', 'reviewed:entry-already-states-the-attainment-quantifier'),
@@ -809,7 +809,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-says-not-to-something-unique'),
     ('documentation/SOLVE_C_CLI.md', '146211320601'):
         ('2', 'reviewed:only-warning-that-the-pipeline-reproduces-figures-withdrawn-as-evidence'),
-    ('documentation/SOLVE_C_CLI.md', '1b2fae92923a'):
+    ('documentation/SOLVE_C_CLI.md', '95b718704da9'):  # re-keyed 2026-12-21, CX-37I-C (was 1b2fae92923a): another sentence of the line was reworded and a dated note put on it; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:dated-change-note;not-a-correction-of-a-claim'),
     ('documentation/SOLVE_C_CLI.md', '1c1c6dba49b7'):
         ('1', 'reviewed:entry-already-reports-the-order-48-group'),

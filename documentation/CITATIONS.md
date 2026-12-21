@@ -331,11 +331,11 @@ publications of record.
 The following projects independently measure statistical properties of
 the King Wen sequence by comparing it against a population of random
 permutations of all 64 hexagrams. ROAE's framing is different — we
-enumerate the space of orderings satisfying constraints C1–C5 and
-compare KW against THAT distribution — but several of our findings
+enumerate budgeted slices of the space of orderings satisfying constraints C1–C5 and
+compare KW against the orderings in those slices — but several of our findings
 align mathematically with this body of work and ROAE should
 acknowledge prior/parallel statements of the same phenomenon where
-applicable.
+applicable. (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37I-C)
 
 - **Chan, Augustin** (2026-04-10). *Statistical Properties of the
   King Wen Sequence: An Anti-Habituation Structure That Does Not

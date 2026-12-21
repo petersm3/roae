@@ -2811,14 +2811,14 @@ e.g., `01_full_5T_2026_04_29/`, `02_extend_dead_50T_2026_04_30/`.
 solve --analyze [solutions.bin]
 ```
 
-Computes statistics across the entire solution set: complement-
+Computes statistics across all records of the solutions file: complement-
 distance distribution, position-2 marginal distribution, line-
 autocorrelation per position, K-N pair-frequency tables,
 boundary-uniqueness exhaustive search, and more. *(2026-09-26, Q-839 sibling sweep: it takes at most one argument, the solutions file; any further argument is refused with exit 2 and an `ANALYZE_ARGS=REFUSED` line. Before that it was accepted and silently ignored.)*
 
 Outputs a long human-readable report to stdout. Used during
 research to characterize where King Wen sits in the
-solution-space distribution. ⚠ *(Label changed 2026-09-25, Q-830: §[9]'s second list, the ten boundary pairs with the lowest overlap coefficient joint/min(single), printed in descending order, is now headed "lowest-OVERLAP". It was headed "most-INDEPENDENT", which that ratio cannot measure. Analyze logs archived before this date keep the old heading. Only the heading changed; every figure prints as before.)* ⚠ *(Changed 2026-09-26, V3A-134#9: §[25], the per-sub-branch table read from the `checkpoint.txt` beside the input file, kept only the first 4,096 checkpoint lines, dropped `pair3`/`orient3`, gave each depth-3 row the records of its whole depth-2 prefix, and counted a resumed cell once per line. It now prints one row per cell (the later line wins) with that cell's own records in the input file, and says how many lines it replaced or skipped. §[25] and §[27] now also read the per-thread `checkpoint_t<N>.txt` files that workers have written since task #106; before, they read `checkpoint.txt` alone, which on such a run holds only the lines written at startup for promoted shards. Analyze logs archived before this date keep the old table. Also 2026-09-26, Q-331 item 3: §[22]'s line "KW percentile within C1-C5 dataset" now reads "Share of records with cd <= KW's cd (at-or-below CDF, not a null percentile)"; the value is unchanged and is 100% by C3.)*
+distribution of that file's records. ⚠ *(Label changed 2026-09-25, Q-830: §[9]'s second list, the ten boundary pairs with the lowest overlap coefficient joint/min(single), printed in descending order, is now headed "lowest-OVERLAP". It was headed "most-INDEPENDENT", which that ratio cannot measure. Analyze logs archived before this date keep the old heading. Only the heading changed; every figure prints as before.)* ⚠ *(Changed 2026-09-26, V3A-134#9: §[25], the per-sub-branch table read from the `checkpoint.txt` beside the input file, kept only the first 4,096 checkpoint lines, dropped `pair3`/`orient3`, gave each depth-3 row the records of its whole depth-2 prefix, and counted a resumed cell once per line. It now prints one row per cell (the later line wins) with that cell's own records in the input file, and says how many lines it replaced or skipped. §[25] and §[27] now also read the per-thread `checkpoint_t<N>.txt` files that workers have written since task #106; before, they read `checkpoint.txt` alone, which on such a run holds only the lines written at startup for promoted shards. Analyze logs archived before this date keep the old table. Also 2026-09-26, Q-331 item 3: §[22]'s line "KW percentile within C1-C5 dataset" now reads "Share of records with cd <= KW's cd (at-or-below CDF, not a null percentile)"; the value is unchanged and is 100% by C3.)* ⚠ *(Reworded 2026-12-21, CX-37I-C: this description said the statistics are taken across the whole solution set and place King Wen in the distribution of the solution space; the command reads the records of one solutions file. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
 
 `-fopenmp` parallelizes the hot loops in this subcommand.
 
@@ -2935,11 +2935,11 @@ solve --c3-dist [SOLUTIONS_BIN]
 ```
 
 `--analyze` fast-path that emits **only** the C3 complement-distance
-histogram over the solution set (sibling of `--c3-min`; the same C3
-observable, tabulated across the whole population rather than reduced to
+histogram over the records of the solutions file (sibling of `--c3-min`; the same C3
+observable, tabulated across all of the file's records rather than reduced to
 the minimum). Runs the analyze reader with the `c3dist_only` flag set, so
 it skips the other analyze passes. `SOLUTIONS_BIN` defaults to
-`solutions.bin`. Read-only; sha-neutral. *(2026-09-26, Q-839 sibling sweep: it takes at most one argument, the solutions file; any further argument is refused with exit 2 and a `C3_DIST_ARGS=REFUSED` line. Before that it was accepted and silently ignored.)*
+`solutions.bin`. Read-only; sha-neutral. *(2026-09-26, Q-839 sibling sweep: it takes at most one argument, the solutions file; any further argument is refused with exit 2 and a `C3_DIST_ARGS=REFUSED` line. Before that it was accepted and silently ignored.)* ⚠ *(Reworded 2026-12-21, CX-37I-C: this description said the histogram is over the solution set, tabulated across the population as a whole; it is over the records of the solutions file given. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
 
 ### --yield-report
 

@@ -45418,3 +45418,263 @@ a test that a temp path holding "numpy" could fail, and a byte-equality claim th
 support) and one note (the import-block probe, the dispatch to numpy, and the token branch) were fixed before
 this commit. Codex reviewed the staged material only: it had no repository checkout and no NumPy in its sandbox.
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37I-C — the scope of the enumeration at fourteen places on seven pages: how King Wen comes to be in a budgeted run, which comparisons the enumerated set supports, a count given as a rate, and "every valid arrangement" (documentation/SEARCH_SPACE_SIZE.md; documentation/CRITIQUE.md; enumeration/LEADERBOARD.md; documentation/GUIDE.md; documentation/BRANCHES_EXPLAINED.md; documentation/CITATIONS.md; documentation/SOLVE_C_CLI.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-21.** **Source.** Backlog Q-1247, Q-1248, Q-1249, Q-1250, Q-1251 and Q-1253. CX-37H-K, under "Seen and not
+changed here", recorded three of these sentences for later work: SEARCH_SPACE_SIZE.md line 79, the list on line 113,
+and LEADERBOARD.md line 28; Claude Fable 5.2 found them in its adversarial review of that change. OpenAI Codex's
+review of that change (gpt-6.2-astra) found GUIDE.md line 229 (D728-02), BRANCHES_EXPLAINED.md lines 514-515 and
+SEARCH_SPACE_SIZE.md line 75 (D728-05) and SEARCH_SPACE_SIZE.md line 77 (D728-04, D728-05), and its confirmation round
+raised the "complement-distance percentile" item (D728C-01). Codex's review of a first draft of this entry
+(gpt-6.3-astra, findings D728R1-01 to -09) found more places and corrected two of the draft's reasons, and its second
+round (findings D728R2-01 to -12) corrected further wording; each is named where it applies. Line numbers are those of
+the parent tree. No line is added or removed: each change is made inside its line, and each of the fourteen changed
+passages has a note that points here. Thirteen of the notes are dated. The note in CITATIONS.md is the undated pointer
+that page uses: its body takes no dated pointer.
+
+**What was published, and what it says now.**
+- **SEARCH_SPACE_SIZE.md line 73** (sibling of Codex D728R1-03, found in this revision). Was: "not surface it in the
+  first few billion nodes?" Now: "not surface it inside the node budget of a single cell?"
+- **SEARCH_SPACE_SIZE.md line 75** (Q-1247; "exhaustive": Codex D728R1-04; the sentence about a reversed ordering:
+  Codex D728R2-05). Was: "It is an exhaustive depth-first traversal in a fixed order, not uniform random sampling."
+  Now: "It is a depth-first traversal in a fixed order, cut off in each cell by a node budget, not uniform random
+  sampling."
+- **SEARCH_SPACE_SIZE.md line 75** (Q-1247; "exhaustive": Codex D728R1-04; the sentence about a reversed ordering:
+  Codex D728R2-05). Was: "King Wen's prefix (its first few pairs) is visited early in the ordered DFS, so its leaf is
+  reached early; reverse the ordering and the same solution would appear near the "end." Drawing orderings *uniformly
+  at random* would indeed require ≈10³⁸ draws to hit King Wen specifically — but that is not what the enumeration
+  does." Now: "For independent uniform draws with replacement from the ≈10³⁸ raw valid orderings, the expected number
+  of draws to hit King Wen specifically would be about 10³⁸ — but that is not what the enumeration does."
+- **SEARCH_SPACE_SIZE.md line 77** (Q-1247, Q-1248, Q-1253). Was: "The enumeration's purpose is not to *find* King Wen
+  but to enumerate its **neighbours** — the rest of the valid space — so King Wen's properties (complement-distance
+  percentile, mandatory boundaries, position-1 forcing) can be measured *relative to* everything else that is valid."
+  Now: "The enumeration's purpose is not to *find* King Wen but to enumerate its **neighbours** — a reproducible,
+  budgeted slice of the rest of the valid space — so that properties of King Wen (for example, the boundary minimum:
+  how many boundary matches it takes to single King Wen out within a dataset,
+  [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md)) can be measured *relative to* the other orderings in that slice, under
+  the fixed published regime (scoped below, under "Why this changes no finding")."
+- **SEARCH_SPACE_SIZE.md line 79** (Q-1247; the depth wording: Codex D728R1-04, D728R2-06). Was: "King Wen belongs to
+  exactly one cell and is reached within that cell's shallow budgeted region. We never traverse 10²⁷ other solutions
+  before it — the ≈10³⁸ total is spread across all cells and, overwhelmingly, across the **depth beyond every cell's
+  budget**. King Wen is a shallow, early-reachable leaf, not a deep or rare one." Now: "King Wen belongs to exactly
+  one cell, and in the published traversal order it is the first C3-valid leaf that cell's search reaches
+  ([TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md) §Sections item 6). Almost all of the estimated ≈10³⁸ raw valid
+  orderings lie outside the portions of the search trees visited at the 560T budget. That King Wen's leaf is reached
+  early in its cell is a property of this traversal order, not of King Wen (next section)."
+- **SEARCH_SPACE_SIZE.md line 91** (Q-1248, Q-1253). Was: "(2) the claims that are **relative comparisons over the
+  enumerated set** (complement-distance percentile, mandatory boundaries, position-1 forcing) are properties" Now:
+  "(2) the claims that are **relative comparisons over the enumerated set** (for example, the boundary minimum) are
+  properties"
+- **SEARCH_SPACE_SIZE.md line 113** (Q-1248, Q-1253). Was: "The scientific value of the enumerations is therefore in
+  the **structural invariants** they expose (mandatory boundaries, KW's position-1 forcing, complement-distance
+  percentile), not in "how many" or in approaching completeness." Now: "The scientific value of the enumerations is
+  therefore in the **relative comparisons** they support under the fixed published regime (for example, the boundary
+  minimum; scoped under "Why this changes no finding" above), not in "how many" or in approaching completeness."
+- **CRITIQUE.md line 104** (Q-1253; the opening sentence: Codex D728R1-03). Was: "That the enumeration surfaces King
+  Wen after ~10¹⁰ records rather than ~10³⁸ is a consequence of three *setup* choices" Now: "That a budgeted
+  enumeration of ~10¹⁰ records (the 560T canonical) contains King Wen, when the valid set is estimated at ~10³⁸ raw
+  orderings, is a consequence of three *setup* choices"
+- **CRITIQUE.md line 104** (Q-1253; the opening sentence: Codex D728R1-03). Was: "The findings that are **relative
+  comparisons over the enumerated set** — complement-distance percentile, mandatory boundaries, position-1 forcing —
+  are properties" Now: "The findings that are **relative comparisons over the enumerated set** — for example, the
+  boundary minimum — are properties"
+- **CRITIQUE.md line 107** (sibling of Q-1248, found by the search below; the sentence about partition stability:
+  Codex D728R2-07). Was: "This does NOT affect the partition-stable findings (`{25, 27}` mandatory boundaries, KW
+  position-1 forcing, the yield-DENSITY-class results, etc.) — those depend on relative comparisons within the same
+  uniformly-truncated dataset. It DOES affect any claim" Now: "The partition-stability findings are comparisons across
+  the datasets tested. For example, `{25, 27}` occur in the greedy boundary minimum in each of the four datasets
+  examined in [PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md). The truncation does affect any
+  claim"
+- **enumeration/LEADERBOARD.md line 28** (Q-1249). Was: "This project is cataloging every valid arrangement" Now:
+  "This project catalogs valid arrangements in reproducible, budgeted slices (the full set is far too large to
+  enumerate)"
+- **GUIDE.md line 229** (Q-1250). Was: "within the pair-constrained family the combination is common (the enumeration
+  itself lists billions), so its specificity" Now: "within the pair-constrained family, where C1 holds by
+  construction, 0.305832% of 10⁹ sampled orderings also satisfied C2 and C3 (the measured joint rate given C1;
+  [SOLVE_SUMMARY.md](SOLVE_SUMMARY.md)), so its specificity"
+- **BRANCHES_EXPLAINED.md line 515** (Q-1251; its second sentence: Codex D728R2-04). Was: "solution, so it shows up in
+  the enumeration." Now: "solution, and the 100T and 560T canonicals record it as present. Validity alone would not
+  put it there. In the published traversal order, King Wen is the first C3-valid leaf reached in its own cell (see
+  [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) on why King Wen is found early)."
+- **CITATIONS.md line 334** (sibling of Q-1249, Codex D728R1-05). Was: "enumerate the space of orderings satisfying
+  constraints C1–C5 and" Now: "enumerate budgeted slices of the space of orderings satisfying constraints C1–C5 and"
+- **CITATIONS.md line 335** (the same sentence). Was: "compare KW against THAT distribution — but several of our
+  findings" Now: "compare KW against the orderings in those slices — but several of our findings"
+- **SOLVE_C_CLI.md line 2814** (sibling, Codex D728R1-05). Was: "Computes statistics across the entire solution set:
+  complement-" Now: "Computes statistics across all records of the solutions file: complement-"
+- **SOLVE_C_CLI.md line 2821** (the same description). Was: "solution-space distribution. ⚠ *(Label changed
+  2026-09-25, Q-830:" Now: "distribution of that file's records. ⚠ *(Label changed 2026-09-25, Q-830:"
+- **SOLVE_C_CLI.md line 2938** (sibling, Codex D728R1-05). Was: "histogram over the solution set (sibling of
+  `--c3-min`; the same C3" Now: "histogram over the records of the solutions file (sibling of `--c3-min`; the same C3"
+- **SOLVE_C_CLI.md line 2939** (the same description). Was: "observable, tabulated across the whole population rather
+  than reduced to" Now: "observable, tabulated across all of the file's records rather than reduced to"
+
+The fourteen notes appear on the following lines: SEARCH_SPACE_SIZE.md lines 73, 75, 77, 79, 91 and 113; CRITIQUE.md
+lines 104 and 107; LEADERBOARD.md line 30; GUIDE.md line 229; BRANCHES_EXPLAINED.md line 515; CITATIONS.md line 338;
+SOLVE_C_CLI.md lines 2821 and 2942. The note on CITATIONS.md line 338 reads "(scoped; [CORRECTIONS](CORRECTIONS.md)
+CX-37I-C)".
+
+**Why.**
+1. *Validity is not presence (BRANCHES_EXPLAINED.md).* A canonical keeps one representative per distinct pair ordering
+   found within the budget (SEARCH_SPACE_SIZE.md lines 9 and 11). TR-5 (§"The twins-absent-from-560T demonstration")
+   records 23 valid orderings, King Wen's record-level twins, absent from the 560T canonical, and SEARCH_SPACE_SIZE.md
+   §"Is finding King Wen early then an artifact of our setup?" says that a different variable/value ordering could
+   leave King Wen's own leaf out of a same-budget run. That King Wen is in the 100T and 560T canonicals is recorded by
+   those runs: the 560T entry of CANONICAL_HASHES.md ("King Wen found: YES") and the 100T run's README ("King Wen
+   present: YES"). Only those two are named in the new text. Its second sentence gives what is measured about King
+   Wen's own leaf: in the published traversal order it is the first C3-valid leaf its cell's search reaches (TR-4
+   §Sections item 6). The text does not say that a run holds King Wen only if it reaches that leaf: records are
+   deduplicated with the orientation bit masked (CANONICAL_HASHES.md line 619), so a record stands for a pair ordering
+   (Codex D728R2-04).
+2. *The comparison set is the enumerated slice (SEARCH_SPACE_SIZE.md line 77; LEADERBOARD.md; CITATIONS.md;
+   SOLVE_C_CLI.md).* The ≈10³⁸ space cannot be exhausted (SEARCH_SPACE_SIZE.md line 113), each canonical is a budgeted
+   slice (line 115), and since 2026-09-01 the page's line 91 has scoped the comparisons to the enumerated set under
+   the fixed published regime. Line 77 still compared King Wen with "everything else that is valid"; LEADERBOARD.md
+   said the project was cataloging every valid arrangement; CITATIONS.md said the project enumerates the space of
+   C1–C5 orderings and compares King Wen "against THAT distribution"; and SOLVE_C_CLI.md described `--analyze` and
+   `--c3-dist` as working over "the entire solution set", "the solution-space distribution" and "the whole
+   population", where each command reads the records of one solutions file. All now say slice, or the records of the
+   file.
+3. *Position-1 forcing is not a comparison over the enumerated set (SEARCH_SPACE_SIZE.md lines 77, 91 and 113;
+   CRITIQUE.md lines 104 and 107).* Position 1 is fixed by C4's definition for every valid ordering (SOLVE_SUMMARY.md
+   line 182, "Fixed by C4's definition"). It is therefore the same in every dataset and in the full space, is not
+   exposed by an enumeration, and does not distinguish King Wen. It is dropped from the five lists.
+4. *"Complement-distance percentile" did not say which percentile (SEARCH_SPACE_SIZE.md lines 77, 91 and 113;
+   CRITIQUE.md line 104).* The lists did not identify a particular published percentile or specify how ties were
+   counted. Three percentiles of complement distance are published, against three reference sets. CRITIQUE.md line 93
+   reports the 0th percentile against unconstrained random permutations. The 3.9th percentile, labelled with the
+   population of every rule except C3, is flagged and withdrawn from citation; it is a statistic of the
+   13,296-ordering `solve.py` differential slice, not of the canonical records (CRITIQUE.md lines 93 and 732). Over
+   the records of the 100T canonical, DISTRIBUTIONAL_ANALYSIS.md (the table headed "KW percentile") gives the
+   `c3_total` marginal as 95.04%: 3,092,219,648 records are below King Wen's 776 and 340,179,649 are equal to it, of
+   3,432,399,297, and 95.04% is the share below plus half the share equal. Of these three figures, only the third
+   describes the 100T canonical. C3 caps every record at King Wen's own value of 776 (CRITIQUE.md line 93). At that
+   ceiling the midrank percentile is 100% minus half the percentage of records tied with King Wen. The tie share
+   itself is 9.91% (LEADERBOARD.md line 5). The item is dropped from the four lists. A first draft of this entry said
+   that the withdrawn 3.9th percentile was the only published percentile of complement distance; that was wrong, and
+   the 95.04% figure shows it (Codex D728R1-01; D728R2-01 and D728R2-03 corrected the account given here of the 95.04%
+   figure and of what the lists left out).
+5. *"Mandatory boundaries" becomes the boundary minimum (the same four lists; CRITIQUE.md line 107).* What is shown
+   for `{25, 27}` depends on the dataset. At the two 10T datasets the search over all C(31, 4) four-subsets finds
+   `{25, 27}` in every working four-set, in both partitions, while the other two boundaries differ between d2 and d3
+   (SOLVE_SUMMARY.md lines 216-221; the d3 analysis was run on the 2026-04-18 file `f7b8c4fb…`, since deprecated,
+   BOUNDARY_MINIMUM.md footnote 1). At 100T and 560T no four-set works, the five-subsets were not enumerated, and
+   `{25, 27}` are shown only to be in the one greedy minimum found (PARTITION_STABILITY_BOUNDARIES.md, "Scope of that
+   claim" and §"Limits and scope"). So the lists now give, as their example of a comparison over an enumerated set,
+   the boundary minimum: the number of boundary matches needed to single King Wen out within a dataset, 4 at d3 10T
+   and 5 at 100T and 560T (BOUNDARY_MINIMUM.md). CRITIQUE.md line 107 now says that `{25, 27}` occur in the greedy
+   boundary minimum in each of the four datasets examined in PARTITION_STABILITY_BOUNDARIES.md (its result table, last
+   column). The same line said that the truncation of each cell's count "does NOT affect" the partition-stable
+   findings because they "depend on relative comparisons within the same uniformly-truncated dataset". The stability
+   is observed by comparing four separately measured datasets, and no measurement says what a deeper walk would leave
+   of it, so the line now states the comparison and its scope, and "It DOES affect" becomes "The truncation does
+   affect" (Codex D728R2-07). The list's last item, "the yield-DENSITY-class results", is not kept: the line does not
+   identify them. A first draft of this entry gave as its reason that the mandatory boundaries are
+   partition-dependent; SOLVE_SUMMARY.md lines 216-221 say the opposite of the pair `{25, 27}` at 10T, and it is the
+   other boundaries that depend on the partition (Codex D728R1-02).
+6. *"Structural invariants" (SEARCH_SPACE_SIZE.md line 113).* The comparisons over the enumerated records are not
+   claimed invariant under traversal reordering (line 91 and the 2026-09-01 note under it), and position 1 is a
+   consequence of C4's definition, not something an enumeration exposes. "Invariants … they expose" becomes "relative
+   comparisons they support under the fixed published regime".
+7. *Findability, in this traversal order and within King Wen's own cell (SEARCH_SPACE_SIZE.md lines 73, 75 and 79;
+   CRITIQUE.md line 104).* "A shallow, early-reachable leaf, not a deep or rare one" stated the early find without its
+   scope; the next section of the same page says the early find is a property of the setup. "Rare" named no
+   population. The new text gives the measured fact with its scope: under the published order King Wen is the first
+   C3-valid leaf its cell's search reaches (TR-4 §Sections item 6, with its check command). That check places King Wen
+   within its own cell only. Line 73's "in the first few billion nodes" and CRITIQUE.md line 104's "after ~10¹⁰
+   records" read as a rank in a run as a whole; no such rank is measured, and 10¹⁰ is the number of records the 560T
+   run wrote, not a count of what came before King Wen. Both now say what is recorded: King Wen's leaf inside one
+   cell's node budget, and King Wen's presence in the 560T canonical. The dropped "We never traverse 10²⁷ other
+   solutions before it" came into the page in its first commit (`412ea370`), together with line 113's "≈1 part in
+   10²⁷", and is of the same size: the distinct-canonical total that line 113 gave, now withdrawn (the 2026-08-24
+   marker on that line), divided by the 560T count of about 1.05×10¹⁰. The page gives no other derivation of the
+   figure. Two inherited descriptions of the search are corrected with it (Codex D728R1-04): line 75 called the
+   traversal "exhaustive", where the published runs are cut off by node budgets (the same page's line 79, "each with
+   its own node budget"; SOLVE_SUMMARY.md line 178, of the 10T runs), and line 79 put the unvisited part of the space
+   at a "depth beyond every cell's budget", where the budgets count nodes and every complete ordering lies at the same
+   depth, 32 pairs. Line 79 now makes the statement of the whole and not of each cell: the 560T run's budget is
+   158,364 cells of 3,536,157,207 nodes each, about 5.6×10¹⁴ nodes in all, against an estimated 1.33×10³⁸ raw valid
+   orderings (Codex D728R2-06). Line 75 also said that King Wen's "leaf is reached early" because its prefix is
+   visited early, and that with the ordering reversed "the same solution would appear near the "end."" An early prefix
+   does not by itself give an early leaf, and under a node budget a reversed order may not reach King Wen's leaf at
+   all, as the next section of the same page says; the sentence is removed (Codex D728R2-05).
+8. *A mean stated as a requirement (SEARCH_SPACE_SIZE.md line 75).* For independent uniform draws with replacement
+   from the raw valid orderings, the expected number of draws to hit one ordering is the number of orderings, about
+   1.33×10³⁸ by the page's estimate; any one run may need more or fewer. The new text says which orderings are drawn
+   from and that the figure is an expected number.
+9. *A count given as a rate (GUIDE.md).* "Common" is a rate; "the enumeration itself lists billions" is a count of
+   enumerated orderings, which says nothing about how often the combination occurs among pair-constrained orderings.
+   The measured rate is on SOLVE_SUMMARY.md line 292: 0.305832% given C1, over 10⁹ draws. The word "common" is not
+   kept: the clause now gives the rate and lets the reader judge.
+
+**Sibling search.** Run on the parent tree, without the ledger, HISTORY.md, HISTORY_INDEX.md, tests.py and the `.tsv`
+registries: `git grep -n -I -E 'every valid arrangement|cataloging|everything else that is valid|rest of the valid
+space|THAT distribution|entire solution set|solution-space distribution|whole population|all valid orderings|every
+valid ordering|shows up in the enumeration|appears in the enumeration|lists billions|combination is common|position-1
+forcing|position 1 forcing|complement-distance percentile|structural invariants|mandatory
+boundaries|early-reachable|deep or rare|10²⁷ other|first few billion|surfaces King Wen|exhaustive depth-first|would
+indeed require|depth beyond' 4716d865 -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'
+':!documentation/HISTORY_INDEX.md' ':!tests.py' ':!*.tsv'` (the pattern is one line, with single spaces; `4716d865` is
+the commit the search was run on). It returned 62 lines. 15 are lines changed here, each repaired; the entry's other
+changed lines (CITATIONS.md lines 334 and 338, SOLVE_C_CLI.md lines 2938 and 2942, LEADERBOARD.md line 30) belong to
+the same passages. 47 are left as they are:
+- 28 state or cite a result proved for the whole C1–C5 set, or quote older wording in a dated correction note: the 23
+  record-level twins, the 15 parity alternations, the trigram-level distance multisets, the C5 budget and position 1
+  under C4 (README.md; DISTRIBUTIONAL_ANALYSIS.md; PARITY_ALTERNATION.md; PREREG_CLASSA_QUERY_SET.md;
+  documentation/README.md; SOLVE_SUMMARY.md lines 178 and 258; SPECIFICATION.md; SYMMETRY_SEARCH.md;
+  TRIGRAM_STRUCTURE.md; the `lean/` files; TR-5; TR-6; three comments in `solve.c` and `solve.py`; two `viz/` pages).
+  "Every valid ordering" is the right scope for a theorem.
+- 2 give a share of "all valid orderings" (LITERATURE_RULES_POPULATION_TESTS.md line 112; TR-1 line 56): the 36.4% is
+  reported as a fraction of C1–C5 mass (TR-1, the table headed "Fraction of C1–C5 mass"), not a share of an enumerated
+  slice.
+- 3 are in BRANCHES_EXPLAINED.md: lines 617 and 732 ("across all valid orderings") are a question for the reader and
+  an item of future work, not statements of what was done, and line 771 ("all valid orderings produced by an
+  enumeration run") is scoped by its own words.
+- 7 use "whole population" or "entire solution set" of something else: a list of files (PREREGISTRATION_ESCROW.md),
+  TR-12 line 77, which draws this very distinction, two lines of a gate script, two `viz/` pages that set King Wen's
+  own ordering against the population, and a comment in `solve.c` about one cell's shard.
+- 1 is a definition (CAPSTONE_GUIDE.md line 489, "Fix a standard order on all valid orderings").
+- 6 carry the label "mandatory boundaries". SOLVE_SUMMARY.md line 221 is the statement cited above, scoped to 10T;
+  SOLVE.md line 417 applies the pair "to the 10T datasets"; two archived analyzer logs and the `solve.c` line that
+  prints their section heading are program output; `viz/archive/viz_pca.md` quotes the label.
+
+The pattern is case-sensitive, so it does not return PROJECT_OVERVIEW.md lines 113 and 116, which write the label as
+"Mandatory boundaries". Line 113 scopes it to the greedy minimum. Both are seen and left as they are. CRITIQUE.md line
+5 and SOLVE.md lines 397 and 516, which the same search returned on an earlier tree, no longer match: CX-37H-U
+(backlog Q-1328) repaired them.
+
+**The marker inventory.** GUIDE.md line 229 carries a correction marker and SOLVE_C_CLI.md line 2821 a dated change
+note, and each has a reviewed entry that `scripts/correction_marker_inventory.sh` keys by a hash of the line. Each of
+the two keys is re-keyed on the line as it stands in this commit, with its dated note. SEARCH_SPACE_SIZE.md line 113
+carries a marker that has no reviewed key; its row takes the hash of the line as it stands.
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` carries the three new hashes and one row for each of the fourteen
+notes' links to this ledger. No marker's own text is changed; the two reviewed verdicts were read again and stand. The
+table is the output of the script's measured run on this tree.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No line is added to or
+removed from any of the seven pages, so no line citation elsewhere moves. The 2026-09-01 scope note under
+SEARCH_SPACE_SIZE.md line 91 speaks of "the three named statistics"; it is a dated record of the list as it then stood
+and is not edited. Records that quote the old wording in their own voice are left as they are: CX-37H-K above ("Seen
+and not changed here" and its "Why" item 3), the backlog rows, and the review records.
+
+**Tests.** `TestBatchQ1247To1253TraversalScope` (new) is exact pins. For each of the fourteen places it holds the
+sha256 of the changed lines together with the line above and the line below them, taken with this entry's id and date
+written as fixed tokens; for each page it holds old phrases that must occur nowhere in the file; and it holds the
+sha256 of this entry and of the HISTORY.md section, each from its heading to the next `## ` heading or the end of the
+file, with a check that each heading occurs once. Before the class it lists, as comments, the neighbour mutants it
+applies in memory (each must be reported) and the controls (none may be). Its tree test fails on the parent tree. It
+pins bytes. It does not check that any sentence is true, and it does not check how a page renders: a code fence or an
+HTML comment opened further from a place than the line above it is not looked for.
+
+Developed with AI assistance (Claude, Anthropic). Findings by Claude Fable 5.2 (`claude-fable-5-2`) in its adversarial
+review for CX-37H-K and by OpenAI Codex (gpt-6.2-astra) in its review and confirmation round of that change; first
+draft in a Claude Opus 5.5 lane; reviewed by OpenAI Codex (gpt-6.3-astra) in two rounds, which found D728R1-01 to -09
+and D728R2-01 to -12; each finding checked on the tree, ruled, and the wording revised, by Fable. Codex's second round
+gave replacement text for each of its findings and that text is used here, changed in four places (the
+SEARCH_SPACE_SIZE.md line 113 note, CRITIQUE.md line 107, the line citation in "Why" item 1, and the test class).
+Codex has not read the entry, the notes or the class as they stand after its second round. In both rounds it worked
+from the patches, nine whole files and line spans of eleven more, not from the repository, and it did not run the test
+suite. The sibling search was re-run on a later tree and its paragraph restated in a Claude Opus 5.5 lane, as Fable
+directed. Fable then changed the CITATIONS.md note to that page's undated form and added the paragraph on the marker
+inventory. Codex has not read those paragraphs or that note.

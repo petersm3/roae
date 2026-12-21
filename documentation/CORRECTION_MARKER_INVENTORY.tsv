@@ -23,6 +23,7 @@ documentation/BRANCHES_EXPLAINED.md	338	ledger-link	CORRECTION	n/a	-	not-a-marke
 documentation/BRANCHES_EXPLAINED.md	496	marker	WITHDRAWN	1	-	reviewed:row-text-itself-says-withdrawn	ab2c4d1a8942
 documentation/BRANCHES_EXPLAINED.md	504	marker	WITHDRAWN	3	CITATION LINE GATE,GATE 27,GATE 2c	gate-anchored	2afbe505f5b6
 documentation/BRANCHES_EXPLAINED.md	506	marker	WITHDRAWN	3	CITATION LINE GATE,GATE 27,GATE 2c	gate-anchored	cbb0a611296b
+documentation/BRANCHES_EXPLAINED.md	515	ledger-link	CORRECTION	n/a	-	not-a-marker	1ca58351235c
 documentation/BRANCHES_EXPLAINED.md	636	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-27=ledger-anchor	f738a76477fa
 documentation/BRANCHES_EXPLAINED.md	724	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	a87d0e2cfadc
 documentation/BRANCHES_EXPLAINED.md	882	ledger-link	CORRECTION	n/a	-	not-a-marker	6f48762c2fb1
@@ -116,6 +117,7 @@ documentation/CITATIONS.md	129	marker	CORRECTED	1	-	reviewed:line-already-says-o
 documentation/CITATIONS.md	163	marker	WITHDRAWN	2	-	reviewed:the-withdrawn-3.3e37-figure-is-still-printed-in-the-sentence	92a4e556aa0f
 documentation/CITATIONS.md	170	ledger-link	CORRECTION	n/a	-	not-a-marker	84dc5a524f71
 documentation/CITATIONS.md	309	ledger-link	CORRECTION	n/a	-	not-a-marker	5007156e1b11
+documentation/CITATIONS.md	338	ledger-link	CORRECTION	n/a	-	not-a-marker	b963839aa8f4
 documentation/CITATIONS.md	409	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	c3aa04002a63
 documentation/CITATIONS.md	527	marker	CORRECTED	1	-	reviewed:framing-already-names-the-self-reverse-subgroup	5914e3df6f6a
 documentation/CITATIONS.md	544	ledger-link	CORRECTION	n/a	-	not-a-marker	6527492bbbb2
@@ -172,6 +174,8 @@ documentation/CRITIQUE.md	94	marker	Corrected	1	-	reviewed:sentence-now-reads-no
 documentation/CRITIQUE.md	103	ledger-link	CORRECTION	n/a	-	not-a-marker	6a6061129f6b
 documentation/CRITIQUE.md	103	marker	CORRECTED	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	6a6061129f6b
 documentation/CRITIQUE.md	103	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	6a6061129f6b
+documentation/CRITIQUE.md	104	ledger-link	CORRECTION	n/a	-	not-a-marker	31b04744aedc
+documentation/CRITIQUE.md	107	ledger-link	CORRECTION	n/a	-	not-a-marker	b0e4ff33f6c1
 documentation/CRITIQUE.md	108	marker	Corrected	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	87c0257fcac0
 documentation/CRITIQUE.md	110	ledger-link	CORRECTION	n/a	-	not-a-marker	1e7dfc4068c5
 documentation/CRITIQUE.md	110	marker	Corrected	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	1e7dfc4068c5
@@ -282,7 +286,8 @@ documentation/GUIDE.md	208	ledger-link	CORRECTION	n/a	-	not-a-marker	0671acf7889
 documentation/GUIDE.md	208	marker	Corrected	1	-	reviewed:sentence-already-says-the-test-only-pointed-the-same-way	0671acf78891
 documentation/GUIDE.md	217	marker	Corrected	1	-	reviewed:cell-already-says-depends-on-the-null	eaab6a5d0d4e
 documentation/GUIDE.md	218	marker	Corrected	1	-	reviewed:cell-already-separates-containment-and-attainment	03acc9f0c5f5
-documentation/GUIDE.md	229	marker	Corrected	1	-	reviewed:sentence-already-states-the-sampler-scoped-rate-bound	28719d8be772
+documentation/GUIDE.md	229	ledger-link	CORRECTION	n/a	-	not-a-marker	8c6a894b0f1f
+documentation/GUIDE.md	229	marker	Corrected	1	-	reviewed:sentence-already-states-the-sampler-scoped-rate-bound	8c6a894b0f1f
 documentation/GUIDE.md	237	marker	Corrected	1	-	reviewed:sentence-already-reads-monotone-4-then-5	b7f97cf5a994
 documentation/GUIDE.md	247	marker	Corrected	1	-	reviewed:paragraph-already-separates-linear-and-circular-scope	ebe35790be7c
 documentation/GUIDE.md	251	marker	Corrected	1	-	reviewed:sentence-already-gives-the-one-Mawangdui-5-transition	f1226f140b5d
@@ -466,8 +471,14 @@ documentation/SEARCH_SPACE_SIZE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	
 documentation/SEARCH_SPACE_SIZE.md	35	ledger-link	CORRECTION	n/a	-	not-a-marker	5d0062947151
 documentation/SEARCH_SPACE_SIZE.md	44	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-27=ledger-anchor	564da7c8b639
 documentation/SEARCH_SPACE_SIZE.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	3bfa7c882faf
+documentation/SEARCH_SPACE_SIZE.md	73	ledger-link	CORRECTION	n/a	-	not-a-marker	13da59c883a1
+documentation/SEARCH_SPACE_SIZE.md	75	ledger-link	CORRECTION	n/a	-	not-a-marker	25d54e58c7da
+documentation/SEARCH_SPACE_SIZE.md	77	ledger-link	CORRECTION	n/a	-	not-a-marker	d52741a21e97
+documentation/SEARCH_SPACE_SIZE.md	79	ledger-link	CORRECTION	n/a	-	not-a-marker	776587c7d987
+documentation/SEARCH_SPACE_SIZE.md	91	ledger-link	CORRECTION	n/a	-	not-a-marker	766cb556166c
 documentation/SEARCH_SPACE_SIZE.md	109	ledger-link	CORRECTION	n/a	-	not-a-marker	36ec835a5b20
-documentation/SEARCH_SPACE_SIZE.md	113	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	796f57b2b8a9
+documentation/SEARCH_SPACE_SIZE.md	113	ledger-link	CORRECTION	n/a	-	not-a-marker	3472879b8cbc
+documentation/SEARCH_SPACE_SIZE.md	113	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	3472879b8cbc
 documentation/SEARCH_SPACE_SIZE.md	122	marker	Corrected	1	-	reviewed:paragraph-already-says-refuses-and-exits-1	ab1f1734ab7c
 documentation/SEARCH_SPACE_SIZE.md	156	marker	Withdrawn	2	-	reviewed:tag-is-what-qualifies-the-15-20-figure-in-the-same-sentence	046d3091ca0b
 documentation/SEARCH_SPACE_SIZE.md	159	ledger-link	CORRECTION	n/a	-	not-a-marker	103878a86f9a
@@ -558,10 +569,12 @@ documentation/SOLVE_C_CLI.md	2088	ledger-link	CORRECTION	n/a	-	not-a-marker	f674
 documentation/SOLVE_C_CLI.md	2413	marker	Corrected	1	-	reviewed:row-states-brute_dfs_nodes-is-BR.nodes	ab737789e737
 documentation/SOLVE_C_CLI.md	2504	marker	CORRECTED	1	-	reviewed:paragraph-already-says-instrument-boundary	e0fa245a5d0c
 documentation/SOLVE_C_CLI.md	2769	marker	Corrected	1	-	reviewed:rule-already-sized-from-input-bytes	45051dcbdad8
-documentation/SOLVE_C_CLI.md	2821	narration	now reads	1	-	reviewed:dated-change-note;not-a-correction-of-a-claim	1b2fae92923a
+documentation/SOLVE_C_CLI.md	2821	ledger-link	CORRECTION	n/a	-	not-a-marker	95b718704da9
+documentation/SOLVE_C_CLI.md	2821	narration	now reads	1	-	reviewed:dated-change-note;not-a-correction-of-a-claim	95b718704da9
 documentation/SOLVE_C_CLI.md	2861	marker	Corrected	1	-	reviewed:paragraph-already-says-O-offset-on-gzip	cc7c25fe4496
 documentation/SOLVE_C_CLI.md	2885	marker	Corrected	1	-	reviewed:text-already-names-solutions_p1_o1.bin	da12417b44fb
 documentation/SOLVE_C_CLI.md	2909	marker	Corrected	1	-	reviewed:text-already-describes-the-measured-table	b4ca98c0f26a
+documentation/SOLVE_C_CLI.md	2942	ledger-link	CORRECTION	n/a	-	not-a-marker	6fc6e893e281
 documentation/SOLVE_C_CLI.md	2963	marker	CORRECTED	1	-	reviewed:entry-already-reports-the-order-48-group	1c1c6dba49b7
 documentation/SOLVE_C_CLI.md	3016	narration	now reads	1	-	reviewed:dated-change-note;not-a-correction-of-a-claim	1b12ee0a92d0
 documentation/SOLVE_C_CLI.md	3030	marker	Corrected	1	-	reviewed:text-already-quotes-the-banner	b208aeec0192
@@ -651,6 +664,7 @@ enumeration/LEADERBOARD.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	7ea8d3dc0
 enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	5534e3ec4680
 enumeration/LEADERBOARD.md	7	marker	CORRECTED	1	-	reviewed:sentence-already-calls-it-an-overlap-ratio	5534e3ec4680
 enumeration/LEADERBOARD.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	ba5fe1e9524f
+enumeration/LEADERBOARD.md	30	ledger-link	CORRECTION	n/a	-	not-a-marker	9d9a0bfe3391
 enumeration/LEADERBOARD.md	81	ledger-link	CORRECTION	n/a	-	not-a-marker	b81099d87ee1
 enumeration/LEADERBOARD.md	102	marker	CORRECTED	1	-	reviewed:paragraph-already-reads-from-the-742M-archive	2cb7abe5c0a2
 enumeration/LEADERBOARD.md	175	marker	CORRECTED	1	-	reviewed:qualifier-already-uses-0-based-pair-numbers	8ff0ea958479

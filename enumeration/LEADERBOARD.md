@@ -25,9 +25,9 @@ roughly 44 of the ~51 orders of magnitude come from the pair rule (C1) alone, an
 only about 7 from the constrained measurement (C2–C5) — and on our own estimate
 the rules do not single King Wen out: it is one of a vast number of arrangements that pass them
 ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)). ⚠ *(Reworded 2026-12-12, CX-37H-K: this sentence said King Wen is not rare or difficult to find and is set apart by structure; neither claim is made now. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-K quotes the old wording and gives the reasons.)*
-This project is cataloging every valid arrangement
+This project catalogs valid arrangements in reproducible, budgeted slices (the full set is far too large to enumerate)
 to understand what makes the historical one special — or whether it is simply
-one choice among many.
+one choice among many. ⚠ *(Reworded 2026-12-21, CX-37I-C: this sentence said the project was listing all of the valid arrangements; the valid set is estimated at about 10³⁸ raw orderings and cannot be exhausted, and each published enumeration is a budgeted slice. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37I-C quotes the old wording.)*
 
 For the rules themselves, see [SOLVE_SUMMARY.md](../documentation/SOLVE_SUMMARY.md).
 For formal definitions, see [SPECIFICATION.md](../documentation/SPECIFICATION.md).
