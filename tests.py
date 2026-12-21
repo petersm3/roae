@@ -84665,8 +84665,8 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 # Neighbour mutants for TestBatchQ1247To1253TraversalScope, listed before the class.
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R19  each of the 19 wording changes put back (the old text in place of the new), one at a time
-#   N01  the dated note of the GUIDE.md place removed
-#   N02  the note of the BRANCHES_EXPLAINED.md place names CX-37H-K, not this entry
+#   N01  a warning sign put back at the end of the first SEARCH_SPACE_SIZE.md place
+#   N02  the id of the first entry written at the end of CITATIONS.md (no page may name it)
 #   F01  the three blank lines around the Implications item 1 place of SEARCH_SPACE_SIZE.md turned into fences of
 #        four, three and four backticks (the mutant OpenAI Codex built against the first draft's parity check)
 #   F02  an HTML comment opened at the end of the line above the BRANCHES_EXPLAINED.md place
@@ -84678,13 +84678,14 @@ class TestQ1281LineCitationsFollow(unittest.TestCase):
 #   L03  a second copy of its heading appended; H01 one letter of the first HISTORY.md section changed
 #   L05  a second copy of the first entry's heading put at byte zero of the ledger (OpenAI Codex, D728R2-09)
 #   T01  the date of the first entry written as the literal token <DATE>; T02 its backlog row as <ROW> (D728R2-10)
+#   L04  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to Implications item 2 of SEARCH_SPACE_SIZE.md (two lines below a
 # place, outside its pin); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line
 # appended to GUIDE.md.
 
 
 class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
-    """Q-1247, Q-1248, Q-1249, Q-1250, Q-1251, Q-1253 (CXA below; state A of two): exact pins for that change, and
+    """Q-1247, Q-1248, Q-1249, Q-1250, Q-1251, Q-1253 (CXA below; state B of two): exact pins for that change, and
     nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
     two entry ids, the date and the backlog row (CXA, CXB, DATE, ROW) are written as fixed tokens, so filling
     those four constants, and the same four strings in the pages, the ledger and HISTORY.md, needs no re-pin. A
@@ -84692,9 +84693,9 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
     What is asserted:
     (1) PLACES: for each of the fourteen places, the sha256 of its changed lines together with the one line above
         and the one line below them, at those line numbers;
-    (2) ABSENT: each phrase occurs zero times anywhere in its file;
+    (2) ABSENT: each phrase occurs zero times anywhere in its file (in state B that includes the first entry's id in the seven pages);
     (3) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text from it up to the next
-        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entries and the HISTORY.md sections.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
     find the text it changes) and the controls (none may be reported).
     NOT asserted: that any sentence is true; how a page renders (a code fence or an HTML comment opened further
@@ -84717,20 +84718,20 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
     LEDGER = "documentation/CORRECTIONS.md"
     HIST = "documentation/HISTORY.md"
     PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
-        (SSS, 73, 73, "71124a58117235ade353d2d92514bd3907c721a44e2f968ea8b0e90aebd937cd"),
-        (SSS, 75, 75, "ff4566f910d998b9f181bfa28d09a63127cd8b4df5257d9c06605a5f3f569a38"),
-        (SSS, 77, 77, "8ecc72f3f5a504af4fe7629506dffa34fd17cf49f54fe7f644f86c546b226214"),
-        (SSS, 79, 79, "6a3e1a90c03bd8e2a72853ebd19977b39d8e64d45cd3b3e130b2dba9123fa5cb"),
-        (SSS, 91, 91, "048a3576cc07ed20702c88f26179d78f1d9bb0b9c2a4249f1416ab2e230fda03"),
-        (SSS, 113, 113, "8ba421f792d212d7b9f949392ce85bc7d8d75a0f8d2412349c7dfa65eb78dc64"),
-        (CRIT, 104, 104, "9b1176af2e1295373059e3b37551f6265baa0882d6f223e11d4f904750ef84a6"),
-        (CRIT, 107, 107, "2b90030e138074bcaae9a405aeda12c449647ae4ef889b23caf2165ab2e4775c"),
-        (LB, 28, 30, "06cbd6653c29a855428338486821b044e2c92c95a93f71463df20be6173c08b6"),
-        (GUIDE, 229, 229, "9e23eb29d1fd445fca275b3b39c7e34dfd352e72d321fac557be4270ee03be56"),
-        (BR, 515, 515, "877f6ac772e6fb76aba828669b88ccfc5f8630ffa9677efe2f7fefe1fa6dc221"),
-        (CIT, 334, 338, "9e94a01c6cf4f49a2dba65b4962352b57d35c67d25774c42db1527cb43f7ca10"),
-        (CLI, 2814, 2821, "fb6139a67314357595d7861098bcfcc5d49d427ffc622cb10b9df0c4c679b98c"),
-        (CLI, 2938, 2942, "6b5338c069697228dacdb1e6802aeb95f8366ccc1ae5aae6c938246ce1903dbf"),
+        (SSS, 73, 73, "fa288147d49ad499f00d06bd3042b8461405be020cbedabf496327b90df628c4"),
+        (SSS, 75, 75, "5b06c07cd3324010f5a58f9c009e3bc9ed14ec48d0dc822d629178617f1af6b2"),
+        (SSS, 77, 77, "fa0f36bbc697acad38fcedb8c6fc7aceda725994668b915ce6a3a50d54fb095a"),
+        (SSS, 79, 79, "7b4aa35311ce6726c745729601d67322c92fd9414d1bc758500a04cdc9b3b3bd"),
+        (SSS, 91, 91, "0555843d8021431a551b818baf8aaec3989107cdae9bd0419440c53927a092cd"),
+        (SSS, 113, 113, "2b026be5afd43d217d6944a41f1d92c6652e3c3c7c62d2f092db9ae3ef23f850"),
+        (CRIT, 104, 104, "0eec11dc2ba29ad3284e885e4023a211c2bec666f4926c8682215b55fb6bf1a6"),
+        (CRIT, 107, 107, "1f3ae84c44eed279e2343e410787ed8a11425cf8e63464820eb6cee948e91e62"),
+        (LB, 28, 30, "9edf509bc6d18de74e9488aebe92cb5a164cddc84313442a7ff6069649e698d0"),
+        (GUIDE, 229, 229, "2668b2df35cff72e4d14cf76eac431164200dd0dc2289bf02f8c35f06dfb8747"),
+        (BR, 515, 515, "6198d8c73fce9b1bf983675ec213f4c345014ac2a23e0257351e2b22d1dfe1e3"),
+        (CIT, 334, 338, "14183fe0fdaddb58ee3a444c8343423eb468f8ed585450e776a6d6973f992539"),
+        (CLI, 2814, 2821, "2ec0d8176e0398b6d8958cbcd42c36fbb8aeee7530ded5e3a4b94e3e1f8033cf"),
+        (CLI, 2938, 2942, "a18d5835777ef197695485bc6cadf08321342730b6bc2ffdd110ee7be1681e39"),
     )
     ABSENT = (   # (file, phrase that occurs nowhere in it); %CXA% stands for the first entry's id
         (SSS, "first few billion"),
@@ -84757,12 +84758,23 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         (CLI, "entire solution set"),
         (CLI, "solution-space distribution"),
         (CLI, "whole population"),
+        (SSS, "%CXA%"),
+        (CRIT, "%CXA%"),
+        (LB, "%CXA%"),
+        (GUIDE, "%CXA%"),
+        (BR, "%CXA%"),
+        (CIT, "%CXA%"),
+        (CLI, "%CXA%"),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, "## %CXA% — the scope of the enumeration at fourteen places on seven pages",
          "4ec359af585c77a9b60cf333d2ced3b6b28e95eaa26614ebeab1f18832261128"),
         (HIST, "## %DATE% — the scope of the enumeration: how King Wen comes to be in a budgeted run",
          "35855b2acddad2e5e92c268626aeb4d181a159527c98f906c9612af4412527d5"),
+        (LEDGER, "## %CXB% — the fourteen page notes of %CXA% are taken off the pages",
+         "304dcccc051140f4894efc2dd1f48c0faba56c43c895418325071ca7ec8729db"),
+        (HIST, "## %DATE% — the page notes of %CXA% are taken off the pages",
+         "bc6e20bfde6ef04883ccd14e545815332f5137b69c0f44af406740488401ea30"),
     )
     REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
         (SSS, "side the node budget of a single cell",
@@ -84871,14 +84883,8 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
             M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
 
-        def n01(t):
-            i = t[self.GUIDE].find(" *(Reworded %s, %s:" % (self.DATE, self.CXA))
-            self.assertGreaterEqual(i, 0, "mutant precondition: the GUIDE.md note is not there")
-            j = t[self.GUIDE].index(")*", i) + 2
-            t[self.GUIDE] = t[self.GUIDE][:i] + t[self.GUIDE][j:]
-        M.append(("N01", n01))
-        M.append(("N02", lambda t: self._rep(t, self.BR, "*(Reworded %s, %s: this line drew" % (self.DATE, self.CXA),
-                                             "*(Reworded %s, CX-37H-K: this line drew" % self.DATE)))
+        M.append(("N01", lambda t: self._line(t, self.SSS, 73, lambda l: l + " ⚠")))
+        M.append(("N02", lambda t: t.__setitem__(self.CIT, t[self.CIT] + "(%s)\n" % self.CXA)))
 
         def f01(t):
             lines = t[self.SSS].split("\n")
@@ -84935,6 +84941,16 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
             rel, i = self._sec_start(t, 0)
             self._rep(t, rel, "(backlog %s)" % self.ROW, "(backlog <ROW>)", i)
         M.append(("T02", t02))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 2)
+            self._rep(t, rel, "word for word", "word by word", i)
+        M.append(("L04", l04))
+
+        def h02(t):
+            rel, i = self._sec_start(t, 3)
+            self._rep(t, rel, "word for word", "word by word", i)
+        M.append(("H02", h02))
         return M
 
     def test_each_mutant_is_reported(self):

@@ -335,7 +335,7 @@ enumerate budgeted slices of the space of orderings satisfying constraints C1–
 compare KW against the orderings in those slices — but several of our findings
 align mathematically with this body of work and ROAE should
 acknowledge prior/parallel statements of the same phenomenon where
-applicable. (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37I-C)
+applicable.
 
 - **Chan, Augustin** (2026-04-10). *Statistical Properties of the
   King Wen Sequence: An Anti-Habituation Structure That Does Not

@@ -45678,3 +45678,96 @@ from the patches, nine whole files and line spans of eleven more, not from the r
 suite. The sibling search was re-run on a later tree and its paragraph restated in a Claude Opus 5.5 lane, as Fable
 directed. Fable then changed the CITATIONS.md note to that page's undated form and added the paragraph on the marker
 inventory. Codex has not read those paragraphs or that note.
+
+## CX-37I-D — the fourteen page notes of CX-37I-C are taken off the pages and kept here (documentation/SEARCH_SPACE_SIZE.md; documentation/CRITIQUE.md; enumeration/LEADERBOARD.md; documentation/GUIDE.md; documentation/BRANCHES_EXPLAINED.md; documentation/CITATIONS.md; documentation/SOLVE_C_CLI.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-21.** **What changed.** CX-37I-C reworded fourteen places on seven pages and put one note at each of the
+fourteen places: a dated note at thirteen, and in CITATIONS.md the undated pointer that page uses. This entry removes
+those fourteen notes from the pages and records each one below, word for word. The record of that change is kept in
+this ledger and not on the pages. The reworded sentences themselves are not touched: after this entry each page reads
+as CX-37I-C left it, without the note. The old wording of every place, the new wording and the reasons are in CX-37I-C
+above. Line numbers are those of the parent tree; no line is added or removed, and each note was the only text taken
+from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **SEARCH_SPACE_SIZE.md line 73.** ⚠ *(reworded 2026-12-21, CX-37I-C: the question gave a count of nodes within which
+  King Wen surfaces; no rank of King Wen in a run as a whole is measured, only its place in its own cell.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 75.** ⚠ *(reworded 2026-12-21, CX-37I-C: this item called the traversal exhaustive,
+  where each cell's search stops at a node budget; it inferred an early leaf from an early prefix, and said that with
+  the ordering reversed King Wen would appear near the end, where a budgeted search in another order may not reach
+  King Wen's leaf at all (next section); and it stated the number of draws as a requirement without saying which
+  orderings are drawn from. It is an expected number, for draws from the raw valid orderings.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 77.** ⚠ *(reworded 2026-12-21, CX-37I-C: this sentence compared King Wen with every
+  other valid ordering, where the comparison set is the enumerated slice. Its list of three properties is replaced by
+  one example. Of the three, King Wen's position 1 is fixed by C4's definition for every valid ordering; the label did
+  not identify a particular published percentile of complement distance or specify how ties were counted; and the
+  boundaries called mandatory, `{25, 27}`, are shown to be in every working 4-set only at the two 10T datasets.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 79.** ⚠ *(reworded 2026-12-21, CX-37I-C: this item gave a count of other solutions that
+  are not traversed before King Wen, a figure that entered the page with the withdrawn distinct-canonical total; it
+  called King Wen's leaf early-reached and not rare, without the traversal order for the first and without a
+  population for the second; and it described the unvisited part of the search as depth, where the budgets count
+  nodes. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 91.** ⚠ *(reworded 2026-12-21, CX-37I-C: clause (2)'s list of three comparisons is
+  replaced by one example, for the reasons in the note on item 2 of the numbered list above. The 2026-09-01 note below
+  speaks of the list as it then stood. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old list.)*
+- **SEARCH_SPACE_SIZE.md line 113.** ⚠ *(reworded 2026-12-21, CX-37I-C: the sentence before "not in" put the value of
+  the enumerations in three invariants of structure that they expose. Position 1 is fixed by C4 for every valid
+  ordering. The old list did not identify a particular percentile of complement distance, and the boundary minimum is
+  measured within a dataset. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **CRITIQUE.md line 104.** ⚠ **[REWORDED 2026-12-21, CX-37I-C — the opening sentence gave a count of records after
+  which King Wen surfaces; no such rank is measured, and it now states King Wen's presence in the 560T canonical. The
+  list of three relative comparisons is replaced by one example: King Wen's position 1 is fixed by C4's definition for
+  every valid ordering, the label did not identify a particular published percentile of complement distance or specify
+  how ties were counted, and the boundaries called mandatory, `{25, 27}`, are shown to be in every working 4-set only
+  at the two 10T datasets. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.]**
+- **CRITIQUE.md line 107.** ⚠ **[REWORDED 2026-12-21, CX-37I-C — this bullet said that the truncation does not affect
+  the partition-stable findings, because they are comparisons within one uniformly truncated dataset; the stability is
+  a comparison across the four datasets tested, and the bullet now says that. Its list of those findings named King
+  Wen's forced position 1, which C4's definition fixes for every valid ordering; it called `{25, 27}` mandatory, where
+  at 100T and 560T they are shown only to be in the greedy minimum found
+  ([PARTITION_STABILITY_BOUNDARIES.md](PARTITION_STABILITY_BOUNDARIES.md)); and its remaining item, which the bullet
+  did not identify further, is not kept. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.]**
+- **enumeration/LEADERBOARD.md line 30.** ⚠ *(Reworded 2026-12-21, CX-37I-C: this sentence said the project was
+  listing all of the valid arrangements; the valid set is estimated at about 10³⁸ raw orderings and cannot be
+  exhausted, and each published enumeration is a budgeted slice. [CORRECTIONS.md](../documentation/CORRECTIONS.md)
+  CX-37I-C quotes the old wording.)*
+- **GUIDE.md line 229.** *(Reworded 2026-12-21, CX-37I-C: the clause before "so its specificity" called the
+  combination common in that family and gave, as its support, a count of enumerated orderings where a rate was meant;
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes it.)*
+- **BRANCHES_EXPLAINED.md line 515.** *(Reworded 2026-12-21, CX-37I-C: this line drew King Wen's presence in the
+  enumeration from its validity alone; [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes it.)*
+- **CITATIONS.md line 338.** (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37I-C)
+- **SOLVE_C_CLI.md line 2821.** ⚠ *(Reworded 2026-12-21, CX-37I-C: this description said the statistics are taken
+  across the whole solution set and place King Wen in the distribution of the solution space; the command reads the
+  records of one solutions file. [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+- **SOLVE_C_CLI.md line 2942.** ⚠ *(Reworded 2026-12-21, CX-37I-C: this description said the histogram is over the
+  solution set, tabulated across the population as a whole; it is over the records of the solutions file given.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37I-C quotes the old wording.)*
+
+**The marker inventory.** CX-37I-C re-keyed the reviewed entries of GUIDE.md line 229 and SOLVE_C_CLI.md line 2821 in
+`scripts/correction_marker_inventory.sh` on the lines with their notes. They are re-keyed here on the lines as they
+now stand. In `documentation/CORRECTION_MARKER_INVENTORY.tsv` those two rows and the row of SEARCH_SPACE_SIZE.md line
+113 carry the new hashes, and the fourteen rows of the notes' links are gone. No marker's own text is changed; the two
+reviewed verdicts were read again and stand. The table is the output of the script's measured run on this tree.
+
+**Sibling search.** This entry repairs no defect, so there is nothing to search for. It removes notes of CX-37I-C
+only: on the parent tree `git grep -n -F 'CX-37I-C' -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'
+':!documentation/HISTORY_INDEX.md' ':!tests.py' ':!*.tsv' ':!scripts/correction_marker_inventory.sh'` returns the
+fourteen lines listed above and no other, and on this tree it returns none. The files left out of that search are
+records, not pages, and may name the id: this ledger, HISTORY.md and its index, tests.py, the `.tsv` registries, and
+the re-key comments of `scripts/correction_marker_inventory.sh`.
+
+**Not changed.** No sentence of any page other than by the removal of its note; no dated note of any other entry; no
+published number, count, estimate, canonical sha, verdict or theorem; no line count.
+
+**Tests.** `TestBatchQ1247To1253TraversalScope` is changed with the pages: its fourteen place pins are retaken on the
+lines without the notes, it requires that the id CX-37I-C occur nowhere in the seven pages, and it adds the sha256 of
+this entry and of its HISTORY.md section. The pins of CX-37I-C's own entry and section are unchanged. It fails on the
+parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Drafted by Claude Fable 5.2 (`claude-fable-5-2`). Reviewed by OpenAI
+Codex (gpt-6.3-astra) together with CX-37I-C, in that entry's second round; D728R2-02, -03, -08 and -12 changed text
+recorded here. Codex has not read this entry as it stands after that round.

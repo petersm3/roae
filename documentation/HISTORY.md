@@ -14075,3 +14075,19 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   changed. Findings by Claude Fable 5.2 (`claude-fable-5-2`) and OpenAI Codex (`gpt-6.2-astra`); first draft in an
   Opus lane (claude-opus-5-5); reviewed by OpenAI Codex (`gpt-6.3-astra`) in two rounds (D728R1-01 to -09, D728R2-01
   to -12); rulings and the revised wording by Fable. Codex has not read the text as it stands after its second round.
+
+## 2026-12-21 — the page notes of CX-37I-C are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37I-D).** The fourteen notes (thirteen dated, and one undated pointer in
+  CITATIONS.md) that CX-37I-C put at its fourteen reworded places (SEARCH_SPACE_SIZE.md, CRITIQUE.md, LEADERBOARD.md,
+  GUIDE.md, BRANCHES_EXPLAINED.md, CITATIONS.md and SOLVE_C_CLI.md) are removed from the pages; CORRECTIONS.md
+  CX-37I-D records each one word for word. The reworded sentences are not touched, and no line is added or removed.
+- **The marker inventory (CX-37I-D).** GUIDE.md line 229 and SOLVE_C_CLI.md line 2821 carry spans that
+  `scripts/correction_marker_inventory.sh` tracks by a hash of the line. Their reviewed keys and the rows in
+  `documentation/CORRECTION_MARKER_INVENTORY.tsv`, with the row of SEARCH_SPACE_SIZE.md line 113, are re-keyed on the
+  lines as they now stand, and the rows of the notes' links are gone; each reviewed verdict was read again and stands.
+- **Tests.** `TestBatchQ1247To1253TraversalScope` retakes its fourteen place pins on the lines without the notes,
+  requires that CX-37I-C be named nowhere in the seven pages, and pins the new ledger entry and this section. It fails
+  on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Drafted by Claude Fable 5.2 (`claude-fable-5-2`); reviewed by
+  OpenAI Codex (`gpt-6.3-astra`) in one round, before the last changes of wording.
