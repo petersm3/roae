@@ -14108,3 +14108,20 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No script, canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is
   a fingerprinted input. Designed by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-21 — Q-1318: the setup pages state what a fresh machine measured
+
+- **Build prerequisites (CX-37I-F).** The apt block runs `sudo apt-get update` before the install: on a fresh stock
+  Ubuntu 24.04 machine the install alone failed with `404 Not Found`. The section names what that image already had.
+- **Setup on a fresh machine (CX-37I-F).** graphviz is listed, with the version measured and the renderer caveat;
+  the machine of runs 1 and 2 is now said to have had graphviz; two fresh-machine runs at `4716d865` are given (with
+  the extras: 3,365 tests, 3 failures; on the same machine with the extras off `PATH`: 3,343 tests, 4 failures,
+  81 skips), with the cause of each failure, the fix of CX-37I-E and its re-measurement; and their memory (at most
+  3.05 GiB in use on a 15.6 GiB machine, sampled) and times (2 h 51 min and 2 h 57 min, one run each). The
+  heavy-gate lock file in the home directory is named.
+- **The optional set (CX-37I-F).** The `tests.py` header and PROJECT_OVERVIEW.md list numpy, pyarrow, scikit-learn,
+  matplotlib, `lake` and graphviz's `dot`. README.md's "Check it yourself" points to Quick start for the test build.
+- **Tests.** `TestQ1318FreshMachineDocs` is new (exact pins); `TestBatchFT3fDocs` pins DEVELOPMENT.md's new length.
+- No line cited elsewhere moves. No canonical sha, count, verdict or theorem changed. Listed by Claude Fable 5.2
+  (`claude-fable-5-2`); measured and drafted in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

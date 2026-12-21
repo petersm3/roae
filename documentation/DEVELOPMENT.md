@@ -33,10 +33,10 @@ live in:
 
 Measured on a clean Ubuntu 24.04 host, 2026-08-04, while executing the published reproduction
 recipe end to end for the first time. The build line links `-lz` and `-fopenmp`, but no document
-in this repository named the packages those need — a fresh machine failed at step one with
-nothing here to explain why. That gap is what this section closes.
+in this repository named the packages those need — a fresh machine failed at step one with nothing here to explain why. That gap is what this section closes. Run `sudo apt-get update` first: on a stock image whose package lists are older than its package mirror, the install alone fails with `404 Not Found`. The stock Ubuntu 24.04 server image this was measured on already had git, curl, bc and python3; the block adds the compiler and the zlib headers.
 
 ```
+sudo apt-get update
 sudo apt-get install -y build-essential zlib1g-dev
 ```
 
@@ -2863,7 +2863,7 @@ failures. Four tests also use Lake outside `lean/`.
 **What was measured.** Two runs, each from its own fresh public clone at `ee8aa13a`. Each run started
 with an empty home directory, a plain `PATH` and no `PYTHONPATH`, on one Linux x86-64 machine with
 8 vCPUs and about 31 GiB of RAM (Ubuntu 24.04, gcc 13.3.0, Python 3.12.3). That machine was not a minimal install: the
-OS packages supplied numpy, matplotlib and scipy, and the SAT solvers kissat, cadical and minisat
+OS packages supplied numpy, matplotlib, scipy and graphviz (`dot -V` prints 2.43.0), and the SAT solvers kissat, cadical and minisat
 were also present. pyarrow and scikit-learn were absent, and `lean`, `lake`, `elan` and `drat-trim`
 were not on `PATH`. Only Python 3.12.3 was used.
 
@@ -2949,13 +2949,51 @@ file.
   in `scripts/test_skip_allowlist.tsv`, each with a reason containing the text listed for it; an
   ordinary local run may skip fewer (for example with `./verify` built or `ROAE_Q1065_N9=1` set).
   Run 2's five skips are five of those six.
-- **Not measured in these two runs.** Any Python other than 3.12.3; any other operating system; a minimal install,
-  such as one without numpy; a machine with less memory (neither run recorded peak memory, so
-  whether `python3 tests.py` fits on a 16 GB machine is not known from these runs); the `apt-get`
-  step; a full build of the Lean proofs and `reports/certificates/verify_all.sh` (the four Lean
-  tests that ran in run 2 build the LRAT checker under `scripts/lratcheck`, not the proofs under
-  `lean/`); `doc_gates.sh` with the extras installed or with the clone left on `main`; and the two
-  gate overrides described below, whose behaviour is stated from the gate scripts.
+- **A fresh stock machine (2026-12-21, at `4716d865`).** Two more runs, on a fresh stock Ubuntu 24.04 server
+  machine: 4 cores with 2 threads each, 15.6 GiB of RAM, no swap. Before setup it had git, curl, bc and Python
+  3.12.3, and no compiler, graphviz, numpy or Lean. The setup was the Build prerequisites block (the install
+  failed with `404 Not Found` until `sudo apt-get update` was run), the virtual environment and elan described
+  in the list above, and the first two commands of the block above.
+  - *Pass A, with the extras:* `python3 tests.py` ran 3,365 tests in 10,263 s (2 h 51 min) and ended
+    `FAILED (failures=3, skipped=5)`. `bash scripts/doc_gates.sh all`, run after it with the clone left on `main`
+    and the virtual environment still active, took 484 s and ended `DOC GATES: PASS`.
+  - *Pass B, the same machine with the extras off `PATH`* (the system `python3` with the standard library only,
+    no elan; a second fresh clone): 3,343 tests in 10,628 s (2 h 57 min), `FAILED (failures=4, skipped=81)`. 72 of
+    the skips name an optional Python module, 4 name `lake`, and 5 are the opt-in one and the four in the last item of
+    the list above.
+  - The failures: in both passes, three subtests of `TestQ984Batch44Generated` failed because graphviz was not
+    installed (GATE 8 FAILs without `dot`), and in pass B `TestQ430V3JoinRunsInTheBattery`'s full-31 test failed
+    on the battery's own named skip of the V3 join, because numpy was absent. That is a defect in the tests at
+    `4716d865`, not a setup mistake. It is corrected in a later change (HISTORY 2026-12-21). With that fix, on a
+    second fresh machine of the same kind, without numpy and with `dot` removed from `PATH`, those two classes ran
+    9 tests and ended `OK (skipped=4)`: the four records now skip, naming graphviz or numpy. The whole suite was
+    not run again in that setting, so this page does not say that it now ends with no failure.
+- **Memory and time on that machine.** Memory in use on the whole machine, sampled every 20 s over both passes, peaked
+  at 3,128 MiB (3.05 GiB), and at least 12,853 MiB (12.55 GiB) stayed available; during `doc_gates.sh all` it peaked
+  at 1,089 MiB. The largest single process in the suite was about 2.1 GiB resident (2,177,476 KiB in pass A,
+  2,177,664 KiB in pass B). So `python3 tests.py` and `doc_gates.sh all` ran to the end on a machine with 15.6 GiB
+  of RAM and no swap; a spike shorter than 20 s could be missed by the sampling. This does not cover the Lean proofs
+  or `verify_all.sh` (see "Lean memory" below). The suite used about 107% of one core, so it is mostly
+  single-threaded: single-core speed and the disk, not the number of cores, decide its time. The two times above are
+  one run each on that machine; runs 1 and 2 took about 2½ hours on the other one. No workstation was timed.
+- **A file in your home directory.** A full `python3 tests.py` run (no test named on the command line) takes a lock,
+  `~/.roae_heavy_gate.lock`, so that two full runs or gate chains do not share the cores; it waits, with a message,
+  while another holds it. Set `ROAE_HEAVY_LOCK` to use another path. The file stays after the run; it holds no data.
+- **graphviz (`dot`).** `bash scripts/doc_gates.sh generated` (GATE 8, which `all` does not run) regenerates
+  `example/wave.dot.png` and `example/wave.dot.svg` with graphviz's `dot`, and so do the generated-leg subtests of
+  test_a, test_c and test_d in `TestQ984Batch44Generated`. Install it with `sudo apt-get install -y graphviz`.
+  Without it, GATE 8 FAILs and says so; test_a's and test_d's subtests skip, naming graphviz, and test_c's still run
+  and pass. On a fresh Ubuntu 24.04 machine with Ubuntu's package (graphviz 2.42.2-9ubuntu0.1; `dot -V` prints 2.43.0),
+  GATE 8 passed with both files byte-identical and `TestQ984Batch44Generated` ran its 4 tests OK, at `4716d865`.
+  Another graphviz version or other fonts may render those two files with different bytes; GATE 8 and those subtests
+  then fail, and the failure is about the renderer, not about the repository.
+- **Not measured in these two runs.** Any Python other than 3.12.3; any other operating system; a full build of
+  the Lean proofs and `reports/certificates/verify_all.sh` (the four Lean tests that ran in run 2 build the
+  LRAT checker under `scripts/lratcheck`, not the proofs under `lean/`); and the two gate overrides described
+  below, whose behaviour is stated from the gate scripts. A machine without the optional extras, peak memory,
+  the `apt-get` step, and `doc_gates.sh` with the extras installed and the clone left on `main` were measured
+  on the fresh machine above. Neither set of runs measured an offline run, a second run for flakiness, or a
+  container image without git or bc.
 - **Lean memory: plan for at least 12 GB available.** That is the requirement
   `reports/certificates/verify_all.sh` documents. The "~10 GB" in Build prerequisites comes from
   measured workloads, whose heaviest file, `lean/Automorphism.lean`, peaked at about 9.6 GB resident

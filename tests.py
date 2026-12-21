@@ -8,7 +8,7 @@ One command: python3 tests.py
 Covers the invariants that protect the two-language ground truth against future
 edits — complementing solve.c's --selftest (which anchors the enumerator) and the
 per-tool gates (--registry-verify, --f4p-verify) by running them all plus
-helper-level checks in a single pass. Stdlib only: the few tests that need numpy or pyarrow skip, naming it, when it is absent."""
+helper-level checks in a single pass. Stdlib only: a test that needs an optional tool (numpy, pyarrow, scikit-learn, matplotlib, the Lean build tool lake, or graphviz's dot) skips, naming it, when it is absent; a few also skip, naming it, when a common system program such as strace or bc is missing."""
 
 import subprocess, sys, unittest, importlib.util, itertools
 import gzip  # gz-framing equivalence fixture (V2-F48 #4)
@@ -70026,7 +70026,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 2999,  # 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3037,  # 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -87341,6 +87341,152 @@ class TestQ1318HeavyLockClosedAtExit(unittest.TestCase):
         self.assertTrue(os.path.isfile(lock), "precondition: the child did not take the lock at %s" % lock)
         self.assertNotIn("ResourceWarning", r.stderr, r.stderr[-3000:])
 # end class TestQ1318HeavyLockClosedAtExit (Q-1318)
+
+
+class TestQ1318FreshMachineDocs(unittest.TestCase):
+    """Q-1318 (build-list items 3, 5, 6 and 7 of Claude Fable 5.2's read of the fresh-machine run; CX-37I-F).
+    Exact pins only:
+      - item 3: line 11 of tests.py and the roae.py Dependencies cell of PROJECT_OVERVIEW.md state the optional
+        set (numpy, pyarrow, scikit-learn, matplotlib, lake, graphviz dot); and every optional-tool skip reason the
+        suite printed in the stdlib-only pass of the fresh-machine run at 4716d865 (the 16 distinct reasons below,
+        copied from its skip ledger), plus the two reasons CX-37I-E added, names one member of that set, written
+        here by index, and is text tests.py can print (a literal elsewhere in this file, or one of the two templates
+        `%s absent: %s needs it` and `%s is not installed; this test needs it` filled with that member);
+      - item 5: DEVELOPMENT.md "Build prerequisites" has `sudo apt-get update` on the line before the install line,
+        in the first code block after the heading;
+      - item 6: each new number in "Setup on a fresh machine" occurs once in the section, and each is tied here to
+        the log value it came from by the arithmetic that turns one into the other;
+      - item 7: README.md's "Check it yourself" paragraph points to Quick start for the test build.
+    Limits: the skip-reason list is a measurement at 4716d865 and does not grow by itself; a reason added later is
+    not checked here. The log values are constants written here from the run's logs, which are not in the
+    repository; nothing here checks rendering or truth beyond the arithmetic.
+    RED before: on the parent tree the header, the cell, the apt block, the numbers and the README sentence are
+    absent."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SET = ("numpy", "pyarrow", "scikit-learn", "matplotlib", "lake", "dot")
+    SPELL = {"numpy": "numpy", "pyarrow": "pyarrow", "scikit-learn": "sklearn", "matplotlib": "matplotlib",
+             "lake": "lake", "dot": "graphviz 'dot'"}
+    # (reason as printed, the member it names); the first 16 are the pass-B skip ledger's optional-tool reasons
+    REASONS = (
+        ("matplotlib/numpy absent (viz/ is an optional external surface)", "matplotlib"),
+        ("numpy absent (viz/ is an optional external surface)", "numpy"),
+        ("numpy is not installed; this test needs it", "numpy"),
+        ("matplotlib absent", "matplotlib"),
+        ("numpy absent: --v3-spectrum needs it", "numpy"),
+        ("numpy absent: --keystone-analysis needs it", "numpy"),
+        ("lake absent (needs the Lean 4 v4.31.0 toolchain)", "lake"),
+        ("pyarrow absent: --compute-stats needs it", "pyarrow"),
+        ("pyarrow absent: --compute-stats and --check-t5-c3 need it", "pyarrow"),
+        ("numpy absent: the readers under test need it", "numpy"),
+        ("numpy absent", "numpy"),
+        ("needs numpy + pyarrow + sklearn (the stratified KDE path)", "scikit-learn"),
+        ("needs numpy + pyarrow (both native KDE wrappers import pyarrow.parquet)", "pyarrow"),
+        ("numpy absent: --check-t5-c3 needs it", "numpy"),
+        ("needs numpy + pyarrow + sklearn (the joint-density KDE path)", "scikit-learn"),
+        ("lake absent (the lratcheck build needs a Lean 4 v4.31.0 toolchain)", "lake"),
+        ("graphviz 'dot' absent: GATE 8 cannot regenerate example/wave.dot.png/.svg; install graphviz", "dot"),
+        ("numpy absent: the V3 join (solve.py --v3-spectrum) needs it", "numpy"),
+    )
+    HEADER = ("helper-level checks in a single pass. Stdlib only: a test that needs an optional tool (numpy, pyarrow, "
+              "scikit-learn, matplotlib, the Lean build tool lake, or graphviz's dot) skips, naming it, when it is absent; "
+              "a few also skip, naming it, when a common system program such as strace or bc is missing.\"\"\"")
+    PO = ("The test suite, `tests.py`, is stdlib only too: a test that needs an optional tool (numpy, pyarrow, "
+          "scikit-learn, matplotlib, the Lean build tool `lake`, or graphviz's `dot`) skips, naming it, when it is "
+          "absent; a few also skip, naming it, when a common system program such as `strace` or `bc` is missing |")
+    # (text on the page, the log value, the conversion): logs of the fresh-machine run at 4716d865
+    NUMBERS = (
+        ("3,365 tests in 10,263 s (2 h 51 min)", (3365, 10262.796), "tests A: Ran 3365 tests in 10262.796s"),
+        ("`FAILED (failures=3, skipped=5)`", (3, 5), "tests A summary"),
+        ("3,343 tests in 10,628 s (2 h 57 min)", (3343, 10628.147), "tests B: Ran 3343 tests in 10628.147s"),
+        ("`FAILED (failures=4, skipped=81)`", (4, 81), "tests B summary"),
+        ("took 484 s and ended `DOC GATES: PASS`", (484,), "driver: END gatesA rc=0 wall=484s"),
+        ("72 of\n    the skips name an optional Python module, 4 name `lake`", (72, 4), "tests B skip ledger"),
+        ("peaked\n  at 3,128 MiB (3.05 GiB)", (3128,), "mem_samples: max used MiB"),
+        ("at least 12,853 MiB (12.55 GiB) stayed available", (12853,), "mem_samples: min available MiB"),
+        ("during `doc_gates.sh all` it peaked\n  at 1,089 MiB", (1089,), "mem_samples during gatesA: max used MiB"),
+        ("2,177,476 KiB in pass A,\n  2,177,664 KiB in pass B", (2177476, 2177664), "/usr/bin/time: Maximum resident set size (kbytes)"),
+        ("15.6 GiB of RAM, no swap", (15982,), "free -m: Mem total MiB, Swap 0"),
+        ("about 107% of one core", (107,), "/usr/bin/time: Percent of CPU this job got: 107%"),
+        ("9 tests and ended `OK (skipped=4)`", (9, 4), "second fresh machine, commit CX-37I-E, no dot, no numpy: Ran 9 tests, OK (skipped=4)"),
+        ("(graphviz 2.42.2-9ubuntu0.1; `dot -V` prints 2.43.0)", (2, 42, 2), "dpkg graphviz 2.42.2-9ubuntu0.1; dot -V: 2.43.0 (0)"),
+        ("`TestQ984Batch44Generated` ran its 4 tests OK, at `4716d865`", (4,), "second fresh machine with graphviz: Ran 4 tests, OK"),
+    )
+
+    def _r(self, p):
+        with open(os.path.join(self.ROOT, p), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _section(self, text, head):
+        i = text.index(head)
+        j = text.find("\n## ", i + 1)
+        return text[i:] if j < 0 else text[i:j]
+
+    def test_a_header_and_overview_state_the_set(self):
+        self.assertEqual(self._r("tests.py").split("\n")[10], self.HEADER)
+        po = self._r("documentation/PROJECT_OVERVIEW.md")
+        self.assertEqual(po.count(self.PO), 1)
+        line = [l for l in po.split("\n") if self.PO in l]
+        self.assertTrue(line[0].startswith("| **Dependencies** | Python 3 stdlib only; the one optional external binary"))
+        for m in self.SET:
+            self.assertIn(m, self.HEADER)
+            self.assertIn(m, self.PO)
+
+    def test_b_every_measured_optional_skip_names_a_member(self):
+        full = self._r("tests.py")
+        a, b = full.index("\nclass TestQ1318FreshMachineDocs("), full.index("\n# end class TestQ1318FreshMachineDocs ")
+        src = full[:a] + full[b:]   # this class quotes every reason, so it is left out of the search
+        self.assertGreater(len(src), 1000000)
+        self.assertEqual(len(self.REASONS), 18)
+        self.assertEqual(len(set(r for r, _ in self.REASONS)), 18)
+        for reason, m in self.REASONS:
+            with self.subTest(reason=reason):
+                self.assertIn(m, self.SET)
+                self.assertIn(self.SPELL[m], reason)
+                mod = {"scikit-learn": "sklearn"}.get(m, m)
+                produced = (('"%s"' % reason) in src or ("'%s'" % reason) in src
+                            or reason == "%s is not installed; this test needs it" % mod
+                            or reason.startswith("%s absent: " % mod) and reason.endswith(" needs it"))
+                self.assertTrue(produced, "tests.py cannot print %r" % reason)
+        self.assertIn('raise unittest.SkipTest("%s is not installed; this test needs it" % name)', src)
+        self.assertIn('self.skipTest("%s absent: %s needs it" % (mod, mode))', src)
+
+    def test_c_build_prerequisites_runs_apt_get_update_first(self):
+        sec = self._section(self._r("documentation/DEVELOPMENT.md"), "\n## Build prerequisites\n")
+        block = sec.split("\n```\n", 2)[1].split("\n")
+        self.assertEqual(block, ["sudo apt-get update", "sudo apt-get install -y build-essential zlib1g-dev"])
+        self.assertEqual(sec.count("the install alone fails with `404 Not Found`"), 1)
+        self.assertEqual(sec.count("The stock Ubuntu 24.04 server image this was measured on already had git, curl, bc and python3"), 1)
+
+    def test_d_fresh_machine_numbers_are_the_logged_values(self):
+        sec = self._section(self._r("documentation/DEVELOPMENT.md"), "\n## Setup on a fresh machine: what to expect\n")
+        for text, vals, src in self.NUMBERS:
+            with self.subTest(text=text, log=src):
+                self.assertEqual(sec.count(text), 1)
+        hm = lambda s: "%d h %d min" % (int(s) // 3600, int(s) % 3600 // 60)
+        g = lambda mib: "%.2f GiB" % (mib / 1024.0)
+        self.assertEqual(("3,365", "10,263", hm(10262.796)), ("{:,}".format(3365), "{:,}".format(round(10262.796)), "2 h 51 min"))
+        self.assertEqual(("3,343", "10,628", hm(10628.147)), ("{:,}".format(3343), "{:,}".format(round(10628.147)), "2 h 57 min"))
+        self.assertEqual((g(3128), g(12853), "%.1f GiB" % (15982 / 1024.0)), ("3.05 GiB", "12.55 GiB", "15.6 GiB"))
+        self.assertEqual(["%.1f" % (k / 1024.0 / 1024.0) for k in (2177476, 2177664)], ["2.1", "2.1"])
+        self.assertEqual(sec.count("about 2.1 GiB resident"), 1)
+        self.assertEqual(72 + 4 + 5, 81)
+        self.assertEqual(sec.count("OS packages supplied numpy, matplotlib, scipy and graphviz (`dot -V` prints 2.43.0)"), 1)
+        self.assertEqual(sec.count("Set `ROAE_HEAVY_LOCK` to use another path."), 1)
+        self.assertEqual(sec.count("`~/.roae_heavy_gate.lock`"), 1)
+        self.assertEqual(sec.count("Install it with `sudo apt-get install -y graphviz`."), 1)
+        for gone in ("such as one without numpy; a machine with less memory",
+                     "whether `python3 tests.py` fits on a 16 GB machine is not known from these runs"):
+            self.assertNotIn(gone, sec)
+
+    def test_e_readme_points_to_quick_start_for_the_tests(self):
+        rm = self._r("README.md")
+        s = ("For `python3 tests.py`, use the build lines in [Quick start](#quick-start) below, which also build "
+             "`./verify`.")
+        self.assertEqual(rm.count(s), 1)
+        self.assertLess(rm.index("**Check it yourself"), rm.index(s))
+        self.assertLess(rm.index(s), rm.index("\n## Quick start\n"))
+# end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
 
 
 if __name__ == "__main__":

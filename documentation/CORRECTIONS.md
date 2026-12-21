@@ -45837,3 +45837,64 @@ it lists, so a certifying host without `dot` would now fail that check by name i
 Designed by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the fresh-machine run, which found the three
 failures' causes, the test_c false pass and the lock warning. Built and measured in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37I-F — the fresh-machine setup pages left out `apt-get update` and graphviz, called graphviz the one optional external program while the tests also need numpy, pyarrow, scikit-learn, matplotlib and `lake`, and gave no memory figure; they now state what a fresh machine measured (documentation/DEVELOPMENT.md; documentation/PROJECT_OVERVIEW.md; README.md; tests.py)
+
+**2026-12-21.** **Source.** Backlog Q-1318 (replication from a clean environment). A run on a fresh stock Ubuntu
+24.04 server machine at commit `4716d865` followed only the public README and DEVELOPMENT.md; Claude Fable 5.2
+read its record and logs and listed the page changes below. CX-37I-E fixed the tests that the run found failing.
+
+- **`apt-get update`.** DEVELOPMENT.md's "Build prerequisites" gave `sudo apt-get install -y build-essential
+  zlib1g-dev` alone. On the fresh machine on 2026-12-21 that command failed after 5 s with `404 Not Found` for
+  29 package files (binutils and gcc-13 among them) and apt's own hint, rc 100: the image's package lists were older than its package
+  mirror. After `sudo apt-get update` it succeeded. The block now runs `sudo apt-get update` first and says why,
+  and it names what the measured image already had: git, curl, bc and python3.
+- **graphviz.** No setup page named graphviz, although `doc_gates.sh generated` (GATE 8) and the generated-leg
+  subtests of `TestQ984Batch44Generated` need its `dot`. (The gate's own failure message names the package, and
+  ROAE_PY_CLI.md names it for `roae.py --dot`.) "Setup on a fresh machine" now gives `sudo apt-get install -y graphviz`, what needs it, the
+  version measured (below), and that another graphviz or other fonts may render different bytes.
+- **"Not a minimal install."** That section listed what the machine of runs 1 and 2 had beyond a minimal install
+  and did not name graphviz; the tests that need `dot` passed there. On 2026-12-21 `command -v dot` on that machine
+  printed `/usr/bin/dot` and `dot -V` printed version 2.43.0 (Ubuntu package graphviz 2.42.2-9ubuntu0.1, installed
+  there since 2026-09-24). The sentence now names graphviz.
+- **The optional set.** Line 11 of `tests.py` said "the few tests that need numpy or pyarrow skip, naming it,
+  when it is absent", and PROJECT_OVERVIEW.md line 40 calls graphviz's `dot` "the one optional external binary"
+  (true of `roae.py`, the subject of that cell). In the stdlib-only pass the suite's skips also named
+  scikit-learn, matplotlib and `lake`, and with CX-37I-E a test also skips naming graphviz. Both places now state
+  the set (numpy, pyarrow, scikit-learn, matplotlib, `lake`, graphviz's `dot`) and that a few tests skip, naming
+  it, when a common system program such as `strace` or `bc` is missing. The sentence about `roae.py` itself is
+  unchanged.
+- **The measurements.** "Setup on a fresh machine" listed "a minimal install, such as one without numpy", peak
+  memory ("whether `python3 tests.py` fits on a 16 GB machine is not known from these runs") and the `apt-get` step
+  as not measured. It now gives the fresh-machine runs with their date and commit: pass A with the extras (3,365
+  tests, `FAILED (failures=3, skipped=5)`, 2 h 51 min; `doc_gates.sh all` PASS in 484 s), pass B on the same
+  machine with the extras off `PATH` (3,343 tests, `FAILED (failures=4, skipped=81)`, 2 h 57 min), the cause of
+  each failure and CX-37I-E's fix, and the memory: at most 3,128 MiB (3.05 GiB) in use and at least 12,853 MiB
+  (12.55 GiB) available on a 15.6 GiB machine with no swap, sampled every 20 s, and about 2.1 GiB for the largest
+  single process. The draft figures of the run's own record ("about 2 h 50 min", "12.85 GiB still available")
+  are not used: the first rounds two different times into one, and the second is 12,853 MiB, which is 12.55 GiB.
+  The two times are one run each on one machine with 4 cores and 8 threads; no workstation time is given. Pass
+  B's fresh-machine failures are given as a dated measurement at `4716d865`; with CX-37I-E applied, the two
+  classes, run on a second fresh machine without numpy and with `dot` removed from `PATH`, ended `OK (skipped=4)`:
+  those four records now skip by name. With `dot` on `PATH` there, `TestQ984Batch44Generated` ran its 4 tests OK
+  (graphviz 2.42.2-9ubuntu0.1, `dot -V` 2.43.0). The whole suite was not run again in the stdlib-only setting.
+- **Two more items.** The section now names the heavy-gate lock file that a full run leaves in the home directory
+  (`~/.roae_heavy_gate.lock`, or `ROAE_HEAVY_LOCK`), and README.md's "Check it yourself" paragraph now points to
+  the Quick start build lines for `python3 tests.py`. That paragraph's own `-O3 -march=native` build is unchanged;
+  run 1 used it for the tests.
+- **Tests.** `TestQ1318FreshMachineDocs` is new and is exact pins: the header line and the PROJECT_OVERVIEW.md
+  sentence; each of the eighteen optional-tool skip reasons (the sixteen that the stdlib-only pass printed, and
+  the two of CX-37I-E) names its member of the set, written in the test by index, and is text `tests.py` can
+  print; the two lines of the apt block; each new number in the fresh-machine section, once, tied in the test to
+  the log value it came from; and the README sentence. It fails on the parent tree. `TestBatchFT3fDocs` pins
+  DEVELOPMENT.md at 3,037 lines (was 2999; the new bullets are inside the last section, and the
+  Build prerequisites paragraph absorbs the new command line, so no line cited elsewhere moves).
+
+**Not measured, and not claimed.** A full stdlib-only run of the suite after CX-37I-E, so the pages do not say
+that setting now ends with no failure; an offline run; a second run for flakiness; a container image without git
+or bc; a desktop terminal with another locale. The Lean proofs and `verify_all.sh` were not run on the fresh
+machine, and the memory figures do not cover them.
+
+Listed by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the fresh-machine run, which also corrected the
+run record's memory units and timing headline. Measured, drafted and built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

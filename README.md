@@ -163,7 +163,7 @@ is a finding. This recipe was executed end to end from a fresh clone on
 (silent, i.e. all theorems check). Run from the repo root, that command uses elan's *default* toolchain rather than
 `lean/lean-toolchain`, so the record attests a kernel check under the host's default Lean of that day, not
 specifically the pinned 4.31.0. `cd lean && lean KingWen.lean` checks under the pinned toolchain, and `verify_all.sh` §4 runs
-from `lean/` and prints the kernel it used as `LEAN_ID=`.
+from `lean/` and prints the kernel it used as `LEAN_ID=`. For `python3 tests.py`, use the build lines in [Quick start](#quick-start) below, which also build `./verify`.
 
 **Where to start.** Four doors, by reader:
 
