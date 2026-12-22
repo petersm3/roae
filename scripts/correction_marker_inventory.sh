@@ -1112,7 +1112,7 @@ REVIEWED = {
         ('1', 'reviewed:text-already-reads-correctly'),
     ('reports/TR1_EIGHT_CENTURIES_MEASURED.md', '234e2ea62a8f'):
         ('1', 'reviewed:text-already-calls-the-SAT-leg-a-corroboration'),
-    ('reports/TR1_EIGHT_CENTURIES_MEASURED.md', '44b4c27eab96'):
+    ('reports/TR1_EIGHT_CENTURIES_MEASURED.md', 'f30bb82f5e61'):  # re-keyed 2026-12-22, CX-37J-U (was 44b4c27eab96): the sentence that holds "now reads" was reworded (a consistency check of the predicate code); re-read, same verdict
         ('1', 'reviewed:ordinary-present-tense-prose;not-a-correction-note'),
     ('reports/TR1_EIGHT_CENTURIES_MEASURED.md', '51179888e32e'):
         ('1', 'reviewed:caption-already-reads-by-2-each'),
@@ -1208,7 +1208,7 @@ REVIEWED = {
         ('1', 'reviewed:text-already-names-the-tree-node-statistic'),
     ('reports/TR6_PARITY_SKELETON.md', '07b994dbdadb'):
         ('1', 'reviewed:paragraph-already-says-fully-public-and-checkable'),
-    ('reports/TR6_PARITY_SKELETON.md', '3c218a3dc97d'):
+    ('reports/TR6_PARITY_SKELETON.md', '31d97875af16'):  # re-keyed 2026-12-22, CX-37J-U (was 3c218a3dc97d): a clause inside the marker's own text was reworded (the subset run's two certificates are public); re-read, same verdict
         ('1', 'reviewed:text-already-says-corroborating-not-independent'),
     ('reports/TR6_PARITY_SKELETON.md', '75ef4bb55c49'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands)
         ('1', 'reviewed:text-already-states-the-two-modalities'),

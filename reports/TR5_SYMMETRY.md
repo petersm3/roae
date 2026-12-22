@@ -42,7 +42,7 @@ canonical-record level the effective group is **B₃/{±I} ≅ S₄ (order 24)**
 the project's own symmetry document (2026-04-25, "reaffirmed" 2026-06-11) concluded the constraint set was
 rigid; its data was correct but measured budget/dedup artifacts, not solution-set asymmetry. Direct
 bisection of the 560T canonical then delivered the concrete demonstration: King Wen is present, **all 23
-of its twins are absent** — proving membership set-theoretically while showing budgeted presence reflects
+of its twins are absent** — their membership in the full solution set is proved by the theorem; their absence here is consistent with budgeted presence reflecting
 the search's frame of reference. The methodological lesson is the report's spine: budgeted-slice
 statistics cannot decide set-level properties by extrapolation — a verified subset still yields lower bounds and counterexamples.
 

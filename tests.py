@@ -87489,6 +87489,235 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
 # end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
 
 
+# Neighbour mutants for TestTRSweepF1ToF3StaleSentences, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R06  each of the six rewordings put back (the old text in place of the new), one at a time
+#   O01  "now serve as instrument validation" appended at the end of CLAIMS_DECIDED.md, outside every place
+#   O02  "the reproduction-gap note" appended at the end of TR6_PARITY_SKELETON.md
+#   O03  "showing budgeted presence reflects" appended at the end of TR5_SYMMETRY.md
+#   O04  "is a search-orientation effect" appended at the end of SYMMETRY_SEARCH.md
+#   S01  a blank line inserted above TR-1 line 27 (both TR-1 places move down one line)
+#   W01  one word of the line above the TR-5 place changed (the window is the place and one line each side)
+#   W02  one word of the line below the SYMMETRY_SEARCH.md place changed ("is derived from King Wen" becomes
+#        "is taken from King Wen")
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+# Controls (none reported): C01 a word appended to TR-1 line 30 (outside both TR-1 windows); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to TR6_PARITY_SKELETON.md.
+
+
+class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
+    """Fable's TR sweep, findings F1, F2, F3, F3's CLAIMS_DECIDED.md sibling and F2's SYMMETRY_SEARCH.md sibling
+    (CX below): exact pins for that change, and nothing more. Every file is read as bytes and decoded as UTF-8
+    with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens,
+    so a renumbering of the id at push time needs only the constants changed. A pinned text that already holds one
+    of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the six changed lines, the sha256 of that line together with the line above and the
+        line below, at those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from
+    the ABSENT phrases; any other file. TR-1's v1.15 revision row keeps "reclassified as end-to-end instrument
+    validation" as the record of that version; the TR-1 ABSENT phrase is chosen so that row does not match it.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37J-U", "2026-12-22"   # filled at push time, here and nowhere else in this class
+    TR6 = "reports/TR6_PARITY_SKELETON.md"
+    TR5 = "reports/TR5_SYMMETRY.md"
+    TR1 = "reports/TR1_EIGHT_CENTURIES_MEASURED.md"
+    CD = "documentation/CLAIMS_DECIDED.md"
+    SS = "documentation/SYMMETRY_SEARCH.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
+        (TR6, 55, "5b889ffecf724a740790e6d9d180b482632a8614cf768e940382a3cb26bd25f3"),
+        (TR5, 45, "0f2f7903816ecb7dc41466118aab0acfcf2112eb8f6255e4e41a10dacdcecada"),
+        (TR1, 27, "7409c127f38798b230bda42d48faa22edab1153328c266cdd62bc53ccd13b131"),
+        (TR1, 55, "834cd39763fb6617fb385990ac37ad44263a23b759e8a59190545ec1e7f462ee"),
+        (CD, 39, "623b80769a22e5f462ae40b7315cc5f4b5a18994841c3e9d043b9d4a47bd5b9c"),
+        (SS, 473, "6e9da185e12ff313e0beba72e06ffcbd64f22bd6fc9ae41e81e3f5026de81a7a"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (TR6, "has no public artifact"),
+        (TR6, "reproduction-gap note"),
+        (TR5, "proving membership set-theoretically"),
+        (TR5, "showing budgeted presence"),
+        (TR1, "as instrument validation"),
+        (TR1, "serve as instrument validation"),
+        (CD, "instrument validation"),
+        (SS, "is a search-orientation effect"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — six sentences in TR-6, TR-5, TR-1, CLAIMS_DECIDED.md and SYMMETRY_SEARCH.md still said",
+         "ca6678f944f70685b372fd8d9cc74521828763b2c533e685d019f188c1e4ec72"),
+        (HIST, "## %DATE% — six sentences brought into line with corrections already made",
+         "799305d2a1f4f4267a94e73c1e459fdd0b6fc09594c13cb56baedac83b3b5f87"),
+    )
+    REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
+        (TR6, "a run whose two certificates are public (reports/certificates/alt_le_14_noY_unsat.drat.gz, "
+              "alt_ge_16_noY_unsat.drat.gz); see the note beneath the banner above.",
+         "a run that has no public artifact; see the reproduction-gap note beneath the banner above."),
+        (TR5, "— their membership in the full solution set is proved by the theorem; their absence here is "
+              "consistent with budgeted presence reflecting",
+         "— proving membership set-theoretically while showing budgeted presence reflects"),
+        (TR1, "are now a consistency check of the predicate code, not the basis of the claim and not a validation "
+              "of the sampler (§3(2)).",
+         "now serve as instrument validation, not as the basis of the claim."),
+        (TR1, "now reads as a consistency check of the predicate code, not a validation of the sampler (§3(2)) —",
+         "now reads as instrument validation —"),
+        (CD, "are a consistency check of the predicate code, not the basis of the claim.",
+         "now serve as instrument validation, not the basis of the claim."),
+        (SS, "their absence from the budgeted set is consistent with a search-orientation effect:",
+         "their absence from the budgeted set is a search-orientation effect:"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, n, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        M.append(("O01", lambda t: t.__setitem__(self.CD, t[self.CD] + "now serve as instrument validation\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.TR6, t[self.TR6] + "the reproduction-gap note\n")))
+        M.append(("O03", lambda t: t.__setitem__(self.TR5, t[self.TR5] + "showing budgeted presence reflects\n")))
+        M.append(("O04", lambda t: t.__setitem__(self.SS, t[self.SS] + "is a search-orientation effect\n")))
+
+        def s01(t):
+            lines = t[self.TR1].split("\n")
+            lines.insert(26, "")
+            t[self.TR1] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.TR5].split("\n")
+            self.assertIn("all 23", lines[43], "mutant precondition: TR-5 line 44")
+            lines[43] = lines[43].replace("all 23", "all 24", 1)
+            t[self.TR5] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.SS].split("\n")
+            self.assertIn("is derived from King Wen", lines[473], "mutant precondition: SYMMETRY_SEARCH.md line 474")
+            lines[473] = lines[473].replace("is derived from King Wen", "is taken from King Wen", 1)
+            t[self.SS] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "a consistency check", "a consistency test", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "consistency check", "consistency test", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nTRFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.TR1, 30, lambda l: l + " later")                       # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.TR6] = t[self.TR6] + "A later line.\n"                               # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestTRSweepF1ToF3StaleSentences
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

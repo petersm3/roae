@@ -24,7 +24,7 @@ choices" are **forced** *(qualified 2026-11-06, CX-36X-D: seven of the eight are
 proven constant on the entire C1 space (every pair-respecting ordering, a superset of the measured
 population, so every C1–C5 ordering inherits it), equal to King Wen's value — machine-checked in Lean 4
 ([lean/C1RuleConstants.lean](../lean/C1RuleConstants.lean)) *(qualified 2026-10-02, Q-943: Lean proves constancy of the `countP` forms defined in that file; identifying them with the registry rules as implemented — `reg_*` in solve.py, `score_registry` in solve.c — is a non-Lean transcription step, so the eight are Lean-proven **modulo a transcription step whose numerical check is `python3 solve.py --c1-constants-check`** *(updated 2026-10-02, Q-944: this read "whose check is attested only"; the command replays the check over 5,455 C1 orderings with 0 deviations)*; see [lean/README.md](../lean/README.md))*. The twenty billion weighted probes that found
-no violating ordering now serve as instrument validation, not as the basis of the claim. (A separate,
+no violating ordering are now a consistency check of the predicate code, not the basis of the claim and not a validation of the sampler (§3(2)). (A separate,
 additional analytic theorem — the no-5 rule's implication chain, behind McKenna's 3:1 even:odd transition
 ratio — was proven earlier and stands; it is not one of the eight.) Forced-ness means they reveal nothing
 about the arranger. Others are **typical** — common enough to be unremarkable. A few are **extremely rare as
@@ -52,7 +52,7 @@ the estimator is TR-11's exact anchors). This converts decades of by-inspection 
 measured population statistics — to our knowledge for the first time; corrections welcome. The literature's design inventory splits three ways:
 **proven forced** (eight literature rules (c2 via the registry proxy for Chan's statistic — §3) stating seven distinct ordering facts — r3 and p1c4 are one predicate under two citations, §3(2) — each now a theorem: constant on the entire C1 space — a superset of the
 measured population — equal to King Wen's value, machine-checked in Lean 4 modulo a non-Lean transcription step (§3(2)); their measured 1.0 of
-canonical mass in 2×10¹⁰ weighted probes now reads as instrument validation — asserted in the literature
+canonical mass in 2×10¹⁰ weighted probes now reads as a consistency check of the predicate code, not a validation of the sampler (§3(2)) — asserted in the literature
 as design features) *(qualified 2026-11-06, CX-36X-D: seven of the eight are asserted in the literature; s1 is this project's rule, an algebraic consequence of Schöter's definitions that his paper does not apply to the King Wen ordering. The count stays eight. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-36X-D.)*, **typical** (e.g., the classical 18:18 split holds in 36.4% of all valid orderings), and
 **discriminating as stated** (down to 2×10⁻⁸ for [Schulz's](../documentation/CITATIONS.md#schulz2011) S25–28 trigram configuration — a data-like rule whose rarity is partly specification, not principle; §3). A SAT layer adds
 exact decisions: Moore's conjectured "uncorrupted precursor" exists, its minimal repair from King Wen is

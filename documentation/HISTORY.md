@@ -14125,3 +14125,20 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line cited elsewhere moves. No canonical sha, count, verdict or theorem changed. Listed by Claude Fable 5.2
   (`claude-fable-5-2`); measured and drafted in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-22 — six sentences brought into line with corrections already made (TR-6, TR-5, TR-1, CLAIMS_DECIDED.md, SYMMETRY_SEARCH.md)
+
+- **Stale sentences reworded (CX-37J-U).** Claude Fable 5.2's sweep of the technical reports found sentences that an
+  earlier correction of the same claim had not reached. TR-6's executive summary said the subset run has no public
+  artifact; its two certificates have been public since 2026-09-03. TR-5's Abstract said the twins' absence shows
+  the search's frame of reference; it now says the absence is consistent with it, as §5 does, and
+  SYMMETRY_SEARCH.md's copy of §5's clause now says the same. TR-1's executive summary and Abstract, and
+  CLAIMS_DECIDED.md, called the C1 readings instrument validation; they are a consistency check of the predicate
+  code (CX-37C-C, §3(2)).
+- **The marker inventory.** The reviewed keys of TR-6 line 55 and TR-1 line 55 are re-keyed on the reworded lines;
+  each verdict was read again and stands.
+- **Tests.** `TestTRSweepF1ToF3StaleSentences` pins the six changed lines, the absence of each withdrawn phrase, the
+  ledger entry and this section. It fails on the parent tree.
+- No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. Found and worded by
+  Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5), which found the SYMMETRY_SEARCH.md
+  place. OpenAI Codex has not reviewed this change.

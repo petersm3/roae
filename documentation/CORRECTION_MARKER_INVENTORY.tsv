@@ -150,7 +150,7 @@ documentation/CITATIONS.md	2701	ledger-link	CORRECTION	n/a	-	not-a-marker	5010ba
 documentation/CITATIONS.md	2754	marker	CORRECTED	1	-	reviewed:entry-already-dates-the-read-and-warns	534aabe4016a
 documentation/CITATIONS.md	2778	marker	Corrected	1	-	reviewed:sentence-already-says-an-exception-is-forced	70008db57739
 documentation/CITATIONS.md	2782	ledger-link	CORRECTION	n/a	-	not-a-marker	d81839b5edc8
-documentation/CLAIMS_DECIDED.md	39	ledger-link	CORRECTION	n/a	-	not-a-marker	e84ac690efef
+documentation/CLAIMS_DECIDED.md	39	ledger-link	CORRECTION	n/a	-	not-a-marker	8fcbc279c4d4
 documentation/CLAIMS_DECIDED.md	46	marker	Corrected	1	-	reviewed:row-already-gives-the-one-5-line-transition	5675b59012d1
 documentation/CLAIMS_DECIDED.md	54	ledger-link	CORRECTION	n/a	-	not-a-marker	ff081f2a9227
 documentation/CLAIMS_DECIDED.md	80	marker	CORRECTED	1	-	reviewed:clause-already-says-orientation-is-definitional	1d8b91106749
@@ -801,7 +801,7 @@ reports/TR12_QUERY_PROGRAM.md	2841	changelog	now reads	keep	-	revision-row	402a2
 reports/TR12_QUERY_PROGRAM.md	2843	changelog	CORRECTION	keep	-	revision-row	c4a3eddbc375
 reports/TR12_QUERY_PROGRAM.md	2859	changelog	now reads	keep	-	revision-row	bc1aa50e6309
 reports/TR1_EIGHT_CENTURIES_MEASURED.md	23	ledger-link	CORRECTION	n/a	-	not-a-marker	009142c16c64
-reports/TR1_EIGHT_CENTURIES_MEASURED.md	55	narration	now reads	1	-	reviewed:ordinary-present-tense-prose;not-a-correction-note	44b4c27eab96
+reports/TR1_EIGHT_CENTURIES_MEASURED.md	55	narration	now reads	1	-	reviewed:ordinary-present-tense-prose;not-a-correction-note	f30bb82f5e61
 reports/TR1_EIGHT_CENTURIES_MEASURED.md	56	ledger-link	CORRECTION	n/a	-	not-a-marker	f5ebb86831da
 reports/TR1_EIGHT_CENTURIES_MEASURED.md	96	marker	Corrected	1	-	reviewed:caveat-already-says-the-fraction-is-weighted	e5524bd1cd03
 reports/TR1_EIGHT_CENTURIES_MEASURED.md	141	marker	Corrected	1	-	reviewed:entry-already-prices-against-the-measured-6.52-percent	c60b3819912d
@@ -907,7 +907,7 @@ reports/TR5_SYMMETRY.md	246	marker	CORRECTED	1	-	reviewed:text-already-says-the-
 reports/TR5_SYMMETRY.md	258	ledger-link	CORRECTION	n/a	-	not-a-marker	b9b75ef36afc
 reports/TR5_SYMMETRY.md	258	marker	CORRECTED	1	-	reviewed:caption-already-says-24-records-S4-invariant	b9b75ef36afc
 reports/TR6_PARITY_SKELETON.md	13	marker	CORRECTED	1	-	reviewed:paragraph-already-says-fully-public-and-checkable	07b994dbdadb
-reports/TR6_PARITY_SKELETON.md	55	marker	CORRECTED	1	-	reviewed:text-already-says-corroborating-not-independent	3c218a3dc97d
+reports/TR6_PARITY_SKELETON.md	55	marker	CORRECTED	1	-	reviewed:text-already-says-corroborating-not-independent	31d97875af16
 reports/TR6_PARITY_SKELETON.md	187	marker	Corrected	1	-	reviewed:text-already-states-the-two-modalities	75ef4bb55c49
 reports/TR6_PARITY_SKELETON.md	200	changelog	now reads	keep	-	revision-row	75b1931269f2
 reports/TR7_CIRCULAR_READING.md	331	marker	CORRECTED	1	-	reviewed:text-already-says-lower-bound	950598f00a9b

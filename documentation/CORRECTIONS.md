@@ -45898,3 +45898,78 @@ machine, and the memory figures do not cover them.
 Listed by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the fresh-machine run, which also corrected the
 run record's memory units and timing headline. Measured, drafted and built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37J-U — six sentences in TR-6, TR-5, TR-1, CLAIMS_DECIDED.md and SYMMETRY_SEARCH.md still said what earlier corrections had withdrawn: the subset run "has no public artifact", the twins' absence "showing" the search's frame of reference or being "a search-orientation effect", and the C1 readings as "instrument validation" (reports/TR6_PARITY_SKELETON.md; reports/TR5_SYMMETRY.md; reports/TR1_EIGHT_CENTURIES_MEASURED.md; documentation/CLAIMS_DECIDED.md; documentation/SYMMETRY_SEARCH.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **Source.** Claude Fable 5.2's live-error sweep of the technical reports at commit `25a09fdf`
+(findings F1, F2 and F3, and the sibling of F3 in CLAIMS_DECIDED.md), and one more sibling of F2, in
+SYMMETRY_SEARCH.md, found by the Claude Opus 5.5 lane that built this change. In each case an earlier correction had
+withdrawn the claim at another place, in the same file or in the page it mirrors, and had not reached this sentence.
+OpenAI Codex's final review had charged the TR-6 and TR-5 sentences; the others had not been charged on this ground.
+No backlog row named these places. Fable gave the new wording, and it is used here as given.
+
+**What was published, and what it says now.**
+- **TR-6, executive summary, line 55 (F1).** Inside the 2026-08-29 correction note, the subset run was "a run that
+  has no public artifact; see the reproduction-gap note beneath the banner above." Since commit `fcd9feab`
+  (2026-09-03) both certificates are in the repository. The note beneath the banner (lines 9-25) says the run "is
+  now fully public and checkable". The clause now reads: "a run whose two certificates are public
+  (reports/certificates/alt_le_14_noY_unsat.drat.gz, alt_ge_16_noY_unsat.drat.gz); see the note beneath the banner
+  above." OpenAI Codex's final review charged this clause as RIV-001-INC#1 (stale after a correction).
+- **TR-5, Abstract, line 45 (F2).** King Wen is present and all 23 of its twins are absent "— proving membership
+  set-theoretically while showing budgeted presence reflects the search's frame of reference." The executive summary
+  (lines 19-23) says that the absence alone does not show the slice is biased (TR-5 v2.17; CX-81 item 14,
+  RP-29857816). §5 says the absence "is consistent with a search-orientation effect". "Proving membership
+  set-theoretically" also had no referent: the twins' membership is proved by the theorem, not by the bisection. The
+  clause now reads: "— their membership in the full solution set is proved by the theorem; their absence here is
+  consistent with budgeted presence reflecting the search's frame of reference." Codex's final review quoted this
+  sentence with §5's as F11-012#3. It was ruled a duplicate of the §5 item. The two fixes that followed, CX-35T-C
+  (2026-10-17) and CX-36C-F (2026-10-29, TR-5 v2.26, which gave §5 the words "is consistent with"), changed §5 only.
+- **SYMMETRY_SEARCH.md, §Limits and scope, line 473 (a sibling of F2).** The twins' "absence from the budgeted set
+  is a search-orientation effect". The bullet mirrors TR-5 §5, where CX-36C-F changed the same clause to "is
+  consistent with a search-orientation effect" (King Wen's half is shown, the twins' half is inferred). That fix did
+  not reach this page. The clause now reads: "their absence from the budgeted set is consistent with a
+  search-orientation effect".
+- **TR-1, executive summary, line 27, and Abstract, line 55; CLAIMS_DECIDED.md line 39 (F3 and its sibling).** The
+  zero-violation readings of the eight C1 constants in 2×10¹⁰ weighted probes "now serve as instrument validation,
+  not as the basis of the claim" (TR-1 line 27), "now reads as instrument validation" (TR-1 line 55), and "now serve
+  as instrument validation, not the basis of the claim" (CLAIMS_DECIDED.md line 39). On 2026-11-11 CX-37C-C withdrew
+  "now validate the instrument end-to-end" in TR-1 §3(2): a predicate that is constant on every leaf reads 1.0 under
+  any weighting, so these readings test neither the sampler's coverage nor its weights; they are a consistency check
+  of the predicate code. That fix reached §3(2) and LITERATURE_RULES_POPULATION_TESTS.md, not these three places.
+  They now read:
+  - TR-1 line 27: "The twenty billion weighted probes that found no violating ordering are now a consistency check
+    of the predicate code, not the basis of the claim and not a validation of the sampler (§3(2))."
+  - TR-1 line 55: "their measured 1.0 of canonical mass in 2×10¹⁰ weighted probes now reads as a consistency check
+    of the predicate code, not a validation of the sampler (§3(2))".
+  - CLAIMS_DECIDED.md line 39: "the zero-violation 1.0 readings in 2×10¹⁰ weighted probes are a consistency check of
+    the predicate code, not the basis of the claim."
+  This extends CX-37C-C to the three places it missed. Codex's calibration rows CAL-006#9 (TR-1 lines 26-27) and
+  CAL-011#16 (CLAIMS_DECIDED.md line 39) had graded two of these sentences on other grounds.
+
+**Sibling search.** `git grep -n -i -e 'instrument validation' -e 'no public artifact; see the reproduction' -e
+'proving membership set-theoretically' -e 'budgeted presence reflects' -e 'is a search-orientation effect' -- .
+':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md' ':!tests.py' ':!*.tsv'`. On the parent tree it prints
+the six lines above and one more: TR-1's v1.15 revision row (line 589). That row records the change of 2026-07-21 in
+the words of that day ("reclassified as end-to-end instrument validation"). It is a dated record of an earlier
+version, so it is left as it stands. On this tree the search prints only that row. The files left out of the search
+are records, not pages: this ledger, HISTORY.md, tests.py and the `.tsv` registries.
+
+**The marker inventory.** TR-6 line 55 carries a correction marker, and the clause changed here is inside the
+marker's own text. TR-1 line 55 carries a "now reads" narration. `scripts/correction_marker_inventory.sh` tracks
+both by a hash of the line. Their reviewed keys are re-keyed on the lines as they now stand. Each verdict was read
+again and stands. `documentation/CORRECTION_MARKER_INVENTORY.tsv` is the output of the script's measured run on this
+tree.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No line is added to or
+removed from any page, so no line citation moves. No dated note is put on any page, and the three reports' revision
+tables gain no row; this entry is the record.
+
+**Tests.** `TestTRSweepF1ToF3StaleSentences` is new. It pins each of the six changed lines with the line above and
+the line below, requires that each withdrawn phrase occur nowhere in its file, and pins this entry and its
+HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It
+fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
+the replacement wording. The SYMMETRY_SEARCH.md place was found in the Claude Opus 5.5 lane; its wording is TR-5
+§5's, confirmed by Fable. The earlier charges named above are OpenAI Codex's (gpt-6-astra, final review). Built in a
+Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
