@@ -90765,7 +90765,7 @@ class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
         (LSC, 1112, 1113, 'd937b76e8666d1588ecc72fe7d69f42b1a72269fb3d827edef94f808589b4876'),
         (LSC, 1416, 1416, 'd9f0f4660297aad159421d2356b963849fe37ce69282a8038022a5dc93940af2'),
         (LSC, 1479, 1479, '0790d3f7e951116975ce2847dc85ddddd4e579b99ac64d2c8ede4086b7882c0a'),
-        (VER, 94, 94, 'cbc4ee71d89bd7de7345c7ecfe3f7d287d913f23c183b591da7d8345df06532c'),
+        (VER, 94, 94, '6939859dd18185012a56f7e415e2d22c468e7e07bc8beaa83080817a7fb544aa'),
         (VER, 136, 136, 'b92e28d31e85ae9c188a8bc3eefa571bc42185d021c6e6d54d6df463ce048b9f'),
         (VER, 170, 170, 'f7afe76c70511c9190eaff7bf446e590c7a0d6104ff9f680c787e005a2873cf8'),
         (VER, 221, 221, '6170790a0bf7f4c08afd1775b1496d5b05b2990dab7cdcb288c008577fddece5'),
@@ -91501,6 +91501,396 @@ class TestFactsQ1259Q1334Q1335(unittest.TestCase):
             c = list(good); c[i] = value
             self.assertEqual(self._bad_constants(*c), want, (i, value))
 # end class TestFactsQ1259Q1334Q1335
+
+
+class TestQ1344VerifierHardening(unittest.TestCase):
+    """Q-1344 (CX-37K-J): the verifier findings of the two 2026-12-22 adversarial reviews by Claude Fable 5.2
+    (claude-fable-5-2), each with the planted input the review gave. Every test here but the AddressSanitizer
+    run of the selftest (a guard against a regression) fails on the parent (6ac67c4a), where the planted inputs
+    passed, crashed or were ignored.
+      - review 2 P1-1: verify.c's g/t/join reader (gt_open) had no v2 block-size ceiling and 32-bit products in
+        its block bounds, so a crafted block-size word wrapped 24u*BLK and gt_next wrote past the heap buffer.
+        `--check-gt-selftest` legs [15]-[18] (an f layer whose word wraps, a g and a t layer with 2^24+1, and a
+        g layer with 65536 that must pass); the same selftest under AddressSanitizer reports nothing; planted
+        n=9 v2 layers with the wrapping word and with 2^24+1 are refused by --check-g-ladder, --check-t-ladder
+        and --c67-join with the ceiling message; a mutant with the ceiling line disabled fails the selftest.
+      - review 1 P2-1: max_k (and the plain-DP max_layer) parsed strictly: `junk`, `3x` or a run-log name was
+        read by atoi as 0 or 3, and a ladder with one wrong g value passed after one layer. Now rc 2.
+      - review 1 P2-2: LC_LAYERS_COMPLETE=1 took "complete" from the manifest under test: a lowered
+        last_complete_k hid a zeroed value in layer 5. Complete mode now requires last_complete_k = n.
+      - review 1 P2-3: verify.py's records check returned the requested count, so "chunks covered" could not
+        fire on a loop that stopped early. A mutant whose loop stops one record early now exits 3.
+      - review 2 P2-1: --check-midjoin passed the folder of a failed producer run (layers 0..3 only). The JSON
+        set must be exactly 0..n, or A..B-1 with --midjoin-layers A B.
+      - review 2 P2-2: --check-midjoin compares every stored g and t entry with a plain backward recurrence;
+        a compensating pair of g edits and one of t edits (the review's sites, which pass both ladder
+        identities) are now FAIL.
+      - review 2 P2-3: verify.py runs one mode per run; a second mode, or a records path given to a mode that
+        does not read it, is refused (rc 2, VERIFY_ARGS=REFUSED).
+      - review 2 P2-4: --brute-g requires the f rows 1..FMAX it says it checks.
+      - review 2 P2-5: --knuth-probe N and --knuth-seed are read with an end check.
+      - review 2 P2-6: --check-layer-sidecars requires the highest sidecar to be the manifest's last_complete_k.
+      - review 1 P2-5: VERIFY.md's g and t rows say the identities constrain a layer's values collectively.
+    Neighbour mutants, each shown failing this class when it was built: the gt_open ceiling disabled (the
+    64-bit bounds kept); max_k parsed with atoi again; the complete-mode last_complete_k check removed; the
+    records count back to n_chunk; the midjoin range check removed; the g/t entry compare removed; the
+    one-mode check removed; the f-row count removed from --brute-g; strtoull without the end check."""
+
+    W9 = "1,32,8,4,2,16,31,62,55,59,61,47,45,18,33,30,12,51"
+    HS = 72
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1344_")
+        cls.ROOT = os.path.dirname(os.path.abspath(__file__))
+        cls.err = ""
+        src = cls._txt(os.path.join(cls.ROOT, "verify.c"))
+        cls.vbin = cls._gcc(os.path.join(cls.ROOT, "verify.c"), "verify", ["-O1"])
+        cls.abin = cls._gcc(os.path.join(cls.ROOT, "verify.c"), "verify_asan",
+                            ["-O1", "-g", "-fsanitize=address", "-fno-omit-frame-pointer"])
+        cls.ceiling = 'GTF(pad <= (1u<<24), "v2 block size %u exceeds'
+        msrc = os.path.join(cls.tmp, "verify_noceiling.c")
+        with open(msrc, "w", encoding="utf-8") as fh:
+            fh.write(src.replace(cls.ceiling, "if (0) " + cls.ceiling))
+        cls.mbin = cls._gcc(msrc, "verify_noceiling", ["-O1"]) if src.count(cls.ceiling) == 1 else None
+        cls.sbin = cls._gcc(os.path.join(cls.ROOT, "solve.c"), "solve", ["-O1", "-fopenmp"])
+        cls.v1, cls.v2 = os.path.join(cls.tmp, "v1"), os.path.join(cls.tmp, "v2")
+        cls.runout = os.path.join(cls.tmp, "v2_run.out")
+        os.makedirs(cls.v1, exist_ok=True)
+        os.makedirs(cls.v2, exist_ok=True)
+        cls.ok = bool(cls.vbin and cls.abin and cls.sbin)
+        if cls.ok:
+            env = dict(os.environ, SOLVE_F1_KEEP_LAYERS="1")
+            steps = [([cls.sbin, "--kc-build", cls.v1 + "/f", "--f1-pairs", "9"], None),
+                     ([cls.sbin, "--kc-g-build", cls.v1 + "/g", "--f1-pairs", "9"], None),
+                     ([cls.sbin, "--kc-t-build", cls.v1 + "/f", cls.v1 + "/t"], None),
+                     ([cls.sbin, "--f1-exact-c1c2c4c5", "--f1-pairs", "9", "--f1-out-of-core", cls.v2 + "/f"], cls.runout),
+                     ([cls.sbin, "--kc-g-build", cls.v2 + "/g", "--f1-pairs", "9", "--kc-g-ooc"], None),
+                     ([cls.sbin, "--kc-t-build", cls.v2 + "/f", cls.v2 + "/t"], None)]
+            for argv, out in steps:
+                r = subprocess.run(argv, capture_output=True, text=True, timeout=1800, env=env)
+                if out:
+                    with open(out, "w", encoding="utf-8") as fh:
+                        fh.write(r.stdout)
+                if r.returncode != 0:
+                    cls.ok = False
+                    cls.err += "%s rc %d\n%s" % (argv[1], r.returncode, (r.stdout + r.stderr)[-1500:])
+                    break
+
+    @staticmethod
+    def _txt(path):
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+
+    @classmethod
+    def _gcc(cls, src, name, extra):
+        out = os.path.join(cls.tmp, name)
+        r = subprocess.run(["gcc", "-pthread"] + extra + ["-o", out, src, "-lm", "-lz"],
+                           capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0 or not os.path.exists(out):
+            cls.err += "gcc %s: %s\n" % (name, r.stderr[-1500:])
+            return None
+        return out
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        self.assertTrue(self.ok, self.err)
+
+    def _run(self, argv, env=None, cwd=None, timeout=1800):
+        e = dict(os.environ)
+        for v in ("LC_RESUME", "LC_LAYERS_COMPLETE", "LC_SCAN_LANES"):
+            e.pop(v, None)
+        e.update(env or {})
+        r = subprocess.run(argv, capture_output=True, text=True, env=e, cwd=cwd, timeout=timeout)
+        return r.returncode, r.stdout + r.stderr
+
+    def _py(self, args, path=None):
+        return self._run([sys.executable, path or os.path.join(self.ROOT, "verify.py")] + list(args), cwd=self.ROOT)
+
+    def _copy(self, src, name):
+        dst = os.path.join(self.tmp, name)
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(src, dst)
+        return dst
+
+    @staticmethod
+    def _rd(path):
+        with open(path, "rb") as fh:
+            b = bytearray(fh.read())
+        nm, ne = struct.unpack_from("<QQ", b, 32)
+        masks = struct.unpack_from("<%dI" % nm, b, 72)
+        off = struct.unpack_from("<%dQ" % (nm + 1), b, 72 + 4 * nm)
+        kb = 72 + 4 * nm + 8 * (nm + 1)
+        keys = struct.unpack_from("<%dI" % ne, b, kb)
+        return b, masks, off, keys, kb + 4 * ne
+
+    def _v1_vals(self, path):
+        b, masks, off, keys, vb = self._rd(path)
+        self.assertEqual(b[7:8], b"1", "precondition: a v1 layer")
+        d = {}
+        for i, m in enumerate(masks):
+            for e in range(off[i], off[i + 1]):
+                d[(m, keys[e])] = (e, int.from_bytes(b[vb + 24 * e: vb + 24 * e + 24], "little"))
+        return b, vb, d
+
+    def _v1_add(self, path, deltas):
+        b, vb, d = self._v1_vals(path)
+        for (m, key), dv in deltas.items():
+            self.assertIn((m, key), d, "precondition: state (%#x, %#x) is stored in %s" % (m, key, path))
+            e, v = d[(m, key)]
+            self.assertGreater(v + dv, 0, "precondition: the edited value stays positive")
+            b[vb + 24 * e: vb + 24 * e + 24] = (v + dv).to_bytes(24, "little")
+        with open(path, "wb") as fh:
+            fh.write(b)
+
+    def _set_word(self, path, blk):
+        with open(path, "rb") as fh:
+            b = bytearray(fh.read())
+        self.assertEqual(b[7:8], b"2", "precondition: %s is a v2 layer" % path)
+        struct.pack_into("<I", b, 68, blk)
+        with open(path, "wb") as fh:
+            fh.write(b)
+
+    def _g_single(self):
+        d = self._copy(self.v1, "g_single")
+        _, _, fv = self._v1_vals(os.path.join(d, "f", "f1c5_layer_04.bin"))
+        _, _, gv = self._v1_vals(os.path.join(d, "g", "g_layer_04.bin"))
+        st = sorted(s for s in gv if s in fv)[0]
+        self._v1_add(os.path.join(d, "g", "g_layer_04.bin"), {st: 1})
+        return d
+
+    # ---- review 2 P1-1 ---------------------------------------------------------------------------------
+    def test_p1_gt_selftest_legs_15_to_18(self):
+        rc, out = self._run([self.vbin, "--check-gt-selftest"], env={"TMPDIR": self.tmp})
+        self.assertEqual(rc, 0, out[-3000:])
+        lines = out.splitlines()
+        self.assertIn("[15]-[18] block-size ceiling: f-wrap caught=Y g-above caught=Y g-65536 pass=Y t-above caught=Y  =>  ok", lines)
+        self.assertIn("GTSELFTEST_RESULT=PASS", lines)
+        for who, w in (("[f] k= 3", 178956992), ("[g] k= 2", 16777217), ("[t] k= 1", 16777217)):
+            self.assertIn("  %s  *** FAIL: v2 block size %d exceeds the format ceiling 2^24 (F1C5_LAYER_FORMAT.md: 65536 in every shipped file)" % (who, w), lines)
+
+    def test_p1_gt_selftest_under_asan_reports_nothing(self):
+        rc, out = self._run([self.abin, "--check-gt-selftest"], env={"TMPDIR": self.tmp, "ASAN_OPTIONS": "detect_leaks=0"})
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertNotIn("AddressSanitizer", out)
+        self.assertIn("GTSELFTEST_RESULT=PASS", out.splitlines())
+
+    def test_p1_mutant_without_the_ceiling_fails_the_selftest(self):
+        self.assertIsNotNone(self.mbin, "the ceiling line must occur exactly once in verify.c\n" + self.err)
+        rc, out = self._run([self.mbin, "--check-gt-selftest"], env={"TMPDIR": self.tmp})
+        self.assertNotEqual(rc, 0, out[-2000:])
+        self.assertIn("GTSELFTEST_RESULT=FAIL", out.splitlines())
+        # f-wrap is Y only where the host refuses the 4.29 GB buffers the uncapped word asks for; where they are granted the layer reads clean (N)
+        self.assertTrue([l for l in out.splitlines() if re.fullmatch(r"\[15\]-\[18\] block-size ceiling: f-wrap caught=[YN] g-above caught=N g-65536 pass=Y t-above caught=N  =>  \*\*\* FAIL \*\*\*", l)], out[-2000:])
+
+    def test_p1_bounds_are_64_bit(self):
+        src = self._txt(os.path.join(self.ROOT, "verify.c"))
+        body = src[src.index("static int gt_open("):]
+        body = body[:body.index("\n}\n")]
+        self.assertNotIn("4u*c->BLK", body)
+        self.assertNotIn("24u*c->BLK", body)
+        self.assertEqual(body.count("compressBound((uLong)4*c->BLK)"), 1)
+        self.assertEqual(body.count("compressBound((uLong)24*c->BLK)"), 2)
+        self.assertEqual(body.count(self.ceiling), 1)
+
+    def test_p1_planted_v2_words_refused_by_g_t_and_join(self):
+        for word in (178956992, (1 << 24) + 1):
+            d = self._copy(self.v2, "blk_%d" % word)
+            self._set_word(os.path.join(d, "f", "f1c5_layer_04.bin"), word)
+            msg = "  [f] k= 4  *** FAIL: v2 block size %d exceeds the format ceiling 2^24" % word
+            for argv, want in (([self.vbin, "--check-g-ladder", d + "/f", d + "/g"], 1),
+                               ([self.vbin, "--check-t-ladder", d + "/f", d + "/t"], 1),
+                               ([self.vbin, "--c67-join", d + "/f", d + "/g", "--join-pin", "5:3"], None)):
+                rc, out = self._run(argv)
+                self.assertTrue(any(l.startswith(msg) for l in out.splitlines()), "%s word %d:\n%s" % (argv[1], word, out[-2000:]))
+                self.assertNotIn("_RESULT=PASS", out)
+                self.assertNotEqual(rc, 0, out[-800:])
+        for lad in ("g", "t"):
+            d = self._copy(self.v2, "blk_%s" % lad)
+            self._set_word(os.path.join(d, lad, "%s_layer_05.bin" % lad), (1 << 24) + 1)
+            rc, out = self._run([self.vbin, "--check-%s-ladder" % lad, d + "/f", d + "/" + lad])
+            self.assertEqual(rc, 1, out[-1500:])
+            self.assertIn("  [%s] k= 5  *** FAIL: v2 block size 16777217 exceeds the format ceiling 2^24" % lad, out)
+            self.assertIn("%sLADDER_RESULT=FAIL" % lad.upper(), out.splitlines())
+        rc, out = self._run([self.vbin, "--check-g-ladder", self.v2 + "/f", self.v2 + "/g"])
+        self.assertEqual(rc, 0, "control: the clean v2 ladder (block 65536) passes\n" + out[-1500:])
+
+    # ---- review 1 P2-1 ---------------------------------------------------------------------------------
+    def test_r1p21_max_k_must_be_a_number(self):
+        d = self._g_single()
+        for bad in ("junk", "3x", self.runout, "-1", "32"):
+            rc, out = self._run([self.vbin, "--check-g-ladder", d + "/f", d + "/g", bad])
+            self.assertEqual(rc, 2, "max_k=%s:\n%s" % (bad, out[-1500:]))
+            self.assertIn("*** FAIL: max_k '%s' is not a number from 0 to 31 (a run log goes after max_k)" % bad, out.splitlines())
+            self.assertFalse([l for l in out.splitlines() if l.endswith("=PASS")], out[-1500:])
+        rc, out = self._run([self.vbin, "--check-g-ladder", d + "/f", d + "/g", "9"])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("GLADDER_RESULT=FAIL", out.splitlines())
+        rc, out = self._run([self.vbin, "--check-g-ladder", d + "/f", d + "/g", "0"])
+        self.assertEqual(rc, 0, "max_k = 0 stays a legal one-layer run\n" + out[-1500:])
+        self.assertIn("IDENTITIES_CHECKED=1", out.splitlines())
+        for argv in ([self.vbin, "--check-t-ladder", self.v1 + "/f", self.v1 + "/t", "junk"],
+                     [self.vbin, "--check-layers", self.v2 + "/f", self.runout],
+                     [self.vbin, "--scan-layers", self.v1 + "/f", "3x"]):
+            rc, out = self._run(argv, env={"LC_SCAN_LANES": "2"})
+            self.assertEqual(rc, 2, "%s:\n%s" % (argv[1:], out[-1200:]))
+            self.assertNotIn("LAYERS_REDERIVED=", out)
+        rc, out = self._run([self.vbin, self.runout, "junk"])
+        self.assertEqual(rc, 2, out[-1200:])
+        self.assertIn("*** FAIL: max_layer 'junk' is not a number", out.splitlines())
+
+    # ---- review 1 P2-2 ---------------------------------------------------------------------------------
+    def test_r1p22_complete_mode_needs_last_complete_k_equal_n(self):
+        d = self._copy(self.v1 + "/f", "lowered")
+        p = os.path.join(d, "f1c5_layer_05.bin")
+        b, masks, off, keys, vb = self._rd(p)
+        b[vb:vb + 24] = bytes(24)
+        with open(p, "wb") as fh:
+            fh.write(b)
+        mp = os.path.join(d, "f1c5_manifest.txt")
+        txt = self._txt(mp)
+        self.assertEqual(txt.count("last_complete_k=9\n"), 1, "precondition: a complete n=9 manifest")
+        with open(mp, "w", encoding="utf-8") as fh:
+            fh.write(txt.replace("last_complete_k=9\n", "last_complete_k=3\n"))
+        rc, out = self._run([self.vbin, "--check-layers", d, "9"], env={"LC_LAYERS_COMPLETE": "1"})
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("*** FAIL: LC_LAYERS_COMPLETE=1 but the manifest under test says last_complete_k=3, not n=9: that field belongs to", out.splitlines())
+        rc, out = self._run([self.vbin, "--check-layers", d, "9"])
+        self.assertEqual(rc, 0, "the rolling-window contract without the flag is unchanged\n" + out[-1500:])
+        self.assertIn("LAYERS_REDERIVED=4", out.splitlines())
+        rc, out = self._run([self.vbin, "--check-layers", self.v1 + "/f", "9"], env={"LC_LAYERS_COMPLETE": "1"})
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertIn("LAYERS_REDERIVED=10", out.splitlines())
+
+    # ---- review 1 P2-3 ---------------------------------------------------------------------------------
+    def test_r1p23_records_count_is_a_tally(self):
+        kw = os.path.join(self.tmp, "kw1.bin")
+        with open(kw, "wb") as fh:
+            fh.write(b"ROAE" + struct.pack("<IQ", 1, 1) + bytes(16) + bytes(i << 2 for i in range(32)))
+        rc, out = self._py([kw])
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertIn("VERIFY=PASS", out.splitlines())
+        src = self._txt(os.path.join(self.ROOT, "verify.py"))
+        old = "    for r_global in range(n_chunk):\n"
+        self.assertEqual(src.count(old), 1, "precondition: the record loop line")
+        md = os.path.join(self.tmp, "mut_records")
+        os.makedirs(md, exist_ok=True)
+        with open(os.path.join(md, "verify.py"), "w", encoding="utf-8") as fh:
+            fh.write(src.replace(old, "    for r_global in range(n_chunk - 1):\n"))
+        rc, out = self._py([kw], path=os.path.join(md, "verify.py"))
+        self.assertEqual(rc, 3, out[-1500:])
+        self.assertIn("INTERNAL ERROR: chunks covered 0 records, expected 1", out.splitlines())
+
+    # ---- review 2 P2-1 / P2-2 ----------------------------------------------------------------------------
+    def _midjoin(self, d, name, extra=()):
+        o = os.path.join(self.tmp, name)
+        shutil.rmtree(o, ignore_errors=True)
+        rc, out = self._run([self.sbin, "--kc-midjoin", d + "/f", d + "/g", o, "--kc-walk", self.W9, "--kc-tdir", d + "/t"] + list(extra))
+        return rc, out, o
+
+    def test_r2p21_failed_producer_folder_is_not_a_pass(self):
+        d = self._g_single()
+        rc, out, o = self._midjoin(d, "mj_fail")
+        self.assertNotEqual(rc, 0, "precondition: the producer fails on the corrupt g ladder\n" + out[-1500:])
+        self.assertIn("MIDJOIN=FAIL:cut-identity-4", out.splitlines())
+        rc, out = self._py(["--check-midjoin", d + "/f", d + "/g", o, "--midjoin-tdir", d + "/t"])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("MIDJOIN_CHECK=FAIL", out.splitlines())
+        self.assertIn("*FAIL* the layer JSONs are [0, 1, 2, 3], not exactly 0..9 (missing [4, 5, 6, 7, 8, 9])", out)
+        rc, out, o = self._midjoin(self.v1, "mj_part", ["--kc-layers", "0", "4"])
+        self.assertEqual(rc, 0, out[-1500:])
+        rc, out = self._py(["--check-midjoin", self.v1 + "/f", self.v1 + "/g", o, "--midjoin-tdir", self.v1 + "/t"])
+        self.assertEqual(rc, 1, "a partial run without the range option is not a pass\n" + out[-1500:])
+        rc, out = self._py(["--check-midjoin", self.v1 + "/f", self.v1 + "/g", o, "--midjoin-tdir", self.v1 + "/t",
+                            "--midjoin-layers", "0", "4"])
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertIn("MIDJOIN_CHECK_RANGE=0..3", out.splitlines())
+        self.assertIn("MIDJOIN_CHECK=PASS", out.splitlines())
+        rc, out, o = self._midjoin(self.v1, "mj_full")
+        self.assertEqual(rc, 0, out[-1500:])
+        rc, out = self._py(["--check-midjoin", self.v1 + "/f", self.v1 + "/g", o, "--midjoin-tdir", self.v1 + "/t"])
+        self.assertEqual(rc, 0, out[-1500:])
+        for tok in ("MIDJOIN_CHECK_RANGE=0..9", "MIDJOIN_CHECK_LAYERS=10", "MIDJOIN_CHECK_BRUTE=PASS", "MIDJOIN_CHECK=PASS"):
+            self.assertIn(tok, out.splitlines())
+
+    def test_r2p22_compensating_g_and_t_edits_are_caught(self):
+        for lad, k, m, a, b in (("g", 2, 0x60, 0x1f0004, 0x3e0004), ("t", 2, 0x3, 0x20004, 0x40004)):
+            d = self._copy(self.v1, "comp_" + lad)
+            _, _, fv = self._v1_vals(os.path.join(d, "f", "f1c5_layer_%02d.bin" % k))
+            self._v1_add(os.path.join(d, lad, "%s_layer_%02d.bin" % (lad, k)), {(m, a): fv[(m, b)][1], (m, b): -fv[(m, a)][1]})
+            rc, out = self._run([self.vbin, "--check-%s-ladder" % lad, d + "/f", d + "/" + lad])
+            self.assertEqual(rc, 0, "precondition: the compensating pair passes the %s identity (K1)\n%s" % (lad, out[-1200:]))
+            rc, out, o = self._midjoin(d, "mjc_" + lad)
+            self.assertEqual(rc, 0, "precondition: the producer passes it\n" + out[-1500:])
+            rc, out = self._py(["--check-midjoin", d + "/f", d + "/g", o, "--midjoin-tdir", d + "/t"])
+            self.assertEqual(rc, 1, out[-1500:])
+            self.assertIn("MIDJOIN_CHECK=FAIL", out.splitlines())
+            self.assertIn("*FAIL* layer %d mask %#x key " % (k, m), out)
+            self.assertIn("the %s file holds" % lad, out)
+
+    # ---- review 2 P2-3 ---------------------------------------------------------------------------------
+    def test_r2p23_one_mode_per_run(self):
+        rc, out = self._py(["--check-layer-sidecars", self.v2 + "/f"])
+        self.assertEqual(rc, 0, "control\n" + out[-1500:])
+        self.assertIn("SIDECARS_RESULT=PASS", out.splitlines())
+        for args in (["--check-layer-sidecars", self.v2 + "/f", "--check-certificate", "/nonexistent"],
+                     ["/nonexistent/solutions.bin", "--nuclear-selftest"],
+                     ["--check-layer-sidecars", self.v2 + "/f", "--check-repr", "0"]):
+            rc, out = self._py(args)
+            self.assertEqual(rc, 2, "%s:\n%s" % (args, out[-1500:]))
+            self.assertIn("VERIFY_ARGS=REFUSED", out.splitlines())
+            self.assertFalse([l for l in out.splitlines() if l.endswith("=PASS")], out[-1500:])
+
+    # ---- review 2 P2-4 ---------------------------------------------------------------------------------
+    def test_r2p24_brute_g_requires_the_f_rows(self):
+        tsv = os.path.join(self.ROOT, "reports", "evidence", "tr12", "banked_n31_20260922", "q3_profile_exact.tsv")
+        rc, out = self._run([self.vbin, "--brute-g", tsv, "31", "8"])
+        self.assertEqual(rc, 0, "control: the public trace\n" + out[-1500:])
+        self.assertIn("BRUTE_F_ROWS_CHECKED=8", out.splitlines())
+        cut = os.path.join(self.tmp, "no_f_rows.tsv")
+        with open(tsv, encoding="utf-8") as fh, open(cut, "w", encoding="utf-8") as fo:
+            fo.writelines(l for l in fh if not (l[:1].isdigit() and 1 <= int(l.split("\t")[0]) <= 8))
+        rc, out = self._run([self.vbin, "--brute-g", cut, "31", "8"])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("BRUTE_F_ROWS_CHECKED=0", out.splitlines())
+        self.assertIn("BRUTE_G_RESULT=FAIL", out.splitlines())
+        self.assertIn("*** FAIL: 8 King Wen step row(s) in 1..8 (the f rows, FMAX=8) absent from %s" % cut, out.splitlines())
+        rc, out = self._run([self.vbin, "--brute-g", cut, "31", "0"])
+        self.assertEqual(rc, 0, "FMAX = 0 asks for no f row\n" + out[-1500:])
+
+    # ---- review 2 P2-5 ---------------------------------------------------------------------------------
+    def test_r2p25_knuth_numbers_need_an_end_check(self):
+        for argv in (["--knuth-probe", "100x", "--knuth-threads", "1"],
+                     ["--knuth-probe", "100", "--knuth-seed", "junk", "--knuth-threads", "1"]):
+            rc, out = self._run([self.vbin] + argv)
+            self.assertEqual(rc, 2, "%s:\n%s" % (argv, out[-1200:]))
+            self.assertTrue([l for l in out.splitlines() if l.startswith("ERROR: --knuth-probe: ")], out[-1200:])
+        rc, out = self._run([self.vbin, "--knuth-probe", "100", "--knuth-seed", "1", "--knuth-threads", "1"])
+        self.assertEqual(rc, 0, "control\n" + out[-1200:])
+
+    # ---- review 2 P2-6 ---------------------------------------------------------------------------------
+    def test_r2p26_sidecars_must_reach_last_complete_k(self):
+        d = self._copy(self.v2 + "/f", "sc_top")
+        for k in (8, 9):
+            os.remove(os.path.join(d, "f1c5_layer_stats_%02d.json" % k))
+        rc, out = self._py(["--check-layer-sidecars", d])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("SIDECARS_RESULT=FAIL", out.splitlines())
+        self.assertIn("  the highest sidecar is k=7 (lowest k=0), but the manifest's last_complete_k=9: the retained set stops short of the ladder it describes", out.splitlines())
+
+    # ---- review 1 P2-5 ---------------------------------------------------------------------------------
+    def test_r1p25_verify_md_rows_carry_the_scope_clause(self):
+        L = self._txt(os.path.join(self.ROOT, "documentation", "VERIFY.md")).split("\n")
+        self.assertTrue(L[94].startswith("| `./verify --check-g-ladder FDIR GDIR [max_k]` |"))
+        self.assertTrue(L[95].startswith("| `./verify --check-t-ladder FDIR TDIR [max_k]` |"))
+        self.assertIn("The identity constrains each layer's g values collectively, not one by one: it does not pin a single entry, and a g value at a state with no f entry does not enter it at all", L[94])
+        self.assertIn("The node identity constrains each layer's t values collectively, not one by one: it does not pin a single entry.", L[95])
+        self.assertIn("fails on three further conditions", L[914])
+        self.assertIn("and a manifest whose `last_complete_k` is not `n`", L[916])
+        self.assertIn("The JSON set must be exactly layers 0..n; `--midjoin-layers A B` checks exactly A..B-1", L[1529])
 
 
 if __name__ == "__main__":

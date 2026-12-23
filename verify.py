@@ -1362,7 +1362,7 @@ def verify_chunk(args):
     # RAM < file_size. Streamed batches: total memory ≈ N × 32 MB.
     BATCH_RECORDS = 1024 * 1024  # 1M records = 32 MB per batch
     fail_c1 = fail_c2 = fail_c3 = fail_c4 = fail_c5 = 0
-    fail_decode = fail_sort = fail_dup = fail_fmt = 0
+    fail_decode = fail_sort = fail_dup = fail_fmt = visited = 0   # Q-1344 (Fable verify review 1, P2-3): visited = records this loop examined
     kw_found = False
     prev_canonical = None
     prev_rec = None
@@ -1396,7 +1396,7 @@ def verify_chunk(args):
                 f.close()
                 raise IOError(f"verify_chunk: short or unaligned read mid-stream at offset {records_read}")
             r_in_batch = 0
-        rec = chunk[r_in_batch*32:(r_in_batch+1)*32]
+        rec = chunk[r_in_batch*32:(r_in_batch+1)*32]; visited += 1
 
         # Format conformance: bit 0 of every record byte is reserved and MUST
         # be zero (SOLUTIONS_FORMAT.md: "bit 0: unused, always 0"). It is masked
@@ -1474,7 +1474,7 @@ def verify_chunk(args):
         'kw_found': kw_found,
         'first_canonical': first_canonical, 'first_rec': first_rec,
         'last_canonical': prev_canonical, 'last_rec': prev_rec,
-        'count': n_chunk,
+        'count': visited,   # Q-1344: was n_chunk (the request), so 'chunks covered' could not fire on a loop that stopped early
     }
 
 def stitch_boundary(prev_chunk, next_chunk):
@@ -5643,7 +5643,7 @@ def check_layer_sidecars(dirpath):
     # separately from what was ITERATED, and the lineage claim requires the
     # chain to have actually been walked — zero links, a gap, or an absent
     # manifest is a failure, never a quiet shrink of the denominator.
-    census_fails = []
+    census_fails = _q1344_sidecar_top(man, layers)   # Q-1344 (Fable verify review 2, P2-6): [] or the reason the set stops short
     if not man:
         census_fails.append(f"f1c5_manifest.txt ABSENT — {3 * len(layers)} external-anchor "
                             "check(s) NOT EVALUATED; sidecars were checked only against themselves")
@@ -7679,7 +7679,7 @@ def _inflate_exact(path, what, b, blob, want_len):
     return out
 
 # ---------------------------------------------------------------------------------------------
-# --check-midjoin FDIR GDIR OUTDIR [--midjoin-walk WALK] [--midjoin-tdir TDIR]  (S5, Q-822)
+# --check-midjoin FDIR GDIR OUTDIR [--midjoin-walk WALK] [--midjoin-tdir TDIR] [--midjoin-layers A B]  (S5, Q-822)
 #
 # The independent leg of solve.c's --kc-midjoin (design S5_MIDJOIN_DESIGN, Claude Fable 5.1;
 # this port of its n=9 prototype by Claude Opus, 2026-10-15, developed with AI assistance).
@@ -7790,7 +7790,7 @@ def _mj_tri(items, ref):
     return {"state": s, "orbit": o, "mass": m}
 
 
-def _check_midjoin_impl(fdir, gdir, outdir, walk=None, tdir=None):
+def _check_midjoin_impl(fdir, gdir, outdir, walk=None, tdir=None, layers=None):   # Q-1344: layers = (A, B) from --midjoin-layers
     import json, time
     t0 = time.time()
     verdict, nchecked, brute = "ERROR", 0, "SKIP"
@@ -8144,9 +8144,9 @@ def _check_midjoin_impl(fdir, gdir, outdir, walk=None, tdir=None):
         print(f"  layer {k:2d}: {nm} masks, {len(states)} states, SUM W = N, walk f={fK} g={gK} -- every gated field agrees")
     if set(docs) != set(range(min(docs), max(docs) + 1)):
         return finish(f"the layer JSONs are not a contiguous range: {sorted(docs)}")
-    verdict = "PASS"
-    print(f"n={n} N={N}: {nchecked} layer(s) checked  [{time.time() - t0:.1f}s]")
-    return finish()
+    verdict, _q1344_why = _q1344_mj_final(docs, n, outdir, layers, fdir, gdir, tdir, pairs, start, b0, raw)   # Q-1344 (Fable verify review 2, P2-1, P2-2)
+    print(f"n={n} N={N}: {nchecked} layer(s) checked  [{time.time() - t0:.1f}s]") if not _q1344_why else None
+    return finish(_q1344_why)
 
 
 def _mj_add_args(parser):
@@ -8165,14 +8165,14 @@ def _mj_add_args(parser):
                         help='With --check-midjoin: the walk (2n hexagrams, entry then exit per pair); '
                              'default: the walk recorded in the JSONs, re-validated here.')
     parser.add_argument('--midjoin-tdir', metavar='TDIR', default=None,
-                        help='With --check-midjoin: the t ladder the run was given (--kc-tdir).')
+                        help='With --check-midjoin: the t ladder the run was given (--kc-tdir).'); parser.add_argument('--midjoin-layers', nargs=2, type=int, metavar=('A', 'B'), default=None, help='With --check-midjoin: check exactly layers A..B-1, the range solve --kc-midjoin --kc-layers A B writes (a deliberate partial run). Without it the JSON set must be exactly 0..n.')
 
 
 def _mj_dispatch(args, parser):
-    if args.check_midjoin is not None:
-        sys.exit(check_midjoin(*args.check_midjoin, walk=args.midjoin_walk, tdir=args.midjoin_tdir))
-    if args.midjoin_walk is not None or args.midjoin_tdir is not None:
-        parser.error("--midjoin-walk and --midjoin-tdir only make sense with --check-midjoin")
+    if _q1344_one_mode(args, parser) or args.check_midjoin is not None:   # Q-1344 (Fable verify review 2, P2-3): one mode per run; _q1344_one_mode returns None or exits 2
+        sys.exit(check_midjoin(*args.check_midjoin, walk=args.midjoin_walk, tdir=args.midjoin_tdir, layers=args.midjoin_layers))
+    if args.midjoin_walk is not None or args.midjoin_tdir is not None or args.midjoin_layers is not None:
+        parser.error("--midjoin-walk, --midjoin-tdir and --midjoin-layers only make sense with --check-midjoin")
 
 
 # ===========================================================================
@@ -8255,17 +8255,181 @@ def _g6_mj_summary_row_bad(J, k, nm, n_f, fK, tri, lor, kw, N, outdir):
     return None
 
 
-def check_midjoin(fdir, gdir, outdir, walk=None, tdir=None):   # G6 FV-S5-K2#11: the checked entry point; the checker body is _check_midjoin_impl
+def check_midjoin(fdir, gdir, outdir, walk=None, tdir=None, layers=None):   # G6 FV-S5-K2#11: the checked entry point; the checker body is _check_midjoin_impl
     """A missing OUTDIR, a bad manifest index or a JSON missing a required key raised an uncaught
     exception: no MIDJOIN_CHECK token and not exit 2. Every such case is now the documented ERROR/2."""
     try:
-        return _check_midjoin_impl(fdir, gdir, outdir, walk=walk, tdir=tdir)
+        return _check_midjoin_impl(fdir, gdir, outdir, walk=walk, tdir=tdir, layers=layers)
     except Exception as e:   # the checker's own FAIL/PASS paths return; only an unhandled input defect lands here
         print(f"*ERROR* {type(e).__name__}: {e}")
         print("MIDJOIN_CHECK_LAYERS=0")
         print("MIDJOIN_CHECK_BRUTE=SKIP")
         print("MIDJOIN_CHECK=ERROR")
         return 2
+
+
+
+# ===========================================================================
+# Q-1344 (2026-12-22; Fable verify reviews 1 and 2, claude-fable-5-2). Placed above the __main__ block so that
+# no line cited elsewhere moves.
+# ===========================================================================
+_Q1344_MODES = ("t3_stats", "t3_membership", "g_structure", "check_t5_c3", "check_null_g", "check_c2_shift",
+                "check_layer_sidecars", "check_certificate", "recount", "recount_orbit_widths",
+                "f1u192_binary_roundtrip", "check_kc_transition", "f1_dec_roundtrip", "recount_rung_layers",
+                "recount_rung", "recount_subtree", "recount_finite", "twins_bisect", "sigma_isomorphism_all48",
+                "orbit_cv", "orbit_coverage", "recount_fiber", "fiber_sweep", "recount_gender_null",
+                "nuclear_selftest", "q1_labeling_oracle", "q6_extremes_oracle", "check_atlas_orbit_frames",
+                "enumerate_reference", "check_repr", "check_artifact", "check_shen_orbits", "check_flips",
+                "check_kw_pair_adjacency", "check_parity_alternation", "check_zhu_yuansheng",
+                "check_classical_groups", "check_midjoin")
+_Q1344_PATH_MODES = ("check_repr", "check_artifact", "fiber_sweep")
+
+
+def _q1344_one_mode(args, parser):
+    """Review 2 P2-3: main() runs the first mode it finds and exits, so a second mode flag, or a records path
+    given to a mode that never opens it, was ignored and the run still exited 0 (--check-layer-sidecars GOOD
+    --check-certificate /nonexistent printed SIDECARS_RESULT=PASS and no CERT_RESULT). One mode per run; a path
+    other than the default only with a mode that reads it (or with no mode: the records check). rc 2."""
+    modes = [m for m in _Q1344_MODES if getattr(args, m, None) is not None and getattr(args, m, None) is not False]   # `is`, not `in`: 0 == False, and --check-repr 0 is a mode
+    if len(modes) > 1:
+        print("VERIFY_ARGS=REFUSED")
+        sys.stdout.flush()
+        parser.error("one mode per run; got " + ", ".join("--" + m.replace("_", "-") for m in modes))
+    if modes and args.path != "solutions.bin" and modes[0] not in _Q1344_PATH_MODES:
+        print("VERIFY_ARGS=REFUSED")
+        sys.stdout.flush()
+        parser.error(f"--{modes[0].replace('_', '-')} does not read a records path, but {args.path!r} was given")
+
+
+def _q1344_sidecar_top(man, layers):
+    """Review 2 P2-6: with a manifest, the retained sidecar set must end at its last_complete_k. A set with the
+    top sidecars deleted walked fewer links and passed. Returns [] or a one-item census failure list."""
+    if not man or "last_complete_k" not in man:
+        return []
+    try:
+        top = int(man["last_complete_k"])
+    except ValueError:
+        return [f"f1c5_manifest.txt last_complete_k={man['last_complete_k']!r} is not a number"]
+    if max(layers) != top:
+        return [f"the highest sidecar is k={max(layers)} (lowest k={min(layers)}), but the manifest's "
+                f"last_complete_k={top}: the retained set stops short of the ladder it describes"]
+    return []
+
+
+def _q1344_gt_tables(pairs, start, b0, raw):
+    """Review 2 P2-2: exact g and t at every raw forward state of the plain recurrence (no symmetry quotient,
+    no layer file, nothing from solve.c): g(s) = SUM over children g(c), g = 1 on layer n; t(s) = 1 + SUM over
+    children t(c), t = 1 on layer n. Returns (g, t, gx) where gx(mask, key) also answers a g key with no f
+    entry (a state the forward recurrence never reached), by the same backward recurrence."""
+    n = len(pairs)
+    rad = [1] * 5
+    for c in range(1, 5):
+        rad[c] = rad[c - 1] * (b0[c - 1] + 1)
+    radix = [b + 1 for b in b0]
+    rfull = sum(rad[c] * b0[c] for c in range(5))
+    cls_tab = [[_CLS_IX.get(hamming(x, y), -1) for y in range(64)] for x in range(64)]
+    orients = [((a, b), (b, a)) for (a, b) in pairs]
+    elems = {h for pr in pairs for h in pr}
+
+    def children(mask, key):
+        row = cls_tab[key >> 16]
+        rid = key & 0xffff
+        for i in range(n):
+            bit = 1 << i
+            if mask & bit:
+                continue
+            for (e, x) in orients[i]:
+                ci = row[e]
+                if ci < 0 or (rid // rad[ci]) % radix[ci] >= b0[ci]:
+                    continue
+                yield mask | bit, (x << 16) | (rid + rad[ci])
+
+    g, t = {}, {}
+    for m, span in raw[n].items():
+        for key in span:
+            g[(m, key)] = 1
+            t[(m, key)] = 1
+    for k in range(n - 1, -1, -1):
+        for m, span in raw[k].items():
+            for key in span:
+                gs, ts = 0, 1
+                for st in children(m, key):
+                    gs += g[st]
+                    ts += t[st]
+                g[(m, key)] = gs
+                t[(m, key)] = ts
+    memo = {}
+
+    def gx(mask, key):
+        st = (mask, key)
+        if st in g:
+            return g[st]
+        if st in memo:
+            return memo[st]
+        if mask == (1 << n) - 1:
+            v = 1 if (key >> 16) in elems and (key & 0xffff) == rfull else 0
+        else:
+            v = sum(gx(cm, ck) for cm, ck in children(mask, key))
+        memo[st] = v
+        return v
+    return g, t, gx
+
+
+def _q1344_mj_final(docs, n, outdir, layers, fdir, gdir, tdir, pairs, start, b0, raw):
+    """--check-midjoin's last two gates; returns (verdict, reason or None).
+    Review 2 P2-1: the JSON set must be exactly 0..n (or exactly A..B-1 with --midjoin-layers A B, the half-open
+    range solve's --kc-layers A B writes): a failed or
+    interrupted producer run leaves layers 0..k-1 and used to PASS. midjoin_progress.json naming a layer with no
+    JSON is a failure too. Review 2 P2-2: every stored g and t entry of every checked layer is compared with the
+    exact value of the plain recurrence (_q1344_gt_tables), and every forward state with g > 0 must be stored.
+    The per-layer sums alone constrain a layer's values only together (GT_LADDER_FORMAT.md)."""
+    import json
+    lo, hi = (0, n) if layers is None else (layers[0], layers[1] - 1)
+    if not (0 <= lo <= hi <= n):
+        return "ERROR", f"--midjoin-layers {layers[0]} {layers[1]} is not a range A < B <= {n + 1} (layers A..B-1 of 0..{n})"
+    print(f"MIDJOIN_CHECK_RANGE={lo}..{hi}")
+    if sorted(docs) != list(range(lo, hi + 1)):
+        miss = [k for k in range(lo, hi + 1) if k not in docs]
+        extra = [k for k in docs if not lo <= k <= hi]
+        return "FAIL", (f"the layer JSONs are {sorted(docs)}, not exactly {lo}..{hi}"
+                        + (f" (missing {miss})" if miss else "") + (f" (outside the range {extra})" if extra else "")
+                        + ("" if layers else "; a failed or interrupted producer run leaves a partial set; "
+                           "pass --midjoin-layers A B to check a deliberate partial run"))
+    pp = os.path.join(outdir, "midjoin_progress.json")
+    if os.path.exists(pp):
+        try:
+            pk = int(json.load(open(pp, encoding="utf-8"))["layer"])
+        except Exception as e:
+            return "FAIL", f"midjoin_progress.json does not parse: {e}"
+        if pk not in docs:
+            return "FAIL", f"midjoin_progress.json names layer {pk}, which has no midjoin_layer JSON (the run stopped there)"
+    g, t, gx = _q1344_gt_tables(pairs, start, b0, raw)
+    ng = nt = 0
+    for k in sorted(docs):
+        Gl = _mj_read_layer(os.path.join(gdir, f"g_layer_{k:02d}.bin"), "g")
+        T = _mj_read_layer(os.path.join(tdir, f"t_layer_{k:02d}.bin"), "t") if tdir else None
+        for i, cm in enumerate(Gl["masks"]):
+            gsp = dict(zip(Gl["keys"][Gl["off"][i]:Gl["off"][i + 1]], Gl["vals"][Gl["off"][i]:Gl["off"][i + 1]]))
+            for key, gv in gsp.items():
+                ng += 1
+                want = gx(cm, key)
+                if gv != want:
+                    return "FAIL", (f"layer {k} mask {cm:#x} key {key:#x}: the g file holds {gv}, the plain backward "
+                                    f"recurrence gives {want}")
+            for key in raw[k].get(cm, {}):
+                if g[(cm, key)] and key not in gsp:
+                    return "FAIL", f"layer {k} mask {cm:#x} key {key:#x}: g = {g[(cm, key)]} > 0 but the g file has no entry"
+            if T:
+                tsp = dict(zip(T["keys"][T["off"][i]:T["off"][i + 1]], T["vals"][T["off"][i]:T["off"][i + 1]]))
+                for key, tv in tsp.items():
+                    nt += 1
+                    want = t.get((cm, key))
+                    if tv != want:
+                        return "FAIL", (f"layer {k} mask {cm:#x} key {key:#x}: the t file holds {tv}, the plain "
+                                        f"backward recurrence gives {want}")
+    print(f"MIDJOIN_CHECK_G_ENTRIES={ng}")
+    print(f"MIDJOIN_CHECK_T_ENTRIES={nt if tdir else 'SKIP'}")
+    return "PASS", None
 
 
 if __name__ == "__main__":

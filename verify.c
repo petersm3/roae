@@ -1812,7 +1812,7 @@ static int lc_check_layers_impl(const char *dir, int maxk, const char *run_out,
     if (want_complete) {
         int mass_missing = 0;                   /* checked layers k >= 1 with no mass compared */
         if (rm) for (int k = 1; k < 32; k++) if (lgot[k] && !rm[k][0]) mass_missing++;
-        printf("LAYERS_COMPLETE_MODE=1\n");
+        printf("LAYERS_COMPLETE_MODE=1\n"); if (last_k != (int)mn) { printf("*** FAIL: LC_LAYERS_COMPLETE=1 but the manifest under test says last_complete_k=%d, not n=%u: that field belongs to\n          the ladder being checked, so a complete ladder must name its own last layer n\n", last_k, mn); fails++; }   /* Q-1344 (Fable verify review 1, P2-2) */
         if (absent != 0 || checked != hi + 1) {
             printf("*** FAIL: LC_LAYERS_COMPLETE=1 but %d of the %d layer(s) in 0..%d are absent\n"
                    "          (%d checked) — the ladder is not complete in the requested range\n",
@@ -3173,7 +3173,7 @@ static int gt_open(const char *dir, const char *pfx, const char *magic7, char la
     for (int d=0; d<5; d++) { uint32_t t; memcpy(&t,hd+48+4*d,4);
         GTF((int)t==exp_b0[d], "header b0[%d]=%u != expected %d", d, t, exp_b0[d]); }
     if (is_v1) GTF(pad==0, "v1 pad=%u != 0", pad);
-    if (is_v2) GTF(pad>0, "v2 block size (pad field) is zero");
+    if (is_v2) { GTF(pad>0, "v2 block size (pad field) is zero"); GTF(pad <= (1u<<24), "v2 block size %u exceeds the format ceiling 2^24 (F1C5_LAYER_FORMAT.md: 65536 in every shipped file)", pad); }   /* Q-1344 (Fable verify review 2, P1-1): the FV2V F04-009#7 ceiling of the two f readers, swept here; without it 24u*BLK wrapped (BLK 178956992 -> a 589-byte zbuf) and gt_next wrote a key block past it */
     if (fail) { gt_close(c); return 1; }
     c->is_v2 = is_v2; c->BLK = is_v2 ? pad : 65536;
     c->nm = nm64; c->ne = ne64;
@@ -3220,10 +3220,10 @@ static int gt_open(const char *dir, const char *pfx, const char *magic7, char la
             if (c->kidx[b+1]<c->kidx[b] || c->vidx[b+1]<c->vidx[b])
                 GTF(0, "kidx/vidx not monotone at block %llu", (unsigned long long)b);
             if (fail) break;
-            GTF(c->kidx[b+1]-c->kidx[b] <= compressBound(4u*c->BLK),
+            GTF(c->kidx[b+1]-c->kidx[b] <= compressBound((uLong)4*c->BLK),
                 "key block %llu compressed size %llu > compressBound(4*BLK)",
                 (unsigned long long)b, (unsigned long long)(c->kidx[b+1]-c->kidx[b]));
-            GTF(c->vidx[b+1]-c->vidx[b] <= compressBound(24u*c->BLK),
+            GTF(c->vidx[b+1]-c->vidx[b] <= compressBound((uLong)24*c->BLK),
                 "val block %llu compressed size %llu > compressBound(24*BLK)",
                 (unsigned long long)b, (unsigned long long)(c->vidx[b+1]-c->vidx[b]));
         }
@@ -3235,7 +3235,7 @@ static int gt_open(const char *dir, const char *pfx, const char *magic7, char la
     if (fail) { gt_close(c); return 1; }
     c->kbuf = malloc((size_t)c->BLK*4);
     c->vbuf = malloc((size_t)c->BLK*24);
-    c->zbuf = is_v2 ? malloc(compressBound(24u*c->BLK)+64) : NULL;
+    c->zbuf = is_v2 ? malloc(compressBound((uLong)24*c->BLK)+64) : NULL;
     if (!c->kbuf || !c->vbuf || (is_v2 && !c->zbuf)) {
         GTF(0, "OOM stream buffers"); gt_close(c); return 1; }
     #undef GTF
@@ -4245,20 +4245,20 @@ static int lc_gt_selftest(void) {
       gts_write_v1(td, "t", "F1C5TLY1", 0, plh, Lmasks[2][0], Lnm[2][0], Loff[2][0],
                    Lkeys[2][0], Lvals[2][0], Lne[2][0]);
       printf("\n[14] f and t layer 0 restored — t check must PASS again (positive control):\n");
-      int r14 = lc_check_t(fd, td, 31);
+      int r14 = lc_check_t(fd, td, 31); int q1344_gt_blk_legs(const char *, const char *, const char *, uint64_t, const uint32_t *, uint64_t, const uint64_t *, const uint32_t *, const u192 *, uint64_t, const uint32_t *, uint64_t, const uint64_t *, const uint32_t *, const u192 *, uint64_t, const uint32_t *, uint64_t, const uint64_t *, const uint32_t *, const u192 *, uint64_t); int r15 = q1344_gt_blk_legs(fd, gd, td, plh, Lmasks[0][3], Lnm[0][3], Loff[0][3], Lkeys[0][3], Lvals[0][3], Lne[0][3], Lmasks[1][2], Lnm[1][2], Loff[1][2], Lkeys[1][2], Lvals[1][2], Lne[1][2], Lmasks[2][1], Lnm[2][1], Loff[2][1], Lkeys[2][1], Lvals[2][1], Lne[2][1]);   /* Q-1344 legs [15]-[18] */
 
       printf("\n======================================================================\n");
       int ok = gen_ok && r2 == 0 && r3 == 0 && r4 == 0 &&
                r5 != 0 && r6 != 0 && r7 != 0 && r8 != 0 && r9 != 0 &&
-               r10 != 0 && r11 != 0 && r12 != 0 && r13 != 0 && r14 == 0;
+               r10 != 0 && r11 != 0 && r12 != 0 && r13 != 0 && r14 == 0 && r15 == 0;
       printf("GT SELFTEST: anchors=%s  g-v1=%s  t-v1=%s  g-v2=%s  g-tamper=%s  t-tamper=%s\n"
              "             t-geom-tamper=%s  magic-confusion=%s  seed-tamper=%s\n"
              "             f-absent-mid-g=%s  f-absent-beyond-maxk-t=%s\n"
-             "             t-root caught (key=%s value=%s; restored pass=%s)  =>  %s\n",
+             "             t-root caught (key=%s value=%s; restored pass=%s)  block-size ceiling legs=%s  =>  %s\n",
              gen_ok?"Y":"N", r2==0?"Y":"N", r3==0?"Y":"N", r4==0?"Y":"N",
              r5!=0?"Y":"N", r6!=0?"Y":"N", r7!=0?"Y":"N", r8!=0?"Y":"N", r9!=0?"Y":"N",
              r10!=0?"Y":"N", r11!=0?"Y":"N",
-             r12!=0?"Y":"N", r13!=0?"Y":"N", r14==0?"Y":"N",
+             r12!=0?"Y":"N", r13!=0?"Y":"N", r14==0?"Y":"N", r15==0?"Y":"N",
              ok ? "PASS" : "*** FAIL ***");
       if (ok) { g6v_rmtree(fd); g6v_rmtree(gd); g6v_rmtree(td); } printf("GTSELFTEST_RESULT=%s\n", ok ? "PASS" : "FAIL");
       printf("======================================================================\n");
@@ -6940,10 +6940,10 @@ static int kn_probe_main(int argc, char **argv) {
                         " [--knuth-no-c67] [--knuth-free F]\n", argv[0]);
         return 2;
     }
-    nprobes = strtoull(argv[2], NULL, 0);
+    { char *q1344e; nprobes = strtoull(argv[2], &q1344e, 0); if (argv[2][0] == 0 || argv[2][0] == '-' || *q1344e != 0) { fprintf(stderr, "ERROR: --knuth-probe: N must be a whole number, got '%s'\n", argv[2]); return 2; } }   /* Q-1344 (Fable verify review 2, P2-5) */
     for (int i = 3; i < argc; i++) {
         if (strcmp(argv[i], "--knuth-seed") == 0 && i + 1 < argc)
-            seed = strtoull(argv[++i], NULL, 0);
+            { char *q1344e; const char *q1344s = argv[++i]; seed = strtoull(q1344s, &q1344e, 0); if (q1344s[0] == 0 || q1344s[0] == '-' || *q1344e != 0) { fprintf(stderr, "ERROR: --knuth-probe: --knuth-seed must be a whole number, got '%s'\n", q1344s); return 2; } }
         else if (strcmp(argv[i], "--knuth-threads") == 0 && i + 1 < argc)
             nthreads = atoi(argv[++i]);
         else if (strcmp(argv[i], "--knuth-no-c67") == 0) c67 = 0;
@@ -7595,8 +7595,8 @@ static int bf_g_main(int argc, char **argv) {
         rows[nrow++] = r;
     }
     fclose(fh);
-    int missing = 0;
-    for (int s = kmin; s <= 31; s++) if (!seen_main[s]) missing++;
+    int missing = 0, fmissing = 0;   /* Q-1344 (Fable verify review 2, P2-4): f rows 1..FMAX are required too */
+    for (int s = kmin; s <= 31; s++) { if (!seen_main[s]) missing++; } for (int s = 1; s <= fmax; s++) { if (!seen_main[s]) fmissing++; }
 
     printf("verify.c --brute-g — ladder f/g entries along King Wen's path, counted by exhaustive DFS\n");
     printf("B0 = (%d,%d,%d,%d,%d); g rows: step >= %d; f rows: step <= %d\n",
@@ -7635,9 +7635,9 @@ static int bf_g_main(int argc, char **argv) {
         }
     }
     printf("threads=%d rows=%d wall=%lds\n", T, nrow, (long)(time(NULL) - t0));
-    int fail = gbad || fbad || bad_input || missing || gchk == 0;
+    int fail = gbad || fbad || bad_input || missing || fmissing || gchk == 0;
     if (bad_input) printf("*** FAIL: %d input row(s) rejected (see ERROR lines)\n", bad_input);
-    if (missing) printf("*** FAIL: %d King Wen step row(s) in %d..31 absent from %s\n", missing, kmin, argv[2]);
+    if (missing) { printf("*** FAIL: %d King Wen step row(s) in %d..31 absent from %s\n", missing, kmin, argv[2]); } if (fmissing) printf("*** FAIL: %d King Wen step row(s) in 1..%d (the f rows, FMAX=%d) absent from %s\n", fmissing, fmax, fmax, argv[2]);
     if (gchk == 0) printf("*** FAIL: zero g rows checked\n");
     printf("BRUTE_G_ROWS_CHECKED=%d\n", gchk);
     printf("BRUTE_G_MISMATCHED=%d\n", gbad);
@@ -8091,7 +8091,7 @@ done:
     return eq ? 0 : 1;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) { int q1344_maxk(const char *s), q1344_maxlayer(const char *s);   /* Q-1344 (Fable verify review 1, P2-1): strict max_k / max_layer */
     if (argc >= 2 && strcmp(argv[1], "--check-layers-selftest") == 0) return lc_selftest();
     if (argc >= 2 && strcmp(argv[1], "--check-gt-selftest") == 0) return lc_gt_selftest();
     if (argc >= 2 && strcmp(argv[1], "--check-repr") == 0) return vc_check_repr_main(argc, argv);
@@ -8106,27 +8106,27 @@ int main(int argc, char **argv) {
     if (argc >= 2 && strcmp(argv[1], "--brute-g") == 0) return bf_g_main(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "--c67-join") == 0) return cj_join_main(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "--check-layers") == 0) {
-        if (argc < 3) { fprintf(stderr, "usage: %s --check-layers DIR [max_k] [run.out]\n", argv[0]); return 2; }
-        return lc_check_layers(argv[2], argc > 3 ? atoi(argv[3]) : 31,
+        if (argc < 3) { fprintf(stderr, "usage: %s --check-layers DIR [max_k] [run.out]\n", argv[0]); return 2; } if (argc > 3 && q1344_maxk(argv[3]) < 0) return 2;
+        return lc_check_layers(argv[2], argc > 3 ? q1344_maxk(argv[3]) : 31,
                                argc > 4 ? argv[4] : NULL);
     }
     if (argc >= 2 && strcmp(argv[1], "--scan-layers") == 0) {
         if (argc < 3) { fprintf(stderr, "usage: %s --scan-layers DIR [max_k] [run.out]   "
                                         "(env: LC_SCAN_LANES/CHUNK_KB/ODIRECT/T6STUB, LC_RESUME)\n", argv[0]); return 2; }
-        LcScanCfg cfg = lcs_cfg_from_env();
-        return lc_check_layers_impl(argv[2], argc > 3 ? atoi(argv[3]) : 31,
+        LcScanCfg cfg = lcs_cfg_from_env(); if (argc > 3 && q1344_maxk(argv[3]) < 0) return 2;
+        return lc_check_layers_impl(argv[2], argc > 3 ? q1344_maxk(argv[3]) : 31,
                                     argc > 4 ? argv[4] : NULL, &cfg);
     }
     if (argc >= 2 && strcmp(argv[1], "--scan-selftest") == 0) return lcs_selftest(argv[0]);
     if (argc >= 2 && strcmp(argv[1], "--check-g-ladder") == 0) {
-        if (argc < 4) { fprintf(stderr, "usage: %s --check-g-ladder FDIR GDIR [max_k]\n", argv[0]); return 2; }
+        if (argc < 4) { fprintf(stderr, "usage: %s --check-g-ladder FDIR GDIR [max_k]\n", argv[0]); return 2; } if (argc > 4 && q1344_maxk(argv[4]) < 0) return 2;
         if (!build_pairs()) return 1;
-        return lc_check_g(argv[2], argv[3], argc > 4 ? atoi(argv[4]) : 31);
+        return lc_check_g(argv[2], argv[3], argc > 4 ? q1344_maxk(argv[4]) : 31);
     }
     if (argc >= 2 && strcmp(argv[1], "--check-t-ladder") == 0) {
-        if (argc < 4) { fprintf(stderr, "usage: %s --check-t-ladder FDIR TDIR [max_k]\n", argv[0]); return 2; }
+        if (argc < 4) { fprintf(stderr, "usage: %s --check-t-ladder FDIR TDIR [max_k]\n", argv[0]); return 2; } if (argc > 4 && q1344_maxk(argv[4]) < 0) return 2;
         if (!build_pairs()) return 1;
-        return lc_check_t(argv[2], argv[3], argc > 4 ? atoi(argv[4]) : 31);
+        return lc_check_t(argv[2], argv[3], argc > 4 ? q1344_maxk(argv[4]) : 31);
     }
     if (argc < 2) { fprintf(stderr, "usage: %s <run.out> [max_layer]\n"
                                     "       %s --check-layers DIR [max_k] [run.out]\n"
@@ -8160,7 +8160,7 @@ int main(int argc, char **argv) {
                                     argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0]); return 2; }
-    int maxk = argc > 2 ? atoi(argv[2]) : 6;
+    int maxk = argc > 2 ? q1344_maxlayer(argv[2]) : 6; if (maxk == -100000) return 2;
     if (maxk < 1) maxk = 1;
     if (maxk > 31) maxk = 31;
 
@@ -8354,4 +8354,73 @@ void g6v_rmtree(const char *dir) {
  * status 1..125. A child killed by a signal shows as 128+signal (a 139 crash used to count as a rejection). */
 int g6v_clean_fail(int st) {
     return st != -1 && WIFEXITED(st) && WEXITSTATUS(st) >= 1 && WEXITSTATUS(st) <= 125;
+}
+
+/* ==========================================================================
+ * Q-1344 (2026-12-22; Fable verify reviews 1 and 2, claude-fable-5-2). Appended at the end so that no
+ * verify.c:N citation moves.
+ * ========================================================================== */
+/* review 1 P2-1: max_k of --check-layers / --scan-layers / --check-g-ladder / --check-t-ladder. atoi() read
+ * "junk", "3x" or a run-log name as 0 or 3, and a corrupt ladder then passed after one layer. The whole word
+ * must be a decimal integer in 0..31, else the mode refuses (rc 2) before reading anything. */
+int q1344_maxk(const char *s) {
+    char *e; long v = strtol(s, &e, 10);
+    if (s[0] == 0 || *e != 0 || v < 0 || v > 31) {
+        printf("*** FAIL: max_k '%s' is not a number from 0 to 31 (a run log goes after max_k)\n", s);
+        return -1;
+    }
+    return (int)v;
+}
+/* the plain-DP max_layer: the whole word must be a decimal integer; the old clamp to 1..31 is kept for numbers.
+ * -100000 = refused. */
+int q1344_maxlayer(const char *s) {
+    char *e; long v = strtol(s, &e, 10);
+    if (s[0] == 0 || *e != 0) {
+        printf("*** FAIL: max_layer '%s' is not a number\n", s);
+        return -100000;
+    }
+    return v < -1000 ? -1000 : (v > 1000 ? 1000 : (int)v);
+}
+/* review 2 P1-1 red test: --check-gt-selftest legs [15]-[18]. Each leg rewrites ONE layer of the selftest's
+ * ladders as v2 in one block (BLK 65536 > ne), then sets the header's block-size word:
+ *   [15] f layer 3, word 178956992: 24u*BLK wraps to 512 in 32 bits -> must FAIL (ceiling), never overflow;
+ *   [16] g layer 2, word 2^24+1 -> must FAIL (before the fix: PASS; --check-layers refused the same word);
+ *   [17] g layer 2, word 65536 (the shipped size) -> must PASS (positive control);
+ *   [18] t layer 1, word 2^24+1 -> must FAIL.
+ * Every layer is restored as v1 afterwards. Returns 0 when all four legs give the expected verdict. */
+static void q1344_set_blk(const char *dir, const char *pfx, int k, uint32_t blk) {
+    char path[1024]; snprintf(path, sizeof path, "%s/%s_layer_%02d.bin", dir, pfx, k);
+    FILE *f = fopen(path, "r+b");
+    if (!f) return;
+    if (fseek(f, 68, SEEK_SET) == 0) fwrite(&blk, 4, 1, f);
+    fclose(f);
+}
+int q1344_gt_blk_legs(const char *fd, const char *gd, const char *td, uint64_t plh,
+                      const uint32_t *fm, uint64_t fnm, const uint64_t *fo, const uint32_t *fk, const u192 *fv, uint64_t fne,
+                      const uint32_t *gm, uint64_t gnm, const uint64_t *go, const uint32_t *gk, const u192 *gv, uint64_t gne,
+                      const uint32_t *tm, uint64_t tnm, const uint64_t *to, const uint32_t *tk, const u192 *tv, uint64_t tne) {
+    const uint32_t WRAP = 178956992u, ABOVE = (1u << 24) + 1u;
+    gts_write_v2(fd, "f1c5", "F1C5LAY2", 3, plh, fm, fnm, fo, fk, fv, fne, 65536);
+    q1344_set_blk(fd, "f1c5", 3, WRAP);
+    printf("\n[15] f layer 3 as v2 with block-size word %u (24*BLK wraps to 512 in 32 bits) — g check\n"
+           "     must FAIL at the 2^24 ceiling (Q-1344):\n", WRAP);
+    int r15 = lc_check_g(fd, gd, 31);
+    gts_write_v1(fd, "f1c5", "F1C5LAY1", 3, plh, fm, fnm, fo, fk, fv, fne);
+    gts_write_v2(gd, "g", "F1C5GLY2", 2, plh, gm, gnm, go, gk, gv, gne, 65536);
+    q1344_set_blk(gd, "g", 2, ABOVE);
+    printf("\n[16] g layer 2 as v2 with block-size word 2^24+1 — g check must FAIL (the f readers refuse it):\n");
+    int r16 = lc_check_g(fd, gd, 31);
+    q1344_set_blk(gd, "g", 2, 65536u);
+    printf("\n[17] the same g layer with block-size word 65536 (the shipped size) — g check must PASS:\n");
+    int r17 = lc_check_g(fd, gd, 31);
+    gts_write_v1(gd, "g", "F1C5GLY1", 2, plh, gm, gnm, go, gk, gv, gne);
+    gts_write_v2(td, "t", "F1C5TLY2", 1, plh, tm, tnm, to, tk, tv, tne, 65536);
+    q1344_set_blk(td, "t", 1, ABOVE);
+    printf("\n[18] t layer 1 as v2 with block-size word 2^24+1 — t check must FAIL:\n");
+    int r18 = lc_check_t(fd, td, 31);
+    gts_write_v1(td, "t", "F1C5TLY1", 1, plh, tm, tnm, to, tk, tv, tne);
+    int ok = r15 != 0 && r16 != 0 && r17 == 0 && r18 != 0;
+    printf("\n[15]-[18] block-size ceiling: f-wrap caught=%s g-above caught=%s g-65536 pass=%s t-above caught=%s  =>  %s\n",
+           r15 != 0 ? "Y" : "N", r16 != 0 ? "Y" : "N", r17 == 0 ? "Y" : "N", r18 != 0 ? "Y" : "N", ok ? "ok" : "*** FAIL ***");
+    return ok ? 0 : 1;
 }

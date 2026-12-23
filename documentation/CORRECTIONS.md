@@ -47034,3 +47034,94 @@ parent tree.
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-J — eleven fixes to the independent verifiers from two adversarial reviews; they now refuse inputs they used to pass, crash on or ignore: a v2 block-size word that overflowed the g/t reader's heap buffer, a max_k that is not a number, a lowered last_complete_k in complete mode, a failed producer's midjoin folder, compensating g and t edits at n ≤ 13, a second mode flag, missing f rows, unchecked numbers, and a sidecar set that stops short (verify.c; verify.py; documentation/VERIFY.md; tests.py)
+
+**2026-12-23.** **Source.** Backlog Q-1344. Claude Fable 5.2 (`claude-fable-5-2`) reviewed `verify.c` and
+`verify.py` adversarially in two lanes at commit `25a09fdf`, on n=9 and n=13 ladders it built, and gave a planted
+input and a fix for each finding. The first review found five P2 items; the second found one P1 and six P2 items.
+This entry builds the P1 and ten of the eleven P2 items; the eleventh concerns a script outside this repository.
+The known scope both reviews confirmed, that the ladder identities constrain a layer's values collectively
+(GT_LADDER_FORMAT.md, operator decision 2026-09-02), is left as it is at n=31. Every new refusal below was shown with the review's planted input:
+the parent passed it, crashed on it or ignored it, and this commit refuses it. No published verifier output
+changes: the outputs listed at the end were re-run with both builds and are the same.
+
+- **The g/t reader had no block-size ceiling (P1).** `--check-g-ladder`, `--check-t-ladder` and `--c67-join` read
+  f, g and t layers through one reader, `gt_open` / `gt_next`. The two f readers have refused a v2 block-size word
+  above 2^24 since FV2V F04-009#7 (2026-10-29); `gt_open` checked only that the word was not zero, and it formed
+  its block bounds as 32-bit products (`4u*BLK`, `24u*BLK`). With the word 178,956,992, `24u*BLK` wraps to 512, so
+  the reader sized its compressed-block buffer at 589 bytes and then read a 1,047-byte key block into it. Under
+  AddressSanitizer: `heap-buffer-overflow ... WRITE of size 1047` in `gt_next`, in all three modes. With the
+  documented `-O2` build the three modes ended with SIGSEGV, `malloc(): invalid size` and `double free or
+  corruption`. No run printed PASS. A smaller word, 2^25 or 2^24 + 1, on a clean layer was refused by
+  `--check-layers` and accepted by the three g/t modes, `=PASS`, rc 0. `gt_open` now refuses a word above 2^24 with
+  the f readers' message, and the bounds are 64-bit (`(uLong)4*BLK`, `(uLong)24*BLK`). `--check-gt-selftest` gains
+  legs [15] to [18]: an f layer with the wrapping word, a g layer and a t layer with 2^24 + 1 (each must FAIL), and
+  a g layer with 65536 (must PASS). The selftest under AddressSanitizer reports nothing.
+- **`max_k` was read with `atoi`.** `--check-layers`, `--scan-layers`, `--check-g-ladder` and `--check-t-ladder`
+  read `junk`, `3x` or a run-log name (the slip `--check-layers DIR run.out`) as 0 or 3. A g ladder with one wrong
+  value then passed with `IDENTITIES_CHECKED=1`, rc 0. `max_k` must now be a whole number from 0 to 31; anything else
+  is refused, rc 2, before a file is read. 0 stays a legal one-layer run. The plain-DP `max_layer` must be a whole
+  number too; numbers are clamped to 1..31 as before.
+- **`LC_LAYERS_COMPLETE=1` took "complete" from the manifest under test.** The range it requires is
+  `0..min(last_complete_k, max_k)`. With layer 5 of an n=9 ladder zeroed and `last_complete_k=9` edited to 3, the
+  mode checked four layers and passed, rc 0. Complete mode now also fails when `last_complete_k` is not `n`. Without
+  the flag, the rolling-window contract is unchanged.
+- **`verify.py`'s visit count read the request back.** Each chunk returned the number of records it was asked to
+  cover, so the "every record was visited exactly once" check could fire only on a chunk-bounds bug. The count is
+  now tallied in the loop. A copy of `verify.py` whose record loop stops one record early now exits 3 with
+  `INTERNAL ERROR: chunks covered 0 records, expected 1`; on the parent it printed `VERIFY=PASS`.
+- **`--check-midjoin` passed a failed producer's folder.** `solve --kc-midjoin` on an n=9 ladder with one wrong g
+  value stops at layer 4 (`MIDJOIN=FAIL:cut-identity-4`) and leaves the JSONs of layers 0 to 3. The checker
+  checked those four and printed `MIDJOIN_CHECK=PASS`, rc 0; the same at n=13. The JSON set must now be exactly
+  0..n. `--midjoin-layers A B` checks exactly A..B-1, the range `--kc-layers A B` writes, for a deliberate partial
+  run, and `MIDJOIN_CHECK_RANGE=` names the range. A `midjoin_progress.json` that names a layer with no JSON is a
+  failure too.
+- **`--check-midjoin` did not compare g and t entry by entry.** At n=9 it held the exact g of every raw state and
+  used it only for bucket counts. Of the review's planted compensating edits (two g values changed so that the f·g
+  sum is unchanged, at sites over layers 2 to 6), 5 of 12 at n=9 and 14 of 15 at n=13 passed both ladder checks,
+  the producer and the checker; the same edit on t passed 15 of 15 at both sizes. The checker now computes g and t
+  at every raw state by a plain backward recurrence over its own budgeted recurrence (no symmetry quotient, no
+  layer file, nothing from `solve.c`), compares every stored g and t entry of each checked layer, and requires
+  every state with f > 0 and g > 0 to be stored. All 57 planted edits, and the review's `g_unreach` mutant (one
+  edit at a state with no f entry) and its `t_comp` mutant (a compensating pair), are now FAIL.
+  `MIDJOIN_CHECK_G_ENTRIES=` and `MIDJOIN_CHECK_T_ENTRIES=` count the entries
+  compared. This closes the known scope above for g and t at n ≤ 13 only; at n=31 it is unchanged.
+- **`verify.py` ran the first mode and ignored the rest.** `--check-layer-sidecars GOOD --check-certificate
+  /nonexistent` printed `SIDECARS_RESULT=PASS`, rc 0, and no certificate line; `/nonexistent/solutions.bin
+  --nuclear-selftest` printed `NUCLEAR_SELFTEST=PASS` without opening the path. One mode per run is now enforced:
+  a second mode, or a records path given to a mode that does not read one, is refused with `VERIFY_ARGS=REFUSED`,
+  rc 2; a path spelled exactly `solutions.bin`, the default, is not told apart from no path.
+- **`--brute-g` did not require its f rows.** With main rows 1 to 8 deleted from the public
+  `q3_profile_exact.tsv`, it printed `BRUTE_F_ROWS_CHECKED=0 BRUTE_G_RESULT=PASS`. A missing main row in 1..FMAX is
+  now a failure, as one in KMIN..31 was; with FMAX = 0 the same file passes.
+- **`--knuth-probe` read N and the seed with no end check.** `100x` ran 100 probes and a seed of `junk` ran with
+  seed 0, both rc 0. Both are now refused, rc 2.
+- **`--check-layer-sidecars` passed a set that stops short.** With sidecars 12 and 13 of an n=13 run deleted
+  (manifest `last_complete_k=13`), it walked 11 links and passed. With a manifest, the highest sidecar must now be
+  its `last_complete_k`. A set missing its lowest sidecars still passes: that is the rolling-window case.
+- **VERIFY.md.** The rows for `--check-g-ladder` (line 95) and `--check-t-ladder` (line 96) now say that each
+  identity constrains a layer's values collectively and does not pin a single entry, and that a g value at a state
+  with no f entry does not enter the f·g identity. The same rows, and lines 66, 98, 104, 915, 917, 1506 and 1530,
+  describe the refusals above. No line is added or removed, so no `VERIFY.md:N` citation moves.
+- **Code layout.** In `verify.c` and `verify.py` every changed line keeps its place, and the new helpers are
+  appended at the end of `verify.c` and just above the `__main__` block of `verify.py`, so no `verify.c:N` or
+  `verify.py:N` citation moves.
+- **Unchanged outputs.** Re-run with the parent's build and this one, after masking times: `--check-layers`,
+  `--scan-layers`, `--check-g-ladder` and `--check-t-ladder` on v1 and v2 ladders at n=9 and n=13; `--c67-join`;
+  `--check-layers-selftest`; `--scan-selftest`; `--knuth-anchors`; `--rev-partner`; `--knuth-probe 10000
+  --knuth-seed 1`; `--brute-masses` on the full-31 run log; `--brute-g` on the public trace; `--ie-count` and
+  `--dp-count` at n=9; the plain-DP check of the full-31 run log; and `verify.py`'s records check, `--nuclear-selftest`,
+  `--recount-finite`, `--check-null-g`, `--f1u192-binary-roundtrip`, `--enumerate-reference 5`,
+  `--check-kc-transition 9` and `--check-layer-sidecars` on the published n=31 sidecars. The new binary's
+  `--check-g-ladder` and `--check-t-ladder` output on the battery's n=9 ladders equals the published
+  `scripts/tr12_expected/n9/a2_gcheck_indep.txt` and `b_tcheck_indep.txt`. `--check-midjoin` adds its three new
+  token lines and nothing else. The published n=31 receipts (`VERIFY_CHECK_G_LADDER_n31.txt`,
+  `VERIFY_CHECK_T_LADDER_n31.txt`, `C67_JOIN_n31.txt`, `VERIFY_CHECK_LAYERS_F_n31.txt`) were made on v2 layers of
+  block size 65536, with `max_k` 31 and `last_complete_k=31`, so none of the new refusals applies to them.
+- **Tests.** `TestQ1344VerifierHardening` runs each planted input above; it fails on the parent.
+
+No published number, count, estimate, canonical sha, verdict or theorem changed.
+
+Developed with AI assistance (Claude, Anthropic). Findings and fixes by Claude Fable 5.2 (`claude-fable-5-2`) in two
+review lanes. Built in a Claude Opus 5.5 lane (claude-opus-5-5). Not reviewed by OpenAI Codex.

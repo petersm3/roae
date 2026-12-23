@@ -14478,3 +14478,22 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestFrontSweepF1ToF10` retakes its pins on the lines without the notes, requires that CX-37K-H be named
   nowhere in the three pages, and pins the new ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-23 — the independent verifiers: a heap overflow in the g/t reader and ten gaps from two adversarial reviews are fixed
+
+- **Block-size ceiling in the g/t reader (Q-1344, CX-37K-J).** `verify.c`'s reader for `--check-g-ladder`,
+  `--check-t-ladder` and `--c67-join` now refuses a v2 block-size word above 2^24, as the f readers have since
+  2026-10-29, and forms its block bounds in 64 bits. A crafted word had made it write past a heap buffer (it crashed
+  or failed, and never passed); a word of 2^24 + 1 had passed. `--check-gt-selftest` gains legs [15] to [18].
+- **Refusals added.** `max_k` must be a whole number from 0 to 31. `LC_LAYERS_COMPLETE=1` requires
+  `last_complete_k = n`. `verify.py --check-midjoin` requires the JSON set 0..n (or `--midjoin-layers A B`) and
+  compares every g and t entry at n ≤ 13 with a plain backward recurrence. `verify.py` runs one mode per run.
+  `--brute-g` requires its f rows; `--knuth-probe` checks its numbers; `--check-layer-sidecars` requires the set
+  to reach the manifest's `last_complete_k`. `verify.py`'s records check now counts the records it examined.
+- **VERIFY.md.** The g and t rows state that the identities constrain a layer's values collectively; the rows of
+  the changed modes describe the refusals. No line moved.
+- **Tests.** `TestQ1344VerifierHardening` runs each planted input from the reviews; it fails on the parent.
+- No published verifier output, count, canonical sha, verdict or theorem changed. `_GATE_STAMP.txt` is restamped,
+  since `tests.py`, `verify.c`, `verify.py` and `documentation/VERIFY.md` are fingerprinted inputs. Findings and
+  fixes by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). Not reviewed by OpenAI
+  Codex.
