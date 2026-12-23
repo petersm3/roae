@@ -403,7 +403,7 @@ for f in (l.strip() for l in sys.stdin):
 #
 # WHAT IT CAUGHT. Markdown LINKS are gated (GATE 4). Code-font PATHS were not.
 # On 2026-08-09 that gap was holding four references to
-# `scripts/d128_preflight_throttle_probe.sh` — a file that exists in NEITHER
+# a throttle-probe script under `scripts/` — a file that exists in NEITHER
 # repository NOR anywhere on disk, never written — one of which told the reader
 # imperatively to RUN it before a paired bench. The real check was always
 # `./solve --cpu-freq`, which is what the project's own launcher calls.
@@ -472,7 +472,7 @@ gate_script_paths() {
   else privrun=1; fi
   # (token, why-it-is-narration) — extend ONLY with a reason.
   # 🔴 Q-966 (A07#6): a row is bound to the DOCUMENTS that narrate the path, not to the token. Keyed on
-  # the token alone, "Run `scripts/d128_preflight_throttle_probe.sh` before every bench." in README.md
+  # the token alone, an instruction in README.md to run a throttle-probe script that was never written
   # passed on the strength of LARGE_SCALE_CAMPAIGNS.md's retraction. `at` lists the files a row waives
   # (measured 2026-10-03; case patterns); the two append-only ledgers, CORRECTIONS.md and HISTORY.md,
   # are in every row because quoting a withdrawn path verbatim is what they are for.
@@ -483,12 +483,12 @@ gate_script_paths() {
     scripts/compute_stats.py|scripts/p2_marginals.py|scripts/p2_bivariate.py|scripts/p2_joint_density.py)
       at=(CLAUDE.md documentation/DISTRIBUTIONAL_ANALYSIS.md)
       _why="narrating the 2026-04-21 consolidation into solve.py (file deliberately removed)";;
-    scripts/d128_preflight_throttle_probe.sh)
-      at=(documentation/LARGE_SCALE_CAMPAIGNS.md)
-      _why="retraction text naming the phantom in order to withdraw it (2026-08-09)";;
+      # (2026-12-22, Q-1291) the row for the never-written throttle-probe script is retired: no document
+      # cites that path since LARGE_SCALE_CAMPAIGNS.md was reworded, so the row waived nothing. The Q-966
+      # A07#6 plant uses the scripts/atlas_queries.py row below.
     scripts/atlas_queries.py)
       at=(documentation/QUERY_INVENTORY.md)
-      _why="QUERY_INVENTORY.md narrating a planned path that was never created: the atlas consumer landed inside solve.py (git grep -n \"def atlas_queries\" -- solve.py), and the file names the wrong path in order to correct it. Same shape as the d128 row above -- a correction that cannot name its own subject is unreadable";;
+      _why="QUERY_INVENTORY.md narrating a planned path that was never created: the atlas consumer landed inside solve.py (git grep -n \"def atlas_queries\" -- solve.py), and the file names the wrong path in order to correct it. A correction that cannot name its own subject is unreadable";;
     scripts/ouyang1993_ch4_check.py)
       at=(reports/evidence/qoy1_q992/PREREGISTRATION.md)
       _why="the public copy of a frozen pre-registration (CX-331, 2026-10-09) quoting its §1 table verbatim: the check script it names is in the private repository, and the copy's README says private paths are left as written. Rewording it would change the copy beyond the two disclosed cost removals";;
@@ -499,7 +499,7 @@ gate_script_paths() {
       _why="CORRECTIONS.md's 2026-09-04 withdrawal entry naming the artifact it withdraws; the ledger is append-only so the text cannot be rewritten, and a withdrawal that could not name its own subject would be unreadable";;
     tr12/q9_negatives.md)
       at=(reports/TR12_QUERY_PROGRAM.md)
-      _why="a deliverable that was specified and NEVER created, now named only by the two texts that WITHDRAW it: CX-73 in CORRECTIONS.md (append-only, so the wording cannot be rewritten) and TR-12 v1.9's revision-history row recording that same correction. Same shape as the d128 and example/report.pdf rows above -- a correction that cannot name its own subject is unreadable. The two LIVE pointers that once sent a reader here (QUERY_INVENTORY.md rows Q9 and LS-forced8) were repointed to \$OUT/q9_negatives.md on 2026-09-23, so nothing remaining is an instruction to open this path";;
+      _why="a deliverable that was specified and NEVER created, now named only by the two texts that WITHDRAW it: CX-73 in CORRECTIONS.md (append-only, so the wording cannot be rewritten) and TR-12 v1.9's revision-history row recording that same correction. Same shape as the example/report.pdf row above -- a correction that cannot name its own subject is unreadable. The two LIVE pointers that once sent a reader here (QUERY_INVENTORY.md rows Q9 and LS-forced8) were repointed to \$OUT/q9_negatives.md on 2026-09-23, so nothing remaining is an instruction to open this path";;
     tr12/*)
       at=('*')   # (batch 40) any file: the binding is the moved file's existence below, not a document list (CX-233; TestTr12TablesMovedUnderReports)
       # CX-233 (2026-09-29): the TR-12 tables moved from a top-level tr12/ to reports/tr12/. A

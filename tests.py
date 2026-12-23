@@ -39305,8 +39305,8 @@ class TestQ966WordMatcher(unittest.TestCase):
         ('A02#24', 'published-consistency', 'G11',
          [('documentation/SEARCH_SPACE_SIZE.md', 'replace', 'PICK=2', 'PICK=20')],
          [('documentation/SEARCH_SPACE_SIZE.md', 'replace', 'PICK=2', 'PICK=7')]),
-        ('A07#6', 'script-paths', 'd128_preflight_throttle_probe',
-         [(R, 'append', '\nRun `scripts/d128_preflight_throttle_probe.sh` before every bench.\n')],
+        ('A07#6', 'script-paths', 'scripts/atlas_queries.py',
+         [(R, 'append', '\nRun `scripts/atlas_queries.py` before every bench.\n')],
          [(R, 'append', '\nRun `scripts/q835_phantom_probe.sh` before every bench.\n')]),
         ('A07#9', 'hex-prefix', 'a09280fb0',
          [(R, 'append', '\nCurrent digest (not a typo): a09280fb0\u2026\n')],
@@ -46371,6 +46371,103 @@ def _uncured_with_current_allow_tables(uncured, fixed):
     return uncured
 
 
+# Q-1291 (2026-12-22): the pinned lines of GATE 21's allow table that the transplant in
+# test_q1003_transplant_only_adds_rows_on_the_pins_in_use removes, and the two lines that must take the
+# place of the two reworded reasons. Every digest is the full sha256 of a line's bytes (no text of a
+# removed or reworded line is here; a reworded row is named by its case arm, which is unchanged).
+# A pin carries the table in one of two shapes, named here by how a row gives its reason. The test holds
+# the removed lines of each pin to exactly this list, counted, so a second removal of a like line, a
+# removal that is not listed, a listed line that is not removed, and any other wording in place of a
+# reworded reason all fail (Codex round Q1291_A_R1, F1 and F2). A reworded reason is held to its own
+# row: _SP_REWORDED is keyed by case arm, and the arm must be in the transplanted table once and hold the
+# approved line as its one reason, so the two reasons swapped between the rows, or an approved reason put
+# on some other row, fail (Codex round Q1291_A_R2, G1). _sp_reworded_spec_problems holds the list itself
+# to the two intended arms, once each, with distinct digests (G2).
+_SP_RETIRED = {
+    "echo": (
+        ("2809e15bc6ea7e18f028b49322cddcb87281c565f981717f9d5556427be61f83",
+         "the case arm of the retired never-written throttle-probe row"),
+        ("dc7c7e2968269b29ce35e6e1784a7216c6bfed2931ed885b481f4785b504011e", "that row's reason"),
+        ("c2db709076073d0bd0cca7a1bfbc4eefb4060a9636853d50dfa492046d9b47d7",
+         "the scripts/atlas_queries.py row's reason before its cross-reference was reworded"),
+        ("351f3e97a5ded773195f4899fdf9d45bef3c6b0165884d4ce32804c52551092d",
+         "the tr12/q9_negatives.md row's reason before its cross-reference was reworded"),
+    ),
+    "_why=": (
+        ("2809e15bc6ea7e18f028b49322cddcb87281c565f981717f9d5556427be61f83",
+         "the case arm of the retired never-written throttle-probe row"),
+        ("fc0ab14fbb8b0522dbcd09f84119d5ac531e99e7de2c8a2e58782bf40ce2a8a1", "that row's at=(...) line"),
+        ("3e90f50322b80fd40ff9db405e4193f279dfa84f25c5962862cd9a3f290731fd", "that row's reason"),
+        ("6d67a01569f54759d75d45c74c56701cfbf011c116e576fa06d1c70bd89eb8c0",
+         "the scripts/atlas_queries.py row's reason before its cross-reference was reworded"),
+        ("e9b5fa25ac2e3fa29116375a63a85e43c61597c278bb774cece57480d1bd80e9",
+         "the tr12/q9_negatives.md row's reason before its cross-reference was reworded"),
+    ),
+}
+_SP_REWORDED_ARMS = (b"    scripts/atlas_queries.py)", b"    tr12/q9_negatives.md)")
+_SP_REWORDED = {   # (the row's case arm, sha256 of the one reason line that arm must hold, what)
+    "echo": (
+        (b"    scripts/atlas_queries.py)", "260fd8175f7d6e9489e3a266e95ef93c2c8de3d29066d5d260646317f51b0ec2",
+         "the scripts/atlas_queries.py row's reason as reworded"),
+        (b"    tr12/q9_negatives.md)", "4f14b7a008d9f6801f4ca1462467a82dc3cac339e3a93fe9db0923010beb8a3a",
+         "the tr12/q9_negatives.md row's reason as reworded"),
+    ),
+    "_why=": (
+        (b"    scripts/atlas_queries.py)", "1cf976520ba4b069d93d831badce80b87d237e524d00e4d39520666a0e969ce5",
+         "the scripts/atlas_queries.py row's reason as reworded"),
+        (b"    tr12/q9_negatives.md)", "303559756ced709f61c3a7bd64a2b18234f6ffdf2db579bb3dc59da50989f992",
+         "the tr12/q9_negatives.md row's reason as reworded"),
+    ),
+}
+_SP_ARM_LINE = re.compile(rb'    [A-Za-z][A-Za-z0-9_./*|-]*\)')     # a case arm, as in _SP_ALLOW_ROW
+_SP_RETIRED_SHAPE_OF_PIN = {"35782834": "echo", "cb61be3f": "echo", "f1b27e32": "_why="}
+
+
+def _sp_reworded_spec_problems(reworded, arms):
+    """What is wrong with one shape's list of reworded rows, as a list of strings: it names exactly the
+    intended case arms, once each, and gives each a full sha256 that no other row has. An empty list, a
+    row given twice and one digest for two rows each make the judge below hold less than it says."""
+    out = []
+    if sorted(a for a, _, _ in reworded) != sorted(arms):
+        out.append("the reworded rows are not exactly the intended case arms, once each: %r"
+                   % sorted(a for a, _, _ in reworded))
+    ks = [k for _, k, _ in reworded]
+    if len(set(ks)) != len(ks) or not all(re.fullmatch(r"[0-9a-f]{64}", k) for k in ks):
+        out.append("the replacement digests are not distinct full sha256: %r" % ks)
+    return out
+
+
+def _sp_retired_problems(removed, added, retired, reworded, table):
+    """What is wrong with one transplant, as a list of strings; empty when nothing is. `removed` are the
+    pinned lines the transplant removed and `added` the lines it added (bytes); `retired` are (sha256, what)
+    rows and `reworded` are (case arm, sha256, what) rows; `table` is the transplanted table, as lines.
+    Lines are counted, not collected into a set. Each reworded row is read in place: its arm is in the
+    table once, and the lines from that arm to the next arm hold one reason line, the approved one."""
+    import collections
+    h = lambda l: hashlib.sha256(l).hexdigest()
+    want, got = collections.Counter(k for k, _ in retired), collections.Counter(h(l) for l in removed)
+    what = dict(retired)
+    out = ["a pinned line was changed or removed that is not a named retired line (%d more than named): %r"
+           % (n, [l for l in removed if h(l) == k][0][:120]) for k, n in sorted((got - want).items())]
+    out += ["a named retired line is not removed on this pin, so the entry is stale (%d short): %s"
+            % (n, what[k]) for k, n in sorted((want - got).items())]
+    have = collections.Counter(h(l) for l in added)
+    out += ["the approved wording is not added exactly once (found %d): %s" % (have[k], w)
+            for _, k, w in reworded if have[k] != 1]
+    arms = [i for i, l in enumerate(table) if _SP_ARM_LINE.fullmatch(l)]
+    for arm, k, w in reworded:
+        at = [i for i in arms if table[i] == arm]
+        if len(at) != 1:
+            out.append("the case arm %r is not in the table exactly once (found %d): %s" % (arm, len(at), w))
+            continue
+        end = min([i for i in arms if i > at[0]] + [len(table)])
+        reasons = [l for l in table[at[0] + 1:end] if l.startswith((b'      echo "', b'      _why="'))]
+        if [h(l) for l in reasons] != [k]:
+            out.append("the case arm %r does not hold the approved wording as its one reason (%d reason line(s) "
+                       "there): %s" % (arm, len(reasons), w))
+    return out
+
+
 class TestBatch52(unittest.TestCase):
     """Batch 52: Q-813, Q-1000, Q-676 (K13), Q-999, Q-1003.
 
@@ -46710,15 +46807,35 @@ class TestBatch52(unittest.TestCase):
     def test_q1003_transplant_only_adds_rows_on_the_pins_in_use(self):
         import difflib
         F = _SP_ALLOW_FILE
-        for cls in (TestQ968NumberLexer, TestQ966WordMatcher, TestQ976Q977Q978Batch43):
+        pins = (TestQ968NumberLexer, TestQ966WordMatcher, TestQ976Q977Q978Batch43)
+        # no git needed: every pin in use has a named shape, and every named shape has a pin, so no list
+        # of retired lines can go unread in a full clone (a pin missing from the clone skips that pin only)
+        self.assertEqual(sorted(_SP_RETIRED_SHAPE_OF_PIN), sorted(set(c.PIN for c in pins)))
+        self.assertEqual(sorted(set(_SP_RETIRED_SHAPE_OF_PIN.values())), sorted(_SP_RETIRED))
+        self.assertEqual(sorted(_SP_REWORDED), sorted(_SP_RETIRED))
+        # nor can a list of reworded rows be empty, name a row twice, or give two rows one digest (G2)
+        self.assertEqual(len(_SP_REWORDED_ARMS), 2)
+        for shape in sorted(_SP_REWORDED):
+            self.assertEqual(_sp_reworded_spec_problems(_SP_REWORDED[shape], _SP_REWORDED_ARMS), [], shape)
+        self.assertEqual(len(set(k for rows in _SP_REWORDED.values() for _, k, _ in rows)), 4,
+                         "four replacement digests, all distinct: two rows in each of two shapes")
+        for cls in pins:
             with self.subTest(pin=cls.PIN, cls=cls.__name__):
                 u, f = self._tables(cls.PIN)
                 o = _uncured_with_current_allow_tables(u, f)
                 a, b = u[F].decode("utf-8").split("\n"), o[F].decode("utf-8").split("\n")
                 d = [l for l in difflib.ndiff(a, b) if l[:2] in ("- ", "+ ")]
-                self.assertEqual([l for l in d if l[0] == "-"], [], "a pinned line was changed or removed")
+                removed = [l[2:].encode("utf-8") for l in d if l[0] == "-"]
                 added = [l[2:].encode("utf-8") for l in d if l[0] == "+"]
                 legacy = b'  allow() { case "$1" in' in u[F]
+                shape = _SP_RETIRED_SHAPE_OF_PIN[cls.PIN]
+                self.assertEqual(shape, "echo" if legacy else "_why=",
+                                 "precondition: the pin carries the table in the shape named for it")
+                mt = list(_allow_table_rx(*((_SP_ALLOW_OLD_HEAD, _SP_ALLOW_OLD_TERM) if legacy else
+                                            (_SP_ALLOW_HEAD, _SP_ALLOW_TERM))).finditer(o[F]))
+                self.assertEqual(len(mt), 1, "precondition: the transplanted script carries the table once")
+                self.assertEqual(_sp_retired_problems(removed, added, _SP_RETIRED[shape], _SP_REWORDED[shape],
+                                                      mt[0].group(1).split(b"\n")), [])
                 for l in added:
                     ok = _HEX_ALLOW_ROW.fullmatch(l) or _SP_ALLOW_ROW.fullmatch(l) or \
                         (legacy and re.fullmatch(rb'      echo "(?:[^"\n$`\\]|\\[$"`\\])*";;', l))
@@ -46730,6 +46847,81 @@ class TestBatch52(unittest.TestCase):
                     body = o[F].split(b'\n  allow() { case "$1" in\n', 1)[1].split(b"\n    *) echo \"\";; esac; }\n", 1)[0]
                     self.assertNotIn(b"_why=", body, "the legacy table reads only echo rows")
                     self.assertNotIn(b"at=(", body)
+                # the comment lines that stand where the retired row stood travel in both shapes: the
+                # pinned script with the current table is still a script bash can read
+                with tempfile.TemporaryDirectory() as td:
+                    p = os.path.join(td, "gate.sh")
+                    with open(p, "wb") as fh:
+                        fh.write(o[F])
+                    r = subprocess.run(["bash", "-n", p], capture_output=True, timeout=60)
+                self.assertEqual((r.returncode, r.stderr), (0, b""), "bash -n on the pinned script with the current table")
+
+    def test_q1291_retired_line_judge_counts_lines(self):
+        """The judge used above, on made-up lines: it counts lines (a second removal of a like line is not
+        hidden by the first), and it holds the wording that takes a reworded line's place."""
+        h = lambda l: hashlib.sha256(l).hexdigest()
+        arm, old, new = b"    a/b.sh)", b'      echo "old reason";;', b'      echo "new reason";;'
+        retired, reworded = ((h(arm), "the arm"), (h(old), "the old reason")), ((b"    k/l.sh)", h(new), "the new reason"),)
+        table = [b"    k/l.sh)", new, b"    m/n.sh)", b'      echo "another reason";;']
+        j = lambda removed, added: _sp_retired_problems(removed, added, retired, reworded, table)
+        self.assertEqual(j([arm, old], [new]), [], "control: exactly the named lines, and the approved wording")
+        self.assertEqual(j([old, arm], [b"      # a comment", new]), [], "control: order and other added rows do not matter")
+        for name, removed, added in (
+                ("a like line removed twice", [arm, arm, old], [new]),
+                ("a line removed that is not named", [arm, old, b"    c/d.sh)"], [new]),
+                ("a named line not removed", [arm], [new]),
+                ("another wording in place of the reworded reason", [arm, old], [b'      echo "typo";;']),
+                ("the reworded reason added twice", [arm, old], [new, new]),
+                ("nothing added", [arm, old], [])):
+            with self.subTest(case=name):
+                self.assertEqual(len(j(removed, added)), 1, name)
+
+    def test_q1291_reworded_reason_is_held_to_its_own_row(self):
+        """Codex round Q1291_A_R2, G1 and G2, on made-up tables in both shapes. Counting the added lines
+        cannot tell which row a reason is on: with the two approved reasons swapped between their rows, or
+        a wrong reason on the intended row and the approved one on a new row, every count is right. The
+        judge reads each reworded row in place, by its case arm. The list of reworded rows is held too."""
+        h = lambda l: hashlib.sha256(l).hexdigest()
+        for shape, at in (("echo", ()), ("_why=", (b"      at=(README.md)",))):
+            w = lambda t: b'      ' + (b'echo "' if shape == "echo" else b'_why="') + t + b'";;'
+            a1, a2, a3 = b"    a/b.sh)", b"    c/d.sh)", b"    e/f.sh)"
+            o1, o2, n1, n2, keep, typo = w(b"old one"), w(b"old two"), w(b"new one"), w(b"new two"), w(b"kept"), w(b"typo")
+            row = lambda arm, *reasons: (arm,) + at + reasons
+            retired = ((h(o1), "the first old reason"), (h(o2), "the second old reason"))
+            reworded = ((a1, h(n1), "the first new reason"), (a2, h(n2), "the second new reason"))
+            j = lambda added, *rows: _sp_retired_problems([o1, o2], added, retired, reworded, [l for r in rows for l in r])
+            self.assertEqual(_sp_reworded_spec_problems(reworded, (a1, a2)), [], "control: the list of reworded rows")
+            self.assertEqual(j([n1, n2], row(a1, n1), row(a2, n2), row(a3, keep)), [], "control: each reason on its row")
+            self.assertEqual(j([n1, n2], row(a3, keep), row(a2, n2), row(a1, n1)), [], "control: the order of rows does not matter")
+            self.assertEqual(j([n1, n2], row(a1, n1) + (b"      # a comment",), row(a2, n2)), [],
+                             "control: a comment line in an arm is not a reason, and a reworded row may be last")
+            for name, want, added, rows in (
+                    ("the two reasons swapped between their rows", 2, [n1, n2], (row(a1, n2), row(a2, n1), row(a3, keep))),
+                    ("a wrong reason on the intended row, the approved one on a new row", 1, [typo, n1, n2],
+                     (row(a1, typo), row(a2, n2), row(a3, n1))),
+                    ("the approved reason on the row before its own, which has none", 1, [n1, n2],
+                     (row(a3, keep, n1), row(a1), row(a2, n2))),
+                    ("the intended arm is gone and its reason sits under another arm", 1, [n1, n2],
+                     (row(a3, keep, n1), row(a2, n2))),
+                    ("the intended arm twice, each with the approved reason", 2, [n1, n2, a1, n1],
+                     (row(a1, n1), row(a2, n2), row(a1, n1))),
+                    ("a second reason line in the intended arm", 1, [n1, n2, keep], (row(a1, n1, keep), row(a2, n2)))):
+                with self.subTest(shape=shape, case=name):
+                    got = j(added, *rows)
+                    self.assertEqual(len(got), want, name)
+                    if name.startswith(("the two reasons swapped", "a wrong reason on the intended row")):
+                        # the two holes as Codex found them: every count is right, so nothing but the
+                        # reading in place reports
+                        self.assertTrue(all(g.startswith("the case arm ") for g in got), got)
+            for name, spec in (
+                    ("no reworded row is listed", ()),
+                    ("one row listed twice, the other not at all", (reworded[0], reworded[0])),
+                    ("one row listed twice beside the other", reworded + (reworded[0],)),
+                    ("two rows with one digest", (reworded[0], (a2, h(n1), "the second new reason"))),
+                    ("a row that is not an intended arm", (reworded[0], (a3, h(n2), "the second new reason"))),
+                    ("a digest that is not a full sha256", (reworded[0], (a2, h(n2)[:16], "the second new reason")))):
+                with self.subTest(shape=shape, spec=name):
+                    self.assertTrue(_sp_reworded_spec_problems(spec, (a1, a2)), name)
 
     def _synthetic(self, sp_rows=(), hex_rows=()):
         cur = (b"x\n" + _SP_ALLOW_HEAD + b"\n    a/b.sh)\n      at=(README.md)\n      _why=\"r1\";;\n" + b"\n".join(sp_rows)
@@ -70906,7 +71098,7 @@ class TestD5OpsScriptsRequiredInputs(unittest.TestCase):
         r"(?i)\bRG-" + "CLAUDE\\b",                                          # the resource group
         r"(?i)\bclaude-?" + "vnet\\b", r"(?i)\bclaude-?" + "nsg\\b",         # the network names
     )
-    PLANTED = ('RG="${RG:-RG-' + 'CLAUDE}"', 'LOC=west' + 'us3', 'VM_SIZE=Standard_' + 'D128als_v7',
+    PLANTED = ('RG="${RG:-RG-' + 'CLAUDE}"', 'LOC=west' + 'us3', 'VM_SIZE=Standard_' + 'D' + '128' + 'als_' + 'v7',
                'a D' + '64als_v7, was deallocated', '--storage-sku Standard' + 'SSD_LRS',
                '--vnet-name "claude-' + 'vnet-${REGION}"', '--nsg "claude' + 'NSG-${REGION}"')
     PRE_OPTS = (("--resource-group", "RG-STUB"), ("--probe-sku", "probe-size-stub"), ("--vnet", "vnet-stub"),

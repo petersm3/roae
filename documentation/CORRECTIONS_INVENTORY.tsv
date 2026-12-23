@@ -3921,6 +3921,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-3024e296	2026-12-23	C3	corrections	git	335d4a59	-	Q-1291 A1: machine-size names in solve.c comments, one verify.c label, a run page, two HISTORY.md lines, one registry note and one figure legend give core counts or the redaction token (CX-37K-C)
 GIT-2879d4fb	2026-12-23	C3	corrections	git	bc6c5ccb	-	The eleven page notes of CX-37K-A are taken off the pages and recorded in CORRECTIONS.md (CX-37K-B)
 GIT-1129cbb1	2026-12-23	C3	corrections	git	8530c6da	-	Fable's method-page sweep: six fixes on LARGE_SCALE_CAMPAIGNS.md and twelve on VERIFY.md (CX-37K-A)
 GIT-1dfa03b	2026-12-23	C3	corrections	git	eb13f08c	-	Q-1221: the Group C rehearsal compares its n == 31 guards with a declared manifest, by function and operator; the HISTORY.md section, the regenerated files and the TR-12 stamp
