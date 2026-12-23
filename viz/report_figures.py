@@ -1014,7 +1014,7 @@ def fig_tr3_campaign_timeline():
     from matplotlib.patches import Patch
     from matplotlib.lines import Line2D
     ax.legend(handles=[
-        Patch(color="#66bb6a", label="enumerating on Spot D128"),
+        Patch(color="#66bb6a", label="enumerating on a 128-core Spot VM"),
         Patch(color="#9575cd", label="deferred downtime; resume bars: policy 18:01 PT (reconstructed)"),
         Line2D([], [], marker="v", color="#d32f2f", ls="none", label="Spot eviction"),
         Patch(color="#bbdefb", label="weekend (PT)"),

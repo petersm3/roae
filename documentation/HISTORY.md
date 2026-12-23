@@ -2029,7 +2029,7 @@ The post-eviction migration script (`evict_to_ondemand.sh`) had auto-provisioned
 
 Operator caught it: *"is merging single threaded or multi-threaded, if it's single, why are you doing it on a [cloud detail redacted]?"* Mid-flight migration to [cloud detail redacted] Regular ([cost redacted]/hr — [cost detail redacted], same disk speed). The [cloud detail redacted] lost ~50 minutes of merge progress (had to restart from sub_*.bin shards, which were preserved on the persistent disk) but saved ~[cost redacted] over the remaining 9h merge.
 
-This was a repeat of the 2026-05-04 verify.py-on-D128 incident. The lesson stuck: post-eviction-migration scripts must pass the new-VM SKU through a workload-aware sizing function, not just clone the evicted SKU. The right-size check is "what is the solve subcommand the new VM will run, and what's its parallelism profile?", not "what was the old VM's size?" Memory updated in `feedback_right_size_single_thread.md` (operator memory) with this 2026-05-08 repeat-incident note.
+This was a repeat of the 2026-05-04 verify.py-on-[cloud detail redacted] incident. The lesson stuck: post-eviction-migration scripts must pass the new-VM SKU through a workload-aware sizing function, not just clone the evicted SKU. The right-size check is "what is the solve subcommand the new VM will run, and what's its parallelism profile?", not "what was the old VM's size?" Memory updated in `feedback_right_size_single_thread.md` (operator memory) with this 2026-05-08 repeat-incident note.
 
 ### The merge completed — and `solve --merge` hung at exit
 
@@ -4851,7 +4851,7 @@ Six solve.c commits, all selftest-sha-preserving: `8ac5e8f` (§[10] + progress m
 
 ### 560T `--analyze` scientific findings ([cloud detail redacted] run, 2026-06-11)
 
-The post-rewrite [cloud detail redacted] analyze run completed in **3 h 47 m wall** (analyze_v3_560T.log, 13,631 s). Selected scientific headline findings (full log archived at `roae-private/campaigns/campaign_2026_06_scripts/d128_analyze_v3/analyze_v3_560T.log` + [storage detail redacted]):
+The post-rewrite [cloud detail redacted] analyze run completed in **3 h 47 m wall** (analyze_v3_560T.log, 13,631 s). Selected scientific headline findings (full log archived at `roae-private/campaigns/campaign_2026_06_scripts/[cloud detail redacted]_analyze_v3/analyze_v3_560T.log` + [storage detail redacted]):
 
 - **§[1] file metadata**: 10,525,271,997 records, 336.81 GB
 - **§[2] per-position Shannon entropy**: pos 1 H = 0.000 (1 distinct pair — forced); pos 2 H = 4.272 (28 distinct pairs)
@@ -14346,3 +14346,18 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). Not reviewed by OpenAI
   Codex.
+
+## 2026-12-23 — machine-size names in source comments, one printed label, a run page and a figure legend give core counts instead
+
+- **Q-1291, part A (CX-37K-C).** Four comments in solve.c, the run page `runs/20260608_560T_9a968fa2/viz/index.html`
+  (edited by hand) and BOUNDARY_MINIMUM.md line 104 now give a core count ("a 128-core VM") where they named a cloud
+  machine size. `verify --ie-probe` prints `THREE passes on 128 cores:` as its last summary label; the number is
+  unchanged. HISTORY.md lines 2032 and 4854 take the `[cloud detail redacted]` token over the machine-size name only;
+  nothing else on either line changes.
+- The TR-3 campaign timeline figure was redrawn for its legend only ("enumerating on a 128-core Spot VM").
+- With the operator's approval, the note of registry row `RP-bd45ad0e` gives core counts too; the phrase it registers
+  and its key do not change.
+- The rewordings are in place and keep every existing line number. Run-folder names are not changed here. No
+  scientific count, canonical sha, verdict or theorem changed.
+- Census and draft in a Claude Opus 5.5 lane; reviewed by OpenAI Codex (`gpt-6.3-astra`), one round on the draft and
+  two on the built commits. Wording and ruling by Claude Fable 5.2 (`claude-fable-5-2`).

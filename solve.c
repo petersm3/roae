@@ -541,7 +541,7 @@ static int sol_hash_mask;
  */
 /* Depth-5 granularity (2026-04-21): each task is a (p4, o4, p5, o5)
  * tuple. Typical task count: 30-60 × 30-60 ≈ 900-3600, enough to keep
- * D64/D128 fully utilized with headroom for load imbalance across tasks.
+ * 64- and 128-core VMs fully utilized with headroom for load imbalance across tasks.
  * Depth-4 (~30-60 tasks) is still the fallback via
  * SOLVE_SUB_BRANCH_DEPTH=4 — left depth-4 builder removed since the
  * depth-5 path subsumes it and selftest/force-parallel regression
@@ -590,7 +590,7 @@ static PerTaskStats sub_sub_task_stats[SUB_SUB_MAX] = {0};
  * padded slots (one per CCD) lets 8 threads write to each slot with low
  * contention; budget-check sums all slots. Expected improvement: brings
  * single-process throughput closer to multi-process packing aggregate
- * (~1.5-1.6 B/s on D128).
+ * (~1.5-1.6 B/s on a 128-core VM).
  *
  * Worker thread -> counter slot mapping: thread_id % N_SUB_SUB_COUNTERS.
  * This is a rough proxy for CCD assignment; a true pinning solution
@@ -2138,7 +2138,7 @@ static void cleanup_orphaned_tmp_files(void) {
  * .bin file) and the subsequent checkpoint.txt append can leave a .bin on
  * disk that the skip-list doesn't know about. On resume, those sub-branches
  * would otherwise trigger the expensive dfs_state_load_prior_shard() LOAD
- * path (~30 sec per sub-branch on D128). Promotion skips that entirely.
+ * path (~30 sec per sub-branch on a 128-core VM). Promotion skips that entirely.
  *
  * Sha-preservation: yes. The .bin contents are unchanged; promotion only
  * updates the in-memory skip-list bitmap and appends a checkpoint.txt line
@@ -4234,7 +4234,7 @@ static int disk_iops_pre_check(long long node_limit) {
      *   fsync count scales with work: ~1 fsync / 1.4e7 nodes (calibrated from the
      *     11.2T run, ~8e5 fsyncs), reduced by SOLVE_FSYNC_BATCH_SIZE (#108b).
      *   est wall = node_limit / (threads * 1.0e7 nodes/sec/thread)
-     *     (11.2T on D128 measured ~1.04e7/thread). Both use the live thread count. */
+     *     (11.2T on a 128-core VM measured ~1.04e7/thread). Both use the live thread count. */
     int batch = 1;
     { char *eb = getenv("SOLVE_FSYNC_BATCH_SIZE"); if (eb && atoi(eb) > 1) batch = atoi(eb); }
     double expected_fsyncs = (double)node_limit / 1.4e7 / (double)batch;

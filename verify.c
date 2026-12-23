@@ -5668,7 +5668,7 @@ static int ie_probe_main(int argc, char **argv) {
     double pass_core_h = (total_core_s + scan_core_s) / 3600;
     printf("  per-pass:  %.1f core-h  =  %.2f h wall on 32 cores  =  %.2f h wall on 128 cores\n",
            pass_core_h, pass_core_h / 32, pass_core_h / 128);
-    printf("  THREE passes on D128:  %.2f h wall\n", 3 * pass_core_h / 128);
+    printf("  THREE passes on 128 cores:  %.2f h wall\n", 3 * pass_core_h / 128);
     printf("======================================================================\n");
     return 0;
 }
