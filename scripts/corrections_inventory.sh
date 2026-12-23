@@ -616,8 +616,8 @@ selftest() {
 
   echo "== CORRECTIONS INVENTORY SELF-TEST (known-answer anchors) =="
 
-  # (1) The motivating C1: SPECIFICATION.md:106, the retracted forced-orientation theorem.
-  anchor "C1 hard token (SPECIFICATION.md:106 shape)" C1 "retracted" \
+  # (1) The motivating C1: SPECIFICATION.md's RETRACTED "Theorem (Forced orientation)" paragraph.
+  anchor "C1 hard token (SPECIFICATION.md retracted forced-orientation shape)" C1 "retracted" \
     '**RETRACTED (2026-07-26) — former "Theorem (Forced orientation)".** That claim is false.'
 
   # (2) The 21 false positives. THIS IS THE ANCHOR THAT DEFINES C1: soft prose asserting

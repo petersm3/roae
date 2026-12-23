@@ -46660,3 +46660,39 @@ path from HISTORY.md line 4854. That was taken at first and then undone, because
 append-only file. Codex reviewed the built commits in two further rounds; its findings changed the tests and this
 entry's wording. Codex has not seen the changes made after its last round. Wording and the ruling on each finding by
 Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-D — gate text that said something false about a file: a help range that ran past its header, and two line-number citations that named the wrong line (scripts/tr12_mint_state_gate.sh; scripts/selftest_resume_167_gate.sh; scripts/corrections_inventory.sh; scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh; tests.py)
+
+**2026-12-23.** **Source.** Backlog Q-1289, the census of whole-file line-count pins and gate text, section 3 of its
+ruling; it rides Q-1291 part A because both change scripts. These are code, comments and a label in scripts, not
+ledger text, so they are corrected in place. All four edited scripts keep their line counts. Line numbers are those of
+the parent tree.
+
+- **scripts/tr12_mint_state_gate.sh, line 50.** `--help` printed a fixed range of lines, 2 to 45. The comment header
+  ends on line 42, so the help ended with three lines that are not help text: `set -u`, a blank line and the line that
+  sets `SELF_DIR`. `--help` now prints the leading comment block and stops at the first line that is not a comment.
+  The first 41 lines of its output are unchanged.
+- **scripts/selftest_resume_167_gate.sh, line 156.** Its usage text used the same fixed-range form (lines 2 to 143).
+  That range is right today, but it would go wrong as soon as the header changed length. It now uses the same content
+  form, and its output is byte-identical to before.
+- **scripts/corrections_inventory.sh, lines 619 and 620.** The comment and the label of the first self-test anchor
+  cited SPECIFICATION.md line 106 for the retracted "Theorem (Forced orientation)" paragraph. That line is a section
+  heading; the paragraph is on line 172. The comment and the label now name the paragraph and give no line number. The
+  label is self-test output only: no gate or script depends on it (the new test holds its text), and the self-test
+  still passes.
+- **scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh, line 518.** A docstring cited DEVELOPMENT.md line 1956
+  for the supervisor's `scp` line, which is on line 1955. It now names the line by its content.
+
+**Tests.** New class `TestQ1291GateTextQ1289`, four tests, none of which holds a header length. The `--help` output of
+each script is compared byte for byte, with its exit code and an empty stderr, against the comment header read from
+the same file. The same is required of scratch copies whose header is one line longer, one line shorter, two lines
+long, or cut by a line that is not a comment. Both old fixed ranges are put back in scratch copies and must fail to
+follow a changed header; those copies must exit as the script does with an empty stderr, so only what they print
+counts. The two comments are held together with the content they name on the cited pages, with the old citations
+gone. All four fail on the parent tree.
+
+**Review.** The census was made in a Claude Opus 5.5 lane. Each item was checked at the tip, the help output was
+measured, and the fix form was ruled by Claude Fable 5.2 (`claude-fable-5-2`). Reviewed by OpenAI Codex
+(`gpt-6.3-astra`) with Q-1291 part A. Its findings rebuilt the tests: the first form held the header's length, which
+is the defect being corrected. Codex has not seen the changes made after its last round. Developed with AI assistance
+(Claude, Anthropic).

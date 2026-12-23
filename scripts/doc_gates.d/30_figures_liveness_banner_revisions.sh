@@ -515,7 +515,7 @@ def unit_of(u, p, with_off=False):
     one space, drops list markers and removes backticks, so unit_at's own code-span mask cannot see
     them: the list item holding offset `p` is cut here, and a code span's text (taken from the RAW
     lines of that item) is masked before the sentence cut, as unit_at does on raw text -- else
-    "`scp .../data/...`" ends a sentence at its "..." (DEVELOPMENT.md:1956)."""
+    "`scp .../data/...`" ends a sentence at its "..." (DEVELOPMENT.md, the supervisor scp line)."""
     t = u['text']
     xs = [0] + [x for x in range(1, len(u['lines'])) if _MD_LIST.match(md_body(u['lines'][x][1]))] + [len(u['lines'])]
     for xa, xb in zip(xs, xs[1:]):

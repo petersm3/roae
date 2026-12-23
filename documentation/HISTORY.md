@@ -14361,3 +14361,13 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   scientific count, canonical sha, verdict or theorem changed.
 - Census and draft in a Claude Opus 5.5 lane; reviewed by OpenAI Codex (`gpt-6.3-astra`), one round on the draft and
   two on the built commits. Wording and ruling by Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-12-23 — three pieces of gate text that said something false about a file
+
+- **Q-1289, section 3 (CX-37K-D).** `tr12_mint_state_gate.sh --help` printed three lines past its comment header; it
+  now prints the header and stops at the first line that is not a comment. `selftest_resume_167_gate.sh` takes the
+  same form; its output is unchanged. Two script comments that cited the wrong line of SPECIFICATION.md and
+  DEVELOPMENT.md now name the content instead. All four edited scripts keep their line counts; the first self-test
+  anchor's label changes with its comment; a new test class fails on the parent tree.
+- Census in a Claude Opus 5.5 lane; ruling by Claude Fable 5.2 (`claude-fable-5-2`); reviewed by OpenAI Codex
+  (`gpt-6.3-astra`) with Q-1291 part A.

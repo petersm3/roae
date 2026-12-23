@@ -153,7 +153,7 @@ SOLVE_A=""; SOLVE_B=""; MUTANT="M0"; WORKDIR=""
 _nproc=$(nproc 2>/dev/null || echo 4); THREADS=$(( _nproc < 4 ? _nproc : 4 ))
 NODES_A=50000000; NODES_B=200000000; KEEP=0; BATTERY=0
 
-usage() { sed -n '2,143p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { awk 'NR>1 { if (!/^#/) exit; sub(/^# ?/,""); print }' "$0"; exit 2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in

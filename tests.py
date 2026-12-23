@@ -90176,6 +90176,146 @@ class TestQ1291Tr3Legend(unittest.TestCase):
 # end class TestQ1291Tr3Legend
 
 
+class TestQ1291GateTextQ1289(unittest.TestCase):
+    """Q-1291 part A, commit A3 (2026-12-22; Q-1289 census, section 3 of Fable's ruling): three pieces of gate
+    text said something false about a file. tr12_mint_state_gate.sh --help printed a fixed line range that ran
+    three lines past its comment header (into `set -u`, a blank line and code); selftest_resume_167_gate.sh's
+    usage used the same fixed-range form, true on that day. Both now print the leading comment block and stop
+    at the first line that does not start with `#`. Two comments cited a line number that named the wrong line
+    (corrections_inventory.sh's first self-test anchor; the docstring of unit_of() in GATE 7's Python, in
+    30_figures_liveness_banner_revisions.sh); they now name the content.
+
+    No test here holds a header length; a header needs two lines, so that a cut inside it has a header line
+    on each side, and the place of the cut is taken from the length. The output is compared as bytes, whole,
+    with stderr, against the header read from the same file, for the script as it is and for scratch copies
+    whose header is one line longer, one line shorter, two lines long, or cut by a line that is not a comment;
+    a fixed range cannot follow those, and test_a_fixed_range_cannot_follow_the_header puts both old ranges
+    back to show it: each copy must exit as the script does with nothing on stderr, and only what it prints
+    counts against the range. Red on the parent of
+    A3: test_help_is_the_comment_header_exactly (first script: the old range printed code) and
+    test_help_follows_a_changed_header (both scripts); test_a_fixed_range_cannot_follow_the_header and
+    test_line_number_citations_name_content fail there on their source-text preconditions."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    # (script, exit code of --help, the usage text drops one leading "# " or "#" per line,
+    #  the content-form line, the fixed-range line it replaced)
+    CASES = (
+        ("scripts/tr12_mint_state_gate.sh", 0, False,
+         b"""        -h|--help) awk 'NR>1 { if (!/^#/) exit; print }' "$0"; exit 0 ;;""",
+         b"""        -h|--help) sed -n '2,45p' "$0"; exit 0 ;;"""),
+        ("scripts/selftest_resume_167_gate.sh", 2, True,
+         b"""usage() { awk 'NR>1 { if (!/^#/) exit; sub(/^# ?/,""); print }' "$0"; exit 2; }""",
+         b"""usage() { sed -n '2,143p' "$0" | sed 's/^# \\{0,1\\}//'; exit 2; }"""),
+    )
+    ADDED = b"# Q-1291 test line."
+
+    def _src(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read()
+
+    def _split(self, src):
+        """(line 1, the header, the rest): the header is the run of lines after line 1 that start with `#`."""
+        lines = src.split(b"\n")
+        self.assertTrue(lines[0].startswith(b"#!"), "precondition: line 1 is the interpreter line")
+        i = 1
+        while i < len(lines) and lines[i].startswith(b"#"):
+            i += 1
+        self.assertGreaterEqual(i - 1, 2, "precondition: the comment header has two lines or more "
+                                          "(a cut inside it then has a header line on each side)")
+        self.assertLess(i, len(lines) - 1, "precondition: code follows the header")
+        return lines[0], lines[1:i], lines[i:]
+
+    @staticmethod
+    def _want(hdr, strip):
+        return b"".join((re.sub(rb"^# ?", b"", l) if strip else l) + b"\n" for l in hdr)
+
+    def _variants(self, src):
+        """(name, source, the header --help must print) for scratch copies with a changed header."""
+        first, hdr, rest = self._split(src)
+        join = lambda h: b"\n".join([first] + h + rest)
+        inner = b"#     Q-1291 test line, indented."
+        cut = len(hdr) // 2          # inside the header for any length from two up: 1 <= cut < len(hdr)
+        return (
+            ("one line added at the end", join(hdr + [self.ADDED]), hdr + [self.ADDED]),
+            ("the last line removed", join(hdr[:-1]), hdr[:-1]),
+            ("one indented line added inside", join(hdr[:cut] + [inner] + hdr[cut:]), hdr[:cut] + [inner] + hdr[cut:]),
+            ("a bare # added at the end", join(hdr + [b"#"]), hdr + [b"#"]),
+            ("a blank line inside the header", join(hdr[:cut] + [b""] + hdr[cut:]), hdr[:cut]),
+            ("an indented comment inside the header", join(hdr[:cut] + [b"  # not at column 1"] + hdr[cut:]), hdr[:cut]),
+            ("only the first two header lines kept", join(hdr[:2]), hdr[:2]),
+        )
+
+    def _run(self, path):
+        r = subprocess.run(["bash", path, "--help"], cwd=self.ROOT, capture_output=True, timeout=120)
+        return r.returncode, r.stdout, r.stderr
+
+    def _run_copy(self, rel, src):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, os.path.basename(rel))
+            with open(p, "wb") as fh:
+                fh.write(src)
+            return self._run(p)
+
+    def test_help_is_the_comment_header_exactly(self):
+        for rel, rc, strip, new, old in self.CASES:
+            with self.subTest(script=rel):
+                hdr = self._split(self._src(rel))[1]
+                self.assertEqual(self._run(os.path.join(self.ROOT, rel)), (rc, self._want(hdr, strip), b""),
+                                 "--help must print the comment header, whole and byte for byte, and nothing on stderr")
+
+    def test_help_follows_a_changed_header(self):
+        for rel, rc, strip, new, old in self.CASES:
+            for name, src, hdr in self._variants(self._src(rel)):
+                with self.subTest(script=rel, header=name):
+                    self.assertEqual(self._split(src)[1], hdr,
+                                     "precondition: the copy's header, read as the script's is, is the one expected")
+                    self.assertEqual(self._run_copy(rel, src), (rc, self._want(hdr, strip), b""))
+
+    def test_a_fixed_range_cannot_follow_the_header(self):
+        for rel, rc, strip, new, old in self.CASES:
+            with self.subTest(script=rel):
+                src = self._src(rel)
+                self.assertEqual(src.count(new + b"\n"), 1, "precondition: the content-form line is present once")
+                self.assertEqual(src.count(old), 0, "precondition: the fixed-range line is gone")
+                fixed = src.replace(new + b"\n", old + b"\n")
+                wrong = []
+                for name, vsrc, hdr in self._variants(fixed)[:2]:
+                    self.assertEqual(vsrc.count(old + b"\n"), 1, "precondition: the copy carries the fixed range")
+                    got_rc, got_out, got_err = self._run_copy(rel, vsrc)
+                    # the copy ran as the old script did: its exit status, and nothing on stderr. A copy that
+                    # could not run, or that warned, shows nothing about the range (Codex round Q1291_A_R2, G4)
+                    self.assertEqual((got_rc, got_err), (rc, b""),
+                                     "precondition: the copy with the fixed range ran cleanly (%s)" % name)
+                    if got_out != self._want(hdr, strip):
+                        wrong.append(name)
+                # a fixed range prints a fixed number of lines, so it can be right for at most one of the
+                # two header lengths; nothing here says which, so no header length is held
+                self.assertTrue(wrong, "the fixed range followed a header one line longer AND one line shorter")
+
+    def test_line_number_citations_name_content(self):
+        def read(rel):
+            return self._src(rel).decode("utf-8")
+        inv = read("scripts/corrections_inventory.sh")
+        g30 = read("scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh")
+        marker = '**RETRACTED (2026-07-26) — former "Theorem (Forced orientation)".**'
+        self.assertNotIn("SPECIFICATION.md:" + "106", inv)
+        self.assertEqual(inv.count(
+            '  # (1) The motivating C1: SPECIFICATION.md\'s RETRACTED "Theorem (Forced orientation)" paragraph.\n'
+            '  anchor "C1 hard token (SPECIFICATION.md retracted forced-orientation shape)" C1 "retracted" \\\n'
+            "    '" + marker + " That claim is false.'\n"), 1,
+            "the comment, the label and the anchor's sample stand together, once")
+        self.assertEqual([l[:len(marker)] for l in read("documentation/SPECIFICATION.md").split("\n")
+                          if l.startswith(marker)], [marker],
+                         "one paragraph of the page opens with the marker the comment and the sample name")
+        self.assertNotIn("DEVELOPMENT.md:" + "1956", g30)
+        self.assertEqual(g30.count(
+            '    "`scp .../data/...`" ends a sentence at its "..." (DEVELOPMENT.md, the supervisor scp line)."""\n'), 1)
+        scp = [l for l in read("documentation/DEVELOPMENT.md").split("\n") if "`scp solver@host:/data/...`" in l]
+        self.assertEqual(len(scp), 1, "one line of the page carries the scp span")
+        self.assertIn("supervisor's `scp solver@host:/data/...`", scp[0], "and it is the supervisor's")
+
+# end class TestQ1291GateTextQ1289
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
