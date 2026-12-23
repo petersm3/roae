@@ -547,7 +547,7 @@ header (`magic "F1LAYER1"`, u32 version=1/n/k/start_exit, u64
 pl_hash/n_masks) followed by `nm × u32` masks and a **dense** value section
 of `nm × 64` F1U192s (indexed `[mask_idx·64 + last]`, no rid dimension, no
 offset table), plus `f1_manifest.txt` (`f1_manifest_v1`; same fields as
-§Manifest minus the `b0` line). Same atomicity discipline, same `pl_hash`.
+§Manifest minus the `b0` line). Same atomicity discipline, same `pl_hash`. Each layer's file sha256 is appended to `f1_layer_sha.ledger` (one `k=NN bytes=... sha256=...` line, as in the C5 ledger) before the manifest names it, and a resume compares it.
 It is not part of the C5 verification surface but shares the directory
 naming style; do not confuse `f1_layer_*` with `f1c5_layer_*`.
 

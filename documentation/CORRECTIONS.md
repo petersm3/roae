@@ -46194,3 +46194,122 @@ Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep measured the defect 
 read of this build asked for the count of short-form lines and the per-branch test. Built in an Opus lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
 Anthropic).
+
+## CX-37J-Y — seven solve.c faults from three reviews: a raw orphan shard cut at a record boundary was promoted and merged with exit 0 and another sha, an out-of-core resume from a layer with no recorded digest accepted a corrupted layer, a default-mode run SIGKILLed twice refused to resume, the external merge took a damaged temp chunk's failed read as its end, a merge rejected by auto-verify kept its final file names, a rerun at a lower budget kept the higher budget's cells without a word, and the plain exact count resumed from a layer whose values nothing attests (solve.c; tests.py; documentation/SOLVE_C_CLI.md; documentation/F1C5_LAYER_FORMAT.md)
+
+**2026-12-23.** **Source.** Backlog Q-1347, from three adversarial reviews by Claude Fable 5.2 (`claude-fable-5-2`) of
+the parent tree, each run on a throwaway machine with the tree's own build: one of the shard write, merge and resume
+paths (findings P1-1 to P1-3 below), one of the core enumeration (F1, F2 and F4), and one of the fold and the
+exact-count ladders (P-1). None found a fault that changes a published sha or count from valid inputs in the default
+configuration. The fixes are the ones the reviews give.
+
+- **Raw orphan shard (P1-2).** With `SOLVE_COMPRESS=0` a shard has no gzip header, so no CRC and no size trailer. The
+  review cut one raw shard by exactly one record (8,256 to 8,224 bytes) and removed its checkpoint line, the state a
+  crash leaves before that line is durable. The relaunch promoted it as an orphan with 257 solutions, although its own
+  `.provenance.json` records 258, and `--merge` exited 0 with a sha other than `403f7202…`; `--verify` passed and the
+  record count (135,780) did not change, because the lost record's class survives through another shard.
+  `promote_orphaned_shards()` now promotes a headerless orphan only when the last write in its `.provenance.json`
+  records exactly its record count; with no usable sidecar, or another count, it prints `ORPHAN_RAW_PROMOTION=REFUSED
+  <shard>` and the sub-branch is walked again, which is always correct. gz orphans are checked as before. The LOAD
+  path, `dfs_state_load_prior_shard()`, now refuses a prior shard that holds fewer records than its yield-attested
+  `.dfs_state` (exit 32, `TRUNC_SHARD_RESUME=REFUSED`), as it refuses a truncated gz shard. More records than attested
+  is not refused: a resumed walk writes the shard before it rewrites the sidecar, so a crash between the two leaves a
+  larger shard beside the older sidecar.
+- **Unattested out-of-core resume layer (P1-3).** `g6_f1_resume_digest()` compares a resume layer with its sha-ledger
+  line or its stats sidecar; with neither it printed a WARN and `F1C5_RESUME_DIGEST=UNVERIFIED` and resumed. In an n =
+  9 build stopped after layer 4, with the ledger and the layer-4 stats sidecar removed, the review flipped each of the
+  756 bytes of the resume layer in turn: 704 were refused, 30 resumed with the right total, and 22 resumed with exit 0
+  and a wrong total (byte 72 gave 18,432, byte 308 gave 27,168; the right total is 26,112). Such a layer is now
+  refused with exit 71 and `F1C5_RESUME_DIGEST=MISSING` unless `SOLVE_F1_ADOPT_UNVERIFIED=1`, the rule the adopt gate
+  already applies (`F1C5_ADOPT_DIGEST=MISSING`); with that set it resumes unattested as before. SOLVE_C_CLI.md's row
+  for the variable says so.
+- **Twice-killed default-mode run (P1-1, fail-closed).** With default settings (no `SOLVE_DFS_CHECKPOINT`), a run
+  SIGKILLed once, relaunched, and SIGKILLed again after the relaunch wrote `shard_manifest.txt` left shards the
+  manifest does not name. The third launch classed the directory as a fresh start, because the startup check counts
+  only `*.dfs_state` files and default mode writes none, and exited 22 naming corruption, injection or manual edits (4
+  of 4 trials in the review). `auto_verify_shard_manifest_if_exists()` now treats the directory as a resume when
+  `enum_incomplete.txt` is present and the only failure is unlisted shards (nothing missing, shrunk or diverged, no
+  duplicate manifest line, a clean verify pipeline): it prints the advisory and
+  `AUTO_MANIFEST=RUN-IN-PROGRESS-UNLISTED <n>` and goes on, and the post-promotion emit refreshes the manifest. A
+  finished directory, and any listed shard that fails, still exit 22. The verify pipeline's exit status, which the
+  unlisted-shard return discarded, is now read on that path. The comment beside the end-of-run emit, which said a
+  same-budget eviction-resume never hit the stale-manifest abort, now says it did. SOLVE_C_CLI.md's list of files read
+  at startup says which unlisted shards are advisory.
+- **Damaged external-merge temp chunk (F1).** `external_merge_sort()` Phase 2 took a failed `gzfread` or `gzread` of a
+  sorted temp chunk as the end of the chunk and never read `gzerror` or `gzeof`, and dropped two `gzclose` results;
+  its only gate was the record count. zlib checks a stream's CRC only at its end marker and delivers output in 2 MiB
+  buffers, so a damaged chunk whose logical size is a multiple of 2 MiB (every full chunk is) and that inflates longer
+  than the original delivered exactly the expected count. On the review's runs, 27 of 120 single-bit flips at three
+  such sizes passed the merge step; `--verify` after the merge stopped all 27 (exit 30), and with
+  `SOLVE_SKIP_AUTO_VERIFY=1` the merge exited 0 with a sha other than the clean merge's. A flip needs a storage or
+  memory fault. Each of the three read sites now requires the clean end that `gz_test` already requires (`gzerror`
+  gives `Z_OK`, `gzeof` is true, `gzclose` gives `Z_OK`) and otherwise stops with `MERGE_TEMP_CHUNK=DAMAGED <chunk>`.
+  This also covers the unchecked `gzerror` that the output-path review listed as its P2-4. Two test hooks in the style
+  of `SOLVE_KILL_AFTER_NODES`, inert unless set, copy and flip the first temp chunk just before Phase 2 reopens it:
+  `SOLVE_TEST_TEMP_CHUNK_COPY` and `SOLVE_TEST_TEMP_CHUNK_FLIP`. A third, `SOLVE_TEST_MERGE_RECORDS_FLIP`, flips one
+  byte of `temp_merge_records.bin` just before the final copy reopens it. A flip in the middle of a gzip stream
+  makes `gzread` return -1; at the final copy that ends the copy loop, and the check then names the file.
+- **Rejected merge output (F2).** A `--merge` whose output failed auto-verify (exit 30) left `solutions.bin`,
+  `solutions.sha256` and `solutions.meta.json` under their final names. They are now renamed with a `.REJECTED` suffix
+  (`MERGE_OUTPUT=REJECTED`). This covers the output-path review's P2-3 on that path.
+- **Rerun at a lower budget (F4).** A BUDGETED checkpoint line whose stored budget is at least the run's is skipped as
+  done. When it is strictly higher, a directory reused at a lower per-cell budget kept the higher budget's cells, and
+  nothing said so: the review's rerun of a 20,000-per-cell directory at 5,000 merged to the 20,000 result (88,191
+  records) where a fresh 5,000 run gives 32,913. The records are valid and a superset, but the result is not the
+  artifact of the budget asked for. Such lines are now counted, and one WARN with `RESUME_BUDGET=STORED_HIGHER
+  cells=<n>` is printed after every checkpoint file is read. The run is not refused.
+- **Plain exact-count resume (fold review P-1).** `f1_try_resume`, the resume of `--f1-exact-c1c2c4`, checked the
+  manifest, the header, the mask list and trailing bytes, never the values: `f1_layer_NN.bin` had no digest. In the
+  review's run (subset `6.0,6.1,6.2@0`, 18 pairs, stopped after layer 9), 228 of 240 single-bit flips in the values of
+  the resume layer gave exit 0 and a wrong total, and all 228 totals are divisible by 48, the full-31 run's only
+  result check. It needs a storage fault or a stale file between a stop and a resume; the published integer also has
+  an independent count in `verify.c`. `f1_write_layer` now appends the layer file's sha256 to an append-only
+  `f1_layer_sha.ledger` (the C5 ledger's line format) before the manifest names the layer, and `f1_try_resume`
+  compares it after its structural checks: a mismatch exits 71 (`F1_RESUME_DIGEST=MISMATCH`), and a layer with no line
+  exits 71 (`F1_RESUME_DIGEST=MISSING`) unless `SOLVE_F1_ADOPT_UNVERIFIED=1`, the rule above. A plain ladder written
+  before this change therefore needs that opt-out, or a rebuild, to resume. Each layer write now also reads the layer
+  once more to hash it. SOLVE_C_CLI.md's row for the variable and F1C5_LAYER_FORMAT.md's paragraph on the plain format
+  say so.
+- **Listed only.** The core review's F3 (two Lean headers, `lean/PruneExactness.lean` and
+  `lean/PruneGInvariance.lean`, point at solve.c code that is not on this tree) is not changed here.
+- **Not changed.** The output-path review's other lower-graded findings (P2-1, the shared `temp_merge_records.bin`
+  name; P2-2, `solutions.bin` written in place; P2-5, a failed `syncfs` treated as a warning) are listed for later
+  rows and not changed here.
+- **Tests.** `TestQ1347SolveOutputPathFaults` is new. It turns the output-path review's `t4.sh` run R2 and its
+  `t15.sh` sweep into tests, and adds that review's P1-1 test shape, the core review's F1, F2 and F4 tests and the
+  fold review's P-1 test. The raw orphan cut by one record must be refused and the merge must give `403f7202…`; an
+  intact raw orphan with its sidecar must still be promoted; a raw prior shard one record short of its attested count
+  must be refused at resume, and the whole shard must load; all 756 single-bit flips of the unattested resume layer
+  must be refused, while the attested ladder resumes to 26,112 (`OK`) and the opt-out resumes the unattested one to
+  26,112 (`UNVERIFIED`); a run SIGKILLed twice at fixed shard counts, with its preconditions asserted, must resume and
+  merge to `403f7202…`, while a foreign shard in a finished directory, a diverged listed shard with the marker
+  present, and an unlisted shard beside a shrunk listed one must still exit 22; five single-bit flips of a 2 MiB temp
+  chunk that inflate longer than the chunk (checked first) must each stop the external merge with
+  `MERGE_TEMP_CHUNK=DAMAGED` and no sha file, after a clean control merge; three single-bit flips in the middle of
+  `temp_merge_records.bin` must each stop the final copy with `MERGE_TEMP_CHUNK=DAMAGED` naming that file (the
+  heap-fill read site is checked by reading only); a merge rejected by auto-verify must leave
+  the three outputs only under `.REJECTED` names; and a finished directory rerun at a lower budget must print
+  `RESUME_BUDGET=STORED_HIGHER`, once the two budgets are shown to give different record counts, while a rerun at the
+  same budget prints nothing; and the fold review's `p3.sh` sweep (300 single-bit flips of the plain resume layer,
+  same seed and placement) must accept none, while the untouched resume gives the reference total
+  (`F1_RESUME_DIGEST=OK`), a layer with no ledger line is refused (`MISSING`) and the opt-out resumes it
+  (`UNVERIFIED`). On the parent tree its tests fail. Two existing tests change, each on the line it holds: the D1326
+  resume in `TestBatchFV2E1` sets `SOLVE_F1_ADOPT_UNVERIFIED=1`, because its layer is unattested by design (sidecars
+  off) and the key check it targets now sits behind the P1-3 refusal; `TestLaneHESolveEnvValidation` lists the three
+  test hooks as non-numeric. Seventeen neighbour mutants of solve.c were run against it; sixteen fail it (among them:
+  each new check removed, a short count accepted, the raw check applied to gz orphans only, every raw orphan refused,
+  the P1-3 opt-out inverted, the marker test removed, listed failures ignored, F4 counting an equal budget, and the
+  plain-ladder digest comparison removed). The one that passes drops `gzerror` from the F1 check and keeps `gzeof` and
+  `gzclose`; zlib leaves `gzeof` false after a data error, so on these flips the two are equivalent, and both are
+  kept, as `gz_test` has both. Apart from these seventeen, the final-copy line as first built, which returned 1 with
+  no message after a negative `gzread`, fails the final-copy test.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result. `./solve --selftest` prints
+`403f7202…`, and the `--selftest-resume` digests are unchanged. On undamaged input the default gzip paths behave as
+before: a gz orphan truncated mid-stream is refused and walked again, and a clean external merge gives the same sha.
+No solve.c line moves: the call sites are edited in place and the helpers are added at the end of the file, so no line
+citation changes.
+
+Found and specified by Claude Fable 5.2 (`claude-fable-5-2`), whose three reviews give the fixes and the red tests
+built here. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI
+assistance (Claude, Anthropic).

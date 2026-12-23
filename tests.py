@@ -19115,7 +19115,7 @@ class TestLaneHESolveEnvValidation(unittest.TestCase):
         "SOLVE_TEMP_DIR", "SOLVE_RESUME_HISTORY", "SOLVE_REGRESS_DIR", "SOLVE_DISK_MARKER", "SOLVE_FORK_MERGE_STATE",
         "SOLVE_DISK_MARKER_SHA", "SOLVE_D3_GATE_ENGINE", "SOLVE_D3_GATE_TMPBASE", "SOLVE_KC_SCRATCH",
         "SOLVE_SIDECAR_CONVENTION_CERT", "SOLVE_SIDECAR_PROVENANCE", "SOLVE_F1_STREAM_COLD_CMD",
-        "SOLVE_KNUTH_H2_DUMP",
+        "SOLVE_KNUTH_H2_DUMP", "SOLVE_TEST_TEMP_CHUNK_COPY", "SOLVE_TEST_TEMP_CHUNK_FLIP", "SOLVE_TEST_MERGE_RECORDS_FLIP",   # the last three: Q-1347 F1 test hooks
         # word enums
         "SOLVE_MERGE_MODE", "SOLVE_SUB_BRANCH_PARALLELISM", "SOLVE_F1_OOC_FORMAT",
         # lists and vectors with their own parsers
@@ -57482,7 +57482,7 @@ class TestBatchFV2E1(unittest.TestCase):
         b[ko + 3] = 0xFF
         with open(p, "wb") as fh:
             fh.write(bytes(b))
-        rc, out, err = self._ooc(d, env, layers_dir=True)
+        rc, out, err = self._ooc(d, dict(env, SOLVE_F1_ADOPT_UNVERIFIED="1"), layers_dir=True)   # Q-1347: an unattested resume layer now needs the opt-out to reach the key check
         self.assertNotIn("total = 27168", out, "a corrupt key entered the count")
         self.assertEqual(rc, 71, (out + err)[-600:])
         self.assertIn("is out of range (last 65281", err)
@@ -88282,6 +88282,557 @@ sleep "${Q1346_STOP_AFTER:-3}"; kill -TERM $p; wait $p
         self.assertIn(self.CLEAN, lines)
         self.assertIn("# Nodes explored: 5", lines)
 # end class TestQ1346ForkMergeResumeSidecar (Q-1346, CX-37J-X)
+
+
+class TestQ1347SolveOutputPathFaults(unittest.TestCase):
+    """Q-1347: seven solve.c faults from three adversarial reviews by Claude Fable 5.2 (claude-fable-5-2), 2026-12-22:
+    the shard write, merge and resume paths (P1-1 to P1-3), the core enumeration (F1, F2, F4) and the fold (P-1). Each test
+    drives the binary built from this tree's solve.c (ROAE_TESTS_SOLVE_SRC names another source, so the red-before
+    run uses the parent's).
+      - P1-2 (the review's t4.sh, run R2): with SOLVE_COMPRESS=0 a raw orphan shard cut at a record boundary was
+        promoted and merged, exit 0, a sha other than 403f7202. Now its promotion is refused unless the last
+        records_emitted in its .provenance.json equals its record count, and the cell is walked again. Control: an
+        intact raw orphan with its sidecar is still promoted. The LOAD path refuses a raw prior shard holding fewer
+        records than its yield-attested .dfs_state (exit 32, TRUNC_SHARD_RESUME=REFUSED); control: the whole shard
+        loads.
+      - P1-3 (the review's t15.sh): an n=9 out-of-core resume from a layer with no sha-ledger line and no stats
+        sidecar accepted 22 of the 756 single-bit flips with exit 0 and a wrong total. Now such a layer is refused
+        (exit 71, F1C5_RESUME_DIGEST=MISSING) unless SOLVE_F1_ADOPT_UNVERIFIED=1. The full 756-flip sweep must accept
+        none. Controls: the attested ladder resumes to 26,112 (OK); the unattested one with the opt-out resumes to
+        26,112 (UNVERIFIED).
+      - P1-1 (the review's test shape): a default-mode run SIGKILLed twice, the second time after its startup
+        manifest, refused to resume with exit 22. The kills fire on shard counts, not on a clock, and the
+        preconditions are asserted (manifest present, shard count grew, unlisted shards, enum_incomplete.txt
+        present, no .dfs_state). The relaunch must not exit 22 and the merge must give 403f7202. Controls that must
+        still exit 22: a foreign shard in a finished directory (no marker), a listed shard that diverged while the
+        marker is present, and an unlisted shard beside a shrunk listed one while the marker is present.
+      - F1: external_merge_sort Phase 2 took a damaged temp chunk's failed read as its end. The test hooks
+        SOLVE_TEST_TEMP_CHUNK_COPY / _FLIP copy and flip the first temp chunk of a 65,536-record (2 MiB) merge; five
+        flips whose stream inflates LONGER than the chunk are chosen from the clean copy (checked first) and each
+        must stop the merge with MERGE_TEMP_CHUNK=DAMAGED and no sha file. Control: the clean merge. The final copy:
+        SOLVE_TEST_MERGE_RECORDS_FLIP flips one byte mid-stream in temp_merge_records.bin, where gzread then
+        returns -1 (the first cut returned 1 there with no message); the merge must stop with
+        MERGE_TEMP_CHUNK=DAMAGED naming that file. The heap-fill read site is checked by reading only.
+      - F2: a merge rejected by auto-verify (exit 30, a record with two slots swapped) must leave its three outputs
+        only under .REJECTED names. Control: the valid shard merges with all three files.
+      - F4: a finished directory rerun at a lower per-cell budget (5,000) must print RESUME_BUDGET=STORED_HIGHER,
+        after the two budgets are shown to give different record counts; a rerun at the same budget prints none.
+      - P-1 (the fold review's evidence_P/p3.sh): the plain --f1-exact-c1c2c4 resume never checked layer values;
+        228 of 240 value flips gave exit 0 and a wrong total at 18 pairs. Each plain layer's sha256 now goes to
+        f1_layer_sha.ledger and the resume checks it. The 300-flip sweep (same seed and placement) must accept none.
+        Controls: the untouched resume gives the reference total (F1_RESUME_DIGEST=OK); a layer with no ledger line is
+        refused (MISSING) and the opt-out resumes it (UNVERIFIED).
+    RED before (parent 6ac67c4a): every test except the P1-1 controls and the intact-orphan control fails (the
+    controls are neighbours and pass on both trees). F1 fails there on its hook precondition; its real red is the
+    mutant that drops the clean-end check (M10): the flipped merges then exit 0.
+    Neighbour mutants of solve.c (scripts in the lane folder), each run against the named tests: M1 promotion check removed; M2 a short
+    count accepted (last < records); M3 the check applied to gz orphans only; M3b every raw orphan refused (fails the
+    intact-orphan control); M4 the LOAD check removed; M8 one record short tolerated at LOAD; M5 the P1-3 opt-out read
+    inverted; M6 the enum_incomplete.txt test removed; M7 listed missing/shrunk/diverged shards ignored; M9 the
+    run-in-progress advisory removed; M10 the F1 clean-end check removed (the flipped merges then exit 0 with another
+    sha); M12 the F2 rename removed; M13 the F4 report removed; M14 F4 counting an equal budget; M15 the plain-ladder
+    digest comparison removed; M16 a plain layer with no ledger line accepted. Each fails the class. One survives:
+    M11, the F1 check without gzerror (eof and gzclose only), because zlib leaves gzeof false after a data error, so
+    on these flips the two checks are equivalent; both are kept, as gz_test has both. Apart from these seventeen, the
+    final-copy line as first built (a negative gzread returned 1 with no message) fails the final-copy test."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    BASESHA = "403f7202a33a9337b781f4ee17e497d5c0773c2656e16fa0db87eeccd6f3332e"
+    ENV = {"SOLVE_HASH_LOG2": "20", "SOLVE_THREADS": "2", "SOLVE_NODE_LIMIT": "100000000",
+           "SOLVE_ALLOW_SUB_CANONICAL": "1", "SOLVE_SKIP_CANONICAL_LOCK": "1", "SOLVE_SKIP_AUTO_SELFTEST": "1",
+           "SOLVE_SKIP_DISK_CHECK": "1", "SOLVE_SKIP_BINARY_SNAPSHOT": "1", "SOLVE_SKIP_IOPS_CHECK": "1"}
+    CELL = "pair1 1 orient1 0 pair2 3 orient2 0)"
+    V = "sub_1_0_3_0.bin"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1347_")
+        cls.sbin = os.path.join(cls.tmp, "solve_q1347")
+        src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
+        r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
+                           capture_output=True, text=True, timeout=1800)
+        cls.build_ok = r.returncode == 0
+        cls.build_err = r.stderr[-2000:]
+
+    @classmethod
+    def tearDownClass(cls):
+        t = getattr(cls, "tmp", None)
+        if t and os.path.basename(t).startswith("q1347_"):
+            shutil.rmtree(t, ignore_errors=True)
+
+    # ---- helpers ------------------------------------------------------------------------------------
+    def _env(self, extra=None):
+        e = dict(os.environ)
+        for k in list(e):
+            if k.startswith("SOLVE_"):
+                del e[k]
+        e.update(self.ENV)
+        if extra:
+            e.update(extra)
+        return e
+
+    def _s(self, args, cwd, extra=None, timeout=900):
+        self.assertTrue(self.build_ok, "solve.c did not build: " + self.build_err)
+        r = subprocess.run([self.sbin] + list(args), cwd=cwd, env=self._env(extra), capture_output=True,
+                           text=True, timeout=timeout)
+        return r.returncode, r.stdout, r.stderr
+
+    def _d(self, name):
+        d = os.path.join(self.tmp, name)
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d)
+        return d
+
+    @staticmethod
+    def _logical(p):
+        with open(p, "rb") as fh:
+            b = fh.read()
+        if b[:2] == b"\x1f\x8b":
+            b = gzip.decompress(b)
+        return b
+
+    def _sha(self, d):
+        p = os.path.join(d, "solutions.bin")
+        self.assertTrue(os.path.exists(p), "no solutions.bin in " + d)
+        return hashlib.sha256(self._logical(p)).hexdigest()
+
+    @staticmethod
+    def _shards(d):
+        return sorted(n for n in os.listdir(d) if n.startswith("sub_") and n.endswith(".bin"))
+
+    def _drop_cell_lines(self, d):
+        for n in os.listdir(d):
+            if n.startswith("checkpoint") and n.endswith(".txt"):
+                p = os.path.join(d, n)
+                with open(p) as fh:
+                    keep = [ln for ln in fh if self.CELL not in ln]
+                with open(p, "w") as fh:
+                    fh.writelines(keep)
+
+    def _raw_base(self):
+        b = getattr(type(self), "_rawbase", None)
+        if b:
+            return b
+        d = self._d("rawbase")
+        rc, out, err = self._s(["0"], d, {"SOLVE_COMPRESS": "0", "SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 0, err[-800:])
+        type(self)._rawbase = d
+        return d
+
+    def _copy(self, src, name):
+        d = os.path.join(self.tmp, name)
+        shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(src, d, symlinks=True)
+        for n in ("solutions.bin", "solutions.sha256", "solutions.meta.json", "solutions.provenance.json"):
+            if os.path.exists(os.path.join(d, n)):
+                os.unlink(os.path.join(d, n))
+        return d
+
+    def _orphan(self, name, cut):
+        """Fable's R2 state: the shard (cut by `cut` records) and its .budget and .provenance.json are on disk,
+        its checkpoint line is not, no manifest, enum_incomplete.txt present."""
+        d = self._copy(self._raw_base(), name)
+        p = os.path.join(d, self.V)
+        self.assertEqual(os.path.getsize(p), 258 * 32, "precondition: the cell's raw shard holds 258 records")
+        with open(p + ".provenance.json") as fh:
+            self.assertIn('"records_emitted": 258', fh.read(), "precondition: its sidecar attests 258")
+        if cut:
+            os.truncate(p, (258 - cut) * 32)
+        os.unlink(os.path.join(d, "shard_manifest.txt"))
+        self._drop_cell_lines(d)
+        open(os.path.join(d, "enum_incomplete.txt"), "w").close()
+        return d
+
+    # ---- P1-2 ---------------------------------------------------------------------------------------
+    def test_p1_2_raw_orphan_short_by_one_record_is_not_promoted(self):
+        d = self._orphan("r2", 1)
+        rc, out, err = self._s(["0"], d, {"SOLVE_COMPRESS": "0", "SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertNotIn("[v3.1] Orphaned-shard promotion: promoted=1, integrity_failed=0", err.splitlines())
+        self.assertIn("ORPHAN_RAW_PROMOTION=REFUSED " + self.V, err.splitlines())
+        self.assertEqual(os.path.getsize(os.path.join(d, self.V)), 258 * 32, "the cell was walked again")
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_COMPRESS": "0"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA)
+
+    def test_p1_2_control_intact_raw_orphan_is_still_promoted(self):
+        d = self._orphan("r2c", 0)
+        rc, out, err = self._s(["0"], d, {"SOLVE_COMPRESS": "0", "SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertIn("[v3.1] Orphaned-shard promotion: promoted=1, integrity_failed=0", err.splitlines())
+        self.assertNotIn("ORPHAN_RAW_PROMOTION=REFUSED", err)
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_COMPRESS": "0"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA)
+
+    def test_p1_2_load_path_refuses_a_short_raw_prior_shard(self):
+        dfs = {"SOLVE_COMPRESS": "0", "SOLVE_SKIP_AUTOMERGE": "1", "SOLVE_DFS_ITERATIVE": "1",
+               "SOLVE_DFS_CHECKPOINT": "1"}
+        base = self._d("dfsbase")
+        rc, out, err = self._s(["0"], base, dfs)
+        self.assertEqual(rc, 0, err[-800:])
+        st = os.path.join(base, self.V[:-4] + ".dfs_state")
+        self.assertTrue(os.path.exists(st), "precondition: the cell stopped at its budget and has a .dfs_state")
+        with open(st, "rb") as fh:
+            b = fh.read()
+        self.assertEqual(len(b), 440, "precondition: a v2 sidecar")
+        self.assertEqual(b[424], 1, "precondition: its yield is attested")
+        self.assertEqual(struct.unpack_from("<q", b, 416)[0], 258, "precondition: it attests 258 records")
+        ext = dict(dfs, SOLVE_NODE_LIMIT="200000000")
+        for cut, name in ((0, "dfs_whole"), (1, "dfs_short")):
+            d = self._copy(base, name)
+            if cut:
+                os.truncate(os.path.join(d, self.V), (258 - cut) * 32)
+            rc, out, err = self._s(["0"], d, ext)
+            if cut:
+                self.assertEqual(rc, 32, (out + err)[-800:])
+                self.assertIn("TRUNC_SHARD_RESUME=REFUSED", err.splitlines())
+                self.assertIn("ERROR: prior shard %s holds 257 record(s), fewer than the 258 its .dfs_state "
+                              "attests (Q-1347)" % self.V, err.splitlines())
+            else:
+                self.assertEqual(rc, 0, "control: the whole shard resumes: " + err[-800:])
+                self.assertIn("[dfs-checkpoint] LOADED %s into hash table (258 records)" % self.V, err.splitlines())
+
+    # ---- P1-3 ---------------------------------------------------------------------------------------
+    def _f1(self, d, extra=None):
+        return self._s(["--f1-exact-c1c2c4c5", "--f1-pairs", "9", "--f1-out-of-core", d, "--resume-from-layers"],
+                       self.tmp, extra, timeout=120)
+
+    def test_p1_3_unattested_resume_layer_is_refused_full_sweep(self):
+        p = os.path.join(self._d("ooc"), "p")
+        rc, out, err = self._s(["--f1-exact-c1c2c4c5", "--f1-pairs", "9", "--f1-out-of-core", p],
+                               self.tmp, {"SOLVE_F1_MAX_LAYER": "4"})
+        self.assertEqual(rc, 0, err[-800:])
+        lay = os.path.join(p, "f1c5_layer_04.bin")
+        with open(lay, "rb") as fh:
+            orig = fh.read()
+        self.assertEqual(len(orig), 756, "precondition: the layer Fable swept")
+        px = os.path.join(self.tmp, "ooc", "px")
+
+        def fresh(strip):
+            shutil.rmtree(px, ignore_errors=True)
+            shutil.copytree(p, px)
+            if strip:
+                for n in os.listdir(px):
+                    if n.endswith("layer_sha.ledger") or n.endswith("layer_stats_04.json"):
+                        os.unlink(os.path.join(px, n))
+
+        fresh(False)
+        rc, out, err = self._f1(px)
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertIn("orbit-quotient C5-DP total = 26112", out, "control: the attested ladder resumes")
+        self.assertIn("F1C5_RESUME_DIGEST=OK", err.splitlines())
+        fresh(True)
+        rc, out, err = self._f1(px, {"SOLVE_F1_ADOPT_UNVERIFIED": "1"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertIn("orbit-quotient C5-DP total = 26112", out, "control: the opt-out resumes it")
+        self.assertIn("F1C5_RESUME_DIGEST=UNVERIFIED", err.splitlines())
+        fresh(True)
+        rc, out, err = self._f1(px)
+        self.assertEqual(rc, 71, (out + err)[-800:])
+        self.assertIn("F1C5_RESUME_DIGEST=MISSING", err.splitlines())
+        accepted = []
+        for pos in range(len(orig)):
+            fresh(True)
+            b = bytearray(orig)
+            b[pos] ^= 1
+            with open(os.path.join(px, "f1c5_layer_04.bin"), "wb") as fh:
+                fh.write(b)
+            rc, out, err = self._f1(px)
+            if rc == 0:
+                m = re.findall(r"C5-DP total = (\d+)", out)
+                accepted.append((pos, m[-1] if m else None))
+        self.assertEqual(accepted, [], "unattested flips accepted (byte, total): %r" % accepted[:20])
+
+    # ---- P1-1 ---------------------------------------------------------------------------------------
+    def _launch_and_kill(self, d, ready, budget=240):
+        self.assertTrue(self.build_ok, "solve.c did not build: " + self.build_err)
+        with open(os.path.join(d, "run.err"), "a") as ef:
+            pr = subprocess.Popen([self.sbin, "0"], cwd=d, env=self._env({"SOLVE_SKIP_AUTOMERGE": "1"}),
+                                  stdout=subprocess.DEVNULL, stderr=ef)
+            t0 = time.time()
+            try:
+                while pr.poll() is None and not ready() and time.time() - t0 < budget:
+                    time.sleep(0.05)
+                self.assertIsNone(pr.poll(), "precondition: the launch was still running when it was to be killed")
+                self.assertTrue(ready(), "precondition: the kill point was reached")
+                pr.send_signal(signal.SIGKILL)
+            finally:
+                if pr.poll() is None:
+                    pr.kill()
+                pr.wait(timeout=60)
+
+    def test_p1_1_twice_killed_default_run_resumes(self):
+        d = self._d("k")
+        self._launch_and_kill(d, lambda: len(self._shards(d)) >= 150)
+        n1 = len(self._shards(d))
+        mf = os.path.join(d, "shard_manifest.txt")
+        self._launch_and_kill(d, lambda: os.path.exists(mf) and len(self._shards(d)) >= n1 + 150)
+        n2 = len(self._shards(d))
+        with open(mf) as fh:
+            listed = {ln.split("\t")[0] for ln in fh if "\t" in ln}
+        self.assertGreater(n2, n1, "precondition: the second launch added shards")
+        self.assertTrue(set(self._shards(d)) - listed, "precondition: shards the manifest does not name")
+        self.assertTrue(os.path.exists(os.path.join(d, "enum_incomplete.txt")), "precondition: run in progress")
+        self.assertFalse([n for n in os.listdir(d) if n.endswith(".dfs_state")], "precondition: default mode")
+        rc, out, err = self._s(["0"], d, {"SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertNotEqual(rc, 22, err[-1500:])
+        self.assertEqual(rc, 0, err[-1500:])
+        self.assertTrue(any(ln.startswith("AUTO_MANIFEST=RUN-IN-PROGRESS-UNLISTED ") for ln in err.splitlines()))
+        self.assertFalse(os.path.exists(os.path.join(d, "enum_incomplete.txt")))
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA)
+        type(self)._finished = d
+
+    def _finished_dir(self, name):
+        src = getattr(type(self), "_finished", None)
+        if not src:
+            src = self._d("fin")
+            rc, out, err = self._s(["0"], src, {"SOLVE_SKIP_AUTOMERGE": "1"})
+            self.assertEqual(rc, 0, err[-800:])
+            type(self)._finished = src
+        d = self._copy(src, name)
+        self.assertTrue(os.path.exists(os.path.join(d, "shard_manifest.txt")), "precondition: a manifest")
+        self.assertFalse(os.path.exists(os.path.join(d, "enum_incomplete.txt")), "precondition: finished")
+        return d
+
+    def _free_cell(self, d):
+        have = set(os.listdir(d))
+        for p1 in range(32):
+            for p2 in range(32):
+                if p1 != p2 and "sub_%d_0_%d_0.bin" % (p1, p2) not in have:
+                    return "sub_%d_0_%d_0.bin" % (p1, p2)
+        self.fail("no free cell name")
+
+    def test_p1_1_controls_still_exit_22(self):
+        # (a) a foreign shard in a finished directory (no marker)
+        d = self._finished_dir("c_foreign")
+        shutil.copyfile(os.path.join(d, self._shards(d)[0]), os.path.join(d, self._free_cell(d)))
+        rc, out, err = self._s(["0"], d, {"SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 22, err[-800:])
+        self.assertIn("ERROR: shard file(s) on disk that the manifest does not name (Q-367 #4).", err.splitlines())
+        # (b) a listed shard that diverged, marker present
+        d = self._finished_dir("c_diverged")
+        open(os.path.join(d, "enum_incomplete.txt"), "w").close()
+        v = os.path.join(d, self._shards(d)[0])
+        b = bytearray(self._logical(v))
+        b[0] ^= 0x04   # same logical size, other bytes: DIVERGED (trailing bytes after a gz stream are not read)
+        with open(v, "wb") as fh:
+            fh.write(gzip.compress(bytes(b)))
+        rc, out, err = self._s(["0"], d, {"SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 22, err[-800:])
+        self.assertTrue(any(ln.startswith("DIVERGED: ") for ln in err.splitlines()), err[-800:])
+        # (c) an unlisted shard beside a shrunk listed one, marker present
+        d = self._finished_dir("c_shrunk")
+        open(os.path.join(d, "enum_incomplete.txt"), "w").close()
+        sh = self._shards(d)
+        shutil.copyfile(os.path.join(d, sh[0]), os.path.join(d, self._free_cell(d)))
+        os.truncate(os.path.join(d, sh[1]), os.path.getsize(os.path.join(d, sh[1])) - 8)
+        rc, out, err = self._s(["0"], d, {"SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 22, err[-800:])
+        self.assertNotIn("AUTO_MANIFEST=RUN-IN-PROGRESS-UNLISTED", err)
+
+    # ---- SOLVEC F1, F2, F4 (Fable's core review of solve.c) ----------------------------------------
+    def _records(self, n):
+        """n valid records: the first n of the selftest-shape merge (raw)."""
+        r = getattr(type(self), "_recs", None)
+        if r is None:
+            d = self._copy(self._raw_base(), "recsrc")
+            rc, out, err = self._s(["--merge"], d, {"SOLVE_COMPRESS": "0"})
+            self.assertEqual(rc, 0, err[-800:])
+            r = self._logical(os.path.join(d, "solutions.bin"))[32:]
+            type(self)._recs = r
+        self.assertGreaterEqual(len(r), 32 * n, "precondition: enough valid records")
+        return r[:32 * n]
+
+    def _plant(self, name, recs):
+        d = self._d(name)
+        with open(os.path.join(d, "sub_1_0_2_0.bin"), "wb") as fh:
+            fh.write(recs)
+        return d
+
+    @staticmethod
+    def _inflate(z):
+        """The bytes a damaged gzip member inflates to before zlib reaches its end (no CRC check), or None."""
+        import zlib
+        if z[:2] != b"\x1f\x8b" or z[3] != 0:
+            return None
+        try:
+            return zlib.decompressobj(-15).decompress(bytes(z[10:-8]))
+        except zlib.error:
+            return None
+
+    def test_f1_external_merge_refuses_a_damaged_temp_chunk(self):
+        n = 65536   # 2 MiB of records: a multiple of zlib's 2 MiB output buffer, as every full chunk is
+        recs = self._records(n)
+        ext = {"SOLVE_MERGE_MODE": "external", "SOLVE_SKIP_AUTO_VERIFY": "1"}
+        d = self._plant("f1c", recs)
+        copy = os.path.join(self.tmp, "f1_chunk_clean.gz")
+        rc, out, err = self._s(["--merge"], d, dict(ext, SOLVE_TEST_TEMP_CHUNK_COPY=copy))
+        self.assertEqual(rc, 0, "control: the clean external merge: " + err[-800:])
+        self.assertIn("TEST_TEMP_CHUNK_COPY=WRITTEN " + copy, err.splitlines(), "precondition: the hook ran")
+        clean = self._sha(d)
+        with open(copy, "rb") as fh:
+            z = bytearray(fh.read())
+        good = self._inflate(z)
+        self.assertEqual(len(good or b""), 32 * n, "precondition: the chunk holds the n records")
+        rng = random.Random(1347)
+        flips = []
+        for _ in range(20000):
+            off, mask = rng.randrange(10, len(z) - 8), 1 << rng.randrange(8)
+            z[off] ^= mask
+            o = self._inflate(z)
+            z[off] ^= mask
+            if o is not None and len(o) > len(good):
+                flips.append((off, mask, len(o)))
+                if len(flips) == 5:
+                    break
+        self.assertEqual(len(flips), 5, "precondition: five flips whose stream inflates LONGER than the chunk")
+        for off, mask, ln in flips:
+            d = self._plant("f1_%d_%d" % (off, mask), recs)
+            rc, out, err = self._s(["--merge"], d, dict(ext, SOLVE_TEST_TEMP_CHUNK_FLIP="%d:%d" % (off, mask)))
+            self.assertTrue(any(l.startswith("TEST_TEMP_CHUNK_FLIP=APPLIED offset=%d mask=%d " % (off, mask))
+                                for l in err.splitlines()), "precondition: the flip was applied: " + err[-600:])
+            got = self._sha(d) if os.path.exists(os.path.join(d, "solutions.bin")) else None
+            self.assertNotEqual(rc, 0, "flip %d:%d (inflates to %d bytes) merged, sha %s (clean %s)" % (off, mask, ln, got, clean))
+            self.assertTrue(any(l.startswith("MERGE_TEMP_CHUNK=DAMAGED ") for l in err.splitlines()), err[-800:])
+            self.assertFalse(os.path.exists(os.path.join(d, "solutions.sha256")))
+
+    def test_f1_final_copy_refuses_a_damaged_records_temp(self):
+        n = 65536
+        recs = self._records(n)
+        ext = {"SOLVE_MERGE_MODE": "external", "SOLVE_SKIP_AUTO_VERIFY": "1"}
+        d = self._plant("f1fc", recs)
+        copy = os.path.join(self.tmp, "f1fc_chunk_clean.gz")
+        rc, out, err = self._s(["--merge"], d, dict(ext, SOLVE_TEST_TEMP_CHUNK_COPY=copy))
+        self.assertEqual(rc, 0, "control: the clean external merge: " + err[-800:])
+        self.assertIn("TEST_TEMP_CHUNK_COPY=WRITTEN " + copy, err.splitlines(), "precondition: the copy hook ran")
+        self.assertFalse(any(l.startswith("TEST_MERGE_RECORDS_FLIP=") for l in err.splitlines()), "the hook is inert unless set")
+        clean = self._sha(d)
+        size = os.path.getsize(copy)
+        self.assertGreater(size, 65536, "precondition: the compressed temp is large enough for a mid-stream flip")
+        for off, mask in ((size // 4, 16), (size // 2, 1), (3 * size // 5, 128)):
+            d = self._plant("f1fc_%d_%d" % (off, mask), recs)
+            rc, out, err = self._s(["--merge"], d, dict(ext, SOLVE_TEST_MERGE_RECORDS_FLIP="%d:%d" % (off, mask)))
+            lines = err.splitlines()
+            self.assertTrue(any(l.startswith("TEST_MERGE_RECORDS_FLIP=APPLIED offset=%d mask=%d " % (off, mask))
+                                and l.endswith("temp_merge_records.bin") for l in lines),
+                            "precondition: the flip was applied to the merge-records temp: " + err[-600:])
+            got = self._sha(d) if os.path.exists(os.path.join(d, "solutions.sha256")) else None
+            self.assertNotEqual(rc, 0, "flip %d:%d of the merge-records temp merged, sha %s (clean %s)" % (off, mask, got, clean))
+            self.assertTrue(any(l.startswith("MERGE_TEMP_CHUNK=DAMAGED ") and l.endswith("temp_merge_records.bin")
+                                for l in lines), "the final copy stopped without naming the damaged temp: " + err[-800:])
+            self.assertFalse(os.path.exists(os.path.join(d, "solutions.sha256")))
+
+    def test_f2_rejected_merge_leaves_no_final_names(self):
+        recs = bytearray(self._records(4096))
+        d = self._plant("f2c", bytes(recs))
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 0, "control: the valid shard merges: " + err[-800:])
+        for f in ("solutions.bin", "solutions.sha256", "solutions.meta.json"):
+            self.assertTrue(os.path.exists(os.path.join(d, f)), "control: " + f)
+        recs[32 * 100 + 5], recs[32 * 100 + 6] = recs[32 * 100 + 6], recs[32 * 100 + 5]   # two slots swapped in one record
+        d = self._plant("f2", bytes(recs))
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 30, "precondition: auto-verify rejects the merge: " + (out + err)[-800:])
+        for f in ("solutions.bin", "solutions.sha256", "solutions.meta.json"):
+            self.assertFalse(os.path.exists(os.path.join(d, f)), f + " left under its final name")
+            self.assertTrue(os.path.exists(os.path.join(d, f + ".REJECTED")), f + ".REJECTED")
+
+    def test_f4_rerun_at_a_lower_budget_says_so(self):
+        low = {"SOLVE_PER_SUB_BRANCH_LIMIT": "5000", "SOLVE_SKIP_AUTOMERGE": "1"}
+        fresh = self._d("f4_fresh")
+        rc, out, err = self._s(["0"], fresh, low)
+        self.assertEqual(rc, 0, err[-800:])
+        rc, out, err = self._s(["--merge"], fresh)
+        self.assertEqual(rc, 0, err[-800:])
+        n_low = len(self._logical(os.path.join(fresh, "solutions.bin"))) // 32 - 1
+        d = self._finished_dir("f4_reuse")
+        rc, out, err = self._s(["0"], d, {"SOLVE_SKIP_AUTOMERGE": "1"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertFalse([l for l in err.splitlines() if l.startswith("RESUME_BUDGET=")], "control: same budget")
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 0, err[-800:])
+        n_high = len(self._logical(os.path.join(d, "solutions.bin"))) // 32 - 1
+        self.assertNotEqual(n_low, n_high, "precondition: the two budgets give different record counts")
+        d = self._finished_dir("f4_low")
+        rc, out, err = self._s(["0"], d, low)
+        self.assertEqual(rc, 0, err[-800:])
+        toks = [l for l in err.splitlines() if l.startswith("RESUME_BUDGET=STORED_HIGHER cells=")]
+        self.assertEqual(len(toks), 1, err[-1200:])
+        self.assertGreater(int(toks[0].split("=")[-1]), 0)
+
+    # ---- FOLD P-1 (Fable's fold review): the plain --f1-exact-c1c2c4 resume ---------------------------
+    def test_fold_p1_plain_f1_resume_checks_the_layer(self):
+        """The review's evidence_P/p3.sh: subset 6.0,6.1,6.2@0, stopped after layer 9, 300 single-bit flips of the
+        resume layer (same seed and placement rule), resumed. ACCEPTED-WRONG must be 0."""
+        import struct as _st
+        W = self._d("f1r")
+        spec, K = "6.0,6.1,6.2@0", 9
+        omp = {"OMP_NUM_THREADS": "2"}
+
+        def run(d, extra=None):
+            e = dict(omp)
+            if extra:
+                e.update(extra)
+            rc, out, err = self._s(["--f1-exact-c1c2c4", "--f1-subset", spec, "--layers-dir", d], W, e, timeout=900)
+            m = re.findall(r"orbit-quotient DP total = (\d+)", out)
+            return rc, (m[-1] if m else None), err
+
+        rc, ref, err = run(os.path.join(W, "ref"))
+        self.assertEqual(rc, 0, err[-600:])
+        self.assertIsNotNone(ref, "precondition: a reference total")
+        part = os.path.join(W, "part")
+        rc, _, err = run(part, {"SOLVE_F1_MAX_LAYER": str(K)})
+        self.assertEqual(rc, 0, err[-600:])
+        lay = os.path.join(part, "f1_layer_%02d.bin" % K)
+        with open(lay, "rb") as fh:
+            data = fh.read()
+        t = os.path.join(W, "t")
+
+        def fresh(strip=False):
+            shutil.rmtree(t, ignore_errors=True)
+            shutil.copytree(part, t)
+            if strip:
+                os.unlink(os.path.join(t, "f1_layer_sha.ledger"))
+
+        fresh()
+        rc, tot, err = run(t)
+        self.assertEqual((rc, tot), (0, ref), "control: the untouched resume: " + err[-600:])
+        self.assertIn("F1_RESUME_DIGEST=OK", err.splitlines())
+        fresh(strip=True)
+        rc, tot, err = run(t)
+        self.assertEqual(rc, 71, err[-600:])
+        self.assertIn("F1_RESUME_DIGEST=MISSING", err.splitlines())
+        fresh(strip=True)
+        rc, tot, err = run(t, {"SOLVE_F1_ADOPT_UNVERIFIED": "1"})
+        self.assertEqual((rc, tot), (0, ref), "control: the opt-out resumes the unattested layer: " + err[-600:])
+        self.assertIn("F1_RESUME_DIGEST=UNVERIFIED", err.splitlines())
+        rng = random.Random(20261222)
+        nm = _st.unpack_from("<Q", data, 32)[0]
+        hdr, mend, sz = 40, 40 + 4 * nm, len(data)
+        flips = [(rng.randrange(0, hdr), rng.randrange(8)) for _ in range(20)]
+        flips += [(rng.randrange(hdr, mend), rng.randrange(8)) for _ in range(40)]
+        nz = [i for i in range(mend, sz) if data[i] != 0]
+        flips += [(rng.choice(nz), rng.randrange(8)) for _ in range(160)]
+        flips += [(rng.randrange(mend, sz), rng.randrange(8)) for _ in range(80)]
+        self.assertEqual(len(flips), 300)
+        wrong, right = [], []
+        for off, bit in flips:
+            fresh()
+            p = os.path.join(t, "f1_layer_%02d.bin" % K)
+            with open(p, "r+b") as fh:
+                fh.seek(off)
+                c = fh.read(1)[0]
+                fh.seek(off)
+                fh.write(bytes([c ^ (1 << bit)]))
+            rc, tot, err = run(t)
+            if rc == 0:
+                (right if tot == ref else wrong).append((off, bit, tot))
+        self.assertEqual(wrong, [], "ACCEPTED-WRONG=%d, e.g. %r" % (len(wrong), wrong[:5]))
+        self.assertEqual(right, [], "flips accepted with the right total: %r" % right[:5])
+# end class TestQ1347SolveOutputPathFaults (Q-1347)
 
 
 if __name__ == "__main__":

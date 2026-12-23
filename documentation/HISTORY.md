@@ -14190,3 +14190,30 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   checks the label, the thirteen lines and the records' sha.
 - No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
   fingerprinted input. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — seven solve.c faults fixed
+
+- **Raw orphan shards (Q-1347, CX-37J-Y).** With `SOLVE_COMPRESS=0`, an orphan shard cut at a record boundary was
+  promoted and merged with exit 0 and a different sha. A raw orphan is now promoted only when its `.provenance.json`
+  records its record count; otherwise its sub-branch is walked again. A raw prior shard holding fewer records than
+  its `.dfs_state` attests now refuses the resume.
+- **Out-of-core resume (Q-1347, CX-37J-Y).** A resume layer with no sha-ledger line and no stats sidecar was resumed
+  unattested, and 22 of 756 single-bit flips gave exit 0 and a wrong total. It is now refused unless
+  `SOLVE_F1_ADOPT_UNVERIFIED=1`.
+- **Twice-killed run (Q-1347, CX-37J-Y).** A default-mode run SIGKILLed twice refused to resume with exit 22. When
+  `enum_incomplete.txt` is present and the only manifest failure is unlisted shards, the check is now advisory.
+- **External merge (Q-1347, CX-37J-Y).** Phase 2 took a damaged temp chunk's failed read as the end of the chunk; a
+  flip that inflates longer passed the merge step at chunk sizes that are a multiple of 2 MiB. Each read site now
+  requires a clean end, as `gz_test` does. A merge rejected by auto-verify now renames its three outputs with a
+  `.REJECTED` suffix.
+- **Lower-budget rerun (Q-1347, CX-37J-Y).** A directory rerun at a lower per-cell budget kept the higher budget's
+  cells without a word. It now prints `RESUME_BUDGET=STORED_HIGHER`.
+- **Plain exact-count resume (Q-1347, CX-37J-Y).** `--f1-exact-c1c2c4` resumed from a layer whose values nothing
+  attested; 228 of 240 flips gave a wrong total. Each plain layer's sha256 now goes to `f1_layer_sha.ledger`, and a
+  resume checks it.
+- **Tests.** `TestQ1347SolveOutputPathFaults` turns the three reviews' red tests into tests, with controls; it fails on
+  the parent tree.
+- No canonical sha, count, verdict or theorem changed; `./solve --selftest` prints `403f7202…`. `_GATE_STAMP.txt` is
+  restamped, since `tests.py` is a fingerprinted input. Found and specified by Claude Fable 5.2
+  (`claude-fable-5-2`) in three reviews; built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+  change.

@@ -1946,7 +1946,7 @@ static void load_sub_checkpoint_file(FILE *f) {
                  */
                 long long effective_budget = (current_per_branch_budget > 0)
                                              ? current_per_branch_budget : LLONG_MAX;
-                if (stored_budget < effective_budget) {
+                { void q1347_note_budget(long long, long long); q1347_note_budget(stored_budget, effective_budget); } if (stored_budget < effective_budget) {   /* Q-1347 F4 */
                     /* current budget is larger — re-run this sub-branch */
                     continue;
                 }
@@ -2056,7 +2056,7 @@ static void load_sub_checkpoint(void) {
         load_sub_checkpoint_file(tf);
         fclose(tf);
     }
-    closedir(d); q888_legacy_fixup();  /* Q-888 (4): after EVERY file is read (the promoted line is in checkpoint.txt, the INTERRUPTED line usually in a checkpoint_t<N>.txt), a cell finished only by a promoted line after an INTERRUPTED line is un-marked and walked again */
+    closedir(d); { void q1347_report_budget(void); q1347_report_budget(); } q888_legacy_fixup();  /* Q-888 (4): after EVERY file is read (the promoted line is in checkpoint.txt, the INTERRUPTED line usually in a checkpoint_t<N>.txt), a cell finished only by a promoted line after an INTERRUPTED line is un-marked and walked again */
 }
 
 static int is_sub_branch_completed(int p1, int o1, int p2, int o2) {
@@ -2213,7 +2213,7 @@ static int promote_orphaned_shards(void) {
             integrity_fail++;
             continue;
         }
-        long long records = lsz / SOL_RECORD_SIZE;
+        long long records = lsz / SOL_RECORD_SIZE; { int q1347_raw_orphan_unattested(const char *, long long); if (!file_is_gzip(n) && q1347_raw_orphan_unattested(n, records)) { integrity_fail++; continue; } }   /* Q-1347 P1-2: a raw shard cut at a record boundary passed every check above */
 
         /* Outlier #5 (per-sub-branch budget mismatch on resume): read the
          * `.budget` sidecar (written by flush_sub_solutions[_d3] at the
@@ -3502,7 +3502,7 @@ static int do_emit_shard_manifest(const char *manifest_path) {
  * that a legitimate resume does not explain. Counted per shard by do_verify_shard_manifest; the startup check
  * used to compare only the failure COUNT with the number of .dfs_state files in the directory, so one corrupt
  * completed shard beside one unrelated resuming cell (1 failure, 1 frontier) drew no warning at all. */
-static int g_mf_unexplained = 0;
+static int g_mf_unexplained = 0; static int g_q1347_unlisted_only = 0, g_q1347_unlisted = 0;   /* Q-1347 P1-1: set by do_verify_shard_manifest when UNLISTED shards were its only failure */
 static int mf_shard_has_dfs_state(const char *fname) {
     char p[600]; size_t n = strlen(fname);
     if (n < 4 || n + 7 >= sizeof(p) || strcmp(fname + n - 4, ".bin") != 0) return 0;
@@ -3521,7 +3521,7 @@ static int do_verify_shard_manifest(const char *manifest_path,
     if (out_total) *out_total = 0;
     if (out_missing) *out_missing = 0;
     if (out_shrunk) *out_shrunk = 0;
-    if (out_diverged) *out_diverged = 0;
+    g_q1347_unlisted_only = 0; g_q1347_unlisted = 0; if (out_diverged) *out_diverged = 0;   /* Q-1347 P1-1: reset first */
     const char *tool = sha256_tool();
     if (!tool) { require_sha256_tool(); return 30; }
     /* First pass: count total + sanity-check manifest readability. */
@@ -3746,7 +3746,7 @@ static int do_verify_shard_manifest(const char *manifest_path,
             fprintf(stderr, "VERIFY_SHARD=FAIL unlisted=%d dup_manifest_lines=%d on_disk=%d "
                             "manifest_unique=%d\n", unlisted, dup_lines, dir_shards, n_mnames);
             if (out_total) *out_total = total;
-            pclose(p);
+            { int q1347_vrc = pclose(p); g_q1347_unlisted = unlisted; g_q1347_unlisted_only = (unlisted > 0 && dup_lines == 0 && missing == 0 && shrunk == 0 && diverged == 0 && q1347_vrc == 0); }   /* Q-1347 P1-1: the pipeline status was discarded here; an UNLISTED-only verdict now needs a clean pipeline too */
             return 22;
         }
     }
@@ -4001,7 +4001,7 @@ static int auto_verify_shard_manifest_if_exists(void) {
      * (AUTO_MANIFEST_UNEXPLAINED=<n>). The exit status is unchanged: a shard that
      * finished EXHAUSTED during an interrupted extension has lost its .dfs_state
      * legitimately, so making this fatal could re-open the #163 false abort. */
-    int n_resuming = resuming_shard_count();
+    int n_resuming = resuming_shard_count(); { int q1347_run_in_progress_advisory(void); if (n_resuming == 0 && q1347_run_in_progress_advisory()) return 0; }   /* Q-1347 P1-1: a hard-killed default-mode run carries no .dfs_state */
     if (n_resuming > 0) {
         int n_failed = missing + shrunk + diverged;
         fprintf(stderr,
@@ -4606,7 +4606,7 @@ static int auto_verify_solutions_bin(const char *bin_path) {
         "       verify. Do not archive this output. Override with SOLVE_SKIP_AUTO_VERIFY=1\n"
         "       only after manual investigation.\n",
         rc, bin_path);
-    return 30;
+    { void q1347_reject_merge_outputs(const char *); q1347_reject_merge_outputs(bin_path); } return 30;   /* Q-1347 F2: auto_verify_solutions_bin's one caller is --merge */
 }
 
 /* Metadata-equivalence retool 2026-05-26 (task #102, Phase 4): after a
@@ -9779,7 +9779,7 @@ static int dfs_state_load_prior_shard(int p1, int o1, int p2, int o2, int p3, in
     int zerr = 0;
     (void)gzerror(f, &zerr);
     int had_eof = gzeof(f); { z_off_t g6_pos = gztell(f); if (g6_pos < 0 || (g6_pos % SOL_RECORD_SIZE) != 0) { fprintf(stderr, "ERROR: prior shard %s: %lld logical bytes is not a whole number of %d-byte records (a raw shard read through gzfread drops a partial last record with a clean EOF)\n", fname, (long long)g6_pos, SOL_RECORD_SIZE); q941_bad = 1; } }   /* G6 F04-002#3 */
-    int clean_eof = had_eof && zerr == Z_OK && !q941_bad;  /* Q-941: a record with no valid structure refuses the resume the same way a truncated gz does */
+    { int q1347_load_short(const char *, long long, int, long long); z_off_t q1347_pos = gztell(f); if (!q941_bad && q1347_load_short(fname, (long long)q1347_pos, ts->dfs_resume_yield_attested, ts->dfs_resume_prior_solutions)) q941_bad = 1; }   /* Q-1347 P1-2 */ int clean_eof = had_eof && zerr == Z_OK && !q941_bad;  /* Q-941: a record with no valid structure refuses the resume the same way a truncated gz does */
     int zrc = gzclose(f);   /* `f` is DEAD from here on -- never read it again */
     if (!clean_eof || zrc != Z_OK) {
         fprintf(stderr,
@@ -11861,7 +11861,7 @@ phase1_done:
     int heap_size = 0;
 
     for (int i = 0; i < n_sorted; i++) {
-        sfiles[i] = gzr_open(sorted_names[i]);
+        { void q1347_test_chunk_hooks(const char *, int); q1347_test_chunk_hooks(sorted_names[i], i); } sfiles[i] = gzr_open(sorted_names[i]);   /* Q-1347 F1: test hooks, inert unless set */
         if (!sfiles[i]) {
             fprintf(stderr, "FATAL: cannot reopen sorted chunk %s: %s\n",
                     sorted_names[i], strerror(errno));
@@ -11876,7 +11876,7 @@ phase1_done:
              * rejects zero-record writes, but close it defensively to avoid a
              * gzFile leak. Leaves sfiles[i] dangling but we never reference it
              * after this loop for non-heap files. */
-            gzclose(sfiles[i]);
+            { int q1347_gz_end_bad(gzFile, const char *, const char *); int q1347_bad = q1347_gz_end_bad(sfiles[i], sorted_names[i], "heap fill"); sfiles[i] = NULL; if (q1347_bad) { for (int j = 0; j < i; j++) if (sfiles[j]) gzclose(sfiles[j]); free(sfiles); free(heap); return 1; } }   /* Q-1347 F1: a failed first read must be a clean end */
             sfiles[i] = NULL;
         }
     }
@@ -11920,7 +11920,7 @@ phase1_done:
             heap[0] = heap[heap_size - 1];
             heap_size--;
             if (heap_size > 0) merge_heap_sift_down(heap, heap_size, 0);
-            gzclose(sfiles[fi]);
+            { int q1347_gz_end_bad(gzFile, const char *, const char *); if (q1347_gz_end_bad(sfiles[fi], sorted_names[fi], "refill")) { gzclose(rectmp); remove(rec_tmp); free(sfiles); free(heap); return 1; } }   /* Q-1347 F1: a failed read was taken as the end of the chunk, and gzclose's result was dropped */
         }
 
         if (total_merged % 100000000 == 0) {
@@ -11963,7 +11963,7 @@ phase1_done:
         gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
     }
     {
-        gzFile rin = gzr_open(rec_tmp);
+        void q1347_test_records_flip(const char *); q1347_test_records_flip(rec_tmp); gzFile rin = gzr_open(rec_tmp);   /* Q-1347 F1: test hook, inert unless set */
         if (!rin) {
             fprintf(stderr, "FATAL: cannot reopen merge-records temp %s\n", rec_tmp);
             gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
@@ -11978,7 +11978,7 @@ phase1_done:
             }
             copied += n;
         }
-        gzclose(rin);
+        { int q1347_gz_end_bad(gzFile, const char *, const char *); int q1347_bad = q1347_gz_end_bad(rin, rec_tmp, "final copy"); if (n < 0 && !q1347_bad) { fprintf(stderr, "FATAL: external merge (final copy): gzread failed on %s although the stream ended cleanly\nMERGE_TEMP_CHUNK=DAMAGED %s\n", rec_tmp, rec_tmp); q1347_bad = 1; } if (q1347_bad) { gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1; } }   /* Q-1347 F1: the helper always closes rin and names the file; a negative gzread is never silent */
         if (copied != unique * SOL_RECORD_SIZE) {
             fprintf(stderr, "FATAL: record copy size mismatch on %s: copied %lld, expected %lld\n",
                     output_path, copied, unique * SOL_RECORD_SIZE);
@@ -14477,7 +14477,7 @@ static void f1_write_layer(const char *dir, const F1Ctx *c, const F1Layer *L) {
     if (fflush(f) != 0 || fsync(fileno(f)) != 0) f1_ckpt_io_abort("fsync", tmp);
     fclose(f);
     if (rename(tmp, fin) != 0) f1_ckpt_io_abort("rename", fin);
-    f1_fsync_dir(dir);
+    f1_fsync_dir(dir); { void q1347_f1_ledger_append(const char *, const char *, int); q1347_f1_ledger_append(dir, fin, L->k); }   /* Q-1347 P-1: before the manifest names this layer */
 }
 
 static void f1_write_manifest(const char *dir, const F1Ctx *c, int last_complete_k) {
@@ -14553,7 +14553,7 @@ static int f1_try_resume(const char *dir, const F1Ctx *c, F1Layer *L) {
         F1_CHECK(same && !extra, "layer file %s does not hold exactly the canonical masks of popcount %d (n_masks=%llu%s) -- refusing to resume from it",
                  path, lk, (unsigned long long)L->nm, extra ? ", trailing bytes" : "");
     }
-    fclose(f);
+    fclose(f); { void q1347_f1_resume_digest(const char *, int, const char *); q1347_f1_resume_digest(dir, lk, path); }   /* Q-1347 P-1: the values were never checked; after the structural checks above */
     return lk;
 }
 
@@ -50402,7 +50402,7 @@ sub_enum_done:
      * increase resume's auto-verify-manifest sees the legitimately-advanced
      * shards as DIVERGED and false-aborts (exit 22). That is the multi-hop /
      * milestone-ladder extension failure (#163); single-hop extension and
-     * same-budget eviction-resume never hit it. Purely additive + sha-NEUTRAL:
+     * same-budget eviction-resume did, after two SIGKILLs in default mode (Q-1347 P1-1; now advisory). Purely additive + sha-NEUTRAL:
      * shard_manifest.txt is metadata, never part of solutions.bin. Runs after the thread join, so a
      * run STOPPED by SIGTERM/SIGINT or the time limit reaches it too (Q-877): it snapshots the shards
      * then on disk, which the resume's auto-verify passes; only a SIGKILL or crash skips it. Honors SOLVE_SKIP_AUTO_MANIFEST. */
@@ -56204,8 +56204,8 @@ void g6_f1_resume_digest(const char *dir, const char *pfx, int k, const char *lp
         snprintf(sp, sizeof sp, "%s/%s_layer_stats_%02d.json", dir, pfx, k);
         if (f1c5_sidecar_read_own_sha(sp, want) == 0) src = "layer-stats sidecar";
     }
-    if (!src) {
-        fprintf(stderr, "WARN: [f1] resume layer %s has no recorded digest (no sha-ledger line, no stats sidecar), so its values are NOT attested\n"
+    if (!src) { if (!f1c5_adopt_unverified()) { fprintf(stderr, "ERROR: [f1] resume layer %s has no recorded digest (no sha-ledger line, no stats sidecar), so its values cannot be attested;\n       refusing to resume from it (Q-1347). Rebuild the ladder, or set SOLVE_F1_ADOPT_UNVERIFIED=1 to resume it unattested.\nF1C5_RESUME_DIGEST=MISSING\n", lpath); exit(71); }   /* Q-1347 P1-3: the adopt gate's rule (F1C5_ADOPT_DIGEST=MISSING) */
+        fprintf(stderr, "WARN: [f1] resume layer %s has no recorded digest (no sha-ledger line, no stats sidecar), so its values are NOT attested (SOLVE_F1_ADOPT_UNVERIFIED=1)\n"
                         "F1C5_RESUME_DIGEST=UNVERIFIED\n", lpath);
         return;
     }
@@ -56459,4 +56459,229 @@ int q1346_fork_merge_sidecar(const char *bin_name, const char *sha_name, long lo
         return -1;
     }
     return 1;
+}
+
+/* Q-1347 P1-1 (Fable solve.c output-path review, 2026-12-22). A default-mode enumeration (no SOLVE_DFS_CHECKPOINT)
+ * that was SIGKILLed twice refused to resume with exit 22: launch 2 wrote shard_manifest.txt at startup, added
+ * shards, and was killed before the end-of-run emit, so launch 3 found shards the manifest does not name. The
+ * #164 downgrade counts only *.dfs_state files, and default mode writes none, so the run was classed as a fresh
+ * start. enum_incomplete.txt (Q-881) is the positive sign of a run in progress: it is written at worker start and
+ * removed only when every sub-branch is walked, and this check runs before the current launch writes it. When it
+ * is present and the only failure was UNLISTED shards (nothing missing, shrunk or diverged, no duplicate manifest
+ * line, a clean verify pipeline), the verdict is advisory, as on the .dfs_state branch. The unlisted shards are
+ * named above; each one still goes through promote_orphaned_shards()' checks or has a checkpoint line, and the
+ * post-promotion emit snapshots them. A finished directory (no marker) and any listed shard that fails still exit 22. */
+int q1347_run_in_progress_advisory(void) {
+    if (!g_q1347_unlisted_only || access(Q881_MARKER, F_OK) != 0) return 0;
+    fprintf(stderr,
+        "[hardening] auto-verify-manifest ADVISORY: %s is present (an enumeration in this directory started and has not\n"
+        "            finished) and the only failure is %d shard(s) the manifest does not name (named above), with nothing\n"
+        "            missing, shrunk or diverged. That is the state a run hard-killed after its startup manifest leaves, so\n"
+        "            this is a resume, not a fresh start; NOT fatal (Q-1347). The unlisted shards still pass the orphan\n"
+        "            checks, and a fresh manifest is emitted after promotion.\n"
+        "AUTO_MANIFEST=RUN-IN-PROGRESS-UNLISTED %d\n", Q881_MARKER, g_q1347_unlisted, g_q1347_unlisted);
+    return 1;
+}
+
+/* Q-1347 P1-2. A raw (SOLVE_COMPRESS=0) shard has no gzip header, so no CRC and no size trailer: one cut at a
+ * 32-byte record boundary passed the size check and q941_raw_shard_bad, was promoted as an orphan with the shorter
+ * count, and the merge exited 0 with a different sha (Fable t4.sh R2: a sha other than 403f7202; --verify passed and the
+ * record count did not change). A headerless orphan is now promoted only when the last write in its
+ * <shard>.provenance.json records exactly its record count in records_emitted. With no usable sidecar, or another
+ * count, promotion is refused and the cell is walked again, which is always correct. gz orphans are unchanged. */
+static void q1347_last_records_cb(const char *rec, void *ud) {
+    long long v = -1;
+    if (!prov_extract_int(rec, "records_emitted", &v)) v = -1;
+    *(long long *)ud = v;
+}
+int q1347_raw_orphan_unattested(const char *bin, long long records) {
+    char pp[600];
+    int pn = snprintf(pp, sizeof pp, "%s.provenance.json", bin);
+    long long last = -1;
+    const char *why = NULL;
+    FILE *f = (pn > 0 && pn < (int)sizeof pp) ? fopen(pp, "r") : NULL;
+    if (!f) why = "has no readable .provenance.json sidecar";
+    else {
+        long sz = (fseek(f, 0, SEEK_END) == 0) ? ftell(f) : -1;
+        char *buf = (sz > 0 && sz <= 2097152L && fseek(f, 0, SEEK_SET) == 0) ? malloc((size_t)sz + 1) : NULL;
+        size_t got = buf ? fread(buf, 1, (size_t)sz, f) : 0;
+        fclose(f);
+        if (!buf || got != (size_t)sz) why = "has a .provenance.json sidecar that cannot be read whole";
+        else {
+            buf[got] = '\0';
+            if (!g6_prov_complete(buf)) why = "has an incomplete .provenance.json sidecar";
+            else {
+                prov_iterate_writes(buf, q1347_last_records_cb, &last);
+                if (last != records) why = "holds a record count its .provenance.json does not attest";
+            }
+        }
+        free(buf);
+    }
+    if (!why) return 0;
+    fprintf(stderr,
+        "WARN: orphaned raw shard %s (no gzip header, so no CRC) %s: %lld record(s) on disk, last records_emitted %lld;\n"
+        "      refusing promotion, the sub-branch will be walked again (Q-1347)\nORPHAN_RAW_PROMOTION=REFUSED %s\n",
+        bin, why, records, last, bin);
+    return 1;
+}
+
+/* Q-1347 P1-2, LOAD path. dfs_state_load_prior_shard() did not compare the records it loaded with the count the
+ * .dfs_state attests, so a raw prior shard cut at a record boundary loaded short with a clean EOF. A shard holding
+ * FEWER records than a yield-attested sidecar (DFS_V2_FLAG_YIELD_ATTESTED) now refuses the resume like a truncated
+ * gz shard. More records than attested is not refused: the resumed walk flushes the shard before it rewrites the
+ * sidecar, so a crash between the two leaves a larger shard beside the older sidecar, legitimately. */
+int q1347_load_short(const char *fname, long long pos, int attested, long long want) {
+    if (!attested || pos < 0 || pos % SOL_RECORD_SIZE != 0 || pos / SOL_RECORD_SIZE >= want) return 0;
+    fprintf(stderr, "ERROR: prior shard %s holds %lld record(s), fewer than the %lld its .dfs_state attests (Q-1347)\n",
+            fname, pos / SOL_RECORD_SIZE, want);
+    return 1;
+}
+
+/* Q-1347 F1 (Fable solve.c core review, 2026-12-22). external_merge_sort() Phase 2 took a failed gzfread/gzread of
+ * a sorted temp chunk as the end of the chunk and never consulted gzerror or gzeof; the only gate was the record
+ * count. zlib checks the CRC only at the stream's end marker and delivers output in 2 MiB buffers, so a damaged
+ * chunk whose logical size is a multiple of 2 MiB (every full chunk) and that inflates longer delivered exactly the
+ * expected count: 27 of 120 single-bit flips passed the merge step, and with SOLVE_SKIP_AUTO_VERIFY=1 the merge
+ * exited 0 with a wrong sha. Each read site now requires gz_test's clean end: gzerror Z_OK, gzeof true, and
+ * gzclose Z_OK. The stream is always closed here. */
+int q1347_gz_end_bad(gzFile f, const char *name, const char *where) {
+    int zerr = Z_OK;
+    const char *msg = gzerror(f, &zerr);
+    char m[160];
+    snprintf(m, sizeof m, "%s", msg ? msg : "");
+    int eof = gzeof(f);
+    int zrc = gzclose(f);
+    if (zerr == Z_OK && eof && zrc == Z_OK) return 0;
+    fprintf(stderr, "FATAL: external merge (%s): %s did not end cleanly (gzerror=%d '%s', eof=%d, gzclose=%d).\n"
+                    "       A temp chunk is damaged; refusing to emit a merge built from it (Q-1347). Check disk and memory.\n"
+                    "MERGE_TEMP_CHUNK=DAMAGED %s\n", where, name, zerr, m, eof, zrc, name);
+    return 1;
+}
+
+/* Q-1347 F1 test hooks, in the style of SOLVE_KILL_AFTER_NODES; inert unless set. Just before Phase 2 reopens its
+ * FIRST sorted temp chunk, SOLVE_TEST_TEMP_CHUNK_COPY=<path> copies the chunk to <path>, then
+ * SOLVE_TEST_TEMP_CHUNK_FLIP=<byte offset>:<mask> XORs one byte of it, so a damaged chunk can be tested without a
+ * debugger. A malformed value or a failed copy or flip exits 2. */
+void q1347_test_chunk_hooks(const char *chunk, int idx) {
+    const char *cp = getenv("SOLVE_TEST_TEMP_CHUNK_COPY"), *fl = getenv("SOLVE_TEST_TEMP_CHUNK_FLIP");
+    if (idx != 0 || ((!cp || !*cp) && (!fl || !*fl))) return;
+    if (cp && *cp) {
+        FILE *in = fopen(chunk, "rb"), *out = fopen(cp, "wb");
+        int ok = in && out;
+        char b[65536]; size_t k;
+        while (ok && (k = fread(b, 1, sizeof b, in)) > 0) if (fwrite(b, 1, k, out) != k) ok = 0;
+        if (in && ferror(in)) ok = 0;
+        if (in) fclose(in);
+        if (out && fclose(out) != 0) ok = 0;
+        if (!ok) { fprintf(stderr, "FATAL: SOLVE_TEST_TEMP_CHUNK_COPY: cannot copy %s to %s\n", chunk, cp); exit(2); }
+        fprintf(stderr, "TEST_TEMP_CHUNK_COPY=WRITTEN %s\n", cp);
+    }
+    if (fl && *fl) {
+        long long off = -1; unsigned mask = 0; int end = 0;
+        if (sscanf(fl, "%lld:%u%n", &off, &mask, &end) != 2 || fl[end] != '\0' || off < 0 || mask < 1 || mask > 255) {
+            fprintf(stderr, "FATAL: SOLVE_TEST_TEMP_CHUNK_FLIP='%s' is not <byte offset>:<mask 1..255>\n", fl); exit(2);
+        }
+        FILE *f = fopen(chunk, "r+b");
+        int c = (f && fseeko(f, (off_t)off, SEEK_SET) == 0) ? fgetc(f) : EOF;
+        if (c == EOF || fseeko(f, (off_t)off, SEEK_SET) != 0 || fputc(c ^ (int)mask, f) == EOF || fclose(f) != 0) {
+            fprintf(stderr, "FATAL: SOLVE_TEST_TEMP_CHUNK_FLIP: cannot flip byte %lld of %s\n", off, chunk); exit(2);
+        }
+        fprintf(stderr, "TEST_TEMP_CHUNK_FLIP=APPLIED offset=%lld mask=%u %s\n", off, mask, chunk);
+    }
+}
+
+/* Q-1347 F1 test hook for the final copy, of the same kind; inert unless set. Just before the final copy reopens the
+ * merge-records temp, SOLVE_TEST_MERGE_RECORDS_FLIP=<byte offset>:<mask> XORs one byte of it, so a damaged temp can
+ * be tested at that read site. A malformed value or a failed flip exits 2. */
+void q1347_test_records_flip(const char *path) {
+    const char *fl = getenv("SOLVE_TEST_MERGE_RECORDS_FLIP");
+    if (!fl || !*fl) return;
+    long long off = -1; unsigned mask = 0; int end = 0;
+    if (sscanf(fl, "%lld:%u%n", &off, &mask, &end) != 2 || fl[end] != '\0' || off < 0 || mask < 1 || mask > 255) {
+        fprintf(stderr, "FATAL: SOLVE_TEST_MERGE_RECORDS_FLIP='%s' is not <byte offset>:<mask 1..255>\n", fl); exit(2);
+    }
+    FILE *f = fopen(path, "r+b");
+    int c = (f && fseeko(f, (off_t)off, SEEK_SET) == 0) ? fgetc(f) : EOF;
+    if (c == EOF || fseeko(f, (off_t)off, SEEK_SET) != 0 || fputc(c ^ (int)mask, f) == EOF || fclose(f) != 0) {
+        fprintf(stderr, "FATAL: SOLVE_TEST_MERGE_RECORDS_FLIP: cannot flip byte %lld of %s\n", off, path); exit(2);
+    }
+    fprintf(stderr, "TEST_MERGE_RECORDS_FLIP=APPLIED offset=%lld mask=%u %s\n", off, mask, path);
+}
+
+/* Q-1347 F2. A --merge whose output failed auto-verify (exit 30) left solutions.bin, solutions.sha256 and
+ * solutions.meta.json under their final names, so a wrapper that read the sha file without checking the exit code
+ * took a rejected sha. They are now renamed with a .REJECTED suffix. */
+void q1347_reject_merge_outputs(const char *bin) {
+    const char *names[3] = { bin ? bin : "solutions.bin", "solutions.sha256", "solutions.meta.json" };
+    for (int i = 0; i < 3; i++) {
+        char to[PATH_MAX];
+        if (snprintf(to, sizeof to, "%s.REJECTED", names[i]) >= (int)sizeof to) continue;
+        if (access(names[i], F_OK) != 0) continue;
+        if (rename(names[i], to) != 0) { fprintf(stderr, "ERROR: cannot rename rejected %s to %s: %s\n", names[i], to, strerror(errno)); unlink(names[i]); }
+        else fprintf(stderr, "MERGE_OUTPUT=REJECTED %s -> %s\n", names[i], to);
+    }
+}
+
+/* Q-1347 F4. A BUDGETED checkpoint line whose stored budget is at least this run's is skipped as done; when it is
+ * strictly HIGHER (a directory reused at a lower SOLVE_PER_SUB_BRANCH_LIMIT or node limit) the run keeps the higher
+ * budget's records, and nothing said so: the merge was the higher budget's artifact, not the one asked for. It is
+ * now counted and named once, after every checkpoint file is read. The records stay valid (a superset). */
+static long long g_q1347_stored_higher = 0, g_q1347_stored_max = 0, g_q1347_eff = 0;
+void q1347_note_budget(long long stored, long long effective) {
+    if (stored > effective) { g_q1347_stored_higher++; if (stored > g_q1347_stored_max) g_q1347_stored_max = stored; g_q1347_eff = effective; }
+}
+void q1347_report_budget(void) {
+    if (g_q1347_stored_higher == 0) return;
+    fprintf(stderr,
+        "WARN: %lld checkpoint line(s) record a per-cell budget HIGHER than this run's %lld (largest %lld); those cells are\n"
+        "      kept as done, so the merged result is the higher budget's records for them, not this budget's artifact.\n"
+        "      Use a fresh directory for a run at this budget (Q-1347).\n"
+        "RESUME_BUDGET=STORED_HIGHER cells=%lld\n", g_q1347_stored_higher, g_q1347_eff, g_q1347_stored_max, g_q1347_stored_higher);
+    g_q1347_stored_higher = 0;
+}
+
+/* Q-1347 P-1 (Fable fold review, 2026-12-22). The plain --f1-exact-c1c2c4 resume (f1_try_resume) checked the
+ * manifest, the header, the mask list and trailing bytes, never the values: f1_layer_NN.bin had no digest. At 18
+ * pairs 228 of 240 single-bit flips in the values of the resume layer gave exit 0 with a wrong total, every one
+ * divisible by 48 (the full-31 run's only result check). f1_write_layer now appends the layer file's sha256 to the
+ * append-only <dir>/f1_layer_sha.ledger (the f1c5 ledger's format and writer) once the layer is renamed into place
+ * and before the manifest names it; f1_try_resume recomputes it and refuses a mismatch (exit 71). A resume layer
+ * with no ledger line (a ladder written before this change, or a failed append) is refused unless
+ * SOLVE_F1_ADOPT_UNVERIFIED=1, the rule of the C5 ladder's resume (P1-3 above). */
+void q1347_f1_ledger_append(const char *dir, const char *fin, int k) {
+    char sha[80] = "";
+    struct stat st;
+    long long bytes = (stat(fin, &st) == 0) ? (long long)st.st_size : 0;
+    if (sha256_of_logical(fin, sha, sizeof sha) != 0) {
+        sha[0] = '\0';
+        fprintf(stderr, "WARN: [f1] cannot compute the sha256 of %s; its ledger line records \"unavailable\", so a resume from it\n"
+                        "      will be refused unless SOLVE_F1_ADOPT_UNVERIFIED=1 (Q-1347)\n", fin);
+    }
+    f1c5_sha_ledger_append(dir, "f1", k, (uint64_t)bytes, sha);
+}
+void q1347_f1_resume_digest(const char *dir, int k, const char *lpath) {
+    char want[65] = "", now[80] = "";
+    if (f1c5_sha_ledger_lookup(dir, "f1", k, want) != 0) {
+        if (!f1c5_adopt_unverified()) {
+            fprintf(stderr, "ERROR: [f1] resume layer %s has no line in %s/f1_layer_sha.ledger, so its values cannot be attested;\n"
+                            "       refusing to resume from it (Q-1347). Rebuild the ladder, or set SOLVE_F1_ADOPT_UNVERIFIED=1 to resume it unattested.\n"
+                            "F1_RESUME_DIGEST=MISSING\n", lpath, dir);
+            exit(71);
+        }
+        fprintf(stderr, "WARN: [f1] resume layer %s has no recorded digest, so its values are NOT attested (SOLVE_F1_ADOPT_UNVERIFIED=1)\n"
+                        "F1_RESUME_DIGEST=UNVERIFIED\n", lpath);
+        return;
+    }
+    if (sha256_of_logical(lpath, now, sizeof now) != 0) {
+        fprintf(stderr, "ERROR: [f1] cannot recompute the sha256 of resume layer %s (no sha256 tool, or the read failed); its ledger\n"
+                        "       records one, so resuming unattested is refused\nF1_RESUME_DIGEST=UNCOMPUTABLE\n", lpath);
+        exit(71);
+    }
+    if (strcmp(now, want) != 0) {
+        fprintf(stderr, "ERROR: [f1] resume layer %s FAILS its recorded digest:\n       ledger sha256 = %s\n       on-disk sha256 = %s\n"
+                        "       The layer changed after it was written; resuming would carry the change into the total.\n"
+                        "       Restore the layer, or delete the layers dir to rebuild.\nF1_RESUME_DIGEST=MISMATCH\n", lpath, want, now);
+        exit(71);
+    }
+    fprintf(stderr, "[f1] resume layer %02d digest VERIFIED against f1_layer_sha.ledger (%s)\nF1_RESUME_DIGEST=OK\n", k, now);
 }
