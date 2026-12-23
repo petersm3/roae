@@ -68909,6 +68909,31 @@ class TestRungAnchorsLean(unittest.TestCase):
 # end class TestRungAnchorsLean
 
 
+def _md_atx_headings(text):
+    """Q-1236 / Q-1231 (2026-12-22): the ATX headings of a Markdown text, as (line index, level, title), in file order.
+    A heading line has at most three leading spaces, then one to six `#`, then a space, a tab or the end of the line;
+    the title is the rest with the whitespace around it removed. A line inside a fenced code block is not a heading:
+    a fence opens at a line of three or more backticks or tildes indented at most three spaces, and closes at a line
+    of the same character, at least as long, with nothing after it but whitespace (an unclosed fence runs to the
+    end). Not read: setext headings (a line underlined with `=` or `-`), a closing run of `#`, headings inside
+    block quotes, list items or HTML blocks, and indented code (a heading indented four spaces is simply not
+    matched)."""
+    out, fence = [], None
+    for i, line in enumerate(text.split("\n")):
+        m = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line[m.end():].strip():
+                fence = None
+            continue
+        if m:
+            fence = m.group(1)
+            continue
+        h = re.match(r" {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$", line)
+        if h:
+            out.append((i, len(h.group(1)), (h.group(2) or "").strip()))
+    return out
+
+
 class TestLeanCheckerPinsQ1099(unittest.TestCase):
     """Q-1099 (CX-37G-X): the "Lean checker source pins" section of reports/certificates/README.md. The sha256 of
     every scripts/lratcheck/ file the table names is recomputed here and must equal the table; the toolchain line
@@ -68916,6 +68941,12 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
     elsewhere in the README. A mutant row must fail. Fails on the parent tree (no section).
     Since 2026-12-07 (Q-1102) the section is read up to the heading "### What the two Lean 4 checkers trust", which
     must follow it; the row checks are unchanged.
+    Since 2026-12-22 (Q-1236) both headings are read with _md_atx_headings: a heading indented by up to three spaces
+    counts, a copy inside a code fence does not (so a fenced copy cannot stand in for a heading that is gone), and
+    any heading between the two, at any level, fails. test_section_reader_neighbours runs eleven README mutants,
+    their results written before the code was run. Limits: a setext heading is not read; a heading line inside an
+    HTML comment or HTML block is read as a heading, so a commented copy can stand in for one that is gone; rows
+    before the pins heading are outside the section by design.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; not independent examination."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -68927,15 +68958,24 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
             return fh.read()
 
+    NEXT = "What the two Lean 4 checkers trust"   # Q-1102: the section that now follows this one
+
+    def _bounds(self, text):
+        """Q-1236: the line indices of this section's heading and of the heading after it (_md_atx_headings)."""
+        hs = _md_atx_headings(text)
+        own = [k for k, h in enumerate(hs) if h[1:] == (3, self.HEAD[4:])]
+        self.assertEqual(len(own), 1, "one section")
+        nxt = [k for k, h in enumerate(hs) if h[1:] == (3, self.NEXT)]
+        self.assertEqual(len(nxt), 1, "the Q-1102 section follows this one")
+        self.assertLess(own[0], nxt[0], "the Q-1102 section follows this one")
+        between = hs[own[0] + 1:nxt[0]]
+        self.assertEqual([h for h in between if h[1] <= 2], [], "the section is under Checker coverage")
+        self.assertEqual(between, [], "nothing else sits between the two sections")
+        return hs[own[0]][0], hs[nxt[0]][0]
+
     def _section(self, text):
-        self.assertEqual(text.count("\n" + self.HEAD + "\n"), 1, "one section")
-        sec = text.split("\n" + self.HEAD + "\n", 1)[1]
-        nxt = "\n### What the two Lean 4 checkers trust\n"   # Q-1102: the section that now follows this one
-        self.assertEqual(sec.count(nxt), 1, "the Q-1102 section follows this one")
-        sec = sec.split(nxt, 1)[0] + "\n"
-        self.assertNotIn("\n## ", "\n" + sec, "the section is under Checker coverage")
-        self.assertNotIn("\n### ", "\n" + sec, "nothing else sits between the two sections")
-        return sec
+        a, b = self._bounds(text)
+        return "\n".join(text.split("\n")[a + 1:b]) + "\n"
 
     def _problems(self, sec):
         prob = []
@@ -68965,7 +69005,7 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
     def test_binary_id_is_the_published_one(self):
         t = self._r(self.P)
         sec = self._section(t)
-        ids = re.findall(r"LRATCHECK_PADDED_ID=([0-9a-f]{8,64})", t.split("\n" + self.HEAD + "\n", 1)[0])
+        ids = re.findall(r"LRATCHECK_PADDED_ID=([0-9a-f]{8,64})", "\n".join(t.split("\n")[:self._bounds(t)[0]]))
         self.assertTrue(ids, "precondition: the README publishes LRATCHECK_PADDED_ID before the section")
         r = [l for l in sec.split("\n") if l.startswith("| `lratcheck_padded` binary of the 2026-11-12 run")]
         self.assertEqual(len(r), 1)
@@ -68974,6 +69014,49 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
         self.assertTrue(all(full[0].startswith(i) for i in ids), (ids, full))
         self.assertIn("a build identity, not an anchor", r[0])
         self.assertIn("is on no branch of its upstream repository", sec)
+
+    def test_section_reader_neighbours(self):
+        """Q-1236: eleven README mutants, each expected result written before the code was run (True: the
+        section is read and its rows pass; False: the reader refuses). The old reader is noted for each."""
+        t = self._r(self.P)
+        own, nxt = "\n" + self.HEAD + "\n", "\n### " + self.NEXT + "\n"
+        path = "\n## Verification pathways — "
+        for s in (own, nxt, path):
+            self.assertEqual(t.count(s), 1, "precondition: %r once" % s)
+
+        def reads(text):
+            try:
+                sec = self._section(text)
+            except AssertionError:
+                return False
+            return self._problems(sec) == []
+
+        fence = "\n```\n%s\n```\n"
+        cases = (
+            ("M0 unmutated", t, True),
+            ("M1 own heading indented three spaces", t.replace(own, "\n   " + own[1:]), True),          # old: refused
+            ("M2 own heading indented four spaces", t.replace(own, "\n    " + own[1:]), False),         # old: refused
+            ("M3 own heading gone, a fenced copy after the trust heading",
+             t.replace(own, "\n").replace(nxt, nxt + fence % self.HEAD), False),                      # old: refused
+            ("M4 own heading kept, a fenced copy at the end of the trust section",
+             t.replace(path, fence % self.HEAD + path), True),                                         # old: refused
+            ("M5 own heading doubled on the next line", t.replace(own, own + self.HEAD + "\n"), False),  # old: refused
+            ("M6 a heading indented two spaces on the section's first line",
+             t.replace(own, own + "  ### Interloper\n"), False),                                      # old: read
+            ("M7 a level-2 heading on the section's last line", t.replace(nxt, "\n## Interloper" + nxt), False),
+            ("M8 the trust heading indented two spaces", t.replace(nxt, "\n  " + nxt[1:]), True),       # old: refused
+            ("M9 the trust heading gone, a fenced copy in its place",
+             t.replace(nxt, fence % nxt.strip()), False),                                              # old: read
+            ("M10 own heading with two trailing spaces", t.replace(own, own[:-1] + "  \n"), True),      # old: refused
+            ("M11 own heading as a setext heading", t.replace(own, "\n" + self.HEAD[4:] + "\n" + "-" * 24 + "\n"),
+             False),                                                                                    # the stated limit
+        )
+        self.assertEqual(len(cases), 12)
+        for name, text, want in cases:
+            with self.subTest(mutant=name):
+                if name != "M0 unmutated":
+                    self.assertNotEqual(text, t, "precondition: the mutant changes the text")
+                self.assertEqual(reads(text), want, name)
 
 # end class TestLeanCheckerPinsQ1099
 
@@ -81091,9 +81174,19 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
     Limits: this pins text: headings and their order, exact strings with a count of one, and the sha256 of
     three spans. It does not parse the prose, does not check that any sentence is true, and runs no Lean. An
     edit inside a hashed span, text added to the README after the pathways section, or a second
-    `native_decide` in SAT_CLI gives a red, which means re-read and re-pin. Not pinned: where the SAT_CLI
-    paragraph sits, other than that its hashed span runs up to `## MODIFIERS`; a CITATIONS anchor outside the
-    hashed span; the line numbers in the comments of scripts/doc_gates.d/80_repro_reach_claim_shapes.sh.
+    `native_decide` in SAT_CLI gives a red, which means re-read and re-pin.
+    Since 2026-12-22 (Q-1231 to Q-1234): headings are read as whole lines by _md_atx_headings (up to three
+    leading spaces, not inside a code fence; a setext heading is not read), so a heading doubled on the next
+    line counts two and a heading on the first line after the trust or pathways heading breaks `order`; the
+    SAT_CLI paragraph must start a line of the `### --certify-count TARGET` section, the section just before
+    `## MODIFIERS` (`satcli:place`); each placeholder span is found by headings outside it, and a missing or
+    doubled bounding heading is `placeholder-span`; test_citations_anchor_ids_once requires every anchor id in
+    CITATIONS.md to occur once, and every CITATIONS anchor the README links to to occur once;
+    test_gate80_comments_read_the_bullet reads the line-number comments of
+    scripts/doc_gates.d/80_repro_reach_claim_shapes.sh as whole ranges and requires both cited lines to be the
+    wrapped "strongest measured literature" bullet. A placeholder span is wider than the text pinned (a whole
+    section of each file). The hashed spans of SAT_CLI and CITATIONS end at a needle that shares its newline, so a
+    doubled end heading leaves the hash unchanged; `satcli:place` and `placeholder-span` report it.
     Located mutants: the kernel sentence changed in the README
     is reported as `readme:R5` and `readme:block-sha` and nothing else; changed in SAT_CLI, as `satcli:C4` and
     `satcli:block-sha` and nothing else; a second `native_decide` before `## SEE ALSO`, as `satcli:C2` alone.
@@ -81107,11 +81200,22 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
     CITATIONS = "documentation/CITATIONS.md"
     PINS = ("R1", "R2", "order", "R3", "R4", "R5", "R6", "R7", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "C1",
             "C3", "C4", "C5", "C6", "R8", "gate77", "C2", "readme:block-sha", "satcli:block-sha", "citations:block-sha",
-            "M1", "S1-S5", "placeholder")
+            "M1", "S1-S5", "satcli:place", "placeholder-span", "placeholder", "anchor-once", "gate80")
     H_PINS = "\n### Lean checker source pins\n"
     H_TRUST = "\n### What the two Lean 4 checkers trust\n"
     H_PATH = ("\n## Verification pathways — what checked each kind of result, what it trusts, "
               "and the routes not taken\n")
+    # Q-1231: the same three headings as (level, title), read as whole lines by _md_atx_headings
+    T_PINS, T_TRUST, T_PATH = (3, H_PINS.strip()[4:]), (3, H_TRUST.strip()[4:]), (2, H_PATH.strip()[3:])
+    SATCLI_SEC, SATCLI_NEXT = (3, "--certify-count TARGET"), (2, "MODIFIERS")
+    SATCLI_PARA = "**What the Lean 4 checkers trust (added "
+    # Q-1234: each placeholder span, by the headings around it: (text, start heading, end heading or None = end of file)
+    PH_SPANS = (("readme", T_PINS, None),
+                ("satcli", SATCLI_SEC, SATCLI_NEXT),
+                ("methods", (2, "Independence ladder (what requires trusting project code)"),
+                 (3, "Authorship independence — who checked, as distinct from what was checked")),
+                ("citations", (3, "SAT solving, proof checking, and certified model counting"),
+                 (3, "Information theory (description length / MDL)")))
     README_ONCE = (
         ("R3", "the checking function has a soundness proof written in Lean."),
         ("R4", "That is the same kind of extra trust a `native_decide` proof carries"),
@@ -81190,16 +81294,33 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
             return ""
         return t[t.index(a):t.index(self.CIT_END)]
 
+    @staticmethod
+    def _at(hs, key):
+        """Q-1231: the positions in `hs` (from _md_atx_headings) of the headings with this (level, title)."""
+        return [k for k, h in enumerate(hs) if h[1:] == key]
+
+    def _span(self, text, start, end):
+        """Q-1234: the lines strictly between the one `start` heading and the one `end` heading after it (end None:
+        to the end of the file), or None when either is missing, doubled or out of order."""
+        hs = _md_atx_headings(text)
+        a = self._at(hs, start)
+        b = self._at(hs, end) if end is not None else [None]
+        if len(a) != 1 or len(b) != 1 or (b[0] is not None and b[0] <= a[0]):
+            return None
+        lines = text.split("\n")
+        return "\n".join(lines[hs[a[0]][0] + 1:(hs[b[0]][0] if b[0] is not None else len(lines))])
+
     def _problems(self, x):
         readme, satcli, methods, citations = x["readme"], x["satcli"], x["methods"], x["citations"]
         prob = []
-        for name, h in (("R1", self.H_TRUST), ("R2", self.H_PATH)):
-            if readme.count(h) != 1:
+        hs = _md_atx_headings(readme)
+        for name, key in (("R1", self.T_TRUST), ("R2", self.T_PATH)):
+            if len(self._at(hs, key)) != 1:
                 prob.append("readme:" + name)
         if not prob:
-            i, j, k = readme.find(self.H_PINS), readme.index(self.H_TRUST), readme.index(self.H_PATH)
-            if not (0 <= i < j < k) or "\n## " in readme[k + len(self.H_PATH):] \
-                    or "\n## " in readme[i:k] or readme[j + len(self.H_TRUST):k].count("\n### ") != 0:
+            i, j, k = self._at(hs, self.T_PINS), self._at(hs, self.T_TRUST)[0], self._at(hs, self.T_PATH)[0]
+            if len(i) != 1 or not (i[0] < j < k) or [h for h in hs[k + 1:] if h[1] <= 2] \
+                    or [h for h in hs[i[0] + 1:k] if h[1] <= 2] or hs[j + 1:k]:
                 prob.append("readme:order")
         fr = self._flat(readme)
         for name, s in self.README_ONCE:
@@ -81226,9 +81347,19 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
             prob.append("citations:block-sha")
         if methods.count(self.M1) != 1:
             prob.append("methods:M1")
-        mspan = "\n".join(l for l in methods.split("\n") if '§"Verification pathways"' in l)
-        for name, span in (("readme", blk), ("satcli", cblk), ("methods", mspan), ("citations", tblk)):
-            if re.search(self.PLACEHOLDER, span):
+        # Q-1231: the SAT_CLI paragraph starts a line of the --certify-count section, the section before MODIFIERS
+        shs = _md_atx_headings(satcli)
+        a, b = self._at(shs, self.SATCLI_SEC), self._at(shs, self.SATCLI_NEXT)
+        para = [i for i, l in enumerate(satcli.split("\n")) if l.startswith(self.SATCLI_PARA)]
+        if len(a) != 1 or len(b) != 1 or b[0] != a[0] + 1 or len(para) != 1 \
+                or not shs[a[0]][0] < para[0] < shs[b[0]][0]:
+            prob.append("satcli:place")
+        # Q-1234: each span found by the headings around it, never by text inside it
+        for name, start, end in self.PH_SPANS:
+            span = self._span(x[name], start, end)
+            if span is None:
+                prob.append(name + ":placeholder-span")
+            elif re.search(self.PLACEHOLDER, span):
                 prob.append(name + ":placeholder")
         return prob
 
@@ -81284,6 +81415,110 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
         i = x["readme"].index("\n- **The King Wen over-constraint control** — ")
         j = x["readme"].index("\n- **Replaying a certificate inside the Lean kernel** — ")
         mut("readme", x["readme"][i:j], "", ["readme:R12", "readme:R13", "readme:block-sha"])
+        # Q-1231 (whole heading lines): the neighbour mutants the old needles missed or reported only by the hash
+        mut("readme", self.H_TRUST, self.H_TRUST + self.H_TRUST[1:], ["readme:R1", "readme:block-sha"])
+        mut("readme", self.H_PATH, self.H_PATH + self.H_PATH[1:], ["readme:R2", "readme:block-sha"])
+        mut("readme", self.H_TRUST, self.H_TRUST + "### Interloper\n", ["readme:order", "readme:block-sha"])
+        mut("readme", self.H_PATH, self.H_PATH + "## Interloper\n", ["readme:order", "readme:block-sha"])
+        mut("readme", self.H_TRUST, self.H_TRUST + "#### Interloper\n", ["readme:order", "readme:block-sha"])
+        mut("readme", self.H_TRUST, "\n   " + self.H_TRUST[1:], ["readme:block-sha"])   # still the heading
+        mut("satcli", "\n### --certify-count TARGET\n", "\n### --certify-count TARGET\n### --certify-count TARGET\n",
+            ["satcli:place", "satcli:placeholder-span"])
+        mut("satcli", "\n" + self.SATCLI_PARA, "\n### Interloper\n\n" + self.SATCLI_PARA,
+            ["satcli:place"])   # above the hashed span: only the place pin sees it
+        mut("satcli", "\n## MODIFIERS\n", "\n## EXAMPLES-FIRST\n\n## MODIFIERS\n", ["satcli:block-sha", "satcli:place"])
+        # Q-1234: a placeholder in the very text the old spans were found by
+        mut("readme", self.H_TRUST, "\n### @@TRUST@@\n", ["readme:R1", "readme:block-sha", "readme:placeholder"])
+        mut("satcli", "\n" + self.SATCLI_PARA, "\n**@@HEAD@@ (added ",
+            ["satcli:C1", "satcli:block-sha", "satcli:place", "satcli:placeholder"])
+        mut("methods", self.M1, self.M1.replace('§"Verification pathways"', '§"@@SEC@@"'),
+            ["methods:M1", "methods:placeholder"])
+        mut("citations", '<a id="lammich2017"></a>\n', '<a id="@@ID@@"></a>\n',
+            ["citations:block-sha", "citations:placeholder"])
+        mut("methods", "\n### Authorship independence — ", "\n### Authorship independence, renamed — ",
+            ["methods:placeholder-span"])
+        mut("citations", "\n### Information theory (description length / MDL)\n",
+            "\n### Information theory (description length / MDL)\n\n### Information theory (description length / MDL)\n",
+            ["citations:placeholder-span"])   # the hashed span's end needle shares its newline: it sees one heading
+
+    ANCHOR_ID = re.compile(r"""\b(?:id|name)\s*=\s*["']([^"']*)["']""")
+
+    def _anchor_problems(self, citations, readme):
+        """Q-1232: every anchor id in CITATIONS.md occurs once, counted by the id alone in any `id=`/`name=` form (a
+        second anchor with a trailing space, other quotes or a `name` attribute is still a second); every
+        `CITATIONS.md#<id>` the README links to occurs once."""
+        import collections
+        c = collections.Counter(self.ANCHOR_ID.findall(citations))
+        prob = ["anchor-twice:" + k for k in sorted(k for k, v in c.items() if v > 1)]
+        for k in sorted(set(re.findall(r"CITATIONS\.md#([A-Za-z0-9_.-]+)", readme))):
+            if c[k] != 1:
+                prob.append("anchor-once:" + k)
+        return prob
+
+    def test_citations_anchor_ids_once(self):
+        x = self._texts()
+        cit, rd = x["citations"], x["readme"]
+        self.assertEqual(self._anchor_problems(cit, rd), [])
+        self.assertGreaterEqual(len(self.ANCHOR_ID.findall(cit)), 100, "precondition: the anchors are read")
+        tail = self.CIT_END
+        self.assertEqual(cit.count(tail), 1, "precondition: the heading after the hashed span, once")
+        for name, new, want in (
+                ("a second lammich2017 anchor with a trailing space", '<a id="lammich2017"></a> \n',
+                 ["anchor-twice:lammich2017", "anchor-once:lammich2017"]),
+                ("a second mice2022 anchor in single quotes", "<a id='mice2022'></a>\n",
+                 ["anchor-twice:mice2022", "anchor-once:mice2022"]),
+                ("a second cpog2023 anchor as a name attribute", '<a name="cpog2023"></a>\n',
+                 ["anchor-twice:cpog2023", "anchor-once:cpog2023"]),
+                ("a duplicated anchor the README does not link to", '<a id="demoura-ullrich2021"></a>\n',
+                 ["anchor-twice:demoura-ullrich2021"]),
+                ("control: a new anchor id", '<a id="q1232-control"></a>\n', [])):
+            with self.subTest(mutant=name):
+                self.assertEqual(self._anchor_problems(cit.replace(tail, "\n\n" + new + tail[2:]), rd), want)
+        self.assertEqual(self._anchor_problems(cit.replace('<a id="veripb-dominance2022"></a>', "", 1), rd),
+                         ["anchor-once:veripb-dominance2022"], "mutant: a linked anchor removed")
+
+    G80 = "scripts/doc_gates.d/80_repro_reach_claim_shapes.sh"
+    G80_CITE = re.compile(r"CITATIONS\.md:([0-9]+)(?:-([0-9]+))?(@)?")
+
+    def _g80_problems(self, gate, citations):
+        """Q-1233: the line-number citations of CITATIONS.md in GATE 80, revision-pinned ones (`:N@<sha>`) left out,
+        are read as whole ranges: exactly two, the same range N-M with M = N + 1, and line N must open the wrapped
+        "strongest measured literature" bullet and line M carry its word "discriminator"."""
+        hits = [(m.group(1), m.group(2)) for m in self.G80_CITE.finditer(gate) if not m.group(3)]
+        if len(hits) != 2 or hits[0] != hits[1] or hits[0][1] is None:
+            return ["gate80:ranges %r" % hits]
+        n, m = int(hits[0][0]), int(hits[0][1])
+        lines = citations.split("\n")
+        if m != n + 1 or m > len(lines):
+            return ["gate80:range %d-%d" % (n, m)]
+        a, b = lines[n - 1], lines[m - 1]
+        if not (a.startswith("- **Gender/position-parity rule") and a.endswith("(the strongest measured literature")
+                and b.startswith("  discriminator at the time of the SAT work")):
+            return ["gate80:lines %d-%d" % (n, m)]
+        return []
+
+    def test_gate80_comments_read_the_bullet(self):
+        gate, cit = self._r(self.G80), self._r(self.CITATIONS)
+        self.assertEqual(self._g80_problems(gate, cit), [])
+        (n, m), = {(mm.group(1), mm.group(2)) for mm in self.G80_CITE.finditer(gate) if not mm.group(3)}
+        old = ":%s-%s" % (n, m)
+        self.assertEqual(gate.count(old), 2, "precondition: the two comments")
+        k = gate.index(old)
+        for name, g, c, bad in (
+                ("both ranges shifted by one", gate.replace(old, ":%d-%d" % (int(n) + 1, int(m) + 1)), cit, True),
+                ("one range shifted by one", gate[:k] + ":%d-%d" % (int(n) + 1, int(m) + 1) + gate[k + len(old):], cit, True),
+                ("one range's end given an extra digit", gate[:k] + old + "0" + gate[k + len(old):], cit, True),
+                ("one comment cut to its first line", gate[:k] + ":" + n + gate[k + len(old):], cit, True),
+                ("a third line citation", gate + "# " + "documentation/CITATIONS.md" + old + "\n", cit, True),
+                ("a line inserted above the bullet", gate, cit.replace("\n- **Gender/position-parity rule",
+                                                                       "\n\n- **Gender/position-parity rule", 1), True),
+                ("the bullet's second line moved", gate, cit.replace("\n  discriminator at the time of the SAT work",
+                                                                     "\n\n  discriminator at the time of the SAT work", 1), True),
+                ("control: a revision-pinned citation added", gate + "# " + "documentation/CITATIONS.md" + ":" + "1@0123abcd\n",
+                 cit, False)):
+            with self.subTest(mutant=name):
+                self.assertTrue(g != gate or c != cit, "precondition: the mutant changes a file")
+                self.assertEqual(bool(self._g80_problems(g, c)), bad, name)
 
 
 class TestQ1026CitationsB1(unittest.TestCase):
@@ -85836,7 +86071,22 @@ class TestQ1288AnchorRule(unittest.TestCase):
     (f) the two override variables on this checkout: the targets alone empty is a malformed-row ERROR, the
         budget alone empty FAILs every citing file, both empty switch the rule off (census targets=0);
     (g) the environment this class gives its subprocesses, that it has one place where it starts one, and
-        that this place refuses an environment holding a repository selector or a bash start-up name.
+        that this place refuses an environment holding a repository selector or a bash start-up name;
+    (h) (Q-1317, 2026-12-22) the base the caller gives reaches leg A when it is NOT HEAD: the real gate on this
+        checkout, given `HEAD^` by `--base` and by CITGATE_BASE, prints leg A's line with counts and names
+        `HEAD^`, and its counts differ from the run with no base (HEAD): the parent commit's tree differs from
+        this checkout by at least what HEAD's own commit changed. Four mutants, three of the gate's public entry
+        and one of leg A's diff, each run as a copy of the gate outside this checkout that measures it through
+        CITGATE_ROOT (the unmutated copy is the control, run by each input, and must print the real gate's line),
+        are each caught: `--base` not stored, CITGATE_BASE ignored, the one line between the input and the
+        measurement given HEAD, and leg A's two diffs taken from HEAD while the base is still reported.
+        In a shallow clone that lacks the parent commit the test skips by name (Q-916's rule: the gate must report
+        the base unresolved by both inputs, and `.git/shallow` must exist); in a full clone a missing parent is a
+        failure. test_q1317_skip_rule checks that rule (_q1317_skips) on lines from this checkout's own run.
+        Limits: on a clean checkout any counts line that names `HEAD^` passes, so a mutant that diffs from a third
+        ref is not caught; a commit that changes no file's text (empty, or mode only) gives a red; a dirty tree
+        whose counts against HEAD^ and HEAD are equal gives a red, never a green; in a linked worktree `.git` is a
+        file, so a shallow linked worktree fails by name and does not skip.
     No scratch repository is built here and git is never called by this class (Codex round 3, findings 1 to 4
     and 11: the scratch copy of rounds 1 and 2 is removed, with the tests of it). Every run is given no
     inherited GIT_* or CITGATE_* name and no bash start-up name (BASH_ENV, ENV, BASH_FUNC_*: a start-up file
@@ -86229,6 +86479,124 @@ class TestQ1288AnchorRule(unittest.TestCase):
                 self.assertEqual([l for l in out if l.startswith("  [ERROR] ")],
                                  ["  [ERROR] base ref %r does not resolve to a commit or a tree" % nobase])
 
+    LEGA_COUNTS = re.compile(r"  \[cite\] legA base=(.*?) (files-moved=[0-9]+ hunks=[0-9]+) unmoved-citations=[0-9]+ "
+                             r"shifted=[0-9]+ inhunk=[0-9]+$")
+
+    def _legA_line(self, out):
+        legA = [l for l in out if l.startswith("  [cite] legA ")]
+        self.assertEqual(len(legA), 1, legA)
+        return legA[0]
+
+    def _distinct_base_problems(self, head_line, base_line, base):
+        """Q-1317: [] when `base_line` (a run given `base`) is leg A's line with counts, names `base`, and its two diff
+        counts (files-moved, hunks) differ from those of `head_line` (the run with no base) when that line has counts
+        too. The other three counts are not compared: they read the base's file contents, not its diff."""
+        m = self.LEGA_COUNTS.fullmatch(base_line)
+        if not m:
+            return ["no counts: %r" % base_line]
+        if m.group(1) != base:
+            return ["base %r reported" % m.group(1)]
+        h = self.LEGA_COUNTS.fullmatch(head_line)
+        if h and h.group(2) == m.group(2):
+            return ["counts equal to HEAD's: %r" % m.group(2)]
+        return []
+
+    @staticmethod
+    def _q1317_skips(runs, unresolved, shallow):
+        """Q-1317: True only when every run reports the base as unresolved and the clone is shallow."""
+        return bool(runs) and shallow and all(unresolved in out for out in runs.values())
+
+    def test_q1317_skip_rule(self):
+        """Q-1317 (Fable's final read of the CERTS build, fix 1c): the skip rule of
+        test_distinct_base_reaches_leg_a, on lines taken from this checkout's own run with no base. Expected results
+        written before the code was run. Neighbour mutants of the rule, listed first, and the case that catches each:
+        `all` made `any` (one unresolved, shallow); `shallow` dropped (both unresolved, not shallow); `bool(runs)`
+        dropped (no runs); the error line matched by a prefix it shares with another ref's error line (another ref
+        unresolved by both). Limit: the line this test builds is its own; the line the skipping test builds is
+        checked by a real run in a shallow clone, not here."""
+        hostile, _ = self._hostile()
+        v, out = self._gate(inherited=hostile)
+        self.assertEqual(v, "CITATION_LINE_GATE=PASS", "precondition: this checkout passes")
+        line = "  [ERROR] base ref %r does not resolve to a commit or a tree"
+        unresolved, other = line % "HEAD^", line % "HEAD~2"
+        self.assertNotIn(unresolved, out, "precondition: the run with no base reports no unresolved base")
+        bad, wrong = out + [unresolved], out + [other]
+        cases = (
+            ("both unresolved, shallow", {"--base": bad, "CITGATE_BASE": bad}, True, True),
+            ("both unresolved, not shallow", {"--base": bad, "CITGATE_BASE": bad}, False, False),
+            ("one unresolved, shallow", {"--base": bad, "CITGATE_BASE": out}, True, False),
+            ("none unresolved, shallow (a depth-2 clone)", {"--base": out, "CITGATE_BASE": out}, True, False),
+            ("no runs, shallow", {}, True, False),
+            ("another ref unresolved by both, shallow", {"--base": wrong, "CITGATE_BASE": wrong}, True, False))
+        for name, runs, shallow, want in cases:
+            with self.subTest(case=name):
+                self.assertIs(self._q1317_skips(runs, unresolved, shallow), want, name)
+
+    def test_distinct_base_reaches_leg_a(self):
+        hostile, _ = self._hostile()
+        v, out = self._gate(inherited=hostile)
+        self.assertEqual(v, "CITATION_LINE_GATE=PASS", "precondition: this checkout passes\n" + "\n".join(out[-20:]))
+        head_line = self._legA_line(out)
+        self._legA(out, "HEAD")      # precondition: with no base given, leg A reports HEAD
+        base = "HEAD^"
+        unresolved = "  [ERROR] base ref %r does not resolve to a commit or a tree" % base
+        runs = {}
+        for how, args, env in (("--base", ["--base", base], {}), ("CITGATE_BASE", [], {"CITGATE_BASE": base})):
+            runs[how] = self._gate(*args, inherited=hostile, **env)[1]
+        # Q-916's rule: skip by name only when the gate itself says, by both inputs, that the parent does not
+        # resolve AND this clone is shallow. Every other miss is a failure. Raised outside any subTest.
+        if self._q1317_skips(runs, unresolved, os.path.isfile(os.path.join(self.ROOT, ".git", "shallow"))):
+            self.skipTest("Q-1317 NOT-RUN: shallow clone -- HEAD^ is not in this clone, so the gate cannot be "
+                          "given a base that is not HEAD; run on a full clone")
+        real = {}
+        for how in ("--base", "CITGATE_BASE"):
+            with self.subTest(base_by=how):
+                self.assertNotIn(unresolved, runs[how], "the parent commit does not resolve, and this clone is not shallow")
+                real[how] = self._legA_line(runs[how])
+                self.assertEqual(self._distinct_base_problems(head_line, real[how], base), [])
+        self.assertEqual(sorted(real), ["--base", "CITGATE_BASE"], "both inputs gave leg A's line")
+        self.assertEqual(real["--base"], real["CITGATE_BASE"], "the two inputs give the same base")
+        # the neighbour mutants of the public entry: a copy of the gate in a temporary scripts/ directory (the gate
+        # changes to the directory above its own), measuring this checkout through CITGATE_ROOT
+        src = self._src()
+        tmp = _class_tmpdir(type(self), prefix="q1317_")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.makedirs(os.path.join(tmp, "scripts"))
+        p = os.path.join(tmp, "scripts", "citation_line_gate.sh")
+
+        def copy_run(text, args, env):
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            r = self._run(["bash", p, "--all-files", "--all-targets"] + args, self.ROOT,
+                          self._env(CITGATE_ROOT=self.ROOT, **env))
+            return self._legA_line(r.stdout.split("\n"))
+
+        legs = {"--base": (["--base", base], {}), "CITGATE_BASE": ([], {"CITGATE_BASE": base})}
+        self.assertEqual(copy_run(src, *legs["--base"]), real["--base"], "control: the unmutated copy prints the real line")
+        self.assertEqual(copy_run(src, *legs["CITGATE_BASE"]), real["CITGATE_BASE"],
+                         "control: the unmutated copy reads CITGATE_BASE")
+        mutants = (
+            ("P1 --base not stored", [('              BASEREF="$2"; BASE_EXPLICIT=1; shift 2 ;;',
+                                       '              BASE_EXPLICIT=1; shift 2 ;;')], "--base"),
+            ("P2 CITGATE_BASE ignored", [('  BASEREF="${CITGATE_BASE:-HEAD}"; BASE_EXPLICIT="${CITGATE_BASE:+1}"; ALLT=""',
+                                          '  BASEREF="HEAD"; BASE_EXPLICIT="${CITGATE_BASE:+1}"; ALLT=""')], "CITGATE_BASE"),
+            ("P3 the measurement given HEAD", [('  V=$(verdict_all "${CITGATE_ROOT:-$PWD}" "$BASEREF" "$BASE_EXPLICIT"',
+                                                '  V=$(verdict_all "${CITGATE_ROOT:-$PWD}" "HEAD" "$BASE_EXPLICIT"')], "--base"),
+            ("P4 the base reported, leg A diffed from HEAD",
+             [('    rc, names = git(["diff", "--name-only", "-z", "--no-renames", base])',
+               '    rc, names = git(["diff", "--name-only", "-z", "--no-renames", "HEAD"])'),
+              ('        rc, d = git(["diff", "--text", "-U0", "--no-color", "--no-ext-diff", "--no-renames", base, "--", t])',
+               '        rc, d = git(["diff", "--text", "-U0", "--no-color", "--no-ext-diff", "--no-renames", "HEAD", "--", t])')],
+             "CITGATE_BASE"))
+        for name, edits, leg in mutants:
+            with self.subTest(mutant=name):
+                m = src
+                for live, repl in edits:
+                    self.assertEqual(m.count(live), 1, "precondition: the mutated text is present once: %r" % live)
+                    m = m.replace(live, repl)
+                self.assertNotEqual(self._distinct_base_problems(head_line, copy_run(m, *legs[leg]), base), [],
+                                    "%s is not caught" % name)
+
     def test_marker_test_follows_one_constant(self):
         import inspect, textwrap
         src = inspect.getsource(TestBatchFV2G3a.test_corrections_inventory_binds_the_enclosing_marker_and_fails_a_skipped_case)
@@ -86417,8 +86785,9 @@ class TestQ1288AnchorRule(unittest.TestCase):
         src = inspect.getsource(type(self))
         self.assertEqual(src.count("subprocess" + ".run("), 1, "the class starts a process in _run() only")
         self.assertEqual(src.count("os" + ".system(") + src.count("Popen" + "(") + src.count("check_" + "output("), 0)
-        self.assertEqual(len(re.findall(r'self\._run\(', src)), 5, "the gate, the self-test, its mutants, the hook, the refusal check")
-        self.assertEqual(len(re.findall(r'self\._run\(\["bash", ', src)), 5, "each of the five starts bash, never git")
+        self.assertEqual(len(re.findall(r'self\._run\(', src)), 6,
+                         "the gate, the self-test, its mutants, the hook, the refusal check, the Q-1317 copies of the gate")
+        self.assertEqual(len(re.findall(r'self\._run\(\["bash", ', src)), 6, "each of the six starts bash, never git")
 
 # end class TestQ1288AnchorRule
 

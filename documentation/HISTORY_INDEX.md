@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 338 dated sections, 13 of them among the 262 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 339 dated sections, 13 of them among the 263 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -367,6 +367,7 @@
 | 336 | 2026-12-23 | iso | 14181 | [open](HISTORY.md#2026-12-23--a-resumed-iterative-runs-sidecar-names-the-resume) 2026-12-23 — a resumed iterative run's sidecar names the resume |
 | 337 | 2026-12-23 | iso | 14194 | [open](HISTORY.md#2026-12-23--seven-solvec-faults-fixed) 2026-12-23 — seven solve.c faults fixed |
 | 338 | 2026-12-23 | iso | 14221 | [open](HISTORY.md#2026-12-23--the-certificates-readme-and-sat_climd-what-the-lean-checker-trusts-which-code-builds-each-cnf-the-bridge-checks-python-port-and-two-more-checking-routes) 2026-12-23 — the certificates README and SAT_CLI.md: what the Lean checker trusts, which code builds each CNF, the bridge check's Python port, and two more checking routes |
+| 339 | 2026-12-23 | iso | 14243 | [open](HISTORY.md#2026-12-23--testspy-the-trust-and-pathways-pins-read-whole-heading-lines-find-their-spans-from-outside-and-check-the-citations-anchors-and-the-gate-80-comments-the-public-citation-gate-base-is-tested-with-a-base-that-is-not-head) 2026-12-23 — tests.py: the trust-and-pathways pins read whole heading lines, find their spans from outside, and check the CITATIONS anchors and the GATE 80 comments; the public citation-gate base is tested with a base that is not HEAD |
 
 ## Sections with no date in the heading, in file order
 

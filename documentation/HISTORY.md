@@ -14239,3 +14239,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No published number, count, verdict, canonical sha or theorem changed. Findings by OpenAI Codex (`gpt-6.2-astra`),
   ruled on by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). Codex has not read
   the new text.
+
+## 2026-12-23 — tests.py: the trust-and-pathways pins read whole heading lines, find their spans from outside, and check the CITATIONS anchors and the GATE 80 comments; the public citation-gate base is tested with a base that is not HEAD
+
+- **Headings (Q-1231, Q-1236).** `TestTrustAndPathwaysQ1095Q1102` and `TestLeanCheckerPinsQ1099` read Markdown
+  headings as whole lines with one helper, `_md_atx_headings`: up to three leading spaces, not inside a code fence. A
+  heading doubled on the next line now counts two, a heading on the first line after the trust or pathways heading
+  breaks the order pin, and a fenced copy cannot stand in for a heading that is gone. The SAT_CLI paragraph on what
+  the Lean 4 checkers trust must start a line of the `--certify-count` section, the section before `MODIFIERS`.
+- **Spans (Q-1234).** Each placeholder check finds its span by the headings around it, not by text inside it, and a
+  missing or doubled bounding heading is reported.
+- **New pins (Q-1232, Q-1233).** Every anchor id in CITATIONS.md must occur once, and every CITATIONS anchor the
+  certificates README links to must exist once. The two line-number comments of GATE 80 are read as whole ranges, and
+  both cited lines must be the wrapped "strongest measured literature" bullet.
+- **The base reaches leg A (Q-1317).** `TestQ1288AnchorRule` runs the real citation gate with `HEAD^` given by
+  `--base` and by `CITGATE_BASE`, and requires leg A to name that base and to count a different diff from the run
+  with no base. Four mutants, three of the gate's public entry and one of leg A's diff, are each caught. In a
+  shallow clone without the parent commit it skips by name.
+- Tests only: no page, number, count, verdict, canonical sha or theorem changed. Built in an Opus lane
+  (claude-opus-5-5) from rows filed on OpenAI Codex (`gpt-6.2-astra`, `gpt-6.3-astra`) findings and Claude Fable 5.2
+  (`claude-fable-5-2`) rulings. Codex has not read these tests.
