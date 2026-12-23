@@ -221,7 +221,7 @@ box.
   ```
   python3 -c "import solve; p=solve.pair_null_gender_le2_exact(); print(p, '=', float(p))"
   ```
-  → `47/445740 = 1.054426e-04` — an **exact** value (a DP over the pair-only null that aligns C1's pairs
+  → `47/445740 = 0.0001054426347197918` — an **exact** value (a DP over the pair-only null that aligns C1's pairs
   with the Schulz inversion classes; runs in <1 s), not a sampled estimate. It supersedes the earlier
   finite-sample figure `10/100000` and retires the F-31 precision caveat (that quick draw rested on 10
   hits, ±32% Poisson; now moot — the quantity is computed, not estimated). Seeded direct sampling

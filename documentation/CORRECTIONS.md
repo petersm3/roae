@@ -45973,3 +45973,107 @@ Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`cl
 the replacement wording. The SYMMETRY_SEARCH.md place was found in the Claude Opus 5.5 lane; its wording is TR-5
 §5's, confirmed by Fable. The earlier charges named above are OpenAI Codex's (gpt-6-astra, final review). Built in a
 Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37J-V — on a fresh machine, the published TR-12 gate reported a failed reproduction because matplotlib was absent; three commands lacked an argument or ran from the wrong directory; five stated outputs did not match what a fresh machine prints; and three setup gaps (scripts/tr12_repro_gate.sh; reports/evidence/q374_se_replicates/run_replicates.sh; README.md; DEVELOPMENT.md; REPRODUCE.md; METHODS.md; TR-2, TR-3, TR-8, TR-9, TR-12; the f5, decoy and q374 evidence READMEs; tests.py)
+
+**2026-12-23.** **Source.** Backlog Q-1350. Claude Fable 5.2 (`claude-fable-5-2`) ran about 200 published commands
+from a fresh clone of `25a09fdf` on a fresh Ubuntu 24.04 machine with 2 vCPU and 8 GB, with only the documented
+setup (`build-essential zlib1g-dev`, graphviz and Ubuntu's numpy 1.26.4), and graded each against its page. It
+found four BROKEN commands and five FAIL outputs, and listed other things a stranger meets. Fable gave the fix for
+each; they are applied here as given, except where noted.
+
+- **B1. The full TR-12 gate (`scripts/tr12_repro_gate.sh`).** TR-12 §R Tier C says it needs "no ladder data, no
+  network, no disk beyond the repo" and takes "~2 minutes on two cores". On the documented setup it ended
+  `TR12_REPRO_GATE=FAIL`: "rows that used to RUN now SKIP", listing `TR12_VIZ=SKIP:matplotlib-absent` and
+  `TR12_V1`, `TR12_V2`, `TR12_V4` and `TR12_V5=SKIP:leg-TR12_VIZ`. Every executed row passed. matplotlib and numpy
+  are not project dependencies, and the battery (`tr12_repro.sh --n9`) already reports their absence as a named
+  skip; the gate's pinned skip set recorded those five rows as run. Re-measured on this change's base: the same
+  five lines and `TR12_REPRO_GATE=FAIL` in 429 s on 2 vCPU. Fable preferred the code fix to a page note, and that
+  is the one made:
+  - A new function in the gate, `env_skip_filter`, treats those five rows as a named environment skip when the
+    battery printed exactly those five lines and the gate's own probe finds that `python3` cannot import
+    matplotlib or numpy (a `ModuleNotFoundError` naming one of them, as the battery's `py_import_state` reads it;
+    any other import failure is not an absence). Only those five lines leave the copy the skip pin is compared
+    with; every other skip is still held to the pin.
+  - A new whole-line token, `TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent|NONE`, is printed once the battery has
+    passed its executed rows. The figure rows did not run, and `PASS` beside `matplotlib-absent` does not cover
+    them.
+  - `--stamp` refuses on such a box (`TR12_STAMP_REFUSED=ENV-SKIP`), since a run that did not reach the figure rows
+    cannot record the skip set.
+  - The time: TR-12 now says about 7 minutes on two cores in both places (Fable measured 391 s and 431 s on
+    2 vCPU), and the gate's header says the same. TR-12's Tier C comment names the new token.
+  - Measured after the fix, on 2 vCPU: without matplotlib (Ubuntu's numpy 1.26.4 only), `TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent` and `TR12_REPRO_GATE=PASS` in 459 s, the five rows listed by name; `--stamp` there ended `TR12_STAMP_REFUSED=ENV-SKIP`, `TR12_REPRO_GATE=FAIL` and wrote nothing; with matplotlib and numpy in a virtual environment, `TR12_REPRO_GATE_ENV_SKIP=NONE` and `TR12_REPRO_GATE=PASS` in 481 s.
+  - The new code sits after line 810 of the gate, so the lines other files cite (13-14, 564, 688, 810) do not move.
+    DEVELOPMENT.md's token tables list the new token and the new refusal value, in rows that grow, so the page
+    keeps its 3,037 lines.
+- **B2. TR-3** named "the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest`". That mode takes the
+  solve binary as its argument, and without it argparse stops (`expected one argument`). It now reads
+  `python3 solve.py --extended-selftest ./solve`.
+- **B3. TR-2** gave `python3 sat.py --emit-cnf moore-strict-near-3` inside the 2026-09-03 correction note, to show
+  the target suffix. `--emit-cnf` takes a target and an output file, and the command stopped with "wrong argument
+  count". It now reads `python3 sat.py --emit-cnf moore-strict-near-3 f.cnf` (Fable's first option), which runs.
+- **B4 and F2. README.md, "Check it yourself".** The paragraph gave `lean lean/KingWen.lean`, run from the
+  repository root, followed by "(silent, i.e. all theorems check)". With elan installed as DEVELOPMENT.md says
+  (`--default-toolchain none`) the root form stops with `error: no default toolchain configured`. And the form the
+  paragraph recommends, `cd lean && lean KingWen.lean`, is not silent: Fable measured exit 0 in 144 s and 47
+  printed lines, the file's `#print axioms` reports, none naming `sorryAx`. The root form now stays only as the
+  record of the 2026-08-04 run ("as recorded on that date"), the paragraph says it stops where elan has no default
+  toolchain, and it gives `cd lean && lean KingWen.lean` as the command, with its output stated as Fable measured
+  it. **Not applied as given:** Fable also suggested adding that it needs about 6 GB. lean/README.md's measured
+  table gives 8.04 GB peak for `KingWen.lean` and says an 8 GB machine cannot check it, while Fable's run
+  completed on an 8 GB machine; this change does not add a third figure and points to lean/README.md §"Verify
+  yourself" for time and memory instead. The two figures are left for a separate measurement.
+- **F1. REPRODUCE.md, "g and t at the same rung".** The table gave `du -sb` sizes of 1,711,922 (g13) and 1,613,364
+  (t13). Fable measured 1,712,258 and 1,613,700 in three builds: 336 bytes more each, all in the 14 JSON sidecars,
+  which record the run. The `*.bin` column matched exactly. The `du -sb` column is removed (Fable's first option),
+  so the table states only the exact `*.bin` sizes.
+- **F3. TR-8** gave the output of `python3 -c "import solve; p=solve.pair_null_gender_le2_exact(); print(p, '=',
+  float(p))"` as `47/445740 = 1.054426e-04`. Python prints `47/445740 = 0.0001054426347197918`: the same value in
+  another form. The arrow text is now what the command prints.
+- **F4. The f5 evidence README** said the Mode C rerun's `diff` is byte-identical. It never is: under NumPy 2 the
+  diff shows the archived file's three `#` annotation lines 199-201, which the script does not print, and under
+  NumPy 1.x line 5 too. The page's own note on line 24 already said so. The comment now reads "differs only in the
+  three annotation lines 199-201 (NumPy 2.0 or later)".
+- **F5.** The same README said the pair-only fiber rerun "needs numpy" and is byte-identical. With Ubuntu 24.04's
+  own numpy (1.26.4) the diff shows 8 lines: the archived file prints NumPy 2's `[np.int32(23)]` where NumPy 1.x
+  prints `[23]`. The comment now says it needs NumPy 2.0 or later and why. The scripts and archived outputs are
+  unchanged.
+- **Setup: kissat and drat-trim.** No setup page named them, though every `sat.py --witness` line, every `kissat`
+  line and the DRAT section of `verify_all.sh` need them; only METHODS.md's environment table did. DEVELOPMENT.md's
+  Build prerequisites now has a bullet with the two upstream repositories and the build commands (kissat at
+  `rel-4.0.4`, the version METHODS.md records; drat-trim from its default branch, unpinned as METHODS.md says).
+  Measured on 2 vCPU: the kissat clone and build took 12 s and `kissat --version` printed 4.0.4; drat-trim took 2 s. The bullet is one line, and two wrapped lines of the Lean bullet above it are joined,
+  so the page keeps its length and no cited line moves.
+- **Setup: the decoy recipe's stack limit.** Every `--estimate-knuth` command needs a stack limit of at least 16 MB.
+  TR-9 and the decoy evidence README say so in the text, but the fenced decoy recipe on both pages did not carry
+  it, and pasting the fence alone gives an empty table. Its first line now starts with
+  `ulimit -s 16384;` (on that line, so no line of either page moves).
+- **Setup: run_replicates.sh wrote over the shipped files.** With no `OUT` set, the Q-374 replicate launcher wrote
+  its twelve outputs into its own folder, over the twelve archived replicates, so a reproduction modified
+  tracked files. Its default is now a fresh directory from `mktemp -d`, which it prints as `REPLICATES_OUT=`; an
+  `OUT` you set is used as before. The recipe in the folder's README and in METHODS.md now exports `OUT` and runs
+  `analyze.py` on it.
+- **Checked and not changed: the two frozen C8-screen definition checks.** Line 12 of
+  `reports/evidence/c8screen/prereg_c8screen_defcheck.py` and of `prereg_c8screen_defcheck_a1.py` hard-codes the
+  author's checkout path. Both files are frozen pre-registration artifacts, pinned by digest in the bundle's
+  SHA256SUMS, README.md and PREREGISTRATION_ESCROW.md, in `solve.py` (`C8_DEFCHECK_SHA256`) and in tests.py, and
+  CX-354 item 6 already exempts them by digest from the machine-path sweep. They are not edited; the evidence
+  README already says to edit line 12 to your checkout.
+- **Tests.** `TestQ1350ReproAuditFixes` is new (20 tests). It extracts the gate's `env_skip_filter` and runs it on
+  fixture verdict files with the import probe pointed at stand-in modules (absent, numpy absent, present, a crash,
+  a missing dependency of matplotlib), and checks that only the exact five lines qualify, that any other new skip
+  still fails the pin, and that an unreadable file is an error; it runs the caller with a stub filter for the token,
+  the compared copy, the error path and the `--stamp` refusal; it checks that the cited gate lines did not move,
+  runs `run_replicates.sh` from a copy of its folder with a stand-in binary and no `OUT` and requires the shipped
+  replicates unchanged, runs TR-8's one-liner and TR-2's emit command and compares them with the page, and pins
+  the new text with the old text absent. On the parent tree it fails (26 failures and 2 errors in 19 of its 20
+  tests; the line-position check passes on both). Thirteen neighbour mutants of the fixes each fail it: the aggregate pattern taking any `V` digit, the import probe ignored, the five-line count not checked, a broken import read as absent, a filter that drops every skip line, the `--stamp` refusal removed, the compare reading the unfiltered file, the token always `NONE`, a filter error read as not applicable, any `ModuleNotFoundError` read as an absence, a filter that keeps the five lines, an unreadable file read as not applicable, and the launcher's default put back to its own folder. The TR-3 pin of `TestBatchFV2` CX-36C-F follows B2.
+
+**Not changed.** No canonical sha, count, verdict, theorem or archived output. The battery, its goldens and its skip
+pin are unchanged; the gate's verdict changes only on a box where `python3` cannot import matplotlib or numpy.
+Not re-run here: Fable's whole command list, the Lean proof, `--extended-selftest` (over 15 minutes on 2 vCPU per
+Fable) and the f5 reruns.
+
+Found, graded and given fixes by Claude Fable 5.2 (`claude-fable-5-2`) in its third-party reproduction audit. Built
+and measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed
+with AI assistance (Claude, Anthropic).

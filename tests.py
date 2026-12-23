@@ -58767,7 +58767,7 @@ class TestBatchFV2A(unittest.TestCase):
     # ---- CX-36C-F ---------------------------------------------------------------------------------------------------
     def test_reports_tr3_to_tr8(self):
         self._has("reports/TR3_REPRODUCIBLE_ENUMERATION.md", "identity is of the decompressed bytes",
-                  "the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest`",
+                  "the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest ./solve`",  # Q-1350 B2 (CX-37J-V): the command carries its SOLVE_BINARY
                   "**weekday-daytime deferral plus a 75-minute backoff**", "from a clone with the project's hooks installed",
                   "(`Argument list too long`, status 126)", "with `SOLVE_SKIP_IOPS_CHECK=1` added", "| v1.21 |")  # marker moved to v1.22 by Q-1140 (CX-37C-Y), then to v1.23 by the cloud sweep B7 (Q-1140)
         self._has("reports/TR5_SYMMETRY.md", "no criterion invariant under hexagram relabeling can distinguish",
@@ -87716,6 +87716,336 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRSweepF1ToF3StaleSentences
+
+class TestQ1350ReproAuditFixes(unittest.TestCase):
+    """Q-1350 (CX-37J-V): the BROKEN and FAIL items of Claude Fable 5.2's third-party reproduction audit of 25a09fdf,
+    and three of its "not counted" items.
+      - B1: scripts/tr12_repro_gate.sh ended TR12_REPRO_GATE=FAIL on the documented setup, because the battery's named
+        skip TR12_VIZ=SKIP:matplotlib-absent (and the four SKIP:leg-TR12_VIZ aggregates) is not in the skip pin. The
+        gate's own env_skip_filter is extracted and run on fixture VERDICTS files, with the import probe pointed at
+        stand-in modules in a scratch directory (absent, present, broken), and the wiring (the compare reads the
+        filtered copy; --stamp refuses) is extracted and run with a stub filter. No battery runs here.
+      - item 4: run_replicates.sh, run with no OUT from a copy of its folder, leaves the shipped replicates as they
+        were and names the fresh directory it wrote to.
+      - B2, B3, B4, F1-F5, items 1 and 2, the B1 time figure and the B1 token rows: exact pins of the new text, the
+        old text absent; TR-8's one-liner and TR-2's emit command are run and compared with the page.
+    Limits: the import probe is exercised with stand-in modules, not by uninstalling matplotlib; the full gate
+    run on a box without matplotlib is recorded in CX-37J-V, not repeated here.
+    RED before: env_skip_filter does not exist, the compare line reads VERDICTS.txt, the launcher's default OUT is the
+    shipped folder (it truncates all twelve replicates), and every page pin below is absent."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = "scripts/tr12_repro_gate.sh"
+    FIVE = ("TR12_VIZ=SKIP:matplotlib-absent", "TR12_V1=SKIP:leg-TR12_VIZ", "TR12_V2=SKIP:leg-TR12_VIZ",
+            "TR12_V4=SKIP:leg-TR12_VIZ", "TR12_V5=SKIP:leg-TR12_VIZ")
+    PIN = "# pin\nTR12_Q9=SKIP:doc-only\nTR12_EW_GOV=SKIP:doc-only\n"
+    BASE = "TR12_A1=PASS\nTR12_Q9=SKIP:doc-only\nTR12_EW_GOV=SKIP:doc-only\nTR12_REPRO=PASS\n"
+
+    def _r(self, p):
+        with open(os.path.join(self.ROOT, p), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _wr(self, p, s):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(s)
+        return p
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="q1350_")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def _fn(self, name):
+        m = re.search(r"(?ms)^%s\(\)\{.*?^\}$" % name, self._r(self.GATE))
+        self.assertIsNotNone(m, "precondition: %s() is defined in the gate" % name)
+        return m.group(0)
+
+    def _gate_fns(self):
+        src = self._r(self.GATE)
+        m = re.search(r"(?m)^ENV_SKIP_RE='[^']*'$", src)
+        self.assertIsNotNone(m, "precondition: ENV_SKIP_RE is defined on one line")
+        a = src.index("observed_skips(){")
+        b = src.index("\n", src.index("}; malformed_skips(){"))
+        return "\n".join([m.group(0), self._fn("env_skip_filter"), src[a:b], self._fn("skip_pin_compare")])
+
+    def _mods(self, kind):
+        d = os.path.join(self.tmp, "mods_" + kind)
+        os.makedirs(d, exist_ok=True)
+        if kind == "absent":
+            self._wr(os.path.join(d, "matplotlib.py"), "raise ModuleNotFoundError(\"No module named 'matplotlib'\", name='matplotlib')\n")
+            self._wr(os.path.join(d, "numpy.py"), "")
+        elif kind == "absent_numpy":
+            self._wr(os.path.join(d, "matplotlib.py"), "")
+            self._wr(os.path.join(d, "numpy.py"), "raise ModuleNotFoundError(\"No module named 'numpy'\", name='numpy')\n")
+        elif kind == "present":
+            self._wr(os.path.join(d, "matplotlib.py"), "")
+            self._wr(os.path.join(d, "numpy.py"), "")
+        elif kind == "broken":
+            self._wr(os.path.join(d, "matplotlib.py"), "raise RuntimeError('a crash, not an absence')\n")
+            self._wr(os.path.join(d, "numpy.py"), "")
+        elif kind == "dep_absent":
+            self._wr(os.path.join(d, "matplotlib.py"), "raise ModuleNotFoundError(\"No module named 'pyparsing'\", name='pyparsing')\n")
+            self._wr(os.path.join(d, "numpy.py"), "")
+        return d
+
+    def _filter(self, verdicts, kind, fns=None):
+        """Run env_skip_filter (cwd = a scratch dir holding stand-in modules) and then skip_pin_compare on what the
+        gate would compare. Returns (filter rc, compare rc, stdout, filtered text or None)."""
+        cwd = self._mods(kind)
+        v = self._wr(os.path.join(self.tmp, "w", "VERDICTS.txt"), verdicts)
+        pin = self._wr(os.path.join(self.tmp, "w", "pin.txt"), self.PIN)
+        out = os.path.join(self.tmp, "w", "VERDICTS_envskip.txt")
+        if os.path.exists(out):
+            os.remove(out)
+        script = ("set -uo pipefail\n%s\n"
+                  'env_skip_filter "$1" "$3"; frc=$?; echo "FILTER_RC=$frc"\n'
+                  'c="$1"; [ "$frc" -eq 0 ] && c="$3"\n'
+                  'skip_pin_compare "$c" "$2" >/dev/null; echo "COMPARE_RC=$?"\n') % (fns or self._gate_fns())
+        r = subprocess.run(["bash", "-c", script, "x", v, pin, out], cwd=cwd, capture_output=True, text=True, timeout=120)
+        f = re.search(r"^FILTER_RC=(\d+)$", r.stdout, re.M)
+        c = re.search(r"^COMPARE_RC=(\d+)$", r.stdout, re.M)
+        self.assertIsNotNone(f, r.stdout + r.stderr)
+        self.assertIsNotNone(c, r.stdout + r.stderr)
+        txt = self._r(out) if os.path.exists(out) else None
+        return int(f.group(1)), int(c.group(1)), r.stdout, txt
+
+    def _verd(self, extra=()):
+        return self.BASE + "".join(x + "\n" for x in extra)
+
+    # ---- B1: the filter ------------------------------------------------------------------------------------
+    def test_b1_precondition_the_old_gate_failed_this_run(self):
+        # the same comparison WITHOUT the filter is what the gate did before: rc 1 (rows that used to run now skip)
+        fns = self._gate_fns()
+        v = self._wr(os.path.join(self.tmp, "p", "VERDICTS.txt"), self._verd(self.FIVE))
+        pin = self._wr(os.path.join(self.tmp, "p", "pin.txt"), self.PIN)
+        r = subprocess.run(["bash", "-c", fns + '\nskip_pin_compare "$1" "$2"; echo "RC=$?"', "x", v, pin],
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("RC=1", r.stdout, r.stdout + r.stderr)
+        self.assertIn("TR12_VIZ=SKIP:matplotlib-absent", r.stdout)
+
+    def test_b1_absent_modules_make_a_named_environment_skip(self):
+        for kind in ("absent", "absent_numpy"):
+            with self.subTest(kind=kind):
+                frc, crc, out, txt = self._filter(self._verd(self.FIVE), kind)
+                self.assertEqual((frc, crc), (0, 0), out)
+                self.assertIsNotNone(txt)
+                for line in self.FIVE:
+                    self.assertNotIn(line, txt.split("\n"))
+                    self.assertIn(line, out, "the left-out rows are listed by name")
+                self.assertEqual([l for l in txt.split("\n") if l], [l for l in self.BASE.split("\n") if l],
+                                 "every other line is kept, in order")
+                self.assertIn("left out of the skip-pin comparison, not passed", out)
+
+    def test_b1_present_broken_or_missing_dependency_is_not_an_environment_skip(self):
+        for kind in ("present", "broken", "dep_absent"):
+            with self.subTest(kind=kind):
+                frc, crc, out, txt = self._filter(self._verd(self.FIVE), kind)
+                self.assertEqual((frc, crc), (3, 1), out)
+                self.assertIsNone(txt, "no filtered copy is written")
+                self.assertIn("import probe reads %s" % ("PRESENT" if kind == "present" else "BROKEN"), out)
+
+    def test_b1_only_the_exact_five_lines_qualify(self):
+        cases = (
+            ("no VIZ skip at all", (), 3, 0),
+            ("a different VIZ skip", ("TR12_VIZ=SKIP:no-consumer-output",) + self.FIVE[1:], 3, 1),
+            ("one aggregate missing", self.FIVE[:4], 3, 1),
+            ("an aggregate with another value", self.FIVE[:4] + ("TR12_V5=SKIP:leg-TR12_V3_FIG",), 3, 1),
+            ("V3 posing as a figure aggregate (filtered, but the V3 line is still held to the pin)", self.FIVE + ("TR12_V3=SKIP:leg-TR12_VIZ",), 0, 1),
+            ("a VIZ line repeated", self.FIVE + (self.FIVE[0],), 3, 1),
+        )
+        for name, extra, want_f, want_c in cases:
+            with self.subTest(case=name):
+                frc, crc, out, txt = self._filter(self._verd(extra), "absent")
+                self.assertEqual((frc, crc), (want_f, want_c), out)
+
+    def test_b1_every_other_new_skip_still_fails_the_pin(self):
+        frc, crc, out, txt = self._filter(self._verd(self.FIVE + ("TR12_Q4=SKIP:no-profile-tsv",)), "absent")
+        self.assertEqual((frc, crc), (0, 1), out)
+        self.assertIn("TR12_Q4=SKIP:no-profile-tsv", txt)
+
+    def test_b1_unreadable_verdicts_is_an_error(self):
+        fns = self._gate_fns()
+        r = subprocess.run(["bash", "-c", fns + '\nenv_skip_filter "$1" "$2"; echo "RC=$?"', "x",
+                            os.path.join(self.tmp, "absent.txt"), os.path.join(self.tmp, "o.txt")],
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("RC=2", r.stdout, r.stdout + r.stderr)
+
+    # ---- B1: the wiring ------------------------------------------------------------------------------------
+    def _caller(self):
+        src = self._r(self.GATE)
+        a = src.index('ENV_SKIP=NONE; ENV_SKIP_VERD="$WORK/out/VERDICTS.txt"\n')
+        b = src.index("if grep -qx 'TR12_REPRO=PASS' \"$WORK/out/VERDICTS.txt\" 2>/dev/null; then\n  sed -n", a)
+        return src[a:b]
+
+    def _run_caller(self, mode, stub_rc):
+        work = os.path.join(self.tmp, "cw_%s_%d" % (mode.strip("-") or "plain", stub_rc))
+        self._wr(os.path.join(work, "out", "VERDICTS.txt"), self._verd(self.FIVE))
+        script = ("set -uo pipefail\nWORK=%s; MODE=%s\n"
+                  "env_skip_filter(){ [ %d -eq 0 ] && : > \"$2\"; return %d; }\n%s\n"
+                  'echo "REACHED ENV_SKIP=$ENV_SKIP VERD=${ENV_SKIP_VERD##*/}"\n') % (
+            shlex.quote(work), shlex.quote(mode), stub_rc, stub_rc, self._caller())
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout
+
+    def test_b1_wiring_token_and_compared_copy(self):
+        rc, out = self._run_caller("", 0)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent", out.split("\n"))
+        self.assertIn("REACHED ENV_SKIP=matplotlib-absent VERD=VERDICTS_envskip.txt", out)
+        rc, out = self._run_caller("", 3)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("TR12_REPRO_GATE_ENV_SKIP=NONE", out.split("\n"))
+        self.assertIn("REACHED ENV_SKIP=NONE VERD=VERDICTS.txt", out)
+        rc, out = self._run_caller("", 2)
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(out.strip().split("\n")[-1], "TR12_REPRO_GATE=ERROR")
+
+    def test_b1_stamp_refuses_an_environment_skip(self):
+        rc, out = self._run_caller("--stamp", 0)
+        self.assertEqual(rc, 1, out)
+        lines = out.strip().split("\n")
+        self.assertEqual(lines[-2:], ["TR12_STAMP_REFUSED=ENV-SKIP", "TR12_REPRO_GATE=FAIL"])
+        self.assertNotIn("REACHED", out)
+        rc, out = self._run_caller("--stamp", 3)
+        self.assertEqual(rc, 0, "control: --stamp with no environment skip goes on\n" + out)
+        self.assertIn("REACHED ENV_SKIP=NONE", out)
+
+    def test_b1_the_compare_reads_the_filtered_copy(self):
+        src = self._r(self.GATE)
+        self.assertIn('  elif ! skip_pin_compare "$ENV_SKIP_VERD" "$SKIPPIN"; then', src)
+        self.assertNotIn('  elif ! skip_pin_compare "$WORK/out/VERDICTS.txt" "$SKIPPIN"; then', src)
+        self.assertLess(src.index('ENV_SKIP=NONE; ENV_SKIP_VERD='), src.index('  elif ! skip_pin_compare "$ENV_SKIP_VERD"'))
+        # the Q-712 extraction still finds the stamp block, and the new code is not inside it
+        m = re.search(r'(?ms)^  if \[ "\$MODE" = "--stamp" \]; then\n(.*?)^  elif ! skip_pin_compare', src)
+        self.assertIsNotNone(m)
+        self.assertNotIn("ENV_SKIP", m.group(1))
+        self.assertIn("skip_pin_write", m.group(1))
+
+    def test_b1_line_cited_lines_did_not_move(self):
+        lines = self._r(self.GATE).split("\n")
+        self.assertIn("documentation/VERIFY.md defines no branch", lines[12], "lines 13-14 (VERIFY.md)")
+        self.assertIn("printf 'TR12_A=PASS", lines[563], "line 564 (DOC_GATE_EMITTED_SURFACE_OPEN.tsv) is the fixture literal")
+        self.assertIn("bash ./scripts/q422_ratio_columns_gate.sh", lines[687], "line 688 (q422_ratio_columns_gate.sh)")
+        self.assertTrue(lines[809].startswith('./scripts/tr12_repro.sh --n9 --solve "$WORK/solve"'), "line 810 (tr12_repro.sh)")
+
+    def test_b1_token_rows_and_time(self):
+        dev = self._r("documentation/DEVELOPMENT.md")
+        self.assertIn("| `TR12_REPRO_GATE_CURRENT` · `TR12_REPRO_GATE_ENV_SKIP` | `tr12_repro_gate.sh --check` · `tr12_repro_gate.sh` |", dev)
+        self.assertIn("which is fingerprinted. `TR12_REPRO_GATE_ENV_SKIP` (`tr12_repro_gate.sh`, plain and `--stamp`): `matplotlib-absent` \\| `NONE`, whole line,", dev)
+        self.assertEqual(dev.count("\n"), 3037, "line-neutral (TestBatchFT3fDocs)")
+        self.assertIn("· `ERROR-NO-LOCK` (Q-544) · `ENV-SKIP` (a box without matplotlib or numpy did not run the five figure rows,", dev)
+        tr12 = self._r("reports/TR12_QUERY_PROGRAM.md")
+        self.assertIn("#   battery.  About 7 minutes on two cores; no ladder data, no\n", tr12)
+        self.assertIn("it prints TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent beside its verdict\n", tr12)
+        self.assertIn("  gate (about 7 minutes on two cores, no network): `scripts/tr12_repro_gate.sh`", tr12)
+        self.assertNotIn("~2 minutes on two cores", tr12)
+        self.assertNotIn("~2 minutes on two cores", self._r(self.GATE))
+        src = self._r(self.GATE)
+        for tok in ("TR12_REPRO_GATE_ENV_SKIP=$ENV_SKIP", "TR12_STAMP_REFUSED=ENV-SKIP"):
+            self.assertIn(tok, src)
+
+    # ---- item 4: run_replicates.sh -------------------------------------------------------------------------
+    def test_item4_launcher_default_does_not_overwrite_the_shipped_replicates(self):
+        rel = "reports/evidence/q374_se_replicates"
+        root = os.path.join(self.tmp, "tree")
+        shutil.copytree(os.path.join(self.ROOT, rel), os.path.join(root, rel))
+        before = {f: hashlib.sha256(open(os.path.join(root, rel, f), "rb").read()).hexdigest()
+                  for f in os.listdir(os.path.join(root, rel)) if f.endswith(".out")}
+        self.assertEqual(len(before), 12, "precondition: twelve shipped replicates")
+        fake = self._wr(os.path.join(self.tmp, "bin", "fake_solve"), "#!/bin/sh\necho fake estimator\n")
+        os.chmod(fake, 0o755)
+        env = {k: v for k, v in os.environ.items() if k != "OUT"}
+        env.update(BIN=fake, TMPDIR=self.tmp)
+        r = subprocess.run(["bash", os.path.join(rel, "run_replicates.sh")], cwd=root, capture_output=True, text=True,
+                           timeout=120, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        after = {f: hashlib.sha256(open(os.path.join(root, rel, f), "rb").read()).hexdigest() for f in before}
+        self.assertEqual(after, before, "the shipped replicates were overwritten")
+        m = re.search(r"^REPLICATES_OUT=(.+)$", r.stdout, re.M)
+        self.assertIsNotNone(m, r.stdout)
+        out = m.group(1)
+        self.assertTrue(out.startswith(self.tmp + os.sep), out)
+        self.assertEqual(sorted(os.listdir(out)), sorted("rep%02d_seed%d.out" % (k, k) for k in range(1, 13)))
+        self.assertEqual(r.stdout.count("file=%s/" % out), 12)
+
+    def test_item4_recipes_name_the_fresh_directory(self):
+        rd = self._r("reports/evidence/q374_se_replicates/README.md")
+        self.assertIn("ulimit -s unlimited; export OUT=$(mktemp -d); bash reports/evidence/q374_se_replicates/run_replicates.sh\n"
+                      "python3 reports/evidence/q374_se_replicates/analyze.py \"$OUT\"   # the shipped replicates are not overwritten\n", rd)
+        me = self._r("reports/METHODS.md")
+        self.assertIn("(reproduce: `ulimit -s unlimited; export OUT=$(mktemp -d); bash reports/evidence/q374_se_replicates/run_replicates.sh`, then\n"
+                      "  `python3 reports/evidence/q374_se_replicates/analyze.py \"$OUT\"`; the script writes to that fresh directory, not over the shipped replicates).", me)
+        self.assertNotIn("analyze.py reports/evidence/q374_se_replicates`", me)
+
+    # ---- B2, B3, B4, F1-F5, items 1 and 2: pages -------------------------------------------------------------
+    def test_b4_f2_readme_lean_paragraph(self):
+        t = self._r("README.md")
+        self.assertIn("2026-08-04 and passed, together with `python3 tests.py` and `lean lean/KingWen.lean`\n"
+                      "as recorded on that date. Run from the repo root, that command uses elan's *default* toolchain rather than\n", t)
+        self.assertIn("and where elan has no default toolchain it stops with `no default toolchain configured`. To check the proofs, run\n"
+                      "`cd lean && lean KingWen.lean`: it uses the pinned toolchain, exits 0 and prints only its `#print axioms` lines, none naming `sorryAx` "
+                      "(time and memory: [lean/README.md](lean/README.md) §\"Verify yourself\").", t)
+        self.assertNotIn("(silent, i.e. all theorems check)", t)
+        self.assertIn("\n## Verify yourself\n", self._r("lean/README.md"), "the section the link names exists")
+
+    def test_b2_b3_commands_carry_their_argument(self):
+        self.assertIn("the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest ./solve`)",
+                      self._r("reports/TR3_REPRODUCIBLE_ENUMERATION.md"))
+        tr2 = self._r("reports/TR2_THE_RULES_CONFLICT.md")
+        self.assertIn("(`python3 sat.py --emit-cnf moore-strict-near-3 f.cnf`,", tr2)
+        self.assertNotIn("--emit-cnf moore-strict-near-3`", tr2)
+        cnf = os.path.join(self.tmp, "f.cnf")
+        r = subprocess.run([sys.executable, "sat.py", "--emit-cnf", "moore-strict-near-3", cnf], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stdout[-500:] + r.stderr[-500:])
+        with open(cnf, encoding="utf-8") as fh:
+            self.assertTrue(any(l.startswith("p cnf ") for l in fh), "the emitted file has a CNF header")
+
+    def test_f3_tr8_prints_what_the_page_says(self):
+        tr8 = self._r("reports/TR8_REORDERING_REVISITED.md")
+        m = re.search(r'```\n\s*(python3 -c "import solve; p=solve\.pair_null_gender_le2_exact\(\); print\(p, \'=\', float\(p\)\)")\n\s*```\n\s*→ `([^`]+)`', tr8)
+        self.assertIsNotNone(m, "precondition: the TR-8 one-liner and its arrow text are found")
+        self.assertEqual(m.group(2), "47/445740 = 0.0001054426347197918")
+        r = subprocess.run(["bash", "-c", m.group(1)], cwd=self.ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), m.group(2))
+
+    def test_f1_reproduce_table_keeps_only_the_bin_column(self):
+        t = self._r("documentation/REPRODUCE.md")
+        self.assertIn("| directory | `*.bin` only (bytes) |\n|---|--:|\n| f (`out13`) | 1,142,284 |\n"
+                      "| g (`g13`) | 1,361,524 |\n| t (`t13`) | 1,142,284 |\n", t)
+        for old in ("1,711,922", "1,613,364", "`du -sb` (all files)"):
+            self.assertNotIn(old, t)
+
+    def test_f4_f5_f5_readme_comments(self):
+        t = self._r("reports/evidence/f5/README.md")
+        self.assertIn("diff f5_modec_fiber.out /tmp/f5_modec_fiber_rerun.out   # differs only in the three annotation lines 199-201 (NumPy 2.0 or later)\n", t)
+        self.assertIn("> /tmp/f5_pair_only_fiber_rerun.out      # ~21 s, needs NumPy 2.0 or later (Ubuntu 24.04's apt numpy is 1.26 and prints the scalars differently)\n", t)
+        self.assertNotIn("/tmp/f5_modec_fiber_rerun.out   # byte-identical", t)
+        with open(os.path.join(self.ROOT, "reports/evidence/f5/f5_modec_fiber.out"), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        self.assertTrue(all(lines[i].startswith("#") for i in (198, 199, 200)), "lines 199-201 of the archived file are the # annotations")
+
+    def test_item1_kissat_and_drat_trim_in_build_prerequisites(self):
+        dev = self._r("documentation/DEVELOPMENT.md")
+        sec = dev.split("\n## Build prerequisites\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("\n- **kissat and drat-trim** (only for the SAT and DRAT legs) — `sat.py --witness`, every `kissat` and `drat-trim` command", sec)
+        self.assertIn("`git clone --depth 1 --branch rel-4.0.4 https://github.com/arminbiere/kissat` and "
+                      "`git clone --depth 1 https://github.com/marijnheule/drat-trim`; run `./configure` and then `make` in `kissat/`, and `make` in "
+                      "`drat-trim/`; then put the two binaries on `PATH`, for example `sudo cp kissat/build/kissat drat-trim/drat-trim /usr/local/bin/`", sec)
+        self.assertIsNone(re.search(r"kissat[^|;]*&&", sec), "GATE 93 R17: no && after a kissat command")
+        self.assertIn("  `LEAN_ID=`. Memory matters: the heaviest files need ~10 GB free RAM to verify (an 8 GB host cannot check\n", sec)
+        self.assertIn("| SAT solver | kissat 4.0.4 (build from source) |", self._r("reports/METHODS.md"), "METHODS records 4.0.4")
+        self.assertLess(sec.index("sudo apt-get install -y build-essential zlib1g-dev"), sec.index("kissat"),
+                        "the apt block stays the section's first code block")
+
+    def test_item2_decoy_fences_carry_the_stack_limit(self):
+        for rel, indent in (("reports/TR9_PRICING_THE_CONSTRAINTS.md", "  "), ("reports/evidence/decoy/README.md", "")):
+            with self.subTest(page=rel):
+                t = self._r(rel)
+                self.assertIn("%s```\n%sulimit -s 16384; python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \\\n"
+                              % (indent, indent), t)
+                self.assertNotIn("```\n%spython3 solve.py --extraction-null 1000" % indent, t)
 
 
 if __name__ == "__main__":

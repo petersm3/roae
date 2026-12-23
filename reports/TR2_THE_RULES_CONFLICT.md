@@ -202,7 +202,7 @@ ordering exists within two slot-edits of King Wen; `moore-strict-near-3` → **S
 A three-slot footprint — the 22↔23 transposition, an orientation flip at pair 8, and an orientation flip of pair 22 in its new slot 22 (without that last flip the ordering keeps one rhythm break) — and two of the
 three changed slots sit at the very anomaly Moore identified. ⚠ **[CORRECTED 2026-09-03 — this read
 "Three adjacent-position edits" (Codex V2-F04 #7). That is neither the certified quantity nor the
-witness's geometry. The `-near-<k>` target suffix (`python3 sat.py --emit-cnf moore-strict-near-3`,
+witness's geometry. The `-near-<k>` target suffix (`python3 sat.py --emit-cnf moore-strict-near-3 f.cnf`,
 not a flag) encodes "differs from KW in at most k SLOTS" — slots whose
 (pair, orientation) content changed — not a count of adjacent moves; the sentence immediately above
 already says "slot-edits". And the edits are not adjacent: re-measured against the published witness

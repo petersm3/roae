@@ -3,13 +3,13 @@
 # estimator at 10^7 probes each, run SERIALLY. Seeds are the explicit list 1..12.
 # Reproduce (from the repo root, with ./solve built from solve.c as documented in
 # documentation/SOLVE.md; the estimator needs a >=16 MB stack):
-#   ulimit -s unlimited; bash reports/evidence/q374_se_replicates/run_replicates.sh
+#   ulimit -s unlimited; export OUT=$(mktemp -d); bash reports/evidence/q374_se_replicates/run_replicates.sh
 # Thread count is PART OF THE SAMPLE (per-worker seed = base ^ ((i+1)*0x9E3779B97F4A7C15));
 # the archived replicates ran at SOLVE_THREADS=2. Output is byte-identical only at
 # identical (probes, threads, seed).
 set -u
 BIN=${BIN:-./solve}
-OUT=${OUT:-reports/evidence/q374_se_replicates}
+OUT=${OUT:-$(mktemp -d)} || exit 2; echo "REPLICATES_OUT=$OUT"   # Q-1350: the default is a fresh directory, never the shipped replicates beside this script
 PROBES=${PROBES:-10000000}
 fails=0   # D860 (Codex F02-010#3): never inherit a count from the environment
 for SEED in 1 2 3 4 5 6 7 8 9 10 11 12; do

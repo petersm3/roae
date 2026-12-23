@@ -14142,3 +14142,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. Found and worded by
   Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5), which found the SYMMETRY_SEARCH.md
   place. OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — Q-1350: what a fresh machine met when it ran the published commands
+
+- **The TR-12 gate (CX-37J-V).** On the documented setup, without matplotlib, `scripts/tr12_repro_gate.sh` ended
+  `TR12_REPRO_GATE=FAIL` although every executed row passed: the battery's named skip of the five figure rows was not
+  in the skip pin. The gate now treats exactly those five rows as a named environment skip when its own probe finds
+  matplotlib or numpy absent, prints `TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent|NONE`, and refuses `--stamp` there
+  (`TR12_STAMP_REFUSED=ENV-SKIP`). Every other skip is still held to the pin. TR-12 gives the time as about 7 minutes
+  on two cores.
+- **Commands and outputs (CX-37J-V).** TR-3's `--extended-selftest` and TR-2's `--emit-cnf` now carry their argument;
+  README.md gives `cd lean && lean KingWen.lean` and states what it prints; TR-8's arrow text is what Python prints;
+  the f5 evidence README says which reruns differ and that they need NumPy 2.0 or later; REPRODUCE.md's size table
+  keeps only the exact `*.bin` column.
+- **Setup (CX-37J-V).** DEVELOPMENT.md's Build prerequisites names kissat and drat-trim with their build commands;
+  the decoy recipe carries `ulimit -s 16384`; `run_replicates.sh` writes to a fresh directory instead of over the
+  shipped replicates. The two frozen C8-screen definition checks are not edited (pinned by digest).
+- **Tests.** `TestQ1350ReproAuditFixes` is new; it fails on the parent tree.
+- No line cited elsewhere moves. No canonical sha, count, verdict, theorem or archived output changed.
+  `_GATE_STAMP.txt` is restamped. Found and given fixes by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude
+  Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

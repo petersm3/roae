@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 333 dated sections, 13 of them among the 257 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 334 dated sections, 13 of them among the 258 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -362,6 +362,7 @@
 | 331 | 2026-12-21 | iso | 14095 | [open](HISTORY.md#2026-12-21--testspy-without-graphviz-dot-or-numpy-two-test-classes-now-skip-by-name-instead-of-failing) 2026-12-21 — tests.py: without graphviz `dot` or numpy, two test classes now skip by name instead of failing |
 | 332 | 2026-12-21 | iso | 14112 | [open](HISTORY.md#2026-12-21--q-1318-the-setup-pages-state-what-a-fresh-machine-measured) 2026-12-21 — Q-1318: the setup pages state what a fresh machine measured |
 | 333 | 2026-12-22 | iso | 14129 | [open](HISTORY.md#2026-12-22--six-sentences-brought-into-line-with-corrections-already-made-tr-6-tr-5-tr-1-claims_decidedmd-symmetry_searchmd) 2026-12-22 — six sentences brought into line with corrections already made (TR-6, TR-5, TR-1, CLAIMS_DECIDED.md, SYMMETRY_SEARCH.md) |
+| 334 | 2026-12-23 | iso | 14146 | [open](HISTORY.md#2026-12-23--q-1350-what-a-fresh-machine-met-when-it-ran-the-published-commands) 2026-12-23 — Q-1350: what a fresh machine met when it ran the published commands |
 
 ## Sections with no date in the heading, in file order
 

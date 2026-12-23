@@ -352,7 +352,7 @@ count C4-opened orderings. "Holds C1, C2 and C4 fixed" below holds for the count
 - Decoy control at the C5 layer (2026-09-04; §2 population context, §4). Sampler and estimator are both shipped, and the run is their composition on a binary built from this repository's `solve.c` (stack limit as for every `--estimate-knuth` command — `ulimit -s 16384` suffices). **The thread count is load-bearing:** Knuth seeds are per-thread, so `SOLVE_THREADS=2` reproduces the archived estimates digit-for-digit (checked on rows 1–3, 5, 204 and 205 of the archived file, including the King Wen-multiset row; `SOLVE_THREADS=1` gives different digits), while another thread count reproduces the percentile only to within the estimator's sampling error on each decoy, which is not uniform: over the 999 nonzero rows the printed relative standard error has median 5.30 %, 95th percentile ≈21 % and maximum 100 %, with 710 rows above 4 % ([evidence/decoy/README.md](evidence/decoy/README.md)). ⚠ *Corrected 2026-09-25 (Codex v3 review, V3B-12#18): this sentence gave the single figure the decoy README withdrew on 2026-09-24. Re-measured by replaying all 1,000 rows with the command below at `SOLVE_THREADS=2` and reading each `relerr=`; every archived estimate reproduced digit for digit.*
 
   ```
-  python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \
+  ulimit -s 16384; python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \
     | grep -v '^EXTRACTION_NULL' \
     | while read m; do
         SOLVE_THREADS=2 SOLVE_KNUTH_C5_BUDGET=$m ./solve --estimate-knuth 100000 \

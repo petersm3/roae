@@ -160,10 +160,10 @@ gcc -O3 -pthread -fopenmp -march=native -o solve solve.c -lm -lz
 It must print `403f7202a33a9337b781f4ee17e497d5c0773c2656e16fa0db87eeccd6f3332e`. A different digest
 is a finding. This recipe was executed end to end from a fresh clone on
 2026-08-04 and passed, together with `python3 tests.py` and `lean lean/KingWen.lean`
-(silent, i.e. all theorems check). Run from the repo root, that command uses elan's *default* toolchain rather than
+as recorded on that date. Run from the repo root, that command uses elan's *default* toolchain rather than
 `lean/lean-toolchain`, so the record attests a kernel check under the host's default Lean of that day, not
-specifically the pinned 4.31.0. `cd lean && lean KingWen.lean` checks under the pinned toolchain, and `verify_all.sh` §4 runs
-from `lean/` and prints the kernel it used as `LEAN_ID=`. For `python3 tests.py`, use the build lines in [Quick start](#quick-start) below, which also build `./verify`.
+specifically the pinned 4.31.0, and where elan has no default toolchain it stops with `no default toolchain configured`. To check the proofs, run
+`cd lean && lean KingWen.lean`: it uses the pinned toolchain, exits 0 and prints only its `#print axioms` lines, none naming `sorryAx` (time and memory: [lean/README.md](lean/README.md) §"Verify yourself"). `verify_all.sh` §4 runs from `lean/` and prints the kernel it used as `LEAN_ID=`. For `python3 tests.py`, use the build lines in [Quick start](#quick-start) below, which also build `./verify`.
 
 **Where to start.** Four doors, by reader:
 

@@ -9,7 +9,7 @@ rejected), the target's own 63-transition Hamming multiset was handed to the shi
 C5 budget and |C1∩C2∩C4∩C5(target)| was estimated:
 
 ```
-python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \
+ulimit -s 16384; python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \
   | grep -v '^EXTRACTION_NULL' \
   | while read m; do
       SOLVE_THREADS=2 SOLVE_KNUTH_C5_BUDGET=$m ./solve --estimate-knuth 100000 \

@@ -225,7 +225,7 @@ no throughput measurement supports; and the citation above was pinned by line nu
 gone stale, so it is now given by section.
 
 The defect worth dwelling on is the **eviction-resume bug**. It was found by targeted testing rather
-than observed in production, reproduced deterministically with a regression test (the budget-extension resume gate `./solve --selftest-resume`, and the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest`), and
+than observed in production, reproduced deterministically with a regression test (the budget-extension resume gate `./solve --selftest-resume`, and the SIGTERM-mid-walk subtest of `python3 solve.py --extended-selftest ./solve`), and
 fixed. That is ordinary engineering. What followed is the part we consider the heart of the discipline:
 because the defect *could* have corrupted the published 560T artifact, and because "could have" is not a
 state a scientific record may rest in, the entire campaign was **re-run from scratch on the fixed

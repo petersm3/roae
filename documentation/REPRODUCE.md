@@ -100,11 +100,11 @@ with (see [TR-12](../reports/TR12_QUERY_PROGRAM.md) §R Stage G). `--kc-t-build 
 ./solve --kc-build kc13 --f1-pairs 13 && ./solve --kc-count kc13   # KC COUNT n=13 = 2063395607040
 ```
 
-| directory | `du -sb` (all files) | `*.bin` only |
-|---|--:|--:|
-| f (`out13`) | — | 1,142,284 |
-| g (`g13`) | 1,711,922 | 1,361,524 |
-| t (`t13`) | 1,613,364 | 1,142,284 |
+| directory | `*.bin` only (bytes) |
+|---|--:|
+| f (`out13`) | 1,142,284 |
+| g (`g13`) | 1,361,524 |
+| t (`t13`) | 1,142,284 |
 
 The g root, `g0`, equals the n=13 total printed by the f run. At n=31 the full form of this
 check is the f·g cut identity, which `./solve --kc-g-check FDIR GDIR` prints at every layer.

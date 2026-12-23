@@ -15,8 +15,8 @@ all twelve ran at `SOLVE_THREADS=2`, recorded on each `KNUTH-ESTIMATE … thread
 **Reproduce (from the repo root; the estimator needs a ≥16 MB stack):**
 ```
 gcc -O3 -pthread -fopenmp -o solve solve.c -lm -lz
-ulimit -s unlimited; bash reports/evidence/q374_se_replicates/run_replicates.sh
-python3 reports/evidence/q374_se_replicates/analyze.py reports/evidence/q374_se_replicates
+ulimit -s unlimited; export OUT=$(mktemp -d); bash reports/evidence/q374_se_replicates/run_replicates.sh
+python3 reports/evidence/q374_se_replicates/analyze.py "$OUT"   # the shipped replicates are not overwritten
 ```
 Each replicate is `SOLVE_THREADS=2 SOLVE_KNUTH_SCORE_DAV=1 SOLVE_KNUTH_SEED=<k> ./solve --estimate-knuth 10000000`
 with stdout+stderr captured to `rep<kk>_seed<k>.out`. Output is byte-identical only at identical

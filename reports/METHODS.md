@@ -192,8 +192,8 @@ which is what produced every published figure — with the divergence disclosed:
   Var(m) ≈ [ΣW²I·(1−2m) + m²·ΣW²]/(ΣW)², exact for 0/1 indicators). Validated 2026-09-02 against 12
   independent-seed replicates at 10⁷ probes — `SOLVE_KNUTH_SEED` = 1, 2, …, 12 at `SOLVE_THREADS=2`,
   archived with the run script, the ratio script and a README under `evidence/q374_se_replicates/`
-  (reproduce: `ulimit -s unlimited; bash reports/evidence/q374_se_replicates/run_replicates.sh`, then
-  `python3 reports/evidence/q374_se_replicates/analyze.py reports/evidence/q374_se_replicates`).
+  (reproduce: `ulimit -s unlimited; export OUT=$(mktemp -d); bash reports/evidence/q374_se_replicates/run_replicates.sh`, then
+  `python3 reports/evidence/q374_se_replicates/analyze.py "$OUT"`; the script writes to that fresh directory, not over the shipped replicates).
   Printed SE ÷ replicate SD for the seven non-degenerate `at=` masses: 0.75 / 0.92 / 0.91 / 1.02 /
   0.69 / 1.56 / 1.44 (termruns / compmirror / trigarray / palnbr / rotinv / pureplace / asymhalf) —
   six of seven inside the 12-replicate chi-square 95% band [0.71, 1.70]; `leaves_canonical` 1.38, in-band.

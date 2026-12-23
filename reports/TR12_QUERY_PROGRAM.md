@@ -1706,8 +1706,8 @@ scripts/tr12_repro_gate.sh --check  # currency check (milliseconds, no build): d
                                     #   PASS?   TR12_REPRO_GATE_CURRENT=YES|NO|UNKNOWN
 scripts/tr12_repro_gate.sh          # the full gate: EXTRACTS the published build line from
                                     #   documentation/VERIFY.md, builds with it, runs the n=9
-                                    #   battery.  ~2 minutes on two cores; no ladder data, no
-                                    #   network, no disk beyond the repo
+                                    #   battery.  About 7 minutes on two cores; no ladder data, no
+                                    #   network, no disk beyond the repo. Without matplotlib and numpy (not project dependencies) its five figure rows skip and it prints TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent beside its verdict
 ./solve --kc-build D --f1-pairs 13 && ./solve --kc-count D
                                     # the n=13 exact count witness: prints 2063395607040
                                     #   (documentation/QUERY_INVENTORY.md §count witnesses);
@@ -2765,7 +2765,7 @@ fails on this document's own tokens).
   verbatim against the committed goldens in `scripts/tr12_expected/n9/`, `QUERY_DRYRUN=PASS` on
   success, skips reported explicitly, non-zero exit on any mismatch. Currency check (milliseconds,
   no build): `scripts/tr12_repro_gate.sh --check` → `TR12_REPRO_GATE_CURRENT=YES|NO|UNKNOWN`. Full
-  gate (~2 minutes on two cores, no network): `scripts/tr12_repro_gate.sh`, which **extracts** the
+  gate (about 7 minutes on two cores, no network): `scripts/tr12_repro_gate.sh`, which **extracts** the
   published build line from `documentation/VERIFY.md` rather than trusting a copy.
 - **The exact-count witness at n=13** — `./solve --kc-build D --f1-pairs 13 && ./solve --kc-count D`
   prints `2063395607040` (~352 ms to build, ~9 ms to count).

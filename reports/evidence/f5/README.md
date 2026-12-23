@@ -33,12 +33,12 @@ python3 solve.py --vdb-verify       # vdb_nucorient: 29 OK
 # Mode C — exact fiber analysis (dispositive; this directory):
 cd reports/evidence/f5
 python3 f5_modec_fiber.py > /tmp/f5_modec_fiber_rerun.out
-diff f5_modec_fiber.out /tmp/f5_modec_fiber_rerun.out   # byte-identical
+diff f5_modec_fiber.out /tmp/f5_modec_fiber_rerun.out   # differs only in the three annotation lines 199-201 (NumPy 2.0 or later)
 python3 f5_ground_truth.py                              # 11/11 OK, PASS
 
 # The 2026-07-26 two-opening re-check (this directory; both exercised 2026-09-04
 # from this published copy, byte-identical to the archived output):
-python3 f5_pair_only_fiber.py    > /tmp/f5_pair_only_fiber_rerun.out      # ~21 s, needs numpy
+python3 f5_pair_only_fiber.py    > /tmp/f5_pair_only_fiber_rerun.out      # ~21 s, needs NumPy 2.0 or later (Ubuntu 24.04's apt numpy is 1.26 and prints the scalars differently)
 diff f5_pair_only_fiber.out    /tmp/f5_pair_only_fiber_rerun.out          # byte-identical
 python3 f5_pair_only_verify30.py > /tmp/f5_pair_only_verify30_rerun.out   # ~56 s
 diff f5_pair_only_verify30.out /tmp/f5_pair_only_verify30_rerun.out       # byte-identical

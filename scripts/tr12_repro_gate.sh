@@ -34,10 +34,10 @@
 # when a newer stamp appeared meanwhile: TR12_STAMP_REFUSED=INPUT-CHANGED-MID-RUN |
 # NEWER-STAMP-PRESENT | ERROR-CANNOT-MEASURE, whole-line, beside TR12_REPRO_GATE=FAIL|ERROR.
 # It also refuses when ANOTHER --stamp already holds the writer lock (Q-544, below):
-# TR12_STAMP_REFUSED=LOCKED | ERROR-NO-LOCK, beside TR12_REPRO_GATE=ERROR. Skip pin (Q-712): EMPTY-SKIP-SET | ERROR-PIN-WRITE.
+# TR12_STAMP_REFUSED=LOCKED | ERROR-NO-LOCK, beside TR12_REPRO_GATE=ERROR. Skip pin (Q-712): EMPTY-SKIP-SET | ERROR-PIN-WRITE. Q-1350: ENV-SKIP (below).
 #
 # --check is the cheap leg (milliseconds, no build) that other checks call on every run. The full
-# gate is ~2 minutes on two cores and needs no ladder data, no disk and no network.
+# gate is about 7 minutes on two cores (Q-1350: measured 391 s and 431 s on 2 vCPU) and needs no ladder data, no disk and no network.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 STAMP=scripts/tr12_expected/_GATE_STAMP.txt
@@ -864,6 +864,60 @@ skip_pin_write(){ # $1 = VERDICTS.txt  $2 = pin file ; rc 0 written / 1 refused 
   rm -f "$tmp"
   echo "  [ok] pinned $(printf '%s\n' "$obs" | grep -c .) skip/pending rows into $pin"
 }
+# Q-1350 B1 (2026-12-22; Fable's third-party reproduction audit). matplotlib and numpy are not project
+# dependencies, and the battery reports their absence as a named skip: TR12_VIZ=SKIP:matplotlib-absent,
+# which the figure aggregates V1, V2, V4 and V5 inherit as SKIP:leg-TR12_VIZ. The pin records those five
+# rows as run, so on the documented setup this gate ended FAIL ("rows that used to RUN now SKIP") although
+# every executed row passed. They are now a named ENVIRONMENT skip with its own token,
+# TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent|NONE, on three conditions: the battery printed exactly those
+# five lines; this gate's own probe finds that python3 cannot import matplotlib or numpy (a
+# ModuleNotFoundError naming one of them; any other failure is not an absence, as in the battery's
+# py_import_state); and the mode is not --stamp, which refuses (TR12_STAMP_REFUSED=ENV-SKIP), because a box
+# that did not run the figure rows cannot record the skip set. Only those five exact lines leave the
+# compared copy; every other skip is still held to the pin. The figure rows did not run, and the token says so.
+ENV_SKIP_RE='TR12_VIZ=SKIP:matplotlib-absent|TR12_V[1245]=SKIP:leg-TR12_VIZ'
+env_skip_filter(){ # $1 = VERDICTS.txt  $2 = filtered copy ; rc 0 applied (copy written) / 3 not an environment skip / 2 cannot
+  local v="$1" out="$2" lines n o st
+  [ -r "$v" ] || { echo "  [FAIL] environment skip: VERDICTS file unreadable: $v"; return 2; }
+  lines=$(grep -xE "$ENV_SKIP_RE" "$v"); [ "$?" -le 1 ] || { echo "  [FAIL] environment skip: could not read $v"; return 2; }
+  grep -qx 'TR12_VIZ=SKIP:matplotlib-absent' <<<"$lines" || return 3
+  n=$(printf '%s\n' "$lines" | sort -u | grep -c .)
+  if [ "$n" != 5 ] || [ "$(printf '%s\n' "$lines" | grep -c .)" != 5 ]; then
+    echo "  [note] not an environment skip: TR12_VIZ skipped as matplotlib-absent, but the five figure lines are not exactly present ($n distinct)"; return 3
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then st=ABSENT
+  else
+    o=$(PYTHONPATH="$PWD" python3 -c 'import importlib, sys
+m = ["matplotlib", "numpy"]
+try:
+    [importlib.import_module(x) for x in m]
+except ModuleNotFoundError as e:
+    if (e.name or "") in m:
+        print("PY_IMPORT=ABSENT"); sys.exit(0)
+    raise
+print("PY_IMPORT=PRESENT")' 2>/dev/null) && [ "$(grep -c '^PY_IMPORT=' <<<"$o")" = 1 ] && st=$(sed -n 's/^PY_IMPORT=//p' <<<"$o") || st=BROKEN
+    case "$st" in PRESENT|ABSENT) ;; *) st=BROKEN ;; esac
+  fi
+  if [ "$st" != ABSENT ]; then
+    echo "  [note] not an environment skip: the battery skipped TR12_VIZ as matplotlib-absent, but this gate's import probe reads $st"; return 3
+  fi
+  grep -vxE "$ENV_SKIP_RE" "$v" > "$out"; [ "$?" -le 1 ] || { echo "  [FAIL] environment skip: could not write $out"; return 2; }
+  echo "  [ok] environment skip: python3 cannot import matplotlib or numpy (neither is a project dependency), so these"
+  echo "       five figure rows did not run; they are left out of the skip-pin comparison, not passed:"
+  printf '%s\n' "$lines" | sed 's/^/           /'
+  return 0
+}
+ENV_SKIP=NONE; ENV_SKIP_VERD="$WORK/out/VERDICTS.txt"
+if grep -qx 'TR12_REPRO=PASS' "$WORK/out/VERDICTS.txt" 2>/dev/null; then
+  env_skip_filter "$WORK/out/VERDICTS.txt" "$WORK/out/VERDICTS_envskip.txt"; _esrc=$?
+  if [ "$_esrc" -eq 0 ]; then ENV_SKIP=matplotlib-absent; ENV_SKIP_VERD="$WORK/out/VERDICTS_envskip.txt"
+  elif [ "$_esrc" -ne 3 ]; then echo "TR12_REPRO_GATE=ERROR"; exit 2; fi
+  echo "TR12_REPRO_GATE_ENV_SKIP=$ENV_SKIP"
+  if [ "$ENV_SKIP" != NONE ] && [ "--stamp" = "$MODE" ]; then
+    echo "  [FAIL] --stamp on a box without matplotlib or numpy: the figure rows did not run, so this run cannot record the skip set"
+    echo "TR12_STAMP_REFUSED=ENV-SKIP"; echo "TR12_REPRO_GATE=FAIL"; exit 1
+  fi
+fi
 if grep -qx 'TR12_REPRO=PASS' "$WORK/out/VERDICTS.txt" 2>/dev/null; then
   sed -n 's/^rows=/  /p' "$WORK/repro.log" | tail -1
   echo "  [ok] TR12_REPRO=PASS"
@@ -872,7 +926,7 @@ if grep -qx 'TR12_REPRO=PASS' "$WORK/out/VERDICTS.txt" 2>/dev/null; then
     skip_pin_write "$WORK/out/VERDICTS.txt" "$SKIPPIN"; _swrc=$?
     if [ "$_swrc" -eq 1 ]; then echo "TR12_STAMP_REFUSED=EMPTY-SKIP-SET"; echo "TR12_REPRO_GATE=FAIL"; exit 1; fi
     if [ "$_swrc" -ne 0 ]; then echo "TR12_STAMP_REFUSED=ERROR-PIN-WRITE"; echo "TR12_REPRO_GATE=ERROR"; exit 2; fi
-  elif ! skip_pin_compare "$WORK/out/VERDICTS.txt" "$SKIPPIN"; then
+  elif ! skip_pin_compare "$ENV_SKIP_VERD" "$SKIPPIN"; then   # Q-1350: the copy without the five environment-skip lines, when ENV_SKIP is not NONE
     echo "  [FAIL] the battery PASSED its executed rows, but its SKIP set is not the pinned one (above)"
     echo "TR12_REPRO_GATE=FAIL"; exit 1
   fi
