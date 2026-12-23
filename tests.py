@@ -85729,7 +85729,7 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         (SSS, 91, 91, "0555843d8021431a551b818baf8aaec3989107cdae9bd0419440c53927a092cd"),
         (SSS, 113, 113, "2b026be5afd43d217d6944a41f1d92c6652e3c3c7c62d2f092db9ae3ef23f850"),
         (CRIT, 104, 104, "0eec11dc2ba29ad3284e885e4023a211c2bec666f4926c8682215b55fb6bf1a6"),
-        (CRIT, 107, 107, "1f3ae84c44eed279e2343e410787ed8a11425cf8e63464820eb6cee948e91e62"),
+        (CRIT, 107, 107, "0250e51801dab638e8fddaf417f9cc27e1fec008f799d704a2e7f06a06e68ccc"),
         (LB, 28, 30, "9edf509bc6d18de74e9488aebe92cb5a164cddc84313442a7ff6069649e698d0"),
         (GUIDE, 229, 229, "2668b2df35cff72e4d14cf76eac431164200dd0dc2289bf02f8c35f06dfb8747"),
         (BR, 515, 515, "6198d8c73fce9b1bf983675ec213f4c345014ac2a23e0257351e2b22d1dfe1e3"),
@@ -86103,7 +86103,7 @@ class TestQ1328SampleScope(unittest.TestCase):
         (SOLVE, 568, 568, "d935fa266e6d24e8c33fdafffa3015c8b2426e2685e6092dc320f3cd606147da"),
         (SOLVE, 612, 612, "d00e1c3b68a09175af119a09816ef136e1b5111123b691b23ea3c53034ada833"),
         (SOLVE, 693, 693, "c9799d603326cbbcdb27f225e39a9f48bb0b4ed76282429336dab823cffe1072"),
-        (CRIT, 5, 5, "2f67907c84606ae9dfeced8365bac50ebb45666180d7a0ee11535577f381e8fc"),
+        (CRIT, 5, 5, "9b3ed3ca4d31acc087aa51a53ba8ae4f8c7df1ffac292fc4bc4f5810e7674195"),
         (CIT, 2138, 2138, "28ceb75ddbb8898626b123b9936a7ef72754caf5c18b54f373d66876e62b2d9a"),
         (LEAD, 198, 206, "754ace941cfdd0e47896181ecaacca069b18977c6de12865943331388eebcf89"),
         (DEV, 2582, 2583, "94a82d0a8c63f99d4cda9a390c83788f38cf91e91e2e9e005a298915b1555917"),
@@ -87528,7 +87528,7 @@ class TestQ1254AnalyzeScope560T(unittest.TestCase):
     PAGES = ('documentation/PROJECT_OVERVIEW.md', 'documentation/CRITIQUE.md', 'documentation/BOUNDARY_MINIMUM.md', 'documentation/PARTITION_STABILITY_BOUNDARIES.md', 'documentation/SOLVE.md', 'enumeration/LEADERBOARD.md')
     PLACES = (('PO-a', 'documentation/PROJECT_OVERVIEW.md', 109, 'The full `--analyze` pass over the 10.5 B canonical record set was completed 2026-06-11 (3 h 47 m on a 128-core VM with the algorithmic rewrites in commits 8ac5e8f / fe58e71 / bf8d8a5 / c0ec4c3 — see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry).', 'The `--analyze` pass over the 10.5 B canonical record set ran on 2026-06-11 (3 h 47 m on a 128-core VM with the algorithmic rewrites in commits 8ac5e8f / fe58e71 / bf8d8a5 and the progress fix in c0ec4c3 — see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry). The run reached [28] and printed `analyze done in 13631s`. Section [14] started but was skipped when its `malloc(421010879880 bytes)` failed, and [15] did not run. Section [25] reported zero checkpoint entries and [27] reported zero sub-branch commit lines parsed. These two summaries give no measurement of the enumeration\'s sub-branch yields or exhaustion status.'), ('PO-c', 'documentation/PROJECT_OVERVIEW.md', 119, 'Full §[1]–§[28] analyze findings: see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry (public)', 'The run\'s output, section by section: see the tracked log [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log) (its line 749 is the `SKIPPED` line of [14], and it has no [15] heading). Selected findings: see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry (public)'), ('PO-d', 'documentation/PROJECT_OVERVIEW.md', 137, 'Running the orient-coupling generalization analysis (`--analyze` section [14]) across the canonical datasets shows:', 'Section [14] of `--analyze` reported one stored variant per pair-ordering in the archived d2 10T, d3 10T (`f7b8c4fb…`, deprecated) and d3 100T runs. The 560T run skipped [14]; its count of one King Wen record comes from [4].'), ('CRIT-a', 'documentation/CRITIQUE.md', 7, '> **Update (2026-06-11, corrected 2026-07-04): full 560T `--analyze` complete.** `verify.py --jobs 64` PASS on all 10,525,271,997 records. The complete analyze shows: ', '> **Update (2026-06-11, corrected 2026-07-04): 560T `--analyze` run, every section except [14] (skipped) and [15] (not run).** `verify.py --jobs 64` PASS on all 10,525,271,997 records. The analyze run shows: '), ('CRIT-b', 'documentation/CRITIQUE.md', 7, 'Full findings: see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" + [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry.', 'Further findings, and what the run did not print: see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" + [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry.'), ('BM', 'documentation/BOUNDARY_MINIMUM.md', 104, 'For the full §[1]-§[28] 560T findings, see [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md)', 'For the 560T findings, see [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md) (the 560T run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15]; see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results")'), ('PSB', 'documentation/PARTITION_STABILITY_BOUNDARIES.md', 92, 'for the full §[1]-§[28] 560T findings, see `documentation/PROJECT_OVERVIEW.md` §"560T canonical results"', 'for the 560T findings, see `documentation/PROJECT_OVERVIEW.md` §"560T canonical results" (that run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15])'), ('SOLVE', 'documentation/SOLVE.md', 9, 'The 560T `--analyze` pass completed 2026-06-11; findings that re-evaluated at 560T (boundary-minimum analysis, KW vs C3-minimum, top pairwise MI, conditional entropy) are summarized in [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" and in [CRITIQUE.md](CRITIQUE.md) §"Update (2026-06-11, corrected 2026-07-04)". Structural findings depending on KW\'s membership in the canonical set transfer directly to 560T because the 100T set is a strict subset of the 560T set.', 'The 560T `--analyze` pass ran on 2026-06-11, with section [14] skipped and [15] not run. The boundary minimum, top pairwise mutual information and conditional entropy are summarized in [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" and [CRITIQUE.md](CRITIQUE.md) §"Update (2026-06-11, corrected 2026-07-04)". For King Wen\'s C3 of 776 and the observed 560T minimum of 392, see [SOLVE_SUMMARY.md](SOLVE_SUMMARY.md#rule-3). The reported nesting of the 100T and 560T sets is by pair order, with orientation ignored. Section [4] of the 560T log directly confirms King Wen\'s presence. Other findings about the 100T sample require their own evidence at 560T.'), ('LEAD-a', 'enumeration/LEADERBOARD.md', 7, 'updated 2026-06-11 with full 560T [`--analyze`](../documentation/SOLVE_C_CLI.md#--analyze); corrected 2026-07-04):**', 'updated 2026-06-11 with the 560T [`--analyze`](../documentation/SOLVE_C_CLI.md#--analyze) run; corrected 2026-07-04):**'), ('LEAD-b', 'enumeration/LEADERBOARD.md', 7, '[HISTORY.md](../documentation/HISTORY.md) "June 10-11, 2026" entry for the full §[1]–§[28] dump.', '[HISTORY.md](../documentation/HISTORY.md) "June 10-11, 2026" entry for further 560T findings; the 560T run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15].'), ('LEAD-c', 'enumeration/LEADERBOARD.md', 1373, 'CX-37G-L renamed it) points to [HISTORY.md](../documentation/HISTORY.md) "for the full §[1]–§[28] dump".', 'CX-37G-L renamed it) points to [HISTORY.md](../documentation/HISTORY.md) "for further 560T findings"; it used to read "for the full §[1]–§[28] dump".'))   # (key, file, line, old, new)
     NOTES = (('PO-a', 'documentation/PROJECT_OVERVIEW.md', 109, 'The `--analyze` pass over the 10.5 B canonical record set ran on 2026-06-11 (3 h 47 m on a 128-core VM with the algorithmic rewrites in commits 8ac5e8f / fe58e71 / bf8d8a5 and the progress fix in c0ec4c3 — see [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry). The run reached [28] and printed `analyze done in 13631s`. Section [14] started but was skipped when its `malloc(421010879880 bytes)` failed, and [15] did not run. Section [25] reported zero checkpoint entries and [27] reported zero sub-branch commit lines parsed. These two summaries give no measurement of the enumeration\'s sub-branch yields or exhaustion status.', '⚠ *(reworded 2026-12-19, CX-37H-X: this sentence called the pass "full" and said that it "was completed". It did not say that [14] was skipped, that [15] did not run, or what [25] and [27] print, and it listed c0ec4c3, a fix to the progress output, among the algorithmic rewrites. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('PO-c', 'documentation/PROJECT_OVERVIEW.md', 119, None, '⚠ *(reworded 2026-12-19, CX-37H-X: this line began "Full §[1]–§[28] analyze findings" and named the HISTORY.md entry, which gives selected findings, and the private file. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('PO-d', 'documentation/PROJECT_OVERVIEW.md', 137, None, '⚠ *(reworded 2026-12-19, CX-37H-X: this sentence said that the analysis of section [14] was run "across the canonical datasets"; the 560T run skipped [14]. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('CRIT-b', 'documentation/CRITIQUE.md', 7, 'Further findings, and what the run did not print: see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results" + [HISTORY.md](HISTORY.md) "June 10-11, 2026" entry.', '⚠ *(reworded 2026-12-19, CX-37H-X: the heading of this update read "full 560T `--analyze` complete", its second sentence began "The complete analyze shows", and this pointer began "Full findings". [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('BM', 'documentation/BOUNDARY_MINIMUM.md', 104, 'For the 560T findings, see [`SOLVE_SUMMARY.md`](SOLVE_SUMMARY.md) (the 560T run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15]; see [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) §"560T canonical results")', '⚠ *(reworded 2026-12-19, CX-37H-X: this sentence began "For the full §[1]-§[28] 560T findings"; the run printed no [14] or [15] results. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('PSB', 'documentation/PARTITION_STABILITY_BOUNDARIES.md', 92, 'for the 560T findings, see `documentation/PROJECT_OVERVIEW.md` §"560T canonical results" (that run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15])', '⚠ *(reworded 2026-12-19, CX-37H-X: this sentence read "for the full §[1]-§[28] 560T findings"; the run printed no [14] or [15] results. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('SOLVE', 'documentation/SOLVE.md', 9, None, '⚠ *(reworded 2026-12-19, CX-37H-X: the first of these sentences said that the pass "completed 2026-06-11" and did not name the two sections, and its pointers gave no page for the C3 minimum; the last said that findings depending on King Wen\'s membership "transfer directly to 560T" because the 100T set is a subset of the 560T set. [CORRECTIONS.md](CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('LEAD-b', 'enumeration/LEADERBOARD.md', 7, '[HISTORY.md](../documentation/HISTORY.md) "June 10-11, 2026" entry for further 560T findings; the 560T run printed headings for [1] through [14] and [16] through [28], skipped [14] after it started and did not run [15].', '⚠ *(reworded 2026-12-19, CX-37H-X: the heading of this note read "with full 560T `--analyze`", and this sentence ended "for the full §[1]–§[28] dump". [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-X quotes the old wording.)*'), ('LEAD-c', 'enumeration/LEADERBOARD.md', 1373, 'CX-37G-L renamed it) points to [HISTORY.md](../documentation/HISTORY.md) "for further 560T findings"; it used to read "for the full §[1]–§[28] dump".', '⚠ *(reworded 2026-12-19, CX-37H-X: this note gave the pointer of the note near the top as "for the full §[1]–§[28] dump"; that note no longer has those words. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37H-X quotes the old wording.)*'))   # (key, file, line, anchor or None, note)
-    LINES = (('documentation/BOUNDARY_MINIMUM.md', 104, '1f3788a515d980c6f480c2aa77e937e4cab27c101d04f08d2eb940e6d08c41ee'), ('documentation/CRITIQUE.md', 7, 'bd0e6d6b30bb102c7ff8cb6177f9db5718e3534a272bd12c85597683f3da6717'), ('documentation/PARTITION_STABILITY_BOUNDARIES.md', 92, '9e7817bee3c43471168ed5d2d522db8c936bd55ed216bf602579e19328473aec'), ('documentation/PROJECT_OVERVIEW.md', 109, 'bbf099bb8c935bc4040e2a413bf2cc91f4200a447314ec5f00de3ecf7f957210'), ('documentation/PROJECT_OVERVIEW.md', 119, '268a42c4e2ff183ecccd919eab6e7fa02ee9e77ec67118d534f4d1400b77c171'), ('documentation/PROJECT_OVERVIEW.md', 137, 'c6ea4be800d0c3fefa1b6215c6f9aaa7ca75738e68b94bf344b467cfffc50645'), ('documentation/SOLVE.md', 9, '3de5b1e3780611dd752d9861db26aa764cf8ceb7f1e02600ffffc4eeddaf9e89'), ('enumeration/LEADERBOARD.md', 7, '5534e3ec46806dc4d9041f1d566bbaae4cc9683b49926da9baec9d843e964e31'), ('enumeration/LEADERBOARD.md', 1373, '03bca06d22a8dd82520ac44e365f249e7dceea981dd4fab437ad7e96b65a0ad6'))   # (file, line, sha256 of the whole line); the first hash was changed by hand in Q-1291 A1 (CX-37K-C), which reworded another sentence of that line (the Q-1254 sentence on it is still held by place:BM)
+    LINES = (('documentation/BOUNDARY_MINIMUM.md', 104, '1f3788a515d980c6f480c2aa77e937e4cab27c101d04f08d2eb940e6d08c41ee'), ('documentation/CRITIQUE.md', 7, '9137259cd5a2acccb427e02cde04fca30e139af5c64f327f5b17603ec3c012cf'), ('documentation/PARTITION_STABILITY_BOUNDARIES.md', 92, '9e7817bee3c43471168ed5d2d522db8c936bd55ed216bf602579e19328473aec'), ('documentation/PROJECT_OVERVIEW.md', 109, 'bbf099bb8c935bc4040e2a413bf2cc91f4200a447314ec5f00de3ecf7f957210'), ('documentation/PROJECT_OVERVIEW.md', 119, '268a42c4e2ff183ecccd919eab6e7fa02ee9e77ec67118d534f4d1400b77c171'), ('documentation/PROJECT_OVERVIEW.md', 137, 'c6ea4be800d0c3fefa1b6215c6f9aaa7ca75738e68b94bf344b467cfffc50645'), ('documentation/SOLVE.md', 9, '3de5b1e3780611dd752d9861db26aa764cf8ceb7f1e02600ffffc4eeddaf9e89'), ('enumeration/LEADERBOARD.md', 7, '5534e3ec46806dc4d9041f1d566bbaae4cc9683b49926da9baec9d843e964e31'), ('enumeration/LEADERBOARD.md', 1373, '03bca06d22a8dd82520ac44e365f249e7dceea981dd4fab437ad7e96b65a0ad6'))   # (file, line, sha256 of the whole line); the first hash was changed by hand in Q-1291 A1 (CX-37K-C), which reworded another sentence of that line (the Q-1254 sentence on it is still held by place:BM)
     PHRASES = (('documentation/PROJECT_OVERVIEW.md', 'The full `--analyze` pass'), ('documentation/PROJECT_OVERVIEW.md', 'was completed 2026-06-11'), ('documentation/PROJECT_OVERVIEW.md', 'Full §[1]–§[28] analyze findings'), ('documentation/PROJECT_OVERVIEW.md', 'across the canonical datasets shows'), ('documentation/CRITIQUE.md', 'full 560T `--analyze` complete'), ('documentation/CRITIQUE.md', 'The complete analyze shows'), ('documentation/CRITIQUE.md', 'Full findings'), ('documentation/BOUNDARY_MINIMUM.md', 'the full §[1]-§[28] 560T findings'), ('documentation/PARTITION_STABILITY_BOUNDARIES.md', 'the full §[1]-§[28] 560T findings'), ('documentation/SOLVE.md', 'pass completed 2026-06-11'), ('documentation/SOLVE.md', 'transfer directly to 560T'), ('enumeration/LEADERBOARD.md', 'with full 560T'), ('enumeration/LEADERBOARD.md', 'entry for the full §[1]–§[28] dump'), ('enumeration/LEADERBOARD.md', 'points to [HISTORY.md](../documentation/HISTORY.md) "for the full'))   # (file, short old wording)
     PHRASE_ELSEWHERE = {}   # {(page, phrase): occurrences on another page that are not this change's}
     LOGSHA = "44b82ea0d380f63c2a7cec36268e8761a1504d973fe3f08d3253c8a5c20a32da"
@@ -87538,7 +87538,7 @@ class TestQ1254AnalyzeScope560T(unittest.TestCase):
     DONES = (8, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28)
     BLOCKS = (('documentation/CORRECTIONS.md', '## CX-37H-X — the scope of the 560T `--analyze` run clarified on six pages; [14] was skipped and [15] did not run', 'ba67ec5ba159500094b7da88dfe83ce2b30f2bd6f0e4a9578d3b9f489b5612a8'), ('documentation/HISTORY.md', '## 2026-12-19 — the scope of the 560T `--analyze` run clarified — [14] was skipped and [15] did not run', '8eb8ae2efec77eef903ed9af488933e6ad011feb203018c7cde27c15cce0b2dc'), ('documentation/CORRECTIONS.md', '## CX-37H-Y — the nine dated page notes of CX-37H-X are taken off the pages and kept here', 'f4e206a0652be87d332ce9f6414a9a12b299d5a159959ee8d7977d3caee468de'), ('documentation/HISTORY.md', '## 2026-12-19 — the dated page notes of CX-37H-X are taken off the pages and kept in the ledger', '8095cc173c7739dbd6a9ba85c81e213b6af648c9a066eab359bf51acbfa8db32'))   # (file, heading, sha256)
     ENTRIES = (('CX-37H-X', 1), ('CX-37H-Y', 1))   # (id, number of ledger entries it heads)
-    MROWS = ('documentation/CRITIQUE.md\t7\tmarker\tCORRECTED\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\tbd0e6d6b30bb', 'documentation/CRITIQUE.md\t7\tmarker\tCorrection\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\tbd0e6d6b30bb', 'documentation/PARTITION_STABILITY_BOUNDARIES.md\t92\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t9e7817bee3c4', 'enumeration/LEADERBOARD.md\t7\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t5534e3ec4680', 'enumeration/LEADERBOARD.md\t7\tmarker\tCORRECTED\t1\t-\treviewed:sentence-already-calls-it-an-overlap-ratio\t5534e3ec4680')   # the inventory rows of the changed lines, whole, in order
+    MROWS = ('documentation/CRITIQUE.md\t7\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t9137259cd5a2', 'documentation/CRITIQUE.md\t7\tmarker\tCORRECTED\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\t9137259cd5a2', 'documentation/CRITIQUE.md\t7\tmarker\tCorrection\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\t9137259cd5a2', 'documentation/PARTITION_STABILITY_BOUNDARIES.md\t92\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t9e7817bee3c4', 'enumeration/LEADERBOARD.md\t7\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t5534e3ec4680', 'enumeration/LEADERBOARD.md\t7\tmarker\tCORRECTED\t1\t-\treviewed:sentence-already-calls-it-an-overlap-ratio\t5534e3ec4680')   # the inventory rows of the changed lines, whole, in order
     MREVIEW = (('documentation/CRITIQUE.md', 7, 'reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007'), ('enumeration/LEADERBOARD.md', 7, 'reviewed:sentence-already-calls-it-an-overlap-ratio'))   # (file, line, verdict): changed lines that carry tracked correction markers
 
     def _texts(self):
@@ -90801,6 +90801,357 @@ class TestQ1291GateTextQ1289(unittest.TestCase):
         self.assertIn("supervisor's `scp solver@host:/data/...`", scp[0], "and it is the supervisor's")
 
 # end class TestQ1291GateTextQ1289
+
+# Neighbour mutants for TestFactsQ1259Q1334Q1335, listed before the class. Each is made in memory, on a copy:
+#   M1  a new text put back to its old wording                  -> that place and its line (with the line's inventory rows; in state A its note)
+#   M2  a new text moved to another line of its file            -> that place and its line
+#   M3  a second copy of a new text on another line             -> that place alone
+#   M4  state A: a note removed, doubled, or moved to the line's end; state B: a note put back
+#   M5  a log: a quoted line changed; a line nobody quotes changed; a line removed before the quoted lines
+#   M6  the ledger: a heading removed; one character changed inside a block; state B: a note changed in the ledger
+#   M7  the marker table: one line_sha changed; the reviewed key of a marker line removed from the script
+#   R5  an old text put on another of the three pages
+#   R6  a second ledger heading with the same id and other words after it
+#   R7  an inventory row of a changed line deleted            R8  the row doubled
+#   R9  the verdict of a row changed in the table; the verdict of a marker line changed in the script
+#   R10 a ledger-link row added to a changed line, with the line's current hash
+#   R11 one character changed on a changed line, outside or inside a pinned text (the commit id 2b01b15 and the
+#       label d3 10T among them)
+class TestFactsQ1259Q1334Q1335(unittest.TestCase):
+    """Q-1259, Q-1334, Q-1335 (CX-37K-F, CX-37K-G): a rung's count (CAPSTONE_GUIDE.md), the dataset whose log prints
+    the eight working 4-sets (CRITIQUE.md), and two checkpoint statements with a list of commits (LARGE_SCALE_CAMPAIGNS.md,
+    CRITIQUE.md). Generated by the FACTS lane builder (state A); the constants are filled by rebuilding, never
+    by hand. Exact pins; it does not check truth or rendering.
+      place:<key>   the new text once in its file and on its line; the old text nowhere else in the file; the short
+                    old wording nowhere in the file outside this change's notes.
+      line:<f>:<n>  the whole changed line, by sha256.
+      moved:<key>:<page>, phrase:<page>   an old text, or a short old wording, on another of the three pages.
+      note:<key>    state A: the dated note once, right after its anchor (or at the line's end). cxa:<file>: state B,
+                    the first entry's id is named nowhere on the page. ledgernote:<key>: state B, the note stands
+                    word for word in the ledger.
+      log:<name>:*  each quoted analyze log (found by its run directory; gzip) by sha256 of its text, and the quoted
+                    lines.
+      block:<n>     the ledger entries and HISTORY.md sections, by heading (once) and sha256. entry:<id>: the id
+                    heads exactly the expected number of ledger entries.
+      marker:<f>:<n> the rows of CORRECTION_MARKER_INVENTORY.tsv on a changed line are exactly the pinned rows, in
+                    order, each with the hash of the line as it stands; a marker line has exactly one reviewed entry
+                    in the script, on that hash and with the pinned verdict.
+    The log pins also hold on the parent; the place, line, note, block, entry and marker pins do not."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    STATE = "A"
+    CXA, CXB, DATE = "CX-37K-F", "CX-37K-G", "2026-12-23"
+    LEDGER, HIST = "documentation/CORRECTIONS.md", "documentation/HISTORY.md"
+    MTSV, MSCRIPT = "documentation/CORRECTION_MARKER_INVENTORY.tsv", "scripts/correction_marker_inventory.sh"
+    PAGES = ('reports/CAPSTONE_GUIDE.md', 'documentation/CRITIQUE.md', 'documentation/LARGE_SCALE_CAMPAIGNS.md')
+    PLACES = (('CAP-a', 'reports/CAPSTONE_GUIDE.md', 242, 'Each rung has its own count, which cannot be used to', 'Each rung has its own count, which by itself gives no'), ('CAP-b', 'reports/CAPSTONE_GUIDE.md', 243, "estimate the full problem's count.", "estimate of the full problem's count."), ('CRIT-5', 'documentation/CRITIQUE.md', 5, 'with the rewrite commits 8ac5e8f/fe58e71/bf8d8a5/c0ec4c3)', 'with the rewrite commits 8ac5e8f/fe58e71/bf8d8a5 and the progress fix c0ec4c3)'), ('CRIT-7', 'documentation/CRITIQUE.md', 7, '(down from 4 at 742M and 8 at 11.2T)', '(down from 4 at 742M and 8 at d3 10T)'), ('CRIT-108', 'documentation/CRITIQUE.md', 108, '(down from 8 at 11.2T and 4 at 742M)', '(down from 8 at d3 10T and 4 at 742M)'), ('CRIT-250', 'documentation/CRITIQUE.md', 250, '**8** (11.2T) → **4** (742M)', '**8** (d3 10T) → **4** (742M)'), ('LSC-b', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 252, '§[27]) prints `Total entries: 4096 (EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)`.', '§[25]) prints `Total entries: 4096 (EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)`, and its §[27] prints `BUDGETED  (per-sub-branch budget hit): 158364 (100.0000%)`.'), ('LSC-a', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 252, 'At 560T, 158,364 of 158,364 cells checkpointed at budget ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7).', "At 560T, all 158,364 cells left a `.dfs_state` checkpoint ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7), and the solver at that run's commit `2b01b15` writes that file only when a cell stops at its budget; a cell that runs to completion deletes it."))   # (key, file, line, old, new)
+    NOTES = (('CAP-b', 'reports/CAPSTONE_GUIDE.md', 243, None, '*(reworded 2026-12-23, CX-37K-F: this read "which cannot be used to estimate the full problem\'s count", an impossibility the tree does not prove. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-F quotes the old wording.)*'), ('CRIT-5', 'documentation/CRITIQUE.md', 5, 'with the rewrite commits 8ac5e8f/fe58e71/bf8d8a5 and the progress fix c0ec4c3)', '⚠ *(reworded 2026-12-23, CX-37K-F: this listed c0ec4c3, a fix to the progress output, among the rewrite commits. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*'), ('CRIT-7', 'documentation/CRITIQUE.md', 7, '(down from 4 at 742M and 8 at d3 10T)', '⚠ *(reworded 2026-12-23, CX-37K-F: this gave the 8 as the count at 11.2T. No 11.2T analyze log is in this repository; the 8 is printed by the d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*'), ('CRIT-108', 'documentation/CRITIQUE.md', 108, '(down from 8 at d3 10T and 4 at 742M)', '⚠ *(reworded 2026-12-23, CX-37K-F: this gave the 8 as the count at 11.2T; the 8 is printed by the d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*'), ('CRIT-250', 'documentation/CRITIQUE.md', 250, '**8** (d3 10T) → **4** (742M)', '⚠ *(reworded 2026-12-23, CX-37K-F: this labelled the 8 as 11.2T; the 8 is printed by the d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*'), ('LSC-a', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 252, "At 560T, all 158,364 cells left a `.dfs_state` checkpoint ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7), and the solver at that run's commit `2b01b15` writes that file only when a cell stops at its budget; a cell that runs to completion deletes it.", '⚠ *(reworded 2026-12-23, CX-37K-F: the 100T log line earlier in this paragraph was labelled §[27], and this sentence said that 158,364 of 158,364 cells "checkpointed at budget", citing a section that records the checkpoint count. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*'))   # (key, file, line, anchor or None, note)
+    LINES = (('documentation/CRITIQUE.md', 5, 'd8cbff66a7d972c1704292aa6d3ff509a24636378e07174aff100d0d19d8d31a'), ('documentation/CRITIQUE.md', 7, '9137259cd5a2acccb427e02cde04fca30e139af5c64f327f5b17603ec3c012cf'), ('documentation/CRITIQUE.md', 108, 'd7750072447a33a9d2a6999c4a8e00b02ee4b91757b1c5c1ec02ef0d8ab932c2'), ('documentation/CRITIQUE.md', 250, '2ced1f2bab4bfb626aa44028b3fe4eeb91b6e5317d519ffd0a862f1c8dd25821'), ('documentation/LARGE_SCALE_CAMPAIGNS.md', 252, 'e6f6f702c0ba78ad2de045883c31607b61bf3a1cd84de7ab83f4bae35c67caba'), ('reports/CAPSTONE_GUIDE.md', 242, 'e6a28772ad07446dc7baf0487047da070e8903a54ec39bc67975f16cd9ea220e'), ('reports/CAPSTONE_GUIDE.md', 243, '90ad0292ba3e1b463f7c91180a6a7eaf6f06dbb0ce70a3568dce79a4f76bd237'))   # (file, line, sha256 of the whole line)
+    PHRASES = (('reports/CAPSTONE_GUIDE.md', 'cannot be used to'), ('documentation/CRITIQUE.md', 'bf8d8a5/c0ec4c3'), ('documentation/CRITIQUE.md', '742M and 8 at 11.2T'), ('documentation/CRITIQUE.md', '8 at 11.2T and 4 at 742M'), ('documentation/CRITIQUE.md', '**8** (11.2T)'), ('documentation/LARGE_SCALE_CAMPAIGNS.md', 'cells checkpointed at budget'), ('documentation/LARGE_SCALE_CAMPAIGNS.md', '§[27]) prints `Total entries'))   # (file, short old wording)
+    PHRASE_ELSEWHERE = {}   # {(page, phrase): occurrences on another page that are not this change's}
+    LOGS = (('d3_10T', 'runs/20260418_10T_d3_fresh/analyze_output.log.gz', 'b2061bdbf5c667050614aca9bfacbde875101036ecd01984e82f728c37ef658b', ((134, '[8] All 4-subsets that reduce survivors to <=1 (uniquely identify KW)'), (144, '    total working 4-subsets: 8'))), ('d3_100T', 'runs/20260419_100T_d3_*/analyze_output.log.gz', 'dfb51f759b3a930ed238d1cd9c18d4f44e942bb7b025c8fa2faf3ea14778fc98', ((1048, '[25] Per-sub-branch yield from checkpoint.txt'), (1050, '    Total entries: 4096 (EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)'), (1179, '[27] Budget-exhaustion summary (from checkpoint.txt)'), (1180, '    Sub-branch commit lines parsed: 158364'), (1182, '    BUDGETED  (per-sub-branch budget hit): 158364 (100.0000%)'))))   # (name, run-directory glob, sha256 of the decompressed text, ((line, text), ...))
+    BLOCKS = (('documentation/CORRECTIONS.md', "## CX-37K-F — a rung's count, the dataset of the eight working 4-sets, and two checkpoint statements are stated exactly", '354df903b25232327c401ebdc3cfec4b7207a2ceca274f3b10c6099d295f41c9'), ('documentation/HISTORY.md', "## 2026-12-23 — a rung's count, the dataset of the eight working 4-sets, and two checkpoint statements", '0558b9471253615c989005645cb21721f2875fa8614521048ab4adb82afda0a9'))   # (file, heading, sha256)
+    ENTRIES = (('CX-37K-F', 1), ('CX-37K-G', 0))   # (id, number of ledger entries it heads)
+    MROWS = ('documentation/CRITIQUE.md\t5\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\td8cbff66a7d9', 'documentation/CRITIQUE.md\t5\tmarker\tCorrected\t1\t-\treviewed:note-already-says-the-boundary-minimum-did-not-shift\td8cbff66a7d9', 'documentation/CRITIQUE.md\t7\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t9137259cd5a2', 'documentation/CRITIQUE.md\t7\tmarker\tCORRECTED\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\t9137259cd5a2', 'documentation/CRITIQUE.md\t7\tmarker\tCorrection\t1\t-\treviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007\t9137259cd5a2', 'documentation/CRITIQUE.md\t108\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\td7750072447a', 'documentation/CRITIQUE.md\t108\tmarker\tCorrected\t3\tGATE 26,GATE 27\treanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor\td7750072447a', 'documentation/CRITIQUE.md\t250\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t2ced1f2bab4b', 'documentation/LARGE_SCALE_CAMPAIGNS.md\t252\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\te6f6f702c0ba', 'documentation/LARGE_SCALE_CAMPAIGNS.md\t252\tmarker\tCORRECTED\t3\tGATE 53(file)\tgate-anchored\te6f6f702c0ba', 'reports/CAPSTONE_GUIDE.md\t243\tledger-link\tCORRECTION\tn/a\t-\tnot-a-marker\t90ad0292ba3e')   # the inventory rows of the changed lines, whole, in order
+    MREVIEW = (('documentation/CRITIQUE.md', 5, 'reviewed:note-already-says-the-boundary-minimum-did-not-shift'), ('documentation/CRITIQUE.md', 7, 'reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007'))   # (file, line, verdict): changed lines that carry tracked correction markers
+
+    def _texts(self):
+        out = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST, self.MTSV, self.MSCRIPT):
+            with open(os.path.join(self.ROOT, rel), encoding="utf-8", newline="") as fh:
+                out[rel] = fh.read()
+        import glob
+        for name, pat, _, _ in self.LOGS:
+            hits = sorted(glob.glob(os.path.join(self.ROOT, pat)))
+            self.assertEqual(len(hits), 1, "precondition: one log for %s" % name)
+            with gzip.open(hits[0], "rb") as fh:
+                out["log:" + name] = fh.read().decode("utf-8")
+        return out
+
+    @staticmethod
+    def _sha12(line):
+        return hashlib.sha256(line.encode()).hexdigest()[:12]
+
+    def _findings(self, t):
+        out = []
+        ls = {rel: t[rel].split("\n") for rel in self.PAGES}
+        notes_of = lambda rel: [nt for _, r, _, _, nt in self.NOTES if r == rel and t[rel].count(nt) == 1] if self.STATE == "A" else []
+        flat = " ".join(t[self.LEDGER].split()) if self.STATE == "B" else ""
+        stripped = {rel: t[rel] for rel in self.PAGES}
+        for _, _, _, _, new in self.PLACES:
+            stripped = {rel: x.replace(new, "") for rel, x in stripped.items()}
+        for k, rel, n, old, new in self.PLACES:
+            ok = n <= len(ls[rel]) and ls[rel][n - 1].count(new) == 1 and t[rel].count(new) == 1 and t[rel].replace(new, "").count(old) == 0
+            if not ok:
+                out.append("place:" + k)
+            out += ["moved:%s:%s" % (k, page) for page in self.PAGES if page != rel and stripped[page].count(old)]
+        own = set(self.PHRASES)
+        for ph in sorted(set(p for _, p in self.PHRASES)):
+            for page in self.PAGES:
+                if t[page].count(ph) - sum(nt.count(ph) for nt in notes_of(page)) != self.PHRASE_ELSEWHERE.get((page, ph), 0):
+                    if (page, ph) in own:
+                        out += ["place:" + k for k, r, _, old, _ in self.PLACES if r == page and ph in old]
+                    else:
+                        out.append("phrase:" + page)
+        for rel, n, want in self.LINES:
+            if n > len(ls[rel]) or hashlib.sha256(ls[rel][n - 1].encode("utf-8")).hexdigest() != want:
+                out.append("line:%s:%d" % (rel, n))
+        for k, rel, n, anchor, note in self.NOTES:
+            if self.STATE == "A":
+                line = ls[rel][n - 1] if n <= len(ls[rel]) else ""
+                at = line.endswith(" " + note) if anchor is None else line.count(anchor + " " + note) == 1
+                if not at or t[rel].count(note) != 1:
+                    out.append("note:" + k)
+            elif " ".join(note.split()) not in flat:
+                out.append("ledgernote:" + k)
+        if self.STATE == "B":
+            out += ["cxa:" + rel for rel in self.PAGES if self.CXA in t[rel]]
+        for name, _, want, quoted in self.LOGS:
+            x = t["log:" + name]
+            log = x.split("\n")
+            if hashlib.sha256(x.encode("utf-8")).hexdigest() != want:
+                out.append("log:%s:sha" % name)
+            out += ["log:%s:%d" % (name, n) for n, q in quoted if n > len(log) or log[n - 1] != q]
+        for i, (rel, head, want) in enumerate(self.BLOCKS):
+            x = t[rel]
+            if x.count("\n" + head) != 1:
+                out.append("block:%d" % i); continue
+            a = x.index("\n" + head) + 1; b = x.find("\n## ", a)
+            blk = (x[a:] if b < 0 else x[a:b + 1]).rstrip("\n") + "\n"
+            if hashlib.sha256(blk.encode("utf-8")).hexdigest() != want:
+                out.append("block:%d" % i)
+        for cx, want in self.ENTRIES:
+            if len(re.findall(r"(?m)^ {0,3}##[ \t]+%s(?=[ \t]|\r?$)" % re.escape(cx), t[self.LEDGER])) != want:
+                out.append("entry:" + cx)
+        tsv = [l.split("\t") for l in t[self.MTSV].split("\n")]
+        review = {(rel, n): rv for rel, n, rv in self.MREVIEW}
+        for rel, n, _ in self.LINES:
+            line = ls[rel][n - 1] if n <= len(ls[rel]) else ""
+            have = ["\t".join(r) for r in tsv if len(r) >= 2 and r[0] == rel and r[1] == str(n)]
+            want = [r for r in self.MROWS if r.split("\t")[:2] == [rel, str(n)]]
+            bad = have != want or any(r.split("\t")[7] != self._sha12(line) for r in want)
+            if (rel, n) in review:
+                key = self._sha12(line)
+                pat = r"^    \('%s', '%s'\):[^\n]*\n        \('1', '%s'\),$" % (re.escape(rel), key, re.escape(review[(rel, n)]))
+                keys = len(re.findall(r"\(\s*['\x22]%s['\x22]\s*,\s*['\x22]%s['\x22]\s*\)\s*:" % (re.escape(rel), key), t[self.MSCRIPT]))
+                bad = bad or len(re.findall(pat, t[self.MSCRIPT], re.M)) != 1 or keys != 1
+            if bad:
+                out.append("marker:%s:%d" % (rel, n))
+        return sorted(set(out))
+
+    def _mk(self, t, rel, n=None, line=None, text=None):
+        m = dict(t)
+        if text is not None:
+            m[rel] = text
+        else:
+            ls = t[rel].split("\n"); ls[n - 1] = line; m[rel] = "\n".join(ls)
+        return m
+
+    def _lf(self, rel, n):
+        """What a change of the text of a changed line reports besides the check aimed at: the line pin, and the
+        line's inventory rows when it has any."""
+        has = any(x.split("\t")[:2] == [rel, str(n)] for x in self.MROWS)
+        return ["line:%s:%d" % (rel, n)] + (["marker:%s:%d" % (rel, n)] if has else [])
+
+    def test_tree(self):
+        self.assertEqual(self._findings(self._texts()), [])
+
+    def test_place_mutants(self):
+        t = self._texts()
+        self.assertEqual(self._findings(t), [], "control")
+        for k, rel, n, old, new in self.PLACES:
+            ls = t[rel].split("\n")
+            other = 1 if n != 1 else 2
+            self.assertEqual(ls[n - 1].count(new), 1, "precondition")
+            # state A: a note anchored on this sentence loses its anchor with it
+            anch = ["note:" + nk for nk, r, nn, anchor, _ in self.NOTES if self.STATE == "A" and r == rel and nn == n and anchor is not None and anchor in new]
+            with self.subTest(place=k, mutant="M1 old wording back"):
+                self.assertEqual(self._findings(self._mk(t, rel, n, ls[n - 1].replace(new, old))), sorted(set(["place:" + k] + anch + self._lf(rel, n))))
+            m = list(ls); m[n - 1] = m[n - 1].replace(new, ""); m[other - 1] += new
+            with self.subTest(place=k, mutant="M2 moved to another line"):
+                self.assertEqual(self._findings(self._mk(t, rel, text="\n".join(m))), sorted(set(["place:" + k] + anch + self._lf(rel, n))))
+            m = list(ls); m[other - 1] += new
+            with self.subTest(place=k, mutant="M3 second copy"):
+                self.assertEqual(self._findings(self._mk(t, rel, text="\n".join(m))), ["place:" + k])
+
+    def test_note_mutants(self):
+        t = self._texts()
+        self.assertEqual(self._findings(t), [], "control")
+        flat = " ".join(t[self.LEDGER].split())
+        rest = lambda got: [f for f in got if not f.startswith(("marker:", "place:", "line:"))]
+        for k, rel, n, anchor, note in self.NOTES:
+            ls = t[rel].split("\n")
+            if self.STATE == "A":
+                self.assertEqual(ls[n - 1].count(" " + note), 1, "precondition")
+                gone = ls[n - 1].replace(" " + note, "")
+                muts = [("removed", gone), ("doubled", ls[n - 1] + " " + note)]
+                if anchor is not None and not ls[n - 1].endswith(" " + note):
+                    muts.append(("moved to the end of its line", gone + " " + note))
+                for name, line in muts:
+                    with self.subTest(note=k, mutant="M4 " + name):
+                        got = self._findings(self._mk(t, rel, n, line))
+                        self.assertEqual(rest(got), ["note:" + k])
+                        self.assertEqual([f for f in got if f.startswith(("line:", "marker:"))], self._lf(rel, n))
+            else:
+                self.assertNotIn(note, t[rel], "precondition")
+                with self.subTest(note=k, mutant="M4 put back"):
+                    got = self._findings(self._mk(t, rel, n, ls[n - 1] + " " + note))
+                    self.assertEqual(rest(got), ["cxa:" + rel])
+                    self.assertEqual([f for f in got if f.startswith(("line:", "marker:"))], self._lf(rel, n))
+                led = t[self.LEDGER]
+                self.assertEqual(flat.count(" ".join(note.split())), 1, "precondition: the note once in the ledger")
+                with self.subTest(note=k, mutant="M6 changed in the ledger"):
+                    i = led.rindex(self.BLOCKS[2][1])
+                    hit = re.search(r"\s+".join(re.escape(w) for w in note.split()), led[i:])   # the note as wrapped there
+                    self.assertIsNotNone(hit, "precondition: the note stands in the second entry")
+                    j = i + hit.end() - 4
+                    m = dict(t); m[self.LEDGER] = led[:j] + ("x" if led[j] != "x" else "y") + led[j + 1:]
+                    self.assertEqual(self._findings(m), ["block:2", "ledgernote:" + k])
+
+    def test_log_mutants(self):
+        t = self._texts()
+        self.assertEqual(self._findings(t), [], "control")
+        for name, _, _, quoted in self.LOGS:
+            log = t["log:" + name].split("\n")
+            first, n0 = quoted[0][0], quoted[-1][0]
+            free = next(i for i in range(first - 1, 0, -1) if i not in [n for n, _ in quoted])
+            for mname, m, must in (
+                    ("M5 a quoted line changed", [l if i != n0 - 1 else l + "1" for i, l in enumerate(log)], ["log:%s:%d" % (name, n0), "log:%s:sha" % name]),
+                    ("M5 a line nobody quotes changed", [l if i != free - 1 else l + " " for i, l in enumerate(log)], ["log:%s:sha" % name]),
+                    ("M5 a line removed before the quoted lines", log[:free - 1] + log[free:], ["log:%s:sha" % name] + ["log:%s:%d" % (name, n) for n, _ in quoted])):
+                with self.subTest(log=name, mutant=mname):
+                    x = dict(t); x["log:" + name] = "\n".join(m)
+                    self.assertNotEqual(x["log:" + name], t["log:" + name], "precondition: the mutant changes the log")
+                    self.assertEqual(self._findings(x), sorted(set(must)))
+
+    def test_block_and_marker_mutants(self):
+        t = self._texts()
+        for i, (rel, head, _) in enumerate(self.BLOCKS):
+            x = t[rel]; a = x.index("\n" + head) + 1
+            extra = ["ledgernote:" + k for k, _, _, _, _ in self.NOTES] if (self.STATE == "B" and i == 2) else []
+            with self.subTest(block=i, mutant="M6 heading removed"):
+                m = dict(t); m[rel] = x[:a] + x[a + len(head):]
+                got = self._findings(m)
+                self.assertIn("block:%d" % i, got)
+                self.assertEqual([f for f in got if not f.startswith(("block:", "entry:"))], [])
+            with self.subTest(block=i, mutant="M6 one character changed"):
+                j = a + len(head) + 40
+                m = dict(t); m[rel] = x[:j] + ("x" if x[j] != "x" else "y") + x[j + 1:]
+                got = self._findings(m)
+                self.assertIn("block:%d" % i, got)
+                self.assertTrue(set(got) <= set(["block:%d" % i] + extra), got)
+        self.assertTrue(self.MREVIEW, "precondition")
+        for rel, n, _ in self.MREVIEW:
+            line = t[rel].split("\n")[n - 1]
+            s12 = self._sha12(line)
+            self.assertGreaterEqual(t[self.MTSV].count("\t" + s12 + "\n"), 1, "precondition")
+            with self.subTest(file=rel, mutant="M7 line_sha changed in the table"):
+                m = dict(t); m[self.MTSV] = t[self.MTSV].replace("\t" + s12 + "\n", "\t" + "0" * 12 + "\n")
+                self.assertEqual(self._findings(m), ["marker:%s:%d" % (rel, n)])
+            with self.subTest(file=rel, mutant="M7 reviewed key removed"):
+                m = dict(t); m[self.MSCRIPT] = t[self.MSCRIPT].replace("    ('%s', '%s'):" % (rel, s12), "    ('%s', '%s'):" % (rel, "0" * 12))
+                self.assertEqual(self._findings(m), ["marker:%s:%d" % (rel, n)])
+
+    def test_review_mutants(self):
+        """Neighbour mutants R5 to R11 (the set first written for TestQ1254AnalyzeScope560T after Codex
+        Q1254R1-07). Each is reported by the check aimed at it."""
+        t = self._texts()
+        self.assertEqual(self._findings(t), [], "control")
+        # R5: every old sentence, on line 1 of each of the other pages
+        for k, rel, n, old, new in self.PLACES:
+            for page in self.PAGES:
+                if page == rel:
+                    continue
+                want = set()
+                for k2, r2, _, old2, _ in self.PLACES:      # the sentence itself, and any old sentence it holds
+                    if old2 in old:
+                        want.add("moved:%s:%s" % (k2, page) if r2 != page else "place:" + k2)
+                for r3, ph in self.PHRASES:                 # the short old wordings it holds
+                    if ph in old and (page, ph) not in self.PHRASES:
+                        want.add("phrase:" + page)
+                    elif ph in old and r3 == page:
+                        want |= set("place:" + k2 for k2, r2, _, old2, _ in self.PLACES if r2 == page and ph in old2)
+                self.assertIn("moved:%s:%s" % (k, page), want)
+                with self.subTest(place=k, page=page, mutant="R5 an old sentence on another page"):
+                    self.assertEqual(self._findings(self._mk(t, page, 1, t[page].split("\n")[0] + old)), sorted(want))
+        # R6: a second heading with an entry's id and other words
+        self.assertTrue(any(count for _, count in self.ENTRIES), "precondition")
+        for cx, count in self.ENTRIES:
+            if count:
+                with self.subTest(id=cx, mutant="R6 a second heading with the id"):
+                    m = dict(t); m[self.LEDGER] = t[self.LEDGER] + "\n## %s — another entry\n\nText.\n" % cx
+                    self.assertEqual(self._findings(m), ["entry:" + cx])
+        # R7 to R9: each pinned inventory row
+        tl = t[self.MTSV].split("\n")
+        self.assertTrue(self.MROWS, "precondition")
+        self.assertEqual([tl.count(row) for row in self.MROWS], [1] * len(self.MROWS), "precondition: each pinned row once in the table")
+        for row in self.MROWS:
+            c = row.split("\t")
+            f = ["marker:%s:%s" % (c[0], c[1])]
+            i = tl.index(row)
+            for name, rows in (("R7 row deleted", []), ("R8 row doubled", [row, row]),
+                               ("R9 verdict changed in the table", ["\t".join(c[:6] + [c[6] + "x"] + c[7:])])):
+                with self.subTest(row=c[:4], mutant=name):
+                    self.assertEqual(self._findings(self._mk(t, self.MTSV, text="\n".join(tl[:i] + rows + tl[i + 1:]))), f)
+        for rel, n, rv in self.MREVIEW:
+            s = t[self.MSCRIPT]
+            a = s.index("    ('%s', '%s'):" % (rel, self._sha12(t[rel].split("\n")[n - 1])))
+            b = s.index("('1', '" + rv + "')", a)
+            self.assertLess(b - a, 2000, "precondition: the verdict is the entry's own")
+            with self.subTest(file=rel, mutant="R9 verdict changed in the script"):
+                m = dict(t); m[self.MSCRIPT] = s[:b + 7] + "x" + s[b + 7:]
+                self.assertEqual(self._findings(m), ["marker:%s:%d" % (rel, n)])
+        for rel, n, _ in self.LINES:
+            line = t[rel].split("\n")[n - 1]
+            extra = "\t".join([rel, str(n), "ledger-link", "CORRECTION", "n/a", "-", "not-a-marker", self._sha12(line)])
+            with self.subTest(line=(rel, n), mutant="R10 a ledger-link row added, with the current hash"):
+                self.assertEqual(self._findings(self._mk(t, self.MTSV, text="\n".join(tl[:1] + [extra] + tl[1:]))), ["marker:%s:%d" % (rel, n)])
+            # R11: one character changed at the start of the line, inside each pinned sentence, and at the line's end
+            cuts = [(0, [])] + [(line.index(new) + len(new) // 2, ["place:" + k]) for k, r, nn, _, new in self.PLACES if r == rel and nn == n] + [(len(line) - 1, [])]
+            self.assertGreaterEqual(len(cuts), 3, "precondition")
+            for pos, places in cuts:
+                with self.subTest(line=(rel, n), pos=pos, mutant="R11 one character changed"):
+                    got = self._findings(self._mk(t, rel, n, line[:pos] + ("x" if line[pos] != "x" else "y") + line[pos + 1:]))
+                    self.assertEqual([f for f in got if f.startswith(("line:", "marker:"))], self._lf(rel, n))
+                    self.assertTrue(set(places) <= set(got), (places, got))
+                    self.assertTrue(all(f.startswith(("line:", "marker:", "place:", "note:")) for f in got), got)
+        # R11, two places by name: the commit id on LARGE_SCALE_CAMPAIGNS.md and the label on CRITIQUE.md line 7
+        for rel, old, new in (("documentation/LARGE_SCALE_CAMPAIGNS.md", "run's commit `2b01b15` writes", "run's commit `2b01b16` writes"),
+                              ("documentation/CRITIQUE.md", "742M and 8 at d3 10T)", "742M and 8 at d3 11T)")):
+            self.assertEqual(t[rel].count(old), 1, "precondition")
+            n = [i for i, l in enumerate(t[rel].split("\n"), 1) if old in l][0]
+            with self.subTest(file=rel, mutant="R11 " + old[:30]):
+                got = self._findings(self._mk(t, rel, text=t[rel].replace(old, new)))
+                self.assertIn("line:%s:%d" % (rel, n), got)
+                self.assertTrue(any(f.startswith("place:") for f in got), got)
+
+    @staticmethod
+    def _bad_constants(cxa, cxb, date):
+        import datetime
+        bad = []
+        if not re.fullmatch(r"CX-[0-9]{2}[A-Z]-[A-Z]{1,2}", cxa):
+            bad.append("CXA")
+        if not re.fullmatch(r"CX-[0-9]{2}[A-Z]-[A-Z]{1,2}", cxb):
+            bad.append("CXB")
+        if cxa == cxb:
+            bad.append("CXA=CXB")
+        try:
+            ok = re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date) and datetime.date.fromisoformat(date) >= datetime.date(2026, 12, 22)
+        except ValueError:
+            ok = False
+        if not ok:
+            bad.append("DATE")
+        return bad
+
+    def test_constants_are_well_formed(self):
+        self.assertEqual(self._bad_constants(self.CXA, self.CXB, self.DATE), [])
+        good = (self.CXA, self.CXB, "2026-12-22")
+        self.assertEqual(self._bad_constants(*good), [])
+        for i, value, want in ((2, "2026-12-99", ["DATE"]), (2, "2026-12-9", ["DATE"]), (2, "2026-12-21", ["DATE"]),
+                               (0, self.CXA[:-1] + "9", ["CXA"]), (1, self.CXA, ["CXA=CXB"]),
+                               (1, self.CXB.lower(), ["CXB"])):
+            c = list(good); c[i] = value
+            self.assertEqual(self._bad_constants(*c), want, (i, value))
+# end class TestFactsQ1259Q1334Q1335
 
 
 if __name__ == "__main__":

@@ -14415,3 +14415,21 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No other page, published number, count, canonical sha, verdict or theorem changed. `_GATE_STAMP.txt` is restamped,
   since `tests.py` is a fingerprinted input. Rows ruled by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude
   Opus 5.5 lane (claude-opus-5-5); an earlier build was reviewed by Claude Fable 5.2.
+
+## 2026-12-23 — a rung's count, the dataset of the eight working 4-sets, and two checkpoint statements
+
+- **A rung's count (Q-1259, CX-37K-F).** CAPSTONE_GUIDE.md §3 said a rung's count "cannot be used to estimate" the
+  full count; it now says the count by itself gives no estimate of it, the words FULL31_EXACT_AGGREGATES.md already
+  uses.
+- **The eight working 4-sets (Q-1334, CX-37K-F).** CRITIQUE.md lines 7, 108 and 250 gave the 8 of section [8] as the
+  count at 11.2T. No 11.2T analyze log was found; the tracked d3 10T log prints the 8, and the three places now say d3
+  10T. SOLVE.md, SPECIFICATION.md and MCKENNA.md carry the same figure and are left for a row of their own, backlog
+  Q-1351.
+- **Two checkpoint statements (Q-1335, CX-37K-F).** LARGE_SCALE_CAMPAIGNS.md line 252 now says that all 158,364 cells
+  of the 560T run left a checkpoint file, as CAMPAIGN_METHODOLOGY.md §7 records, and that the solver of that run
+  writes one only when a cell stops at its budget. Its 100T log line is labelled section [25], as the log has it, and
+  section [27]'s count of 158,364 budgeted sub-branches is added. CRITIQUE.md line 5 calls c0ec4c3 the progress fix.
+- **Tests.** `TestFactsQ1259Q1334Q1335` is new (exact pins with neighbour mutants); three earlier classes retake their
+  pins of the CRITIQUE.md lines this changes. No line is added or removed on any page. No canonical sha, count,
+  verdict or theorem changed. Findings by OpenAI Codex (`gpt-6.2-astra`, `gpt-6.3-astra`) and Claude Fable 5.2
+  (`claude-fable-5-2`); built in a Claude Opus 5.5 lane.

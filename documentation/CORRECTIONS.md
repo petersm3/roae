@@ -46788,3 +46788,84 @@ Developed with AI assistance (Claude, Anthropic). The rows were filed and ruled 
 (`claude-fable-5-2`), from OpenAI Codex (gpt-6.2-astra) review D1FU-R1-20261205 (F3, F5) for item 3. Built in a Claude
 Opus 5.5 lane (claude-opus-5-5). An earlier build was reviewed by Claude Fable 5.2 (claude-fable-5-2), which found
 the bold-markup statement wrong and asked for the helper's controls.
+
+## CX-37K-F — a rung's count, the dataset of the eight working 4-sets, and two checkpoint statements are stated exactly (reports/CAPSTONE_GUIDE.md; documentation/CRITIQUE.md; documentation/LARGE_SCALE_CAMPAIGNS.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **Source.** Backlog Q-1259, Q-1334 and Q-1335. Q-1259 was found by OpenAI Codex (`gpt-6.2-astra`,
+finding Q1026I19-04, 2026-12-11) and ruled by Claude Fable 5.2 (`claude-fable-5-2`), who gave the narrower wording
+used here. Q-1334 was found by OpenAI Codex (`gpt-6.3-astra`, finding Q1254R1-08, 2026-12-18) in its review of
+CX-37H-X. Q-1335 was seen by Claude Fable 5.2 in the sibling search for CX-37H-X. Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`), which looked for the 11.2T log, checked the two checkpoint statements against their sources and
+the solver, and searched the tracked pages for the same wordings. Line numbers are those of the parent tree. No line
+is added to or removed from any page: each change is made inside its line.
+
+**Q-1259: a rung's count.** CAPSTONE_GUIDE.md lines 242-243 said that each rung's count "cannot be used to estimate
+the full problem's count". A rung is an exact count of a smaller problem of its own, and on its own it gives no
+estimate of the full count. Whether some method could use rungs to estimate the full count is a question the tree does
+not settle, so "cannot be used" stated an impossibility that nothing here proves. The sentence now has the narrower
+words that FULL31_EXACT_AGGREGATES.md line 18 has used since CX-37H-M.
+
+**Q-1334: the eight working 4-sets.** CRITIQUE.md gave the count of working 4-sets in section [8] as 8 "at 11.2T" in
+three places. The tracked d3 10T log (`runs/20260418_10T_d3_fresh/analyze_output.log.gz`, decompressed lines 134-144)
+lists eight working 4-sets and prints `total working 4-subsets: 8`; BOUNDARY_MINIMUM.md's result table gives the same
+eight sets for d3 10T. That log is of the 2026-04-18 d3 10T file (706,422,987 records), whose sha was later
+deprecated; BOUNDARY_MINIMUM.md footnote 1 says so. No tracked log gives section [8] for the re-established d3 10T
+file (706,427,594 records). No `--analyze` log of an 11.2T dataset is tracked, and none was found in the run records
+that were searched for this entry; that search was not exhaustive. HISTORY.md's scale table in its June 10-11, 2026
+entry already says that the 11.2T figure waits on a log, and PROJECT_OVERVIEW.md, LEADERBOARD.md, GUIDE.md and
+CITATIONS.md say the same. So the three places now name the dataset whose log prints the 8. The 742M caveat beside two
+of them is not changed.
+
+**Q-1335: two checkpoint statements and a list of commits.** (1) LARGE_SCALE_CAMPAIGNS.md line 252 said that at 560T
+"158,364 of 158,364 cells checkpointed at budget" and cited CAMPAIGN_METHODOLOGY.md §7. Rechecked: §7's table records
+158,364 `.dfs_state` checkpoint files, 100 % of the cells. It does not itself print a count of cells stopped at
+budget. That part follows from the solver. In `solve.c` at `2b01b15`, the source commit §7 names, a cell's walk sets
+its capture flag only when its node count reaches the per-cell budget (lines 3857-3893 in the iterative walk,
+4119-4131 in the recursive walk), the `.dfs_state` file is written only from that capture, and a walk that completes
+deletes the file (lines 4816-4833). So 158,364 checkpoint files mean that all 158,364 cells stopped at their budget.
+The statement holds; the sentence now says what §7 records and where "at budget" comes from. The 560T log's sections
+[25] and [27] read zero entries (CX-37H-X) and are not used. (2) The same line gave `Total entries: 4096
+(EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)` as section [27] of the tracked 100T log. It is the line of
+section [25] (decompressed line 1050). Section [27] starts at line 1179 and prints `Sub-branch commit lines parsed:
+158364` and `BUDGETED  (per-sub-branch budget hit): 158364 (100.0000%)`; the sentence now gives both. (3) CRITIQUE.md
+line 5 listed c0ec4c3 among "the rewrite commits"; it is the fix to the progress output, as CX-37H-X said on
+PROJECT_OVERVIEW.md line 109.
+
+**What was published, and what it says now.**
+- **CAPSTONE_GUIDE.md line 242.** Was: "Each rung has its own count, which cannot be used to" Now: "Each rung has its
+  own count, which by itself gives no"
+- **CAPSTONE_GUIDE.md line 243.** Was: "estimate the full problem's count." Now: "estimate of the full problem's
+  count."
+- **CRITIQUE.md line 5.** Was: "with the rewrite commits 8ac5e8f/fe58e71/bf8d8a5/c0ec4c3)" Now: "with the rewrite
+  commits 8ac5e8f/fe58e71/bf8d8a5 and the progress fix c0ec4c3)"
+- **CRITIQUE.md line 7.** Was: "(down from 4 at 742M and 8 at 11.2T)" Now: "(down from 4 at 742M and 8 at d3 10T)"
+- **CRITIQUE.md line 108.** Was: "(down from 8 at 11.2T and 4 at 742M)" Now: "(down from 8 at d3 10T and 4 at 742M)"
+- **CRITIQUE.md line 250.** Was: "**8** (11.2T) → **4** (742M)" Now: "**8** (d3 10T) → **4** (742M)"
+- **LARGE_SCALE_CAMPAIGNS.md line 252, the 100T log line.** Was: "§[27]) prints `Total entries: 4096
+  (EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)`." Now: "§[25]) prints `Total entries: 4096
+  (EXHAUSTED/COMPLETE: 0, BUDGETED: 4096, INTERRUPTED: 0)`, and its §[27] prints `BUDGETED  (per-sub-branch budget
+  hit): 158364 (100.0000%)`."
+- **LARGE_SCALE_CAMPAIGNS.md line 252, the 560T sentence.** Was: "At 560T, 158,364 of 158,364 cells checkpointed at
+  budget ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7)." Now: "At 560T, all 158,364 cells left a
+  `.dfs_state` checkpoint ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7), and the solver at that run's commit
+  `2b01b15` writes that file only when a cell stops at its budget; a cell that runs to completion deletes it."
+
+**Seen and not changed.** SOLVE.md lines 336 and 608, SPECIFICATION.md lines 163 and 165 and MCKENNA.md line 129 give
+the same 8 at 11.2T with no caveat. They are not in the backlog rows of this entry and are left for a row of their
+own, backlog Q-1351. PROJECT_OVERVIEW.md line 112, LEADERBOARD.md line 7, GUIDE.md line 237 and CITATIONS.md line 2134
+give the 11.2T figure with the caveat that it waits on a log. HISTORY.md is append-only. A search of the tracked `.md`
+files finds the old rung phrase only at CAPSTONE_GUIDE.md line 242.
+
+**Tests and inventories.** `TestFactsQ1259Q1334Q1335` is new: exact pins of the changed lines, the old wordings that
+must be nowhere on the three pages, the log lines quoted above, the ledger entry and the HISTORY.md section, with
+neighbour mutants. `TestQ1254AnalyzeScope560T` retakes its pin of CRITIQUE.md line 7 and that line's inventory rows,
+and `TestQ1328SampleScope` and `TestBatchQ1247To1253TraversalScope` retake their pins of the windows around
+CRITIQUE.md lines 5 and 107 (the second window takes in line 108). In `scripts/correction_marker_inventory.sh` the
+reviewed keys of CRITIQUE.md lines 5 and 7 are re-keyed on the reworded lines; each verdict was read again and stands.
+`documentation/CORRECTION_MARKER_INVENTORY.tsv`, `documentation/HISTORY_INDEX.md` and
+`documentation/CORRECTIONS_INVENTORY.tsv` are regenerated, and `scripts/tr12_expected/_GATE_STAMP.txt` is re-stamped.
+
+No canonical sha, record count, verdict or theorem changed. One count is now attributed to the dataset whose log
+prints it. Read word for word before publication by Claude Fable 5.2 (`claude-fable-5-2`), whose reading added
+MCKENNA.md and CITATIONS.md to the places seen, the limit of the log search, and the sentence on which d3 10T file the
+log is of. OpenAI Codex has not read this entry. Developed with AI assistance (Claude, Anthropic).

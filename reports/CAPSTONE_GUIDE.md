@@ -239,8 +239,8 @@ named by its number of free pairs. This guide starts with the 9-pair rung.
 A rung's orderings always begin with the fixed opening pair, so the 9-pair rung orders 10 pairs, or
 20 hexagrams, and the 13-pair rung orders 14 pairs, or 28 hexagrams. A rung imposes C1, C2, C4 and
 its own version of C5; it does not impose C3, C6 or C7. Turning a pair around gives a different
-ordering, so each pair's direction is counted. Each rung has its own count, which cannot be used to
-estimate the full problem's count.
+ordering, so each pair's direction is counted. Each rung has its own count, which by itself gives no
+estimate of the full problem's count. *(reworded 2026-12-23, CX-37K-F: this read "which cannot be used to estimate the full problem's count", an impossibility the tree does not prove. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-F quotes the old wording.)*
 
 A rung of 9 pairs cannot use King Wen's jump counts for its C5, so it uses a jump budget derived
 from its own pairs by a fixed recipe: search the rung's pairs in a fixed order for the first
