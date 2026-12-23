@@ -19112,7 +19112,7 @@ class TestLaneHESolveEnvValidation(unittest.TestCase):
         # (c) presence only: any value, including 0, turns it on (documented); CONCENTRATE is strict 0/1 outside the table (lane HAJ)
         "SOLVE_SKIP_AUTOMERGE", "SOLVE_CONCENTRATE_BUDGET",
         # strings and paths
-        "SOLVE_TEMP_DIR", "SOLVE_RESUME_HISTORY", "SOLVE_REGRESS_DIR", "SOLVE_DISK_MARKER",
+        "SOLVE_TEMP_DIR", "SOLVE_RESUME_HISTORY", "SOLVE_REGRESS_DIR", "SOLVE_DISK_MARKER", "SOLVE_FORK_MERGE_STATE",
         "SOLVE_DISK_MARKER_SHA", "SOLVE_D3_GATE_ENGINE", "SOLVE_D3_GATE_TMPBASE", "SOLVE_KC_SCRATCH",
         "SOLVE_SIDECAR_CONVENTION_CERT", "SOLVE_SIDECAR_PROVENANCE", "SOLVE_F1_STREAM_COLD_CMD",
         "SOLVE_KNUTH_H2_DUMP",
@@ -88046,6 +88046,242 @@ class TestQ1350ReproAuditFixes(unittest.TestCase):
                 self.assertIn("%s```\n%sulimit -s 16384; python3 solve.py --extraction-null 1000 --extraction-null-seed 20260904 \\\n"
                               % (indent, indent), t)
                 self.assertNotIn("```\n%spython3 solve.py --extraction-null 1000" % indent, t)
+
+
+class TestQ1346ForkMergeResumeSidecar(unittest.TestCase):
+    """Q-1346 (CX-37J-X; Fable docs5 sweep DM7): a resumed iterative run's solutions.sha256 names the resume and
+    carries the full schema.
+
+    On the iterative path (SOLVE_DFS_ITERATIVE=1) the bundled merge is a separate `solve --merge` process
+    (fork + execl), and that process writes solutions.sha256. It never learned that the enumeration had
+    resumed (g_resume_restored is set in the enumerating process), so a relaunched run that resumed from
+    checkpoint.txt wrote "SOLVE_RESUME_HISTORY: (none - clean single-shot run)", and it wrote only the
+    Date, Build, Unique orderings, SOLVE_NODE_LIMIT, SOLVE_DFS_ITERATIVE, SOLVE_DFS_CHECKPOINT,
+    SOLVE_PER_SUB_BRANCH_LIMIT and SOLVE_RESUME_HISTORY lines. The enumerating process now passes the resume
+    flag, node count, branch counts, time limit and per-branch limit to its merge child in
+    SOLVE_FORK_MERGE_STATE, and the child writes the sidecar with write_sha256_with_metadata.
+      - red test: a run stopped by SIGTERM and relaunched (same command, same directory) resumes, fork-merges,
+        and its sidecar says "(not supplied - this run resumed from on-disk checkpoint state)" and has all
+        thirteen schema lines, once each and in order, with the run's time limit, branch count and limit;
+      - neighbours: a clean iterative run still says "(none - clean single-shot run)", with the same thirteen
+        lines; its metadata equals the recursive in-process run's, line for line, except Date and
+        SOLVE_DFS_ITERATIVE; the recursive path is unchanged (no fork, resumed label, thirteen lines); a
+        standalone `solve --merge` (variable unset) still writes the short form; a malformed variable is
+        refused (exit 30, FORK_MERGE_STATE=MALFORMED); a valid variable given to `--merge` is written as given
+        (with SOLVE_NODE_LIMIT set, its per-branch limit too), and an operator's SOLVE_RESUME_HISTORY still wins;
+      - the records do not change: every run here has the same logical sha, and the sidecar's first line is it.
+
+    Every fixture is a real enumeration of a -O1 build of ROAE_TESTS_SOLVE_SRC (default solve.c) at
+    SOLVE_HASH_LOG2=16 SOLVE_DEPTH=2 SOLVE_PER_SUB_BRANCH_LIMIT=20000 with a 3600 s time limit (so the
+    Time limit line is written; no run comes near it). A SIGTERM is sent only once /proc/<pid>/status shows
+    the handler installed (as TestLaneHACIncompleteMergeInputs does), and each stopped run asserts the
+    handler's line and a partial resume before anything is read from its sidecar.
+    """
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    ENV = {"SOLVE_HASH_LOG2": "16", "SOLVE_DEPTH": "2", "SOLVE_THREADS": "2", "SOLVE_MERGE_CHUNK_GB": "1",
+           "SOLVE_PER_SUB_BRANCH_LIMIT": "20000", "SOLVE_DFS_CHECKPOINT": "1"}
+    ARGV = ["3600", "2"]
+    SCHEMA = ["# Date: ", "# Build: ", "# Record format: ", "# Unique orderings: ", "# Nodes explored: ",
+              "# Branches: ", "# SOLVE_NODE_LIMIT=", "# Time limit: ", "# SOLVE_THREADS: ", "# SOLVE_DFS_ITERATIVE=",
+              "# SOLVE_DFS_CHECKPOINT=", "# SOLVE_PER_SUB_BRANCH_LIMIT=", "# SOLVE_RESUME_HISTORY: "]
+    CLEAN = "# SOLVE_RESUME_HISTORY: (none - clean single-shot run)"
+    RESUMED = "# SOLVE_RESUME_HISTORY: (not supplied - this run resumed from on-disk checkpoint state)"
+    FORK = "Iterative+v2 path: forking subprocess for merge"
+    SIG_LINE = "*** Signal received"
+    STOPPER = r"""#!/bin/bash
+"$@" & p=$!
+for i in $(seq 600); do
+  m=$(awk '/^SigCgt/{print $2}' /proc/$p/status 2>/dev/null)
+  [ -n "$m" ] && [ $(( 0x$m & 0x4000 )) -ne 0 ] && break
+  sleep 0.1
+done
+sleep "${Q1346_STOP_AFTER:-3}"; kill -TERM $p; wait $p
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1346_")
+        cls.stopper = os.path.join(cls.tmp, "stopper.sh")
+        with open(cls.stopper, "w") as fh:
+            fh.write(cls.STOPPER)
+        os.chmod(cls.stopper, 0o755)
+        cls.sbin = os.path.join(cls.tmp, "solve_q1346")
+        src = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
+        r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
+                           cwd=cls.ROOT, capture_output=True, text=True)
+        cls.build_ok = r.returncode == 0 and os.path.exists(cls.sbin)
+        cls.build_err = "gcc rc %d: %s" % (r.returncode, r.stderr[-2000:])
+        if not cls.build_ok:
+            return
+        cls.it_clean = cls._fresh("it_clean", "1")
+        cls.it_resume = cls._resumed("it_resume", "1")
+        cls.rec_clean = cls._fresh("rec_clean", "0")
+        cls.rec_resume = cls._resumed("rec_resume", "0")
+
+    @classmethod
+    def _env(cls, iterative, extra=None):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SOLVE_")}
+        env.update(cls.ENV)
+        env["SOLVE_DFS_ITERATIVE"] = iterative
+        env.update(extra or {})
+        return env
+
+    @classmethod
+    def _run(cls, d, argv, env, stop=False):
+        cmd = ([cls.stopper] if stop else []) + [cls.sbin] + argv
+        p = subprocess.run(cmd, cwd=d, env=env, text=True, timeout=900,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return {"rc": p.returncode, "out": p.stdout, "err": p.stderr, "dir": d}
+
+    @classmethod
+    def _fresh(cls, name, iterative):
+        d = os.path.join(cls.tmp, name)
+        os.makedirs(d)
+        return cls._run(d, cls.ARGV, cls._env(iterative))
+
+    @classmethod
+    def _resumed(cls, name, iterative):
+        d = os.path.join(cls.tmp, name)
+        os.makedirs(d)
+        first = cls._run(d, cls.ARGV, cls._env(iterative), stop=True)
+        second = cls._run(d, cls.ARGV, cls._env(iterative))
+        second["first"] = first
+        return second
+
+    def setUp(self):
+        if not self.build_ok:
+            self.fail("solve.c did not build, so nothing was verified: " + self.build_err)
+
+    @staticmethod
+    def _logical_sha(path):
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        if raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
+        return hashlib.sha256(raw).hexdigest()
+
+    def _sidecar(self, run):
+        self.assertEqual(run["rc"], 0, (run["out"] + run["err"])[-1500:])
+        with open(os.path.join(run["dir"], "solutions.sha256")) as fh:
+            return fh.read().splitlines()
+
+    def _schema_in_order(self, lines):
+        meta = [l for l in lines if l.startswith("# ") and l != "# Metadata for reproducibility"]
+        got = []
+        for l in meta:
+            hit = [k for k in self.SCHEMA if l.startswith(k)]
+            self.assertEqual(len(hit), 1, "a metadata line outside the schema: %r" % l)
+            got.append(hit[0])
+        self.assertEqual(got, self.SCHEMA, "the thirteen schema lines, once each and in order")
+
+    def _assert_resumed_precondition(self, run):
+        first = run["first"]
+        self.assertIn(self.SIG_LINE, first["err"], "precondition: the SIGTERM did not reach the handler")
+        self.assertIn("ENUM_RUN=STOPPED", first["out"].splitlines(), first["out"][-800:])
+        m = re.search(r"Resuming: (\d+) sub-branches already completed", run["out"])
+        self.assertIsNotNone(m, "precondition: the relaunch did not resume: " + run["out"][-800:])
+        self.assertTrue(0 < int(m.group(1)) < 3030, "precondition: a partial resume, got %s" % m.group(1))
+
+    def test_resumed_iterative_run_names_the_resume_and_writes_the_full_schema(self):
+        run = self.it_resume
+        self._assert_resumed_precondition(run)
+        self.assertIn(self.FORK, run["out"], "precondition: the iterative path forks its merge")
+        lines = self._sidecar(run)
+        self.assertIn(self.RESUMED, lines)
+        self.assertNotIn(self.CLEAN, lines)
+        self._schema_in_order(lines)
+        self.assertIn("# Time limit: 3600 seconds", lines)
+        self.assertIn("# Branches: 3030 total, %s completed" % re.search(
+            r"Resuming: (\d+) sub-branches", run["out"]).group(1), lines)
+        self.assertIn("# SOLVE_PER_SUB_BRANCH_LIMIT=20000", lines)
+        self.assertIn("# SOLVE_DFS_ITERATIVE=1", lines)
+
+    def test_clean_iterative_run_still_reads_clean_with_the_full_schema(self):
+        run = self.it_clean
+        self.assertIn(self.FORK, run["out"], "precondition: the iterative path forks its merge")
+        self.assertNotIn("Resuming:", run["out"])
+        lines = self._sidecar(run)
+        self.assertIn(self.CLEAN, lines)
+        self.assertNotIn(self.RESUMED, lines)
+        self._schema_in_order(lines)
+
+    def test_fork_merge_metadata_equals_the_in_process_writer(self):
+        a, b = self._sidecar(self.it_clean), self._sidecar(self.rec_clean)
+        self.assertNotIn(self.FORK, self.rec_clean["out"], "precondition: the recursive path merges in-process")
+        drop = ("# Date: ", "# SOLVE_DFS_ITERATIVE=")
+        keep = lambda ls: [l for l in ls if not l.startswith(drop)]
+        self.assertEqual(keep(a), keep(b))
+        self.assertIn("# SOLVE_DFS_ITERATIVE=1", a)
+        self.assertIn("# SOLVE_DFS_ITERATIVE=0", b)
+
+    def test_recursive_path_is_unchanged(self):
+        run = self.rec_resume
+        self._assert_resumed_precondition(run)
+        self.assertNotIn(self.FORK, run["out"])
+        lines = self._sidecar(run)
+        self.assertIn(self.RESUMED, lines)
+        self._schema_in_order(lines)
+        self.assertIn(self.CLEAN, self._sidecar(self.rec_clean))
+
+    def test_records_do_not_change(self):
+        shas = set()
+        for run in (self.it_clean, self.it_resume, self.rec_clean, self.rec_resume):
+            with self.subTest(d=os.path.basename(run["dir"])):
+                lines = self._sidecar(run)
+                sha = self._logical_sha(os.path.join(run["dir"], "solutions.bin"))
+                self.assertEqual(lines[0], "%s  solutions.bin" % sha)
+                shas.add(sha)
+        self.assertEqual(len(shas), 1, "the four runs' records differ: %r" % shas)
+
+    def _merge_copy(self, name, extra):
+        d = os.path.join(self.tmp, name)
+        shutil.copytree(self.it_clean["dir"], d, symlinks=True)
+        for f in os.listdir(d):
+            if f.startswith("solutions."):
+                os.remove(os.path.join(d, f))
+        env = self._env("1", dict({"SOLVE_SKIP_AUTO_MANIFEST": "1"}, **extra))
+        p = subprocess.run([self.sbin, "--merge"], cwd=d, env=env, text=True, timeout=900,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return {"rc": p.returncode, "out": p.stdout, "err": p.stderr, "dir": d}
+
+    def test_standalone_merge_writes_the_short_form(self):
+        run = self._merge_copy("merge_unset", {})
+        lines = self._sidecar(run)
+        self.assertIn(self.CLEAN, lines)
+        for k in ("# Nodes explored: ", "# Branches: ", "# Time limit: ", "# Record format: "):
+            self.assertFalse(any(l.startswith(k) for l in lines), k)
+        self.assertEqual(lines[0], self._sidecar(self.it_clean)[0])
+
+    def test_malformed_state_is_refused(self):
+        for v in ("garbage", "v1 resumed=2 nodes=1 branches=1 done=0 time_limit=0 per_branch=0",
+                  "v1 resumed=1 nodes=1 branches=1 done=0 time_limit=0 per_branch=0 extra"):
+            with self.subTest(v=v):
+                run = self._merge_copy("merge_bad_%d" % len(v), {"SOLVE_FORK_MERGE_STATE": v})
+                self.assertEqual(run["rc"], 30, (run["out"] + run["err"])[-1500:])
+                self.assertIn("FORK_MERGE_STATE=MALFORMED", run["err"].splitlines())
+
+    def test_merge_writes_the_state_it_is_given(self):
+        st = "v1 resumed=1 nodes=123456 branches=3030 done=7 time_limit=99 per_branch=20000"
+        run = self._merge_copy("merge_state", {"SOLVE_FORK_MERGE_STATE": st})
+        lines = self._sidecar(run)
+        self._schema_in_order(lines)
+        for want in ("# Nodes explored: 123456", "# Branches: 3030 total, 7 completed", "# Time limit: 99 seconds",
+                     self.RESUMED):
+            self.assertIn(want, lines)
+        run = self._merge_copy("merge_state_rh", {"SOLVE_FORK_MERGE_STATE": st, "SOLVE_RESUME_HISTORY": "op-q1346"})
+        lines = self._sidecar(run)
+        self.assertIn("# SOLVE_RESUME_HISTORY: op-q1346", lines)
+        self._schema_in_order(lines)
+        # Fable final read FIX 2: the per-branch field is printed only beside SOLVE_NODE_LIMIT, so set it; 4242 differs
+        # from the 20000 the child's own startup takes from SOLVE_PER_SUB_BRANCH_LIMIT. Also pins resumed=0, time_limit=0.
+        st0 = "v1 resumed=0 nodes=5 branches=3030 done=0 time_limit=0 per_branch=4242"
+        run = self._merge_copy("merge_state_psb", {"SOLVE_FORK_MERGE_STATE": st0, "SOLVE_NODE_LIMIT": "60600000"})
+        lines = self._sidecar(run)
+        self.assertIn("# SOLVE_NODE_LIMIT=60600000 (per-branch: 4242, thread-independent)", lines)
+        self.assertFalse(any(l.startswith("# Time limit: ") for l in lines), "time_limit=0 writes no Time limit line")
+        self.assertIn(self.CLEAN, lines)
+        self.assertIn("# Nodes explored: 5", lines)
+# end class TestQ1346ForkMergeResumeSidecar (Q-1346, CX-37J-X)
 
 
 if __name__ == "__main__":

@@ -47796,7 +47796,7 @@ int main(int argc, char *argv[]) {
          *
          * Fixed by using the SAME helper the enumeration path uses. One artifact, one definition. */
         (void)tool;
-        char merge_sha64[65] = {0};
+        char merge_sha64[65] = {0}; { int q1346_fork_merge_sidecar(const char *, const char *, long long); int q1346 = q1346_fork_merge_sidecar(outname, sha_name, unique); if (q1346 < 0) return 30; if (q1346 > 0) goto q1346_sidecar_done; }  /* Q-1346: set only by the enumerating process for its bundled merge */
         if (sha256_of_logical(outname, merge_sha64, sizeof(merge_sha64)) != 0 || !merge_sha64[0]) {
             fprintf(stderr, "ERROR: sha256 (logical) computation failed for %s\n", outname);
             return 30;
@@ -47859,7 +47859,7 @@ int main(int argc, char *argv[]) {
                 return 30;
             }
         }
-
+    q1346_sidecar_done: ;
         char hash[130] = {0};
         FILE *hf = fopen(sha_name, "r");
         if (!hf) {
@@ -50452,7 +50452,7 @@ sub_enum_done:
                "(heap isolation; see Test A 2026-04-30)\n");
         fflush(stdout);
 
-        pid_t child = fork();
+        { int q1346_fork_merge_state_export(long long, int, int); if (q1346_fork_merge_state_export(total_nodes, total_branches, branches_done + n_completed_subs)) return 30; }  /* Q-1346: the merge child writes the run's sidecar, resume label and full schema included */ pid_t child = fork();
         if (child < 0) {
             fprintf(stderr, "ERROR: fork() for merge failed: %s\n",
                     strerror(errno));
@@ -50480,7 +50480,7 @@ sub_enum_done:
         pid_t r;
         do {
             r = waitpid(child, &status, 0);
-        } while (r == -1 && errno == EINTR);
+        } while (r == -1 && errno == EINTR); unsetenv("SOLVE_FORK_MERGE_STATE");   /* Q-1346 */
         if (r < 0) {
             fprintf(stderr, "ERROR: waitpid on merge child failed: %s\n",
                     strerror(errno));
@@ -56407,4 +56407,56 @@ int q1004_mjb_order(const MjRes *R, const MjBrLayer *B) {
         if (bad) return bad;
     }
     return 0;
+}
+
+/* Q-1346 (Fable docs5 sweep DM7, 2026-12-22). On the iterative path (SOLVE_DFS_ITERATIVE=1) the bundled merge
+ * is a separate `solve --merge` process (fork + execl, for heap isolation), and that process writes
+ * solutions.sha256. It did not know that the enumeration it merged had resumed: g_resume_restored is set in
+ * the enumerating process (FV2-E1 D1316). So a relaunched run that resumed from checkpoint.txt was labelled
+ * "(none - clean single-shot run)". It also knew no node count, branch count or time limit, so it wrote
+ * only 6 to 8 of the schema's lines. The enumerating process now hands that state to its merge child in
+ * SOLVE_FORK_MERGE_STATE, and the child writes the sidecar with write_sha256_with_metadata, the writer
+ * of the in-process paths. A standalone `solve --merge` (variable unset) writes the short form as before.
+ * Sidecar text only: the records and their sha do not change. */
+int q1346_fork_merge_state_export(long long nodes, int branches, int done) {
+    char v[256];
+    int n = snprintf(v, sizeof(v), "v1 resumed=%d nodes=%lld branches=%d done=%d time_limit=%d per_branch=%lld",
+                     g_resume_restored ? 1 : 0, nodes, branches, done, time_limit, per_branch_node_limit);
+    if (n <= 0 || n >= (int)sizeof(v) || setenv("SOLVE_FORK_MERGE_STATE", v, 1) != 0) {
+        fprintf(stderr, "ERROR: cannot pass the run state to the merge process (SOLVE_FORK_MERGE_STATE): %s\n"
+                        "FORK_MERGE_STATE=EXPORT-FAILED\n", strerror(errno));
+        return 1;
+    }
+    return 0;
+}
+
+/* Returns 0 when the variable is unset or empty (the caller writes the standalone short form), 1 when the
+ * full sidecar was written, -1 on a malformed value or a failed write (the caller exits 30). */
+int q1346_fork_merge_sidecar(const char *bin_name, const char *sha_name, long long unique) {
+    const char *v = getenv("SOLVE_FORK_MERGE_STATE");
+    if (!v || !v[0]) return 0;
+    int resumed = -1, branches = -1, done = -1, tl = -1, end = 0;
+    long long nodes = -1, psb = -1;
+    if (sscanf(v, "v1 resumed=%d nodes=%lld branches=%d done=%d time_limit=%d per_branch=%lld%n",
+               &resumed, &nodes, &branches, &done, &tl, &psb, &end) != 6 || v[end] != '\0' ||
+        (resumed != 0 && resumed != 1) || nodes < 0 || branches < 0 || done < 0 || tl < 0 || psb < 0) {
+        fprintf(stderr, "ERROR: SOLVE_FORK_MERGE_STATE='%s' is not the state the enumerating process writes\n"
+                        "       (solve sets it for its own bundled merge; do not set it by hand)\n"
+                        "FORK_MERGE_STATE=MALFORMED\n", v);
+        return -1;
+    }
+    int saved_tl = time_limit, saved_rr = g_resume_restored;
+    long long saved_psb = per_branch_node_limit;
+    time_limit = tl;
+    per_branch_node_limit = psb;
+    if (resumed) g_resume_restored = 1;
+    int rc = write_sha256_with_metadata(bin_name, sha_name, unique, nodes, branches, done);
+    time_limit = saved_tl;
+    per_branch_node_limit = saved_psb;
+    g_resume_restored = saved_rr;
+    if (rc != 0) {
+        fprintf(stderr, "ERROR: the merge could not write %s\nSIDECAR=WRITE-FAILED\n", sha_name);
+        return -1;
+    }
+    return 1;
 }

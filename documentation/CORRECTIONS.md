@@ -46141,3 +46141,56 @@ published number, count, sha, verdict or theorem changes.
 Developed with AI assistance (Claude, Anthropic). Drafted by Claude Fable 5.2 (`claude-fable-5-2`). Found by OpenAI
 Codex (gpt-6-astra), final review, F06-007#1, F06-008#1, F06-001#3. The sibling search was run and its result
 written in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this entry.
+
+## CX-37J-X — a resumed run on the iterative path wrote "(none - clean single-shot run)" and six to eight of the thirteen schema lines in `solutions.sha256`, because its bundled merge is a separate process; the merge now receives the run's state and writes the full sidecar (solve.c; tests.py; documentation/DEVELOPMENT.md)
+
+**2026-12-23.** **Source.** Backlog Q-1346, from finding DM7 of Claude Fable 5.2's fifth documentation sweep
+(2026-12-22, tip `25a09fdf`). Fable ran `solve 0` at depth 2 with `SOLVE_DFS_ITERATIVE=1`, stopped it with SIGTERM
+at 1,561 of 3,030 sub-branches, and relaunched the same command in the same directory. The relaunch printed
+`Resuming: 1561 sub-branches already completed (from checkpoint.txt)`, merged, and exited 0, and its
+`solutions.sha256` said `# SOLVE_RESUME_HISTORY: (none - clean single-shot run)`.
+
+- **The D1316 fix did not reach this path.** The CX-36I-A entry records the D1316 fix (Codex F04-002#24): with
+  `SOLVE_RESUME_HISTORY` unset, a run that imported checkpoint.txt cells, a worker snapshot or a `.dfs_state`
+  says "(not supplied - this run resumed from on-disk checkpoint state)". The flag behind that label,
+  `g_resume_restored`, is set in the enumerating process. On the iterative path the bundled merge is a new process
+  (`fork()`, then `execl(<self>, "solve", "--merge")`, for heap isolation), and that process writes
+  `solutions.sha256` with the flag at 0. So the label was right for the in-process writers and wrong for the path
+  `SOLVE_DFS_ITERATIVE=1` uses. What CX-36I-A says of the in-process writers stays true.
+- **The same sidecar was short.** That process knew no node count, branch count or time limit, so it wrote only
+  `Date`, `Build`, `Unique orderings`, `SOLVE_NODE_LIMIT` (when set), `SOLVE_DFS_ITERATIVE`, `SOLVE_DFS_CHECKPOINT`,
+  `SOLVE_PER_SUB_BRANCH_LIMIT` (when set) and `SOLVE_RESUME_HISTORY`. The schema in DEVELOPMENT.md lists thirteen
+  lines. Reproduced on this build's VM with the tip binary (depth 2, `SOLVE_PER_SUB_BRANCH_LIMIT=20000`, stopped
+  after 3 s, resumed 124 sub-branches): 8 lines in all, the label "clean".
+- **The fix.** Before it forks the merge, the enumerating process puts the resume flag, the node count, the
+  branch counts, the time limit and the per-branch limit in the variable `SOLVE_FORK_MERGE_STATE`. The merge child
+  reads it and writes the sidecar with `write_sha256_with_metadata`, the writer the in-process paths use. The parent
+  removes the variable when the child exits. A malformed value exits 30 with `FORK_MERGE_STATE=MALFORMED`. A
+  standalone `solve --merge`, with the variable unset, writes the short form as before. In the same reproduction
+  the fixed binary wrote all thirteen lines and the resumed label. The edits inside the file body do not change its
+  line count (the two helpers are at the end of `solve.c`), so no `solve.c` line citation moves.
+- **The page.** DEVELOPMENT.md line 1012, the `SOLVE_RESUME_HISTORY` line of the schema, said the label applies
+  "when the process imported checkpoint.txt cells, a worker snapshot or a .dfs_state". It now says "when the run
+  imported" them, says how the iterative path's merge process receives that state, names `SOLVE_FORK_MERGE_STATE`
+  and its refusal, and lists what a standalone `solve --merge` writes. The page keeps its line numbers.
+- **Tests.** `TestQ1346ForkMergeResumeSidecar` is new (8 tests). Its fixtures are real depth-2 runs, iterative and
+  recursive, clean and stopped-then-resumed. It requires the resumed iterative run's sidecar to carry the resumed
+  label and the thirteen schema lines once each and in order, with the run's time limit, branch count and limit.
+  The neighbours: a clean iterative run still reads clean with the thirteen lines; its metadata equals the
+  recursive in-process run's line for line, except `Date` and `SOLVE_DFS_ITERATIVE`; the recursive path does not
+  fork and still labels its resume; a standalone `--merge` writes the short form; three malformed values are
+  refused; a valid value given to `--merge` is written as given (with `SOLVE_NODE_LIMIT` set, its per-branch
+  limit too), and an operator's `SOLVE_RESUME_HISTORY` still wins. All four runs have the same logical sha, and each sidecar's first line is it. On the parent tree five of
+  its eight tests fail; the three that pin unchanged behaviour (the records, the recursive path, the standalone
+  `--merge`) pass there. Neighbour mutants, each shown to fail it: no export before the fork, a child that drops the
+  resume flag, a child that drops the time limit, a child that drops the per-branch limit, a child that writes the
+  short form, and an export that always says resumed. Two neighbours are not tested: the parent leaving the
+  variable set after the merge (nothing reads it then), and the parent exporting a wrong per-branch limit (no
+  fixture run sets `SOLVE_NODE_LIMIT`).
+- **Not changed.** No canonical sha, count, verdict or theorem. Sidecar text only: the records and their sha are
+  the same. `solve --selftest` still prints `403f7202…` and `--selftest-resume` still prints `b3862357…`.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep measured the defect and named its cause; its final
+read of this build asked for the count of short-form lines and the per-branch test. Built in an Opus lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
+Anthropic).

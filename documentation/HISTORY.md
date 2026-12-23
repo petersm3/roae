@@ -14177,3 +14177,16 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Found by OpenAI Codex (gpt-6-astra) in its final review;
   re-measured and drafted by Claude Fable 5.2 (`claude-fable-5-2`); the sibling search and this section by an Opus
   lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-23 — a resumed iterative run's sidecar names the resume
+
+- **Resume label and full schema on the iterative path (Q-1346, CX-37J-X).** On the iterative path the bundled
+  merge is a separate `solve --merge` process, and it writes `solutions.sha256`. It did not know that the run had
+  resumed, so a relaunched run wrote "(none - clean single-shot run)", and it wrote only six to eight of the
+  thirteen schema lines. The enumerating process now passes the run's state to the merge in
+  `SOLVE_FORK_MERGE_STATE`, and the merge writes the full sidecar with the in-process writer. DEVELOPMENT.md's
+  schema line says so. Found by Claude Fable 5.2 (`claude-fable-5-2`) in its fifth documentation sweep.
+- **Tests.** `TestQ1346ForkMergeResumeSidecar` stops and resumes real depth-2 runs, iterative and recursive, and
+  checks the label, the thirteen lines and the records' sha.
+- No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
+  fingerprinted input. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
