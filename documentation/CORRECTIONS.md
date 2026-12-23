@@ -46077,3 +46077,67 @@ Fable) and the f5 reruns.
 Found, graded and given fixes by Claude Fable 5.2 (`claude-fable-5-2`) in its third-party reproduction audit. Built
 and measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed
 with AI assistance (Claude, Anthropic).
+
+## CX-37J-W — what "append-only" has meant in this file, measured over every committed version: five lines were once replaced where they stood and were put back by appending, and 90 lines carry redaction markers (note on lines 13-17 and 91-93 of this file; no earlier line is changed)
+
+**2026-12-23.** **Source.** Codex (gpt-6-astra), final review, F06-007#1 (round 3b), F06-008#1 and F06-001#3 (D133);
+confirmed by Fable's triage and re-measured on the tree at `25a09fdf`.
+
+**What this file says.** Lines 13-17: "It is **append-only**. Entries are never edited to look better and never
+deleted; if an entry is itself wrong, a later entry says so and both stay. That property is machine-enforced".
+Lines 91-93, written on 2026-09-07: "this ledger is append-only over every committed version".
+
+**What was measured.** All 288 commits that changed this file up to `25a09fdf` (282 distinct versions) were compared
+with each of their parents, hunk by hunk (`git diff -U0`).
+
+- **Nothing was deleted.** No commit removes a line without putting a line in its place.
+- **Two commits replaced lines where they stood.** `4deac6a0` (2026-08-24) reworded three lines of the 2026-08-23
+  withdrawal entry to name the reviewer. `12bef2b7` (2026-09-12) shifted two `solve.c` line citations on two lines.
+  The five original lines were put back by appending them, in the entries of 2026-09-04 (line 8425) and 2026-09-12
+  (line 9574). The reworded lines still stand at the old places (lines 1403-1407, 9228 and 9389), so both wordings
+  are in the file.
+- **Three commits replaced spans by redaction markers, by operator decision.** `49f6f371` (2026-09-29, CX-230,
+  14 lines), `828a6658` (2026-09-29, CX-242, 24 lines) and `ba8b2c03` (2026-11-15, CX-37E-A, 52 lines). On each of
+  these 90 lines a marker stands for the removed span and every other character is unchanged. CX-230 calls its edit
+  "the one sanctioned in-place edit"; CX-242 and CX-37E-A extended the same exception, so there are three.
+- **Fourteen commits, 2026-08-02 to 2026-09-07, added lines between existing lines**, at 29 places: entries and
+  notes placed inside the body, the dated "Corrected in part" banners above earlier entries, and two preamble
+  paragraphs. None removed or changed a line. Since 2026-09-07 every commit has added its lines at the end.
+- **Since `12bef2b7` there are 179 commits.** None replaces a committed line except the three redaction commits.
+
+**What holds, and from when.**
+
+- Over the whole history: every non-blank line of every committed version is in this file today, word for word,
+  except the 90 redacted lines, which are here with their markers. Measured: 90 lines differ, all 90 are redactions.
+- From 2026-09-12 on: no committed line has been replaced where it stood, except by the three redactions.
+- "Append-only over every committed version" (lines 91-93) is true in the first sense, nothing committed is lost.
+  It is not true in the strict sense, nothing committed was ever changed where it stood: that failed in the five
+  commits above, two of them outside any redaction. Read lines 13-17 and 91-93 in the first sense.
+
+**What "machine-enforced" covers.** GATE 10 landed on 2026-08-02 in the commit that created this file (`2b3a3ac1`);
+its history half landed the same day (`b8959db6`), and the pre-push hook has run it since 2026-08-07 (`05a8d815`).
+It checks that no committed line is lost, with the redaction markers as its one exception, and since 2026-11-18
+(`6e0b238a`) that lines keep their order from a stated version floor. It does not require that new lines go at the
+end, and it acts only when it is run. It did not stop either replacement: `4deac6a0` was made on a branch that was
+not yet running the gates, and `12bef2b7` was committed first and caught by GATE 10b afterwards. Both are recorded
+in the entries named above.
+
+**Sibling search.** The same measurement over HISTORY.md is recorded in CX-35W-L and CX-37G-D (the version floor).
+No other file in the tree says it is append-only and gated.
+Checked with `git grep -n -i "append-only"` over the tree at `25a09fdf`: 417 lines in 54 files. Two other files
+call themselves append-only and name no gate: PERFORMANCE_HISTORY.md (line 5), which lists the in-place edits it
+allows, and PREREGISTRATION_ESCROW.md (line 6), whose ten published hashes all still stand. One sibling sentence
+is not true in the strict sense: HISTORY_INDEX.md line 7, written by scripts/history_index.sh, says a HISTORY.md
+section "is never moved or reworded". CX-35W-L measured HISTORY.md versions that hold lines the current file no
+longer has, and `dbbeae02` (2026-11-09) changed a committed HISTORY.md line in place. It is listed here, not
+changed. Three reports (TR-1, TR-2 and TR-11) call their dated revision rows, or figures they keep after a
+correction, an append-only record, and name no gate. GATE 12 checks the order of revision rows, not their
+wording, and they were not measured here. The other hits name this file or HISTORY.md, quote this file, or
+use the word in another sense (checkpoint files, layer sha ledgers).
+
+**Not changed.** Lines 13-17 and 91-93 stay as published; this entry scopes them. No earlier entry, no gate, no
+published number, count, sha, verdict or theorem changes.
+
+Developed with AI assistance (Claude, Anthropic). Drafted by Claude Fable 5.2 (`claude-fable-5-2`). Found by OpenAI
+Codex (gpt-6-astra), final review, F06-007#1, F06-008#1, F06-001#3. The sibling search was run and its result
+written in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this entry.

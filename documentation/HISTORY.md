@@ -14162,3 +14162,18 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line cited elsewhere moves. No canonical sha, count, verdict, theorem or archived output changed.
   `_GATE_STAMP.txt` is restamped. Found and given fixes by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude
   Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — CORRECTIONS.md: what "append-only" has meant in the ledger, measured over every committed version
+
+- **A note on the ledger's own promise (CX-37J-W).** CORRECTIONS.md says at lines 13-17 that it is append-only and
+  that entries are never edited to look better and never deleted, and at lines 91-93 that it is append-only over
+  every committed version. All 288 commits that changed it up to `25a09fdf` were compared with their parents. No
+  line was deleted. Two commits replaced five lines where they stood; the five original lines were put back by
+  appending them. Three operator-decided redaction commits put markers into 90 lines. Fourteen early commits added
+  lines between existing lines; since 2026-09-07 every commit adds at the end. CX-37J-W says which reading of the
+  promise holds and from when, and what the gate covers. Lines 13-17 and 91-93 stay as published.
+- **Sibling search.** One sentence elsewhere is listed and not changed: HISTORY_INDEX.md line 7 says a HISTORY.md
+  section is never moved or reworded, which is not true in the strict sense (CX-35W-L).
+- No canonical sha, count, verdict or theorem changed. Found by OpenAI Codex (gpt-6-astra) in its final review;
+  re-measured and drafted by Claude Fable 5.2 (`claude-fable-5-2`); the sibling search and this section by an Opus
+  lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
