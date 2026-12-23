@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 345 dated sections, 13 of them among the 269 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 346 dated sections, 13 of them among the 270 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -374,6 +374,7 @@
 | 343 | 2026-12-23 | iso | 14339 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-a-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-A are taken off the pages and kept in the ledger |
 | 344 | 2026-12-23 | iso | 14350 | [open](HISTORY.md#2026-12-23--machine-size-names-in-source-comments-one-printed-label-a-run-page-and-a-figure-legend-give-core-counts-instead) 2026-12-23 — machine-size names in source comments, one printed label, a run page and a figure legend give core counts instead |
 | 345 | 2026-12-23 | iso | 14365 | [open](HISTORY.md#2026-12-23--three-pieces-of-gate-text-that-said-something-false-about-a-file) 2026-12-23 — three pieces of gate text that said something false about a file |
+| 346 | 2026-12-23 | iso | 14375 | [open](HISTORY.md#2026-12-23--gate-18-counts-a-quoted-use-once-tests-for-the-alias-registry-and-for-solve_summarymd) 2026-12-23 — GATE 18 counts a quoted use once; tests for the alias registry and for SOLVE_SUMMARY.md |
 
 ## Sections with no date in the heading, in file order
 

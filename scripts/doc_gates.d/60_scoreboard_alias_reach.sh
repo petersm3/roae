@@ -385,16 +385,20 @@ if not rules:
 if nrows != int((sys.argv[1:] or ['-1'])[0] or '-1'):
     cfgbad.append((0, 'row count')); print(f'  [FAIL] Q-969: GATE 18 read {nrows} data row(s) of {REG}; require_rows counts {(sys.argv[1:] or ["?"])[0]}.')
 
-def occ(hay, needle, stop):
-    # Fixed-substring occurrence count with a void-if-followed-by-stopchar guard.
+def occ_at(hay, needle, stop):
+    # Fixed-substring occurrence starts with a void-if-followed-by-stopchar guard.
     # str.find only — no regex of any kind (box-safety rule at the top of this file).
-    n, i = 0, hay.find(needle)
+    out, i = [], hay.find(needle)
     while i >= 0:
         j = i + len(needle)
         if not (stop and j < len(hay) and hay[j] in stop):
-            n += 1
+            out.append(i)
         i = hay.find(needle, j)
-    return n
+    return out
+
+def occ(hay, needle, stop):
+    # Fixed-substring occurrence count (occ_at's starts, counted).
+    return len(occ_at(hay, needle, stop))
 
 # CHARACTER-VARIANT FOLD (2026-08-06) — GATE 3b's canon(), same table, same two-star
 # contract; see the fold comment there for the full rationale and the deliberately
@@ -433,6 +437,41 @@ def canon(s, star):
             continue
         out.append(ch)
     return ''.join(out).replace(' +', '+').replace('+ ', '+')
+
+def canon_at(s, star, low):
+    # Q-1224: canon(s, star) (then lower-cased if `low`) together with, for each output character,
+    # the index in `s` of the input character it came from. Same steps as canon(), in the same order;
+    # the result is checked against canon() itself, so the two cannot drift apart silently.
+    c, x = [], []
+    for k, ch in enumerate(s):                # FOLD1, then '*' -> star
+        for d in ch.translate(FOLD1).replace('*', star):
+            c.append(d); x.append(k)
+    c2, x2 = [], []
+    for i, ch in enumerate(c):                # digit-group commas, as canon()
+        if ch == ',' and 0 < i < len(c) - 1 and c[i-1].isdigit() and c[i+1].isdigit():
+            continue
+        c2.append(ch); x2.append(x[i])
+    for pair in (' +', '+ '):                 # str.replace: left to right, no overlap
+        c3, x3, i = [], [], 0
+        while i < len(c2):
+            if c2[i] + (c2[i+1] if i + 1 < len(c2) else '') == pair:
+                p = i if pair[0] == '+' else i + 1
+                c3.append('+'); x3.append(x2[p]); i += 2
+            else:
+                c3.append(c2[i]); x3.append(x2[i]); i += 1
+        c2, x2 = c3, x3
+    out = ''.join(c2)
+    if out != canon(s, star):
+        raise SystemExit(f'  [FAIL] Q-1224: canon_at() and canon() disagree on {s[:60]!r}')
+    if low:
+        lc, lx = [], []
+        for ch, k in zip(c2, x2):
+            for d in ch.lower():
+                lc.append(d); lx.append(k)
+        out = ''.join(lc); x2 = lx
+        if out != canon(s, star).lower():
+            raise SystemExit(f'  [FAIL] Q-1224: canon_at() and canon().lower() disagree on {s[:60]!r}')
+    return out, x2
 
 mds = subprocess.run(['git', 'ls-files', '*.md'], capture_output=True, text=True, check=True).stdout.split()
 # COST, evaluated before writing it (box-safety rule): canonicalisation is |mds| ~130
@@ -488,7 +527,23 @@ for m in mds:
                     return t.lower() if r['mode'] == 'nocase' else t
                 inside = [occ(_n(a), needle, r['stop']) for a, _ in ah]
                 if all(inside):
-                    covered = sum(k * line.count(a) for (a, _), k in zip(ah, inside))
+                    # Q-1224 (Codex D1FU-R1-20261205 F2, D1FUA-R1-20261206 F2): a use is counted once
+                    # however many matched anchors hold it. Each use an anchor quotes is keyed by the
+                    # position on the raw line of its first character, and `covered` counts distinct
+                    # keys. Before, the anchors' counts were added, so when two matched anchors held the
+                    # same use it was counted twice and a second, unquoted use on the line passed.
+                    # Anchors that each hold a different use were counted correctly then and are now.
+                    # Each anchor's occurrences are still taken left to right without overlap
+                    # (line.count's rule), so `covered` is never larger than the old sum.
+                    held = set()
+                    for a, _ in ah:
+                        ca, ia = canon_at(a, '', r['mode'] == 'nocase')
+                        rel = [ia[q] for q in occ_at(ca, needle, r['stop'])]
+                        p = line.find(a)
+                        while p >= 0:
+                            held.update(p + q for q in rel)
+                            p = line.find(a, p + len(a))
+                    covered = len(held)
                     if c > covered:
                         for a, _ in ah:
                             used_allow.add((m, r['alias'], a))

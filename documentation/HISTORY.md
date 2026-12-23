@@ -14371,3 +14371,26 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   anchor's label changes with its comment; a new test class fails on the parent tree.
 - Census in a Claude Opus 5.5 lane; ruling by Claude Fable 5.2 (`claude-fable-5-2`); reviewed by OpenAI Codex
   (`gpt-6.3-astra`) with Q-1291 part A.
+
+## 2026-12-23 — GATE 18 counts a quoted use once; tests for the alias registry and for SOLVE_SUMMARY.md
+
+- **GATE 18 (Q-1224).** When two `allow` anchors of `documentation/DOC_GATE_ALIAS_REACH.tsv` matched on one line and
+  held the same use of a registered string, GATE 18 added both anchors' counts. That use was counted twice, so a
+  second, unquoted use on the same line passed. The gate now counts each quoted use once, keyed by where the use
+  starts on the line. Anchors that each hold a different use were counted correctly before and still are, and the
+  new count is never larger than the old one. On the tree before and after the change, `doc_gates.sh alias-reach`
+  prints the same output.
+- **Tests.** `TestQ1224AliasUseCountedOnce` runs the gate on small pages: four cases in which two anchors hold one
+  use, each passing the gate on the parent tree and failing it now, and six controls. `TestQ1223AliasAnchorsQuoteTheAlias`
+  checks that every `allow` anchor of the registry quotes at least one use of its string, counted with the gate's
+  own functions, and is more than the string alone; its in-memory controls include a string continued by its
+  rule's stop character and the spaced form spelled another way (Q-1223).
+- **`TestDocCleanupSolveSummary` (Q-1208).** Ten "<word> 20" label forms leave the test's list of removed labels,
+  because each also matched ordinary prose such as "added 20 observations". On the page as it stood before CX-37H-I,
+  each of their 15 uses was followed by a date written YYYY-MM-DD, which the test's date check catches. A new test
+  checks each of the ten words both ways, and the class's stated limits now name the one date form it reads.
+- One gate module and `tests.py`, with this section and the regenerated files; there is no CORRECTIONS.md entry, and
+  no other document page, canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since
+  `tests.py` is a fingerprinted input. Found by OpenAI Codex (gpt-6.2-astra) in its reviews DOC-D1-20261204 (C8),
+  D1FU-R1-20261205 (F1, F2, F4, F7, F8) and D1FUA-R1-20261206 (F2, F3); the rows were ruled by Claude Fable 5.2
+  (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5).

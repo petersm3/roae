@@ -70698,7 +70698,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
     Exact pins only: every positive check is the sha256 of a whole page line, a whole ledger entry, a whole registry
     row or a whole registry phrase. (a) LINES: each line of the page that CX-37H-I changed, and the unchanged line that
     carries the 2026-04-19 date, is on the page exactly once. (b) ABSENT: no other line carries a removed label
-    string. (c) DATES: the page's calendar dates (any four-digit year) are exactly these, each on the pinned line
+    string. (c) DATES: the page's dates written YYYY-MM-DD (any four-digit year) are exactly these, each on the pinned line
     named for it. (d) LEDGER: CX-37H-I and the earlier entries it names for a trimmed note are byte-identical to the
     text reviewed for CX-37H-I (the ledger is append-only, so these do not move). (e) the five registry rows that
     allowed the page to quote a retired phrase are found by the digest of the phrase and hold __none__ (the phrases
@@ -70706,16 +70706,23 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
     alias rows are pinned whole.
     LIMITS: a pinned line fails on ANY edit and its digest is then updated under a new entry; a pinned line moved
     whole elsewhere on the page is not seen; on unpinned lines a new label in other words is seen only by (c), and
-    only if it carries a calendar date; "added 20" in ABSENT also matches ordinary prose (a false red, not a miss);
-    the Markdown source is read, not the rendered page. Red: the parent page fails (a), (b) and (c); the parent
+    only if it carries a date written YYYY-MM-DD ((c) reads no other form, so "added 20 September 2031" is not seen);
+    a label made of one of the ten words of Q1208_WORDS and a YYYY-MM-DD date is seen by (c) and not by (b), since
+    ABSENT no longer holds those ten "<word> 20" forms (Q-1208: each also matched ordinary prose, "added 20
+    observations"; on the parent page each of their 15 uses was followed by a YYYY-MM-DD date); a label still in
+    ABSENT on the same line as such a date is reported by (b) as well as (c); an ABSENT string that ordinary prose
+    can contain ("now exact") is a false red, not a miss; the Markdown source is read, not the rendered page. Red: the parent page fails (a), (b) and (c); the parent
     ledger fails (d) for CX-37H-I; the parent registries fail (e)."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
     SS = "documentation/SOLVE_SUMMARY.md"
-    ABSENT = ("CORRECTED 20", "SCOPED 20", "(corrected", "(Corrected", "*Revision 20", "re-measured 20", "re-established 20",
-              "as of 20", '" until 20', "Scope note added", "tatus updated", "Copied here", "Figure updated", "Total corrected",
-              "range corrected", "limit added", "labelled 20", "exception carried here", "qualified 20", "narrowed 20",
-              "flagged 20", "added 20", "Amended 20", "landed 20", "an earlier version", "An earlier version", "previously claimed",
+    ABSENT = ("CORRECTED 20", "SCOPED 20", "(corrected", "(Corrected", "*Revision 20",
+              '" until 20', "Scope note added", "tatus updated", "Copied here", "Figure updated", "Total corrected",
+              "range corrected", "limit added", "exception carried here",
+              "an earlier version", "An earlier version", "previously claimed",
               "previously read", "previously quoted", "now exact", "now puts", "now exists", "⚠")
+    Q1208_WORDS = ("re-measured", "re-established", "as of", "labelled", "qualified", "narrowed", "flagged", "added", "Amended",
+                   "landed")  # the ten "<word> 20" forms that left ABSENT (Q-1208)
+    Q1208_WORDS_SHA = "dacb407600ed10aa47a93939aa1838095c6864744903d1cdc1e93476c0dd5c4b"  # sha256 of the ten words joined by newlines
     LINES = (  # sha256 of each pinned line, in page order
         "1255cdde2517459db7a29d75bb6b740f115fac2c73f4473c2d7c19433a74f131",
         "76936215504f6445b0d97d278f3dadde3ea6a6f0329d9082ae91c5e9fcbdd23d",
@@ -70820,13 +70827,13 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         ends = [e for e in ([c.find("\n## ", a)] + ([c.find("\n### ", a)] if head.startswith("### ") else [])) if e >= 0]
         return (c[a:min(ends)] if ends else c[a:]).rstrip("\n")
 
-    def _page_problems(self, t):
+    def _page_problems(self, t, absent=None):
         import re
         lines = t.split("\n")
         hs = [self._h(l) for l in lines]
         out = ["pinned line not on the page once: %s" % h[:12] for h in self.LINES if hs.count(h) != 1]
         rest = "\n".join(l for l, h in zip(lines, hs) if h not in self.LINES)
-        out += ["absent label present: %r" % s for s in self.ABSENT if s in rest]
+        out += ["absent label present: %r" % s for s in (self.ABSENT if absent is None else absent) if s in rest]
         got = tuple(sorted((d, h) for l, h in zip(lines, hs) for d in re.findall(self.DATE_RX, l)))
         if got != self.DATES:
             out.append("calendar dates on the page are %r" % sorted(d for d, _ in got))
@@ -70841,7 +70848,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         self.assertEqual(self._page_problems(t), [], "precondition: the page is clean")
         M = "The Mawangdui array follows [Shaughnessy 2022](CITATIONS.md#shaughnessy2022), Table 11.2."
         plants = (
-            ("label", t.replace("(the ceiling); at 100T", "(the ceiling; re-measured 2026-07-08); at 100T"), "absent label present: 're-measured 20'"),
+            ("label", t.replace("(the ceiling); at 100T", "(the ceiling; re-measured 2026-07-08); at 100T"), "calendar dates on the page are"),
             ("revision note", t + "\n*Revision 2026-12-31 (x): y.*\n", "absent label present: '*Revision 20'"),
             ("new date", t.replace("has never been checked.", "has never been checked (checked 2027-01-01)."), "calendar dates on the page are"),
             ("date of the last century", t + "\nSeen 1999-12-31.\n", "calendar dates on the page are"),
@@ -70854,6 +70861,25 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
                 self.assertNotEqual(bad, t, "precondition: the plant applies")
                 p = self._page_problems(bad)
                 self.assertTrue(any(x.startswith(want) for x in p), (want, p))
+
+    def test_q1208_a_word_and_a_number_is_not_a_label(self):
+        """Q-1208. On a new line, an ordinary sentence with one of the ten words and the number 20 is not a problem; the
+        same word followed by a YYYY-MM-DD date is exactly one problem, from (c). The ten words are pinned by digest and
+        none of their "<word> 20" forms is an entry of ABSENT (exact tuple membership: a longer ABSENT entry that
+        contains such a form is allowed). Control per word: with its form put back in ABSENT, the ordinary sentence is
+        a problem again, so the prose check can see a returned form."""
+        t = self._r(self.SS)
+        self.assertEqual(self._page_problems(t), [], "precondition: the page is clean")
+        self.assertEqual(self._h("\n".join(self.Q1208_WORDS)), self.Q1208_WORDS_SHA)
+        for w in self.Q1208_WORDS:
+            with self.subTest(word=w):
+                self.assertNotIn(w + " 20", self.ABSENT)
+                prose = t + "\nthe authors " + w + " 20 observations\n"
+                self.assertEqual(self._page_problems(prose), [])
+                self.assertEqual(self._page_problems(prose, self.ABSENT + (w + " 20",)), ["absent label present: %r" % (w + " 20")])
+                p = self._page_problems(t + "\nthe figure (" + w + " 2031-01-01) stands\n")
+                self.assertEqual(len(p), 1, p)
+                self.assertTrue(p[0].startswith("calendar dates on the page are"), p)
 
     def test_ledger_holds_what_left_the_page(self):
         c = self._r("documentation/CORRECTIONS.md")
@@ -70876,6 +70902,213 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         self.assertEqual(sorted(self._h(l) for l in al), sorted(self.ALIAS_ROWS))
 
 # end class TestDocCleanupSolveSummary
+
+
+class TestQ1224AliasUseCountedOnce(unittest.TestCase):
+    """Q-1224: GATE 18 (scripts/doc_gates.d/60_scoreboard_alias_reach.sh) counts a quoted use once when two matched
+    `allow` anchors on one line hold the same use. Before, it added the anchors' counts, so the shared use was counted
+    twice and a second, unquoted use on the line passed. Found by OpenAI Codex (gpt-6.2-astra) in review
+    D1FU-R1-20261205 (F2: rows 147 and 150 of documentation/DOC_GATE_ALIAS_REACH.tsv moved onto one CITATIONS.md
+    line) and narrowed in review D1FUA-R1-20261206 (F2: the anchors must hold the same use; anchors that share words
+    but each hold a different use were counted correctly). Each case runs `doc_gates.sh alias-reach` in a scratch repo
+    that holds this tree's gate scripts, a small registry and one page.
+    Red on the parent tree: test_same_use_held_by_two_anchors (each of its four cases passes the gate there).
+    Neighbour mutants of the fix, each made red here (run by the build lane, listed in its record): M1 the anchors'
+    counts added again (every red case); M2 uses keyed by their position in the folded anchor, not on the raw line
+    (the digit-group comma case); M3 only the first occurrence of an anchor on the line taken (the repeated-anchor
+    control); M4 the stop character not applied inside the anchor (the stop-character control); M5 the anchor not
+    lower-cased under a `nocase` rule (the one-anchor control); M6 uses keyed by anchor and M7 the old sum capped at
+    the line's count (every red case).
+    LIMITS: the cases are small synthetic pages; the live registry is checked by the gate itself. Developed with AI
+    assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    RULES = ("rule\tC1+C2+C3\tnocase\t+\tLegacy shorthand\tMETHODS.md\tlegacy alias for C1-C5\n"
+             "attrib\tZheng Qiao\tnocase\t-\tcorrected 2026-07-30\tCITATIONS.md\tcredit corrected\n")
+    A147 = "Zheng Qiao (c. 1104–1162), a claim the primary pass could not support"
+    A150 = "replacing an unsupported Zheng Qiao"
+
+    def _env(self):
+        return dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                    GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    def _gate(self, anchors, line, alias="C1+C2+C3"):
+        """(rc, [FAIL] lines) of `doc_gates.sh alias-reach` over doc/A.md = a heading and `line`, with one allow row
+        per anchor for `alias`."""
+        d = tempfile.mkdtemp(prefix="q1224_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), os.path.join(d, "scripts", "doc_gates.sh"))
+        shutil.copytree(os.path.join(self.ROOT, "scripts", "doc_gates.d"), os.path.join(d, "scripts", "doc_gates.d"))
+        reg = self.RULES + "".join("allow\tdoc/A.md\t%s\t%s\tliteral\tcase\n" % (alias, a) for a in anchors)
+        for rel, text in (("doc/A.md", "# A\n\n" + line + "\n"), ("documentation/DOC_GATE_ALIAS_REACH.tsv", reg)):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            with open(os.path.join(d, rel), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"], ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=self._env(), check=True, capture_output=True)
+        r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", "alias-reach"], cwd=d, env=self._env(),
+                           capture_output=True, text=True, timeout=660)
+        out = r.stdout + r.stderr
+        self.assertNotIn("Traceback", out)
+        return r.returncode, [l.strip() for l in out.splitlines() if "[FAIL]" in l]
+
+    def test_rows_147_and_150_are_live_rows(self):
+        rows = [l.split("\t") for l in open(os.path.join(self.ROOT, "documentation", "DOC_GATE_ALIAS_REACH.tsv"),
+                                            encoding="utf-8").read().split("\n")]
+        for a in (self.A147, self.A150):
+            with self.subTest(anchor=a[:30]):
+                self.assertEqual(sum(1 for f in rows if f[:4] == ["allow", "documentation/CITATIONS.md", "Zheng Qiao", a]), 1)
+
+    def test_same_use_held_by_two_anchors(self):
+        cases = (  # (name, alias, anchors, the line with the one shared use, the second use appended)
+            ("rows 147 and 150 on one line", "Zheng Qiao", [self.A147, self.A150],
+             "Xingcheng, replacing an unsupported " + self.A147 + ".", " The primary source was Zheng Qiao."),
+            ("two anchors holding one use", "C1+C2+C3", ["alpha beta C1+C2+C3", "beta C1+C2+C3 gamma"],
+             "x alpha beta C1+C2+C3 gamma", " and C1+C2+C3 here"),
+            ("a digit-group comma before the use in one anchor", "C1+C2+C3", ["of 1,000 C1+C2+C3", "C1+C2+C3 holds"],
+             "a set of 1,000 C1+C2+C3 holds", "; also C1+C2+C3 here"),
+            ("the spaced form held by two anchors", "C1+C2+C3", ["(C1 + C2 + C3 together)", "C1 + C2 + C3 together)"],
+             "all three (C1 + C2 + C3 together)", " and C1+C2+C3 here"))
+        for name, alias, anchors, line, more in cases:
+            with self.subTest(case=name):
+                rc, fails = self._gate(anchors, line, alias)
+                self.assertEqual((rc, fails), (0, []), "precondition: the line with its one shared use is exempt")
+                rc, fails = self._gate(anchors, line + more, alias)
+                self.assertNotEqual(rc, 0, fails)
+                self.assertTrue(any(f.startswith("[FAIL] doc/A.md:3 ") for f in fails), fails)
+
+    def test_controls(self):
+        """Anchors that share words but each hold a different use, a repeated anchor, and the stop character."""
+        two = ["left C1+C2+C3 middle", "middle C1+C2+C3 right"]
+        for name, anchors, line, want_rc in (
+                ("two anchors, two different uses", two, "left C1+C2+C3 middle C1+C2+C3 right", 0),
+                ("two anchors, two different uses, a third bare use", two, "left C1+C2+C3 middle C1+C2+C3 right and C1+C2+C3", 1),
+                ("one anchor repeated, two uses", ["Simultaneous C1+C2+C3 satisfaction"],
+                 "Simultaneous C1+C2+C3 satisfaction; again, Simultaneous C1+C2+C3 satisfaction", 0),
+                ("one anchor, upper case, nocase rule", ["Simultaneous C1+C2+C3 satisfaction"],
+                 "Simultaneous C1+C2+C3 satisfaction is rare.", 0),
+                ("an anchor whose first use is voided by the stop character", ["C1+C2+C3+C4 and C1+C2+C3"],
+                 "C1+C2+C3+C4 and C1+C2+C3 and C1+C2+C3", 1),
+                ("the attribution rule has no stop character", ["see Zheng Qiao+ here"], "see Zheng Qiao+ here", 0)):
+            with self.subTest(case=name):
+                rc, fails = self._gate(anchors, line, "Zheng Qiao" if "Zheng" in line else "C1+C2+C3")
+                self.assertEqual(rc != 0, bool(want_rc), fails)
+                if want_rc:
+                    self.assertTrue(any(f.startswith("[FAIL] doc/A.md:3 ") for f in fails), fails)
+
+# end class TestQ1224AliasUseCountedOnce
+
+
+class TestQ1223AliasAnchorsQuoteTheAlias(unittest.TestCase):
+    """Q-1223: every `allow` anchor in documentation/DOC_GATE_ALIAS_REACH.tsv quotes at least one use of its alias,
+    counted by GATE 18's own functions (canon, occ), and is more than the alias alone. Such an anchor exempts only the
+    uses it quotes (Q-1048); an anchor that quotes no counted use exempts its whole line, and the alias alone, matched
+    at every use, exempts every use on the line. The functions are read from
+    scripts/doc_gates.d/60_scoreboard_alias_reach.sh (the block from `def occ_at(` to `mds = subprocess.run(`) and
+    executed; nothing is copied. The rows are read with the gate's field rule (kind `allow`, at least six fields).
+    Red controls, as in-memory rows (Codex D1FU-R1-20261205 F1, F7; D1FUA-R1-20261206 F3; Fable 2026-12-10): the alias
+    continued by its rule's stop character with no other use in the anchor (`C1+C2+C3+C4`); the alias alone; an
+    anchor without the alias; the spaced form respelled so that it no longer folds to the alias; and a reader that
+    reads fewer rows than the file holds. Controls that stay green: the spaced form, an anchor with the stop-character
+    form and a second plain use, and `Zheng Qiao+` (the attribution rule has no stop character).
+    On the parent tree both tests fail at their precondition (the gate has no occ_at there); no live row fails
+    today (Q-1210 re-anchored the seven that did), so the red evidence for the rule is the controls.
+    LIMITS: `open` rows are not checked; the documents are not read (that an anchor matches its line is the gate's
+    own check); a row whose alias has no rule is reported, not interpreted. Developed with AI assistance (Claude,
+    Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    REG = "documentation/DOC_GATE_ALIAS_REACH.tsv"
+
+    def _gate_ns(self):
+        t = open(os.path.join(self.ROOT, "scripts", "doc_gates.d", "60_scoreboard_alias_reach.sh"), encoding="utf-8").read()
+        self.assertEqual(t.count("\ndef occ_at("), 1, "precondition: the gate defines occ_at once")
+        self.assertEqual(t.count("\nmds = subprocess.run("), 1, "precondition: one end marker")
+        a = t.index("\ndef occ_at(") + 1
+        ns = {}
+        exec(compile(t[a:t.index("\nmds = subprocess.run(", a)], "gate18-defs", "exec"), ns)
+        for name in ("occ", "canon"):
+            self.assertTrue(callable(ns.get(name)), "precondition: the gate defines " + name)
+        return ns
+
+    def _read(self):
+        with open(os.path.join(self.ROOT, self.REG), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _rows(text):
+        """(rules by alias, allow rows, number of data lines) with the gate's field rule."""
+        rules, allows, n = {}, [], 0
+        for ln in text.split("\n"):
+            if not ln.strip() or ln.startswith("#"):
+                continue
+            n += 1
+            f = ln.split("\t")
+            if f[0] in ("rule", "attrib") and len(f) >= 7:
+                rules[f[1]] = (f[2], "" if f[3] == "-" else f[3])
+            elif f[0] == "allow" and len(f) >= 6:
+                allows.append(f)
+        return rules, allows, n
+
+    def _problems(self, ns, rules, allows):
+        out = []
+        for f in allows:
+            if f[2] not in rules:
+                out.append(("no rule", f[1], f[3]))
+                continue
+            mode, stop = rules[f[2]]
+            n = (lambda s: ns["canon"](s, "").lower()) if mode == "nocase" else (lambda s: ns["canon"](s, ""))
+            needle, anchor = n(f[2]), n(f[3])
+            if ns["occ"](anchor, needle, stop) == 0:
+                out.append(("quotes no use", f[1], f[3]))
+            elif anchor.strip() == needle:
+                out.append(("the alias alone", f[1], f[3]))
+        return out
+
+    def test_every_allow_anchor_quotes_its_alias(self):
+        ns, text = self._gate_ns(), self._read()
+        rules, allows, n = self._rows(text)
+        self.assertEqual(n, sum(1 for l in text.split("\n") if l.strip() and not l.startswith("#")),
+                         "precondition: every data line was read")
+        self.assertEqual(len(allows), sum(1 for l in text.split("\n") if l.startswith("allow\t")),
+                         "precondition: every allow row was read")
+        self.assertGreater(len(allows), 0, "precondition: the registry has allow rows")
+        self.assertEqual(self._problems(ns, rules, allows), [])
+
+    def test_red_controls(self):
+        ns = self._gate_ns()
+        rules, allows, _ = self._rows(self._read())
+        for a in ("C1+C2+C3", "Zheng Qiao"):
+            self.assertIn(a, rules, "precondition: the rule for %s is registered" % a)
+        self.assertEqual(rules["C1+C2+C3"][1], "+", "precondition: the C1+C2+C3 rule stops at +")
+        self.assertEqual(rules["Zheng Qiao"][1], "", "precondition: the attribution rule has no stop character")
+        row = lambda alias, anchor: ["allow", "doc/X.md", alias, anchor, "literal", "control"]
+        for name, alias, anchor, want in (
+                ("stop character, no other use", "C1+C2+C3", "see C1+C2+C3+C4 here", "quotes no use"),
+                ("spaced stop character", "C1+C2+C3", "see C1 + C2 + C3 + C4 here", "quotes no use"),
+                ("the alias alone", "C1+C2+C3", "C1+C2+C3", "the alias alone"),
+                ("the alias alone, spaced", "C1+C2+C3", "C1 + C2 + C3", "the alias alone"),
+                ("the attribution alone", "Zheng Qiao", "Zheng Qiao", "the alias alone"),
+                ("an anchor without the alias", "C1+C2+C3", "so none reaches", "quotes no use"),
+                ("the spaced form respelled", "C1+C2+C3", "(C1, C2 and C3 together)", "quotes no use"),
+                ("an alias with no rule", "C1+C2+C4", "the C1+C2+C4 set", "no rule")):
+            with self.subTest(control=name):
+                self.assertEqual(self._problems(ns, rules, [row(alias, anchor)]), [(want, "doc/X.md", anchor)])
+                self.assertEqual(self._problems(ns, rules, allows + [row(alias, anchor)]), [(want, "doc/X.md", anchor)])
+        for name, alias, anchor in (
+                ("the spaced form", "C1+C2+C3", "(C1 + C2 + C3 together)"),
+                ("stop character and a second plain use", "C1+C2+C3", "C1+C2+C3+C4 and C1+C2+C3"),
+                ("no stop character on the attribution rule", "Zheng Qiao", "see Zheng Qiao+ here"),
+                ("lower case under a nocase rule", "C1+C2+C3", "the c1+c2+c3 conjunction")):
+            with self.subTest(green=name):
+                self.assertEqual(self._problems(ns, rules, [row(alias, anchor)]), [])
+        # a reader that reads fewer rows than the file holds: drop one allow row and the precondition counts differ
+        text = self._read()
+        first = next(l for l in text.split("\n") if l.startswith("allow\t"))
+        short = self._rows(text.replace(first + "\n", "", 1))
+        self.assertEqual(len(short[1]), len(allows) - 1, "precondition: the control dropped one row")
+        self.assertNotEqual(len(short[1]), sum(1 for l in text.split("\n") if l.startswith("allow\t")))
+
+# end class TestQ1223AliasAnchorsQuoteTheAlias
 
 
 class TestBatchQ1133(unittest.TestCase):
