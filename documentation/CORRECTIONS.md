@@ -47280,3 +47280,82 @@ place of the old one. It does not check truth or rendering.
 Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`), crediting OpenAI Codex
 (gpt-6-astra) for the earlier charges F12-018#4, #8 and #9 and F12-010#1; built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-L — the eighteen page notes of CX-37K-K are taken off the pages and kept here (documentation/SEARCH_SPACE_SIZE.md; documentation/BRANCHES_EXPLAINED.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/SPECIFICATION.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **What changed.** CX-37K-K changed fifteen statements on four pages and put a dated note at each of
+its eighteen finding sites. This entry removes those eighteen notes from the pages and records each one below, word
+for word. The record of that change is kept in this ledger and not on the pages. The changed sentences themselves are
+not touched: after this entry each page reads as CX-37K-K left it, without the notes. The old wording of every place,
+the new wording and the reasons are in CX-37K-K above. Line numbers are those of the parent tree; no line is added or
+removed, and each note was the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **SEARCH_SPACE_SIZE.md line 39.** ⚠ *(reworded 2026-12-23, CX-37K-K: this gave the gap as "≈2–4σ"; at the published
+  numerals it is about 3.7σ, and their rounding allows 1.5σ to 6σ. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes
+  the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 59.** ⚠ *(reworded 2026-12-23, CX-37K-K: this gave the second ratio as 70×; 5.9×10³¹ /
+  (e·28!) = 71.2. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 123.** ⚠ *(reworded 2026-12-23, CX-37K-K: the bracketed note above said that the
+  headline estimate has no published reproduction command and called publishing one the open fix; the 5×10¹⁰ command
+  and its archived stdout are given earlier in this bullet. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old
+  wording.)*
+- **BRANCHES_EXPLAINED.md line 294.** ⚠ *(reworded 2026-12-23, CX-37K-K: this gave about 1.6 billion nodes per second;
+  the single runs on record on 128 cores are about 1.3 to 1.47 billion, and 1.6 billion was a packed aggregate of
+  several processes. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 423.** ⚠ *(reworded 2026-12-23, CX-37K-K: this row said that memory per process is high
+  in one mode (all 158K shard files) and low in the other (only 2,828 shards); the memory is the per-worker hash
+  tables (Codex F12-018#4). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 614.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that King Wen's first-level branch
+  is one of the high-yield ones and named no measure; on the raw shard totals above it is mid-table (Codex F12-018#8).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 670.** ⚠ *(reworded 2026-12-23, CX-37K-K: this paragraph proposed running the
+  sub-branch `22_0_30_1_20_0` with no budget cap to true completion; its search tree is about 7×10³⁴ nodes (CX-36X-C).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 725.** ⚠ *(reworded 2026-12-23, CX-37K-K: this called a directly-exhausted value still
+  a goal; exhaustion is out of reach at any budget. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old
+  wording.)*
+- **BRANCHES_EXPLAINED.md line 729.** ⚠ *(reworded 2026-12-23, CX-37K-K: this set validation on at least three
+  independent computational paths as the goal and gave two; two is the count of CPU architectures, and the 11.2T
+  anchor has eight paths (Codex F12-018#9). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 797.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that most depth-3 sub-sub-branches
+  are not exhausted at 5.6T or 100T and called closing that gap a primary research goal; none is exhausted, and
+  enumeration cannot close it. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 136.** ⚠ *(reworded 2026-12-23, CX-37K-K: this gave ~8,767× as the gap itself; it is
+  a floor. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 195.** ⚠ *(reworded 2026-12-23, CX-37K-K: this listed a 1120 T canonical; no 1120 T
+  run has been made. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 361.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that the records emitted at a
+  budget are an initial subset of those emitted at any larger budget, with the same records in the same order and the
+  same bytes; that holds for the walk, not for the stored records (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37K-K quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 365.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that each cell's per-cell shard
+  at a budget is a prefix of its shard at a larger budget (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K
+  quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 1039.** ⚠ *(reworded 2026-12-23, CX-37K-K: this gave as the cause that C3/C5 prune
+  deeply enough to rule out valid King Wen orderings; nothing on record shows such a cause.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 1426.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that a third party can reproduce
+  any canonical; some retired anchors cannot be reproduced from any extant commit. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37K-K quotes the old wording.)*
+- **SPECIFICATION.md line 153.** ⚠ *(reworded 2026-12-23, CX-37K-K: this heading named only the 10 trillion node run
+  on 64 cores; the bullets below also cite the 100T and 560T runs. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes
+  the old wording.)*
+- **SPECIFICATION.md line 253.** ⚠ *(reworded 2026-12-23, CX-37K-K: this said that C1-C5 were all extracted from King
+  Wen; §Constraints above gives C1, C2 and C4's opening pair as classical or from the literature.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
+
+**Sibling search.** This entry repairs no defect, so there is nothing to search for. It removes notes of CX-37K-K
+only: on the parent tree `git grep -n -F 'CX-37K-K' -- documentation/SEARCH_SPACE_SIZE.md
+documentation/BRANCHES_EXPLAINED.md documentation/CAMPAIGN_METHODOLOGY.md documentation/SPECIFICATION.md` returns the
+eighteen lines listed above and no other, and on this tree it returns none.
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` no longer has the eighteen `ledger-link`
+rows that were added for the notes; no other row changes.
+
+**Tests.** `TestMethodsSweepS1ToSP2` retakes its pins on the lines without the notes, requires that CX-37K-K be named
+nowhere in the four pages, pins this entry and its HISTORY.md section, and checks that each note stands here word for
+word. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).

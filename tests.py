@@ -88940,7 +88940,7 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
 # end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
 
 
-# Neighbour mutants for TestMethodsSweepS1ToSP2, listed before the class (state A of two).
+# Neighbour mutants for TestMethodsSweepS1ToSP2, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R19  each fix's new text put back to its old text, one at a time
 #   V01  the S2 ratio **71×** written **72×**; V02 the S3 gap 3.7σ written 3.6σ; V03 the B1 count 99,333,520
@@ -88949,15 +88949,16 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
 #   S01  a blank line inserted at the top of BRANCHES_EXPLAINED.md (every place below moves)
 #   O01  the old B5 text appended at the end of BRANCHES_EXPLAINED.md, outside every place
 #   O02  the old SP2 heading appended at the end of SPECIFICATION.md
-#   N01  one word of the dated note on CAMPAIGN_METHODOLOGY.md line 136 changed; N02 the note on
-#        SPECIFICATION.md line 253 removed
+#   N01  the id of the first entry written at the end of CAMPAIGN_METHODOLOGY.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   L01  one figure of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry's notes heading changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to SPECIFICATION.md line 150 (outside every pinned window);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
 # SEARCH_SPACE_SIZE.md.
 class TestMethodsSweepS1ToSP2(unittest.TestCase):
-    """Fable methods-page sweep S1-S3, B1-B5, C1-C5, SP1-SP2 (CXA below; state A of two): exact pins for that
+    """Fable methods-page sweep S1-S3, B1-B5, C1-C5, SP1-SP2 (CXA below; state B of two): exact pins for that
     change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before
     hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those
     three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
@@ -88966,8 +88967,8 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
         at those line numbers (no line is added or removed on the four pages);
     (2) COUNTS: each new text occurs exactly once in its page (in state A, with the eighteen dated notes taken
         out: the note of B3 stands inside the table row);
-    (3) ABSENT: each old text occurs zero times in its page once the dated notes of this state are taken out;
-        each note occurs once, on its line;
+    (3) ABSENT: each old text occurs zero times in its page, and the first entry's id occurs in none of the pages;
+        each removed note stands in the second entry, with its whitespace runs read as one space;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -89083,46 +89084,50 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
          " ⚠ *(reworded %DATE%, %CXA%: this said that C1-C5 were all extracted from King Wen; §Constraints above gives C1, C2 and C4's opening pair as classical or from the literature. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*"),
     )
     PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
-        (SSS, 39, '9e345ca74ffe165da5c3dc9ba4ee65964ac1cbfcb434384c493db60ec50cdeb6'),
-        (SSS, 59, 'bd2e8a25ffab48eec5354ee438416e3d0d84ded682b6714d143d79658520a168'),
-        (SSS, 123, '148cec8a41487f87fc23b019d28ae40cd22dd1f8154ac1cf0f99392702b2d787'),
-        (BE, 294, '4b31b4efd09f077eb10c12385d24c319d233dd3d882521e6a793366ccdfab252'),
-        (BE, 423, '7386021cbd76cc1d9d5530f5e5944882f6676df770b46f67cb9c034547286d16'),
-        (BE, 614, '675e109e1b82051270feb35541b5c4a8f9872fcc72e2b692829393f93b11a125'),
+        (SSS, 39, '3e46e0bac35842ca266e9cd583eccb9f99690d296d77c197500ef4a8d3395bae'),
+        (SSS, 59, '2e417069dc126928dd119edbd5e87fdbab3da36a9c1dda1be10e032739c3c2b8'),
+        (SSS, 123, '1a4bec1189ecdf7a09f9096e94ddcaa3373a1a38781131019f86c6ddcfde3e5f'),
+        (BE, 294, 'a1c69285e878cdc54a0add8e6a2bf583956c23bd691156dbde80dfb187174a99'),
+        (BE, 423, 'f2d1daca60597bd76785fbf138362fa6ceb0b7c6e578e69a1ca1dd3ed6ff9795'),
+        (BE, 614, '67dc6c0e413fa69711fce0712e4a8e90bac3a0812d04d47e0107e4842f40d837'),
         (BE, 665, 'f57eb3d83e6b3ccbea47b3433a5152b61245d6d9b31a0d969065e97e6abc04d8'),
         (BE, 666, 'b6786d7bddd324f01d5a4692fcb94facab1ee2d0077d5de2dfa7120979ce1b25'),
         (BE, 667, '21cbdd9a22a59968c471799c2faa7136e7f4cd6b3ed19c81b1e47af89bbe9586'),
         (BE, 668, 'e23a0b6dcae0803f77446f591a12cd9ce72fdfda69979d3a6d370d7df0190c21'),
-        (BE, 669, '04456c656a9632a6a0a2dfe21788c29d9069bf0e175489c3171ec1c81820c944'),
-        (BE, 670, '3175baa8e7013786ff4016a44813451cda2480c0305c472f4d26d4d968bbd05f'),
-        (BE, 725, '81c8dfe785ab47e444d07534014b081506e3a8e029d22020f5f708471a8cfbdf'),
+        (BE, 669, '20d6f9603db652f322e86d683ea661f4e47475782c79f07f656dd3d00826181a'),
+        (BE, 670, '3754ea15f360e2565c8ac45f6265c495ffe8a4ee4071011b493c63edabccfe16'),
+        (BE, 725, '3e5e1fdafdad53d9053ef5e5bf28b67606287d792aaccdb7fafac23986744bdf'),
         (BE, 727, '84ca952d59e671020c57142cc9eda01eb4bfddb9fbe6f15e581a0209a50e283c'),
-        (BE, 728, '64e0cc5e490f849e6cab4f5f41a5a95be4a2cb03776fec2de2bde7d43f061f4a'),
-        (BE, 729, 'c6cf6d1acc61ae4bfb18645678db4f1ddbe47cc228c1e200feb56f5932f388b5'),
+        (BE, 728, 'bd725fccb6df5b8b612566c9251c738268d550cb706572d93ddce2783b7ee902'),
+        (BE, 729, 'c5f629c230a2e853c1dac100a66cc3d15f3ded23f7785d952dad428d49a283c2'),
         (BE, 794, 'b095a8291dfa4372ed9ce991b3ba25ebb292d6cb8ad63e25fd819f12d37d13b0'),
-        (BE, 796, '2a95bf7b5e822c702ef808f3c8c419628abe79f52715910fc9b42235cc6aed28'),
-        (BE, 797, '16bdacdccb8bcbfafc1678f230d724e521d3a579a1242b31b4390d5482ffdf30'),
-        (CM, 136, '25cf9b1e8d2d3e3d93623d5c8235b4eba83c4c1cbee8ef275827a80c9b3c0708'),
-        (CM, 195, '8e0dab41bdc933c31899ab58a5a217818ff761a87607da84cd7e65f3d9745453'),
+        (BE, 796, '9c9fc33aab702b16b61fc0fa61695192c7c81852901263374a0044a2df2159f2'),
+        (BE, 797, '119ad33a394c4165e469641c345a939dc7b3be0eecf3191f6b16af8a7500f956'),
+        (CM, 136, '3f460c37b3e73eba2abfe28961d25553145e541ce4e49acbefae5ccb24a0ef0f'),
+        (CM, 195, '9ec5a2670069322bd3a7d79f649c0af675438010d7fcae4ee7f14af509c84021'),
         (CM, 358, 'c1086245dd215ab621a04423dfafb74d4d53778c1dea73656aa66754d331e1e2'),
         (CM, 359, '1327d58eba1ba65e401c9a8eb0339e8761a7dea187e07079f4e7b97bdbf0d9ba'),
-        (CM, 360, '4a2bb04da82751c010c5c8e8e9d466967e6706c1f5f1eddeee7f6fb404e06f37'),
-        (CM, 361, '77b9b8152b5e1b09870d1714d31d82d3db20beb660f3934259b640377e6ecab9'),
-        (CM, 364, '6f3f8d557e9760cd77f6c54652f601147e3bf5c181bf0cba035189a71db1d0b8'),
-        (CM, 365, '7ca879859b050433fe687404f041ff147e1c9053845d7aff9d889a42e22ea575'),
-        (CM, 1038, 'f4408fe827b5454d677b57ee78dde97d8526f7c33f8b9a128ca9293ecf80064b'),
-        (CM, 1039, '637241488de1cabc7cc9897a472af49701e4ed803c93a5709e47a04f8d633660'),
-        (CM, 1426, 'f89fa2611368ded08758bb4434023444fe18dd5bc1ba8f82246cc91bde2789b0'),
-        (SP, 153, '285a7f38a23fb6c2217d71bcad30643e6080b5c8bc98f9a711b52ef71c3545a0'),
-        (SP, 253, '9b4e83ad8919d2d822fa1b314f1fe2436bf7c3ce74c62e06367b0e17c69032ec'),
+        (CM, 360, 'da00054c93c0eea43da88520ff9e8b8b4aaf5d99b1cbe02514e79a2599aee9f5'),
+        (CM, 361, 'c4dc658ab4d94a5e1e047889970ba0f43ca1688ab6f16c500666bdbd336eb76f'),
+        (CM, 364, '693cc92d9a6cfa26422decbe18adbb1e69072f29529807908f53a606bc46ed71'),
+        (CM, 365, '23ea3ff7e689f95c8f12473ef3a79cadb37126e0b8069af0ed02c38d01469cc7'),
+        (CM, 1038, '012b4aba834be066858015d07762010d47d37c0a9d0df4eb5209f4282b109c04'),
+        (CM, 1039, '583cdbb48ac6741cb658d9f050305b9e6a8dc33d9b653c2668086326068d7e40'),
+        (CM, 1426, 'ace54322fd7c77c0bb3e39fee52c61d577f9d25ab4ee2baa6b4213be37ea2c86'),
+        (SP, 153, '18280877d63e407f7a421e0046c31658579aaf4e11302cbd592012e33063b454'),
+        (SP, 253, '3c214ff0b66a1c05c62d258987c9e35e42514d71fa633025c676263fa952db10'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — fifteen statements on four method pages',
          '636446f99dcb6d62088d7e67c3331284c72e16bea708fe16189e3ec9ceace7d1'),
         (HIST, '## %DATE% — fifteen statements on four method pages',
          'feb83ba9f23f84998a0146b75a0b090e3d8924972d531ff16d211f0f9accd0b9'),
+        (LEDGER, '## %CXB% — the eighteen page notes of %CXA% are taken off the pages',
+         '877a81abbec37f31f922e45feb63635b0e211df25a7d661985351d6e36071cb1'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         '59af2b8935698224b7a8caa557632a54aa20f63d86212462c76835f5655131b5'),
     )
-    STATE = 'A'
+    STATE = 'B'
     C01 = 150
 
     def _fill(self, s):
@@ -89148,6 +89153,7 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
             if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
                 P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
         pages = {rel: tree[rel] for rel in (self.SSS, self.BE, self.CM, self.SP)}
+        flat = " ".join(tree[self.LEDGER].split()) if self.STATE == "B" else ""
         for rel, ln, note in self.NOTES:
             note = self._fill(note)
             if self.STATE == "A":
@@ -89156,7 +89162,6 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
                     P.append("NOTE of %s line %d is not there once, on its line" % (rel, ln))
                 pages[rel] = pages[rel].replace(note, "")
             else:
-                flat = " ".join(tree[self.LEDGER].split())
                 if flat.count(" ".join(note.split())) != 1:
                     P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
         for fid, rel, old, new, n in self.FIXES:
@@ -89236,7 +89241,7 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
 
             def n02(t):
                 rel, i = self._sec_start(t, 2)
-                self._rep(t, rel, "as the gap itself; it is a floor.", "as the gap itself; it is a ceiling.", i)
+                self._rep(t, rel, "a floor.", "a ceiling.", i)
             M.append(("N02", n02))
 
         def l01(t):
@@ -89256,12 +89261,12 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
         if self.STATE == "B":
             def l03(t):
                 rel, i = self._sec_start(t, 2)
-                self._rep(t, rel, "word for word", "word by word", i)
+                self._rep(t, rel, "**The notes, as they stood.**", "**The notes, as they were.**", i)
             M.append(("L03", l03))
 
             def h02(t):
                 rel, i = self._sec_start(t, 3)
-                self._rep(t, rel, "word for word", "word by word", i)
+                self._rep(t, rel, "**Notes moved to the ledger (", "**Notes moved to the ledgers (", i)
             M.append(("H02", h02))
         return M
 

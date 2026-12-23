@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 353 dated sections, 13 of them among the 277 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 354 dated sections, 13 of them among the 278 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -382,6 +382,7 @@
 | 351 | 2026-12-23 | iso | 14472 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-h-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-H are taken off the pages and kept in the ledger |
 | 352 | 2026-12-23 | iso | 14482 | [open](HISTORY.md#2026-12-23--the-independent-verifiers-a-heap-overflow-in-the-gt-reader-and-ten-gaps-from-two-adversarial-reviews-are-fixed) 2026-12-23 — the independent verifiers: a heap overflow in the g/t reader and ten gaps from two adversarial reviews are fixed |
 | 353 | 2026-12-23 | iso | 14501 | [open](HISTORY.md#2026-12-23--fifteen-statements-on-four-method-pages-a-reproduction-command-called-missing-exhaustion-as-a-plan-and-a-goal-memory-per-process-the-shard-prefix-claim-a-cause-given-for-empty-cells-and-figures-and-wordings) 2026-12-23 — fifteen statements on four method pages: a reproduction command called missing, exhaustion as a plan and a goal, memory per process, the shard prefix claim, a cause given for empty cells, and figures and wordings |
+| 354 | 2026-12-23 | iso | 14526 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-k-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-K are taken off the pages and kept in the ledger |
 
 ## Sections with no date in the heading, in file order
 
