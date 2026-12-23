@@ -15467,8 +15467,8 @@ def _a5_inventory_defect(atlas, present):
     n=9 atlas's union is pair3,4,6,7,11,13,14,21,30 -- three whole orbits), so there is no complete
     inventory to require and requiring one would be a gate with no producer. The guard is written
     as a bare comparison against 31, not as `atlas.get(...) != 31`, so the ratchet in
-    scripts/group_c_n9_rehearsal_gate.sh can SEE it: that gate greps the consumer region for
-    full-31-only guards and its pin rises by exactly one with this function.
+    scripts/group_c_n9_rehearsal_gate.sh can SEE it: that gate lists the consumer region's
+    comparisons of n with 31 by function and operator, and this one is in its declared list.
     """
     n = atlas.get("n")
     if n != 31:

@@ -37785,6 +37785,13 @@ class TestQ959Q961PushPathB39C(unittest.TestCase):
               "TR12_RATIO_COLUMNS=PASS TR12_V1=PASS TR12_V2=PASS:REDUCED-NO-BRANCH-CLASS-RIVER "
               "TR12_V5=PASS TR12_XA_A=PASS TR12_XA_B=PASS TR12_XA_CD=PENDING:W0-D-node-mapping "
               "TR12_XA_MOD24=PASS").split()
+    # Q-1221: the stub consumer region holds the gate's declared guards (GUARDS_DECLARED), by function and
+    # operator, so the ratchet passes and these tests reach the gate's footer.
+    GUARDS_STUB = ("def _a5_inventory_defect(n):\n    if n != 31: return\n"
+                   "def atlas_a2_slot_check(n):\n    if n != 31: return\n"
+                   "def atlas_a3_external_check(n):\n    if n != 31: return\n"
+                   "def atlas_probe(n):\n    if n == 31: pass\n    if n == 31: pass\n    if n == 31: pass\n"
+                   "def atlas_queries(n):\n    if n == 31: pass\n    if n != 31: pass\n")
 
     @classmethod
     def setUpClass(cls):
@@ -37833,21 +37840,21 @@ class TestQ959Q961PushPathB39C(unittest.TestCase):
                      ' echo "{}" > "$4" ;;\nesac\nexit 0\n')
         os.chmod(eng, 0o755)
         with open(os.path.join(d, "solve.py"), "w", encoding="utf-8") as fh:
-            fh.write("import os, shutil, sys\n_ATLAS_SELECTORS = 1\ndef atlas_queries(): pass\n"
+            fh.write("import os, shutil, sys\n_ATLAS_SELECTORS = 1\n" + self.GUARDS_STUB +
                      "def atlas_selftest(): pass\n"
                      "out = sys.argv[sys.argv.index('--atlas-out') + 1]\nos.makedirs(out, exist_ok=True)\n"
                      "shutil.copy(%r, os.path.join(out, 'VERDICTS.txt'))\n" % vf)
         # D1529 (Codex F05-015#3): the named coverage (Gate 3) exists in the fixture, so a healthy run reaches
         # the footer with GROUPC_REHEARSAL=PASS and the terminal token + rc can be asserted.
-        for rel, text in (("tests.py", "atlas_q3_trace_is_king_wen atlas_a2_slot_check atlas_a3_external_check\n"),
+        for rel, text in (("tests.py", "atlas_q3_trace_is_king_wen atlas_a2_slot_check atlas_a3_external_check"
+                                       " test_the_committed_n31_atlas_passes_the_probe\n"),
                           ("scripts/a2_slot_verdict_gate.sh", "# atlas_a2_slot_check\n"),
                           ("scripts/a5_orbit_membership_gate.sh", "# atlas_orbit_columns atlas_orbit_membership\n"),
                           ("scripts/invoker.sh", "bash a2_slot_verdict_gate.sh; bash a5_orbit_membership_gate.sh\n")):
             with open(os.path.join(d, rel), "w", encoding="utf-8") as fh:
                 fh.write(text)
         env = dict(os.environ, SOLVE=eng, TMPDIR=d)
-        for k in ("GROUPC_MIN_VERDICTS", "GROUPC_N31_GUARDS"):
-            env.pop(k, None)
+        env.pop("GROUPC_MIN_VERDICTS", None)   # Q-1221: GROUPC_N31_GUARDS is no longer read by the gate
         r = subprocess.run(["bash", os.path.join(d, self.GC)], capture_output=True, text=True,
                            env=env, timeout=120)
         self.assertTrue("verdicts emitted (floor" in r.stdout or "verdict(s); expected at least" in r.stdout,
@@ -41423,6 +41430,7 @@ class TestQ982Q983Q985Batch42(unittest.TestCase):
     _git = TestQ959Q961PushPathB39C._git
     GC = TestQ959Q961PushPathB39C.GC
     GOOD18 = TestQ959Q961PushPathB39C.GOOD18
+    GUARDS_STUB = TestQ959Q961PushPathB39C.GUARDS_STUB   # Q-1221: _gc writes the declared guards
 
     def test_q983_s_group_c_new_key_cannot_stand_in_for_a_missing_family(self):
         out = self._gc(self.GOOD18[:-1] + ["TR12_NEW_FAMILY=PASS"])
@@ -89441,6 +89449,249 @@ class TestQ1261PipeLedPremise(unittest.TestCase):
         self.assertEqual(bad, [], "exec_lane.sh would read a backslash-pipe as a pipe here (Q-1261)")
         self.assertGreaterEqual(len(hits), 1, "the scan saw no pipe-led line with a backslash-pipe in a code span")
 # end class TestQ1261PipeLedPremise (Q-1261)
+
+
+class TestQ1221GroupCGuardManifest(unittest.TestCase):
+    """Q-1221: the Group C gate's n == 31 guards are compared with a declared manifest, through the gate itself.
+
+    scripts/group_c_n9_rehearsal_gate.sh used to count lines matching `n *[!=]= *31` in solve.py's
+    atlas-consumer region and fail only above a pin. It now reads the region with `ast` (bytes, split on LF
+    only), lists every `n == 31` / `n != 31` comparison by function and operator, calls any other comparison
+    with 31 ODD, and requires the list to equal GUARDS_DECLARED. Every case here runs the gate's own shell
+    command, `--ratchet-only <root>`, on a stub tree in a temp directory holding a copy of this checkout's
+    solve.py with one planted change, with GROUPC_N31_GUARDS unset. No source text of the gate is pinned.
+      - T1 the checkout's solve.py: PASS, total 8 (precondition for the rest);
+      - T2 one more `if n == 31:` in a new function: FAIL, total 9, and the new line is named;
+      - T3 one guard taken out (the case below the old pin): FAIL;
+      - T4 a guard moved from atlas_probe to atlas_queries, total still 8: FAIL;
+      - T5 a comment `# n == 31` and `if version == 310:`: PASS, total 8;
+      - T6 `if 31 == n:`, and separately `if n >= 31:`: FAIL with the ODD message;
+      - T7 the region cut before `def atlas_selftest(`: the gate ends ERROR, not PASS;
+      - T8 the named test itself, TestAtlasProbe.test_the_committed_n31_atlas_passes_the_probe, run with the
+        probe's real output replayed through a patched subprocess.run, passes; run on the same output with
+        the line MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31 given a suffix `x`, it fails;
+      - T9 the probe on the committed n=31 atlas with its `space` field changed prints
+        MARGINAL_RAW_MOD16_BASIS=EMPIRICAL;
+      - T10 a relative `<root>` is refused (ERROR); under the mutant without that check, `.` names the
+        gate's own checkout and passes;
+      - neighbour mutants of the gate, each applied to a copy and each required to change one case's
+        verdict: only more guards fail (T3), totals compared only (T4), the old grep count in place of the
+        scan (T5), ODD lines ignored (T6), both end-anchor checks removed (T7), and the region read with
+        universal newlines (a stub whose anchor line holds a CR inside a quoted string, which must give
+        the verdict of T1).
+    What this does not show: that the guards are correct, or that the n=9 rehearsal plus the manifest
+    covers the n == 31 paths; a guard replaced by another with the same operator in the same function is
+    not seen, nor is a test written without the integer literal 31. The push hook runs the gate as an
+    advisory leg."""
+    GATE = os.path.join("scripts", "group_c_n9_rehearsal_gate.sh")
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    ANCHOR = "\ndef atlas_selftest("
+    SAME = 'if [ "$_found" != "$GUARDS_DECLARED" ]; then'
+    MUTANTS = (
+        ("m1 only more guards fail", "T3", SAME, 'if [ "$NG" -gt "$_dtotal" ]; then'),
+        ("m2 totals compared only", "T4", SAME, 'if [ "$NG" -ne "$_dtotal" ]; then'),
+        ("m3 the old grep count", "T5", SAME,
+         'if [ "$(grep -cE \'n *[!=]= *31\' "$WORK/consumer_region.py")" -ne "$_dtotal" ]; then'),
+        ("m4 ODD lines ignored", "T6a", 'if [ -n "$_odd" ]; then', "if false; then"),
+        ("m6 universal newlines", "CR", 'raw = open(sys.argv[1], "rb").read().decode("utf-8")',
+         'raw = open(sys.argv[1], encoding="utf-8").read()'),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1221_")
+        cls.n = 0
+        with open(os.path.join(cls.ROOT, "solve.py"), encoding="utf-8", newline="") as fh:
+            cls.src = fh.read()
+        with open(os.path.join(cls.ROOT, cls.GATE), encoding="utf-8", newline="") as fh:
+            cls.gate = fh.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @staticmethod
+    def _one(text, old, new):
+        if text.count(old) != 1:
+            raise AssertionError("anchor not unique: %r (%d)" % (old, text.count(old)))
+        return text.replace(old, new)
+
+    def _after(self, text, at, old, new):   # replace the first `old` after the unique `at`
+        self.assertEqual(text.count(at), 1, "precondition: %r occurs once" % at)
+        i = text.index(at)
+        j = text.index(old, i)
+        return text[:j] + new + text[j + len(old):]
+
+    def _before_anchor(self, add):
+        return self._one(self.src, self.ANCHOR, "\n" + add + self.ANCHOR)
+
+    def _stubs(self):
+        s = self.src
+        return {
+            "T1": s,
+            "T2": self._before_anchor("def _q1221_t2(n):\n    if n == 31:\n        return 1\n\n"),
+            "T3": self._after(s, "\ndef _a5_inventory_defect(", "    if n != 31:\n", "    if n is None:\n"),
+            "T4": self._after(self._after(s, "\ndef atlas_probe(", "        if n == 31:\n", "        if n == N31:\n"),
+                              "\ndef atlas_queries(", '    if "a5" in sel and n == 31:\n',
+                              '    if n == 31:\n        pass\n    if "a5" in sel and n == 31:\n'),
+            "T5": self._before_anchor("def _q1221_t5(version):\n    # n == 31\n    if version == 310:\n"
+                                      "        return 1\n\n"),
+            "T6a": self._before_anchor("def _q1221_t6(n):\n    if 31 == n:\n        return 1\n\n"),
+            "T6b": self._before_anchor("def _q1221_t6(n):\n    if n >= 31:\n        return 1\n\n"),
+            "T7": s[:s.index(self.ANCHOR) + 1],
+            "CR": self._one(s, "\ndef atlas_selftest(atlas_path, walks_path=None, q3_trace=None, keep=None,"
+                               " allow_t_not_run=False):\n",
+                            "\ndef atlas_selftest(atlas_path, walks_path=None, q3_trace=None, keep=None,"
+                            " allow_t_not_run=False):  # \"a\rb\"\n"),
+        }
+
+    def _run(self, solve_src, gate_src=None):
+        type(self).n += 1
+        d = os.path.join(self.tmp, "s%d" % self.n)
+        os.makedirs(os.path.join(d, "scripts"))
+        with open(os.path.join(d, "solve.py"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(solve_src)
+        if gate_src is None:
+            gate = os.path.join(self.ROOT, self.GATE)
+        else:
+            gate = os.path.join(d, self.GATE)
+            with open(gate, "w", encoding="utf-8", newline="") as fh:
+                fh.write(gate_src)
+        env = dict(os.environ, TMPDIR=d)
+        env.pop("GROUPC_N31_GUARDS", None)
+        r = subprocess.run(["bash", gate, "--ratchet-only", d], cwd=self.ROOT, capture_output=True, text=True,
+                           env=env, timeout=120)
+        toks = [l for l in r.stdout.splitlines() if l.startswith("GROUPC_REHEARSAL=")]
+        self.assertEqual(len(toks), 1, r.stdout[-2000:] + r.stderr[-800:])
+        guards = [l for l in r.stdout.splitlines() if l.startswith("GROUPC_REHEARSAL_N31_GUARDS=")]
+        return toks[0].split("=", 1)[1], r.returncode, guards, r.stdout
+
+    def _verdict(self, key, want, rc, total=None, gate_src=None):
+        v, got_rc, guards, out = self._run(self._stubs()[key], gate_src)
+        self.assertEqual((v, got_rc), (want, rc), out[-2500:])
+        if total is not None:
+            self.assertEqual(guards, ["GROUPC_REHEARSAL_N31_GUARDS=%d" % total], out[-2500:])
+        return out
+
+    def test_t1_the_checkout_matches_the_manifest(self):
+        out = self._verdict("T1", "PASS", 0, 8)
+        self.assertIn("exactly the declared set by function and operator", out)
+
+    def test_t2_a_new_guard_fails_and_is_named(self):
+        self._verdict("T1", "PASS", 0, 8)
+        out = self._verdict("T2", "FAIL", 1, 9)
+        self.assertIn("new (found, not declared): _q1221_t2\tEq\t1", out)
+
+    def test_t3_a_guard_taken_out_fails(self):
+        self._verdict("T1", "PASS", 0, 8)
+        out = self._verdict("T3", "FAIL", 1, 7)
+        self.assertIn("gone (declared, not found): _a5_inventory_defect\tNotEq\t1", out)
+
+    def test_t4_a_guard_moved_to_another_function_fails(self):
+        self._verdict("T1", "PASS", 0, 8)
+        out = self._verdict("T4", "FAIL", 1, 8)
+        self.assertIn("new (found, not declared): atlas_queries\tEq\t2", out)
+        self.assertIn("gone (declared, not found): atlas_probe\tEq\t3", out)
+
+    def test_t5_a_comment_and_version_310_are_not_guards(self):
+        self._verdict("T1", "PASS", 0, 8)
+        self._verdict("T5", "PASS", 0, 8)
+
+    def test_t6_other_comparisons_with_31_are_odd(self):
+        self._verdict("T1", "PASS", 0, 8)
+        for key in ("T6a", "T6b"):
+            with self.subTest(stub=key):
+                out = self._verdict(key, "FAIL", 1, 8)
+                self.assertIn("a comparison with 31 that is not `n == 31` or `n != 31`", out)
+                self.assertIn("_q1221_t6:", out)
+
+    def test_t7_a_region_cut_before_its_anchor_is_an_error(self):
+        self._verdict("T1", "PASS", 0, 8)
+        self.assertNotIn(self.ANCHOR, self._stubs()["T7"], "precondition: the stub has no anchor line")
+        self._verdict("T7", "ERROR", 2)
+
+    def test_t8_the_whole_line_check_rejects_a_suffixed_basis(self):
+        import types
+        from unittest import mock
+        path = os.path.join("runs", "20260906_kc_ladders_n31", "atlas_n31.json")
+        want = "MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31"
+        real = subprocess.run([sys.executable, _py_src("solve"), "--atlas-probe", path],
+                              capture_output=True, text=True, timeout=600)
+        self.assertEqual(real.returncode, 0, real.stdout[-2000:] + real.stderr[-800:])
+        self.assertEqual(real.stdout.splitlines().count(want), 1,
+                         "precondition: the probe prints the basis line once, as a whole line")
+        named = TestAtlasProbe("test_the_committed_n31_atlas_passes_the_probe")
+
+        def replay(stdout):   # the named test itself, run on `stdout` in place of the probe's output
+            fake = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+            with mock.patch.object(subprocess, "run", fake):
+                named.test_the_committed_n31_atlas_passes_the_probe()
+
+        replay(real.stdout)   # precondition: the named test accepts the probe's real output when replayed
+        bad = real.stdout.replace(want + "\n", want + "x\n")
+        self.assertEqual(bad.splitlines().count(want + "x"), 1, "precondition: the suffixed line is planted once")
+        self.assertNotIn(want, bad.splitlines(), "precondition: the unsuffixed line is gone")
+        with self.assertRaises(AssertionError):
+            replay(bad)
+
+    def test_t9_an_n31_atlas_outside_the_superspace_is_empirical(self):
+        import json
+        with open(os.path.join("runs", "20260906_kc_ladders_n31", "atlas_n31.json"), encoding="utf-8") as fh:
+            a = json.load(fh)
+        self.assertEqual((a.get("n"), a.get("space")), (31, "C1C2C4C5-SUPERSPACE"), "precondition")
+        a["space"] = "C1C2C3C4C5"
+        p = os.path.join(self.tmp, "atlas_n31_space.json")
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(a, fh)
+        rc, lines, out = TestAtlasProbe._probe(self, p)
+        self.assertIn("MARGINAL_RAW_MOD16_BASIS=EMPIRICAL", lines, out[-2000:])
+        self.assertNotIn("MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31", lines)
+
+    def _rel(self, gate_src=None):   # `--ratchet-only .` run from inside a stub that must FAIL (T2)
+        type(self).n += 1
+        own = os.path.join(self.tmp, "o%d" % self.n)    # the gate copy's own checkout: this checkout's solve.py
+        stub = os.path.join(self.tmp, "r%d" % self.n)   # the caller's directory: the T2 stub
+        os.makedirs(os.path.join(own, "scripts"))
+        os.makedirs(stub)
+        for d, text in ((own, self.src), (stub, self._stubs()["T2"])):
+            with open(os.path.join(d, "solve.py"), "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+        with open(os.path.join(own, self.GATE), "w", encoding="utf-8", newline="") as fh:
+            fh.write(self.gate if gate_src is None else gate_src)
+        env = dict(os.environ, TMPDIR=stub)
+        env.pop("GROUPC_N31_GUARDS", None)
+        r = subprocess.run(["bash", os.path.join(own, self.GATE), "--ratchet-only", "."], cwd=stub,
+                           capture_output=True, text=True, env=env, timeout=120)
+        toks = [l for l in r.stdout.splitlines() if l.startswith("GROUPC_REHEARSAL=")]
+        self.assertEqual(len(toks), 1, r.stdout[-2000:] + r.stderr[-800:])
+        return toks[0].split("=", 1)[1], r.returncode
+
+    def test_t10_a_relative_root_is_refused(self):
+        self._verdict("T1", "PASS", 0, 8)
+        self._verdict("T2", "FAIL", 1, 9)   # precondition: the stub fails when named by its absolute path
+        self.assertEqual(self._rel(), ("ERROR", 2))
+        m7 = self._one(self.gate, ' || [ "${2#/}" = "$2" ]', "")
+        self.assertEqual(self._rel(m7), ("PASS", 0),
+                         "control: without the check, `.` names the gate's own checkout, not the caller's stub")
+
+    def test_neighbour_mutants_change_a_verdict(self):
+        base = {"T3": ("FAIL", 1), "T4": ("FAIL", 1), "T5": ("PASS", 0), "T6a": ("FAIL", 1), "CR": ("PASS", 0),
+                "T7": ("ERROR", 2)}
+        stubs = self._stubs()
+        for key, (want, rc) in base.items():
+            with self.subTest(unmutated=key):
+                v, got_rc, _g, out = self._run(stubs[key])
+                self.assertEqual((v, got_rc), (want, rc), out[-2000:])
+        m5 = self._one(self.gate, 'case "$(tail -1 "$WORK/consumer_region.py")" in "def atlas_selftest("*) ;;',
+                       "case x in x) ;;")
+        m5 = self._one(m5, 'if not lines or not lines[-1].startswith("def atlas_selftest("):', "if not lines:")
+        muts = [(name, key, self._one(self.gate, old, new)) for name, key, old, new in self.MUTANTS]
+        muts.append(("m5 both end-anchor checks removed", "T7", m5))
+        for name, key, gsrc in muts:
+            with self.subTest(mutant=name):
+                v, got_rc, _g, out = self._run(stubs[key], gsrc)
+                self.assertNotEqual((v, got_rc), base[key], "%s survives on %s:\n%s" % (name, key, out[-1500:]))
+# end class TestQ1221GroupCGuardManifest (Q-1221)
 
 
 if __name__ == "__main__":

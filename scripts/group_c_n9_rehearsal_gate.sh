@@ -11,20 +11,40 @@
 # some verdicts only exist at n == 31. Measured 2026-09-09: `if "a5" in sel and n == 31:`
 # (solve.py) skips the branch AND EMITS NOTHING at smaller n, so a reader of the n=9 VERDICTS.txt
 # sees fourteen tokens with no way to know a fifteenth exists and has never run. atlas_orbit_columns
-# and atlas_orbit_membership have 0 references in tests.py. This gate therefore RATCHETS the number
-# of n==31 guards in the consumer: a NEW one fails until it is declared here with its coverage.
+# and atlas_orbit_membership have 0 references in tests.py. This gate therefore RATCHETS the n==31
+# guards in the consumer against a declared manifest (Q-1221): a NEW one fails until it is declared
+# here with its coverage.
+#
+# Usage:  group_c_n9_rehearsal_gate.sh                       the n=9 rehearsal and the ratchet
+#         group_c_n9_rehearsal_gate.sh --ratchet-only <root>  only the ratchet, on <root>/solve.py (<root> absolute)
+# --ratchet-only builds nothing and runs no consumer: it extracts the region with the same command,
+# checks its anchors, compares the guards with the manifest, prints its lines and exits. It is what
+# lets a test run this gate's own shell command on a stub tree (Q-1221).
 #
 # Verdict, whole line:  GROUPC_REHEARSAL=PASS|FAIL|ERROR
 # ERROR is not a pass. A rehearsal that could not build an atlas measured nothing.
 set -uo pipefail
 cd "$(dirname "$0")/.." || { echo "GROUPC_REHEARSAL=ERROR"; exit 2; }
 ROOT=$(pwd -P)
+RATCHET_ONLY=0
+if [ "${1:-}" = "--ratchet-only" ]; then
+  # <root> must be absolute: this script has already changed directory to its own checkout, so a
+  # relative <root> would name a directory there, and `.` would scan this checkout's own solve.py.
+  if [ "$#" -ne 2 ] || [ "${2#/}" = "$2" ] || [ ! -d "$2" ]; then
+    echo "  [ERROR] usage: $0 --ratchet-only <root>  (<root> must be an absolute path to a directory holding solve.py)"
+    echo "GROUPC_REHEARSAL=ERROR"; exit 2
+  fi
+  ROOT=$(cd "$2" && pwd -P) || { echo "GROUPC_REHEARSAL=ERROR"; exit 2; }
+  RATCHET_ONLY=1
+fi
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/gcreh.XXXXXX") || { echo "GROUPC_REHEARSAL=ERROR"; exit 2; }
 trap 'rm -rf "$WORK"' EXIT
 fails=0
 say(){ printf '  %s\n' "$*"; }
 die(){ printf '  [ERROR] %s\n' "$*"; echo "GROUPC_REHEARSAL=ERROR"; exit 2; }
 
+# Under --ratchet-only, Gates 1-3 are skipped: everything from here to the RATCHET is the n=9 run.
+if [ "$RATCHET_ONLY" -eq 0 ]; then
 # ---- GATE 1: can the rehearsal run at all -------------------------------------------------------
 SOLVE=${SOLVE:-}
 if [ -z "$SOLVE" ]; then
@@ -150,6 +170,7 @@ done
 #
 #   <function> <fn-symbol> <covering-file>   -- the covering file must EXIST, must reference the
 #   symbol, and if it is a .sh gate must have an invoker.
+fi   # Gates 1-3 pause here so that gcount and check_cov are defined in both modes (the ratchet uses gcount)
 # gcount PATTERN FILE -- grep -c that FAILS (rc 2, nothing printed) when grep cannot read FILE.
 # Q-963 (batch 48; Codex Q835 A01#10): `[ "$(grep -c ...)" -eq 0 ]` on an unreadable file is
 # `[ "" -eq 0 ]`, an ERROR (rc 2) that `if` reads as "false", so the [FAIL] arm was skipped and the
@@ -189,12 +210,18 @@ check_cov(){ # check_cov LABEL SYMBOL FILE
       say "[ok]   $label: $f drives $sym" ;;
   esac
 }
+if [ "$RATCHET_ONLY" -eq 0 ]; then   # the rest of Gate 3, skipped under --ratchet-only
 check_cov TR12_Q3_KW          atlas_q3_trace_is_king_wen tests.py
 check_cov TR12_A2_SLOT        atlas_a2_slot_check        tests.py
 check_cov TR12_A2_SLOT        atlas_a2_slot_check        scripts/a2_slot_verdict_gate.sh
 check_cov TR12_A3_EXTERNAL    atlas_a3_external_check    tests.py
 check_cov TR12_A5_ORBIT_COLS  atlas_orbit_columns        scripts/a5_orbit_membership_gate.sh
 check_cov TR12_A5_ORBIT_MEMB  atlas_orbit_membership     scripts/a5_orbit_membership_gate.sh
+# Q-1221: the n == 31 label of MARGINAL_RAW_MOD16_BASIS (see the manifest's note below). This row checks
+# only that tests.py names the test; tests.py's TestQ1221GroupCGuardManifest checks that the test's
+# whole-line match rejects a suffixed basis line.
+check_cov MARGINAL_RAW_MOD16_BASIS test_the_committed_n31_atlas_passes_the_probe tests.py
+fi   # end of the n=9 run (Gates 1-3), skipped under --ratchet-only
 
 # RATCHET: a NEW n==31 guard in the consumer is a NEW unrehearsed path, and must be declared above.
 #
@@ -214,8 +241,8 @@ _nq=$(gcount 'def atlas_queries' "$WORK/consumer_region.py") || die "could not r
 if [ "$_nq" -eq 0 ]; then
   die "could not locate the atlas-consumer region in solve.py -- the ratchet would measure nothing"
 fi
-NG=$(grep -cE 'n *[!=]= *31' "$WORK/consumer_region.py")
-# Pinned at the MEASURED count, raised 4 -> 5 on 2026-09-10. Five guards, ALL of them visible:
+# The guards, one by one. Until Q-1221 this was a count of matching lines held at a pin; the pin was
+# raised 4 -> 5 on 2026-09-10. Five guards, ALL of them visible:
 #   `if "a5" in sel and n != 31:`  -> emits TR12_A5_ORBIT_COLUMNS/_MEMBERSHIP = SKIP:n=<n>
 #   `if "a5" in sel and n == 31:`  -> the real A5 work
 #   two `if n != 31:` that `return ("SKIP:n=%s", ...)`  -> A2 slot, A3 external
@@ -226,8 +253,8 @@ NG=$(grep -cE 'n *[!=]= *31' "$WORK/consumer_region.py")
 #     at reduced n the free-pair subset is a proper subset by construction (the real n=9 atlas's
 #     union is nine pairs, three whole orbits), so requiring it there would be a gate with no
 #     producer. That is precisely a path n=9 cannot rehearse, which is what this ratchet counts.
-#     The guard is deliberately written `n != 31` rather than `atlas.get("n") != 31` so this
-#     grep can see it; a guard the ratchet cannot count is a guard the ratchet does not hold.
+#     The guard is deliberately written `n != 31` rather than `atlas.get("n") != 31` so the
+#     ratchet can see it; a guard the ratchet cannot count is a guard the ratchet does not hold.
 # It went 3 -> 4 when the a5 skip branch was added, and this ratchet FAILED until the pin was
 # raised in the same change -- which is the ratchet working on its own author, not against them.
 #   Raised 5 -> 7 on 2026-09-22, in the same change that the ratchet caught. Both new guards
@@ -259,19 +286,92 @@ NG=$(grep -cE 'n *[!=]= *31' "$WORK/consumer_region.py")
 #     CANNOT reach the n == 31 label, because the first choice is taken there.
 #     Coverage at n=31: tests.py test_the_committed_n31_atlas_passes_the_probe runs the probe on
 #     the committed n=31 atlas and requires the whole line
-#     MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31. Nothing ties this pin to that test: the
-#     requirement is stated here and is not checked.
-#     There is no check_cov row: the rows above name functions, and this is a label inside one
-#     expression. NOT covered: the EMPIRICAL choice at n == 31 has no test.
-PIN=${GROUPC_N31_GUARDS:-8}
-if [ "$NG" -gt "$PIN" ]; then
-  say "[FAIL] $NG 'n == 31' guard(s) in the atlas consumer, pinned at $PIN. A new one is a new"
-  say "       path n=9 cannot rehearse. Declare it in Gate 3 and raise the pin IN THE SAME CHANGE."
+#     MARGINAL_RAW_MOD16_BASIS=THEOREM:Q735_N31. Since Q-1221 the check_cov row
+#     MARGINAL_RAW_MOD16_BASIS in Gate 3 requires that tests.py names that test (a name check,
+#     not a run), and tests.py TestQ1221GroupCGuardManifest checks that the test's whole-line
+#     match rejects a suffixed basis line and that the probe prints EMPIRICAL for an n == 31
+#     atlas outside the C1C2C4C5 superspace.
+#
+# 🔴 THE MANIFEST (Q-1221, 2026-12-22). The count pin above was replaced by GUARDS_DECLARED below.
+# The region is read by the embedded Python as bytes split on LF only (the same lines sed and tail
+# see), parsed with `ast`, and every comparison that holds the integer 31 is listed: `n == 31` and
+# `n != 31` (a bare name n on the left, one operator) by enclosing function and operator, with a
+# count; anything else that compares with 31 (`31 == n`, `n >= 31`, a chain) is an ODD line and a
+# FAIL. Comments, strings and `version == 310` are not comparisons with 31, so they are not counted.
+# The list must EQUAL the manifest, line for line: a guard added, removed, moved to another function
+# or flipped between == and != is a FAIL that names the lines that are new and the lines that are
+# gone, and a count below the manifest fails as a count above it does.
+# What it does NOT see: a guard replaced by another with the same operator in the same function,
+# and any edit to a guard's body or to this note. Nor does it see a full-31-only test written
+# without the integer literal 31: a named constant (n == N31), an expression (n == 30 + 1), a
+# float (n == 31.0), a match case, or arithmetic such as `not n - 31`. Write a guard as `n == 31`
+# or `n != 31`, as the eight are. It shows that the set of guards is the declared
+# one, not that the guards are correct, and an n=9 rehearsal plus this manifest does not cover the
+# n == 31 paths. The push hook runs this gate as an ADVISORY leg (it prints a FAIL and stops no
+# push), and tests.py is not on the push path. A new guard goes into GUARDS_DECLARED and into the
+# list above, in the same change.
+GUARDS_DECLARED=$(printf '%s\t%s\t%s\n' \
+  _a5_inventory_defect    NotEq 1 \
+  atlas_a2_slot_check     NotEq 1 \
+  atlas_a3_external_check NotEq 1 \
+  atlas_probe             Eq    3 \
+  atlas_queries           Eq    1 \
+  atlas_queries           NotEq 1)
+_dtotal=$(printf '%s\n' "$GUARDS_DECLARED" | awk -F '\t' '{s += $3} END {print s + 0}')
+_scan=$(python3 -I - "$WORK/consumer_region.py" <<'PYSCAN'
+import ast, sys, collections
+raw = open(sys.argv[1], "rb").read().decode("utf-8")       # bytes in: no newline translation (LF-only handling)
+lines = raw.split("\n")
+if lines and lines[-1] == "": lines.pop()
+if not lines or not lines[-1].startswith("def atlas_selftest("):
+    print("ERROR\tthe region does not end at its anchor"); sys.exit(0)
+try: tree = ast.parse("\n".join(lines[:-1]) + "\n")
+except SyntaxError as e:
+    print("ERROR\tthe region does not parse: %s" % e); sys.exit(0)
+found = collections.Counter(); odd = []
+def is31(x): return isinstance(x, ast.Constant) and type(x.value) is int and x.value == 31
+def has31(x): return any(is31(y) for y in ast.walk(x))
+def walk(node, fn):
+    for ch in ast.iter_child_nodes(node):
+        name = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+        if isinstance(ch, ast.Compare) and any(has31(s) for s in [ch.left] + ch.comparators):
+            ok = (len(ch.ops) == 1 and isinstance(ch.ops[0], (ast.Eq, ast.NotEq))
+                  and isinstance(ch.left, ast.Name) and ch.left.id == "n" and is31(ch.comparators[0]))
+            if ok: found[(name, type(ch.ops[0]).__name__)] += 1
+            else: odd.append("%s:%d" % (name, ch.lineno))
+        walk(ch, name)
+walk(tree, "<module>")
+for o in odd: print("ODD\t%s" % o)
+for (fn, op), c in sorted(found.items()): print("%s\t%s\t%d" % (fn, op, c))
+PYSCAN
+) || die "the guard scan of the atlas-consumer region did not run (rc $?) -- the ratchet would measure nothing"
+_err=$(printf '%s\n' "$_scan" | grep '^ERROR' || true)
+[ -z "$_err" ] || die "guard scan: $(printf '%s' "$_err" | cut -f2- | head -1)"
+_odd=$(printf '%s\n' "$_scan" | grep '^ODD' || true)
+_found=$(printf '%s\n' "$_scan" | grep -v '^ODD' | grep -v '^$' || true)
+NG=$(printf '%s\n' "$_found" | awk -F '\t' '{s += $3} END {print s + 0}')
+if [ -n "$_odd" ]; then
+  say "[FAIL] a comparison with 31 that is not \`n == 31\` or \`n != 31\`: write it in that form or declare it"
+  printf '%s\n' "$_odd" | cut -f2 | sed 's/^/         at (function:line of the extracted region) /'
   fails=$((fails+1))
-elif [ "$NG" -lt "$PIN" ]; then
-  say "[ok]   $NG n==31 guard(s), BELOW the pin $PIN -- lower GROUPC_N31_GUARDS in this change"
+fi
+if [ "$_found" != "$GUARDS_DECLARED" ]; then
+  say "[FAIL] the n == 31 guards in the atlas consumer ($NG) are not the declared set ($_dtotal). A new guard"
+  say "       is a new path n=9 cannot rehearse: declare it in Gate 3 and in GUARDS_DECLARED IN THE SAME CHANGE."
+  _new=$(LC_ALL=C comm -13 <(printf '%s\n' "$GUARDS_DECLARED" | LC_ALL=C sort) <(printf '%s\n' "$_found" | LC_ALL=C sort) | grep -v '^$' || true)
+  _gone=$(LC_ALL=C comm -23 <(printf '%s\n' "$GUARDS_DECLARED" | LC_ALL=C sort) <(printf '%s\n' "$_found" | LC_ALL=C sort) | grep -v '^$' || true)
+  [ -z "$_new" ]  || printf '%s\n' "$_new"  | sed 's/^/         new (found, not declared): /'
+  [ -z "$_gone" ] || printf '%s\n' "$_gone" | sed 's/^/         gone (declared, not found): /'
+  say "       found:";    printf '%s\n' "$_found"           | sed 's/^/           /'
+  say "       declared:"; printf '%s\n' "$GUARDS_DECLARED" | sed 's/^/           /'
+  fails=$((fails+1))
 else
-  say "[ok]   $NG n==31 guard(s) in the consumer, matching the pin"
+  say "[ok]   $NG n==31 guard(s) in the consumer, exactly the declared set by function and operator"
+fi
+if [ "$RATCHET_ONLY" -eq 1 ]; then
+  echo "GROUPC_REHEARSAL_N31_GUARDS=$NG"
+  [ "$fails" -eq 0 ] && { echo "GROUPC_REHEARSAL=PASS"; exit 0; }
+  echo "GROUPC_REHEARSAL=FAIL"; exit 1
 fi
 echo "GROUPC_REHEARSAL_VERDICTS=$NV"
 echo "GROUPC_REHEARSAL_N31_GUARDS=$NG"

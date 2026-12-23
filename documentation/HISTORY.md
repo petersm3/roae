@@ -14281,3 +14281,33 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`), from findings A5, DA2 and DA3 of
   OpenAI Codex (`gpt-6.2-astra`) reviews of the Q-1121 and Q-1019 batches; built in an Opus lane
   (`claude-opus-5-5`).
+
+## 2026-12-23 — the Group C rehearsal compares its n == 31 guards with a declared list, by function and operator
+
+- **What was weak (Q-1221).** `scripts/group_c_n9_rehearsal_gate.sh` counted the lines of solve.py's atlas-consumer
+  region that match `n *[!=]= *31` and failed only when the count rose above a pin of 8. A count below the pin
+  passed; comments and lines such as `if version == 310:` were counted; and one guard could be swapped for another
+  at the same count. No test checked what the gate's threshold decided.
+- **What changed.** The gate now reads the region as bytes split on line feeds only, parses it with Python's `ast`,
+  and lists every `n == 31` and `n != 31` comparison by enclosing function and operator, with a count. Any other
+  comparison with 31 (such as `31 == n` or `n >= 31`) is a FAIL. The list must equal a declared list of six lines
+  written in the gate (eight guards in all); a guard added, removed, moved to another function or flipped between
+  `==` and `!=` is a FAIL that names the lines that are new and the lines that are gone. The setting
+  `GROUPC_N31_GUARDS` is no longer read. A new option, `--ratchet-only <root>`, runs only this check on another
+  tree, so a test can run the gate's own command on a stub. Gate 3 gains a row that requires `tests.py` to name the
+  test that checks the n = 31 basis label. The push hook's three lines about this gate and one docstring in
+  solve.py, which still described the count and its pin, are reworded; no behaviour changes in either file.
+- **What it does not show.** It does not see a guard replaced by another with the same operator in the same
+  function, or an edit to a guard's body. Nor does it see a test for the full size written without the integer 31
+  itself, such as a named constant, `n == 30 + 1` or `n == 31.0`. It shows that the set of guards is the declared
+  one, not that the guards are correct, and the n = 9 rehearsal plus this list does not cover the n = 31 paths.
+  The push hook still runs the gate as an advisory leg.
+- **Tests.** `TestQ1221GroupCGuardManifest` is new. It runs the gate with `--ratchet-only` on stub trees holding
+  this checkout's solve.py with one planted change each (a new guard, one taken out, one moved, a comment and
+  `version == 310`, `31 == n`, `n >= 31`, and a region cut before its closing line), and under six neighbour
+  mutants of the gate. It also checks that the whole-line match of the committed n = 31 atlas test rejects a basis
+  line with a suffix, and that the probe prints `MARGINAL_RAW_MOD16_BASIS=EMPIRICAL` for an n = 31 atlas outside
+  the C1C2C4C5 superspace. `TestQ959Q961PushPathB39C`'s stub consumer now holds the declared guards.
+- No ledger entry, and no canonical sha, count, verdict or theorem changed. Specified by Claude Fable 5.2
+  (`claude-fable-5-2`), from the requirements of an OpenAI Codex (`gpt-6.2-astra`) review of Q-1220; built in an
+  Opus lane (`claude-opus-5-5`).
