@@ -85729,7 +85729,7 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         (SSS, 91, 91, "0555843d8021431a551b818baf8aaec3989107cdae9bd0419440c53927a092cd"),
         (SSS, 113, 113, "2b026be5afd43d217d6944a41f1d92c6652e3c3c7c62d2f092db9ae3ef23f850"),
         (CRIT, 104, 104, "0eec11dc2ba29ad3284e885e4023a211c2bec666f4926c8682215b55fb6bf1a6"),
-        (CRIT, 107, 107, "8c0143d3e64572602deea1eaa1e9724cd387553d9bb8474ced26ce4227cd7cb9"),
+        (CRIT, 107, 107, "f42d9c6069bfa18d0b73d32fac5f8ecff2c1c574cc3c3a30b47d2f6d8d97e723"),
         (LB, 28, 30, "9edf509bc6d18de74e9488aebe92cb5a164cddc84313442a7ff6069649e698d0"),
         (GUIDE, 229, 229, "2668b2df35cff72e4d14cf76eac431164200dd0dc2289bf02f8c35f06dfb8747"),
         (BR, 515, 515, "6198d8c73fce9b1bf983675ec213f4c345014ac2a23e0257351e2b22d1dfe1e3"),
@@ -85987,7 +85987,7 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
 # end class TestBatchQ1247To1253TraversalScope
 
 
-# Neighbour mutants for TestFrontSweepF1ToF10, listed before the class (state A of two).
+# Neighbour mutants for TestFrontSweepF1ToF10, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R10  each finding's new text put back to its old text, at its first site, one at a time
 #   M01  F3 put back at the 28th of its 56 rows only; M02 F2 put back at its third site only
@@ -85996,13 +85996,16 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
 #   S01  a blank line inserted at the top of CRITIQUE.md (every place below moves)
 #   O01  an old F4 sentence appended at the end of LEADERBOARD.md, outside every place
 #   O02  an old F8 phrase appended at the end of README.md
-#   N01  one word of the dated note on LEADERBOARD.md line 216 changed; N02 the note on README.md line 201 removed
+#   N01  the id of the first entry written at the end of CRITIQUE.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
+#   L04  the README.md note as recorded in the second entry, with its link put back unrebased
 # Controls (none reported): C01 a word appended to CRITIQUE.md line 105 (two lines above a place, outside its pin);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to README.md.
 class TestFrontSweepF1ToF10(unittest.TestCase):
-    """Fable front-page sweep F1-F10 (CXA below; state A of two): exact pins for that change, and nothing more.
+    """Fable front-page sweep F1-F10 (CXA below; state B of two): exact pins for that change, and nothing more.
     Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the two entry ids
     and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants, and the same
     strings in the pages, the ledger and HISTORY.md, needs no re-pin.
@@ -86011,8 +86014,8 @@ class TestFrontSweepF1ToF10(unittest.TestCase):
         at those line numbers (F1 and F5 share CRITIQUE.md line 107; F2 has four lines and F3 has 56);
     (2) COUNTS: each new text occurs exactly as many times in its page as the finding has sites (in state A, with
         the nine dated notes taken out: the note on the first F3 row stands inside the row);
-    (3) ABSENT: each old text occurs zero times in its page once the nine dated notes of this state are taken out
-        (the notes quote some old texts); each note occurs once, on its line;
+    (3) ABSENT: each old text occurs zero times in its page, and the first entry's id occurs in none of the pages;
+        each removed note stands in the second entry, with its whitespace runs read as one space;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -86082,13 +86085,13 @@ class TestFrontSweepF1ToF10(unittest.TestCase):
          ' ⚠ *(reworded %DATE%, %CXA%: this said that C4\'s opening pair "is classically attested, not extracted"; the pair is King Wen\'s own and is also classically attested, and PROJECT_OVERVIEW.md calls C4 extracted from King Wen. [CORRECTIONS.md](documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
     )
     PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
-        (CRIT, 107, 'c09ac71e9fcb431b3d338251e2f9831ad62a3c180dc46b1b659afff8522d6f82'),
-        (CRIT, 351, 'e18892b2fc8084e52b5021520dd49912f2392c6701be4257ebce08366eff83a9'),
-        (CRIT, 454, '80ae47703f410ab6188c3cfeef69fac6eea3c17f0d6872e94232f1acf3e1205f'),
-        (LB, 42, '923a5050cac9c4c39c8c9a991fdd3737cc9bf548305392ce50bb83caf2c0f10d'),
-        (LB, 216, '49057fb50a0a35804ec58b6065c36e2e88b48a8d0f7beb1ca771478ec8e67677'),
-        (LB, 271, '777c5f522b06db19ef620332fee8ff2382c001b3f77cab007a974f8d47649d07'),
-        (LB, 351, '1d790baad7b086de0a32a127e458be8f1f44dcc70cc1cf7dd954f175f5e7dfc2'),
+        (CRIT, 107, 'f42d9c6069bfa18d0b73d32fac5f8ecff2c1c574cc3c3a30b47d2f6d8d97e723'),
+        (CRIT, 351, 'ce0cd02c36ec8769a36344164675b6f007af95413e96f1c61ec813e612644824'),
+        (CRIT, 454, '7fe2efd5b9e0c2ef159f7a65657e3b4e8e5a0faa6034945a7816dcacf41f6c45'),
+        (LB, 42, '083c931cfbf3ab6fd6e64a139281c6ca5ad871bd1194339d1410517bfdf7b566'),
+        (LB, 216, '67a662e1ccbdca4580328640d6bc8a32b357ae57a49c0dfcdb2336461fe2d61f'),
+        (LB, 271, '52861312d1377fadab7d6dd93a6102bd0e58a10527be755cc05c999a5fae0340'),
+        (LB, 351, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 368, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 385, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 402, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
@@ -86116,7 +86119,7 @@ class TestFrontSweepF1ToF10(unittest.TestCase):
         (LB, 796, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 813, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 830, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
-        (LB, 844, '63dfcfebd038378efd999236420ed8d7e437d0611b71bb5d0aac3d8fc9ffe8a1'),
+        (LB, 844, '4e4d3f7eaffe8295d459507233171932f69d05d0219eb06789de9078961b9f11'),
         (LB, 850, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 864, '4e4d3f7eaffe8295d459507233171932f69d05d0219eb06789de9078961b9f11'),
         (LB, 870, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
@@ -86148,15 +86151,19 @@ class TestFrontSweepF1ToF10(unittest.TestCase):
         (LB, 1312, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 1329, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
         (LB, 1346, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
-        (README, 201, 'c77474ededf4d94797e78f028df42df579343189b963bb61df7733e44da7575d'),
+        (README, 201, '78691326919a2d4f234ac2366705a5b5789c743813abd4792237dbe8c522e157'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — ten statements on three front pages',
          '5e55a37bd9176920c642fe4217653f172dc289fd86aecf0e866123824db8ca99'),
         (HIST, '## %DATE% — ten statements on three front pages',
          '161255fc59cf714364e281d75f31ff8a8f48e02d6d0d816cb52c8c3bf3f209ce'),
+        (LEDGER, '## %CXB% — the nine page notes of %CXA% are taken off the pages',
+         '57f5f8a92686fed577f0793939ee142a798c747996f74a1fea1929bbc024704e'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         'c10926266254541883b4df881f4b4d2f47804aaeabb1f46cb13b1090bd943106'),
     )
-    STATE = 'A'
+    STATE = 'B'
 
     def _fill(self, s):
         return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)

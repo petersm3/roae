@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 350 dated sections, 13 of them among the 274 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 351 dated sections, 13 of them among the 275 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -379,6 +379,7 @@
 | 348 | 2026-12-23 | iso | 14419 | [open](HISTORY.md#2026-12-23--a-rungs-count-the-dataset-of-the-eight-working-4-sets-and-two-checkpoint-statements) 2026-12-23 — a rung's count, the dataset of the eight working 4-sets, and two checkpoint statements |
 | 349 | 2026-12-23 | iso | 14437 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-f-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-F are taken off the pages and kept in the ledger |
 | 350 | 2026-12-23 | iso | 14445 | [open](HISTORY.md#2026-12-23--ten-statements-on-three-front-pages-an-experiment-called-queued-a-setting-called-needed-for-a-complete-enumeration-56-table-rows-and-a-refresh-called-pending-three-figures-and-three-wordings) 2026-12-23 — ten statements on three front pages: an experiment called queued, a setting called needed for a complete enumeration, 56 table rows and a refresh called pending, three figures, and three wordings |
+| 351 | 2026-12-23 | iso | 14472 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-h-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-H are taken off the pages and kept in the ledger |
 
 ## Sections with no date in the heading, in file order
 

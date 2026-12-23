@@ -14468,3 +14468,13 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page, so no line citation moves. No canonical sha, count, verdict or theorem
   changed. Findings and the new text by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5).
+
+## 2026-12-23 — the page notes of CX-37K-H are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37K-I).** The nine dated notes that CX-37K-H put on CRITIQUE.md, LEADERBOARD.md and
+  README.md are removed from the pages; CORRECTIONS.md CX-37K-I records each one word for word (the README.md note's
+  link rebased so that it resolves from the ledger). The changed sentences are not touched, and no line is added or
+  removed.
+- **Tests.** `TestFrontSweepF1ToF10` retakes its pins on the lines without the notes, requires that CX-37K-H be named
+  nowhere in the three pages, and pins the new ledger entry and this section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

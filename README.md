@@ -198,7 +198,7 @@ C1∩C2∩C4∩C5 is exactly ≈1.1×10³⁹; C1–C5 ≈1.3×10³⁸ and C1–C
 
 C1–C2 are robust properties, stated in the literature independently of any one ordering. C3 and C5 are
 extracted from the sequence itself — C3's ceiling is King Wen's own value, C5's multiset is King Wen's
-own multiset; C4's opening pair is classically attested as well as being King Wen's own. ⚠ *(reworded 2026-12-23, CX-37K-H: this said that C4's opening pair "is classically attested, not extracted"; the pair is King Wen's own and is also classically attested, and PROJECT_OVERVIEW.md calls C4 extracted from King Wen. [CORRECTIONS.md](documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)* C6–C7 go furthest still:
+own multiset; C4's opening pair is classically attested as well as being King Wen's own. C6–C7 go furthest still:
 they name the specific hexagrams King Wen puts at those slots
 ([exact values](documentation/SPECIFICATION.md)), so they describe the received order rather than
 explain it. That distinction is the difference between a result and a restatement, and it is policed

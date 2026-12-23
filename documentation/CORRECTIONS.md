@@ -46982,3 +46982,55 @@ line 107, which this entry changes. It does not check truth or rendering.
 
 Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-I — the nine page notes of CX-37K-H are taken off the pages and kept here (documentation/CRITIQUE.md; enumeration/LEADERBOARD.md; README.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **What changed.** CX-37K-H changed ten statements on three pages and put a dated note on nine lines:
+one on each changed line, and for F2 and F3, which change one string at several places, one at the first place only.
+This entry removes those nine notes from the pages and records each one below, word for word, with one change: the
+link inside the README.md note was relative to the repository root, and it is rebased here (`../`) so that it resolves
+from this file. The record of that change is kept in this ledger and not on the pages. The changed sentences
+themselves are not touched: after this entry each page reads as CX-37K-H left it, without the notes. The old wording
+of every place, the new wording and the reasons are in CX-37K-H above. Line numbers are those of the parent tree; no
+line is added or removed, and each note was the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **CRITIQUE.md line 107.** ⚠ *(reworded 2026-12-23, CX-37K-H: this bullet gave the truncation as "~50,000,000×";
+  664,086,250 / 16 is about 4.2×10⁷. It also said that a 56 × 10 T per-first-level-branch experiment "is queued"; no
+  such run is queued. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **CRITIQUE.md line 351.** ⚠ *(reworded 2026-12-23, CX-37K-H: this item said that the null-model table mentions a
+  Wilson interval; the bound given there is the rule of three, not a Wilson interval (CX-35T-H).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **CRITIQUE.md line 454.** ⚠ *(reworded 2026-12-23, CX-37K-H: this read "≈ 30.7 bits"; 2 × log₂(40,320) = 30.598,
+  which rounds to 30.6. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **LEADERBOARD.md line 42.** ⚠ *(reworded 2026-12-23, CX-37K-H: this said that position 1 "is mathematically forced";
+  it is fixed by C4's definition, and the forced-orientation theorem was retracted (CRITIQUE.md, open item 9).
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **LEADERBOARD.md line 216.** ⚠ *(reworded 2026-12-23, CX-37K-H: this read "3.45-3.65 bits"; the table above gives
+  3.4777 as the lowest value at positions 22-31. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the
+  old wording.)*
+- **LEADERBOARD.md line 271.** ⚠ *(reworded 2026-12-23, CX-37K-H: this ended "Pending refresh at d3 partition."; no
+  plan for that refresh is on record. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old
+  wording.)*
+- **LEADERBOARD.md line 351.** ⚠ *(reworded 2026-12-23, CX-37K-H: this row, and the same row in the other 55 branch
+  blocks, read "Not yet explored in single-branch mode" with the status "Pending"; all 56 first-level branches were
+  run in single-branch mode for the 2026-04-30 regression test (the note near the top of this page).
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **LEADERBOARD.md line 844.** ⚠ *(reworded 2026-12-23, CX-37K-H: this line, and the same line in three other branch
+  blocks, read "Needs `SOLVE_HASH_LOG2=24` for complete enumeration"; 2²⁴ is already the default initial size of
+  tables that grow, and no first-level branch can be enumerated completely at any setting.
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+- **README.md line 201.** ⚠ *(reworded 2026-12-23, CX-37K-H: this said that C4's opening pair "is classically
+  attested, not extracted"; the pair is King Wen's own and is also classically attested, and PROJECT_OVERVIEW.md calls
+  C4 extracted from King Wen. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` no longer has the `ledger-link` rows that
+were added for the notes.
+
+**Tests.** `TestFrontSweepF1ToF10` retakes its pins on the lines without the notes, requires that CX-37K-H be named
+nowhere in the three pages, pins this entry and its HISTORY.md section, and checks that each note stands here word for
+word. `TestBatchQ1247To1253TraversalScope` re-pins its window of CRITIQUE.md line 107 again. Its pins fail on the
+parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
