@@ -14259,3 +14259,25 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - Tests only: no page, number, count, verdict, canonical sha or theorem changed. Built in an Opus lane
   (claude-opus-5-5) from rows filed on OpenAI Codex (`gpt-6.2-astra`, `gpt-6.3-astra`) findings and Claude Fable 5.2
   (`claude-fable-5-2`) rulings. Codex has not read these tests.
+
+## 2026-12-23 — two tests that hold limits of the execution lane: one TR-10 command it skips, and the pipe-led line rule
+
+- **One skipped command is run (Q-1257).** Rule C of `scripts/exec_lane.sh` reads `<...>` outside single quotes as
+  a placeholder. The program on `reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md` that begins
+  `python3 -c "import solve as s;r=lambda` holds shifts inside double quotes, so the lane skips it. That is a stated
+  limit, and it errs toward skipping: nothing wrong is run or passed. Rule C is not widened. The new test
+  `TestQ1257Tr10Line509Command` finds the command and the output printed after it on the page (exactly one match),
+  runs the command in the repository root, and requires exit 0 and the published output. Four changes to the page
+  text must each turn it red: a different printed count, a one-character change to the program that changes its
+  output, the code span removed, and a second copy of the line. It pins one command, not the rule.
+- **The pipe-led line rule is held by a census (Q-1261).** In three places, `exec_lane.sh` reads `\|` in a code
+  span as `|` on any unfenced line that starts with a pipe, because in a Markdown table row `\|` shows as `|`. That
+  is exact only while every such line sits in a table with a delimiter row, none is indented four or more spaces,
+  and no `Reproduce:` paragraph mixes pipe-led lines with others. The new test `TestQ1261PipeLedPremise` checks
+  those three things over every tracked `.md` file, with fixtures for each layout, a red control and five
+  neighbour mutants of its scanner. If it goes red, either the page layout is fixed or the lane gains a real table
+  test. `exec_lane.sh` is not changed.
+- `tests.py` and this section only, with the regenerated files; no ledger entry, and no canonical sha, count,
+  verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`), from findings A5, DA2 and DA3 of
+  OpenAI Codex (`gpt-6.2-astra`) reviews of the Q-1121 and Q-1019 batches; built in an Opus lane
+  (`claude-opus-5-5`).

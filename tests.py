@@ -89250,6 +89250,199 @@ class TestQ1347SolveOutputPathFaults(unittest.TestCase):
 # end class TestQ1347SolveOutputPathFaults (Q-1347)
 
 
+class TestQ1257Tr10Line509Command(unittest.TestCase):
+    """Q-1257: one command on reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md, run and compared with its output.
+
+    The page publishes a `python3 -c "import solve as s;..."` program and, after the word "prints", the
+    line it prints. The execution lane (scripts/exec_lane.sh) marks this command SKIP-PLACEHOLDER: its rule
+    C reads `<...>` outside single quotes as a placeholder, and in this program the shifts `<<` and `>>`
+    sit inside double quotes. That is a stated limit of rule C (Q-1257), and it is safe in direction: a
+    runnable command is skipped, nothing wrong is run or passed. This test runs the command instead. It
+    pins one command, not the rule; exec_lane.sh is not changed.
+      - precondition: the page holds exactly one match of the command-and-output pattern;
+      - the command runs with `bash -c` in the repository root (timeout 120 s, PYTHONDONTWRITEBYTECODE=1),
+        exits 0, and its stripped stdout equals the published output;
+      - mutants of the page text, each required to turn the check red: the published `True 24` read as
+        `True 25`; the program's `t>>2&1` read as `t>>1&1` (asserted first to change the output); the
+        code span removed (no match); and a second copy of the line (two matches).
+    It is a coverage pin, so it is green on its parent commit; the mutants show that it can fail."""
+    PAGE = os.path.join("reports", "TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md")
+    RX = re.compile(r'`(python3 -c "import solve as s;r=lambda[^`]+)` prints `([^`]+)`')
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _page(self):
+        with open(os.path.join(self.ROOT, self.PAGE), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _run(self, cmd):
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        return subprocess.run(["bash", "-c", cmd], cwd=self.ROOT, capture_output=True, text=True,
+                              timeout=120, env=env)
+
+    def _check(self, text):
+        m = self.RX.findall(text)
+        self.assertEqual(len(m), 1, "precondition: exactly one command-and-output match on the page: %d" % len(m))
+        cmd, want = m[0]
+        r = self._run(cmd)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        self.assertEqual(r.stdout.strip(), want, r.stderr[-1500:])
+
+    @staticmethod
+    def _mut(text, old, new):
+        if text.count(old) != 1:
+            raise AssertionError("mutant anchor not unique: %r" % old)
+        return text.replace(old, new)
+
+    def test_the_published_command_prints_the_published_output(self):
+        self._check(self._page())
+
+    def test_mutants_turn_the_check_red(self):
+        page = self._page()
+        cmd, want = self.RX.findall(page)[0]
+        line = [l for l in page.split("\n") if self.RX.search(l)][0]
+        m1 = self._mut(page, "` prints `True 24", "` prints `True 25")
+        r2 = self._run(self._mut(cmd, "t>>2&1", "t>>1&1"))
+        self.assertNotEqual(r2.stdout.strip(), want, "precondition: mutant m2 changes the program's output")
+        m2 = self._mut(page, "t>>2&1", "t>>1&1")
+        m3 = self._mut(page, "`" + cmd + "`", cmd)
+        m4 = self._mut(page, line, line + "\n\n" + line)
+        for name, text in (("m1 published output", m1), ("m2 program", m2), ("m3 no span", m3),
+                           ("m4 two spans", m4)):
+            with self.subTest(mutant=name):
+                with self.assertRaises(AssertionError):
+                    self._check(text)
+# end class TestQ1257Tr10Line509Command (Q-1257)
+
+
+def _q1261_scan(lines, hits=None):
+    """Q-1261: the layouts exec_lane.sh does not tell apart, in a list of lines (TestQ1261PipeLedPremise).
+
+    Returns three lists of 1-based line numbers: `no_table` (an unfenced line that starts with a pipe and
+    holds a backslash-pipe inside a code span, outside a table with a delimiter row), `indented` (the same
+    lines, when they start with four or more spaces or a tab) and `mixed` (the first line of a `Reproduce:`
+    paragraph in which some, but not all, lines start with a pipe). Fences toggle on a line that starts
+    with three backticks, as in the lane. When `hits` is a list, every line of the first kind, in a table
+    or not, is appended to it."""
+    pipe = re.compile(r"^\s*\|")
+    delim = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+    span = re.compile(r"`([^`\n]+)`")
+    fenced, in_f = [], False
+    for line in lines:
+        if re.match(r"^\s*```", line):
+            in_f = not in_f
+            fenced.append(True)
+            continue
+        fenced.append(in_f)
+    no_table, indented, mixed = [], [], []
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if pipe.match(line) and any("\\|" in c for c in span.findall(line)):
+            if hits is not None:
+                hits.append(i + 1)
+            a = i
+            while a > 0 and not fenced[a - 1] and pipe.match(lines[a - 1]):
+                a -= 1
+            in_table = a + 1 < len(lines) and bool(delim.match(lines[a + 1])) and i != a + 1
+            if not in_table:
+                no_table.append(i + 1)
+            if re.match(r"^( {4,}|\t)", line):
+                indented.append(i + 1)
+        if "Reproduce:" in line:
+            j = i
+            while j + 1 < len(lines) and lines[j + 1].strip() and not lines[j + 1].strip().startswith("```"):
+                j += 1
+            k = sum(1 for x in lines[i:j + 1] if pipe.match(x))
+            if 0 < k < j + 1 - i:
+                mixed.append(i + 1)
+    return no_table, indented, mixed
+
+
+class TestQ1261PipeLedPremise(unittest.TestCase):
+    """Q-1261: the premise under which exec_lane.sh reads a backslash-pipe as a pipe, held on the real tree.
+
+    scripts/exec_lane.sh reads `\\|` in a code span as `|` on any unfenced line that starts with a pipe, in
+    three places (the inline emit, the Reproduce emit and the MEASURED resolver), because in a Markdown
+    table row `\\|` renders as `|`. That is exact while this test is green: every such line in the tracked
+    .md files sits in a table with a delimiter row, none is indented four or more spaces, and no
+    `Reproduce:` paragraph mixes pipe-led lines with others. If this test goes red, either fix the page
+    layout or build the table test in exec_lane.sh (Q-1261). exec_lane.sh is not changed here.
+      - fixtures (strings in this class) for each layout, each with its exact expected lists;
+      - the real tree: over `git ls-files '*.md'`, all three lists are empty for every file, and at least
+        one pipe-led line holds `\\|` in a code span (the scan is not blind); the count itself is not
+        pinned, since it may move;
+      - red controls: a helper that returns empty lists fails the fixtures, and so does each neighbour
+        mutant of the helper (delimiter-row check removed, indentation check removed, the mixed test read
+        as "none" instead of "some but not all", fence tracking removed, and the block's first line taken
+        as its delimiter row).
+    Stated limit: the helper's check that a line is not the delimiter row itself cannot change a result,
+    because a line with a code span never matches the delimiter pattern; the fifth mutant is therefore the
+    nearest one that can (Q-1261 build note)."""
+    FIXTURES = (
+        ("table with header and delimiter row",
+         ["| a | b |", "|---|---|", "| `x \\| y` | z |"], ([], [], [])),
+        ("headerless pipe-led paragraph",
+         ["text", "", "| `x \\| y` | z |", "| w | v |"], ([3], [], [])),
+        ("indented table",
+         ["    | a | b |", "    |---|---|", "    | `x \\| y` | z |"], ([], [3], [])),
+        ("mixed Reproduce paragraph",
+         ["Reproduce: the figure comes from", "| `python3 solve.py --x \\| head` |"], ([2], [], [1])),
+        ("Reproduce paragraph with no pipe-led line",
+         ["Reproduce: `python3 solve.py --x`", "and nothing else."], ([], [], [])),
+        ("pipe-led line inside a fence",
+         ["```text", "| `x \\| y` | z |", "```"], ([], [], [])),
+        ("block that starts at its delimiter row",
+         ["|---|---|", "| w | v |", "| `x \\| y` | z |"], ([3], [], [])),
+    )
+    MUTANTS = (
+        ("m1 delimiter-row check removed", "bool(delim.match(lines[a + 1]))", "True"),
+        ("m2 indentation check removed", 'if re.match(r"^( {4,}|\\t)", line):', "if False:"),
+        ("m3 mixed read as none", "if 0 < k < j + 1 - i:", "if k == 0:"),
+        ("m4 fence tracking removed", "        if fenced[i]:\n            continue\n", ""),
+        ("m5 first line taken as the delimiter row",
+         "bool(delim.match(lines[a + 1]))", "bool(delim.match(lines[a]) or delim.match(lines[a + 1]))"),
+    )
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _fixture_misses(self, scan):
+        return [name for name, lines, want in self.FIXTURES if tuple(scan(lines)) != want]
+
+    def test_fixtures_give_their_expected_lists(self):
+        for name, lines, want in self.FIXTURES:
+            with self.subTest(fixture=name):
+                self.assertEqual(tuple(_q1261_scan(lines)), want)
+
+    def test_red_controls_an_empty_helper_and_each_neighbour_mutant_fail_a_fixture(self):
+        self.assertTrue(self._fixture_misses(lambda lines: ([], [], [])), "an empty helper passes every fixture")
+        import inspect
+        src = inspect.getsource(_q1261_scan)
+        for name, old, new in self.MUTANTS:
+            with self.subTest(mutant=name):
+                self.assertEqual(src.count(old), 1, "mutant anchor not unique: %r" % old)
+                ns = {"re": re}
+                exec(src.replace(old, new), ns)
+                self.assertTrue(self._fixture_misses(ns["_q1261_scan"]), "%s passes every fixture" % name)
+
+    def test_the_real_tree_has_none_of_the_three_layouts(self):
+        r = subprocess.run(["git", "ls-files", "-z", "--", "*.md"], cwd=self.ROOT, capture_output=True,
+                           timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        files = [f for f in r.stdout.decode("utf-8").split("\0") if f]
+        self.assertTrue(files, "precondition: git lists tracked .md files")
+        hits, bad = [], []
+        for f in files:
+            with open(os.path.join(self.ROOT, f), encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().split("\n")
+            mine = []
+            no_table, indented, mixed = _q1261_scan(lines, mine)
+            hits += mine
+            for kind, got in (("no_table", no_table), ("indented", indented), ("mixed", mixed)):
+                bad += ["%s:%d %s" % (f, n, kind) for n in got]
+        self.assertEqual(bad, [], "exec_lane.sh would read a backslash-pipe as a pipe here (Q-1261)")
+        self.assertGreaterEqual(len(hits), 1, "the scan saw no pipe-led line with a backslash-pipe in a code span")
+# end class TestQ1261PipeLedPremise (Q-1261)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
