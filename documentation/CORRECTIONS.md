@@ -46400,3 +46400,155 @@ tree the class fails with the nine pins and the README hash.
 Developed with AI assistance (Claude, Anthropic). Findings by OpenAI Codex (`gpt-6.2-astra`); ruled on by Claude
 Fable 5.2 (`claude-fable-5-2`), whose read of the first build gave the SAT_CLI and trust-section changes and three
 wordings. Built in an Opus lane (claude-opus-5-5). Codex has not read this entry or the new text.
+
+## CX-37K-A — statements on two method pages that the tree's own record contradicts: six on LARGE_SCALE_CAMPAIGNS.md and twelve on VERIFY.md (documentation/LARGE_SCALE_CAMPAIGNS.md; documentation/VERIFY.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) swept the method pages of the tree at commit
+`25a09fdf` for present-tense statements that the tree's own evidence contradicts. On
+documentation/LARGE_SCALE_CAMPAIGNS.md it filed L1 to L6; a second Fable lane swept documentation/VERIFY.md and filed
+V1 to V11. Claude Fable 5.2's final read of this build found a twelfth, V12, on the line after V3's. Each finding gave
+its replacement text, and that text is used here, with the seven changes listed under "Changes to the sweep's text"
+below. Line numbers are those of the parent tree. No line is added or removed: where a fix spans lines, the new text
+is wrapped over the same lines, so no line citation elsewhere moves. Eleven places carry a dated note that points
+here: one for each finding the sweep marked for this ledger (L1, L2, L3, V1 to V5), and three for V6, which changed
+three lines. The note on VERIFY.md line 1263 also covers V12.
+
+**What was published, and what it says now.**
+- **LARGE_SCALE_CAMPAIGNS.md lines 1112-1113** (L1). Was: "Nothing here is opt-in; solve writes it all whether you ask
+  or not." Now: "The shards, the `.dfs_state` files and `checkpoint.txt` are not opt-in: solve writes them whether you
+  ask or not. The other rows are not automatic. `per_task_stats.csv` comes only from the parallel `--sub-branch` path,
+  and the yield report, the constraint extract and the campaign metadata are steps you run yourself." And on line
+  1113: "lose it is by **not transferring it off the enum VMs before teardown** (§12;" Now: "lose what was written is
+  by **not transferring it off the enum VMs before teardown** (§12;" Why: the table above it lists rows that are not
+  automatic. `per_task_stats.csv` is written only by the parallel `--sub-branch` path (this page's §1 says so since
+  CX-36N-A); the yield report is made by a command run after the enumeration, the constraint extract is manual, and
+  the campaign metadata came from the orchestrator retired on 2026-11-04. Once "it all" was gone, the "it" of the next
+  sentence pointed at the campaign metadata; every file in the table is lost if it is not copied off, so that sentence
+  now says "what was written".
+- **LARGE_SCALE_CAMPAIGNS.md line 1416** (L2). Was: "There is no observation past 17 hours per VM." Now: "The longest
+  observation is the 560 T campaign: 171.5 h of wall time on one VM across five evictions, deferral windows included;
+  its longest unbroken stretch was about 50 h ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7)." Why: the same
+  section records the 560 T campaign, 171.5 h of wall time on one 128-core VM across five evictions, and
+  CAMPAIGN_METHODOLOGY.md §7 gives its longest unbroken stretch (about 50 h) and its rates over those hours. Item 6 of
+  the same list was brought up to date for that campaign by CX-36N-A; item 7 was not. The 171.5 h is wall time:
+  CAMPAIGN_METHODOLOGY.md §7 counts the eviction-recovery deferral windows in it, so the new text says so.
+- **LARGE_SCALE_CAMPAIGNS.md lines 719-722** (L3). Was: "Tier 1's yield distribution shows orientation-0 branches have
+  roughly 5–10× more solutions than orientation-1 branches. If you naively split 56 branches by orientation (one VM
+  gets all o1=0, other gets all o1=1), wall time is unbalanced." Now: "Split the branches so each VM gets the same
+  number of cells. Under a uniform per-cell budget every cell runs to its budget, so a VM's wall time follows its cell
+  count, not its yield. (Canonical records are attributed mostly to orientation-0 branches, 13.8 to 1 at 100T, because
+  the smallest orientation variant is the one kept; the shards written are at parity, 1.015 to 1.)" Why: no per-branch
+  yield table of Tier 1 is in the tree. At 100T, canonical records attributed to a first-level branch give 13.8 to 1
+  for orientation 0 against orientation 1, and the shards give 1.015 to 1; neither is 5–10×. The large ratio comes
+  from the choice of the canonical representative (the smallest orientation variant is kept). Wall time does not
+  follow yield here: every cell gets the same node budget and runs to it, and the two orientations hold 79,182 of the
+  158,364 depth-3 cells each, so a split by orientation gives the two VMs the same work. Sources: table [26] of
+  `runs/20260419_100T_d3_d128westus3/analyze_output.log.gz` (3,200,531,766 against 231,867,531, 13.8 to 1); in the
+  same folder's `enum_output.log.gz`, the `Wrote` lines (6,968,945,526 against 6,863,887,453, 1.015 to 1) and the
+  `BUDGETED` lines (158,364 cells, 79,182 for each orientation).
+- **VERIFY.md line 94** (V1). Was: "(**15 legs**; 14 until 2026-10-17, 11 until 2026-09-24," Now: "(**18 legs**; 15
+  until 2026-11-10, 14 until 2026-10-17, 11 until 2026-09-24," And: "which must FAIL — no real data needed." Now:
+  "which must FAIL, and — since 2026-11-10 — the valid fixture again with its placed-pair membership count, the same
+  fixture with the membership test switched off, which must FAIL, and a resume record in the old format, which must be
+  refused — no real data needed." Why: `./verify --check-layers-selftest` prints legs [1] to [18] and
+  `LCSELFTEST_RESULT=PASS`; legs [16] to [18] were added on 2026-11-10 (Q-902), as line 919 of the same page says.
+- **VERIFY.md lines 1199-1203** (V2). Was: "expansion only when `n <= 13`. Omit it at n=31 and `marginal_raw` is never
+  written — **figure V1 is silently absent, and the atlas still reports `gates.fails = 0`**, because the raw gate
+  degrades to the string `"not-emitted"` rather than failing. 🔴 **Corrected 2026-09-12 (Q-560): the loader now REFUSES
+  that string.** The producer still emits it — it is an honest disclosure — but `solve.py atlas_load` no longer treats
+  it as passing. A multi-day unresumable pass would complete, look clean, and be missing a named figure. (This
+  sentence read "a 48-85 h unresumable pass" until 2026-09-05; that wall figure is withdrawn — see the note under step
+  4.)" Now: "expansion only when `n <= 13`. Omit it above n=13 and the scan refuses to start: exit 2,
+  `KC_SCAN_RAW=REFUSED`, nothing written. The whole scan, a `--kc-layers` chunk and `--kc-scan-merge` all refuse; a
+  measurement run, which writes no atlas, does not. An atlas that an earlier build wrote without the flag carries its
+  raw-frame gates as the string `"not-emitted"`. 🔴 **Corrected 2026-09-12 (Q-560): the loader now REFUSES that
+  string.** `solve.py atlas_load` does not treat it as passing." Why: since 2026-11-03 (CX-36M-A above) a whole scan,
+  a chunk scan and `--kc-scan-merge` refuse to run above n=13 without `--kc-raw`: exit 2, `KC_SCAN_RAW=REFUSED`, no
+  atlas written. An atlas that carries `"not-emitted"` can no longer be produced. The parenthesis at the end, which
+  spoke of the sentence removed, goes with it. An atlas written earlier can still carry the string, so the new text
+  names it before the dated clause that refers to it.
+- **VERIFY.md lines 1261-1263 and line 1257** (V3). Was: "🔴 **Seven advertised keys are not twelve gate families.**
+  The tail runs twelve; the other five reach the JSON only through `fails`, and three of those five are guarded by a
+  direct t recursion the tail attempts only when `N <= 2^27`, so they do not run at n=31 at all." Now: "🔴 **The
+  `gates` object names fourteen checks plus `fails`; the five greps above read four of the checks and `fails`.** Some
+  tail checks are guarded by a direct t recursion the tail attempts only when `N <= 2^27`, so they do not run at n=31
+  at all (`SOLVE_C_CLI.md` lists each key and its guard)." And on line 1257: "The third is the only one of the seven
+  that" Now: "The third is the only one of these three that" Why: the n=9 atlas made by the page's own Stage 1
+  commands has 15 entries in `gates`, 14 named checks plus `fails`, as the committed n=31 atlas does. Q-901 corrected
+  the same sentence in the three viz specs and not here. The five greps read four of the named checks and `fails`.
+- **VERIFY.md line 1264** (V12). Was: "field collapses to `"see fails"` if *any* gate failed, named or not — the
+  object is coarse but" Now: "field except `t_root_eq_f_layer_sum` collapses to `"see fails"` if *any* gate failed,
+  named or not — the object is coarse but" Why: `solve.c` writes `t_root_eq_f_layer_sum` from its own test, `true`
+  while that identity holds, whatever else failed. SOLVE_C_CLI.md lines 2044-2045 were corrected for the same clause
+  on 2026-11-14 (OpenAI Codex, F12-024#21); this line was not. Found in Claude Fable 5.2's final read of this build,
+  on the line after V3's; not one of the sweep's findings.
+- **VERIFY.md line 1410** (V4). Was: "and now has **eleven** and **nine**." Now: "and had **eleven** and **nine**
+  after that fix; it has **nineteen** legs and **fifteen** mutants in this tree (the gate prints the count on every
+  run)." Why: `scripts/q3_reader_exactness_gate.sh` prints `baseline PASS on 19 legs; 15/15 mutants killed`. The note
+  is dated 2026-09-25, but "now has" reads as the count in this tree.
+- **VERIFY.md line 1321** (V5). Was: "and 13 of the inventory's rows are pinned as SKIP or PENDING." Now: "and some of
+  the inventory's rows are pinned as SKIP or PENDING (13 on 2026-09-05; the battery prints the current `skip=`
+  count)." Why: `bash scripts/tr12_repro.sh --n9` on the parent tree prints `rows=76  pass=60  fail=0  skip=16`. The
+  13 was the count on 2026-09-05.
+- **VERIFY.md lines 136, 170 and 221** (V6). Was: "a **3.1 TB** f-ladder", "the 3.1 TB f-ladder" and "(~3.1 TB,". Now:
+  "a **3.29 TB** f-ladder", "the 3.29 TB f-ladder" and "(3.29 TB,". Why: the page's own row for the f-ladder size
+  gives 3,293,894,951,830 B ≈ 3.29 TB (measured with `du -sb`), and the 2026-09-05 correction of that row did not
+  reach these three lines.
+
+**Small wording fixes.** The sweep asked for no entry for these, or made one optional; they carry no note on the page.
+- **LARGE_SCALE_CAMPAIGNS.md line 80** (L5). Was: "| The current canonical |" Now: "| The 11.2T canonical (the
+  most-witnessed anchor; the deepest is 560T, below) |" The 560T row two lines below is the deepest published
+  canonical; the 11.2T anchor is the most-witnessed one.
+- **LARGE_SCALE_CAMPAIGNS.md lines 92-93** (L6). Was: "cell**, possibly 1000 T+ — and even then no guarantee any cell
+  exhausts." Now: "cell**, and far more than 1000 T: the size estimate for this cell is about 7×10³⁴ nodes
+  ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)), so no fundable budget exhausts it." The size estimate for that cell
+  (the 100T pilot's) is about 7×10³⁴ tree nodes. Source: `reports/evidence/knuth195_percell_100000.csv.gz`, row `22 0
+  30 1 20 0`, `tree_nodes` 7.47×10³⁴; BRANCHES_EXPLAINED.md line 666 names that cell as the 100T pilot's.
+- **LARGE_SCALE_CAMPAIGNS.md line 1479** (L4). Was: "**2-byte slot encoding.**" Now: "**One byte per slot.**" A record
+  is 32 bytes for 32 slots.
+- **VERIFY.md line 392** (V7). Was: "Three defects in the" Now: "Four defects in the" The list that follows has four
+  items.
+- **VERIFY.md line 601** (V8). Was: "the C5 ladder entries below" Now: "the C5 ladder entries in the Target 3 table
+  above"
+- **VERIFY.md line 919** (V10). Was: "since 2026-10-02 and in `--check-t-ladder`" Now: "since 2026-10-03 and in
+  `--check-t-ladder`" The code dates the check 2026-10-03.
+- **VERIFY.md line 1056** (V9). Was: "# --kc-raw is auto at n<=9 but pass it always: see step 3" Now: "# --kc-raw is
+  auto at n<=13 but pass it always: see step 3" Line 1199 and the code give n <= 13.
+- **VERIFY.md line 1458** (V11). Was: "see that directory's `README.md`" Now: "see `scripts/tr12_expected/README.md`"
+  There is no README in `n9/`.
+
+**Changes to the sweep's text.** (1) VERIFY.md line 221: the sweep's replacement "(3.29 TB)" also dropped the label
+that follows the size. Only the size is changed here; the label is left as it was. (2) VERIFY.md lines 1199-1203: the
+sweep removed the parenthesis on lines 1202-1203 with the sentence it spoke of. The new text is wrapped over the five
+lines, so that no line moves. Changes (3) to (7) came from the final read of this build by Claude Fable 5.2
+(`claude-fable-5-2`). (3) VERIFY.md lines 1201-1203 (V2): a sentence is added that names the string `"not-emitted"`,
+so that "that string" in the dated clause has something to refer to, and the sweep's "An older atlas can still carry
+that string" is dropped. (4) LARGE_SCALE_CAMPAIGNS.md line 1416 (L2): "171.5 h on one VM" became "171.5 h of wall time
+on one VM ..., deferral windows included", and "its longest unbroken stretch about 50 h" became "its longest unbroken
+stretch was about 50 h". (5) LARGE_SCALE_CAMPAIGNS.md line 1113 (L1): the next sentence says "lose what was written"
+in place of "lose it". (6) VERIFY.md line 1261 (V3): "read four of the checks and `fails`" in place of "read five of
+them". (7) VERIFY.md line 1264 (V12): "field except `t_root_eq_f_layer_sum` collapses" in place of "field collapses".
+
+**Seen and not changed here.** The same old figures stand elsewhere, outside these two pages: SOLVE_C_CLI.md line 2017
+("the JSON advertises **seven** of them") and QUERY_INVENTORY.md line 678 ("Seven advertised keys"); verify.py lines
+6179 and 7293 ("3.1 TB" in help text); and the header of `scripts/q3_reader_exactness_gate.sh` (line 34, "plus nine
+mutants"). LARGE_SCALE_CAMPAIGNS.md line 252 is the subject of an open backlog row and is not touched.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No line is added to or
+removed from either page. The dated record at VERIFY.md line 1442 ("12 → 13 skip") is right for its date and stays.
+
+**The marker inventory.** None of the changed lines carries a correction marker that
+`scripts/correction_marker_inventory.sh` tracks, so no reviewed key changes.
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` gains one ledger-link row for each of the eleven notes. The table is
+the output of the script's measured run on this tree.
+
+**Tests.** `TestMethodsSweepL1ToL6V1ToV11` (new) is exact pins. For each of the twenty changed places it holds the
+sha256 of the changed lines together with the line above and the line below them, taken with this entry's id and date
+written as fixed tokens; for each page it holds old phrases that must occur nowhere in the file; and it holds the
+sha256 of this entry and of the HISTORY.md section, each from its heading to the next `## ` heading or the end of the
+file. It applies neighbour mutants in memory (each must be reported) and controls (none may be). Its tree test fails
+on the parent tree. It does not check that any sentence is true, or how a page renders.
+
+Developed with AI assistance (Claude, Anthropic). Findings by Claude Fable 5.2 (`claude-fable-5-2`) in two lanes of
+its method-page sweep, and V12 and changes (3) to (7) in its final read of this build; built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`), which ran the n=9 battery for V5. Not reviewed by OpenAI Codex.

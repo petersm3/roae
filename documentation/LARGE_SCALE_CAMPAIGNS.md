@@ -77,7 +77,7 @@ Before sizing anything, answer these questions:
 
    | Per-cell budget | Approximate solutions | Notes |
    |---|---|---|
-   | 70 M (Tier 1's depth-3 70M) | 759 M unique | The current canonical |
+   | 70 M (Tier 1's depth-3 70M) | 759 M unique | The 11.2T canonical (the most-witnessed anchor; the deepest is 560T, below) |
    | 141 M (Tier 5's 2× on branch 22-0) | +50 % on that branch | Proves *at least one* cell hit Tier 1's 70M cap (otherwise no gain would be possible). Per-cell BUDGETED counts weren't recorded for Tier 1 or Tier 5 so the prevalence isn't directly confirmed; the magnitude is suggestive of a widespread effect but not definitive. |
    | 3.5 G (560T campaign) | **10,525,271,997 — measured, not estimated** | The 560T campaign ran; this row read "1.2–1.5 B (estimated)" until 2026-09-01 and was **7.0–8.8× low**. Count and file size are published in [CANONICAL_HASHES.md](CANONICAL_HASHES.md) §560T (336,808,703,936 bytes). |
    | 35 G (5.6 PT plan) | 4–8 B (estimated) | ⚠ Extrapolated from the same curve that produced the withdrawn 1.2–1.5 B estimate above, which the one campaign that tested it beat by 7–9×. Treat as a lower bound of unknown tightness, not a forecast. |
@@ -89,8 +89,8 @@ Before sizing anything, answer these questions:
    per cell and naturally exhausted **zero of 975** depth-5
    sub-tasks. Search trees at depth 4-5 are deeper than 40 G
    nodes per task. Theorem-level results require **>>100 T per
-   cell**, possibly 1000 T+ — and even then no guarantee any cell
-   exhausts.
+   cell**, and far more than 1000 T: the size estimate for this cell is
+   about 7×10³⁴ nodes ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)), so no fundable budget exhausts it.
 
 3. **Is this a research run or a published canonical?**
    - **Research:** lower budgets are fine; flexibility on
@@ -716,10 +716,10 @@ from. The §6b runner stands, with its corrections; the §6c orchestrator was re
 
 ## 7. Branch distribution — balancing wall time across VMs
 
-Tier 1's yield distribution shows orientation-0 branches have
-roughly 5–10× more solutions than orientation-1 branches. If you
-naively split 56 branches by orientation (one VM gets all o1=0,
-other gets all o1=1), wall time is unbalanced.
+Split the branches so each VM gets the same number of cells. Under a
+uniform per-cell budget every cell runs to its budget, so a VM's wall
+time follows its cell count, not its yield. (Canonical records are attributed mostly to orientation-0 branches,
+13.8 to 1 at 100T, because the smallest orientation variant is the one kept; the shards written are at parity, 1.015 to 1.) *(Reworded 2026-12-23, CX-37K-A: this paragraph said that orientation-0 branches have roughly 5–10× more solutions and that a split by orientation leaves wall time unbalanced. Neither measure at 100T gives 5–10× (13.8 to 1 for canonical records, 1.015 to 1 for shards), and the two orientations hold the same number of cells. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
 
 ⚠ **[CORRECTED 2026-09-01 — the split published here listed 62 branches, six of
 which cannot run, and a runner fed this list never finishes.]** It read:
@@ -1109,8 +1109,8 @@ What `solutions.bin` does NOT contain — capture these explicitly:
 "Which cells were budget-exhausted?" is the most-asked future question, and
 the answer lives in the `.dfs_state` files and the provenance JSON — **not** in
 `SOLVE_DEPTH_PROFILE`, which this paragraph used to warn you against skipping.
-Nothing here is opt-in; solve writes it all whether you ask or not. The way you
-lose it is by **not transferring it off the enum VMs before teardown** (§12;
+The shards, the `.dfs_state` files and `checkpoint.txt` are not opt-in: solve writes them whether you ask or not. The other rows are not automatic. `per_task_stats.csv` comes only from the parallel `--sub-branch` path, and the yield report, the constraint extract and the campaign metadata are steps you run yourself. *(Reworded 2026-12-23, CX-37K-A: this said that nothing in the table above is opt-in; only the shards, the `.dfs_state` files and `checkpoint.txt` are written without being asked for. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)* The way you
+lose what was written is by **not transferring it off the enum VMs before teardown** (§12;
 the §6c transfer step it pointed to was retired 2026-11-04), and that is unrecoverable in a way a missing env var never was.
 
 ### 11a. Pre-record invariants — recompute on demand, don't pre-bake
@@ -1413,7 +1413,7 @@ chunked-sort on SSD scratch, 18 h 42 m. Full record in
 
 7. **Per-thread rate degradation at long elapsed times.** The
    100T pilot ran ~17 hours and per-thread rate stayed roughly
-   stable. There is no observation past 17 hours per VM. PT-scale
+   stable. The longest observation is the 560 T campaign: 171.5 h of wall time on one VM across five evictions, deferral windows included; its longest unbroken stretch was about 50 h ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7). *(Reworded 2026-12-23, CX-37K-A: this said there was no observation past 17 hours per VM; the 560 T campaign took 171.5 h of wall time on one VM. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)* PT-scale
    single-VM runs would extend to weeks; rate degradation patterns
    (allocator fragmentation, page-cache eviction, etc.) are
    unknown.
@@ -1476,7 +1476,7 @@ solve.c, just operational patterns worth knowing about:
    binary must be explicitly rebuilt; otherwise the campaign
    continues with the old binary. Always md5-check the binary
    against the locked reference at every campaign-script entry.
-6. **2-byte slot encoding.** `solutions.bin` records use 32 bytes,
+6. **One byte per slot.** `solutions.bin` records use 32 bytes,
    one per pair-orient slot. The byte format is
    `(pair_index << 2) | (orient << 1)`; bit 0 is reserved. Don't
    write parsers that assume the byte == hexagram value directly.

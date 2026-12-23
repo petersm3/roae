@@ -89694,6 +89694,258 @@ class TestQ1221GroupCGuardManifest(unittest.TestCase):
 # end class TestQ1221GroupCGuardManifest (Q-1221)
 
 
+
+# Neighbour mutants for TestMethodsSweepL1ToL6V1ToV11, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R23  each of the 23 fixes put back (the old text in place of the new), one at a time
+#   N01  a warning sign appended to the line above the first VERIFY.md place (inside its window)
+#   N02  the line below the last LARGE_SCALE_CAMPAIGNS.md place changed (inside its window)
+#   N03  the date of the first note changed by one day
+#   S01  a blank line inserted at the top of VERIFY.md (every place moves)
+#   O01  an old phrase ("Seven advertised keys") appended at the end of VERIFY.md, outside every place
+#   L01  one letter of the first entry changed; L02 a second copy of its heading appended to the ledger
+#   H01  one letter of the first HISTORY.md section changed
+#   T01  the first entry's date written as the literal token <DATE>
+# Controls (none reported): C01 a word appended to the line two above the first LARGE_SCALE_CAMPAIGNS.md place
+# (outside its window); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a line appended
+# at the end of LARGE_SCALE_CAMPAIGNS.md.
+class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
+    """Fable's method-page sweep, L1-L6 (documentation/LARGE_SCALE_CAMPAIGNS.md) and V1-V11
+    (documentation/VERIFY.md), and V12 from Fable's final read; CXA below, state A of two. Exact pins for that change, and nothing more. Every file
+    is read as bytes and decoded as UTF-8. Before hashing, the two entry ids and the date (CXA, CXB, DATE) are
+    written as fixed tokens, so renumbering those three constants, and the same strings in the pages, the ledger
+    and HISTORY.md, needs no re-pin.
+    (1) PLACES: for each changed place, the sha256 of its lines with the one line above and the one line below;
+    (2) ABSENT: each old phrase occurs nowhere in its file;
+    (3) SECTIONS: each heading occurs once at the start of a line, and the text from it to the next "\n## " (or
+        the end of the file) has the pinned sha256.
+    NOT asserted: that any sentence is true; how a page renders; any line outside the windows apart from ABSENT.
+    Red: the parent tree fails test_tree_is_clean and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, on findings by claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37K-A', 'CX-37K-B', '2026-12-23'   # renumbered at push time here and nowhere else in this class
+    LSC = 'documentation/LARGE_SCALE_CAMPAIGNS.md'
+    VER = 'documentation/VERIFY.md'
+    LEDGER = 'documentation/CORRECTIONS.md'
+    HIST = 'documentation/HISTORY.md'
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (LSC, 80, 80, 'c54c0cdf0730e7d33a2235b5f4f68d4f201424f39a29de1f48a50a034631a486'),
+        (LSC, 92, 93, 'c19ae47aa9e6e8c23ad992bf156c31027588cc93c5664922dae482ad1c3b1802'),
+        (LSC, 719, 722, 'e5b2fbaafcd3928bbcd7a7f85e6bba59abccc6956463e058c1e3cac2adbe2d69'),
+        (LSC, 1112, 1113, '9d1844f6d3ea1108678c99d252dff5403f278b1386a5fb4aa840b5d4dd999321'),
+        (LSC, 1416, 1416, '2946fb49460893ed1a884e669fb040503373b63de53624acf9efdb1c4932901f'),
+        (LSC, 1479, 1479, '0790d3f7e951116975ce2847dc85ddddd4e579b99ac64d2c8ede4086b7882c0a'),
+        (VER, 94, 94, '857d7bbbfb1ec68aef6bf9639299ddb8781d69e03c08f9b4e6206e04e4b40e5b'),
+        (VER, 136, 136, '3fe07f5ea15c3738c1639de52e4a7ac5a0eba8e26cdba3b7387cbe84b73dd638'),
+        (VER, 170, 170, 'b581157e30327ccd2477f1016996409efd3d17b1b87e187e96f14d0cfe85e1b5'),
+        (VER, 221, 221, '97381609744b27974bd4c15d811d0e90a70a68ce6f81e27e421f8a8b64849a47'),
+        (VER, 392, 392, '7d2d6c50eda7903d137bbbabcf0f9e814dc076ec4056441fcad9a722848f0b18'),
+        (VER, 601, 601, 'e9cdd5977d830334e87394f9bde7d7b412812e6f81c26408bb29d20147dde855'),
+        (VER, 919, 919, 'ee0ab1bf694ef3af9825506c93ef7387f1ae57f8dee5ddf19235f3bcf6976bb2'),
+        (VER, 1056, 1056, '1ee623acba03de6c2ab460c0dd0d01777897a22161244a5de182f3bd21b54c7b'),
+        (VER, 1199, 1203, 'd06adc8c08cc3ea11570553dfdebcddf09ddea699e90f0aedc3db9933e780c8f'),
+        (VER, 1257, 1257, '689f787d49ffd49e0eb31da4d53d53331f3260a0a4c6ddf21c4bef4a63e437b1'),
+        (VER, 1261, 1264, '80f9042276a1409c973d6370826fa302432bcc01ebbefdf30f77c6c1d66893c0'),
+        (VER, 1321, 1321, 'e02485be45a19bf9e013244f50701d9b884a1a1181303a03deb4c8717a1e3d2d'),
+        (VER, 1410, 1410, '275166812b9d5d171e855bc3490b895e19cf3b4209b417aa1329a36a4c911000'),
+        (VER, 1458, 1458, 'f077e37c2996bbda006ef61762d0b9def32df9283d1e63fcc7ac4fc12cfcfcde'),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it); %CXA% stands for the first entry's id
+        (LSC, 'Nothing here is opt-in'),
+        (LSC, 'There is no observation past 17 hours'),
+        (LSC, '5–10× more solutions than orientation-1'),
+        (LSC, 'naively split 56 branches'),
+        (LSC, '2-byte slot encoding'),
+        (LSC, '| The current canonical |'),
+        (LSC, 'possibly 1000 T+'),
+        (VER, '(**15 legs**'),
+        (VER, 'is silently absent'),
+        (VER, 'The producer still emits it'),
+        (VER, 'Seven advertised keys'),
+        (VER, 'only one of the seven'),
+        (VER, 'now has **eleven**'),
+        (VER, "and 13 of the inventory's rows"),
+        (VER, 'a **3.1 TB** f-ladder'),
+        (VER, 'the 3.1 TB f-ladder'),
+        (VER, '(~3.1 TB'),
+        (VER, 'Three defects in the instrument'),
+        (VER, 'C5 ladder entries below'),
+        (VER, 'auto at n<=9'),
+        (VER, '`--scan-layers` since 2026-10-02'),
+        (VER, "that directory's `README.md`"),
+        (VER, 'still carry that string'),
+        (VER, 'read five of them'),
+        (LSC, '171.5 h on one VM'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, "## %CXA% — statements on two method pages that the tree's own record contradicts",
+         '84696ead57bf0f5fb5ad98e13bb6a7f8d392bbacc05b6a6c24cbe5053a9e7688'),
+        (HIST, "## %DATE% — Fable's method-page sweep: six fixes on LARGE_SCALE_CAMPAIGNS.md",
+         '3a1c893a4c59cf0c2d4d58ed742356d5eadd2ebbc09e8b74b1bf4b96bdf11ded'),
+    )
+    REVERSALS = (   # (file, the new text of a fix (once in the file), the old text)
+        (LSC, '| The 11.2T canonical (the most-witnessed anchor; the deepest is 560T, below) |',
+         '| The current canonical |'),
+        (LSC, '   cell**, and far more than 1000 T: the size estimate for this cell is\n   about 7×10³⁴ nodes ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)), so no fundable budget exhausts it.',
+         '   cell**, possibly 1000 T+ — and even then no guarantee any cell\n   exhausts.'),
+        (LSC, "Split the branches so each VM gets the same number of cells. Under a\nuniform per-cell budget every cell runs to its budget, so a VM's wall\ntime follows its cell count, not its yield. (Canonical records are attributed mostly to orientation-0 branches,\n13.8 to 1 at 100T, because the smallest orientation variant is the one kept; the shards written are at parity, 1.015 to 1.)",
+         "Tier 1's yield distribution shows orientation-0 branches have\nroughly 5–10× more solutions than orientation-1 branches. If you\nnaively split 56 branches by orientation (one VM gets all o1=0,\nother gets all o1=1), wall time is unbalanced."),
+        (LSC, 'The shards, the `.dfs_state` files and `checkpoint.txt` are not opt-in: solve writes them whether you ask or not. The other rows are not automatic. `per_task_stats.csv` comes only from the parallel `--sub-branch` path, and the yield report, the constraint extract and the campaign metadata are steps you run yourself.',
+         'Nothing here is opt-in; solve writes it all whether you ask or not.'),
+        (LSC, 'The longest observation is the 560 T campaign: 171.5 h of wall time on one VM across five evictions, deferral windows included; its longest unbroken stretch was about 50 h ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7).',
+         'There is no observation past 17 hours per VM.'),
+        (LSC, '**One byte per slot.**',
+         '**2-byte slot encoding.**'),
+        (VER, '(**18 legs**; 15 until 2026-11-10, 14 until 2026-10-17, 11 until 2026-09-24,',
+         '(**15 legs**; 14 until 2026-10-17, 11 until 2026-09-24,'),
+        (VER, 'which must FAIL, and — since 2026-11-10 — the valid fixture again with its placed-pair membership count, the same fixture with the membership test switched off, which must FAIL, and a resume record in the old format, which must be refused — no real data needed.',
+         'which must FAIL — no real data needed.'),
+        (VER, 'a **3.29 TB** f-ladder',
+         'a **3.1 TB** f-ladder'),
+        (VER, 'the 3.29 TB f-ladder',
+         'the 3.1 TB f-ladder'),
+        (VER, '(3.29 TB, Premium P50)',
+         '(~3.1 TB, Premium P50)'),
+        (VER, 'Four defects in the',
+         'Three defects in the'),
+        (VER, 'the C5 ladder entries in the Target 3 table above',
+         'the C5 ladder entries below'),
+        (VER, 'since 2026-10-03 and in `--check-t-ladder`',
+         'since 2026-10-02 and in `--check-t-ladder`'),
+        (VER, '# --kc-raw is auto at n<=13 but pass it always: see step 3',
+         '# --kc-raw is auto at n<=9 but pass it always: see step 3'),
+        (VER, '   expansion only when `n <= 13`. Omit it above n=13 and the scan refuses to start: exit 2,\n   `KC_SCAN_RAW=REFUSED`, nothing written. The whole scan, a `--kc-layers` chunk and\n   `--kc-scan-merge` all refuse; a measurement run, which writes no atlas, does not. An atlas that an\n   earlier build wrote without the flag carries its raw-frame gates as the string `"not-emitted"`.\n   🔴 **Corrected 2026-09-12 (Q-560): the loader now REFUSES that string.** `solve.py atlas_load` does not treat it as passing.',
+         '   expansion only when `n <= 13`. Omit it at n=31 and `marginal_raw` is never written — **figure V1\n   is silently absent, and the atlas still reports `gates.fails = 0`**, because the raw gate\n   degrades to the string `"not-emitted"` rather than failing. 🔴 **Corrected 2026-09-12 (Q-560): the loader now REFUSES that string.** The producer still emits it — it is an honest disclosure — but `solve.py atlas_load` no longer treats it as passing. A multi-day unresumable pass would\n   complete, look clean, and be missing a named figure. (This sentence read "a 48-85 h unresumable\n   pass" until 2026-09-05; that wall figure is withdrawn — see the note under step 4.)'),
+        (VER, 'The third is the only one of these three that',
+         'The third is the only one of the seven that'),
+        (VER, '   🔴 **The `gates` object names fourteen checks plus `fails`; the five greps above read four of the checks and `fails`.** Some tail\n   checks are guarded by a direct t recursion the tail attempts only when `N <= 2^27`, so they do not run\n   at n=31 at all (`SOLVE_C_CLI.md` lists each key and its guard).',
+         '   🔴 **Seven advertised keys are not twelve gate families.** The tail runs twelve; the other five\n   reach the JSON only through `fails`, and three of those five are guarded by a direct t recursion\n   the tail attempts only when `N <= 2^27`, so they do not run at n=31 at all.'),
+        (VER, "and some of the inventory's rows are pinned as SKIP or PENDING (13 on 2026-09-05; the battery prints the current `skip=` count).",
+         "and 13 of the inventory's rows are pinned as SKIP or PENDING."),
+        (VER, 'and had **eleven** and **nine** after that fix; it has **nineteen** legs and **fifteen** mutants in this tree (the gate prints the count on every run).',
+         'and now has **eleven** and **nine**.'),
+        (VER, 'see `scripts/tr12_expected/README.md`',
+         "see that directory's `README.md`"),
+        (LSC, 'lose what was written is by **not transferring it off the enum VMs before teardown** (§12;',
+         'lose it is by **not transferring it off the enum VMs before teardown** (§12;'),
+        (VER, '   field except `t_root_eq_f_layer_sum` collapses to `"see fails"` if *any* gate failed, named or not — the object is coarse but',
+         '   field collapses to `"see fails"` if *any* gate failed, named or not — the object is coarse but'),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(t in s for t in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.LSC, self.VER, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(self._fill(phrase))
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (self._fill(phrase), n, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:80]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        new = fn(lines[n - 1])
+        self.assertNotEqual(new, lines[n - 1], "mutant precondition: line %d of %s unchanged" % (n, rel))
+        lines[n - 1] = new
+        tree[rel] = "\n".join(lines)
+
+    def _sec(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def _letter(self, tree, k, word, new):
+        rel, i = self._sec(tree, k)
+        self._rep(tree, rel, word, new, i + 3)
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        v0 = [p for p in self.PLACES if p[0] == self.VER][0]
+        l9 = [p for p in self.PLACES if p[0] == self.LSC][-1]
+        M.append(("N01", lambda t: self._line(t, self.VER, v0[1] - 1, lambda l: l + " ⚠")))
+        M.append(("N02", lambda t: self._line(t, self.LSC, l9[2] + 1, lambda l: l + " x")))
+        M.append(("N03", lambda t: self._rep(t, self.LSC, "(Reworded %s, %s:" % (self.DATE, self.CXA),
+                                             "(Reworded 2026-12-24, %s:" % self.CXA)))
+
+        M.append(("S01", lambda t: t.__setitem__(self.VER, "\n" + t[self.VER])))
+        M.append(("O01", lambda t: t.__setitem__(self.VER, t[self.VER] + "Seven advertised keys\n")))
+        M.append(("L01", lambda t: self._letter(t, 0, "Source.", "Sourcx.")))
+        M.append(("L02", lambda t: t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n")))
+        M.append(("H01", lambda t: self._letter(t, 1, "Tests.", "Testz.")))
+        M.append(("T01", lambda t: self._letter(t, 0, "**%s.**" % self.DATE, "**<DATE>.**")))
+        return M
+
+    def test_neighbour_mutants_are_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [], "clean-baseline precondition")
+        for name, fn in self._mutants():
+            with self.subTest(mutant=name):
+                t = dict(base)
+                fn(t)
+                self.assertNotEqual(t, base, name)
+                self.assertTrue(self._problems(t), "mutant %s was not reported" % name)
+        print("METHFIXB_MUTANTS_REPORTED=%d" % len(self._mutants()), file=sys.stderr)
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [], "clean-baseline precondition")
+        l0 = [p for p in self.PLACES if p[0] == self.LSC][0]
+        C = [
+            ("C01", lambda t: self._line(t, self.LSC, l0[1] - 2, lambda l: l + " x")),
+            ("C02", lambda t: (t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n## later\n\nx\n"),
+                               t.__setitem__(self.HIST, t[self.HIST] + "\n## later\n\nx\n"))),
+            ("C03", lambda t: t.__setitem__(self.LSC, t[self.LSC] + "x\n")),
+        ]
+        for name, fn in C:
+            with self.subTest(control=name):
+                t = dict(base)
+                fn(t)
+                self.assertNotEqual(t, base, name)
+                self.assertEqual(self._problems(t), [], name)
+
+# end class TestMethodsSweepL1ToL6V1ToV11 (CXA, Fable's method-page sweep L1-L6, V1-V11)
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

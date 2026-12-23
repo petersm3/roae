@@ -14311,3 +14311,27 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No ledger entry, and no canonical sha, count, verdict or theorem changed. Specified by Claude Fable 5.2
   (`claude-fable-5-2`), from the requirements of an OpenAI Codex (`gpt-6.2-astra`) review of Q-1220; built in an
   Opus lane (`claude-opus-5-5`).
+
+## 2026-12-23 — Fable's method-page sweep: six fixes on LARGE_SCALE_CAMPAIGNS.md and twelve on VERIFY.md
+
+- **LARGE_SCALE_CAMPAIGNS.md (CX-37K-A).** The side-metadata paragraph no longer says that nothing in its table is
+  opt-in: only the shards, the `.dfs_state` files and `checkpoint.txt` are written without being asked for (L1). The
+  list of long-run risks no longer says there is no observation past 17 hours per VM; it names the 560 T campaign,
+  171.5 h of wall time on one VM (L2). The branch-distribution advice no longer rests on a 5–10× yield gap between
+  orientations; it says to split by cell count, since every cell runs to the same budget (L3). Three wording fixes:
+  the 11.2T row is no longer "the current canonical" (L5), the theorem-scale budget points at the cell's size
+  estimate, about 7×10³⁴ nodes (L6), and the slot heading says one byte per slot (L4).
+- **VERIFY.md (CX-37K-A).** `--check-layers-selftest` has 18 legs, not 15 (V1). A `--kc-scan` without `--kc-raw` above
+  n=13 refuses to start; the page said it would finish with figure V1 silently missing (V2). The atlas's `gates`
+  object names fourteen checks plus `fails`, not seven (V3), and every field but `t_root_eq_f_layer_sum` collapses to
+  `"see fails"` when a gate fails (V12). The Q3 reader gate has nineteen legs and fifteen mutants (V4). The battery's
+  skip count is no longer given as 13; the n=9 battery prints `skip=16` (V5). The f-ladder is 3.29 TB at three places
+  that said 3.1 TB (V6). Five wording fixes: four defects, not three (V7); the C5 ladder rows are above, not below
+  (V8); `--kc-raw` is automatic at n <= 13 (V9); the stored-`last` check dates from 2026-10-03 (V10); the README path
+  (V11).
+- **Tests.** `TestMethodsSweepL1ToL6V1ToV11` is new and is exact pins: the twenty changed places with the line above
+  and below each, old phrases that must be nowhere in each page, and the sha256 of the ledger entry and of this
+  section, with in-memory neighbour mutants and controls. It fails on the parent tree.
+- No line is added or removed on either page, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings by Claude Fable 5.2 (`claude-fable-5-2`), V12 from its final read of the build; built in an Opus
+  lane (claude-opus-5-5). Not reviewed by OpenAI Codex.
