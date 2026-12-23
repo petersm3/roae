@@ -14394,3 +14394,24 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   `tests.py` is a fingerprinted input. Found by OpenAI Codex (gpt-6.2-astra) in its reviews DOC-D1-20261204 (C8),
   D1FU-R1-20261205 (F1, F2, F4, F7, F8) and D1FUA-R1-20261206 (F2, F3); the rows were ruled by Claude Fable 5.2
   (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5).
+
+## 2026-12-23 — SOLVE_SUMMARY.md: the last dated note moves to the ledger; two retired wordings registered
+
+- **The last dated note on SOLVE_SUMMARY.md (Q-1214, CX-37K-E).** The note of 2026-09-02, with its status update of
+  2026-09-05, in §"An important caveat" (line 290) was the only place the page said that the uniqueness-rate tier of
+  the extraction null has not run. That is now a plain sentence on the line, and CORRECTIONS.md CX-37K-E records the
+  note word for word. No line is added or removed.
+- **Two retired wordings registered (Q-1211).** The page's old title and the old line-292 wording, both quoted in
+  CX-37H-I, are rows `RP-61a41efc` and `RP-0f7a1cc8` of RETRACTED_PHRASES.tsv, each allowed only at that quotation.
+  The census found the line-292 claim in other words in two comments outside the gate's corpus; both are corrected
+  here, and CX-37K-E quotes them.
+- **Two registry notes (Q-1212).** The note of RP-3852e69b and the note of the alias row for SOLVE_SUMMARY.md line 292
+  each gain one appended sentence pointing to CX-37H-I; the existing words are not changed.
+- **Marker inventory and tests.** The reviewed key of the removed note's marker is retired and the marker inventory
+  regenerated. `TestDocCleanupSolveSummary` and `TestQ1283CountingBoundNote` retake their pins of line 290, and
+  `TestQ1211Q1212Q1214Registries` is new; each fails on the parent tree. `_uncured_with_counted_allows` lets the
+  two harnesses that run a pinned older GATE 3 read the new rows' `@1` allow cell; without it one failed and the
+  other skipped two plants. Two controls check that the pinned gate still fails a retired phrase.
+- No other page, published number, count, canonical sha, verdict or theorem changed. `_GATE_STAMP.txt` is restamped,
+  since `tests.py` is a fingerprinted input. Rows ruled by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude
+  Opus 5.5 lane (claude-opus-5-5); an earlier build was reviewed by Claude Fable 5.2.

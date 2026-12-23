@@ -46696,3 +46696,95 @@ measured, and the fix form was ruled by Claude Fable 5.2 (`claude-fable-5-2`). R
 (`gpt-6.3-astra`) with Q-1291 part A. Its findings rebuilt the tests: the first form held the header's length, which
 is the defect being corrected. Codex has not seen the changes made after its last round. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37K-E — SOLVE_SUMMARY.md says in a plain sentence that the uniqueness-rate tier has not run, and the last dated note on the page is recorded here; two retired wordings are registered, two registry notes gain a pointer, and two comments give a true example (documentation/SOLVE_SUMMARY.md; documentation/RETRACTED_PHRASES.tsv; documentation/DOC_GATE_ALIAS_REACH.tsv; scripts/doc_gates.d/60_scoreboard_alias_reach.sh; scripts/correction_marker_inventory.sh; tests.py)
+
+Recorded 2026-12-23 (Q-1214, Q-1211, Q-1212). These are follow-ups of CX-37H-I, filed in Claude Fable 5.2's ruling on
+that batch (section 7, items 4, 5 and 7).
+
+**1. The last dated note on SOLVE_SUMMARY.md (Q-1214).** CX-37H-I kept one dated note on the page, in §"An important
+caveat", line 290, because it was the only statement on the page that the uniqueness-rate tier of the extraction null
+has not run. The note is taken off the page and recorded here, and the statement takes its place as a plain sentence.
+The tier's status was checked first: a search of the tracked tree for "uniqueness-rate", and of the commit messages
+since 2026-09-05 for "uniqueness", finds no report of a run, and the counting bound of CX-37H-R is not a run. The note, word for word:
+
+> *(Corrected 2026-09-02, prose batch P54, retraction `RP-944b9b41` — the retired clause stated the effect as a
+> universal over sequences, naming no population, no scope and no measured degree. The `solve.py --extraction-null`
+> mode disclosed at the head of this section is still the outstanding fix; until it lands the frequency is unknown. ⚠
+> **[Status updated 2026-09-05: the mode landed 2026-09-04 and its cardinality tier has run — see the head of this
+> section; the uniqueness-rate tier that would measure this frequency has not run, so the frequency is still
+> unknown.]** [GUIDE.md](GUIDE.md) retired the same sentence on 2026-09-01 as `INL-b7f79b5`, and that pass reached
+> neither this site nor [SOLVE.md](SOLVE.md) §“is the constraint framework special”, both closed here.)*
+
+The sentence in its place:
+
+> The uniqueness-rate tier that would measure this frequency has not run, so the frequency is unknown.
+
+It keeps the note's "has not run". The opening of the same paragraph still says that the tier, the source of the
+9-in-10 figure, has not been re-run; that refers to the historical run. Nothing else on the line changes, and no line
+is added to or removed from the page.
+
+**2. Two retired wordings are registered (Q-1211).** CX-37H-I item 1 quotes two retired wordings that no row of
+RETRACTED_PHRASES.tsv held: the page's old title, in the revision note quoted at (h), and the line-292 wording quoted at
+(i). Each is registered after a census of the whole tracked tree, as `RP-61a41efc` and `RP-0f7a1cc8`. Each row allows
+the one quotation in this ledger and no other occurrence, and neither wording is restated here. Each row note gives
+its census. Two results:
+
+- The old title is registered with its bold markup, as CX-37H-I quotes it. GATE 3 folds the markup away in the
+  phrase and in the pages, so the row also catches the title written without it. This was run: the title without
+  the markup, added to README.md, fails GATE 3, which names README.md.
+- The line-292 claim survived in other words in two comments outside GATE 3's corpus: the header comment on the
+  two senses of the alias in `documentation/DOC_GATE_ALIAS_REACH.tsv` and in
+  `scripts/doc_gates.d/60_scoreboard_alias_reach.sh`. Each gave "no null family simultaneously satisfies" with the
+  three predicates as its example of the literal three-predicate sense, and the script's comment called it "a true
+  statement". It is false for the seventh, pair-constrained family (CX-37H-I item 1 (i)). Both comments now give,
+  as the example, what the page states, in proven scope and in these words: "no tested member of the six
+  unconditional null families satisfies C1, so none reaches" the three predicates. Each comment keeps its point,
+  that this literal sense must not be rewritten to C1-C5; each file keeps its number of lines; and the output of
+  `doc_gates.sh alias-reach` is byte-identical before and after. The row does not cover comments.
+
+The two other phrases quoted at (h) are live, correct text and are not registered.
+
+**3. Two registry notes gain a pointer (Q-1212).** Two notes left stale by the change recorded in CX-37H-I are dated
+records, so they are not reworded; each gains one appended sentence. The note of the `allow` row for SOLVE_SUMMARY.md
+line 292 in DOC_GATE_ALIAS_REACH.tsv carries a correction dated 2026-09-25 under Q-763, which belongs to the note's
+own wording and not to the page; CX-125 does not hold the page's correction. The note of `RP-3852e69b` says the Costas
+follow-up sentence stays on the page because the alias registry anchors on it; since CX-37H-I the page states the
+answer instead, and the sentence is quoted at item 1 (k). The two appended sentences, word for word:
+
+> (Note appended under Q-1212: "corrected 2026-09-25, Q-763" dates a correction of this note's own wording, not of the
+> page, whose 2026-09-01 correction of the three-predicate claim that no family other than KW satisfies C1, C2 and C3
+> together is quoted in CORRECTIONS.md CX-37H-I item 1 (i) and is not held by CX-125.)
+
+> (Note appended under Q-1212: true when written, but since CORRECTIONS.md CX-37H-I the page states the answer in place
+> of that sentence, which is quoted in CX-37H-I item 1 (k), and the alias row anchors on the answer's clause.)
+
+**Marker inventory.** `scripts/correction_marker_inventory.sh` held a reviewed verdict (class 2) for the marker of the
+removed note. The marker is gone, so the key is retired with a comment, and
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` is regenerated.
+
+**Tests.** `TestDocCleanupSolveSummary` retakes its pin of line 290 and of the alias row, drops the four dates the note
+carried, and pins this entry. `TestQ1283CountingBoundNote` retakes its pin of line 290. `TestQ1211Q1212Q1214Registries`
+is new: it pins the two new registry rows, the RP-3852e69b row and the HISTORY.md section, checks the sentence on
+the page, and checks that each of the two comments gives the new example once and the old one nowhere. Each fails
+on the parent tree.
+
+`tests.py` also gains the helper `_uncured_with_counted_allows`. The two new rows are the first whose allow cell
+has the `<file>@<n>` form. Two harnesses, `TestQ979Q986Batch44` with its slow subclasses and
+`TestQ965MarkdownNormaliser`, run a pinned older GATE 3 that reads the whole cell as a file name, so the unplanted
+tree failed there: one harness failed and the other skipped two plants. The helper gives the pinned gate the file
+part of the cell, by the expression today's gate uses. On the pinned gate such a row exempts its whole file; the
+count is checked only by today's gate. Two controls show the pinned gate still works with the helper: it fails a
+retired phrase added to README.md, and it fails a counted row's phrase added to a second file.
+`TestQ965MarkdownNormaliser` now skips only the leg its allowlist row names; any other failing baseline is a
+failure. `TestUncuredCountedAllows` runs the inserted line in bash on a table of allow cells, checks that the
+helper refuses a pinned gate with no anchor or with two, and checks that today's gate still uses the same
+expression.
+
+**Not changed.** No other sentence of SOLVE_SUMMARY.md, and no other page; no published number, count, estimate,
+canonical sha, verdict or theorem; no line count.
+
+Developed with AI assistance (Claude, Anthropic). The rows were filed and ruled by Claude Fable 5.2
+(`claude-fable-5-2`), from OpenAI Codex (gpt-6.2-astra) review D1FU-R1-20261205 (F3, F5) for item 3. Built in a Claude
+Opus 5.5 lane (claude-opus-5-5). An earlier build was reviewed by Claude Fable 5.2 (claude-fable-5-2), which found
+the bold-markup statement wrong and asked for the helper's controls.

@@ -255,9 +255,9 @@ PY
 #
 # THE TWO-SENSE TRAP, and why the exemptions are curated rather than automatic.
 # "C1+C2+C3" is BOTH the legacy alias for the C1–C5 canonical AND the literal
-# three-predicate conjunction ("no null family simultaneously satisfies C1+C2+C3" —
-# a true statement about C1, C2, C3 individually that must NOT be "corrected" to
-# C1–C5). A gate that demanded corpus-wide replacement would introduce errors; the
+# three-predicate conjunction ("no tested member of the six unconditional null
+# families satisfies C1, so none reaches C1+C2+C3" — a true statement about C1, C2,
+# C3 individually that must NOT be "corrected" to C1–C5). A gate that demanded corpus-wide replacement would introduce errors; the
 # literal occurrences are explicit `allow literal` rows. Structural narrowing is used
 # only where it is exact: an occurrence followed by `+` (registry stopchars) is the
 # explicit conjunction C1+C2+C3+C4+C5 and is void, and the "exhaustive" rule registers

@@ -908,8 +908,10 @@ REVIEWED = {
     # re-keyed (was fc0c83cdf4eb): batch 49: only a line-number cite on the line moved; re-read, same verdict.
     # ('documentation/SOLVE_PY_CLI.md', 'e7c1a21b83f7') (re-keyed 2026-11-23, CX-37H-C, was 727006a07012: only the solve.c line cite moved, by the batch's line map; re-read, same verdict) was read as class 2 (only-statement-that-the-encoded-orientation-is-the-representatives-not-the-draw). Retired 2026-12-18 (Q-1296, CX-37H-W): the row is class 3 by SOLO_MEASURED below, so this key no longer applies and would be reported stale.
     # The marker line did not change. The class-2 reading stands as the editorial verdict for the day the gate is re-anchored.
-    ('documentation/SOLVE_SUMMARY.md', 'e2afb191bf5d'):  # re-keyed 2026-12-04, CX-37H-I (was d11bb25a2b20; two dated labels at the head of the paragraph left the line; the note is unchanged). Verdict changed 1 -> 2: Codex DOC-D1-20261204 A2; re-keyed 2026-12-15, CX-37H-R (was 83e5f743734d): Q-1283 appended undated sentences after the note; the note is unchanged; re-read, verdict stays 2 (the appended sentences do not say that the tier has not run)
-        ('2', 'reviewed:only-statement-on-the-page-that-the-uniqueness-rate-tier-has-not-run'),
+    # ('documentation/SOLVE_SUMMARY.md', 'e2afb191bf5d') was read as class 2 (only-statement-on-the-page-that-the-
+    # uniqueness-rate-tier-has-not-run). Retired 2026-12-23 (Q-1214, CX-37K-E): the dated note that carried the marker
+    # left the page for CORRECTIONS.md, and the statement is now a plain sentence on the same line, so the marker's row
+    # leaves the inventory and the key would be reported stale. Restore it only if that note returns.
     ('documentation/SPECIFICATION.md', 'edf3a0404795'):  # re-keyed 2026-12-15, CX-37H-R (was 05b4538c7973): Q-1283 appended a dated note; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:bare-date-tag;following-sentences-carry-the-correction'),
     ('documentation/SPECIFICATION.md', '092ab0017afc'):

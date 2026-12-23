@@ -38368,6 +38368,7 @@ class TestQ965MarkdownNormaliser(unittest.TestCase):
     """
     ROOT = os.path.dirname(os.path.abspath(__file__))
     PIN = "35782834"   # public main before Q-965: the uncured scripts
+    RED_BASELINE_ALLOWED = ("mi-disambig",)   # scripts/test_skip_allowlist.tsv, Q-965 (A09#6); CX-37K-E R3
     TR1 = "reports/TR1_EIGHT_CENTURIES_MEASURED.md"
     # (id, leg, file the FAIL must name, plant edits, control edits). An edit is
     # (path-or-glob, op, *args): append TEXT | replace OLD NEW (first occurrence) | before TEXT ANCHOR |
@@ -38521,6 +38522,7 @@ class TestQ965MarkdownNormaliser(unittest.TestCase):
             for f in names + ["scripts/doc_gates.sh", "scripts/tr12_output_paths_gate.sh"]:
                 cls.uncured[f] = subprocess.run(["git", "-C", cls.ROOT, "show", "%s:%s" % (cls.PIN, f)],
                                                 capture_output=True, check=True).stdout
+            cls.uncured = _uncured_with_counted_allows(cls.uncured)   # Q-1079 allow cell (CX-37K-E)
 
     @classmethod
     def tearDownClass(cls):
@@ -38627,14 +38629,43 @@ class TestQ965MarkdownNormaliser(unittest.TestCase):
             for pid, leg, path, plant, ctl in self.PLANTS:
                 with self.subTest(plant=pid, leg=leg):
                     if leg not in base:
-                        base[leg] = self._leg(leg)[0]
-                    if base[leg] != 0:
-                        # the 35782834 scripts no longer pass this tree unplanted (later docs), so a
-                        # rc 0 from them cannot be expected; stated, not silently passed
-                        self.skipTest("uncured %s is rc %d on the unplanted tree" % (leg, base[leg]))
+                        base[leg] = self._leg(leg)
+                    if base[leg][0] != 0:
+                        # the 35782834 scripts no longer pass this tree unplanted (later docs), so a rc 0
+                        # from them cannot be expected. Only the leg the allowlist row names may skip; any
+                        # other red baseline is a failure (CX-37K-E, R3), as in TestQ979Q986Batch44.
+                        if leg in self.RED_BASELINE_ALLOWED:
+                            self.skipTest("uncured %s is rc %d on the unplanted tree" % (leg, base[leg][0]))
+                        self.fail("precondition: uncured %s is green on the unplanted tree (rc %d):\n%s"
+                                  % (leg, base[leg][0], base[leg][1][-3000:]))
                     rc, out = self._leg(leg, plant)
                     self.assertEqual(rc, 0, "the uncured scripts already catch this plant, so its red "
                                      "test does not discriminate:\n" + out[-3000:])
+        finally:
+            self._use(self.fixed)
+
+    def test_g_counted_allow_shim_controls(self):
+        """CX-37K-E (R1, R2, R5 first half). With _uncured_with_counted_allows, the pinned GATE 3 still fails the
+        harness's own README.md control (A11#2a), and still fails a counted row's phrase added to a second file;
+        the fixed scripts do not carry the inserted line and the pinned ones do."""
+        F = "scripts/doc_gates.d/20_retract_links_status.sh"
+        self.assertNotIn(_COUNTED_ALLOW_LINE, self.fixed[F], "the fixed scripts must not carry the inserted line")
+        if self.uncured is None:
+            return
+        self.assertIn(_COUNTED_ALLOW_LINE, self.uncured[F], "precondition: setUpClass gave the pinned GATE 3 the line")
+        phrase, cell = _counted_allow_row(os.path.join(self.repo, "documentation/RETRACTED_PHRASES.tsv"))
+        second = "documentation/SOLVE_SUMMARY.md"
+        self.assertNotIn(second, cell, "precondition: the second file is not the row's allowed file")
+        ctl = [p for p in self.PLANTS if p[0] == 'A11#2a'][0][4]
+        self._use(self.uncured)
+        try:
+            for name, edits, path in (("README.md control (R1)", ctl, "README.md"),
+                                      ("counted row, second file (R2)", [(second, 'append', "\n" + phrase + "\n")],
+                                       second)):
+                with self.subTest(control=name):
+                    rc, out = self._leg("retract", edits)
+                    self.assertEqual(rc, 1, out[-3000:])
+                    self.assertTrue(self._red(out, path), "the FAIL does not name %s:\n%s" % (path, out[-3000:]))
         finally:
             self._use(self.fixed)
 
@@ -42544,7 +42575,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
             for f in names + list(cls.SCRIPTS):
                 cls.uncured[f] = subprocess.run(["git", "-C", cls.ROOT, "show", "%s:%s" % (cls.PIN, f)],
                                                 capture_output=True, check=True).stdout
-            cls.uncured = _uncured_with_full_evidence_paths(cls.uncured)   # Q-1065: GATE 88 names
+            cls.uncured = _uncured_with_counted_allows(_uncured_with_full_evidence_paths(cls.uncured))   # Q-1065: GATE 88 names; Q-1079 allow cell (CX-37K-E)
 
     @classmethod
     def tearDownClass(cls):
@@ -42868,6 +42899,31 @@ class TestQ984Batch44Slow(TestQ979Q986Batch44):
     test_h_spaced_minus_mutant_is_killed = None
     test_i_regression_probes_fail_on_the_fixed_scripts = None
 
+    def test_j_counted_allow_shim_controls(self):
+        """CX-37K-E (R1, R2, R5 first half). With _uncured_with_counted_allows, the pinned GATE 3 still fails
+        D03#1's README.md control, and still fails a counted row's phrase added to a second file; the fixed scripts
+        do not carry the inserted line and the pinned ones do."""
+        F = "scripts/doc_gates.d/20_retract_links_status.sh"
+        self.assertNotIn(_COUNTED_ALLOW_LINE, self.fixed[F], "the fixed scripts must not carry the inserted line")
+        if self.uncured is None:
+            return
+        self.assertIn(_COUNTED_ALLOW_LINE, self.uncured[F], "precondition: setUpClass gave the pinned GATE 3 the line")
+        phrase, cell = _counted_allow_row(os.path.join(self.repo, "documentation/RETRACTED_PHRASES.tsv"))
+        second = "documentation/SOLVE_SUMMARY.md"
+        self.assertNotIn(second, cell, "precondition: the second file is not the row's allowed file")
+        ctl = [p for p in self.PLANTS if p[0] == 'D03#1'][0][4]
+        self._use(self.uncured)
+        try:
+            for name, edits, needle in (("README.md control (R1)", ctl, "README.md"),
+                                        ("counted row, second file (R2)", [(second, 'append', "\n" + phrase + "\n")],
+                                         second)):
+                with self.subTest(control=name):
+                    rc, out = self._leg("retract", edits)
+                    self.assertEqual(rc, 1, out[-3000:])
+                    self.assertTrue(self._red(out, needle), "no FAIL line names %s:\n%s" % (needle, out[-3000:]))
+        finally:
+            self._use(self.fixed)
+
 # end class TestQ984Batch44Slow (batch 44)
 
 
@@ -42885,6 +42941,7 @@ class TestQ984Batch44Generated(TestQ984Batch44Slow):
          [('example/report.txt', 'replace', 'Each hexagram is a stack of 6 lines', 'Each hexagram is a stack of 7 lines'),
           ('@cache',)]),
     ]
+    test_j_counted_allow_shim_controls = None   # the retract leg's control is TestQ984Batch44Slow's
 
 # end class TestQ984Batch44Generated (batch 44)
 
@@ -67205,6 +67262,89 @@ class TestBatchFT3fCode(unittest.TestCase):
 # end class TestBatchFT3fCode (FT3f FIX-CODE rows, CX-37C-P)
 
 
+_COUNTED_ALLOW_ANCHOR = b"  while IFS=$'\\t' read -r phrase allow note; do\n"
+_COUNTED_ALLOW_LINE = b'    [[ "$allow" =~ ^(.*)@[0-9]+$ ]] && allow="${BASH_REMATCH[1]}"\n'
+
+
+def _uncured_with_counted_allows(uncured):
+    """CX-37K-E (Q-1211 follow-up; Claude Fable 5.2 ruling on the D1 follow-ups, R1-R5). Q-1079 lets a GATE 3 allow
+    cell read `<file>@<n>`: the file may hold the phrase n times. RP-61a41efc and RP-0f7a1cc8 are the first rows in
+    that form. A pinned (uncured) GATE 3 predates Q-1079 and tests the whole cell as a substring of the file name,
+    so such a row exempts nothing there and the unplanted tree goes red. The pinned gate is given the cell's file
+    part, by the expression today's gate uses (20_retract_links_status.sh, `_g3_an`); that is registry syntax, not
+    what any plant tests. LIMIT: on the pinned gate with this line a counted row exempts its whole file (the old
+    file-wide rule); the count is checked only by today's gate. Exactly one known shape, or this is loud. Controls:
+    TestQ984Batch44Slow.test_j and TestQ965MarkdownNormaliser.test_g (the pinned gate still fails a retired phrase
+    in README.md, and a counted row's phrase in a second file); TestUncuredCountedAllows (the line on a table of
+    cells, the anchor rule, today's expression)."""
+    F = "scripts/doc_gates.d/20_retract_links_status.sh"
+    u = uncured[F]
+    if u.count(_COUNTED_ALLOW_ANCHOR) != 1:
+        raise AssertionError("precondition: the pinned %s reads the GATE 3 registry in exactly one known shape "
+                             "(found %d)" % (F, u.count(_COUNTED_ALLOW_ANCHOR)))
+    out = dict(uncured)
+    out[F] = u.replace(_COUNTED_ALLOW_ANCHOR, _COUNTED_ALLOW_ANCHOR + _COUNTED_ALLOW_LINE, 1)
+    return out
+
+
+def _counted_allow_row(registry, key="0f7a1cc8"):
+    """CX-37K-E (R2). The phrase and allow cell of the counted row (allow cell `<file>@<n>`) of
+    documentation/RETRACTED_PHRASES.tsv whose phrase has the sha256 prefix `key`; the phrase is read from the
+    registry, not written here (GATE 47 reads tests.py). Precondition: at least one counted row, and exactly one
+    with that key."""
+    import re
+    with open(registry, encoding="utf-8") as fh:
+        rows = [l.split("\t") for l in fh.read().split("\n") if l and not l.startswith("#")]
+    counted = [r for r in rows if len(r) >= 2 and re.fullmatch(r"(.*)@[0-9]+", r[1])]
+    if not counted:
+        raise AssertionError("precondition: the registry has a row whose allow cell ends in @<n>")
+    hit = [r for r in counted if hashlib.sha256(r[0].encode("utf-8")).hexdigest().startswith(key)]
+    if len(hit) != 1:
+        raise AssertionError("precondition: exactly one counted row RP-%s (found %d)" % (key, len(hit)))
+    return hit[0][0], hit[0][1]
+
+
+class TestUncuredCountedAllows(unittest.TestCase):
+    """CX-37K-E (R4, R5 second half; Claude Fable 5.2 ruling on the D1 follow-ups). The line that
+    _uncured_with_counted_allows inserts into a pinned GATE 3, run in bash on a table of allow cells; the helper's
+    anchor rule (exactly one anchor, inserted once, other files untouched); and today's GATE 3 still carries the same
+    expression, so a change of today's syntax is loud here. LIMITS: the table is the cells listed; whether a pinned
+    gate still FAILS with the line is the harnesses' control tests (TestQ984Batch44Slow.test_j,
+    TestQ965MarkdownNormaliser.test_g). Red: the parent tree has no helper. Developed with AI assistance (Claude,
+    Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    F = "scripts/doc_gates.d/20_retract_links_status.sh"
+    EXPR = b'[[ "$allow" =~ ^(.*)@[0-9]+$ ]]'
+    TABLE = (("documentation/CORRECTIONS.md@1", "documentation/CORRECTIONS.md"), ("f@12", "f"), ("a@b.md@3", "a@b.md"),
+             ("documentation/CORRECTIONS.md", "documentation/CORRECTIONS.md"), ("a@b.md", "a@b.md"),
+             ("x@1y", "x@1y"), ("__none__", "__none__"))
+
+    def test_inserted_line_on_a_table_of_cells(self):
+        body = 'allow="$1"\n' + _COUNTED_ALLOW_LINE.decode("utf-8") + 'printf "%s" "$allow"\n'
+        for cell, want in self.TABLE:
+            with self.subTest(cell=cell):
+                r = subprocess.run(["bash", "-c", body, "_", cell], capture_output=True, text=True, timeout=60)
+                self.assertEqual((r.returncode, r.stdout), (0, want), r.stderr)
+
+    def test_helper_anchor_rule(self):
+        A, L = _COUNTED_ALLOW_ANCHOR, _COUNTED_ALLOW_LINE
+        out = _uncured_with_counted_allows({self.F: b"x\n" + A + b"y\n" + A[:-1], "other": b"z\n" + A})
+        self.assertEqual(out, {self.F: b"x\n" + A + L + b"y\n" + A[:-1], "other": b"z\n" + A})
+        for name, bad in (("no anchor", b"x\n"), ("two anchors", b"x\n" + A + b"y\n" + A)):
+            with self.subTest(case=name):
+                with self.assertRaises(AssertionError):
+                    _uncured_with_counted_allows({self.F: bad})
+
+    def test_todays_gate_uses_the_same_expression(self):
+        with open(os.path.join(self.ROOT, self.F), "rb") as fh:
+            today = fh.read()
+        self.assertIn(self.EXPR, _COUNTED_ALLOW_LINE)
+        self.assertIn(self.EXPR + b' && _g3_an="${BASH_REMATCH[1]}"', today)
+        self.assertNotIn(_COUNTED_ALLOW_LINE, today)
+
+# end class TestUncuredCountedAllows (CX-37K-E)
+
+
 def _uncured_with_full_evidence_paths(uncured):
     """Q-1065 (CX-37C-L). CLAUDE.md's evidence bullet names `reports/evidence/tr12/` in full, because
     tr12_output_paths_gate.sh (CX-233) fails a live `tr12/` span; GATE 88 accepts either form. A pinned
@@ -70700,7 +70840,8 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
     carries the 2026-04-19 date, is on the page exactly once. (b) ABSENT: no other line carries a removed label
     string. (c) DATES: the page's dates written YYYY-MM-DD (any four-digit year) are exactly these, each on the pinned line
     named for it. (d) LEDGER: CX-37H-I and the earlier entries it names for a trimmed note are byte-identical to the
-    text reviewed for CX-37H-I (the ledger is append-only, so these do not move). (e) the five registry rows that
+    text reviewed for CX-37H-I, and CX-37K-E, which holds the page's last dated note (Q-1214), is byte-identical to
+    its text as committed (the ledger is append-only, so these do not move). (e) the five registry rows that
     allowed the page to quote a retired phrase are found by the digest of the phrase and hold __none__ (the phrases
     are not repeated here: GATE 47 reads this file); no allow cell is a part of this page's path; the page's two
     alias rows are pinned whole.
@@ -70754,7 +70895,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "13b288d6a574802400ee1f5aa1c36b2899b8acec44545c52dd8bf3ff0fbe6fbe",
         "a71afd91e5b9cd08238242b5460c437a88d3483afcf8876f582c7579dc8f3954",
         "08df704f698ff3aa8716c2b89e73de402c8d3e4e386d8a83b9aa9a0374164832",
-        "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c",  # line 290 with the undated sentences appended by CX-37H-R (Q-1283)
+        "5ef86220abc2606437fe931ff8d7fd1a0fffc9675219c04b600bff128c37b955",  # line 290: its dated note moved to the ledger and replaced by a plain sentence, CX-37K-E (Q-1214)
         "a0e5608542c6a8126682ed5360a6a2bc7b753743bb598b74b16b13468199499e",
         "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4",
         "2c8625b58ece8db87a8c0dcfb4800d4a6de0c074cfdeb5ba7e7f0d19d7a3fd1d",
@@ -70770,13 +70911,10 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         ("2026-04-19", "e320a7b429a51f019558f596024cb53e682a25d837b94b6f0bc969a915c3f305"),
         ("2026-06-15", "ae4c7c6320c40aa280dc49ab6f00b6a700e8952109262a707c6081fae43dd3c4"),
         ("2026-07-02", "c6f15bf77d2026a48976c794124c7eec4c4d92883ca17a2de4c1d96b75685576"),
-        ("2026-09-01", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
-        ("2026-09-02", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
-        ("2026-09-04", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
-        ("2026-09-05", "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c"),  # line 290 as appended by CX-37H-R
     )
     LEDGER = (  # (entry heading prefix, sha256 of the entry from its heading to the next heading, trailing newlines stripped)
         ("## CX-37H-I — ", "0ac6641d82bd26c81be42f073bce8abbf295105291eab070dcd472946ee8a4d5"),
+        ("## CX-37K-E — ", "05c00366241f74783b341bad9127d956698651be5b47c64e8c7aaff1c5078c8f"),  # the last dated note of the page (Q-1214)
         ("### CX-06 · ", "295f2e4540376ed046cd70818abc0059c7eeca0efdca988c4e2702a25f95d460"),
         ("### CX-07 · ", "7b6be5494814fbe170586307f98ffc682c1eafa26c5c60f37362d43c514e20bd"),
         ("### CX-09 · ", "c4414d6738639812f20a6406ff3e9147e8a37ade18c9113c2af6ddebfaff8b2b"),
@@ -70808,7 +70946,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
     )
     ALIAS_ROWS = (  # sha256 of each whole `allow` row for this page in DOC_GATE_ALIAS_REACH.tsv
         "ee9771e8f1360a1934403497ed632d7e4ffcb6f3cc5aca4f1dc24b90fe4e3e4a",
-        "c11f48ebc741d8c0219de26beba33621b098a361baf583f9da69213da3708a1f",
+        "d94953519faeafc1526077e3970d719ba9a8ac18cc136d52edf0c480675710d4",  # the line-292 row, one sentence appended (Q-1212, CX-37K-E)
     )
     DATE_RX = r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])"
 
@@ -71109,6 +71247,122 @@ class TestQ1223AliasAnchorsQuoteTheAlias(unittest.TestCase):
         self.assertNotEqual(len(short[1]), sum(1 for l in text.split("\n") if l.startswith("allow\t")))
 
 # end class TestQ1223AliasAnchorsQuoteTheAlias
+
+
+class TestQ1211Q1212Q1214Registries(unittest.TestCase):
+    """CX-37K-E (Q-1214, Q-1211, Q-1212). Exact pins only. (a) SOLVE_SUMMARY.md says once, as a plain sentence, that the
+    uniqueness-rate tier has not run, and holds none of the removed note's opening, status label or GUIDE.md key (the
+    whole line is pinned by TestDocCleanupSolveSummary and TestQ1283CountingBoundNote). (b) The two new rows of
+    documentation/RETRACTED_PHRASES.tsv are found by the digest of their phrase (the phrases are not repeated here: GATE
+    47 reads this file), each once, and each whole row is pinned; RP-3852e69b's whole row is pinned. (c) The HISTORY.md
+    section is pinned whole and occurs once. (d) The header comments of DOC_GATE_ALIAS_REACH.tsv and
+    60_scoreboard_alias_reach.sh give, as the example of the literal three-predicate sense, the page's statement in
+    proven scope once each, and the old example (false for the seventh family) nowhere; comment lines are joined
+    before the search, so a rewrap does not hide either.
+    LIMITS: a pinned row or section fails on ANY edit; the documents are read as Markdown source; that each new row's
+    phrase occurs exactly once in CORRECTIONS.md is GATE 3's check (allow cell `@1`), not this test's. That the two comment files keep their
+    line counts is checked by the tests that cite their rows by line number, not here. Red: the parent tree fails
+    (a), (b), (c) and (d). Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SS = "documentation/SOLVE_SUMMARY.md"
+    SENT = "The uniqueness-rate tier that would measure this frequency has not run, so the frequency is unknown."
+    GONE = ("(Corrected 2026-09-02, prose batch P54", "tatus updated 2026-09-05", "INL-b7f79b5")
+    ROWS = (  # (sha256 of the phrase, sha256 of the whole row)
+        ("61a41efc", "abb98798e92dd6ea843f09b6c307742f74b5769aa2061e361faa74be9543ebdf"),
+        ("0f7a1cc8", "15828d05e6cb13acf38130a6bc219ccf33aeed68587cb12fcef24c9e22bc5e3f"),
+        ("3852e69b", "5031fa819339a4fa0cfafb1e6b193ea2f36a6645ee748d974867631288473ca0"))
+    SEC_HEAD = "\n## 2026-12-23 — SOLVE_SUMMARY.md: the last dated note moves to the ledger; two retired wordings registered\n"
+    SEC_SHA = "0da9bfb5a1c0c41c6a7869ef01298b11eaea8cb27e298bec772ac6121882eb53"
+
+    COMMENTS = ("documentation/DOC_GATE_ALIAS_REACH.tsv", "scripts/doc_gates.d/60_scoreboard_alias_reach.sh")
+    OLD_EX = "no null family simultaneously satisfies C1+C2+C3"
+    NEW_EX = "no tested member of the six unconditional null families satisfies C1, so none reaches C1+C2+C3"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _h(s):
+        import hashlib
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _problems(self, ss, rp, hi):
+        out = []
+        if ss.count(self.SENT) != 1:
+            out.append("sentence")
+        out += ["gone: " + g for g in self.GONE if g in ss]
+        rows = [l for l in rp.split("\n") if l and not l.startswith("#")]
+        for key, digest in self.ROWS:
+            m = [l for l in rows if self._h(l.split("\t")[0]).startswith(key)]
+            if len(m) != 1 or self._h(m[0]) != digest:
+                out.append("row RP-" + key)
+        if hi.count(self.SEC_HEAD) != 1:
+            out.append("section")
+        else:
+            a = hi.index(self.SEC_HEAD) + 1
+            e = hi.find("\n## ", a)
+            if self._h((hi[a:e] if e >= 0 else hi[a:]).rstrip("\n")) != self.SEC_SHA:
+                out.append("section")
+        return out
+
+    def test_pins(self):
+        self.assertEqual(self._problems(self._r(self.SS), self._r("documentation/RETRACTED_PHRASES.tsv"),
+                                        self._r("documentation/HISTORY.md")), [])
+
+    def test_controls(self):
+        ss, rp, hi = self._r(self.SS), self._r("documentation/RETRACTED_PHRASES.tsv"), self._r("documentation/HISTORY.md")
+        self.assertEqual(self._problems(ss, rp, hi), [], "precondition: the tree is clean")
+        row = [l for l in rp.split("\n") if l and not l.startswith("#") and self._h(l.split("\t")[0]).startswith("0f7a1cc8")][0]
+        cut = lambda t, a: t.replace(a, a[:-1], 1)
+        for name, args, want in (
+                ("sentence removed", (ss.replace(" " + self.SENT, ""), rp, hi), "sentence"),
+                ("sentence doubled", (ss.replace(self.SENT, self.SENT + " " + self.SENT), rp, hi), "sentence"),
+                ("status label back", (ss.replace(self.SENT, self.SENT + " (Status updated 2026-09-05.)"), rp, hi),
+                 "gone: tatus updated 2026-09-05"),
+                ("allow cell widened", (ss, rp.replace(row, row.replace("CORRECTIONS.md@1", "CORRECTIONS.md", 1)), hi),
+                 "row RP-0f7a1cc8"),
+                ("row duplicated", (ss, rp.replace(row, row + "\n" + row), hi), "row RP-0f7a1cc8"),
+                ("note cut by one character", (ss, cut(rp, row), hi), "row RP-0f7a1cc8"),
+                ("section edited", (ss, rp, hi.replace(self.SEC_HEAD, self.SEC_HEAD + "\nx\n")), "section"),
+                ("section duplicated", (ss, rp, hi + self.SEC_HEAD), "section")):
+            with self.subTest(control=name):
+                self.assertNotEqual(args, (ss, rp, hi), "precondition: the control applies")
+                self.assertIn(want, self._problems(*args))
+
+    @staticmethod
+    def _flat(t):
+        import re
+        return re.sub(r"\n#[ \t]*", " ", t)
+
+    def _comment_problems(self, texts):
+        out = []
+        for rel, t in zip(self.COMMENTS, texts):
+            f = self._flat(t)
+            if self.OLD_EX in f:
+                out.append("old example: " + rel)
+            if f.count(self.NEW_EX) != 1:
+                out.append("new example: " + rel)
+        return out
+
+    def test_comments_give_a_true_example(self):
+        texts = [self._r(rel) for rel in self.COMMENTS]
+        self.assertEqual(self._comment_problems(texts), [])
+        tsv, sh = texts
+        old_wrapped = "no null family simultaneously satisfies\n# C1+C2+C3"
+        for name, args, want in (
+                ("old example back, wrapped", (tsv.replace("\n# literal", "\n# " + old_wrapped + "\n# literal", 1), sh),
+                 "old example: " + self.COMMENTS[0]),
+                ("old example back, one line", (tsv, sh.replace("\n#", "\n# " + self.OLD_EX + "\n#", 1)),
+                 "old example: " + self.COMMENTS[1]),
+                ("new example doubled", (tsv, sh + "\n# " + self.NEW_EX + "\n"), "new example: " + self.COMMENTS[1]),
+                ("new example cut", (tsv.replace("unconditional null", "unconditional", 1), sh),
+                 "new example: " + self.COMMENTS[0])):
+            with self.subTest(control=name):
+                self.assertNotEqual(args, (tsv, sh), "precondition: the control applies")
+                self.assertIn(want, self._comment_problems(args))
+
+# end class TestQ1211Q1212Q1214Registries
 
 
 class TestBatchQ1133(unittest.TestCase):
@@ -84619,7 +84873,7 @@ class TestQ1283CountingBoundNote(unittest.TestCase):
     SITES = (  # (page, line number, sha256 of the line, sha256 of the parent line, parent line length in bytes)
         ('documentation/SOLVE.md', 699, "09338203a9eb4bef6b2cbc8f17b7924de9b55eec7f784ce2d80f034cd91a6997", "24771756e1fe809cd6e950ffe2dd7e3a2ffd33e1ed96069faa9b0dcef247715d", 1519),
         ('documentation/SOLVE.md', 703, "a79edcbc5a97e36755951a0c1bef3688363fef61183a2794bcc16e5909fa53dd", "dcf25802774bc516ecd27d278d05c3367e0789d79fb45dbc2943a3ea24441282", 1902),
-        ('documentation/SOLVE_SUMMARY.md', 290, "e2afb191bf5db232bc58b4e06d2e0ec508466818c3555343f8f27411b0e1589c", "83e5f743734da45edd4efd973db77f7f44f69b954f9626d60076a04ac3ca330b", 3071),
+        ('documentation/SOLVE_SUMMARY.md', 290, "5ef86220abc2606437fe931ff8d7fd1a0fffc9675219c04b600bff128c37b955", "97eb06767779b64474d89219ab4c5a5a8440f34add53d98b547e8b43994a7df0", 2385),  # retaken by CX-37K-E (Q-1214): the note left the line; the prefix is the line before the CX-37H-R sentences
         ('documentation/SOLVE_SUMMARY.md', 486, "83ec37ffaa366ceb2db378e3c39c13ff39047992b5bccc2992249ade60024b54", "45753d835645dd08ef579e54299de626b2f97206e215b7989ee4bf1d532b4aa4", 183),
         ('documentation/SPECIFICATION.md', 258, "edf3a04047951bd1f6c6fbe3eae7b075c66fa42048da40fede2d931780773e6a", "05b4538c79734d3bdbd7caf927c3af562e3d2b87122cd508ee08f2ecc22a0914", 2822),
         ('documentation/PROJECT_OVERVIEW.md', 22, "47668f8b629c67ecd7b537df8adc1550aab854c94d3d28a380b56cec7670e730", "91fbc49111df5eacb23f6b867799744a6934d3c8c3e6e44e26aed7ec393e5606", 2528),

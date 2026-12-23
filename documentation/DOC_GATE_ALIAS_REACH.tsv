@@ -65,9 +65,9 @@
 # THE TWO-SENSE TRAP, stated because it is the false-positive mode that kills gates:
 # "C1+C2+C3" has TWO live senses - (a) the legacy alias for the C1-C5 canonical
 # population ("the C1+C2+C3 canonical", "706M orderings under C1+C2+C3"), and (b) the
-# literal three-predicate conjunction ("no null family simultaneously satisfies
-# C1+C2+C3" - a statement about C1, C2 and C3 individually, where the C1-C5 canonical
-# is not the object). Sense (b) must never fire and must never be "fixed": rewriting it
+# literal three-predicate conjunction ("no tested member of the six unconditional null
+# families satisfies C1, so none reaches C1+C2+C3" - a statement about C1, C2 and C3
+# individually, where the C1-C5 canonical is not the object). Sense (b) must never fire and must never be "fixed": rewriting it
 # to C1-C5 would introduce an error. Sense (b) occurrences are `allow` rows with class
 # `literal`. Likewise "exhaustive enumeration" has a legitimate hypothetical/contrast
 # sense ("under true exhaustive enumeration both partitions would converge") and a
@@ -136,7 +136,7 @@ attrib	Zheng Qiao	nocase	-	corrected 2026-07-30	documentation/CITATIONS.md §"At
 # ---- allow rows: curated legitimate senses (see class vocabulary above) ----
 allow	reports/METHODS.md	C1+C2+C3	describe the canonical enumerated population as "C1+C2+C3"	resolution-note	The §"Legacy shorthand" note's own body: names the alias in the act of resolving it. The heading line above it carries the token; these body lines do not.
 allow	reports/METHODS.md	C1+C2+C3	Read "the C1+C2+C3 canonical" as	resolution-note	The note's operative sentence - the ruling itself.
-allow	documentation/SOLVE_SUMMARY.md	C1+C2+C3	so none reaches C1+C2+C3; under the seventh	literal	Three-predicate sense: the seven null families are tested against C1, C2, C3 individually (the six unconditional families each fail C1 outright; the seventh, the pair-constrained null, has C1 by construction - corrected 2026-09-25, Q-763). The C1-C5 canonical is not the object; "correcting" this to C1-C5 would introduce an error.
+allow	documentation/SOLVE_SUMMARY.md	C1+C2+C3	so none reaches C1+C2+C3; under the seventh	literal	Three-predicate sense: the seven null families are tested against C1, C2, C3 individually (the six unconditional families each fail C1 outright; the seventh, the pair-constrained null, has C1 by construction - corrected 2026-09-25, Q-763). The C1-C5 canonical is not the object; "correcting" this to C1-C5 would introduce an error. (Note appended under Q-1212: "corrected 2026-09-25, Q-763" dates a correction of this note's own wording, not of the page, whose 2026-09-01 correction of the three-predicate claim that no family other than KW satisfies C1, C2 and C3 together is quoted in CORRECTIONS.md CX-37H-I item 1 (i) and is not held by CX-125.)
 allow	documentation/SOLVE_SUMMARY.md	C1+C2+C3	Costas array can satisfy C1+C2+C3; Latin-square	literal	Three-predicate sense: whether a specific published array satisfies the three predicates. Not a population naming.
 allow	documentation/HISTORY.md	C1+C2+C3	The honest framing: C1+C2+C3 are robust findings	historical	Dated narrative record (the C1/C2/C3-as-individual-findings framing of its day). Rewriting the log would falsify the record; HISTORY.md is the project's append-style narrative.
 allow	documentation/HISTORY.md	C1+C2+C3	but within C1+C2+C3 canonical, KW is at the ceiling	historical	Dated 2026-04-20 entry using the naming convention in force when written; the ruling (2026-08-01) post-dates it and HISTORY is a record, not live guidance.
