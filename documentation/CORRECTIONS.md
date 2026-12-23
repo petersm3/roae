@@ -46552,3 +46552,60 @@ on the parent tree. It does not check that any sentence is true, or how a page r
 Developed with AI assistance (Claude, Anthropic). Findings by Claude Fable 5.2 (`claude-fable-5-2`) in two lanes of
 its method-page sweep, and V12 and changes (3) to (7) in its final read of this build; built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`), which ran the n=9 battery for V5. Not reviewed by OpenAI Codex.
+
+## CX-37K-B — the eleven page notes of CX-37K-A are taken off the pages and kept here (documentation/LARGE_SCALE_CAMPAIGNS.md; documentation/VERIFY.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **What changed.** CX-37K-A fixed eighteen findings on two pages and put a dated note at eleven of the
+changed places. This entry removes those eleven notes from the pages and records each one below, word for word. The
+fixed sentences themselves are not touched. The old wording of every place, the new wording and the reasons are in
+CX-37K-A above. Line numbers are those of the parent tree; no line is added or removed, and each note was taken from
+its line together with the one space before it.
+
+**The notes, as they stood.**
+- **LARGE_SCALE_CAMPAIGNS.md line 722.** *(Reworded 2026-12-23, CX-37K-A: this paragraph said that orientation-0
+  branches have roughly 5–10× more solutions and that a split by orientation leaves wall time unbalanced. Neither
+  measure at 100T gives 5–10× (13.8 to 1 for canonical records, 1.015 to 1 for shards), and the two orientations hold
+  the same number of cells. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 1112.** *(Reworded 2026-12-23, CX-37K-A: this said that nothing in the table above
+  is opt-in; only the shards, the `.dfs_state` files and `checkpoint.txt` are written without being asked for.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 1416.** *(Reworded 2026-12-23, CX-37K-A: this said there was no observation past 17
+  hours per VM; the 560 T campaign took 171.5 h of wall time on one VM. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A
+  quotes the old wording.)*
+- **VERIFY.md line 94.** *(Reworded 2026-12-23, CX-37K-A: this gave the selftest 15 legs and stopped its list of
+  fixtures at the 2026-10-17 leg; it has 18. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 136.** *(Reworded 2026-12-23, CX-37K-A: this read 3.1 TB; the measured size is 3.29 TB.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 170.** *(Reworded 2026-12-23, CX-37K-A: this read 3.1 TB; the measured size is 3.29 TB.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 221.** *(Reworded 2026-12-23, CX-37K-A: this read ~3.1 TB; the measured size is 3.29 TB.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 1203.** *(Reworded 2026-12-23, CX-37K-A: this said that a scan without `--kc-raw` at n=31 leaves
+  figure V1 silently absent while the atlas reports `gates.fails = 0`; above n=13 the scan now refuses to start, and
+  writes nothing. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 1263.** *(Reworded 2026-12-23, CX-37K-A: this set seven advertised keys against twelve gate
+  families, five of them reaching the JSON only through `fails`; the atlas's `gates` object names fourteen checks plus
+  `fails`, and the next line said that every advertised field collapses to `"see fails"` if any gate failed, which
+  `t_root_eq_f_layer_sum` does not. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+- **VERIFY.md line 1321.** (Reworded 2026-12-23, CX-37K-A: this gave 13 as the current count; the n=9 battery now
+  prints `skip=16`. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)
+- **VERIFY.md line 1410.** (Reworded 2026-12-23, CX-37K-A: this ended "now has eleven and nine" as if those were the
+  gate's counts in this tree; it has nineteen legs and fifteen mutants. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A
+  quotes the old wording.)
+
+**The marker inventory.** In `documentation/CORRECTION_MARKER_INVENTORY.tsv` the eleven rows of the notes' links are
+gone. No reviewed key changes. The table is the output of the script's measured run on this tree.
+
+**Sibling search.** This entry repairs no defect. It removes notes of CX-37K-A only: on the parent tree `git grep -n
+-F 'CX-37K-A' -- documentation/LARGE_SCALE_CAMPAIGNS.md documentation/VERIFY.md` returns the eleven lines listed above
+and no other, and on this tree it returns none.
+
+**Not changed.** No sentence of either page other than by the removal of its note; no published number, count,
+estimate, canonical sha, verdict or theorem; no line count.
+
+**Tests.** `TestMethodsSweepL1ToL6V1ToV11` is changed with the pages: its place pins are retaken on the lines without
+the notes, it requires that the id CX-37K-A occur nowhere in the two pages, and it adds the sha256 of this entry and
+of its HISTORY.md section. It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`) under the
+two-commit rule for dated notes. Not reviewed by OpenAI Codex.

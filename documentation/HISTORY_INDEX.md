@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 342 dated sections, 13 of them among the 266 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 14 place(s) over all 343 dated sections, 13 of them among the 267 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -371,6 +371,7 @@
 | 340 | 2026-12-23 | iso | 14263 | [open](HISTORY.md#2026-12-23--two-tests-that-hold-limits-of-the-execution-lane-one-tr-10-command-it-skips-and-the-pipe-led-line-rule) 2026-12-23 — two tests that hold limits of the execution lane: one TR-10 command it skips, and the pipe-led line rule |
 | 341 | 2026-12-23 | iso | 14285 | [open](HISTORY.md#2026-12-23--the-group-c-rehearsal-compares-its-n--31-guards-with-a-declared-list-by-function-and-operator) 2026-12-23 — the Group C rehearsal compares its n == 31 guards with a declared list, by function and operator |
 | 342 | 2026-12-23 | iso | 14315 | [open](HISTORY.md#2026-12-23--fables-method-page-sweep-six-fixes-on-large_scale_campaignsmd-and-twelve-on-verifymd) 2026-12-23 — Fable's method-page sweep: six fixes on LARGE_SCALE_CAMPAIGNS.md and twelve on VERIFY.md |
+| 343 | 2026-12-23 | iso | 14339 | [open](HISTORY.md#2026-12-23--the-page-notes-of-cx-37k-a-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-23 — the page notes of CX-37K-A are taken off the pages and kept in the ledger |
 
 ## Sections with no date in the heading, in file order
 

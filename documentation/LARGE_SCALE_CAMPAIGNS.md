@@ -719,7 +719,7 @@ from. The §6b runner stands, with its corrections; the §6c orchestrator was re
 Split the branches so each VM gets the same number of cells. Under a
 uniform per-cell budget every cell runs to its budget, so a VM's wall
 time follows its cell count, not its yield. (Canonical records are attributed mostly to orientation-0 branches,
-13.8 to 1 at 100T, because the smallest orientation variant is the one kept; the shards written are at parity, 1.015 to 1.) *(Reworded 2026-12-23, CX-37K-A: this paragraph said that orientation-0 branches have roughly 5–10× more solutions and that a split by orientation leaves wall time unbalanced. Neither measure at 100T gives 5–10× (13.8 to 1 for canonical records, 1.015 to 1 for shards), and the two orientations hold the same number of cells. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)*
+13.8 to 1 at 100T, because the smallest orientation variant is the one kept; the shards written are at parity, 1.015 to 1.)
 
 ⚠ **[CORRECTED 2026-09-01 — the split published here listed 62 branches, six of
 which cannot run, and a runner fed this list never finishes.]** It read:
@@ -1109,7 +1109,7 @@ What `solutions.bin` does NOT contain — capture these explicitly:
 "Which cells were budget-exhausted?" is the most-asked future question, and
 the answer lives in the `.dfs_state` files and the provenance JSON — **not** in
 `SOLVE_DEPTH_PROFILE`, which this paragraph used to warn you against skipping.
-The shards, the `.dfs_state` files and `checkpoint.txt` are not opt-in: solve writes them whether you ask or not. The other rows are not automatic. `per_task_stats.csv` comes only from the parallel `--sub-branch` path, and the yield report, the constraint extract and the campaign metadata are steps you run yourself. *(Reworded 2026-12-23, CX-37K-A: this said that nothing in the table above is opt-in; only the shards, the `.dfs_state` files and `checkpoint.txt` are written without being asked for. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)* The way you
+The shards, the `.dfs_state` files and `checkpoint.txt` are not opt-in: solve writes them whether you ask or not. The other rows are not automatic. `per_task_stats.csv` comes only from the parallel `--sub-branch` path, and the yield report, the constraint extract and the campaign metadata are steps you run yourself. The way you
 lose what was written is by **not transferring it off the enum VMs before teardown** (§12;
 the §6c transfer step it pointed to was retired 2026-11-04), and that is unrecoverable in a way a missing env var never was.
 
@@ -1413,7 +1413,7 @@ chunked-sort on SSD scratch, 18 h 42 m. Full record in
 
 7. **Per-thread rate degradation at long elapsed times.** The
    100T pilot ran ~17 hours and per-thread rate stayed roughly
-   stable. The longest observation is the 560 T campaign: 171.5 h of wall time on one VM across five evictions, deferral windows included; its longest unbroken stretch was about 50 h ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7). *(Reworded 2026-12-23, CX-37K-A: this said there was no observation past 17 hours per VM; the 560 T campaign took 171.5 h of wall time on one VM. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-A quotes the old wording.)* PT-scale
+   stable. The longest observation is the 560 T campaign: 171.5 h of wall time on one VM across five evictions, deferral windows included; its longest unbroken stretch was about 50 h ([CAMPAIGN_METHODOLOGY.md](CAMPAIGN_METHODOLOGY.md) §7). PT-scale
    single-VM runs would extend to weeks; rate degradation patterns
    (allocator fragmentation, page-cache eviction, etc.) are
    unknown.

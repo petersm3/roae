@@ -89695,28 +89695,29 @@ class TestQ1221GroupCGuardManifest(unittest.TestCase):
 
 
 
-# Neighbour mutants for TestMethodsSweepL1ToL6V1ToV11, listed before the class (state A of two).
+# Neighbour mutants for TestMethodsSweepL1ToL6V1ToV11, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R23  each of the 23 fixes put back (the old text in place of the new), one at a time
 #   N01  a warning sign appended to the line above the first VERIFY.md place (inside its window)
 #   N02  the line below the last LARGE_SCALE_CAMPAIGNS.md place changed (inside its window)
-#   N03  the date of the first note changed by one day
+#   N03  the id of the first entry written at the end of VERIFY.md (no page may name it)
 #   S01  a blank line inserted at the top of VERIFY.md (every place moves)
 #   O01  an old phrase ("Seven advertised keys") appended at the end of VERIFY.md, outside every place
 #   L01  one letter of the first entry changed; L02 a second copy of its heading appended to the ledger
 #   H01  one letter of the first HISTORY.md section changed
 #   T01  the first entry's date written as the literal token <DATE>
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to the line two above the first LARGE_SCALE_CAMPAIGNS.md place
 # (outside its window); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a line appended
 # at the end of LARGE_SCALE_CAMPAIGNS.md.
 class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
     """Fable's method-page sweep, L1-L6 (documentation/LARGE_SCALE_CAMPAIGNS.md) and V1-V11
-    (documentation/VERIFY.md), and V12 from Fable's final read; CXA below, state A of two. Exact pins for that change, and nothing more. Every file
+    (documentation/VERIFY.md), and V12 from Fable's final read; CXA below, state B of two. Exact pins for that change, and nothing more. Every file
     is read as bytes and decoded as UTF-8. Before hashing, the two entry ids and the date (CXA, CXB, DATE) are
     written as fixed tokens, so renumbering those three constants, and the same strings in the pages, the ledger
     and HISTORY.md, needs no re-pin.
     (1) PLACES: for each changed place, the sha256 of its lines with the one line above and the one line below;
-    (2) ABSENT: each old phrase occurs nowhere in its file;
+    (2) ABSENT: each old phrase occurs nowhere in its file (and the first entry's id in neither page);
     (3) SECTIONS: each heading occurs once at the start of a line, and the text from it to the next "\n## " (or
         the end of the file) has the pinned sha256.
     NOT asserted: that any sentence is true; how a page renders; any line outside the windows apart from ABSENT.
@@ -89732,23 +89733,23 @@ class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
     PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
         (LSC, 80, 80, 'c54c0cdf0730e7d33a2235b5f4f68d4f201424f39a29de1f48a50a034631a486'),
         (LSC, 92, 93, 'c19ae47aa9e6e8c23ad992bf156c31027588cc93c5664922dae482ad1c3b1802'),
-        (LSC, 719, 722, 'e5b2fbaafcd3928bbcd7a7f85e6bba59abccc6956463e058c1e3cac2adbe2d69'),
-        (LSC, 1112, 1113, '9d1844f6d3ea1108678c99d252dff5403f278b1386a5fb4aa840b5d4dd999321'),
-        (LSC, 1416, 1416, '2946fb49460893ed1a884e669fb040503373b63de53624acf9efdb1c4932901f'),
+        (LSC, 719, 722, '03cf79c948bfc76d48e4eab02b383ec236d5ffe1d10cf6b9a145b68cefa2a88a'),
+        (LSC, 1112, 1113, 'd937b76e8666d1588ecc72fe7d69f42b1a72269fb3d827edef94f808589b4876'),
+        (LSC, 1416, 1416, 'd9f0f4660297aad159421d2356b963849fe37ce69282a8038022a5dc93940af2'),
         (LSC, 1479, 1479, '0790d3f7e951116975ce2847dc85ddddd4e579b99ac64d2c8ede4086b7882c0a'),
-        (VER, 94, 94, '857d7bbbfb1ec68aef6bf9639299ddb8781d69e03c08f9b4e6206e04e4b40e5b'),
-        (VER, 136, 136, '3fe07f5ea15c3738c1639de52e4a7ac5a0eba8e26cdba3b7387cbe84b73dd638'),
-        (VER, 170, 170, 'b581157e30327ccd2477f1016996409efd3d17b1b87e187e96f14d0cfe85e1b5'),
-        (VER, 221, 221, '97381609744b27974bd4c15d811d0e90a70a68ce6f81e27e421f8a8b64849a47'),
+        (VER, 94, 94, 'cbc4ee71d89bd7de7345c7ecfe3f7d287d913f23c183b591da7d8345df06532c'),
+        (VER, 136, 136, 'b92e28d31e85ae9c188a8bc3eefa571bc42185d021c6e6d54d6df463ce048b9f'),
+        (VER, 170, 170, 'f7afe76c70511c9190eaff7bf446e590c7a0d6104ff9f680c787e005a2873cf8'),
+        (VER, 221, 221, '6170790a0bf7f4c08afd1775b1496d5b05b2990dab7cdcb288c008577fddece5'),
         (VER, 392, 392, '7d2d6c50eda7903d137bbbabcf0f9e814dc076ec4056441fcad9a722848f0b18'),
         (VER, 601, 601, 'e9cdd5977d830334e87394f9bde7d7b412812e6f81c26408bb29d20147dde855'),
         (VER, 919, 919, 'ee0ab1bf694ef3af9825506c93ef7387f1ae57f8dee5ddf19235f3bcf6976bb2'),
         (VER, 1056, 1056, '1ee623acba03de6c2ab460c0dd0d01777897a22161244a5de182f3bd21b54c7b'),
-        (VER, 1199, 1203, 'd06adc8c08cc3ea11570553dfdebcddf09ddea699e90f0aedc3db9933e780c8f'),
+        (VER, 1199, 1203, '05fac1e9356b02cb12030ab3e36ba390542a047f69fdbbbf00dc0f516ab8db7a'),
         (VER, 1257, 1257, '689f787d49ffd49e0eb31da4d53d53331f3260a0a4c6ddf21c4bef4a63e437b1'),
-        (VER, 1261, 1264, '80f9042276a1409c973d6370826fa302432bcc01ebbefdf30f77c6c1d66893c0'),
-        (VER, 1321, 1321, 'e02485be45a19bf9e013244f50701d9b884a1a1181303a03deb4c8717a1e3d2d'),
-        (VER, 1410, 1410, '275166812b9d5d171e855bc3490b895e19cf3b4209b417aa1329a36a4c911000'),
+        (VER, 1261, 1264, '8dad85c6f952ca599e61af0260dda62060d749e3600e75d4d54d0e6fe4589b56'),
+        (VER, 1321, 1321, '6b6f4a478a26ae01fffddfbc90005d56e999190aec3bc69775f694e52c1402e3'),
+        (VER, 1410, 1410, '1f653e945f28c990f1587c6ba7ee278443b1cfb282e5c8da75386ed81c62047b'),
         (VER, 1458, 1458, 'f077e37c2996bbda006ef61762d0b9def32df9283d1e63fcc7ac4fc12cfcfcde'),
     )
     ABSENT = (   # (file, phrase that occurs nowhere in it); %CXA% stands for the first entry's id
@@ -89777,12 +89778,18 @@ class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
         (VER, 'still carry that string'),
         (VER, 'read five of them'),
         (LSC, '171.5 h on one VM'),
+        (LSC, '%CXA%'),
+        (VER, '%CXA%'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, "## %CXA% — statements on two method pages that the tree's own record contradicts",
          '84696ead57bf0f5fb5ad98e13bb6a7f8d392bbacc05b6a6c24cbe5053a9e7688'),
         (HIST, "## %DATE% — Fable's method-page sweep: six fixes on LARGE_SCALE_CAMPAIGNS.md",
          '3a1c893a4c59cf0c2d4d58ed742356d5eadd2ebbc09e8b74b1bf4b96bdf11ded'),
+        (LEDGER, '## %CXB% — the eleven page notes of %CXA% are taken off the pages',
+         '62048b09370194dd0ccaec17c777fecce993c594a6933b2b0539ba86c35072e4'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages and kept in the ledger',
+         '1de868049a6cb2a92617dd6522d92c43f6ddcc45e3e59bf350f045a7dc55d2fe'),
     )
     REVERSALS = (   # (file, the new text of a fix (once in the file), the old text)
         (LSC, '| The 11.2T canonical (the most-witnessed anchor; the deepest is 560T, below) |',
@@ -89905,8 +89912,7 @@ class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
         l9 = [p for p in self.PLACES if p[0] == self.LSC][-1]
         M.append(("N01", lambda t: self._line(t, self.VER, v0[1] - 1, lambda l: l + " ⚠")))
         M.append(("N02", lambda t: self._line(t, self.LSC, l9[2] + 1, lambda l: l + " x")))
-        M.append(("N03", lambda t: self._rep(t, self.LSC, "(Reworded %s, %s:" % (self.DATE, self.CXA),
-                                             "(Reworded 2026-12-24, %s:" % self.CXA)))
+        M.append(("N03", lambda t: t.__setitem__(self.VER, t[self.VER] + "(%s)\n" % self.CXA)))
 
         M.append(("S01", lambda t: t.__setitem__(self.VER, "\n" + t[self.VER])))
         M.append(("O01", lambda t: t.__setitem__(self.VER, t[self.VER] + "Seven advertised keys\n")))
@@ -89914,6 +89920,8 @@ class TestMethodsSweepL1ToL6V1ToV11(unittest.TestCase):
         M.append(("L02", lambda t: t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n")))
         M.append(("H01", lambda t: self._letter(t, 1, "Tests.", "Testz.")))
         M.append(("T01", lambda t: self._letter(t, 0, "**%s.**" % self.DATE, "**<DATE>.**")))
+        M.append(("L03", lambda t: self._letter(t, 2, "word for word", "word by word")))
+        M.append(("H02", lambda t: self._letter(t, 3, "word for word", "word by word")))
         return M
 
     def test_neighbour_mutants_are_reported(self):

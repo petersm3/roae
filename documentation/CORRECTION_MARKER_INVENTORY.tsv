@@ -301,17 +301,14 @@ documentation/LARGE_SCALE_CAMPAIGNS.md	214	marker	CORRECTED	3	GATE 53(file)	gate
 documentation/LARGE_SCALE_CAMPAIGNS.md	252	marker	CORRECTED	3	GATE 53(file)	gate-anchored	1eb38121d2c9
 documentation/LARGE_SCALE_CAMPAIGNS.md	318	marker	CORRECTED	3	GATE 53(file)	gate-anchored	0014b4ed756e
 documentation/LARGE_SCALE_CAMPAIGNS.md	515	marker	CORRECTED	3	GATE 53(file)	gate-anchored	67ff47bed90e
-documentation/LARGE_SCALE_CAMPAIGNS.md	722	ledger-link	CORRECTION	n/a	-	not-a-marker	3e38af06fea1
 documentation/LARGE_SCALE_CAMPAIGNS.md	724	marker	CORRECTED	3	GATE 53(file)	gate-anchored	20bb97674e99
 documentation/LARGE_SCALE_CAMPAIGNS.md	805	marker	Corrected	3	GATE 53(file)	gate-anchored	a720f996ef53
 documentation/LARGE_SCALE_CAMPAIGNS.md	837	ledger-link	CORRECTION	n/a	-	not-a-marker	b80665c26ba3
 documentation/LARGE_SCALE_CAMPAIGNS.md	869	marker	CORRECTED	3	GATE 53(file)	gate-anchored	148cc8a55891
 documentation/LARGE_SCALE_CAMPAIGNS.md	1027	marker	CORRECTED	3	GATE 53(file)	gate-anchored	c92433da4245
 documentation/LARGE_SCALE_CAMPAIGNS.md	1065	marker	CORRECTED	3	GATE 53(file)	gate-anchored	5a13513dfdcc
-documentation/LARGE_SCALE_CAMPAIGNS.md	1112	ledger-link	CORRECTION	n/a	-	not-a-marker	809fe6012340
 documentation/LARGE_SCALE_CAMPAIGNS.md	1365	marker	CORRECTED	3	GATE 53(file)	gate-anchored	d31db23e728f
 documentation/LARGE_SCALE_CAMPAIGNS.md	1387	marker	CORRECTED	3	GATE 53(file)	gate-anchored	9fd54805093b
-documentation/LARGE_SCALE_CAMPAIGNS.md	1416	ledger-link	CORRECTION	n/a	-	not-a-marker	dea8d65fba75
 documentation/LARGE_SCALE_CAMPAIGNS.md	1455	marker	CORRECTED	3	GATE 53(file)	gate-anchored	dd7c360d83b0
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	8	marker	Corrected	1	-	reviewed:sentence-already-says-consistency-check-within-the-estimator-family	ba6e5b1a1a02
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	18	marker	Corrected	1	-	reviewed:attribution-already-credits-the-lineage	c428343694d9
@@ -642,21 +639,13 @@ documentation/VERIFY.md	75	marker	Corrected	1	-	reviewed:dated-note-CX-37B-B-giv
 documentation/VERIFY.md	76	marker	CORRECTED	1	-	reviewed:row-already-attributes-to-Yu-Fan-and-scopes-the-12-16-band	9afbbe585ef3
 documentation/VERIFY.md	76	marker	Corrected	1	-	reviewed:row-already-attributes-to-Yu-Fan-and-scopes-the-12-16-band	9afbbe585ef3
 documentation/VERIFY.md	78	marker	Corrected	1	-	reviewed:dated-label;row-already-cites-Lemma-1	ccc7478b2a31
-documentation/VERIFY.md	94	ledger-link	CORRECTION	n/a	-	not-a-marker	82fd885aea7a
-documentation/VERIFY.md	136	ledger-link	CORRECTION	n/a	-	not-a-marker	e11951ceb8c6
 documentation/VERIFY.md	157	marker	CORRECTED	2	-	reviewed:the-sentence-it-withdraws-still-stands-immediately-above-it	b0831baa9ed2
-documentation/VERIFY.md	170	ledger-link	CORRECTION	n/a	-	not-a-marker	8998797ac0e8
-documentation/VERIFY.md	221	ledger-link	CORRECTION	n/a	-	not-a-marker	4d1fd5398386
 documentation/VERIFY.md	692	marker	Corrected	1	-	reviewed:text-already-gives-9-15-7	453d2b32b175
 documentation/VERIFY.md	958	marker	CORRECTED	1	-	reviewed:paragraph-already-says-no-instrument-here-counts-C3-conditioned	fa839526f832
 documentation/VERIFY.md	1023	marker	CORRECTED	1	-	reviewed:text-already-compares-the-Actual-sha256-line	51e29f0a7e61
-documentation/VERIFY.md	1203	ledger-link	CORRECTION	n/a	-	not-a-marker	6a9f28d0e66d
 documentation/VERIFY.md	1235	ledger-link	CORRECTION	n/a	-	not-a-marker	9690cbc0bc97
-documentation/VERIFY.md	1263	ledger-link	CORRECTION	n/a	-	not-a-marker	49199fabbba2
 documentation/VERIFY.md	1285	ledger-link	CORRECTION	n/a	-	not-a-marker	643fc4077a58
-documentation/VERIFY.md	1321	ledger-link	CORRECTION	n/a	-	not-a-marker	f89c6ead5713
 documentation/VERIFY.md	1344	ledger-link	CORRECTION	n/a	-	not-a-marker	5323f5a21fba
-documentation/VERIFY.md	1410	ledger-link	CORRECTION	n/a	-	not-a-marker	7b3b79249876
 documentation/VERIFY.md	1430	marker	Corrected	2	-	reviewed:paragraph-above-still-says-the-witness-row-does-not-exist	4b56db87bbf7
 enumeration/LEADERBOARD.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	7ea8d3dc0dfd
 enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	5534e3ec4680

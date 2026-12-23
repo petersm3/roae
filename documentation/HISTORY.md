@@ -14335,3 +14335,14 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on either page, so no line citation moves. No canonical sha, count, verdict or theorem
   changed. Findings by Claude Fable 5.2 (`claude-fable-5-2`), V12 from its final read of the build; built in an Opus
   lane (claude-opus-5-5). Not reviewed by OpenAI Codex.
+
+## 2026-12-23 — the page notes of CX-37K-A are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37K-B).** The eleven dated notes that CX-37K-A put on LARGE_SCALE_CAMPAIGNS.md and
+  VERIFY.md are removed from the pages; CORRECTIONS.md CX-37K-B records each one word for word. The fixed sentences
+  are not touched, and no line is added or removed.
+- **Tests.** `TestMethodsSweepL1ToL6V1ToV11` retakes its place pins on the lines without the notes, requires that
+  CX-37K-A be named nowhere in the two pages, and pins the new ledger entry and this section. It fails on the parent
+  tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). Not reviewed by OpenAI
+  Codex.
