@@ -14433,3 +14433,11 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   pins of the CRITIQUE.md lines this changes. No line is added or removed on any page. No canonical sha, count,
   verdict or theorem changed. Findings by OpenAI Codex (`gpt-6.2-astra`, `gpt-6.3-astra`) and Claude Fable 5.2
   (`claude-fable-5-2`); built in a Claude Opus 5.5 lane.
+
+## 2026-12-23 — the page notes of CX-37K-F are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37K-G).** The six dated notes that CX-37K-F put on CAPSTONE_GUIDE.md, CRITIQUE.md
+  and LARGE_SCALE_CAMPAIGNS.md are removed from the pages; CORRECTIONS.md CX-37K-G records each one word for word. The
+  reworded sentences are not touched, and no line is added or removed.
+- **Tests.** `TestFactsQ1259Q1334Q1335` retakes its pins on the lines without the notes and requires that CX-37K-F be
+  named nowhere on the three pages. No canonical sha, count, verdict or theorem changed.

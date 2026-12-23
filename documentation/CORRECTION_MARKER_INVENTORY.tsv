@@ -160,11 +160,9 @@ documentation/CLAIM_TO_ARTIFACT.md	43	marker	CORRECTED	1	-	reviewed:row-already-
 documentation/CLAIM_TO_ARTIFACT.md	45	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	f5e69af0e0ab
 documentation/CLAIM_TO_ARTIFACT.md	46	marker	Corrected	1	-	reviewed:row-already-cites-kw_valid-and-kw_no_five	9e353b0b2b4b
 documentation/CLAIM_TO_ARTIFACT.md	48	marker	Corrected	1	-	reviewed:row-already-gives-the-invocation-and-says-the-figures-are-not-reproducible-from-the-tree	51464cd5f30f
-documentation/CRITIQUE.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	d8cbff66a7d9
-documentation/CRITIQUE.md	5	marker	Corrected	1	-	reviewed:note-already-says-the-boundary-minimum-did-not-shift	d8cbff66a7d9
-documentation/CRITIQUE.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	9137259cd5a2
-documentation/CRITIQUE.md	7	marker	CORRECTED	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	9137259cd5a2
-documentation/CRITIQUE.md	7	marker	Correction	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	9137259cd5a2
+documentation/CRITIQUE.md	5	marker	Corrected	1	-	reviewed:note-already-says-the-boundary-minimum-did-not-shift	d8647d325ace
+documentation/CRITIQUE.md	7	marker	CORRECTED	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	ccff84dc426f
+documentation/CRITIQUE.md	7	marker	Correction	1	-	reviewed:update-already-states-minimum-5-and-the-overlap-reading-of-ratio-0.007	ccff84dc426f
 documentation/CRITIQUE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	3df76fd79ac3
 documentation/CRITIQUE.md	33	marker	Corrected	1	-	reviewed:sentence-now-reads-chi-square-invalid-exact-tests-not-run	f7559186adac
 documentation/CRITIQUE.md	35	marker	Corrected	1	-	reviewed:sentence-now-reads-the-full-8x8-grid	ed259a02dbfb
@@ -174,8 +172,7 @@ documentation/CRITIQUE.md	94	marker	Corrected	1	-	reviewed:sentence-now-reads-no
 documentation/CRITIQUE.md	103	ledger-link	CORRECTION	n/a	-	not-a-marker	6a6061129f6b
 documentation/CRITIQUE.md	103	marker	CORRECTED	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	6a6061129f6b
 documentation/CRITIQUE.md	103	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	6a6061129f6b
-documentation/CRITIQUE.md	108	ledger-link	CORRECTION	n/a	-	not-a-marker	d7750072447a
-documentation/CRITIQUE.md	108	marker	Corrected	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	d7750072447a
+documentation/CRITIQUE.md	108	marker	Corrected	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	d5fbd3101417
 documentation/CRITIQUE.md	110	ledger-link	CORRECTION	n/a	-	not-a-marker	1e7dfc4068c5
 documentation/CRITIQUE.md	110	marker	Corrected	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	1e7dfc4068c5
 documentation/CRITIQUE.md	135	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	ee9eb1d91620
@@ -185,7 +182,6 @@ documentation/CRITIQUE.md	158	marker	CORRECTED	1	-	reviewed:proof-already-says-o
 documentation/CRITIQUE.md	226	marker	Corrected	1	-	reviewed:table-already-reads-12/12/8	515c7944c99a
 documentation/CRITIQUE.md	243	marker	Corrected	1	-	reviewed:passage-already-gives-the-circular-14-as-the-circular-reading	1375d35925cf
 documentation/CRITIQUE.md	248	marker	Corrected	1	-	reviewed:sentence-already-says-13:2	d907e831bb97
-documentation/CRITIQUE.md	250	ledger-link	CORRECTION	n/a	-	not-a-marker	2ced1f2bab4b
 documentation/CRITIQUE.md	251	ledger-link	CORRECTION	n/a	-	not-a-marker	8c1aebd68493
 documentation/CRITIQUE.md	269	marker	Corrected	1	-	reviewed:label-only;the-narration-after-it-carries-the-correction	46bddd89bbb5
 documentation/CRITIQUE.md	316	marker	Corrected	1	-	reviewed:sentence-now-says-which-two-statements-survive	51e157d192b4
@@ -302,8 +298,7 @@ documentation/KING_WEN_PROVENANCE.md	234	marker	CORRECTED	1	-	reviewed:dated-not
 documentation/KING_WEN_PROVENANCE.md	234	narration	now reads	1	-	reviewed:dated-note-CX-37B-B-gives-the-new-counts	db633b710d00
 documentation/KING_WEN_PROVENANCE.md	244	marker	Corrected	1	-	reviewed:passage-already-reads-correctly;gating-rule-is-in-VERIFY.md	fea6292056fb
 documentation/LARGE_SCALE_CAMPAIGNS.md	214	marker	CORRECTED	3	GATE 53(file)	gate-anchored	5bb8dd2d7db7
-documentation/LARGE_SCALE_CAMPAIGNS.md	252	ledger-link	CORRECTION	n/a	-	not-a-marker	e6f6f702c0ba
-documentation/LARGE_SCALE_CAMPAIGNS.md	252	marker	CORRECTED	3	GATE 53(file)	gate-anchored	e6f6f702c0ba
+documentation/LARGE_SCALE_CAMPAIGNS.md	252	marker	CORRECTED	3	GATE 53(file)	gate-anchored	4676d3397842
 documentation/LARGE_SCALE_CAMPAIGNS.md	318	marker	CORRECTED	3	GATE 53(file)	gate-anchored	0014b4ed756e
 documentation/LARGE_SCALE_CAMPAIGNS.md	515	marker	CORRECTED	3	GATE 53(file)	gate-anchored	67ff47bed90e
 documentation/LARGE_SCALE_CAMPAIGNS.md	724	marker	CORRECTED	3	GATE 53(file)	gate-anchored	20bb97674e99
@@ -680,7 +675,6 @@ lean/README.md	733	marker	CORRECTED	1	-	reviewed:sentence-above-already-says-def
 lean/README.md	767	ledger-link	CORRECTION	n/a	-	not-a-marker	daf85ff1ad62
 lean/README.md	893	ledger-link	CORRECTION	n/a	-	not-a-marker	00c1e8869f58
 reports/CAPSTONE_GUIDE.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	e9a5687d5cf6
-reports/CAPSTONE_GUIDE.md	243	ledger-link	CORRECTION	n/a	-	not-a-marker	90ad0292ba3e
 reports/CAPSTONE_GUIDE.md	300	marker	Corrected	1	-	reviewed:dated-note-CX-37C-T;the-sentence-already-gives-the-covered-fraction-bounds	4a0a9b4a4056
 reports/CAPSTONE_GUIDE.md	377	marker	Corrected	1	-	reviewed:dated-note-CX-37C-T;the-sentence-already-names-the-tested-number	e987385a80da
 reports/CAPSTONE_GUIDE.md	584	ledger-link	CORRECTION	n/a	-	not-a-marker	5222ba03bd32

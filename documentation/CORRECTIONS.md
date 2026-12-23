@@ -46869,3 +46869,39 @@ No canonical sha, record count, verdict or theorem changed. One count is now att
 prints it. Read word for word before publication by Claude Fable 5.2 (`claude-fable-5-2`), whose reading added
 MCKENNA.md and CITATIONS.md to the places seen, the limit of the log search, and the sentence on which d3 10T file the
 log is of. OpenAI Codex has not read this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-G — the page notes of CX-37K-F are taken off the pages and kept here (reports/CAPSTONE_GUIDE.md; documentation/CRITIQUE.md; documentation/LARGE_SCALE_CAMPAIGNS.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **What changed.** CX-37K-F reworded eight places on seven lines of three pages and put a dated note on
+six of those lines. This entry removes the six notes from the pages and records each one below, word for word. The
+reworded sentences themselves are not touched: after this entry each page reads as CX-37K-F left it, without the note.
+The old wording of every place, the new wording and the reasons are in CX-37K-F above. Line numbers are those of the
+parent tree; no line is added or removed, and each note was the only text taken from its line, together with the one
+space before it.
+
+**The notes, as they stood.**
+- **CAPSTONE_GUIDE.md line 243.** *(reworded 2026-12-23, CX-37K-F: this read "which cannot be used to estimate the
+  full problem's count", an impossibility the tree does not prove. [CORRECTIONS.md](../documentation/CORRECTIONS.md)
+  CX-37K-F quotes the old wording.)*
+- **CRITIQUE.md line 5.** ⚠ *(reworded 2026-12-23, CX-37K-F: this listed c0ec4c3, a fix to the progress output, among
+  the rewrite commits. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*
+- **CRITIQUE.md line 7.** ⚠ *(reworded 2026-12-23, CX-37K-F: this gave the 8 as the count at 11.2T. No 11.2T analyze
+  log is in this repository; the 8 is printed by the d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the
+  old wording.)*
+- **CRITIQUE.md line 108.** ⚠ *(reworded 2026-12-23, CX-37K-F: this gave the 8 as the count at 11.2T; the 8 is printed
+  by the d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*
+- **CRITIQUE.md line 250.** ⚠ *(reworded 2026-12-23, CX-37K-F: this labelled the 8 as 11.2T; the 8 is printed by the
+  d3 10T log. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 252.** ⚠ *(reworded 2026-12-23, CX-37K-F: the 100T log line earlier in this
+  paragraph was labelled §[27], and this sentence said that 158,364 of 158,364 cells "checkpointed at budget", citing
+  a section that records the checkpoint count. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-F quotes the old wording.)*
+
+**Tests and inventories.** `TestFactsQ1259Q1334Q1335` retakes its pins on the lines without the notes and requires
+that CX-37K-F be named nowhere on the three pages. `TestQ1254AnalyzeScope560T` retakes its pin of CRITIQUE.md line 7,
+and the two window pins around CRITIQUE.md lines 5 and 107 are retaken. The reviewed keys of CRITIQUE.md lines 5 and 7
+are re-keyed on the lines as they now stand, and the inventory rows of the notes' links are gone; each verdict was
+read again and stands. The generated files are regenerated and the gate stamp is re-stamped.
+
+No canonical sha, count, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Read before
+publication by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not read this entry. Developed with AI
+assistance (Claude, Anthropic).
