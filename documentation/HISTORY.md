@@ -14441,3 +14441,30 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   reworded sentences are not touched, and no line is added or removed.
 - **Tests.** `TestFactsQ1259Q1334Q1335` retakes its pins on the lines without the notes and requires that CX-37K-F be
   named nowhere on the three pages. No canonical sha, count, verdict or theorem changed.
+
+## 2026-12-23 — ten statements on three front pages: an experiment called queued, a setting called needed for a complete enumeration, 56 table rows and a refresh called pending, three figures, and three wordings
+
+- **Status lines withdrawn (CX-37K-H, F1, F3, F4).** CRITIQUE.md:107 said that a 56 × 10 T per-first-level-branch
+  experiment is queued; it now says that it was queued when the bullet was written (2026-04-29) and is not queued now.
+  The one row of each of the 56 "Sub-branches" tables in LEADERBOARD.md read "Not yet explored in single-branch mode"
+  with the status "Pending"; all 56 first-level branches were run in single-branch mode for the 2026-04-30 regression
+  test, and the row now says that no sub-branch breakdown is archived. LEADERBOARD.md:271 no longer promises a refresh
+  at the d3 partition.
+- **A setting that cannot do what it said (CX-37K-H, F2).** Four branch blocks of LEADERBOARD.md (lines 844, 864, 1066
+  and 1086) said that `SOLVE_HASH_LOG2=24` is needed for a complete enumeration. 2²⁴ is the default initial size of
+  tables that grow, and no first-level branch can be enumerated completely. The lines now say that the stored count,
+  4,194,304, is that run's hash-table capacity and a floor only.
+- **Figures (CX-37K-H, F5, F6, F7).** CRITIQUE.md:107's truncation factor is now ~42,000,000× (664,086,250 / 16), as
+  LEADERBOARD.md has said since CX-35X-I; CRITIQUE.md:454 gives log₂(8!·8!) as 30.6 bits, not 30.7; LEADERBOARD.md:216
+  gives 3.48-3.65 bits at positions 22-31, not 3.45-3.65.
+- **Wordings (CX-37K-H, F8, F9, F10).** README.md:201 says that C4's opening pair is classically attested as well as
+  being King Wen's own, where it said "not extracted" and PROJECT_OVERVIEW.md says "extracted". CRITIQUE.md:351 no
+  longer names a Wilson interval for the null-model table (CX-35T-H). LEADERBOARD.md:42 says that position 1 is fixed
+  by C4's definition, not mathematically forced.
+- **Tests.** `TestFrontSweepF1ToF10` is new and is exact pins: each changed line with the line above and below it, the
+  count of each new string, old strings that must be nowhere in their pages, and the sha256 of the ledger entry and of
+  this section. It lists its in-memory neighbour mutants and controls and fails on the parent tree.
+  `TestBatchQ1247To1253TraversalScope` re-pins its window of CRITIQUE.md:107.
+- No line is added or removed on any page, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings and the new text by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5).

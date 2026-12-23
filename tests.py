@@ -85729,7 +85729,7 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         (SSS, 91, 91, "0555843d8021431a551b818baf8aaec3989107cdae9bd0419440c53927a092cd"),
         (SSS, 113, 113, "2b026be5afd43d217d6944a41f1d92c6652e3c3c7c62d2f092db9ae3ef23f850"),
         (CRIT, 104, 104, "0eec11dc2ba29ad3284e885e4023a211c2bec666f4926c8682215b55fb6bf1a6"),
-        (CRIT, 107, 107, "2be8764c01ca0df027f4cbed2fc6d0345c45909861b80609020356f6207a4d85"),
+        (CRIT, 107, 107, "8c0143d3e64572602deea1eaa1e9724cd387553d9bb8474ced26ce4227cd7cb9"),
         (LB, 28, 30, "9edf509bc6d18de74e9488aebe92cb5a164cddc84313442a7ff6069649e698d0"),
         (GUIDE, 229, 229, "2668b2df35cff72e4d14cf76eac431164200dd0dc2289bf02f8c35f06dfb8747"),
         (BR, 515, 515, "6198d8c73fce9b1bf983675ec213f4c345014ac2a23e0257351e2b22d1dfe1e3"),
@@ -85985,6 +85985,348 @@ class TestBatchQ1247To1253TraversalScope(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestBatchQ1247To1253TraversalScope
+
+
+# Neighbour mutants for TestFrontSweepF1ToF10, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R10  each finding's new text put back to its old text, at its first site, one at a time
+#   M01  F3 put back at the 28th of its 56 rows only; M02 F2 put back at its third site only
+#   V01  the F5 factor ~42,000,000x written ~41,000,000x; V02 the F6 figure 30.6 written 30.5;
+#   V03  the F7 low end 3.48 written 3.47; V04 the F2 capacity 4,194,304 written 4,194,303
+#   S01  a blank line inserted at the top of CRITIQUE.md (every place below moves)
+#   O01  an old F4 sentence appended at the end of LEADERBOARD.md, outside every place
+#   O02  an old F8 phrase appended at the end of README.md
+#   N01  one word of the dated note on LEADERBOARD.md line 216 changed; N02 the note on README.md line 201 removed
+#   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to CRITIQUE.md line 105 (two lines above a place, outside its pin);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to README.md.
+class TestFrontSweepF1ToF10(unittest.TestCase):
+    """Fable front-page sweep F1-F10 (CXA below; state A of two): exact pins for that change, and nothing more.
+    Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the two entry ids
+    and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants, and the same
+    strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each changed line, the sha256 of that line with the one line above and the one line below it,
+        at those line numbers (F1 and F5 share CRITIQUE.md line 107; F2 has four lines and F3 has 56);
+    (2) COUNTS: each new text occurs exactly as many times in its page as the finding has sites (in state A, with
+        the nine dated notes taken out: the note on the first F3 row stands inside the row);
+    (3) ABSENT: each old text occurs zero times in its page once the nine dated notes of this state are taken out
+        (the notes quote some old texts); each note occurs once, on its line;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37K-H', 'CX-37K-I', '2026-12-23'   # renumbered at push time, here and nowhere else in this class
+    CRIT = "documentation/CRITIQUE.md"
+    LB = "enumeration/LEADERBOARD.md"
+    README = "README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    FIXES = (   # (finding, file, old text, new text, number of sites): Fable's text, verbatim
+        ('F1', CRIT,
+         'a 56 × 10 T per-first-level-branch experiment is queued.',
+         'a 56 × 10 T per-first-level-branch experiment was queued when this was written (2026-04-29); it is not queued now.', 1),
+        ('F2', LB,
+         'Needs `SOLVE_HASH_LOG2=24` for complete enumeration.',
+         "The stored count is that run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)).", 4),
+        ('F3', LB,
+         '| *Not yet explored in single-branch mode* | — | — | — | Pending |',
+         '| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |', 56),
+        ('F4', LB,
+         'Pending refresh at d3 partition.',
+         'It has not been refreshed at the d3 partition.', 1),
+        ('F5', CRIT,
+         'was a ~50,000,000× truncation',
+         'was a ~42,000,000× truncation (664,086,250 / 16)', 1),
+        ('F6', CRIT,
+         '≈ 30.7 bits',
+         '≈ 30.6 bits', 1),
+        ('F7', LB,
+         '3.45-3.65 bits',
+         '3.48-3.65 bits', 1),
+        ('F8', README,
+         'is classically attested, not extracted',
+         "is classically attested as well as being King Wen's own", 1),
+        ('F9', CRIT,
+         '(Wilson / 3/N rule mentioned)',
+         '(the 3/N rule of three is given there)', 1),
+        ('F10', LB,
+         'is mathematically forced — it must be ䷀ #1 / ䷁ #2.',
+         "is fixed by constraint C4's definition — it is ䷀ #1 / ䷁ #2 in every valid ordering.", 1),
+    )
+    NOTES = (   # (file, line, the note with %CXA% and %DATE% for the constants)
+        (CRIT, 107,
+         ' ⚠ *(reworded %DATE%, %CXA%: this bullet gave the truncation as "~50,000,000×"; 664,086,250 / 16 is about 4.2×10⁷. It also said that a 56 × 10 T per-first-level-branch experiment "is queued"; no such run is queued. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CRIT, 351,
+         ' ⚠ *(reworded %DATE%, %CXA%: this item said that the null-model table mentions a Wilson interval; the bound given there is the rule of three, not a Wilson interval (CX-35T-H). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CRIT, 454,
+         ' ⚠ *(reworded %DATE%, %CXA%: this read "≈ 30.7 bits"; 2 × log₂(40,320) = 30.598, which rounds to 30.6. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (LB, 42,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that position 1 "is mathematically forced"; it is fixed by C4\'s definition, and the forced-orientation theorem was retracted (CRITIQUE.md, open item 9). [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (LB, 216,
+         ' ⚠ *(reworded %DATE%, %CXA%: this read "3.45-3.65 bits"; the table above gives 3.4777 as the lowest value at positions 22-31. [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (LB, 271,
+         ' ⚠ *(reworded %DATE%, %CXA%: this ended "Pending refresh at d3 partition."; no plan for that refresh is on record. [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (LB, 351,
+         ' ⚠ *(reworded %DATE%, %CXA%: this row, and the same row in the other 55 branch blocks, read "Not yet explored in single-branch mode" with the status "Pending"; all 56 first-level branches were run in single-branch mode for the 2026-04-30 regression test (the note near the top of this page). [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (LB, 844,
+         ' ⚠ *(reworded %DATE%, %CXA%: this line, and the same line in three other branch blocks, read "Needs `SOLVE_HASH_LOG2=24` for complete enumeration"; 2²⁴ is already the default initial size of tables that grow, and no first-level branch can be enumerated completely at any setting. [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (README, 201,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that C4\'s opening pair "is classically attested, not extracted"; the pair is King Wen\'s own and is also classically attested, and PROJECT_OVERVIEW.md calls C4 extracted from King Wen. [CORRECTIONS.md](documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+    )
+    PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
+        (CRIT, 107, 'c09ac71e9fcb431b3d338251e2f9831ad62a3c180dc46b1b659afff8522d6f82'),
+        (CRIT, 351, 'e18892b2fc8084e52b5021520dd49912f2392c6701be4257ebce08366eff83a9'),
+        (CRIT, 454, '80ae47703f410ab6188c3cfeef69fac6eea3c17f0d6872e94232f1acf3e1205f'),
+        (LB, 42, '923a5050cac9c4c39c8c9a991fdd3737cc9bf548305392ce50bb83caf2c0f10d'),
+        (LB, 216, '49057fb50a0a35804ec58b6065c36e2e88b48a8d0f7beb1ca771478ec8e67677'),
+        (LB, 271, '777c5f522b06db19ef620332fee8ff2382c001b3f77cab007a974f8d47649d07'),
+        (LB, 351, '1d790baad7b086de0a32a127e458be8f1f44dcc70cc1cf7dd954f175f5e7dfc2'),
+        (LB, 368, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 385, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 402, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 419, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 436, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 453, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 470, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 487, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 504, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 521, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 538, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 557, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 576, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 595, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 614, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 633, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 652, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 671, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 690, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 707, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 724, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 741, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 758, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 777, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 796, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 813, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 830, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 844, '63dfcfebd038378efd999236420ed8d7e437d0611b71bb5d0aac3d8fc9ffe8a1'),
+        (LB, 850, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 864, '4e4d3f7eaffe8295d459507233171932f69d05d0219eb06789de9078961b9f11'),
+        (LB, 870, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 889, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 908, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 927, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 946, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 965, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 984, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1001, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1018, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1035, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1052, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1066, '7cb96bb5345f92c7db4e6cbeb3040b717f52b4efdd2077d8beaf1059b209cfdf'),
+        (LB, 1072, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1086, '6f961abad4c7419a18fb558a29379143b5afe67290959ff5086b95b5aba61134'),
+        (LB, 1092, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1111, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1130, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1147, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1164, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1183, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1202, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1221, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1240, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1259, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1278, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1295, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1312, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1329, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (LB, 1346, '38380e9b98efff5442373c492d2fcf4384f6ef6b5fa670227576aaf91f79e68e'),
+        (README, 201, 'c77474ededf4d94797e78f028df42df579343189b963bb61df7733e44da7575d'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — ten statements on three front pages',
+         '5e55a37bd9176920c642fe4217653f172dc289fd86aecf0e866123824db8ca99'),
+        (HIST, '## %DATE% — ten statements on three front pages',
+         '161255fc59cf714364e281d75f31ff8a8f48e02d6d0d816cb52c8c3bf3f209ce'),
+    )
+    STATE = 'A'
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.CRIT, self.LB, self.README, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        pages = {rel: tree[rel] for rel in (self.CRIT, self.LB, self.README)}
+        for rel, ln, note in self.NOTES:
+            note = self._fill(note)
+            if self.STATE == "A":
+                lines = tree[rel].split("\n")
+                if tree[rel].count(note) != 1 or ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE of %s line %d is not there once, on its line" % (rel, ln))
+                pages[rel] = pages[rel].replace(note, "")
+            else:
+                flat = " ".join(tree[self.LEDGER].split())
+                if rel == self.README:   # README.md's root-relative link is rebased (../) in the ledger
+                    note = note.replace("](documentation/", "](../documentation/")
+                if flat.count(" ".join(note.split())) != 1:
+                    P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
+        for fid, rel, old, new, n in self.FIXES:
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if pages[rel].count(old):
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        if self.STATE == "B":
+            for rel in (self.CRIT, self.LB, self.README):
+                if self.CXA in tree[rel]:
+                    P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0, nth=1):
+        """Replace the nth occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = start - 1
+        for _ in range(nth):
+            i = tree[rel].find(old, i + 1)
+            self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, old=old, new=new: self._rep(t, rel, new, old)))
+        F = {f[0]: f for f in self.FIXES}
+        M.append(("M01", lambda t: self._rep(t, self.LB, F["F3"][3], F["F3"][2], nth=28)))
+        M.append(("M02", lambda t: self._rep(t, self.LB, F["F2"][3], F["F2"][2], nth=3)))
+        M.append(("V01", lambda t: self._rep(t, self.CRIT, "~42,000,000×", "~41,000,000×")))
+        M.append(("V02", lambda t: self._rep(t, self.CRIT, "≈ 30.6 bits", "≈ 30.5 bits")))
+        M.append(("V03", lambda t: self._rep(t, self.LB, "3.48-3.65 bits", "3.47-3.65 bits")))
+        M.append(("V04", lambda t: self._rep(t, self.LB, "(2²² = 4,194,304)", "(2²² = 4,194,303)")))
+
+        def s01(t):
+            t[self.CRIT] = "\n" + t[self.CRIT]
+        M.append(("S01", s01))
+        M.append(("O01", lambda t: t.__setitem__(self.LB, t[self.LB] + F["F4"][2] + "\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.README, t[self.README] + F["F8"][2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.LB, "as the lowest value at positions 22-31.",
+                                                 "as the lowest value of positions 22-31.")))
+            M.append(("N02", lambda t: self._rep(t, self.README, self._fill(self.NOTES[-1][2]), "")))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.CRIT, t[self.CRIT] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "as the lowest value at positions 22-31.", "as the lowest value of positions 22-31.", i)
+            M.append(("N02", n02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "41,505,391", "41,505,390", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**Status lines withdrawn (", "**Status lines withdrawm (", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("H02", h02))
+
+            def l04(t):   # the README.md note quoted in the ledger with its link not rebased
+                rel, i = self._sec_start(t, 2)
+                j = t[rel].find("**README.md line 201.**", i)
+                self.assertGreaterEqual(j, 0, "mutant precondition: README.md bullet")
+                self._rep(t, rel, "](../documentation/CORRECTIONS.md)", "](documentation/CORRECTIONS.md)", j)
+            M.append(("L04", l04))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nFRONTFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.CRIT, 105, lambda l: l + " later")                      # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.README] = t[self.README] + "A later line.\n"                       # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestFrontSweepF1ToF10
 
 
 # Neighbour mutants for TestQ1328SampleScope, listed before the class.

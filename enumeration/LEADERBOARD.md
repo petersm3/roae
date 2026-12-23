@@ -39,7 +39,7 @@ For formal definitions, see [SPECIFICATION.md](../documentation/SPECIFICATION.md
 ## How constrained is each position?
 
 The King Wen sequence arranges 32 hexagram pairs in order. Position 1 (the opening
-pair) is mathematically forced — it must be ䷀ #1 / ䷁ #2.
+pair) is fixed by constraint C4's definition — it is ䷀ #1 / ䷁ #2 in every valid ordering. ⚠ *(reworded 2026-12-23, CX-37K-H: this said that position 1 "is mathematically forced"; it is fixed by C4's definition, and the forced-orientation theorem was retracted (CRITIQUE.md, open item 9). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
 But how free are the remaining 31 positions? The table below shows what the
 enumeration has found so far.
 
@@ -213,7 +213,7 @@ interacts very differently with different position-2 pairs.
   of the corrected 742M valid orderings. Per-position Shannon entropy on 742M shows the cascade
   region (positions 4-20) carries 0.28-1.54 bits each (1.72 until 2026-09-24; the run's maximum is 1.5392 at position 19) — heavily constrained but not deterministic;
   every reachable first-level branch admits 2-29 distinct pair sequences across positions 3-19.
-  Positions 22-31 carry 3.45-3.65 bits each. What patterns govern King Wen's specific choices
+  Positions 22-31 carry 3.48-3.65 bits each. ⚠ *(reworded 2026-12-23, CX-37K-H: this read "3.45-3.65 bits"; the table above gives 3.4777 as the lowest value at positions 22-31. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)* What patterns govern King Wen's specific choices
   across the full 32 positions remains open.
 
 ---
@@ -268,7 +268,7 @@ is never lost.
 
 Older figures (742M hash-table-bug, 31.6M filename-collision-bug) superseded. See [HISTORY.md](../documentation/HISTORY.md) for full forensic history.
 
-**Branch-level table below is from an earlier enumeration era and uses `sub_P2_O2.bin` keying (d2). Per-branch counts are approximate; canonical shard counts differ slightly. Pending refresh at d3 partition.**
+**Branch-level table below is from an earlier enumeration era and uses `sub_P2_O2.bin` keying (d2). Per-branch counts are approximate; canonical shard counts differ slightly. It has not been refreshed at the d3 partition.** ⚠ *(reworded 2026-12-23, CX-37K-H: this ended "Pending refresh at d3 partition."; no plan for that refresh is on record. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
 
 ## Branch table
 
@@ -348,7 +348,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* ⚠ *(reworded 2026-12-23, CX-37K-H: this row, and the same row in the other 55 branch blocks, read "Not yet explored in single-branch mode" with the status "Pending"; all 56 first-level branches were run in single-branch mode for the 2026-04-30 regression test (the note near the top of this page). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)* | — | — | — | — |
 
 </details>
 
@@ -365,7 +365,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -382,7 +382,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -399,7 +399,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -416,7 +416,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -433,7 +433,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -450,7 +450,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -467,7 +467,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -484,7 +484,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -501,7 +501,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -518,7 +518,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -535,7 +535,7 @@ This is the subtree containing the actual historical King Wen sequence.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -554,7 +554,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -573,7 +573,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -592,7 +592,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -611,7 +611,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -630,7 +630,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -649,7 +649,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -668,7 +668,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -687,7 +687,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -704,7 +704,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -721,7 +721,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -738,7 +738,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -755,7 +755,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -774,7 +774,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -793,7 +793,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -810,7 +810,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -827,7 +827,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -841,13 +841,13 @@ Every explored path in this subtree violated the complement distance constraint.
 | 178,571,429,312 | 2,593,230,172 | 4,194,304 | 0/54 |
 
 One of the densest branches — 1.45% of explored nodes produced valid solutions.
-Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
+The stored count is that run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)). ⚠ *(reworded 2026-12-23, CX-37K-H: this line, and the same line in three other branch blocks, read "Needs `SOLVE_HASH_LOG2=24` for complete enumeration"; 2²⁴ is already the default initial size of tables that grow, and no first-level branch can be enumerated completely at any setting. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37K-H quotes the old wording.)*
 
 <details><summary>Sub-branches (click to expand)</summary>
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -861,13 +861,13 @@ Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
 | 178,571,429,305 | 2,595,024,760 | 4,194,304 | 0/54 |
 
 One of the densest branches — 1.45% of explored nodes produced valid solutions.
-Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
+The stored count is that run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)).
 
 <details><summary>Sub-branches (click to expand)</summary>
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -886,7 +886,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -905,7 +905,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -924,7 +924,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -943,7 +943,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -962,7 +962,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -981,7 +981,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -998,7 +998,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1015,7 +1015,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1032,7 +1032,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1049,7 +1049,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1063,13 +1063,13 @@ Every explored path in this subtree violated the complement distance constraint.
 | 170,180,026,818 | 7,172,236,093 | 4,194,304 | 0/54 |
 
 One of the densest branches — 4.21% of explored nodes produced valid solutions.
-Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
+The stored count is that run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)).
 
 <details><summary>Sub-branches (click to expand)</summary>
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1083,13 +1083,13 @@ Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
 | 178,571,429,308 | 4,220,486,108 | 4,194,304 | 0/54 |
 
 One of the densest branches — 2.36% of explored nodes produced valid solutions.
-Needs `SOLVE_HASH_LOG2=24` for complete enumeration.
+The stored count is that run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md)).
 
 <details><summary>Sub-branches (click to expand)</summary>
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1108,7 +1108,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1127,7 +1127,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1144,7 +1144,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1161,7 +1161,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1180,7 +1180,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1199,7 +1199,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1218,7 +1218,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1237,7 +1237,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1256,7 +1256,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1275,7 +1275,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1292,7 +1292,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1309,7 +1309,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1326,7 +1326,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 
@@ -1343,7 +1343,7 @@ Every explored path in this subtree violated the complement distance constraint.
 
 | Position 3 pair | Nodes | C3-valid | Solutions | Status |
 |:---------------|------:|---------:|----------:|:------:|
-| *Not yet explored in single-branch mode* | — | — | — | Pending |
+| *No sub-branch breakdown is archived for this run (note (2) at the end of this page)* | — | — | — | — |
 
 </details>
 

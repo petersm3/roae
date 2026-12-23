@@ -46905,3 +46905,80 @@ read again and stands. The generated files are regenerated and the gate stamp is
 No canonical sha, count, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Read before
 publication by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not read this entry. Developed with AI
 assistance (Claude, Anthropic).
+
+## CX-37K-H — ten statements on three front pages: an experiment called queued, a setting called needed for a complete enumeration, 56 table rows and a refresh called pending, three figures, and three wordings (documentation/CRITIQUE.md; enumeration/LEADERBOARD.md; README.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read six front pages at commit `25a09fdf` and
+checked their statements against the tree (findings F1 to F10). Fable gave the old and new text of each finding; the
+new text here is Fable's, word for word. Line numbers are those of the parent tree. No line is added to or removed
+from any page, so no line citation moves. Each changed line carries a dated note that points to this entry; for F2 and
+F3, which change one string at several places, only the first place carries the note.
+
+**What was published, and what it says now.**
+- **F1. CRITIQUE.md line 107, the last sentence but one.** Was: "a 56 × 10 T per-first-level-branch experiment is
+  queued." Now: "a 56 × 10 T per-first-level-branch experiment was queued when this was written (2026-04-29); it is
+  not queued now." The bullet is dated 2026-04-29. HISTORY.md then turned the next step into the 560T canonical run
+  (56 × 10 T per first-level branch), which was established on 2026-06-08, and PROJECT_OVERVIEW.md and LEADERBOARD.md
+  say that 560T is the deepest canonical and that a deeper run is not planned. No queue entry for the experiment is
+  on record. This entry does not say whether the 560T run answered the question of the laggards.
+- **F2. LEADERBOARD.md lines 844, 864, 1066 and 1086** (the branch blocks of ䷢䷣ #35 / #36, ䷣䷢ #36 / #35, ䷰䷱ #49 /
+  #50 and ䷱䷰ #50 / #49). Was: "Needs `SOLVE_HASH_LOG2=24` for complete enumeration." Now: "The stored count is that
+  run's hash-table capacity (2²² = 4,194,304), a floor only. No first-level branch can be enumerated completely
+  ([SEARCH_SPACE_SIZE.md](../documentation/SEARCH_SPACE_SIZE.md))." The sentence was false twice. solve.c lines 83 to
+  85 say that 2²⁴ is the default size of the hash tables, that the tables double when they are three quarters full,
+  and that `SOLVE_HASH_LOG2` sets the initial size, not a ceiling. And no setting allows a complete enumeration of a
+  first-level branch: line 3 of the same page says that exhaustion is infeasible at any budget, and
+  SEARCH_SPACE_SIZE.md puts the smallest branch at 1.2×10²⁷ canonical orderings or more. The stored count of each of
+  the four blocks is 4,194,304.
+- **F3. LEADERBOARD.md, the one row of each of the 56 "Sub-branches" tables** (lines 351 to 1346). Was: "| *Not yet
+  explored in single-branch mode* | — | — | — | Pending |" Now: "| *No sub-branch breakdown is archived for this run
+  (note (2) at the end of this page)* | — | — | — | — |" The note near the top of the page records that the
+  2026-04-30 regression test merged 56 first-level `--branch p1 o1` reconstruction layers, so every first-level branch
+  was run in single-branch mode. "Pending" promised a refresh that note (2) says cannot be made from this repository.
+- **F4. LEADERBOARD.md line 271, the last sentence.** Was: "Pending refresh at d3 partition." Now: "It has not been
+  refreshed at the d3 partition." No plan for the refresh is on record, and note (2) and line 257 of the page say that
+  the command that made the table and its receipt are not archived.
+- **F5. CRITIQUE.md line 107, the fourth sentence.** Was: "was a ~50,000,000× truncation" Now: "was a ~42,000,000×
+  truncation (664,086,250 / 16)". 664,086,250 / 16 = 41,505,391, about 4.2×10⁷. LEADERBOARD.md line 10 has carried
+  this correction since 2026-11-01 (CX-35X-I); this copy of the figure was not changed then.
+- **F6. CRITIQUE.md line 454.** Was: "≈ 30.7 bits" Now: "≈ 30.6 bits". 2 × log₂(40,320) = 30.598, which rounds to
+  30.6. The page copied the figure from a print string of solve.py; that string and the archived log that holds it are
+  not changed here.
+- **F7. LEADERBOARD.md line 216.** Was: "3.45-3.65 bits" Now: "3.48-3.65 bits". The page's own table (lines 69 to 78)
+  gives 3.4777 to 3.6450 bits at positions 22 to 31, and it matches section [2] of
+  `enumeration/analyze_sec25fix_742M.txt` row for row.
+- **F8. README.md line 201.** Was: "is classically attested, not extracted" Now: "is classically attested as well as
+  being King Wen's own". PROJECT_OVERVIEW.md line 22 says that C4 to C7 were extracted from King Wen, and the README
+  said that C4's opening pair was not extracted. SPECIFICATION.md lines 69 to 70 say that the choice of C4's pair is
+  classically attested and that its orientation is this project's definition. The pair is King Wen's own, so both
+  hold. Fable recommended this one-line change over a change to PROJECT_OVERVIEW.md, which would leave two other
+  pages (GUIDE.md line 208 and CRITIQUE.md line 251) with the opposite reading.
+- **F9. CRITIQUE.md line 351, open item 10.** Was: "(Wilson / 3/N rule mentioned)" Now: "(the 3/N rule of three is
+  given there)". Line 129 of the page says that the bound in the null-model table is the rule of three and not a
+  Wilson interval (corrected 2026-10-17, CX-35T-H).
+- **F10. LEADERBOARD.md line 42.** Was: "is mathematically forced — it must be ䷀ #1 / ䷁ #2." Now: "is fixed by
+  constraint C4's definition — it is ䷀ #1 / ䷁ #2 in every valid ordering." SOLVE_SUMMARY.md says that position 1 is
+  fixed by C4's definition and that the starting orientation is definitional, not forced; CRITIQUE.md open item 9
+  records the retraction of the forced-orientation theorem.
+
+**How each was graded.** Fable graded F1, F2 and F3 P0: a present-tense statement that the tree's own evidence
+contradicts. The three are status lines on older text; none touches a headline count, canonical sha, estimate or
+theorem. F4 is P1, a promise with no support on record. F5 to F10 are P2.
+
+**The marker inventory.** The notes' links add rows of the kind `ledger-link` to
+`documentation/CORRECTION_MARKER_INVENTORY.tsv`.
+
+**Not changed.** No canonical sha, count, verdict or theorem. The stored counts of the branch table and the branch
+blocks stand as published. The print string in solve.py that gives 30.7 bits is a separate follow-up; the archived
+log stays as recorded. Seen and left to their own rows: the unsourced "8 at 11.2T" of CRITIQUE.md lines 7, 108 and
+250 (backlog Q-1334); the dated in-page notes of these pages (Q-1326); and the cloud words and run-folder names
+(Q-1217).
+
+**Tests.** `TestFrontSweepF1ToF10` in tests.py is new and is exact pins: the sha256 of each changed line with the line
+above and the line below it, the count of each new string in its page, the old strings that must be nowhere in their
+pages, and the sha256 of this entry and of its HISTORY.md section. It lists its in-memory neighbour mutants and
+controls, and it fails on the parent tree. `TestBatchQ1247To1253TraversalScope` re-pins its window of CRITIQUE.md
+line 107, which this entry changes. It does not check truth or rendering.
+
+Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
