@@ -14550,3 +14550,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page. No canonical sha, headline count, verdict or theorem changed. Three figures
   in running prose did: a line count, a rounded floor and a token count. Found and worded by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-22 — the n=31 ladder run's README no longer points to a rights notice the repository does not have
+
+- **Rights pointer (Q-1341, CX-37K-N).** The "Rights" section of `runs/20260906_kc_ladders_n31/README.md` told the
+  reader to see the project's rights notice before redistributing a ladder. No such notice exists in the repository.
+  The pointer is removed. The section now keeps only its sentence about the code, which is unchanged. The old
+  statements that the ladder data is not public domain and that a published digest places no rights claim on it are
+  removed too, and nothing is put in their place. The section is two lines shorter, so the later lines of the README
+  move up by two.
+- **Tests.** `TestBatchQ1341D919LadderRightsPointer` is new and is exact pins, with neighbour mutants. It fails on the
+  parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Finding by OpenAI Codex (`gpt-6-astra`),
+  F10-006#2; the operator chose the wording. Drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
+  this section.

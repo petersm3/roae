@@ -195,9 +195,7 @@ layer. They constrain the files collectively and do not pin individual entries.
 
 ## Rights
 
-The **code** in this repository is public domain. The **ladder data these fingerprint is not** — see
-the project's rights notice before redistributing any ladder you obtain. Publishing a digest places
-no rights claim on it and grants none.
+The **code** in this repository is public domain.
 
 ## Dated notes (2026-10-22)
 

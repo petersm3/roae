@@ -47499,3 +47499,36 @@ second-read B2) and row D638 of `TestBatchQ1049R` (TR-12 line 354, second-read C
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose two reads gave
 the replacement wording. The earlier charges named above are OpenAI Codex's (gpt-6-astra, final review). Built in a
 Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37K-N — the n=31 ladder run's README pointed to a rights notice the repository does not have (runs/20260906_kc_ladders_n31/README.md; tests.py)
+
+**2026-12-22.** **Source.** OpenAI Codex (gpt-6-astra), F10-006#2 in the fix-verification round of its final review
+(backlog Q-1341, row D919). CX-36B-C names an F10-006#2 among the rights questions held for the operator, with another
+subject (the basis for shipping the A102241 term list); that is the finding with the same number from the earlier
+round, not this one. Claude Fable 5.2 found this finding still live on 2026-12-22 and held it for the operator.
+Codex's finding asked for the notice to be made available and linked. The operator decided the same day to remove the
+pointer instead, and chose the wording: the section keeps only its first sentence.
+
+**What was published, and what it says now.** The "Rights" section of `runs/20260906_kc_ladders_n31/README.md` (lines
+198-200) told the reader to see "the project's rights notice" before redistributing a ladder. The repository has no
+such notice, and the README gave no link, so the pointer led nowhere. The old wording also said that the ladder data
+is not public domain, and that publishing a digest places no rights claim on it and grants none. Both statements are
+removed, and nothing is put in their place.
+- Was: "The **code** in this repository is public domain. The **ladder data these fingerprint is not** — see the
+  project's rights notice before redistributing any ladder you obtain. Publishing a digest places no rights claim on
+  it and grants none."
+- Now: "The **code** in this repository is public domain."
+
+The sentence about the code is unchanged; it is now the whole section. The section is two lines shorter, so every
+later line of the README moves up by two. The two generated files that record line numbers of this README,
+`documentation/CORRECTIONS_INVENTORY.tsv` and `documentation/CORRECTION_MARKER_INVENTORY.tsv`, are regenerated. The
+README's dated notes are not touched. This entry asserts no rights and decides nothing about them.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestBatchQ1341D919LadderRightsPointer` pins the section from its heading to the next heading, requires
+the old phrases to occur nowhere in the README, and pins this entry and its HISTORY.md section. In memory it applies
+neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+
+Drafted in an Opus lane (claude-opus-5-5). The finding is OpenAI Codex's (gpt-6-astra); the operator chose the
+wording. OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

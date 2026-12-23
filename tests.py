@@ -88940,6 +88940,199 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
 # end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
 
 
+# Neighbour mutants for TestBatchQ1341D919LadderRightsPointer, listed before the class.
+# Each is applied in memory to the text of the three files and must be reported by _problems; the controls must not be.
+#   R01  the old three lines put back in place of the one sentence (the change reverted)
+#   R02  the old claim put back after the sentence: "The **ladder data these fingerprint is not**."
+#   W01  the bold taken off "**code**"; W02 a new statement added after the sentence (a digest sentence)
+#   W03  the unchanged sentence about the code edited ("public domain" -> "public-domain")
+#   A01  "the project's rights notice" appended at the end of the README, outside the pinned window
+#   S01  a blank line inserted above the "## Rights" heading (the window moves one line down)
+#   S02  a line added to the section after the sentence (the next heading moves out of the window)
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  a second copy of the entry's heading put at byte zero of the ledger
+#   H01  one word of the HISTORY.md section changed
+#   T01  the date of the entry written as the literal token <DATE>
+# Controls (none reported): C01 a word appended to README line 194 (outside the window); C02 a later "## " section
+# appended to the ledger and to HISTORY.md; C03 a later line appended to the README.
+
+
+class TestBatchQ1341D919LadderRightsPointer(unittest.TestCase):
+    """Q-1341 row D919 (CX below): exact pins for that change, and nothing more. Every file is read as bytes and
+    decoded as UTF-8 with no newline conversion. Before hashing, the entry id, the date and the backlog row (CX, DATE,
+    ROW) are written as fixed tokens, so renumbering those three constants, and the same strings in the ledger and
+    HISTORY.md, needs no re-pin. A pinned text that already holds one of the three tokens in its literal form matches
+    no pin.
+    What is asserted:
+    (1) PLACES: the sha256 of runs/20260906_kc_ladders_n31/README.md lines 196-200 (the "Rights" heading, the blank
+        line, the one sentence the section keeps, the blank line and the next heading);
+    (2) ABSENT: each phrase occurs zero times anywhere in the README;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the
+        HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first find
+    the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; any rights question; any line of the README outside the window, apart
+    from the ABSENT phrases; any other file. A later change inside the window or a pinned section needs the class
+    changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, on the form of
+    TestBatchQ1247To1253TraversalScope; the finding is OpenAI Codex's (F10-006#2); the operator chose the README
+    wording."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE, ROW = "CX-37K-N", "2026-12-22", "Q-1341"
+    README = "runs/20260906_kc_ladders_n31/README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, first line, last line, sha256 of lines first-1 .. last+1)
+        (README, 197, 199, "edd2e369728effb02d14eef5e8eda813197f98d825cd730c488a4bbeb73a9b38"),
+    )
+    ABSENT = (
+        (README, "rights notice"),
+        (README, "before redistributing"),
+        (README, "ladder data these fingerprint"),
+        (README, "places no rights claim"),
+        (README, "grants none"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — the n=31 ladder run's README pointed to a rights notice the repository does not have",
+         "c18058dfe54659c5b27cb93d6d856abef0246d03dae1e8c6e783af1a27bbfa44"),
+        (HIST, "## %DATE% — the n=31 ladder run's README no longer points to a rights notice the repository does not have",
+         "e6f8f32c66d7d244b2d0318caf1d564162f21e0ed6fc39802a713e9d2575c3c6"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").replace(self.ROW, "<ROW>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>", "<ROW>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.README, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(phrase)
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, n, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = tree[rel].find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: section %d not found" % k)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        R = self.README
+        M = []
+        M.append(("R01", lambda t: self._rep(t, R,
+            "repository is public domain.\n",
+            "repository is public domain. The **ladder data these fingerprint is not** — see\nthe project's rights"
+            " notice before redistributing any ladder you obtain. Publishing a digest places\nno rights claim on it and"
+            " grants none.\n")))
+        M.append(("R02", lambda t: self._rep(t, R, "repository is public domain.\n",
+                                             "repository is public domain. The **ladder data these fingerprint is"
+                                             " not**.\n")))
+        M.append(("W01", lambda t: self._rep(t, R, "The **code** in this", "The code in this")))
+        M.append(("W02", lambda t: self._rep(t, R, "repository is public domain.\n",
+                                             "repository is public domain. A digest carries no rights.\n")))
+        M.append(("W03", lambda t: self._rep(t, R, "repository is public domain.", "repository is public-domain.")))
+        M.append(("A01", lambda t: t.__setitem__(R, t[R] + "See the project's rights notice.\n")))
+        M.append(("S01", lambda t: self._rep(t, R, "\n## Rights\n", "\n\n## Rights\n")))
+        M.append(("S02", lambda t: self._rep(t, R, "repository is public domain.\n",
+                                             "repository is public domain.\nMore.\n")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "so the pointer led nowhere", "so the pointer led elsewhere", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + " (copy)\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            t[self.LEDGER] = self._fill(self.SECTIONS[0][1]) + " (copy)\n\n" + t[self.LEDGER]
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "The pointer is removed.", "The pointer is kept.", i)
+        M.append(("H01", h01))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.**" % self.DATE, "**<DATE>.**", i)
+        M.append(("T01", t01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nD919_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        lines = t[self.README].split("\n")
+        lines[193] = lines[193] + " later"                                        # C01
+        t[self.README] = "\n".join(lines)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.README] = t[self.README] + "A later line.\n"                        # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestBatchQ1341D919LadderRightsPointer (Q-1341, CX-37K-N)
+
+
 # Neighbour mutants for TestMethodsSweepS1ToSP2, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R19  each fix's new text put back to its old text, one at a time
