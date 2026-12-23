@@ -81105,8 +81105,9 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
     SATCLI = "documentation/SAT_CLI.md"
     METHODS = "reports/METHODS.md"
     CITATIONS = "documentation/CITATIONS.md"
-    PINS = ("R1", "R2", "order", "R3", "R4", "R5", "R6", "R7", "C1", "C3", "C4", "R8", "gate77", "C2",
-            "readme:block-sha", "satcli:block-sha", "citations:block-sha", "M1", "S1-S5", "placeholder")
+    PINS = ("R1", "R2", "order", "R3", "R4", "R5", "R6", "R7", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "C1",
+            "C3", "C4", "C5", "C6", "R8", "gate77", "C2", "readme:block-sha", "satcli:block-sha", "citations:block-sha",
+            "M1", "S1-S5", "placeholder")
     H_PINS = "\n### Lean checker source pins\n"
     H_TRUST = "\n### What the two Lean 4 checkers trust\n"
     H_PATH = ("\n## Verification pathways — what checked each kind of result, what it trusts, "
@@ -81117,11 +81118,29 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
         ("R5", "No run checked a certificate inside the Lean kernel."),
         ("R6", "**Replaying a certificate inside the Lean kernel** — not done."),
         ("R7", "(`Lean.Meta.nativeEqTrue` in the Lean v4.31.0 source; read there, not measured by a run of ours)"),
+        # Q-1226 to Q-1228, Q-1230 (CX-37J-Z): one pin for each sentence those rows changed or added
+        ("R9", "the Lean compiler and runtime, and file I/O are trusted (the `MainPad.lean` header also lists the "
+               "library's LRAT parser, and says a defect there is harmless, since `check_sound` holds for every proof);"),
+        ("R10", "and the runners `scripts/lrat_run.py` and `scripts/cake_lpr_run.py` rebuild it and require the sha256 "
+                "the run recorded. For a cover certificate, it is that source CNF plus one clause per piece, written by "
+                "`scripts/cover_cert_emit.py`."),
+        ("R11", "measured with a hand-written Python port of the model's clauses (`scripts/k37_isclause_port.py`) at "
+                "seven rungs, n = 3, 4, 6, 7, 9, 10 and 12"),
+        ("R12", "- **The King Wen over-constraint control** — run beside every certificate replay in `verify_all.sh`"),
+        ("R13", "- **A proof by hand** — the two-line parity proofs, which METHODS places on rung 1"),
+        ("R14", "for the Lean checker, its DIMACS parser, the Lean compiler and runtime, and file I/O"),
+        ("R15", "(for the LRAT checker, the two parsers and the file I/O named in the Lean 4 column paragraph"),
     )
     SATCLI_ONCE = (
         ("C1", "**What the Lean 4 checkers trust (added "),
         ("C3", "That is the same kind of extra trust a `native_decide` proof carries"),
         ("C4", "No run checked a certificate inside the Lean kernel."),
+        # CX-37J-Z (Fable's fix 2): SAT_CLI lines 219 and 1110-1111, the same trust list; both lie outside the hashed span
+        ("C5", "the Lean compiler and runtime, and file I/O (the `MainPad.lean` header also lists the library's LRAT "
+               "parser, and says a defect there is harmless, since `check_sound` holds for every proof). The leg is"),
+        ("C6", "`scripts/lratcheck/Main.lean`, the Lean compiler and runtime, and file I/O (that file's header also lists "
+               "the library's LRAT parser; the `MainPad.lean` header says a defect there is harmless, since "
+               "`check_sound` holds for every proof); for the CPOG checker,"),
     )
     SOURCE_ONCE = (
         ("scripts/lratcheck/Main.lean", "theorem lratcheck_relies_on (proof : Array LRAT.IntAction) (cnf : CNF Nat) :"),
@@ -81136,7 +81155,7 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
           "Q-1095).\n")
     CIT_END = "\n\n### Information theory (description length / MDL)\n"
     PLACEHOLDER = r"@@[A-Z0-9_]+@@"
-    README_BLOCK_SHA = "98e1e0e4998b08d0ab6f2731a344016f1876be69d3dbe681e3402fecf96bba1f"
+    README_BLOCK_SHA = "06cb24295326e245aa31119e2ff62c05e585afc26b4189d26debddb0f9a2ced6"   # re-pinned for CX-37J-Z
     SATCLI_BLOCK_SHA = "14cac13af266986bd1aa31a14a9caf44aa0b005cbfb2f1fd3ade2f2bc70f6098"
     CITATIONS_BLOCK_SHA = "ec686368a640ac380ba15eb9ab7d2dae01a3e3f6da46dbab0e5a41c714ce3b2c"
 
@@ -81238,6 +81257,33 @@ class TestTrustAndPathwaysQ1095Q1102(unittest.TestCase):
         mut("methods", self.M1, "CX-35T-I).\n", ["methods:M1"])
         mut("citations", '<a id="lammich2017"></a>\n', '<a id="lammich2018"></a>\n',
             ["citations:block-sha"])
+        # CX-37J-Z: each changed sentence put back as it stood at 6ac67c4a. Line 217 lies above the hashed span.
+        mut("readme", "the DIMACS parser in `MainPad.lean`, the Lean compiler and runtime, and file I/O are trusted (the "
+            "`MainPad.lean` header also lists the library's LRAT parser, and says a defect there is harmless, since "
+            "`check_sound` holds for every proof);",
+            "the DIMACS parser in `MainPad.lean`, the library's LRAT parser and the Lean compiler and runtime are "
+            "trusted;", ["readme:R9"])
+        mut("readme", "the two parsers and the file I/O named in the Lean 4 column paragraph",
+            "the two parsers named in the Lean 4 column paragraph", ["readme:R15", "readme:block-sha"])
+        mut("satcli", "\nthe Lean compiler and runtime, and file I/O (the `MainPad.lean` header also lists the library's "
+            "LRAT parser, and says a defect there is harmless, since `check_sound` holds for every proof). The leg is\n",
+            "\nthe library's LRAT parser, and the Lean compiler and runtime. The leg is\n", ["satcli:C5"])
+        mut("satcli", "\n  `scripts/lratcheck/Main.lean`, the Lean compiler and runtime, and file I/O (that file's header "
+            "also lists the library's LRAT parser; the `MainPad.lean` header says a defect there is harmless, since "
+            "`check_sound` holds for every proof);\n  for the CPOG checker,",
+            "\n  `scripts/lratcheck/Main.lean`, the library's LRAT parser, and the Lean\n  compiler and runtime; for "
+            "the CPOG checker,", ["satcli:C6"])
+        mut("readme", "its DIMACS parser, the Lean compiler and runtime, and file I/O (",
+            "its DIMACS parser and the Lean compiler and runtime (", ["readme:R14", "readme:block-sha"])
+        i = x["readme"].index(" For the 24 in this directory, the CNF is the one `sat.py` regenerates")
+        j = x["readme"].index("Then, per checker:")
+        mut("readme", x["readme"][i - 1:j + len("Then, per checker:")], "; then per checker:",
+            ["readme:R10", "readme:block-sha"])
+        mut("readme", ", measured with a hand-written Python port of the model's clauses (`scripts/k37_isclause_port.py`) "
+            "at seven rungs, n = 3, 4, 6, 7, 9, 10 and 12 (", " (", ["readme:R11", "readme:block-sha"])
+        i = x["readme"].index("\n- **The King Wen over-constraint control** — ")
+        j = x["readme"].index("\n- **Replaying a certificate inside the Lean kernel** — ")
+        mut("readme", x["readme"][i:j], "", ["readme:R12", "readme:R13", "readme:block-sha"])
 
 
 class TestQ1026CitationsB1(unittest.TestCase):

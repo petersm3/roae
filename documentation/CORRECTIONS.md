@@ -46313,3 +46313,90 @@ citation changes.
 Found and specified by Claude Fable 5.2 (`claude-fable-5-2`), whose three reviews give the fixes and the red tests
 built here. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI
 assistance (Claude, Anthropic).
+
+## CX-37J-Z — the certificates README's trust lists, and the two SAT_CLI sentences with the same list, name file I/O and no longer list the library LRAT parser as a trusted part without the qualification its source gives; the pathways table names the code that builds each kind of CNF and the Python port behind the bridge check; two checking routes are added to the list (reports/certificates/README.md; documentation/SAT_CLI.md; tests.py)
+
+**2026-12-23.** **Source.** Backlog rows Q-1226, Q-1227, Q-1228 and Q-1230: four remainders of findings F1, F2, F3
+and F13 of OpenAI Codex (`gpt-6.2-astra`) review V1R3-R1-20261206 of CX-37H-J, which Claude Fable 5.2
+(`claude-fable-5-2`) upheld and moved to the backlog in its ruling on that review (section 3, items 1, 2, 3 and 5).
+Each place below was read again at public `6ac67c4a` and stood as quoted.
+
+- **The library LRAT parser and file I/O (Q-1226).** The Lean 4 column paragraph of §"Checker coverage", line 217,
+  said: "the theorem is about the library function on the parsed CNF, so the DIMACS parser in `MainPad.lean`, the
+  library's LRAT parser and the Lean compiler and runtime are trusted;". The header of
+  `scripts/lratcheck/MainPad.lean` lists the library LRAT parser among the parts trusted outside the theorem, but
+  says that "only the library LRAT parser is harmless, since `check_sound` holds for every proof". It also lists
+  file I/O, which the sentence did not name. The sentence now reads: "the theorem is about the library function on
+  the parsed CNF, so the DIMACS parser in `MainPad.lean`, the Lean compiler and runtime, and file I/O are trusted
+  (the `MainPad.lean` header also lists the library's LRAT parser, and says a defect there is harmless, since
+  `check_sound` holds for every proof);". In §"Verification pathways", the "checked UNSAT certificate" row's last
+  cell said "for the Lean checker, its DIMACS parser and the Lean compiler and runtime"; it now says "for the Lean
+  checker, its DIMACS parser, the Lean compiler and runtime, and file I/O". The header of
+  `scripts/lratcheck/Main.lean` lists file I/O too.
+- **The same list in SAT_CLI.md and in the trust section.** `git grep -n -i "LRAT parser" -- '*.md'` at
+  `6ac67c4a` finds the same list in two more places, documentation/SAT_CLI.md lines 219 and 1110, and one line each
+  in this ledger and HISTORY.md, which are records. Both SAT_CLI places are changed in place; the file keeps its
+  line count.
+  - SAT_CLI.md line 219, in the paragraph that README line 217 sends the reader to (§"A third checker"), said: "the
+    library's LRAT parser, and the Lean compiler and runtime. The leg is". It now reads: "the Lean compiler and
+    runtime, and file I/O (the `MainPad.lean` header also lists the library's LRAT parser, and says a defect there
+    is harmless, since `check_sound` holds for every proof). The leg is".
+  - SAT_CLI.md lines 1110-1111 said: "`scripts/lratcheck/Main.lean`, the library's LRAT parser, and the Lean
+    compiler and runtime; for the CPOG checker, its Lean 4 toolchain and". They now read:
+    "`scripts/lratcheck/Main.lean`, the Lean compiler and runtime, and file I/O (that file's header also lists the
+    library's LRAT parser; the `MainPad.lean` header says a defect there is harmless, since `check_sound` holds for
+    every proof); for the CPOG checker, its Lean 4 toolchain and". `Main.lean`'s header lists the parser and file
+    I/O with no qualification; the qualification is in the `MainPad.lean` header only, and the new text says so.
+  - The README's §"What the two Lean 4 checkers trust" said the proof leaves out "(for the LRAT checker, the two
+    parsers named in the Lean 4 column paragraph". It now says "(for the LRAT checker, the two parsers and the file
+    I/O named in the Lean 4 column paragraph", since the pathways cell cites this section for a list with file I/O
+    in it.
+- **The code that builds the CNFs (Q-1227).** The same cell began: "the CNF, and that it means what the prose says
+  (the note on scope at the head of this page; METHODS rung 2); then per checker:". The row covers three kinds of
+  CNF, and the cell named the code for none of them. It now continues after "METHODS rung 2)": "For the 24 in this
+  directory, the CNF is the one `sat.py` regenerates (`verify_all.sh` §3). For a piece, it is the source CNF that
+  `sat.py --emit-cnf f1c5 OUT.cnf --f1-pairs N` writes, with the piece's unit clauses appended; the count driver
+  wrote it (`scripts/decomp_certify_v3.py`; at n = 10, `scripts/decomp_certify_v3_pipe.py`), and the runners
+  `scripts/lrat_run.py` and `scripts/cake_lpr_run.py` rebuild it and require the sha256 the run recorded. For a
+  cover certificate, it is that source CNF plus one clause per piece, written by `scripts/cover_cert_emit.py`.
+  Then, per checker:". Source read: `verify_all.sh` §3 regenerates every certificate's CNF with `sat.py`
+  (`--emit-cnf`, or `--rigidity-cnf` for `rigidity_sc4_unsat`); `attempt_piece` in both drivers writes the piece
+  as the source clauses followed by one unit clause per literal; `lrat_run.py` and `cake_lpr_run.py` rebuild each
+  piece with `piece_text` and fail on a sha256 that differs from the run's `proofs.tsv`; `cover_cert_emit.py`
+  writes F's clauses and then one clause per leaf. SAT_CLI.md NOTES names the n = 12 and n = 10 drivers and gives
+  the n = 10 and n = 12 cover certificates' clause counts. No emitter was run for this entry.
+- **Two routes the list left out (Q-1228).** §"Verification pathways" item 2 did not list the King Wen
+  over-constraint control (`verify_all.sh` lines 607-608 run `sat.py --kw-control` beside each replay) or the
+  two-line parity proofs that METHODS line 552 places on rung 1. Of the two choices the row gave, adding the routes
+  or scoping the heading, the routes are added. Two lines follow the line on counts proved in the Lean kernel:
+  "**The King Wen over-constraint control** — run beside every certificate replay in `verify_all.sh` (`python3
+  sat.py --kw-control <target>`; the paragraph under §"TR-6 alternation subset" above). It is a program check of the
+  formula `sat.py` builds for the target when the control runs, not a check of a certificate, and it does not read
+  the CNF file the checkers replay against: King Wen's assignment must falsify only the families the target is
+  about. It works family by family, so an over-constraint inside a family King Wen already violates is not seen. It
+  does not apply to `rigidity_sc4_unsat`, which is not a sequence formula." and "**A proof by hand** — the two-line
+  parity proofs, which METHODS places on rung 1 of its §"Independence ladder". One is the proof in TR-8 that no fully
+  smooth ordering realizes a complement/inversion pairing; a reader checks it by reading it. TR-8 also has the
+  canonical-partner case checked by Lean's kernel (`decide`)." Each clause restates the README's own King Wen
+  control paragraph (`kw_control()` in `sat.py` calls `build(target)` and reads no file), METHODS line 552 or TR-8's
+  summary item 3 ("The smoothness question, decided — and what that does not decide"). The heading and the METHODS
+  sentence that say "the routes not taken" are unchanged.
+- **The bridge example (Q-1230).** In the "program check only" row, the example "the match between the Lean model of
+  the encoder and the emitted CNF (`tests.py` `TestQ1097IsClauseBridge`, the note at the head of this page)" did not
+  say how the match is measured. It now reads "the match between the Lean model of the encoder and the emitted CNF,
+  measured with a hand-written Python port of the model's clauses (`scripts/k37_isclause_port.py`) at seven rungs,
+  n = 3, 4, 6, 7, 9, 10 and 12 (`tests.py` `TestQ1097IsClauseBridge`, the note at the head of this page)", as that
+  test class's docstring and `RUNGS` say.
+
+**Not changed.** No published number, count, verdict, canonical sha or theorem; no certificate. Lines are added only
+in §"Verification pathways", in the README's last section, after every line that another page cites by number.
+
+**Tests.** `TestTrustAndPathwaysQ1095Q1102` takes the README block hash again and gains nine exact pins (R9 to R15
+in the README, C5 and C6 in SAT_CLI.md), one for each changed or added sentence. A new located mutant puts back each
+old sentence or deletes the two new lines: line 217 gives `readme:R9` alone and each SAT_CLI line gives its own pin
+alone, since they lie outside the hashed spans; each other gives its own pin and `readme:block-sha`. On the parent
+tree the class fails with the nine pins and the README hash.
+
+Developed with AI assistance (Claude, Anthropic). Findings by OpenAI Codex (`gpt-6.2-astra`); ruled on by Claude
+Fable 5.2 (`claude-fable-5-2`), whose read of the first build gave the SAT_CLI and trust-section changes and three
+wordings. Built in an Opus lane (claude-opus-5-5). Codex has not read this entry or the new text.

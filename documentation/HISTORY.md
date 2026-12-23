@@ -14217,3 +14217,25 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   restamped, since `tests.py` is a fingerprinted input. Found and specified by Claude Fable 5.2
   (`claude-fable-5-2`) in three reviews; built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-23 — the certificates README and SAT_CLI.md: what the Lean checker trusts, which code builds each CNF, the bridge check's Python port, and two more checking routes
+
+- **Trust lists (CX-37J-Z, Q-1226).** The Lean 4 column paragraph of reports/certificates/README.md and the
+  pathways table now name file I/O among the parts the Lean LRAT checker trusts. The paragraph no longer lists the
+  library's LRAT parser as trusted without the qualification in the `MainPad.lean` header: a defect there is
+  harmless, since `check_sound` holds for every proof.
+- **The same list elsewhere (CX-37J-Z).** Two sentences of documentation/SAT_CLI.md (lines 219 and 1110) gave the
+  same list and now say the same, and the README's section on what the two Lean 4 checkers trust names the file I/O
+  beside the two parsers.
+- **Pathways table (CX-37J-Z, Q-1227, Q-1230).** The "checked UNSAT certificate" row names the code that builds
+  each kind of CNF it covers: `sat.py` for the 24 archived certificates, the count drivers and the two runners for
+  the pieces, and `scripts/cover_cert_emit.py` for the cover certificates. The bridge example in the "program check
+  only" row says the match is measured with a hand-written Python port (`scripts/k37_isclause_port.py`) at seven
+  rungs.
+- **Routes (CX-37J-Z, Q-1228).** The list of checking routes gains the King Wen over-constraint control and the
+  proofs by hand (the two-line parity proofs).
+- **Tests.** `TestTrustAndPathwaysQ1095Q1102` takes the README block hash again, pins each changed sentence (nine
+  exact pins), and shows that each old sentence fails its own pin.
+- No published number, count, verdict, canonical sha or theorem changed. Findings by OpenAI Codex (`gpt-6.2-astra`),
+  ruled on by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). Codex has not read
+  the new text.

@@ -216,7 +216,7 @@ is about the CNF as regenerated. For the 7 in-range proofs the padded and the
 unchanged checker compute the same internal formula and agree, 7 of 7. CNF
 regeneration (`sat.py`) is in the trust base, as it is for drat-trim and
 cake_lpr; so are the DIMACS parser in `MainPad.lean` (Main's, byte for byte),
-the library's LRAT parser, and the Lean compiler and runtime. The leg is
+the Lean compiler and runtime, and file I/O (the `MainPad.lean` header also lists the library's LRAT parser, and says a defect there is harmless, since `check_sound` holds for every proof). The leg is
 automatic when the second executable `lratcheck_padded` has been built in
 `scripts/lratcheck/` (`cd scripts/lratcheck && lake build`; the Lean 4 v4.31.0
 toolchain via elan, no packages) or `LRATCHECK_PADDED` names the binary; otherwise §3d prints
@@ -1107,8 +1107,8 @@ traceback after the build.
   CNF from F (gated on the run's sha256), the sum of the piece counts
   (Python and `awk`), and the two syntactic checks above. The checkers'
   own trust base: for the LRAT checker, the DIMACS parser in
-  `scripts/lratcheck/Main.lean`, the library's LRAT parser, and the Lean
-  compiler and runtime; for the CPOG checker, its Lean 4 toolchain and
+  `scripts/lratcheck/Main.lean`, the Lean compiler and runtime, and file I/O (that file's header also lists the library's LRAT parser; the `MainPad.lean` header says a defect there is harmless, since `check_sound` holds for every proof);
+  for the CPOG checker, its Lean 4 toolchain and
   whatever its own proof leaves out, which was not audited here. And, as
   for every certified count here, the step from the CNF to the orderings
   (*What a certified count covers*): the verified checkers check
