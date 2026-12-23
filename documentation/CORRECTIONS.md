@@ -47359,3 +47359,143 @@ word. Its pins fail on the parent tree.
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-M — twenty-three places in TR-2, TR-3, TR-4, TR-9, TR-11, TR-12, METHODS and VERIFY.md that a later correction or a later result had not reached (reports/TR2_THE_RULES_CONFLICT.md; reports/TR3_REPRODUCIBLE_ENUMERATION.md; reports/TR4_SIZE_OF_THE_SPACE.md; reports/TR9_PRICING_THE_CONSTRAINTS.md; reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md; reports/TR12_QUERY_PROGRAM.md; reports/METHODS.md; documentation/VERIFY.md; tests.py)
+
+**2026-12-23.** **Source.** Two full-body reads of the technical reports by Claude Fable 5.2, at commit `25a09fdf`.
+The first read TR-1 to TR-6 and filed findings A1 to A7. The second read TR-7 to TR-12 and METHODS and filed findings
+A1, B1, B2, C1, C2, C3, D1 and M1. The two reads use the same letters, so below "first read" and "second read" name
+the read. No headline count, estimate, canonical sha, verdict, theorem or certificate was found wrong. Three figures
+in running prose were: a line count (TR-3), a rounded floor (TR-2) and a token count (TR-12). Each finding is a
+sentence or a pointer that an earlier correction, or a result published later in the same file, had not reached. Fable
+gave the new wording. It is used as given, with three exceptions, each stated where it applies. Where an old text ran
+over a line break, the new text keeps one line break at about the same place, so that no line moves. At TR-12 line 354
+the space before the old text is also removed, so that the sentence reads "item 10); the O3". The VERIFY.md sibling of
+second-read C1 is worded in this lane, after Fable's text for TR-12 line 2786. Line numbers are those of the parent
+tree.
+
+**What was published, and what it says now.**
+- **TR-3 §2 (the gates), line 149** (first read A1). Was: "the gate compiles a 25k-line translation unit and runs"
+  Now: "the gate compiles one large translation unit (solve.c) and runs" solve.c has 56,410 lines at commit
+  `25a09fdf`, more than twice 25k, and the sentence is in the present tense. A count here drifts with each edit, and
+  the sentence does not need one. OpenAI Codex's final review charged this count twice (F11-011, F08-010;
+  gpt-6-astra). Both items were ruled out of scope then, because no conclusion changes. That is still so.
+- **TR-4 §"Update (v1.7)", line 373** (first read A2). Was: "the gains stay within about 1 bit of each other" Now:
+  "the gains stay within about 1 bit of their mean (10.13 bits; they span 9.40 to 11.10)" The five gains printed below
+  the sentence are 10.38, 9.64, 11.10, 9.40 and 10.13 bits. The largest and the smallest differ by 1.70 bits, so they
+  are not within about 1 bit of each other. Each is within about 1 bit of their mean, 10.13 bits.
+- **TR-2 §3, line 202** (first read A3). Was: "and an orientation flip of pair 22 in its new slot 22" Now: "and an
+  orientation flip of King Wen's pair 22 in its new slot (slot 23 counted from one; zero-based slot 22)" The sentence
+  counts pairs from one. After the transposition King Wen's pair 22 sits in slot 23 counted from one, which is slot 22
+  only counted from zero. Run with `sat.verify_seq`, the flip of King Wen's pair 22 in its new slot gives a valid
+  ordering at C3 776 with no violation, and the flip of whatever sits in one-based slot 22 does not. TR-1 §4(a) states
+  the same recipe without mixing the two numberings. Codex charged this sentence before: F03-H03#12 asked that the
+  TR-2 copy be aligned with TR-1, and CAL-007 listed it as an unverified suspicion.
+- **TR-2 §"Stop-flag resolution", lines 637-638** (first read A4). Was: "(≈ 9.9×10² even at the conservative CI's
+  upper endpoint)" Now: "(≈ 1.0×10³ even at the conservative CI's upper endpoint, 1145 × 4.5031 / 5.05)" `python3
+  reports/evidence/f11/compute_f11_bf.py --ngs-measured` prints the floor at 1145. At the upper end of the
+  conservative interval, 5.05×10²⁵ (same section), 1145 × 4.5031 / 5.05 = 1021, about 1.0×10³; 9.9×10² comes only from
+  rounded inputs. The conclusion beside it (an order of magnitude above the frozen strong band) holds either way.
+- **TR-2 §"Pre-registered extension", STATUS block, lines 851-852** (first read A5). Was: "Results, when computed,
+  land in `reports/evidence/r11/` under the frozen verdict template, whatever their direction." Now: "No four-class
+  result will be computed; the calibration's own outputs are in `reports/evidence/r11/`." The same block says the
+  calibration ran, the verdict was vetoed, and "No such result exists, and none will." The last sentence was left from
+  the version before the 2026-08-01 correction of that block, and it still promised results. No number is affected.
+- **TR-2 §"Outcome", line 793** (first read A6). Was: "every draw M_G or M_C loses under `histZ` is lost to M_D (42/42
+  and 83/83)" Now: "every draw M_G or M_C wins under the primary reading and loses under `histZ` is lost to M_D (42/42
+  and 83/83)" Under `histZ`, M_G loses 75 draws, and 19 of them go to M0, not to M_D
+  (`reports/evidence/r11/calibration_report.txt`). The 42 and the 83 are the draws that `histZ` takes away compared
+  with the primary reading, and all of those do go to M_D. The sentence now says so.
+- **TR-2, four cross-references** (first read A7). In this report item 6 is the Coda. The comparison meant is the
+  unnumbered section "A Bayesian comparison: corruption vs. tendency (v1.7)". The slot-to-class-position equivalence
+  is stated in TR-1 §4(c), not in §3.
+  - Line 14 (executive summary). Was: "(Abstract; §6)" Now: "(Abstract; §"A Bayesian comparison")"
+  - Line 187. Was: "§6 weighed exactly that question" Now: "§"A Bayesian comparison" weighed exactly that question"
+  - Line 218. Was: "§6's comparison" Now: "§"A Bayesian comparison"'s comparison"
+  - Line 439. Was: "TR-1 §3" Now: "TR-1 §4(c)"
+- **TR-9, footnote 7 and §3** (second read A1). The alternative C5 code is set out in item 5(b). Item 4 sets out no
+  code. Every other pointer in the report (the executive summary, the abstract, item 5(g), the sensitivity table) says
+  item 5 or 5(b).
+  - Line 161 (footnote 7). Was: "(the alternative C5 code exhibited in §4 would net +0.1 to +0.4)" Now: "(the
+    alternative C5 code exhibited in §5(b) would net +0.1 to +0.4)"
+  - Line 204 (§3). Was: "(§4's alternative C5 code would net +0.1 to +0.4)" Now: "(§5(b)'s alternative C5 code would
+    net +0.1 to +0.4)"
+- **TR-11 §9, lines 421-422** (second read B1). For the C5 count the sentence holds. "Again" said that the first
+  anchor, the C2 anchor of §4, also fell inside its envelope. CX-35Y-F withdrew that on 2026-10-22: §4 and the
+  executive summary say that its one-SE containment is unresolved. This extends CX-35Y-F to this place. Codex
+  (CAL-003#15) and Fable's pre-publication sweep had looked at this sentence and kept it, because containment holds at
+  the C5 layer. That is still so; only the C2 claim is taken out.
+  - Line 421. Was: "the exact value again falls inside the estimate's stated" Now: "the exact value falls inside the
+    estimate's stated"
+  - Line 422. Was: "a second full-scale validation (after §4's C2 anchor)" Now: "a second full-scale comparison with
+    ground truth (after §4's C2 anchor, whose one-SE containment is unresolved)"
+- **TR-11, executive summary, line 26** (second read B2). Was: "inside its 95 % interval; see §9's note (" Now:
+  "inside its 95 % interval; see §4's note (" The sentence is about the C1∩C2∩C4 anchor. The note on that anchor's
+  re-draw and its unresolved one-SE containment is in §4. The notes of §9 are about the C5 count. The summary's other
+  pointer to "§9's note" (line 35) is about the C5 count and stays.
+- **TR-12 and VERIFY.md, the Q7 witness rank** (second read C1). Section Q7 of TR-12 publishes the rank of the pinned
+  witness: `rank_O3` = 1,969,309,902,352 (CX-37C-L, 2026-11-13), from a ladder run and from a script that reads no
+  ladder. `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py` prints
+  `Q7LF_RANK3:moore-strict=1969309902352` and `Q7LF_VERDICT=PASS`. Three places in TR-12 said that the rank is not in
+  the report or was not computed, and VERIFY.md said the same. This extends CX-37C-L to them. Whether a full battery
+  run has executed the row `a2_q7_ranks` itself is not settled here, so the new text does not say it.
+  - TR-12 §0, line 354. Was: " and the O3 ranks of Q7's pinned witnesses (the n = 31 run of 2026-09-22 predates that
+    row, §Q7);" Now: "; the O3 rank of Q7's pinned witness was computed after the 2026-09-22 run and is published in
+    §Q7;" Fable's old text began at "and"; the space before it is removed too.
+  - TR-12 Verification Guide, line 2781. Was: "— because `kissat` is absent; no non-KW named sequence receives a rank
+    in this report." Now: "— because `kissat` is absent."
+  - TR-12 Verification Guide, lines 2785-2786. Was: "The rank is still not in this report — no n = 31 run has executed
+    the row yet.)*" Now: "The witness's rank is in §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no ladder by
+    `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`.)*"
+  - VERIFY.md §"`scripts/tr12_repro.sh` — the whole battery as one command", lines 1436-1437. Was: "The serial number
+    itself is produced by `a2_q7_ranks` at n = 31 and has not been computed by any run yet." Now: "The witness's rank
+    is in TR-12 §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no ladder by `python3
+    reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`." Worded in this lane, after Fable's text for TR-12
+    line 2786.
+- **TR-12 Q4, line 504** (second read C2). Was: "holds only `viz/` *(and, since 2026-10-02, a README saying so;
+  Q-943)* — so at 560 T the counts are" Now: "holds `viz/`, a README, and the `--analyze` log `analyze_v3_560T.log`,
+  which prints the range [392, 776] but not the tie count — so at 560 T the tie counts are" Since 2026-12-14 (Q-1256,
+  CX-37H-P) that folder also holds `analyze_v3_560T.log`, which prints the range [392, 776]. The `--c3-min` log is
+  still not there, and the tie count 1,063,580,364 is not in the analyze log.
+- **TR-12 §12, line 2622** (second read C3). Was: "Supplying the trace reproduces the run's full 17-token verdict set
+  with zero" Now: "Supplying the trace, and the §3 certificate flags, reproduces the committed 18-token set in
+  reports/tr12/VERDICTS.txt with zero" The command writes 18 tokens, with or without the trace, and the committed
+  reports/tr12/VERDICTS.txt has 18. The run of 2026-09-22 used other token names, so "17" matches nothing in the tree.
+  With the trace and no certificate the run differs from the committed file in one line (`TR12_XA_CD`).
+- **TR-12 §R, Tier C command block, line 1713** (second read D1). Was: "#   (documentation/QUERY_INVENTORY.md §count
+  witnesses);" Now: "#   (documentation/VERIFY.md §"Every published EXACT count");" QUERY_INVENTORY.md has no such
+  section and does not carry the number. The count, the command and both timings are in VERIFY.md §"Every published
+  EXACT count — the command that produces it".
+- **METHODS §"Authorship independence", the file-drawer paragraph, lines 648-650** (second read M1). Was: "(the frozen
+  91, with its 89/82 candidate variants), which *was* independently itemised from the frozen pre-registrations and
+  validated — no published verdict differs across its three candidate bars." Now: "(the roster total of 1,452,
+  itemised in [CRITIQUE.md](../documentation/CRITIQUE.md) §"The observable roster", which replaced the count of 91
+  frozen on 2026-07-11), which *is* derived from the registrations. One global-bar statement, TR-8's rarity, changes
+  between the old bar and the new one, as that section records." The section it points to says that the itemisation of
+  the 91 left out a shipped, pre-registered family (H1/H3), that the testing ledger is now the roster total of 1,452
+  (bar 3.44×10⁻⁵), and that one global-bar statement, TR-8's rarity, changes. The sentence had no note beside it. This
+  extends CX-37C-K to this place. The point of the paragraph (the discovery-phase denominator is open) does not
+  change.
+
+**Seen and not changed here.** These are outside the two reads' file sets or were given no wording, and are left for
+later work. `reports/evidence/r11/README.md` line 63 has the wording of first-read A6 ("every draw M_G or M_C loses
+under `histZ` is lost **to M_D**"). documentation/DESCRIPTION_LENGTH.md line 201 calls the C5 comparison "the
+estimator's second full-scale validation" (second-read B1). documentation/QUERY_INVENTORY.md line 936 says "No non-KW
+sequence gets a serial number" (second-read C1). The revision rows of TR-2 (v1.31) and TR-9 (v1.38) that repeat "§6's
+comparison" and "§4's alternative C5 code" are dated records of those versions and stay.
+
+**Not changed.** No headline count, estimate, canonical sha, verdict, theorem or certificate. Three figures in running
+prose change, as listed above: TR-3's "25k-line" is taken out, TR-2's floor at the upper endpoint reads 1.0×10³ where
+it read 9.9×10², and TR-12's verdict set has 18 tokens where it read 17. No line is added to or removed from any page,
+so no line citation moves. No dated note is put on any page, and the reports' revision tables gain no row; this entry
+is the record. None of the changed lines carries a reviewed key of `scripts/correction_marker_inventory.sh`.
+
+**Tests.** `TestTRBodyReadsStaleSentences` is new. It pins each changed line with the line above and the line below.
+It requires that each withdrawn phrase occur nowhere in its file, and it pins this entry and its HISTORY.md section.
+In memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent
+tree. Two pins of earlier classes follow the reworded sentences: `TestBatchFT2a.NEW_TR11_A` ("see §4's note",
+second-read B2) and row D638 of `TestBatchQ1049R` (TR-12 line 354, second-read C1).
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose two reads gave
+the replacement wording. The earlier charges named above are OpenAI Codex's (gpt-6-astra, final review). Built in a
+Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

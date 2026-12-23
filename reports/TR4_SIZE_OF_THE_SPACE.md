@@ -370,7 +370,7 @@ an observed-rate extrapolation of **~12 boundaries** (explicitly NOT a lower bou
 the 2026-07-05 measurement below and the ~15–20 band withdrawn in v1.35; §Sections item 4 states what holds). (Heuristic: boundary synergies can beat the first-chosen boundary's gain, and
 the measured chain already does — the k = 3 gain of 11.10 bits exceeds the k = 1 gain of 10.38, the 560T slice's greedy pick and not a shown
 full-space maximum (the scoping above) — which is exactly why 11.10 is the divisor above. What the five steps show is that
-the gains stay within about 1 bit of each other, not that no synergy exists.) Full arithmetic
+the gains stay within about 1 bit of their mean (10.13 bits; they span 9.40 to 11.10), not that no synergy exists.) Full arithmetic
 in SEARCH_SPACE_SIZE.md; sharpened by the 2026-07-05 S(6)–S(8) measurement below.
 
 *Population context (added 2026-09-05).* That 126.6-bit numerator is the size of the extracted space, not a property of King Wen: at the C5 layer a random C1∩C2 ordering's own extracted multiset leaves a space of the same size — King Wen's exact |C1∩C2∩C4∩C5| sits at the 65th percentile of 1,000 decoys, each counted under its own multiset ([TR-9](TR9_PRICING_THE_CONSTRAINTS.md) §2 population context and its Verification Guide, which carry the command and the raw output) — so the boundary count prices what it costs to identify *any* member of such a space. Two parts of the arithmetic remain King Wen-measured only: the 3.0-bit C3 cut inside 126.6 has no decoy measurement, and the per-boundary rate in the denominator is King Wen's own greedy chain, never measured for another target.

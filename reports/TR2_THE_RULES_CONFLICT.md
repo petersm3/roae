@@ -11,7 +11,7 @@ Methods, environment pinning, statistics conventions, and artifact access: see [
 ## Executive summary
 
 The King Wen sequence has famous "irregularities" — places where its otherwise elegant patterns break.
-They have been read as damage: Moore ([1989](../documentation/CITATIONS.md#moore1989), [2005](../documentation/CITATIONS.md#moore2005)) conjectured a once-compliant order later altered (Abstract; §6). This report proves a different
+They have been read as damage: Moore ([1989](../documentation/CITATIONS.md#moore1989), [2005](../documentation/CITATIONS.md#moore2005)) conjectured a once-compliant order later altered (Abstract; §"A Bayesian comparison"). This report proves a different
 explanation: the four strongest design rules proposed for the sequence ("strongest" names these four named-author rules, not a scoreboard ranking, on which the meta-rule `ccn8` outranks Moore's parity rule; two by Steve Moore, two
 from Larry Schulz — the gender rule, whose exception is traced to a 13th-century commentator, and the S25–28 configuration, stated earlier by Li Shangxin (2000), who credits Gu Boxu (1997)) are **mutually contradictory — no
 C1∩C2∩C4∩C5-valid arrangement (the pairing-preserving space with the base constraints the encoding
@@ -184,7 +184,7 @@ Moore observed that King Wen complies with his rules at sixteen of eighteen test
 exceptions adjacent, and conjectured that an originally compliant ordering had been altered. That
 conjecture has a decidable **existence half**, and that half is true: the ordering he hypothesised
 exists, and it sits three slot-edits away. Whether the received order was in fact altered is a
-historical question no theorem here can decide — §6 weighed exactly that question, and post-CX-26 that
+historical question no theorem here can decide — §"A Bayesian comparison" weighed exactly that question, and post-CX-26 that
 comparison is recorded, not claimed.
 
 **The witness.** `python3 sat.py --witness grand-strict` returns an explicit C1–C5-valid ordering that is
@@ -199,7 +199,7 @@ it is exhibitable.
 **The distance is exactly three.** The more informative result is *how far* that precursor sits from the
 received order. Two SAT calls bracket it: `moore-strict-near-2` → **UNSAT**, so no jointly compliant
 ordering exists within two slot-edits of King Wen; `moore-strict-near-3` → **SAT**, so three suffice.
-A three-slot footprint — the 22↔23 transposition, an orientation flip at pair 8, and an orientation flip of pair 22 in its new slot 22 (without that last flip the ordering keeps one rhythm break) — and two of the
+A three-slot footprint — the 22↔23 transposition, an orientation flip at pair 8, and an orientation flip of King Wen's pair 22 in its new slot (slot 23 counted from one; zero-based slot 22) (without that last flip the ordering keeps one rhythm break) — and two of the
 three changed slots sit at the very anomaly Moore identified. ⚠ **[CORRECTED 2026-09-03 — this read
 "Three adjacent-position edits" (Codex V2-F04 #7). That is neither the certified quantity nor the
 witness's geometry. The `-near-<k>` target suffix (`python3 sat.py --emit-cnf moore-strict-near-3 f.cnf`,
@@ -215,7 +215,7 @@ This is what the report means by making the *existence-and-distance content* of 
 exact. "The received order looks like a slightly corrupted version of a rule-perfect original" becomes a
 measured quantity: minimum edit distance three, established in both directions, machine-checkable in
 seconds. What stays outside the theorem is the historical event itself — that a corruption occurred is
-not decided here, and §6's comparison of that reading against a tendency arranger is recorded, not
+not decided here, and §"A Bayesian comparison"'s comparison of that reading against a tendency arranger is recorded, not
 claimed (CX-26).
 
 ### 4. The conflict theorem
@@ -436,7 +436,7 @@ corrected 2026-07-20 by direct computation against the scorers; reproduce via `p
 one of the two Moore-rhythm breaks fall at **pair-slots 22–23** — the anomaly Moore identified — while the
 second rhythm break is at **pair-slots (7,8)** and the two Schulz-gender violations are at
 **inversion-class positions 25–26** (a different coordinate system from the pair-slots). Five of the six
-cluster at the flagged locus (the two gender violations at inversion-class positions 25–26 are pair-slots 22–23 in the other coordinate system, TR-1 §3); one — the rhythm break at pair-slots (7,8) — does not.
+cluster at the flagged locus (the two gender violations at inversion-class positions 25–26 are pair-slots 22–23 in the other coordinate system, TR-1 §4(c)); one — the rhythm break at pair-slots (7,8) — does not.
 **A definitional caution (F-46):** the *clustering* at 22–23 is less surprising than it first reads. Moore
 and Schulz each described their rules' exceptions *with reference to* that anomaly, so parity and one
 rhythm break landing there is partly a property of how the rules were stated, not solely a discovered
@@ -634,8 +634,8 @@ three gates pass" criterion is satisfied.
 **≈ 5.2×10³ (variant U) / ≈ 6.3×10³ (variant A)** — modestly smaller than the v1.7 values, as
 expected, since the direct count exceeds the derived value the v1.7 computation used and the
 corruption likelihood scales as 1/N_gs. The direction is unchanged in **every one** of the 24
-sensitivity configurations (declared at computation time; "pre-committed" until 2026-11-11, CX-37C-B), whose floor rescales to ≈ 1.1×10³ (≈ 9.9×10² even at the
-conservative CI's upper endpoint) — an order of magnitude above the frozen "strong" band. Flipping
+sensitivity configurations (declared at computation time; "pre-committed" until 2026-11-11, CX-37C-B), whose floor rescales to ≈ 1.1×10³ (≈ 1.0×10³ even at the
+conservative CI's upper endpoint, 1145 × 4.5031 / 5.05) — an order of magnitude above the frozen "strong" band. Flipping
 the primary configuration down to that band would require N_gs ≈ 52× the measured value. Notably,
 the direct measurement **excludes** the smaller derived endpoint (1.03×10²⁵) — the value that most
 flattered the corruption model — vindicating in direction the v1.7 strictest-reading choice of the
@@ -790,7 +790,7 @@ by a median of 0.3% and a maximum of 89% — the difference changes the arg-max 
 three distinct outcomes. **The `histZ` column ranks M_D's normalizer, not the other classes:** it
 substitutes M_D's histogram-only Z table (29,997 cells) for the augmented one (30,439 cells, which
 supplies the rare low-violation corners) and changes no other likelihood, inflating L_D by a median
-factor of 10^5.56; every draw M_G or M_C loses under `histZ` is lost to M_D (42/42 and 83/83). M_C's
+factor of 10^5.56; every draw M_G or M_C wins under the primary reading and loses under `histZ` is lost to M_D (42/42 and 83/83). M_C's
 1/100 is therefore a property of that inflated M_D likelihood, not evidence against the
 corrupted-precursor class — the two-model corruption result of §v1.7/v1.12 is untouched by it, since
 M_D is not a party to that comparison — and by the same token M_G's 25 is confounded and is not a
@@ -848,8 +848,8 @@ gate specifically, not of the ingredients. One ordering-of-operations deviation 
 ingredient runs (population measurements, blind to any KW-facing verdict) were executed before the
 design's formal operator freeze stamp; the design summarized here was committed publicly (v1.9,
 2026-07-10) before any of those measurements, which witnesses that the elements that summary states did not
-move in response; the numeric grids and the confusability bar are not in that summary (the full design was frozen privately, [evidence/r11/README.md](evidence/r11/README.md)), so it cannot witness them. Results, when computed, land in
-`reports/evidence/r11/` under the frozen verdict template, whatever their direction.
+move in response; the numeric grids and the confusability bar are not in that summary (the full design was frozen privately, [evidence/r11/README.md](evidence/r11/README.md)), so it cannot witness them. No four-class result will be computed; the calibration's own outputs are in
+`reports/evidence/r11/`.
 
 *Attribution: the modeled rules belong to their authors (Moore, Schulz, Cook; the corruption mechanism's
 physical possibility to Rutt via Hacker & Moore, the corruption **event space** built on it to this

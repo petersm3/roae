@@ -146,7 +146,7 @@ gate performs.)* A fixed micro-enumeration — `SOLVE_THREADS=4`,
 definition of "this change is enumeration-neutral": a refactor, an added subcommand, a new analysis flag
 all leave the sha untouched, and anything that moves it must justify itself. It runs in minutes, it runs
 constantly, and it has caught more would-be silent behaviour changes than any other mechanism here. ⚠ *(Scoped 2026-09-25, Codex v3 review, V3B-06#9: that ranking is the operator's experience. No count of caught changes is kept for this or any other mechanism, so it cannot be checked.)*
-Its cost is not zero — the gate compiles a 25k-line translation unit and runs a four-thread enumeration,
+Its cost is not zero — the gate compiles one large translation unit (solve.c) and runs a four-thread enumeration,
 which on a small orchestrator takes ~15 minutes and needs real memory. Placing it in a `pre-push` hook
 on an undersized box has produced both false failures under memory pressure and dropped SSH connections
 during the hook; the gate is sound, its siting deserves care.

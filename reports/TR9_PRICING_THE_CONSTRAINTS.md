@@ -158,7 +158,7 @@ count C4-opened orderings. "Holds C1, C2 and C4 fixed" below holds for the count
    the maximum *cost*, sign-flipped, rather than compression minus that cost. The cell now reads the
    bracket its own operands give, **+0.5 to +2.0** — positive under every coding this corpus states.
    The verdict does not move: C2 is break-even to marginally explanatory either way, and remains the
-   only narrow rule that reaches break-even under the ledger's declared coding conventions (the alternative C5 code exhibited in §4 would net +0.1 to +0.4). What does move is §4's savings envelope, whose low corner
+   only narrow rule that reaches break-even under the ledger's declared coding conventions (the alternative C5 code exhibited in §5(b) would net +0.1 to +0.4). What does move is §4's savings envelope, whose low corner
    consumed the −4; see there. The sibling cells at `documentation/DESCRIPTION_LENGTH.md:54` and
    `:206–208` carry the same defect under a separate adjudication and are not edited here. ⁸ *(Added 2026-09-02, prose lane; mirrors [DESCRIPTION_LENGTH.md](../documentation/DESCRIPTION_LENGTH.md) fn⁸.)* The 13.5 is
    log₂(11,364) = 13.47, and the ×11,364 was measured under **this project's "≤2 violations anywhere" relaxation** of
@@ -201,7 +201,7 @@ count C4-opened orderings. "Holds C1, C2 and C4 fixed" below holds for the count
    rising to ~4 once grammar overhead is charged; ⚠ *2026-09-25, Codex v3 review, V3B-12#3: that ~1.4-bit overhead has no exhibited encoding and is underived in the sense of fn⁶*): net **+0.5 to +2.0** — break-even to marginally
    positive, and positive under every coding this corpus states (fn⁷; the previously published
    negative endpoints were not reachable from any published cost). It is the only narrow
-   rule that even *reaches* break-even under the ledger's declared coding conventions (§4's alternative C5 code would net +0.1 to +0.4). **C5** is the ledger's sharpest
+   rule that even *reaches* break-even under the ledger's declared coding conventions (§5(b)'s alternative C5 code would net +0.1 to +0.4). **C5** is the ledger's sharpest
    verdict: the transition multiset compresses 9.4 bits but costs 15.7–23.3 bits to state (the
    marginal-consistent price of the 31 unimplied boundary transitions given C1+C2, up to the full 6-class
    weak-composition bound), netting −6.3 to −13.9 — net-negative under both declared conventions (not under every convention — §5(b)'s SCOPED note), a

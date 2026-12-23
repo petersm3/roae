@@ -351,7 +351,7 @@ VM-hours by SKU, disk-months, closeout. Heavy ops on Spot workers, never the orc
 
 > **⚠ The cost bands in this section and in every per-query `Cost:` line below are the 2026-07-17
 > estimates**, made before Stage G existed and before any query was executed. Every stage and every
-> wave-0–2 query has since run, except the CAP-7 slices (not built, §8 item 10) and the O3 ranks of Q7's pinned witnesses (the n = 31 run of 2026-09-22 predates that row, §Q7); **realized costs are not restated** (`documentation/CAMPAIGN_METHODOLOGY.md`
+> wave-0–2 query has since run, except the CAP-7 slices (not built, §8 item 10); the O3 rank of Q7's pinned witness was computed after the 2026-09-22 run and is published in §Q7; **realized costs are not restated** (`documentation/CAMPAIGN_METHODOLOGY.md`
 > §7 rule 9 bars putting a cost total in a published document without an itemized ledger), and the
 > measured wall times and hardware are in `documentation/VERIFY.md` §"TR-12 query program". The bands
 > are redacted, not restated; **their implied wall times are not current.** Wave 3 was never
@@ -501,7 +501,7 @@ Q10(b) coset census.
   the 100 T analogue 340,179,649 = 9.9108 %, are `./solve --c3-min <solutions.bin>` outputs; the
   100 T recipe and its log lines are committed at
   `runs/20260419_100T_d3_d128westus3/README.md`, but **the 560 T `--c3-min` run log is not
-  committed** — `runs/20260608_560T_9a968fa2/` holds only `viz/` *(and, since 2026-10-02, a README saying so; Q-943)* — so at 560 T the counts are
+  committed** — `runs/20260608_560T_9a968fa2/` holds `viz/`, a README, and the `--analyze` log `analyze_v3_560T.log`, which prints the range [392, 776] but not the tie count — so at 560 T the tie counts are
   cited, not re-runnable from this tree (regenerating them means reading the archived 560 T
   canonical, whose bytes are not mounted and are not read back by standing rule). The 12.1288 % figure is
   `verify.py --check-t5-c3` over the T5 parquet, whose **input is not in this repo**
@@ -1710,7 +1710,7 @@ scripts/tr12_repro_gate.sh          # the full gate: EXTRACTS the published buil
                                     #   network, no disk beyond the repo. Without matplotlib and numpy (not project dependencies) its five figure rows skip and it prints TR12_REPRO_GATE_ENV_SKIP=matplotlib-absent beside its verdict
 ./solve --kc-build D --f1-pairs 13 && ./solve --kc-count D
                                     # the n=13 exact count witness: prints 2063395607040
-                                    #   (documentation/QUERY_INVENTORY.md §count witnesses);
+                                    #   (documentation/VERIFY.md §"Every published EXACT count");
                                     #   ~352 ms to build, ~9 ms to count
 ```
 
@@ -2619,7 +2619,7 @@ with this report — a recipe gated on a file the reader cannot obtain is not a 
 Measured both ways on the same atlas: with and without the trace, `TR12_A2_SLOT` and
 `TR12_A3_EXTERNAL` and every figure in the table above are **character-for-character identical**;
 the only difference is that `TR12_Q3`, `TR12_Q3_KW` and `TR12_Q3_READER` report `SKIP:no-trace(--atlas-q3-trace)`
-instead of `PASS`. Supplying the trace reproduces the run's full 17-token verdict set with zero
+instead of `PASS`. Supplying the trace, and the §3 certificate flags, reproduces the committed 18-token set in reports/tr12/VERDICTS.txt with zero
 differences, and is the right form if you have it — but §12.10's figures do not depend on it. ⚠ *(Updated 2026-09-26: the trace is now distributed. `reports/tr12/q3_trace_kw.txt` is the 2026-09-22 run's own unmodified `--kc-o3-rank … --kc-trace --kc-bracket` output. Add `--atlas-q3-trace reports/tr12/q3_trace_kw.txt` to the command above, and all 22 `[atlas-arith]` gates run and the three Q3 tokens read `PASS`.)*
 
 Exit status 1 is the documented behaviour when any verdict written is a failure, and it is the
@@ -2778,12 +2778,12 @@ fails on this document's own tokens).
   them with `python3 -c 'import solve;print(",".join(map(str,solve._r7_mawangdui())))'` (and the
   `_r7_fuxi` / `_r7_jingfang` twins) and feed each to `--check-arrangement` for its verdict and
   first-violated constraint. ⚠ The *witnesses* leg is a named skip — `TR12_Q7_WITNESSES=PENDING:kissat`
-  — because `kissat` is absent; no non-KW named sequence receives a rank in this report.
+  — because `kissat` is absent.
   ⚠ *(corrected 2026-09-25, CX-93: the witnesses leg is a real row now. Re-derive it without any
   solver: `./solve --check-arrangement "$(sed -n 's/^SEQ=//p' reports/evidence/q7_witnesses/moore-strict.txt)"`
   must print IN for SUPER and for C15, and `sat.target_verdict(seq, "grand-strict")["ok"]` must be
   `True` for the `grand-strict.txt` sequence (both files pin the same ordering; README there). The
-  rank is still not in this report — no n = 31 run has executed the row yet.)*
+  witness's rank is in §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no ladder by `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`.)*
 - **The ladders, if you hold or rebuild them** (§R Tier B) — logical/content:
   `./solve --f1c5-layer-sha DIR` against `runs/20260906_kc_ladders_n31/STAGE_{F,G,T}_LAYERSHA.txt`
   (32 rows/stage). Container/files: `sha256sum -c` against `STAGE_{F,G,T}_SHA256.txt` (65

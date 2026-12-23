@@ -14531,3 +14531,22 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestMethodsSweepS1ToSP2` retakes its pins on the lines without the notes, requires that CX-37K-K be
   named nowhere in the four pages, and pins the new ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-23 — twenty-three report places brought into line with corrections and results already in the same files (TR-2, TR-3, TR-4, TR-9, TR-11, TR-12, METHODS, VERIFY.md)
+
+- **Stale sentences and pointers reworded (CX-37K-M).** Two full-body reads of the technical reports by Claude Fable
+  5.2 found sentences and pointers that a later correction, or a result published later in the same file, had not
+  reached. TR-2: a recipe that mixed two slot numberings, a rounded floor, a promise of results the page says will
+  never be computed, a universal that is true only of the added losses, and four cross-references that did not land.
+  TR-3: a line count of solve.c that was more than twice out. TR-4: "within about 1 bit of each other", now "of their
+  mean". TR-9: two pointers to §4 for a code set out in §5(b). TR-11: "again" kept a withdrawn containment claim, and
+  one pointer named the wrong section. TR-12 and VERIFY.md: three places said the Q7 witness rank is not in the
+  report, which §Q7 publishes; a folder was said to hold only `viz/`; a 17-token set has 18; and a pointer named a
+  section that does not exist. METHODS: the file-drawer paragraph still called the frozen 91 the validated testing
+  ledger, which the roster total of 1,452 replaced.
+- **Tests.** `TestTRBodyReadsStaleSentences` pins the changed lines, the absence of each withdrawn phrase, the ledger
+  entry and this section. It fails on the parent tree. `TestBatchFT2a` and `TestBatchQ1049R` are re-pinned on the two
+  reworded sentences they quote.
+- No line is added or removed on any page. No canonical sha, headline count, verdict or theorem changed. Three figures
+  in running prose did: a line count, a rounded floor and a token count. Found and worded by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

@@ -23,7 +23,7 @@ in memory — and the theorem then predicts, and the result confirms, that the i
 exactly. The same run gave the project's statistical estimator its first full-scale check against ground truth
 at a scale (10⁴¹) where nothing exact previously existed on this suite's validation ladder: the exact value lies 0.0055 % from the
 four-figure estimate; whether the original draw was within its stated ±0.01 % (relative standard error) is unresolved — its unrounded output is not archived and a four-significant-figure rounding interval allows up to 0.012 % — and the archived 2026-09-25 re-draw, `evidence/knuth_relax_c5_1e7.out`
-(7.571405×10⁴¹, 95 % interval [7.5700, 7.5728]×10⁴¹), is 0.0108 % above the exact value, 1.15 relative standard errors, inside its 95 % interval; see §9's note ("falls inside the estimate's stated ±0.01 % envelope" until 2026-10-22).
+(7.571405×10⁴¹, 95 % interval [7.5700, 7.5728]×10⁴¹), is 0.0108 % above the exact value, 1.15 relative standard errors, inside its 95 % interval; see §4's note ("falls inside the estimate's stated ±0.01 % envelope" until 2026-10-22).
 The report closes with the extension of exactness to the next constraint — its mathematics now closed at the model level (both halves machine-checked in Lean; the no-further-collapse half additionally reviewed, 2026-07-21 (an AI review the project commissioned, not third-party scrutiny — METHODS.md §"Authorship independence"), and found **not load-bearing** for the landed integer — §10(iv)), and
 now engineered: the computation's terabyte-scale layers (measured: the peak layer packs to 2.34 TB, and
 the two adjacent layers the DP holds live peak together at 4.51 TB — §6) are
@@ -418,8 +418,8 @@ Luo's question.*
    CX-53.]** (24 is the divisor of the record-level S₄ action, not of this count; at the
    orientation-explicit sequence level orbits have size 48 and N/24 is 2×
    the sequence-orbit count — §2's precision note). Ratio to the pre-existing
-   Knuth estimate: **0.99997** against the archived 1.097088×10³⁹ ([evidence/knuth_whole_tree_5e10.out](evidence/knuth_whole_tree_5e10.out):4), 0.999956 against its rounded 1.0971×10³⁹ ("(1.0971×10³⁹): **0.999956**" until 2026-11-12, CX-37C-H) — the exact value again falls inside the estimate's stated
-   ±0.01% envelope, a second full-scale validation (after §4's C2 anchor) at the 10³⁹ scale where nothing
+   Knuth estimate: **0.99997** against the archived 1.097088×10³⁹ ([evidence/knuth_whole_tree_5e10.out](evidence/knuth_whole_tree_5e10.out):4), 0.999956 against its rounded 1.0971×10³⁹ ("(1.0971×10³⁹): **0.999956**" until 2026-11-12, CX-37C-H) — the exact value falls inside the estimate's stated
+   ±0.01% envelope, a second full-scale comparison with ground truth (after §4's C2 anchor, whose one-SE containment is unresolved) at the 10³⁹ scale where nothing
    exact previously (the 0.0044% figure is the distance to the rounded numeral: 0.0033 % of it is the estimator's deviation and about 0.0011 % is rounding; "is the estimate's five-sig-fig rounding gap, not a resolved error" until 2026-11-12, CX-37C-H)
    existed. Per-layer canonical-mask integrity: every printed layer matched the Burnside palindrome
    masks(k) = masks(31−k) — terminal tail k23..k31 = 369,823 · 128,414 · 38,262 · 9,707 · 2,087 · 378 ·

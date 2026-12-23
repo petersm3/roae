@@ -1433,8 +1433,8 @@ battery**, and that sentence of TR-12 is withdrawn until the witness row exists.
 `--check-arrangement` IN SUPER and IN C15, not KW, every enforced rule re-scored 0 — so
 `TR12_Q7_WITNESSES=PASS` and the skip pin no longer depends on `command -v kissat`; the live re-solve
 is the opt-in row `a0_q7_resolve` (`--q7-resolve`, pinned `TR12_Q7_RESOLVE=SKIP:opt-in`), which never
-compares bytes. The serial number itself is produced by `a2_q7_ranks` at n = 31 and has not been
-computed by any run yet. `d5_04_q7_witnesses_gate.sh` now pins the new contract — red on a planted
+compares bytes. The witness's rank is in TR-12 §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no
+ladder by `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`. `d5_04_q7_witnesses_gate.sh` now pins the new contract — red on a planted
 C1 break, an IN-C15 rule break, King Wen as the witness, a missing and a malformed file; green on the
 pinned files; output byte-identical with and without a solver.)* *Q6 / Q10a shell
 legs*: `c_q6` now reports the anchor's per-layer class statistics `anchor_p` and `anchor_class_pct`

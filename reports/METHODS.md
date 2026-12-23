@@ -646,8 +646,8 @@ published material, and no p-value here should be read as if it had been. *(Scop
 2026-08-07 — two quantities, stated as two.)* This admission concerns the **discovery-phase**
 denominator: what was tried and set aside before the published constraint set was fixed. It is a
 different quantity from the **testing-phase** ledger of §"Global observable ledger" above (the
-frozen 91, with its 89/82 candidate variants), which *was* independently itemised from the frozen
-pre-registrations and validated — no published verdict differs across its three candidate bars.
+roster total of 1,452, itemised in [CRITIQUE.md](../documentation/CRITIQUE.md) §"The observable roster", which replaced the count of 91 frozen on 2026-07-11), which *is* derived from the registrations.
+One global-bar statement, TR-8's rarity, changes between the old bar and the new one, as that section records.
 Reconstructing that testing ledger does not close this gap, and nothing in this paragraph is
 weakened by it: the discovery-phase denominator remains unassembled and open.
 

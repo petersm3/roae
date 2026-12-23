@@ -47933,7 +47933,7 @@ class TestBatchFT2a(unittest.TestCase):
                   "stated ±0.01 % (relative standard error) is unresolved — its unrounded output is not archived and a "
                   "four-significant-figure rounding interval allows up to 0.012 % — and the archived 2026-09-25 re-draw, "
                   "`evidence/knuth_relax_c5_1e7.out` (7.571405×10⁴¹, 95 % interval [7.5700, 7.5728]×10⁴¹), is 0.0108 % "
-                  "above the exact value, 1.15 relative standard errors, inside its 95 % interval; see §9's note")
+                  "above the exact value, 1.15 relative standard errors, inside its 95 % interval; see §4's note")  # "§9's note" until 2026-12-23 (Fable TR body read B2)
     OLD_TR11_B = ("not a measurement of the estimator's error, which is unresolved at the published precision but "
                   "bounded well within ±0.01%.")
     NEW_TR11_B = ("not a measurement of the estimator's error, which is unresolved at the published precision (the "
@@ -64992,7 +64992,7 @@ class TestBatchQ1049R(unittest.TestCase):
          "answers to Q1–Q10 are not collected in §0–§11**, which are the specification; the full-31 figures they do carry (dated additions of 2026-09-27, Q-857: Q1's rank, Q2's endpoint certificates, Q3's profile transcript, Q4's census, Q8's galleries, Q10(a)'s mask-orbit census) stand beside their receipts, and §12 states,"),
         ('D638',
          'wave-0–2 query has since run; **realized costs',
-         "wave-0–2 query has since run, except the CAP-7 slices (not built, §8 item 10) and the O3 ranks of Q7's pinned witnesses (the n = 31 run of 2026-09-22 predates that row, §Q7); **realized costs"),
+         "wave-0–2 query has since run, except the CAP-7 slices (not built, §8 item 10); the O3 rank of Q7's pinned witness was computed after the 2026-09-22 run and is published in §Q7; **realized costs"),  # re-pinned 2026-12-23 (Fable TR body read C1)
         ('D642',
          'capping/no-lumping — cited\n  here as the reason exact C3 state-tracking is blocked, i.e. the honest wall), NOT a',
          "capping/no-lumping — cited\n  here until 2026-11-10 as the reason exact C3 state-tracking is blocked; since TR-11 §10(ii) that block is a cost, not a structure: `--f1-c3-hist --with-c5` carries C3's G channel beside C5's state, the full-31 run is what was priced and declined (§9), and the f/g/t ladders carry no G channel), NOT a"),
@@ -92251,6 +92251,301 @@ class TestQ1344VerifierHardening(unittest.TestCase):
         self.assertIn("fails on three further conditions", L[914])
         self.assertIn("and a manifest whose `last_complete_k` is not `n`", L[916])
         self.assertIn("The JSON set must be exactly layers 0..n; `--midjoin-layers A B` checks exactly A..B-1", L[1529])
+
+
+# Neighbour mutants for TestTRBodyReadsStaleSentences, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R23  each of the twenty-three rewordings put back (the old text in place of the new, at its line), one at a time
+#   O01-O22  each ABSENT phrase appended at the end of its file, outside every place, one at a time
+#   S01  a blank line inserted above TR-2 line 14 (every TR-2 place moves down one line)
+#   W01  one word of the line above the TR-3 place changed (the window is the place and one line each side)
+#   W02  one word of the line below the METHODS place changed
+#   L01  one token of the ledger entry changed (Q7LF_VERDICT=PASS to FAIL); L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed ("universal" to "general")
+# Controls (none reported): C01 a word appended to TR-2 line 100 (outside every TR-2 window); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to each of the eight pages.
+
+
+class TestTRBodyReadsStaleSentences(unittest.TestCase):
+    """Two Fable full-body reads of the technical reports (TR-1 to TR-6, findings A1-A7; TR-7 to TR-12 and METHODS,
+    findings A1, B1, B2, C1-C3, D1, M1) and the VERIFY.md sibling of C1 (CX below): exact pins for that change, and
+    nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
+    entry id and the date (CX, DATE) are written as fixed tokens, so a renumbering of the id at push time needs only
+    the constants changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the twenty-three changes, the sha256 of its changed lines together with the line above
+        and the line below, at those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from
+    the ABSENT phrases; any other file. The TR-2 v1.31 and TR-9 v1.38 revision rows keep "§6's comparison" and
+    "§4's alternative C5 code" as records of those versions, so neither phrase is in ABSENT.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37K-M", "2026-12-23"   # filled at push time, here and nowhere else in this class
+    TR2 = "reports/TR2_THE_RULES_CONFLICT.md"
+    TR3 = "reports/TR3_REPRODUCIBLE_ENUMERATION.md"
+    TR4 = "reports/TR4_SIZE_OF_THE_SPACE.md"
+    TR9 = "reports/TR9_PRICING_THE_CONSTRAINTS.md"
+    TR11 = "reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md"
+    TR12 = "reports/TR12_QUERY_PROGRAM.md"
+    METH = "reports/METHODS.md"
+    VER = "documentation/VERIFY.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PAGES = (TR2, TR3, TR4, TR9, TR11, TR12, METH, VER)
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (TR3, 149, 149, "ef730edcc91d59509604248d683f57960eb31eee530fa8b6e1964f47478e7b58"),   # A-A1
+        (TR4, 373, 373, "e06903c0d92e6652aeb34de8f27af26c2bda05e5e9a74c6a41e57cfea47289ac"),   # A-A2
+        (TR2, 202, 202, "1be18fe2adea463eaf8acf9c591377a3e92e86ea33f97e405ebbc419c32f4820"),   # A-A3
+        (TR2, 637, 638, "7bfb82d30037b53e4a321d9e28ce8403ecfdcd0faf37d2e1c286ea0840346e10"),   # A-A4
+        (TR2, 851, 852, "8322f2462f5a7759c44cda28e6f8d394c6243e84d5daa42de62cec8d097894a9"),   # A-A5
+        (TR2, 793, 793, "b7cc7f2ab55f26f9c6682bf1216c6c9ba52fbb194450e3becb7c1944703a470e"),   # A-A6
+        (TR2, 14, 14, "f88744c802709c2ce82f17acecefd7293fe45fb324b05b41e916d3d314dc2728"),   # A-A7a
+        (TR2, 187, 187, "0bad0aac6a41a0833d3bf2e3bda50567767a73f54344430928cbc3ae777e3c1b"),   # A-A7b
+        (TR2, 218, 218, "a57ec7ae4b515011d24069c566e9d2c471050378209e606547dd781b1574229d"),   # A-A7c
+        (TR2, 439, 439, "d8aab40b5ee515b3d9214da876028a2c2d775fa48371dddfb546d8e0b319d3bd"),   # A-A7d
+        (TR9, 161, 161, "227b2b1dd0b8e21b691b3e5a1bbf9b638492b9b701989c5a1b5faa6bc5dec974"),   # B-A1a
+        (TR9, 204, 204, "49501f8e1a3717d10b22d5695b5a149b45743b3e83042463e323230f4ebc87e3"),   # B-A1b
+        (TR11, 421, 421, "6823ecfc27e8c858efe57cb6af5297479d0edc2e04c8663632112a36167829e6"),   # B-B1a
+        (TR11, 422, 422, "538b48a967c10cf4376945f24a8821899e3f42303b8c89138939a93bf4970a99"),   # B-B1b
+        (TR11, 26, 26, "d2c146d2593d2a7dc4e2109f52cd022802d7f2babd8077c94433ae87dcbafe99"),   # B-B2
+        (TR12, 354, 354, "f48ec8fcb397c6773bffd88b7d3631a95790d334b3f7bde2a256036a6e544589"),   # B-C1a
+        (TR12, 2781, 2781, "4b86af7c04c06ca5c7b7c70f510add3e0e73a381934c673c6cf37916247d6089"),   # B-C1b
+        (TR12, 2785, 2786, "82792e6a43da1b9b70b946c8380c40d2978371f37480a2edca1b09799cccf193"),   # B-C1c
+        (VER, 1436, 1437, "23afe410177560b4de96e3702e79194dc6a85263d714796782f26690da44ebb4"),   # B-C1s
+        (TR12, 504, 504, "9532bc2427fb1f7b91adb56b782dcbbe81b7344ab1656abb63f46ece0a086e84"),   # B-C2
+        (TR12, 2622, 2622, "518b1df5f1ee26fd1eed05abd911481ae86c501acc36df4ca3bea11cf710afc4"),   # B-C3
+        (TR12, 1713, 1713, "6e3e831c6fa87924c8cd46eb86e6cd50757a2e6cf71df58da13f28c5b2221f0c"),   # B-D1
+        (METH, 648, 650, "fb686dbc1fce1557e96caebe28ba259c96d4f3272c00a5ca003c5ea465bb619d"),   # B-M1
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (TR3, '25k-line'),
+        (TR4, 'within about 1 bit of each other'),
+        (TR2, 'in its new slot 22'),
+        (TR2, '9.9×10²'),
+        (TR2, 'Results, when computed, land in'),
+        (TR2, 'M_C loses under `histZ`'),
+        (TR2, '(Abstract; §6)'),
+        (TR2, '§6 weighed exactly'),
+        (TR2, 'other coordinate system, TR-1 §3)'),
+        (TR9, 'exhibited in §4'),
+        (TR11, 'again falls inside'),
+        (TR11, 'second full-scale validation'),
+        (TR11, "interval; see §9's note"),
+        (TR12, 'predates that row'),
+        (TR12, 'receives a rank in this report'),
+        (TR12, 'rank is still not in this report'),
+        (TR12, 'holds only `viz/`'),
+        (TR12, '17-token verdict set'),
+        (TR12, '§count witnesses'),
+        (METH, '89/82 candidate variants'),
+        (METH, '*was* independently itemised'),
+        (VER, 'computed by any run yet'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — twenty-three places in TR-2, TR-3, TR-4, TR-9, TR-11, TR-12, METHODS and VERIFY.md",
+         "07eba4ffa3bc3db028c77197b69cffbc7e9468e83a38ab83525bb6c0ec7bafdc"),
+        (HIST, "## %DATE% — twenty-three report places brought into line with corrections and results",
+         "216d6e85c67acb99ca80c5e86b6d3d9743063a3a9c6a649e688f4cc6534abe5c"),
+    )
+    REVERSALS = (   # (file, first line, the new text there, the old text it replaced)
+        (TR3, 149, 'the gate compiles one large translation unit (solve.c) and runs',
+         'the gate compiles a 25k-line translation unit and runs'),   # A-A1
+        (TR4, 373, 'the gains stay within about 1 bit of their mean (10.13 bits; they span 9.40 to 11.10)',
+         'the gains stay within about 1 bit of each other'),   # A-A2
+        (TR2, 202, "and an orientation flip of King Wen's pair 22 in its new slot (slot 23 counted from one; zero-based slot 22)",
+         'and an orientation flip of pair 22 in its new slot 22'),   # A-A3
+        (TR2, 637, "(≈ 1.0×10³ even at the\nconservative CI's upper endpoint, 1145 × 4.5031 / 5.05)",
+         "(≈ 9.9×10² even at the\nconservative CI's upper endpoint)"),   # A-A4
+        (TR2, 851, "No four-class result will be computed; the calibration's own outputs are in\n`reports/evidence/r11/`.",
+         'Results, when computed, land in\n`reports/evidence/r11/` under the frozen verdict template, whatever their direction.'),   # A-A5
+        (TR2, 793, 'every draw M_G or M_C wins under the primary reading and loses under `histZ` is lost to M_D (42/42 and 83/83)',
+         'every draw M_G or M_C loses under `histZ` is lost to M_D (42/42 and 83/83)'),   # A-A6
+        (TR2, 14, '(Abstract; §"A Bayesian comparison")',
+         '(Abstract; §6)'),   # A-A7a
+        (TR2, 187, '§"A Bayesian comparison" weighed exactly that question',
+         '§6 weighed exactly that question'),   # A-A7b
+        (TR2, 218, '§"A Bayesian comparison"\'s comparison',
+         "§6's comparison"),   # A-A7c
+        (TR2, 439, 'TR-1 §4(c)',
+         'TR-1 §3'),   # A-A7d
+        (TR9, 161, '(the alternative C5 code exhibited in §5(b) would net +0.1 to +0.4)',
+         '(the alternative C5 code exhibited in §4 would net +0.1 to +0.4)'),   # B-A1a
+        (TR9, 204, "(§5(b)'s alternative C5 code would net +0.1 to +0.4)",
+         "(§4's alternative C5 code would net +0.1 to +0.4)"),   # B-A1b
+        (TR11, 421, "the exact value falls inside the estimate's stated",
+         "the exact value again falls inside the estimate's stated"),   # B-B1a
+        (TR11, 422, "a second full-scale comparison with ground truth (after §4's C2 anchor, whose one-SE containment is unresolved)",
+         "a second full-scale validation (after §4's C2 anchor)"),   # B-B1b
+        (TR11, 26, "inside its 95 % interval; see §4's note (",
+         "inside its 95 % interval; see §9's note ("),   # B-B2
+        (TR12, 354, "; the O3 rank of Q7's pinned witness was computed after the 2026-09-22 run and is published in §Q7;",
+         " and the O3 ranks of Q7's pinned witnesses (the n = 31 run of 2026-09-22 predates that row, §Q7);"),   # B-C1a
+        (TR12, 2781, '— because `kissat` is absent.',
+         '— because `kissat` is absent; no non-KW named sequence receives a rank in this report.'),   # B-C1b
+        (TR12, 2785, "The\n  witness's rank is in §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no ladder by `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`.)*",
+         'The\n  rank is still not in this report — no n = 31 run has executed the row yet.)*'),   # B-C1c
+        (VER, 1436, "The witness's rank is in TR-12 §Q7: `rank_O3` = 1,969,309,902,352, re-derived with no\nladder by `python3 reports/evidence/q7_witnesses/q7_witness_rank_ladderfree.py`.",
+         'The serial number itself is produced by `a2_q7_ranks` at n = 31 and has not been\ncomputed by any run yet.'),   # B-C1s
+        (TR12, 504, 'holds `viz/`, a README, and the `--analyze` log `analyze_v3_560T.log`, which prints the range [392, 776] but not the tie count — so at 560 T the tie counts are',
+         'holds only `viz/` *(and, since 2026-10-02, a README saying so; Q-943)* — so at 560 T the counts are'),   # B-C2
+        (TR12, 2622, 'Supplying the trace, and the §3 certificate flags, reproduces the committed 18-token set in reports/tr12/VERDICTS.txt with zero',
+         "Supplying the trace reproduces the run's full 17-token verdict set with zero"),   # B-C3
+        (TR12, 1713, '#   (documentation/VERIFY.md §"Every published EXACT count");',
+         '#   (documentation/QUERY_INVENTORY.md §count witnesses);'),   # B-D1
+        (METH, 648, '(the\nroster total of 1,452, itemised in [CRITIQUE.md](../documentation/CRITIQUE.md) §"The observable roster", which replaced the count of 91 frozen on 2026-07-11), which *is* derived from the registrations.\nOne global-bar statement, TR-8\'s rarity, changes between the old bar and the new one, as that section records.',
+         '(the\nfrozen 91, with its 89/82 candidate variants), which *was* independently itemised from the frozen\npre-registrations and validated — no published verdict differs across its three candidate bars.'),   # B-M1
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _offset(self, text, n):
+        """Character offset of the start of line n (1-based)."""
+        return sum(len(l) + 1 for l in text.split("\n")[:n - 1])
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, line, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, line=line, new=new, old=old:
+                      self._rep(t, rel, new, old, self._offset(t[rel], line))))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("O%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+
+        def s01(t):
+            lines = t[self.TR2].split("\n")
+            lines.insert(13, "")
+            t[self.TR2] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.TR3].split("\n")
+            self.assertIn(" ", lines[147], "mutant precondition: TR-3 line 148")
+            lines[147] = lines[147].replace(" ", "  ", 1)
+            t[self.TR3] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.METH].split("\n")
+            self.assertIn("Reconstructing", lines[650], "mutant precondition: METHODS line 651")
+            lines[650] = lines[650].replace("Reconstructing", "Rebuilding", 1)
+            t[self.METH] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "Q7LF_VERDICT=PASS", "Q7LF_VERDICT=FAIL", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "universal", "general", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nTRBODY_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.TR2, 100, lambda l: l + " later")                      # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        for rel in self.PAGES:                                                   # C03
+            t[rel] = t[rel] + "A later line.\n"
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestTRBodyReadsStaleSentences
 
 
 if __name__ == "__main__":
