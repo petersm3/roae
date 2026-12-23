@@ -14497,3 +14497,28 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   since `tests.py`, `verify.c`, `verify.py` and `documentation/VERIFY.md` are fingerprinted inputs. Findings and
   fixes by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). Not reviewed by OpenAI
   Codex.
+
+## 2026-12-23 — fifteen statements on four method pages: a reproduction command called missing, exhaustion as a plan and a goal, memory per process, the shard prefix claim, a cause given for empty cells, and figures and wordings
+
+- **Status lines and plans withdrawn (CX-37K-K, S1, B2, C4).** SEARCH_SPACE_SIZE.md:123 no longer says that the
+  headline estimate has no published reproduction command; the command and its archived stdout are in the same bullet.
+  BRANCHES_EXPLAINED.md no longer lists single-branch exhaustion as a roadmap item (:665-670) or a directly-exhausted
+  count as a goal (:724-725, :794-797); no depth-3 cell is exhausted at any budget run, and enumeration cannot close
+  the gap. CAMPAIGN_METHODOLOGY.md:195 marks its 1120 T line as not run.
+- **Mechanism statements (CX-37K-K, B3, C1, C2).** BRANCHES_EXPLAINED.md:423 says that memory per process is the
+  per-worker hash tables, the same in both modes. CAMPAIGN_METHODOLOGY.md:358-365 says that the walk at a budget is a
+  prefix of the walk at a larger one, and that the stored shard is not a byte prefix. :1037-1039 no longer gives C3/C5
+  pruning as the cause of a cell's empty budget.
+- **Figures and wordings (CX-37K-K, S2, S3, B1, B4, B5, C3, C5, SP1, SP2).** SEARCH_SPACE_SIZE.md:59 gives 71×, not
+  70×; :39 gives about 3.7σ (1.5σ to 6σ allowing for rounding), not ≈2–4σ. BRANCHES_EXPLAINED.md:294 gives about 1.4
+  billion nodes per second; :613-614 names both measures of King Wen's branch; :727-729 separates eight validation
+  paths from two CPU architectures. CAMPAIGN_METHODOLOGY.md:136 gives ~8,767× as a floor; :1426 limits third-party
+  reproduction to active anchors. SPECIFICATION.md:253 says which constraints were extracted from King Wen; :153 names
+  all three budgets.
+- **Tests.** `TestMethodsSweepS1ToSP2` is new and is exact pins: each changed line with the line above and below it,
+  the count of each new string, old strings that must be nowhere in their pages, and the sha256 of the ledger entry
+  and of this section. It lists its in-memory neighbour mutants and controls and fails on the parent tree.
+  `TestBatchFV2A` re-pins its fragment of SEARCH_SPACE_SIZE.md:39.
+- No line is added or removed on any page, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings and the new text by Claude Fable 5.2 (`claude-fable-5-2`), crediting Codex F12-018 and F12-010
+  where they charged the same lines; built in an Opus lane (claude-opus-5-5).

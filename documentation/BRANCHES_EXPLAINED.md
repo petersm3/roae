@@ -291,7 +291,7 @@ position."
 
 A node is the unit of WORK. The solver counts nodes to measure how much
 of the search tree it has explored. In one run on a 128-core VM at full
-speed, the solver visits about **1.6 billion nodes per second**.
+speed, the solver visits about **1.4 billion nodes per second**. ⚠ *(reworded 2026-12-23, CX-37K-K: this gave about 1.6 billion nodes per second; the single runs on record on 128 cores are about 1.3 to 1.47 billion, and 1.6 billion was a packed aggregate of several processes. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 Some nodes lead somewhere (a child placement survives, keep going down).
 Most do not: no remaining pair fits, so the node is a dead end and the
@@ -420,7 +420,7 @@ Why both? Different tradeoffs:
 |---|---|---|
 | Number of processes | 1 | up to 56 |
 | Hardware | one strong machine | one or many machines |
-| Memory per process | high (all 158K shard files) | low (only 2,828 shards) |
+| Memory per process | per-worker hash tables, the same in both modes at equal thread counts (about 528 MiB per worker at the default table size); the shard count does not change it | same ⚠ *(reworded 2026-12-23, CX-37K-K: this row said that memory per process is high in one mode (all 158K shard files) and low in the other (only 2,828 shards); the memory is the per-worker hash tables (Codex F12-018#4). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)* |
 | Recovery from crash | resume the whole walk | re-run just that branch |
 | Final merge step | automatic | explicit, across 56 outputs |
 
@@ -611,7 +611,7 @@ times more records than others under the same budget; per the ⚠ note above tha
 **KW's first-level branch.** King Wen begins (after pair 0) with a
 specific (pair, orientation) at position 2. We can ask: is THIS branch
 unusually rich, unusually sparse, or typical? In the 100T d3 data, KW's
-first-level branch is one of the high-yield ones — but not THE highest.
+first-level branch (pair 1, orientation 0) holds 99,333,520 canonical records in the analyzer's per-branch table, rank 15 of 56 and not the highest (440,752,115); by the raw shard totals of the command above it is mid-table (194,615,761, rank 32 of 56). Both are budget-truncated yields (the ⚠ note above). ⚠ *(reworded 2026-12-23, CX-37K-K: this said that King Wen's first-level branch is one of the high-yield ones and named no measure; on the raw shard totals above it is mid-table (Codex F12-018#8). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 **Cross-branch boundary patterns.** What boundary distances appear
 between pair 1 and pair 2 across all valid orderings? Across all
@@ -662,12 +662,12 @@ This is an active research project. The current open questions:
 
 A few directions on the roadmap:
 
-**Single-branch exhaustion.** Pick ONE specific deep sub-branch (say,
-the one used in the 100T pilot: `22_0_30_1_20_0`, meaning first-level
-pair 22 orient 0, then pair 30 orient 1, then pair 20 orient 0). Run it
-with NO budget cap, all the way to true completion. That gives us a
-single point of "100% confidence" data we can compare to the budgeted
-runs at the same depth-3 sub-branch.
+**Single-branch exhaustion is not on the roadmap.** It was once:
+the idea was to run one depth-3 sub-branch (the 100T pilot's
+`22_0_30_1_20_0`) with no budget cap. The size estimate rules it
+out: that cell's search tree is about 7×10³⁴ nodes, and the
+smallest productive cell is about 2×10³⁴
+([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)). ⚠ *(reworded 2026-12-23, CX-37K-K: this paragraph proposed running the sub-branch `22_0_30_1_20_0` with no budget cap to true completion; its search tree is about 7×10³⁴ nodes (CX-36X-C). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 **Selective extension via layered enumeration.** With the
 `--merge-layers` infrastructure (see [DEVELOPMENT.md §Layered
@@ -722,11 +722,11 @@ explains (a C1-only null cannot speak to C2–C5; for position within the C1–C
    is a lower bound; an unbiased Monte-Carlo estimate (Knuth
    random-probe) now puts the full C1–C5 space at ≈**1.3×10³⁸ raw**
    (≈**3×10³⁷ distinct-canonical**) — an exploration estimate, not a proven count (see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)). ⚠ **[WITHDRAWN 2026-08-24 — the ≈3×10³⁷ distinct-canonical figure in the sentence just above exceeds its own 31! ≈ 8.2228×10³³ ceiling by ~4,013×; see documentation/CORRECTIONS.md]** A
-   defensible directly-exhausted value is still a goal.
+   directly-exhausted value is not attainable: [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) shows exhaustion is out of reach at any budget. The estimate is what stands in its place. ⚠ *(reworded 2026-12-23, CX-37K-K: this called a directly-exhausted value still a goal; exhaustion is out of reach at any budget. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
-2. **A reproducible sha256** that's been validated on at least three
-   independent computational paths. We have two CPU architectures so far
-   (AMD EPYC x86-64 and ARM Cobalt 100). The third is in planning.
+2. **A reproducible sha256** that's been validated on
+   independent computational paths. The 11.2T anchor has eight ([CANONICAL_HASHES.md](CANONICAL_HASHES.md)), across two CPU architectures
+   (AMD EPYC x86-64 and ARM Cobalt 100). A third architecture is in planning. ⚠ *(reworded 2026-12-23, CX-37K-K: this set validation on at least three independent computational paths as the goal and gave two; two is the count of CPU architectures, and the 11.2T anchor has eight paths (Codex F12-018#9). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 3. **A formal account of where King Wen sits** in the joint distribution
    of observable structural features across all valid orderings.
@@ -791,10 +791,10 @@ the per-sub-branch budget, the more solutions surface — until the
 sub-branch is fully exhausted and no further budget produces any new
 ordering.
 
-Most depth-3 sub-sub-branches are NOT exhausted at 5.6T or even 100T.
+No depth-3 sub-sub-branch is exhausted at 5.6T, 100T or 560T.
 The published ROAE counts are honest LOWER bounds, with sha256
-reproducibility, but they don't represent the true total. Closing that
-gap is one of the primary research goals of the project.
+reproducibility, but they don't represent the true total. That gap cannot
+be closed by enumeration ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)); the size of the space is known only as an estimate. ⚠ *(reworded 2026-12-23, CX-37K-K: this said that most depth-3 sub-sub-branches are not exhausted at 5.6T or 100T and called closing that gap a primary research goal; none is exhausted, and enumeration cannot close it. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 ---
 

@@ -133,7 +133,7 @@ margin. The derivation is two published factors: the one depth-3 cell whose
 tree size has been measured needs **≥31 × 10¹² nodes**, and a uniform per-cell
 budget must be at least as large as the *largest* cell, so
 **158,364 × 31 × 10¹² = 4.909 × 10¹⁸**. Against that, the deepest canonical to
-date (560 T) is `4.909 × 10¹⁸ / 560 × 10¹² =` **~8,767× short** of exhaustion.
+date (560 T) is `4.909 × 10¹⁸ / 560 × 10¹² =` **at least ~8,767× short** of exhaustion. That is a floor from one cell's measured lower bound; the size estimate in [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) puts the whole search tree near 2×10⁴⁰ nodes, about 4×10²⁵ times the 560 T budget. ⚠ *(reworded 2026-12-23, CX-37K-K: this gave ~8,767× as the gap itself; it is a floor. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 See [CANONICAL_HASHES.md](CANONICAL_HASHES.md) §"100B and sub-canonical
 reference shas" item 1 for the probe that produced the ≥31 × 10¹² input, the
 command that re-addresses that cell, and the one comparability assumption the
@@ -192,7 +192,7 @@ partitioned 158,364 ways:
 - 11.2 T canonical = 70.7 M nodes per cell × 158,364 cells
 - 100 T canonical = 631 M nodes per cell × 158,364 cells
 - 560 T canonical = 3.5 B nodes per cell × 158,364 cells
-- 1120 T canonical = 7.1 B nodes per cell × 158,364 cells
+- 1120 T (not run; shown for scale) = 7.1 B nodes per cell × 158,364 cells ⚠ *(reworded 2026-12-23, CX-37K-K: this listed a 1120 T canonical; no 1120 T run has been made. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 The choice of "uniform per-cell" over "heterogeneous, asymmetric" budgets is
 deliberate:
@@ -355,14 +355,14 @@ documented in section 7). A "budget of *B* nodes" means "visit the first *B*
 nodes of that walk, in canonical DFS order, and emit any that satisfy
 C1-C5."
 
-Therefore, for any single cell, the records emitted at budget *B* are an
-**initial subset** of the records that would be emitted at any budget
-*B′* > B — same records, same order, same byte-for-byte content, plus
-additional records found in the (*B*, *B′*] range.
+Therefore, for any single cell, the leaves the walk reaches within budget *B* are an
+**initial segment** of the leaves it reaches within any budget
+*B′* > B — the same leaves in the same order, followed by
+the leaves found in the (*B*, *B′*] range. ⚠ *(reworded 2026-12-23, CX-37K-K: this said that the records emitted at a budget are an initial subset of those emitted at any larger budget, with the same records in the same order and the same bytes; that holds for the walk, not for the stored records (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 This makes the union-over-cells canonical at budget *B′* literally
-extensible from the canonical at budget *B*: each cell's per-cell shard at
-budget *B* is a prefix of its shard at budget *B′*. The DFS at budget *B′*
+extensible from the canonical at budget *B*: each cell's walk at
+budget *B* is a prefix of its walk at budget *B′*. The stored shard is not a byte prefix: it holds one representative per pair identity, in hash-slot order, and a deeper walk can replace a representative (see the lineage check below). ⚠ *(reworded 2026-12-23, CX-37K-K: this said that each cell's per-cell shard at a budget is a prefix of its shard at a larger budget (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)* The DFS at budget *B′*
 can be **resumed** from the per-cell state saved at the budget-*B*
 boundary, walk forward to the *B′* boundary, and emit only the additional
 records found.
@@ -1035,8 +1035,8 @@ Completed 2026-06-08; this section now records actuals. The campaign launched 20
   560T campaign): the `sub_*.bin` shard-file count is **NOT** a valid
   progress measure. solve.c writes a `.bin` only for cells that find
   ≥ 1 solution; cells whose 3.5 B-node budget fully exhausts but
-  finds 0 solutions (C3/C5 prunes deeply enough to rule out valid King
-  Wen orderings) leave a `.dfs_state` checkpoint but no `.bin`. In the
+  finds 0 solutions (none was reached within the budget; the cell is not
+  shown to be empty) leave a `.dfs_state` checkpoint but no `.bin`. ⚠ *(reworded 2026-12-23, CX-37K-K: this gave as the cause that C3/C5 prune deeply enough to rule out valid King Wen orderings; nothing on record shows such a cause. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)* In the
   2026-06 560T campaign, **58.8 % of fully-scanned cells produced zero
   solutions** — so the `.bin` count is roughly **0.41× the scanned-cells
   count**. ⚠ **[CORRECTED 2026-09-01 — this read "63.6 %" and "0.37×",
@@ -1423,7 +1423,7 @@ specific symptom that motivated it.
 
 Given only the public artifacts (`solve.c` at a specific git ref + the
 [CANONICAL_HASHES.md](CANONICAL_HASHES.md) entry naming the expected sha + budget),
-a third party can reproduce any canonical as follows:
+a third party can reproduce any canonical whose anchor is active in that registry as follows (retired anchors are marked there, and some cannot be reproduced from any extant commit): ⚠ *(reworded 2026-12-23, CX-37K-K: this said that a third party can reproduce any canonical; some retired anchors cannot be reproduced from any extant commit. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-K quotes the old wording.)*
 
 1. Clone the source repository, checkout the git ref named in the canonical's
    row in [CANONICAL_HASHES.md](CANONICAL_HASHES.md).

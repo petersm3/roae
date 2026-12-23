@@ -47125,3 +47125,158 @@ No published number, count, estimate, canonical sha, verdict or theorem changed.
 
 Developed with AI assistance (Claude, Anthropic). Findings and fixes by Claude Fable 5.2 (`claude-fable-5-2`) in two
 review lanes. Built in a Claude Opus 5.5 lane (claude-opus-5-5). Not reviewed by OpenAI Codex.
+
+## CX-37K-K — fifteen statements on four method pages: a reproduction command called missing, two ratios, a rate, an unnamed measure, exhaustion as a plan and a goal, memory per process, validation paths, the shard prefix claim, a cause given for empty cells, a floor given as the gap, a run that was not made, a reproduction claim and two scope wordings (documentation/SEARCH_SPACE_SIZE.md; documentation/BRANCHES_EXPLAINED.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/SPECIFICATION.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read the method pages at commit `25a09fdf` and
+checked their statements against the tree (findings S1 to S3 on SEARCH_SPACE_SIZE.md, B1 to B5 on
+BRANCHES_EXPLAINED.md, C1 to C5 on CAMPAIGN_METHODOLOGY.md, SP1 and SP2 on SPECIFICATION.md). Fable gave the old and
+new text of each finding; the new text here is Fable's, word for word. Where the old text ran over a line break, the
+new text is broken at the same number of places, so that no line is added to or removed from any page and no line
+citation moves. Line numbers are those of the parent tree. Each finding site carries a dated note that points to this
+entry (eighteen notes); a second commit takes them off the pages.
+
+**What was published, and what it says now.**
+- **S1. SEARCH_SPACE_SIZE.md line 123, the end of the "Reproducible" bullet (inside its 2026-09-02 bracketed note).**
+  Was: "— so the headline estimate has no published reproduction command. Publishing the 5×10¹⁰ invocation with its
+  thread count and archived stdout is the open fix.]**" Now: "— so the headline estimate had no published reproduction
+  command when this note was written. It has one now: the 5×10¹⁰ invocation, its thread count and its archived stdout
+  are given earlier in this bullet.]**" The same bullet gives the definitive whole-tree command, `SOLVE_THREADS=32
+  ./solve --estimate-knuth 50000000000`, and its archived stdout, `reports/evidence/knuth_whole_tree_5e10.out`, which
+  is in the tree (`KNUTH-ESTIMATE probes=50000000000 threads=32`, `est=1.328729e+38`). The note's three present-tense
+  statements (no such invocation, no stdout at 5×10¹⁰, the fix open) were the last words of the bullet and were false.
+  The sibling note in TR4_SIZE_OF_THE_SPACE.md is followed by a CLOSED note of 2026-09-02 (code batch V-1, Codex V2-19
+  #3); this page never got one.
+- **S2. SEARCH_SPACE_SIZE.md line 59.** Was: "search-tree bound by **70×**" Now: "search-tree bound by **71×**" From
+  the archived per-cell file `reports/evidence/knuth195_percell_100000.csv.gz` (65,281 rows; minimum of
+  `leaves_canonical` 5.903901×10³¹): minimum / 28! = 193.6 (the page's 194 stands) and minimum / (e·28!) = 71.2. The
+  rounded 5.9×10³¹ also gives 71.2, and 194 / e = 71.4. No reading gives 70.
+- **S3. SEARCH_SPACE_SIZE.md line 39.** Was: "≈2–4σ below the definitive value" Now: "about 3.7σ below the definitive
+  value at the published numerals (1.5σ to 6σ once their rounding is allowed for)" (1.3287 − 1.32) / (1.32 × 0.0018) =
+  3.7σ at the published numerals. The unrounded early estimate is not published; an estimate in [1.315, 1.325) with a
+  relative error in [0.175 %, 0.185 %) gives 1.5σ to 6.0σ. "≈2–4σ" was narrower than the numerals support. The rest of
+  the sentence is unchanged; the unrounded 5×10⁸ output would settle whether "unremarkable" holds at the upper end.
+- **B1. BRANCHES_EXPLAINED.md lines 613-614.** Was: "In the 100T d3 data, KW's first-level branch is one of the
+  high-yield ones — but not THE highest." Now: "In the 100T d3 data, KW's first-level branch (pair 1, orientation 0)
+  holds 99,333,520 canonical records in the analyzer's per-branch table, rank 15 of 56 and not the highest
+  (440,752,115); by the raw shard totals of the command above it is mid-table (194,615,761, rank 32 of 56). Both are
+  budget-truncated yields (the ⚠ note above)." King Wen's first-level branch is pair 1, orientation 0. Two measures
+  are in the tree and they disagree. By the raw shard totals of the page's own Part 13 command, run on the committed
+  100T d3 enumeration log, the branch has 194,615,761, rank 32 of 56, below the median and the mean. By the analyzer's
+  canonical-record table (section [26] of the same run's analyzer log) it has 99,333,520, rank 15 of 56; the top is
+  (17, 0) with 440,752,115. The sentence named no measure, stood under a section that uses the first, and held only on
+  the second. Codex (gpt-6-astra) charged this as F12-018#8; the triage ruled it a fix that was not made.
+- **B2. BRANCHES_EXPLAINED.md lines 665-670, 724-725 and 794-797: single-branch exhaustion as a roadmap item and a
+  goal.** Was: "**Single-branch exhaustion.** Pick ONE specific deep sub-branch (say, the one used in the 100T pilot:
+  `22_0_30_1_20_0`, meaning first-level pair 22 orient 0, then pair 30 orient 1, then pair 20 orient 0). Run it with
+  NO budget cap, all the way to true completion. That gives us a single point of "100% confidence" data we can compare
+  to the budgeted runs at the same depth-3 sub-branch." Now: "**Single-branch exhaustion is not on the roadmap.** It
+  was once: the idea was to run one depth-3 sub-branch (the 100T pilot's `22_0_30_1_20_0`) with no budget cap. The
+  size estimate rules it out: that cell's search tree is about 7×10³⁴ nodes, and the smallest productive cell is about
+  2×10³⁴ ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md))." Was: "A defensible directly-exhausted value is still a
+  goal." Now: "A directly-exhausted value is not attainable: [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) shows
+  exhaustion is out of reach at any budget. The estimate is what stands in its place." Was: "Most depth-3
+  sub-sub-branches are NOT exhausted at 5.6T or even 100T." Now: "No depth-3 sub-sub-branch is exhausted at 5.6T, 100T
+  or 560T." Was: "Closing that gap is one of the primary research goals of the project." Now: "That gap cannot be
+  closed by enumeration ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)); the size of the space is known only as an
+  estimate." The named cell has an archived size estimate: row `22 0 30 1 20 0` of
+  `reports/evidence/knuth195_percell_100000.csv.gz` gives about 7.47×10³⁴ tree nodes. CX-36X-C (2026-11-06) records
+  that no budget tried on that branch has exhausted it and withdraws an earlier "exhaustion feasible" statement.
+  SEARCH_SPACE_SIZE.md says that exhaustion is infeasible at any conceivable budget, for the space and for any single
+  first-level branch, and puts the smallest productive depth-3 cell at 1.7×10³⁴ tree nodes. "Most ... are NOT
+  exhausted" understated it: none is. The page's own count of 158,364 `.dfs_state` checkpoints at 560T, with a
+  finished cell deleting its checkpoint, means that every cell was still unfinished.
+- **B3. BRANCHES_EXPLAINED.md line 423, the Part 9 table.** Was: "| Memory per process | high (all 158K shard files) |
+  low (only 2,828 shards) |" Now: "| Memory per process | per-worker hash tables, the same in both modes at equal
+  thread counts (about 528 MiB per worker at the default table size); the shard count does not change it | same |"
+  Enumeration memory is the per-worker hash table, not the shard count. solve.c gives every worker the same table size
+  in both modes (`sol_hash_log2`, default 24), and shards are flushed per cell. At equal thread counts the two modes
+  allocate the same memory: 2²⁴ × 33 bytes = 528 MiB per worker. Codex (gpt-6-astra) charged this as F12-018#4
+  (confirmed); the triage ruled it a fix that was not made. Peak memory was not measured.
+- **B4. BRANCHES_EXPLAINED.md lines 727-729.** Was: "that's been validated on at least three independent computational
+  paths. We have two CPU architectures so far (AMD EPYC x86-64 and ARM Cobalt 100). The third is in planning." Now:
+  "that's been validated on independent computational paths. The 11.2T anchor has eight
+  ([CANONICAL_HASHES.md](CANONICAL_HASHES.md)), across two CPU architectures (AMD EPYC x86-64 and ARM Cobalt 100). A
+  third architecture is in planning." CANONICAL_HASHES.md lists eight independent paths (source commit, build flags,
+  host, CPU architecture or merge path) for the 11.2T anchor `0c0fe37c…`. The goal of three paths was met; what stands
+  at two is CPU architectures. The sentence mixed the two. A third platform run is on file as a plan, so "in planning"
+  stands. Codex (gpt-6-astra) charged this as F12-018#9.
+- **B5. BRANCHES_EXPLAINED.md lines 293-294.** Was: "about **1.6 billion nodes per second**" Now: "about **1.4 billion
+  nodes per second**" The single-run rates on record for a 128-core machine are lower than 1.6 billion: about 1,300 to
+  1,470 million nodes per second for the 560T run (CAMPAIGN_METHODOLOGY.md), 11.2×10¹² / 7,810 s = 1.43×10⁹ for an
+  11.2T witness (CANONICAL_HASHES.md), and about 1,355 million in HISTORY.md. The only 1.6 in the tree is a packed
+  aggregate of several processes on one machine (LARGE_SCALE_CAMPAIGNS.md), not one run.
+- **C1. CAMPAIGN_METHODOLOGY.md lines 358-361 and 363-365.** Was: "the records emitted at budget *B* are an **initial
+  subset** of the records that would be emitted at any budget *B′* > B — same records, same order, same byte-for-byte
+  content, plus additional records found in the (*B*, *B′*] range." Now: "the leaves the walk reaches within budget
+  *B* are an **initial segment** of the leaves it reaches within any budget *B′* > B — the same leaves in the same
+  order, followed by the leaves found in the (*B*, *B′*] range." Was: "each cell's per-cell shard at budget *B* is a
+  prefix of its shard at budget *B′*." Now: "each cell's walk at budget *B* is a prefix of its walk at budget *B′*.
+  The stored shard is not a byte prefix: it holds one representative per pair identity, in hash-slot order, and a
+  deeper walk can replace a representative (see the lineage check below)." The same page says three times, in text
+  fixed later, that `sub_<cell>.bin` is rewritten whole in hash-slot order, that a deeper budget can move a pair
+  identity's representative to a smaller orient variant, and that the per-cell prefix property is not observable from
+  any published artifact. So a shard at one budget is not a byte prefix of the shard at a larger one, and its records
+  are not even a subset of the later shard's records. What holds is the walk: the first nodes of a cell's search are
+  the same nodes. Codex (gpt-6-astra) named these lines in F12-010#1; the other places it named were fixed on
+  2026-11-14, and this one was not.
+- **C2. CAMPAIGN_METHODOLOGY.md lines 1037-1039.** Was: "finds 0 solutions (C3/C5 prunes deeply enough to rule out
+  valid King Wen orderings) leave a" Now: "finds 0 solutions (none was reached within the budget; the cell is not
+  shown to be empty) leave a" No measurement on record says why a cell yields nothing inside its budget, and "rule out
+  valid orderings" reads as "the cell has none". The record points the other way: SEARCH_SPACE_SIZE.md puts about half
+  of the whole-tree estimate in the roughly 93,000 cells that produced no record within the 560T budget, and says that
+  budgeted yield is a local-density effect nearly uncorrelated with cell size. A per-cell tally of prune reasons for
+  some zero-yield cells would settle a cause. Fable graded this P1.
+- **C3. CAMPAIGN_METHODOLOGY.md line 136.** Was: "**~8,767× short** of exhaustion." Now: "**at least ~8,767× short**
+  of exhaustion. That is a floor from one cell's measured lower bound; the size estimate in
+  [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) puts the whole search tree near 2×10⁴⁰ nodes, about 4×10²⁵ times the
+  560 T budget." The arithmetic stands (158,364 × 31×10¹² = 4.909×10¹⁸; / 5.6×10¹⁴ = 8,767). But 4.9×10¹⁸ is a lower
+  bound built from one cell's measured floor, so 8,767× is a floor on the gap. The whole search tree is estimated at
+  2.0875×10⁴⁰ nodes (SEARCH_SPACE_SIZE.md, `reports/evidence/knuth_whole_tree_5e10.out`), about 3.7×10²⁵ times the 560
+  T budget.
+- **C4. CAMPAIGN_METHODOLOGY.md line 195.** Was: "- 1120 T canonical = 7.1 B nodes per cell × 158,364 cells" Now: "-
+  1120 T (not run; shown for scale) = 7.1 B nodes per cell × 158,364 cells" There is no 1120 T canonical: the same
+  page says that the 1120 T step is not planned and that 560 T remains the deepest canonical. The other four bullets
+  are real runs.
+- **C5. CAMPAIGN_METHODOLOGY.md line 1426.** Was: "a third party can reproduce any canonical as follows:" Now: "a
+  third party can reproduce any canonical whose anchor is active in that registry as follows (retired anchors are
+  marked there, and some cannot be reproduced from any extant commit):" CANONICAL_HASHES.md marks the d3 5.6T anchor
+  `c34390c0…` as irreproducible from any extant git commit (the 2026-05-12 bisect investigation), and step 4 of the
+  same section lists 5.6T among the d3 canonicals. BRANCHES_EXPLAINED.md already carries the scoped form.
+- **SP1. SPECIFICATION.md line 253.** Was: "Constraints C1-C5 were extracted from King Wen and then shown to be highly
+  constraining. They were not derived independently." Now: "C3 and C5 were extracted from King Wen, and C4's
+  orientation is this project's convention; C1, C2 and C4's opening pair come from the classical record and the
+  literature, where they were read off the same sequence. None of the five was derived independently of King Wen." The
+  page's own §Constraints says something narrower: C1 and C2 are structural properties observable in the sequence,
+  with C1 classical and C2 from the literature; C3 and C5 were extracted from King Wen; C4's pair choice is
+  classically attested and its orientation is this project's convention. The bullet's point, that the rules were
+  fitted to the answer and not predicted, holds for C3, C5 and C4's orientation. Fable asked that this be decided
+  together with the front sweep's finding F8 on README.md line 201 (C4's opening pair is classically attested and is
+  also King Wen's own); the wording here is consistent with that reading.
+- **SP2. SPECIFICATION.md line 153.** Was: "**Evidence (from large-scale enumeration, 10 trillion nodes on 64
+  cores):**" Now: "**Evidence (from the budgeted enumerations: 10T, 100T and 560T nodes):**" The bullets under the
+  heading cite four datasets (d2 10T, d3 10T, d3 100T and d3 560T) and call the 560T canonical the current deepest.
+  The 560T run was on a 128-core machine. The heading described only the oldest of the four.
+
+**How each was graded.** Fable graded S1, B2, B3 and C1 P0: a present-tense statement that the tree's own evidence
+contradicts. None touches a headline count, canonical sha, estimate or theorem. C2 is P1, a cause with no support on
+record. The others are P2. Fable first drafted B1 as P0 and withdrew that grade on finding the second measure.
+
+**The marker inventory.** The notes' links add eighteen rows of the kind `ledger-link` to
+`documentation/CORRECTION_MARKER_INVENTORY.tsv`, and no other row changes. BRANCHES_EXPLAINED.md line 724 holds a gate
+re-anchored WITHDRAWN marker; B2 changes line 725, the line below it, so that line and its row are not touched.
+
+**Not changed.** No canonical sha, count, verdict or theorem; no estimate. Seen and left to their own rows: the
+unsourced "8 at 11.2T" of SPECIFICATION.md lines 163 and 165 (backlog Q-1334); the third 11.2 T difference in
+CAMPAIGN_METHODOLOGY.md §6 (Q-1262); the cloud words and run-folder names on these pages (Q-1217); and the dated
+in-page notes of these pages (Q-1326).
+
+**Tests.** `TestMethodsSweepS1ToSP2` in tests.py is new and is exact pins: the sha256 of each changed line with the
+line above and the line below it, the count of each new string in its page, the old strings that must be nowhere in
+their pages, and the sha256 of this entry and of its HISTORY.md section. It lists its in-memory neighbour mutants and
+controls, and it fails on the parent tree. `TestBatchFV2A` pins a fragment of the new SEARCH_SPACE_SIZE.md line 39 in
+place of the old one. It does not check truth or rendering.
+
+Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`), crediting OpenAI Codex
+(gpt-6-astra) for the earlier charges F12-018#4, #8 and #9 and F12-010#1; built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).

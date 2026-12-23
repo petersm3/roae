@@ -58994,7 +58994,7 @@ class TestBatchFV2A(unittest.TestCase):
         self._has("documentation/SPECIFICATION.md", "C1∩C2∩C4∩C5 scope, of which",
                   "13,595 C6+C7 survivors of 286,357,503", "mixes C2/C5 conditioning with budget truncation")
         self._has("documentation/SEARCH_SPACE_SIZE.md", "thread count not recorded, so this is a scale indication",
-                  "used 10× the per-run probe budget (2×10¹⁰)", "≈2–4σ below the definitive value",
+                  "used 10× the per-run probe budget (2×10¹⁰)", "about 3.7σ below the definitive value at the published numerals",
                   "for which no output receipt is published", "the yield column comes from the untracked 560T shard manifest")
         self._has("documentation/TRIGRAM_STRUCTURE.md", "the pairing does not descend to nuclear images",
                   "(cd lean && exec lean TrigramTheorems.lean)")
@@ -88938,6 +88938,361 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
         self.assertLess(rm.index("**Check it yourself"), rm.index(s))
         self.assertLess(rm.index(s), rm.index("\n## Quick start\n"))
 # end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
+
+
+# Neighbour mutants for TestMethodsSweepS1ToSP2, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R19  each fix's new text put back to its old text, one at a time
+#   V01  the S2 ratio **71×** written **72×**; V02 the S3 gap 3.7σ written 3.6σ; V03 the B1 count 99,333,520
+#        written 99,333,521; V04 the B5 rate 1.4 billion written 1.5 billion; V05 the B3 528 MiB written 529 MiB;
+#        V06 the C3 ratio 4×10²⁵ written 5×10²⁵; V07 the B4 count of paths eight written seven
+#   S01  a blank line inserted at the top of BRANCHES_EXPLAINED.md (every place below moves)
+#   O01  the old B5 text appended at the end of BRANCHES_EXPLAINED.md, outside every place
+#   O02  the old SP2 heading appended at the end of SPECIFICATION.md
+#   N01  one word of the dated note on CAMPAIGN_METHODOLOGY.md line 136 changed; N02 the note on
+#        SPECIFICATION.md line 253 removed
+#   L01  one figure of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to SPECIFICATION.md line 150 (outside every pinned window);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
+# SEARCH_SPACE_SIZE.md.
+class TestMethodsSweepS1ToSP2(unittest.TestCase):
+    """Fable methods-page sweep S1-S3, B1-B5, C1-C5, SP1-SP2 (CXA below; state A of two): exact pins for that
+    change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before
+    hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those
+    three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each changed line, the sha256 of that line with the one line above and the one line below it,
+        at those line numbers (no line is added or removed on the four pages);
+    (2) COUNTS: each new text occurs exactly once in its page (in state A, with the eighteen dated notes taken
+        out: the note of B3 stands inside the table row);
+    (3) ABSENT: each old text occurs zero times in its page once the dated notes of this state are taken out;
+        each note occurs once, on its line;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37K-K', 'CX-37K-L', '2026-12-23'   # renumbered at push time, here and nowhere else in this class
+    SSS = "documentation/SEARCH_SPACE_SIZE.md"
+    BE = "documentation/BRANCHES_EXPLAINED.md"
+    CM = "documentation/CAMPAIGN_METHODOLOGY.md"
+    SP = "documentation/SPECIFICATION.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    FIXES = (   # (finding, file, old text, new text, number of sites): Fable's text, verbatim but for line breaks
+        ('S1', SSS,
+         '— so the headline estimate has no published reproduction command. Publishing the 5×10¹⁰ invocation with its thread count and archived stdout is the open fix.]**',
+         '— so the headline estimate had no published reproduction command when this note was written. It has one now: the 5×10¹⁰ invocation, its thread count and its archived stdout are given earlier in this bullet.]**', 1),
+        ('S2', SSS,
+         'search-tree bound by **70×**',
+         'search-tree bound by **71×**', 1),
+        ('S3', SSS,
+         '≈2–4σ below the definitive value',
+         'about 3.7σ below the definitive value at the published numerals (1.5σ to 6σ once their rounding is allowed for)', 1),
+        ('B1', BE,
+         "In the 100T d3 data, KW's\nfirst-level branch is one of the high-yield ones — but not THE highest.",
+         "In the 100T d3 data, KW's\nfirst-level branch (pair 1, orientation 0) holds 99,333,520 canonical records in the analyzer's per-branch table, rank 15 of 56 and not the highest (440,752,115); by the raw shard totals of the command above it is mid-table (194,615,761, rank 32 of 56). Both are budget-truncated yields (the ⚠ note above).", 1),
+        ('B2a', BE,
+         '**Single-branch exhaustion.** Pick ONE specific deep sub-branch (say,\nthe one used in the 100T pilot: `22_0_30_1_20_0`, meaning first-level\npair 22 orient 0, then pair 30 orient 1, then pair 20 orient 0). Run it\nwith NO budget cap, all the way to true completion. That gives us a\nsingle point of "100% confidence" data we can compare to the budgeted\nruns at the same depth-3 sub-branch.',
+         "**Single-branch exhaustion is not on the roadmap.** It was once:\nthe idea was to run one depth-3 sub-branch (the 100T pilot's\n`22_0_30_1_20_0`) with no budget cap. The size estimate rules it\nout: that cell's search tree is about 7×10³⁴ nodes, and the\nsmallest productive cell is about 2×10³⁴\n([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)).", 1),
+        ('B2b', BE,
+         'A\n   defensible directly-exhausted value is still a goal.',
+         'A\n   directly-exhausted value is not attainable: [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) shows exhaustion is out of reach at any budget. The estimate is what stands in its place.', 1),
+        ('B2c', BE,
+         'Most depth-3 sub-sub-branches are NOT exhausted at 5.6T or even 100T.',
+         'No depth-3 sub-sub-branch is exhausted at 5.6T, 100T or 560T.', 1),
+        ('B2d', BE,
+         'Closing that\ngap is one of the primary research goals of the project.',
+         'That gap cannot\nbe closed by enumeration ([SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)); the size of the space is known only as an estimate.', 1),
+        ('B3', BE,
+         '| Memory per process | high (all 158K shard files) | low (only 2,828 shards) |',
+         '| Memory per process | per-worker hash tables, the same in both modes at equal thread counts (about 528 MiB per worker at the default table size); the shard count does not change it | same |', 1),
+        ('B4', BE,
+         "that's been validated on at least three\n   independent computational paths. We have two CPU architectures so far\n   (AMD EPYC x86-64 and ARM Cobalt 100). The third is in planning.",
+         "that's been validated on\n   independent computational paths. The 11.2T anchor has eight ([CANONICAL_HASHES.md](CANONICAL_HASHES.md)), across two CPU architectures\n   (AMD EPYC x86-64 and ARM Cobalt 100). A third architecture is in planning.", 1),
+        ('B5', BE,
+         'about **1.6 billion nodes per second**',
+         'about **1.4 billion nodes per second**', 1),
+        ('C1a', CM,
+         'the records emitted at budget *B* are an\n**initial subset** of the records that would be emitted at any budget\n*B′* > B — same records, same order, same byte-for-byte content, plus\nadditional records found in the (*B*, *B′*] range.',
+         'the leaves the walk reaches within budget *B* are an\n**initial segment** of the leaves it reaches within any budget\n*B′* > B — the same leaves in the same order, followed by\nthe leaves found in the (*B*, *B′*] range.', 1),
+        ('C1b', CM,
+         "each cell's per-cell shard at\nbudget *B* is a prefix of its shard at budget *B′*.",
+         "each cell's walk at\nbudget *B* is a prefix of its walk at budget *B′*. The stored shard is not a byte prefix: it holds one representative per pair identity, in hash-slot order, and a deeper walk can replace a representative (see the lineage check below).", 1),
+        ('C2', CM,
+         'finds 0 solutions (C3/C5 prunes deeply enough to rule out valid King\n  Wen orderings) leave a',
+         'finds 0 solutions (none was reached within the budget; the cell is not\n  shown to be empty) leave a', 1),
+        ('C3', CM,
+         '**~8,767× short** of exhaustion.',
+         "**at least ~8,767× short** of exhaustion. That is a floor from one cell's measured lower bound; the size estimate in [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) puts the whole search tree near 2×10⁴⁰ nodes, about 4×10²⁵ times the 560 T budget.", 1),
+        ('C4', CM,
+         '- 1120 T canonical = 7.1 B nodes per cell × 158,364 cells',
+         '- 1120 T (not run; shown for scale) = 7.1 B nodes per cell × 158,364 cells', 1),
+        ('C5', CM,
+         'a third party can reproduce any canonical as follows:',
+         'a third party can reproduce any canonical whose anchor is active in that registry as follows (retired anchors are marked there, and some cannot be reproduced from any extant commit):', 1),
+        ('SP1', SP,
+         'Constraints C1-C5 were extracted from King Wen and then shown to be highly constraining. They were not derived independently.',
+         "C3 and C5 were extracted from King Wen, and C4's orientation is this project's convention; C1, C2 and C4's opening pair come from the classical record and the literature, where they were read off the same sequence. None of the five was derived independently of King Wen.", 1),
+        ('SP2', SP,
+         '**Evidence (from large-scale enumeration, 10 trillion nodes on 64 cores):**',
+         '**Evidence (from the budgeted enumerations: 10T, 100T and 560T nodes):**', 1),
+    )
+    NOTES = (   # (file, line, the note with %CXA% and %DATE% for the constants)
+        (SSS, 39,
+         ' ⚠ *(reworded %DATE%, %CXA%: this gave the gap as "≈2–4σ"; at the published numerals it is about 3.7σ, and their rounding allows 1.5σ to 6σ. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SSS, 59,
+         ' ⚠ *(reworded %DATE%, %CXA%: this gave the second ratio as 70×; 5.9×10³¹ / (e·28!) = 71.2. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SSS, 123,
+         ' ⚠ *(reworded %DATE%, %CXA%: the bracketed note above said that the headline estimate has no published reproduction command and called publishing one the open fix; the 5×10¹⁰ command and its archived stdout are given earlier in this bullet. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 294,
+         ' ⚠ *(reworded %DATE%, %CXA%: this gave about 1.6 billion nodes per second; the single runs on record on 128 cores are about 1.3 to 1.47 billion, and 1.6 billion was a packed aggregate of several processes. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 423,
+         ' ⚠ *(reworded %DATE%, %CXA%: this row said that memory per process is high in one mode (all 158K shard files) and low in the other (only 2,828 shards); the memory is the per-worker hash tables (Codex F12-018#4). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 614,
+         " ⚠ *(reworded %DATE%, %CXA%: this said that King Wen's first-level branch is one of the high-yield ones and named no measure; on the raw shard totals above it is mid-table (Codex F12-018#8). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*"),
+        (BE, 670,
+         ' ⚠ *(reworded %DATE%, %CXA%: this paragraph proposed running the sub-branch `22_0_30_1_20_0` with no budget cap to true completion; its search tree is about 7×10³⁴ nodes (CX-36X-C). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 725,
+         ' ⚠ *(reworded %DATE%, %CXA%: this called a directly-exhausted value still a goal; exhaustion is out of reach at any budget. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 729,
+         ' ⚠ *(reworded %DATE%, %CXA%: this set validation on at least three independent computational paths as the goal and gave two; two is the count of CPU architectures, and the 11.2T anchor has eight paths (Codex F12-018#9). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 797,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that most depth-3 sub-sub-branches are not exhausted at 5.6T or 100T and called closing that gap a primary research goal; none is exhausted, and enumeration cannot close it. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 136,
+         ' ⚠ *(reworded %DATE%, %CXA%: this gave ~8,767× as the gap itself; it is a floor. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 195,
+         ' ⚠ *(reworded %DATE%, %CXA%: this listed a 1120 T canonical; no 1120 T run has been made. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 361,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that the records emitted at a budget are an initial subset of those emitted at any larger budget, with the same records in the same order and the same bytes; that holds for the walk, not for the stored records (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 365,
+         " ⚠ *(reworded %DATE%, %CXA%: this said that each cell's per-cell shard at a budget is a prefix of its shard at a larger budget (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*"),
+        (CM, 1039,
+         ' ⚠ *(reworded %DATE%, %CXA%: this gave as the cause that C3/C5 prune deeply enough to rule out valid King Wen orderings; nothing on record shows such a cause. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 1426,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that a third party can reproduce any canonical; some retired anchors cannot be reproduced from any extant commit. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SP, 153,
+         ' ⚠ *(reworded %DATE%, %CXA%: this heading named only the 10 trillion node run on 64 cores; the bullets below also cite the 100T and 560T runs. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SP, 253,
+         " ⚠ *(reworded %DATE%, %CXA%: this said that C1-C5 were all extracted from King Wen; §Constraints above gives C1, C2 and C4's opening pair as classical or from the literature. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*"),
+    )
+    PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
+        (SSS, 39, '9e345ca74ffe165da5c3dc9ba4ee65964ac1cbfcb434384c493db60ec50cdeb6'),
+        (SSS, 59, 'bd2e8a25ffab48eec5354ee438416e3d0d84ded682b6714d143d79658520a168'),
+        (SSS, 123, '148cec8a41487f87fc23b019d28ae40cd22dd1f8154ac1cf0f99392702b2d787'),
+        (BE, 294, '4b31b4efd09f077eb10c12385d24c319d233dd3d882521e6a793366ccdfab252'),
+        (BE, 423, '7386021cbd76cc1d9d5530f5e5944882f6676df770b46f67cb9c034547286d16'),
+        (BE, 614, '675e109e1b82051270feb35541b5c4a8f9872fcc72e2b692829393f93b11a125'),
+        (BE, 665, 'f57eb3d83e6b3ccbea47b3433a5152b61245d6d9b31a0d969065e97e6abc04d8'),
+        (BE, 666, 'b6786d7bddd324f01d5a4692fcb94facab1ee2d0077d5de2dfa7120979ce1b25'),
+        (BE, 667, '21cbdd9a22a59968c471799c2faa7136e7f4cd6b3ed19c81b1e47af89bbe9586'),
+        (BE, 668, 'e23a0b6dcae0803f77446f591a12cd9ce72fdfda69979d3a6d370d7df0190c21'),
+        (BE, 669, '04456c656a9632a6a0a2dfe21788c29d9069bf0e175489c3171ec1c81820c944'),
+        (BE, 670, '3175baa8e7013786ff4016a44813451cda2480c0305c472f4d26d4d968bbd05f'),
+        (BE, 725, '81c8dfe785ab47e444d07534014b081506e3a8e029d22020f5f708471a8cfbdf'),
+        (BE, 727, '84ca952d59e671020c57142cc9eda01eb4bfddb9fbe6f15e581a0209a50e283c'),
+        (BE, 728, '64e0cc5e490f849e6cab4f5f41a5a95be4a2cb03776fec2de2bde7d43f061f4a'),
+        (BE, 729, 'c6cf6d1acc61ae4bfb18645678db4f1ddbe47cc228c1e200feb56f5932f388b5'),
+        (BE, 794, 'b095a8291dfa4372ed9ce991b3ba25ebb292d6cb8ad63e25fd819f12d37d13b0'),
+        (BE, 796, '2a95bf7b5e822c702ef808f3c8c419628abe79f52715910fc9b42235cc6aed28'),
+        (BE, 797, '16bdacdccb8bcbfafc1678f230d724e521d3a579a1242b31b4390d5482ffdf30'),
+        (CM, 136, '25cf9b1e8d2d3e3d93623d5c8235b4eba83c4c1cbee8ef275827a80c9b3c0708'),
+        (CM, 195, '8e0dab41bdc933c31899ab58a5a217818ff761a87607da84cd7e65f3d9745453'),
+        (CM, 358, 'c1086245dd215ab621a04423dfafb74d4d53778c1dea73656aa66754d331e1e2'),
+        (CM, 359, '1327d58eba1ba65e401c9a8eb0339e8761a7dea187e07079f4e7b97bdbf0d9ba'),
+        (CM, 360, '4a2bb04da82751c010c5c8e8e9d466967e6706c1f5f1eddeee7f6fb404e06f37'),
+        (CM, 361, '77b9b8152b5e1b09870d1714d31d82d3db20beb660f3934259b640377e6ecab9'),
+        (CM, 364, '6f3f8d557e9760cd77f6c54652f601147e3bf5c181bf0cba035189a71db1d0b8'),
+        (CM, 365, '7ca879859b050433fe687404f041ff147e1c9053845d7aff9d889a42e22ea575'),
+        (CM, 1038, 'f4408fe827b5454d677b57ee78dde97d8526f7c33f8b9a128ca9293ecf80064b'),
+        (CM, 1039, '637241488de1cabc7cc9897a472af49701e4ed803c93a5709e47a04f8d633660'),
+        (CM, 1426, 'f89fa2611368ded08758bb4434023444fe18dd5bc1ba8f82246cc91bde2789b0'),
+        (SP, 153, '285a7f38a23fb6c2217d71bcad30643e6080b5c8bc98f9a711b52ef71c3545a0'),
+        (SP, 253, '9b4e83ad8919d2d822fa1b314f1fe2436bf7c3ce74c62e06367b0e17c69032ec'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — fifteen statements on four method pages',
+         '636446f99dcb6d62088d7e67c3331284c72e16bea708fe16189e3ec9ceace7d1'),
+        (HIST, '## %DATE% — fifteen statements on four method pages',
+         'feb83ba9f23f84998a0146b75a0b090e3d8924972d531ff16d211f0f9accd0b9'),
+    )
+    STATE = 'A'
+    C01 = 150
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.SSS, self.BE, self.CM, self.SP, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        pages = {rel: tree[rel] for rel in (self.SSS, self.BE, self.CM, self.SP)}
+        for rel, ln, note in self.NOTES:
+            note = self._fill(note)
+            if self.STATE == "A":
+                lines = tree[rel].split("\n")
+                if tree[rel].count(note) != 1 or ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE of %s line %d is not there once, on its line" % (rel, ln))
+                pages[rel] = pages[rel].replace(note, "")
+            else:
+                flat = " ".join(tree[self.LEDGER].split())
+                if flat.count(" ".join(note.split())) != 1:
+                    P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
+        for fid, rel, old, new, n in self.FIXES:
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if pages[rel].count(old):
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        if self.STATE == "B":
+            for rel in (self.SSS, self.BE, self.CM, self.SP):
+                if self.CXA in tree[rel]:
+                    P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0, nth=1):
+        """Replace the nth occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = start - 1
+        for _ in range(nth):
+            i = tree[rel].find(old, i + 1)
+            self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        def rput(t, rel, old, new):
+            # In state A a note can stand inside a new text (B3's table row): then the longest leading part of the
+            # new text that is on the page is put back to the old text.
+            k = len(new)
+            while k > 20 and new[:k] not in t[rel]:
+                k -= 1
+            self._rep(t, rel, new[:k], old)
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, old=old, new=new: rput(t, rel, old, new)))
+        F = {f[0]: f for f in self.FIXES}
+        M.append(("V01", lambda t: self._rep(t, self.SSS, "search-tree bound by **71×**", "search-tree bound by **72×**")))
+        M.append(("V02", lambda t: self._rep(t, self.SSS, "about 3.7σ below", "about 3.6σ below")))
+        M.append(("V03", lambda t: self._rep(t, self.BE, "holds 99,333,520 canonical", "holds 99,333,521 canonical")))
+        M.append(("V04", lambda t: self._rep(t, self.BE, "about **1.4 billion", "about **1.5 billion")))
+        M.append(("V05", lambda t: self._rep(t, self.BE, "(about 528 MiB per", "(about 529 MiB per")))
+        M.append(("V06", lambda t: self._rep(t, self.CM, "about 4×10²⁵ times", "about 5×10²⁵ times")))
+        M.append(("V07", lambda t: self._rep(t, self.BE, "The 11.2T anchor has eight", "The 11.2T anchor has seven")))
+
+        def s01(t):
+            t[self.BE] = "\n" + t[self.BE]
+        M.append(("S01", s01))
+        M.append(("O01", lambda t: t.__setitem__(self.BE, t[self.BE] + F["B5"][2] + "\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.SP, t[self.SP] + F["SP2"][2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.CM, "as the gap itself; it is a floor.",
+                                                 "as the gap itself; it is a ceiling.")))
+            M.append(("N02", lambda t: self._rep(t, self.SP, self._fill(self.NOTES[-1][2]), "")))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.CM, t[self.CM] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "as the gap itself; it is a floor.", "as the gap itself; it is a ceiling.", i)
+            M.append(("N02", n02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "minimum / 28! = 193.6", "minimum / 28! = 193.7", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**Status lines and plans withdrawn (", "**Status lines and plans withdrawm (", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nMETHFIXA_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SP, self.C01, lambda l: l + " later")                   # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.SSS] = t[self.SSS] + "A later line.\n"                             # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestMethodsSweepS1ToSP2
 
 
 # Neighbour mutants for TestTRSweepF1ToF3StaleSentences, listed before the class.
