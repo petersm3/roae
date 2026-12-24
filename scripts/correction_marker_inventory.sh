@@ -83,6 +83,8 @@
 #   `(updated|labelled|qualified|added|Note DATE, CX-…`. Measured on 1b0bb9d2: 282 of 363 CX-bearing note lines have
 #   no row. Those are never ablated, so a gate's dependence on them is not measured, and COMPLETE does not cover
 #   them. Widening the grammar (with known answers and a full re-review) is not done.
+#   An undated label in other words, such as `Amendment:`, is not seen (Q-1209, CX-37K-P: a stated limit; the corpus
+#   has none, and a label in free words has no shape to find).
 #
 # USAGE (the ablation runs the doc gates twice, ~3 minutes on a 16-core box: NOT on a 2-core one)
 #   scripts/correction_marker_inventory.sh            # write documentation/CORRECTION_MARKER_INVENTORY.tsv

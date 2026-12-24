@@ -47645,3 +47645,74 @@ public tree. No machine-checked proof says the pieces split F's models exactly; 
 
 Found and specified by Claude Fable 5.2 (`claude-fable-5-2`) in its review; built and measured in a Claude Fable
 5.2 lane. OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-P — six small backlog fixes: 崔述's date on SPECIFICATION.md, "two independent runs" on CANONICAL_HASHES.md, which 200M digest is which on DEVELOPMENT.md, a TR-1 revision row changed in place with no note, and two inventory-script header paragraphs (documentation/SPECIFICATION.md; documentation/CANONICAL_HASHES.md; documentation/DEVELOPMENT.md; scripts/corrections_inventory.sh; scripts/correction_marker_inventory.sh; documentation/CORRECTIONS.md; tests.py)
+
+**2026-12-24.** **Source.** Backlog rows Q-1364, Q-1195 (item 4), Q-1258, Q-1362, Q-1200 and Q-1209, grouped as quick
+wins in Claude Fable 5.2's triage of the open backlog rows on 2026-12-22. No canonical sha, count, verdict or
+theorem changes. Each edited page keeps its line count.
+
+- **Q-1364, 崔述's date (SPECIFICATION.md lines 115 and 125).** The provenance notes under C6 and C7 dated 崔述
+  "c. 1817". CITATIONS.md's Cui Shu entry gives his life as 1740–1816 and the colophon of the printing it reads as
+  道光四年 = 1824 (composition by 1816), and it says twice that an earlier "1817" date was corrected to the 1824
+  colophon (its lines 694 and 1097). Both notes now read
+  "[崔述](CITATIONS.md#cuishu) (written by 1816; 1824 printing)": 1824 is the date of the printing CITATIONS.md
+  reads, not a claim that it was the first. Found by Claude Fable 5.2 in its sixth documentation sweep (side item
+  S1). 吳澄's "(13th c.)" on the same lines is not changed here.
+- **Q-1195 item 4, "two independent runs" (CANONICAL_HASHES.md line 373).** The v2 11.2T details said
+  "Deterministic across two independent runs". Both runs are this project's own. When the sentence was written,
+  on 2026-05-17 (commit `1b322705`), it read "two independent runs same-day (attempt 1 transient bytes + Phase 2
+  recovery)": the first attempt, whose output file was lost after its sha was recorded, and the fourth attempt,
+  a new enumeration whose merge gave the same sha (HISTORY.md, the two "#81" sections of 2026-05-16 and
+  2026-05-17). The ARM cross-build named later on the same line is dated 2026-05-21 and is not one of the two.
+  The sentence now says "two from-scratch runs", the words CX-37G-L gave the same kind of claim in
+  reports/README.md's TR-3 row. CX-37G-L named this line (then line 365) and did not edit it; the row came from
+  Claude Fable 5.2's ruling of 2026-11-29 on Q-1140. Items 1 to 3 of Q-1195 (scanner terms) are not part of
+  this entry.
+- **Q-1258, which 200M digest is which (DEVELOPMENT.md lines 941, 975 and 1768).** Line 941 gave `b3862357…` as
+  the digest `--selftest-resume` returns on both binaries, and line 975 gave `e43f2905…` as the 2026-05-14 result;
+  neither said what it is the sha256 of. CANONICAL_HASHES.md's "Resume selftest reference (200M nodes)" says
+  `e43f2905…` is the sha256 of the logical (decompressed) stream and is the reference, and `b3862357…` is the
+  sha256 of the gzip container of the same output. Lines 941 and 975 now say which is which. Line 1768, the end
+  of DEVELOPMENT.md's copy of the extended self-test description, now says that both single-shot 200M shas must
+  equal the 200M reference in CANONICAL_HASHES.md, as the docstring and code of `extended_selftest` in solve.py
+  do (subtests 2 and 3). Found by OpenAI Codex (review SFB-Q1121-Q1019-20261211, Section A, missed sites) and
+  ruled a backlog row by Claude Fable 5.2 on 2026-12-11. No digest was re-measured.
+- **Q-1362, TR-1 revision row v1.11 (reports/TR1_EIGHT_CENTURIES_MEASURED.md, line 585).** The row was added in
+  commit `26454d12` (2026-07-11) reading "clears the ~83-observable global bar". Commit `c1a7fc6f` (2026-07-19)
+  changed it in place to "clears the 91-observable global bar", with no note on the row. That commit froze the
+  global observable ledger in reports/METHODS.md at exactly 91 (28 exploratory, 58 pre-registered and 5 from
+  R7), with a bar of 0.05/91, about 5.5e-4, and changed the "~88" and "~83" mentions in TR-1 and TR-10 to 91 and
+  5.5e-4; its message says no verdict flips at the stricter bar. The row is not edited again: this entry is the
+  record of that change. Found by Claude Fable 5.2 (finding N2 of its text ruling on Q-1360, 2026-12-22).
+- **Q-1200, how the corrections inventory dates a row whose marker has no bound date
+  (scripts/corrections_inventory.sh).** Such a row takes the first ISO date on its line, so a dated note
+  inserted ahead of the marker later re-dates the row (TR-12 Open Problems row 5, INL-2b339272, is dated
+  2026-12-02 by the note at the front of its line). The rule is kept, on Claude Fable 5.2's recommendation of
+  2026-12-10: the sentence that withdraws carries no date, so no rule can read the true date from that line, and
+  an oldest-date rule would move 179 published dates (measured on `5a94b8d1` by the lane that prepared the
+  ruling). The script header now says so and how to keep a row's date, and selftest anchor 26 pins the row-5
+  shape: the row is dated 2026-12-02, where an oldest-date, last-date or nearest-date rule gives 2026-09-22 or
+  2026-10-05. The inventory's rows do not change. Filed from Claude Fable 5.2's pre-publication read of
+  2026-12-03 (finding 6).
+- **Q-1209, an undated correction label in other words (scripts/correction_marker_inventory.sh).** The scope
+  paragraph now says that an undated label in other words, such as `Amendment:`, is not seen: a stated limit, as
+  Claude Fable 5.2 ruled on 2026-12-10 (the corpus has no such label, and a label in free words has no shape to
+  find). The marker grammar is unchanged. Source: OpenAI Codex, finding C9 of its review of doc-cleanup batch D1;
+  filed from Claude Fable 5.2's ruling on that batch (2026-12-04).
+- **Tests.** `TestQwaQuickWins` is new, with one method per row. Each method checks the new text as exact
+  fragments and fails on the parent tree. Each also runs neighbour mutants that must fail it: the old wording
+  put back on one of two lines, a wrong date, a moved line, the two digest labels swapped, a wrong digest prefix,
+  a wrong commit or figure in this entry, three other dating rules in a copy of the inventory script, and the
+  marker grammar widened to read `Amendment:`. Controls check the facts the new text rests on: CITATIONS.md's
+  dates, HISTORY.md's record that the second v2 11.2T run matched the first, the digests in CANONICAL_HASHES.md's
+  200M entry, the v1.11 row's current figure, and that the marker grammar still reads a dated `(Corrected` note and
+  does not read the `Amendment:` line.
+
+**Not changed.** CORRECTIONS.md and HISTORY.md keep their old words (append-only). The inventories' rows are not
+changed by the two script headers; they are regenerated because the pages changed.
+One row changes its id and nothing else: the row of CANONICAL_HASHES.md line 373 keeps its date (2026-11-01)
+and class, and its id, a hash that includes the line's text, goes from INL-22f154d7 to INL-31245f62.
+
+Found as listed above. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+change. Developed with AI assistance (Claude, Anthropic).

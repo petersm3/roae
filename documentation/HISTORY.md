@@ -14589,3 +14589,21 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed, and no published result rested on a changed path. The
   passes over the pieces were not run again. Found by Claude Fable 5.2 (`claude-fable-5-2`) in a correctness
   review; built in a Claude Fable 5.2 lane. OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — six small backlog fixes: a date, a wording, two digest labels, a ledger record and two script headers
+
+- **SPECIFICATION.md (CX-37K-P, Q-1364).** The C6 and C7 provenance notes date 崔述 as CITATIONS.md does: written by
+  1816, in the 1824 printing (they said "c. 1817").
+- **CANONICAL_HASHES.md (CX-37K-P, Q-1195 item 4).** The v2 11.2T details say "two from-scratch runs" (was "two
+  independent runs"), as reports/README.md's TR-3 row has since CX-37G-L.
+- **DEVELOPMENT.md (CX-37K-P, Q-1258).** The two 200M digests are labelled: `e43f2905…` is the logical stream and
+  the reference, `b3862357…` the gzip container. The extended self-test description says both single-shot shas
+  must equal the reference.
+- **TR-1 revision row v1.11 (CX-37K-P, Q-1362).** Recorded in CORRECTIONS.md: commit `c1a7fc6f` changed its "~83"
+  to "91" in place on 2026-07-19, with no note. The row is not edited.
+- **Inventory scripts (CX-37K-P, Q-1200, Q-1209).** The corrections inventory header documents the first-date rule
+  for a marker with no bound date, and a selftest anchor pins it; the marker inventory header states that an
+  undated label such as `Amendment:` is not seen. No inventory row changes because of them.
+- **Tests.** `TestQwaQuickWins` is new (one method per row, with neighbour mutants and controls).
+- No line cited elsewhere moves. Built in a Claude Opus 5.5 lane (claude-opus-5-5) from rows found by Claude
+  Fable 5.2 (`claude-fable-5-2`) and OpenAI Codex. OpenAI Codex has not reviewed this change.

@@ -93346,6 +93346,289 @@ class TestRevMiscSatCertFixes(unittest.TestCase):
 # end class TestRevMiscSatCertFixes (CX-37K-O)
 
 
+class TestQwaQuickWins(unittest.TestCase):
+    """Backlog quick wins of CX-37K-P (Claude Fable 5.2's triage of 2026-12-22): one method per row.
+      - Q-1364: SPECIFICATION.md lines 115 and 125 date 崔述 as CITATIONS.md does (written by 1816; 1824 printing);
+      - Q-1195 item 4: CANONICAL_HASHES.md line 373 says "two from-scratch runs";
+      - Q-1258: DEVELOPMENT.md lines 941 and 975 say which 200M digest is the gzip container and which the logical
+        stream and reference, and line 1768 says both single-shot shas must equal the reference;
+      - Q-1362: CORRECTIONS.md records that commit c1a7fc6f changed TR-1 row v1.11 from ~83 to 91 with no note;
+      - Q-1200: corrections_inventory.sh documents the first-date rule, and its selftest anchor 26 pins the row-5
+        shape against an oldest-date, a last-date and a nearest-date rule (mutants of the script, run here);
+      - Q-1209: correction_marker_inventory.sh states that an undated label such as `Amendment:` is not seen, and
+        the stated limit is true of the grammar the script holds.
+    Each page check is a function of the text, run on the tree (no problem) and on neighbour mutants (each must
+    give a problem). Controls check the facts the new text rests on. Limits: exact text only; nothing here
+    re-measures a digest or re-runs an enumeration. RED before: on the parent tree every method fails (old
+    wording, missing labels, no ledger entry, no header text, no anchor 26).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; rows found by claude-fable-5-2 and Codex."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37K-P"
+    DATE = "2026-12-24"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _entry(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "one ledger entry for " + self.CX)
+        return c.split("\n## %s — " % self.CX, 1)[1].split("\n## ", 1)[0]
+
+    # ---- Q-1364 ------------------------------------------------------------------------------------------
+    CUI_NEW = "吳澄 (13th c.), [崔述](CITATIONS.md#cuishu) (written by 1816; 1824 printing), and hexagram-by-hexagram"
+
+    def _q1364_problems(self, spec):
+        p = []
+        lines = spec.split("\n")
+        if len(lines) != 273:
+            p.append("SPECIFICATION.md is not 272 lines")
+        for ln in (115, 125):
+            if len(lines) < ln or self.CUI_NEW not in lines[ln - 1] or not lines[ln - 1].startswith("*Provenance note"):
+                p.append("line %d does not date 崔述 as CITATIONS.md does" % ln)
+        if spec.count(self.CUI_NEW) != 2:
+            p.append("the new date is not present twice")
+        if "1817" in spec:
+            p.append("an 1817 date is left")
+        return p
+
+    def test_q1364_cui_shu_dated_as_citations(self):
+        spec = self._r("documentation/SPECIFICATION.md")
+        self.assertEqual(self._q1364_problems(spec), [])
+        cit = self._r("documentation/CITATIONS.md")   # controls: the source the new date rests on
+        self.assertEqual(cit.count('<a id="cuishu"></a>'), 1)
+        self.assertIn("- **Cui Shu 崔述** (1740–1816). ", cit)
+        self.assertIn("colophon 道光四年 = **1824** (composition ≤1816)", cit)
+        self.assertIn("note giving an \"1817 woodblock\" is corrected to the 1824 colophon", cit)
+        mutants = {
+            "old date back on line 125": spec[:spec.rfind(self.CUI_NEW)] + "吳澄 (13th c.), 崔述 (c. 1817), and hexagram-by-hexagram"
+                + spec[spec.rfind(self.CUI_NEW) + len(self.CUI_NEW):],
+            "wrong year": spec.replace("1824 printing", "1817 printing", 1),
+            "anchor dropped": spec.replace("[崔述](CITATIONS.md#cuishu)", "崔述", 1),
+            "a line inserted above": spec.replace("\n\n", "\n\n\n", 1),
+        }
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, spec, "precondition: the mutant changes the text")
+                self.assertTrue(self._q1364_problems(m), name)
+
+    # ---- Q-1195 item 4 -----------------------------------------------------------------------------------
+    def _q1195_problems(self, ch):
+        p = []
+        lines = ch.split("\n")
+        if len(lines) != 629:
+            p.append("CANONICAL_HASHES.md is not 628 lines")
+        l373 = lines[372] if len(lines) > 372 else ""
+        if not l373.startswith("**v2 11.2T details:** established 2026-05-17. ") or \
+                ". Deterministic across two from-scratch runs. Preserved in three copies" not in l373:
+            p.append("line 373 does not say two from-scratch runs")
+        if "two independent runs" in ch:
+            p.append("'two independent runs' is left")
+        return p
+
+    def test_q1195_item4_two_from_scratch_runs(self):
+        ch = self._r("documentation/CANONICAL_HASHES.md")
+        self.assertEqual(self._q1195_problems(ch), [])
+        # control: the two runs are attempt 1 and attempt 4 of 2026-05-16/17 (HISTORY.md), both this project's own
+        self.assertEqual(self._r("documentation/HISTORY.md").count(
+            "(byte-identical to attempt 1's transient result, confirming\ndeterministic enum)"), 1)
+        mutants = {
+            "old phrase back": ch.replace("two from-scratch runs", "two independent runs", 1),
+            "old phrase on line 1": ch.replace("\n", " Deterministic across two independent runs.\n", 1),
+            "line moved": ch.replace("\n\n", "\n", 1),
+        }
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, ch)
+                self.assertTrue(self._q1195_problems(m), name)
+
+    # ---- Q-1258 ------------------------------------------------------------------------------------------
+    L941 = ("`b3862357…` is the sha256 of the gzip container; the 200M reference, the sha256 of the logical "
+            "(decompressed) stream, is `e43f2905…` in [CANONICAL_HASHES.md](CANONICAL_HASHES.md). Two")
+    L975 = ("It is the sha256 of the logical (decompressed) stream and is the 200M reference in "
+            "[CANONICAL_HASHES.md](CANONICAL_HASHES.md); the `b3862357…` that `--selftest-resume` prints today is the "
+            "sha256 of the gzip container of the same output.")
+    L1768 = ("      single-shot 200M sha (DFS-engine independence); both must equal the 200M reference in "
+             "CANONICAL_HASHES.md.")
+
+    def _q1258_problems(self, dev, ref, container):
+        p = []
+        lines = dev.split("\n")
+        if len(lines) != 3038:
+            return ["DEVELOPMENT.md is not 3037 lines"]
+        l941, l975 = lines[940], lines[974]
+        if not l941.startswith("sha `%s`, and `--selftest-resume-d3` is blind" % container) or not l941.endswith(self.L941):
+            p.append("line 941 does not label the container digest and the reference")
+        if not l975.startswith("**Verified 2026-05-14:** ") or "`%s` for both the resume and single-shot" % ref not in l975 \
+                or not l975.endswith(self.L975):
+            p.append("line 975 does not label the logical digest as the reference")
+        for short, full in (("b3862357", container), ("e43f2905", ref)):   # the short digests in the labels
+            if not full.startswith(short):
+                p.append("label %s is not a prefix of %s" % (short, full[:12]))
+        for l in (l941, l975):
+            if l.count("of the gzip container") != 1 or l.count("logical (decompressed) stream") != 1:
+                p.append("a label is missing or doubled")
+        if "`b3862357…` is the sha256 of the gzip container" not in l941 or \
+                "the `b3862357…` that `--selftest-resume` prints today is the sha256 of the gzip container" not in l975:
+            p.append("the container label is not on b3862357")
+        if lines[1767] != self.L1768 or not lines[1766].endswith("Cross-check: recursive single-shot 200M sha == iterative"):
+            p.append("line 1768 does not name the 200M reference")
+        return p
+
+    def test_q1258_200m_digests_labelled(self):
+        ref = _q1121_ref200(self.ROOT)
+        self.assertRegex(ref, r"^[0-9a-f]{64}$", "precondition: CANONICAL_HASHES.md records the 200M reference")
+        ch = self._r("documentation/CANONICAL_HASHES.md")
+        c = re.search(r"`([0-9a-f]{64})`, which `--selftest-resume` prints, is the sha256 of the gzip container", ch)
+        self.assertIsNotNone(c, "control: the 200M entry names the container digest")
+        self.assertIn("it is the sha256 of the decompressed stream", ch, "control: the reference is the logical stream")
+        dev = self._r("documentation/DEVELOPMENT.md")
+        self.assertEqual(self._q1258_problems(dev, ref, c.group(1)), [])
+        self.assertIn("the single-shot sha must equal the 200M reference in documentation/CANONICAL_HASHES.md",
+                      self._r("solve.py"), "control: extended_selftest's docstring says what line 1768 now says")
+        swapped = self.L941.replace("gzip container", "@X@").replace("logical (decompressed) stream", "gzip container").replace(
+            "@X@", "logical (decompressed) stream")
+        mutants = {
+            "labels swapped on 941": dev.replace(self.L941, swapped, 1),
+            "wrong prefix on 941": dev.replace(self.L941, self.L941.replace("`b3862357…`", "`c37e3ea6…`"), 1),
+            "label dropped on 975": dev.replace(self.L975, "", 1),
+            "975 calls the container the reference": dev.replace(self.L975, self.L975.replace(
+                "the `b3862357…` that", "the `e43f2905…` that"), 1),
+            "1768 reverted": dev.replace(self.L1768, "      single-shot 200M sha (DFS-engine independence).", 1),
+        }
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, dev)
+                self.assertTrue(self._q1258_problems(m, ref, c.group(1)), name)
+
+    # ---- Q-1362 ------------------------------------------------------------------------------------------
+    Q1362_FRAGS = ("**Q-1362, TR-1 revision row v1.11 (reports/TR1_EIGHT_CENTURIES_MEASURED.md, line 585).**",
+                   "commit `26454d12` (2026-07-11) reading \"clears the ~83-observable global bar\"",
+                   "Commit `c1a7fc6f` (2026-07-19)\n  changed it in place to \"clears the 91-observable global bar\", "
+                   "with no note on the row.",
+                   "at exactly 91 (28 exploratory, 58 pre-registered and 5 from\n  R7)",
+                   "The row is not edited again: this entry is the\n  record of that change.")
+
+    def _q1362_problems(self, entry):
+        return ["missing: " + f[:60] for f in self.Q1362_FRAGS if entry.count(f) != 1]
+
+    def test_q1362_tr1_v111_change_recorded(self):
+        entry = self._entry()
+        self.assertEqual(self._q1362_problems(entry), [])
+        tr1 = self._r("reports/TR1_EIGHT_CENTURIES_MEASURED.md").split("\n")
+        # controls: the row still carries the changed figure, on the line the entry names, and no ~83 is left
+        self.assertTrue(tr1[584].startswith("| v1.11 | 2026-07-11 | Global-ledger qualifier added to §7's notable verdict "
+                                            "(clears the 91-observable global bar"), tr1[584][:120])
+        self.assertNotIn("~83-observable", "\n".join(tr1))
+        self.assertIn("exactly 91", self._r("reports/METHODS.md"))
+        mutants = {"wrong commit": entry.replace("`c1a7fc6f`", "`c1a7fc6e`"),
+                   "wrong old figure": entry.replace("~83-observable", "~88-observable"),
+                   "wrong line": entry.replace("MEASURED.md, line 585)", "MEASURED.md, line 584)")}
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, entry)
+                self.assertTrue(self._q1362_problems(m), name)
+
+    # ---- Q-1200 ------------------------------------------------------------------------------------------
+    OK26 = "  [ok]   an unbound marker takes the line's first date (2026-12-02), not the oldest, last or nearest one"
+
+    def _selftest(self, src):   # a copy outside the tree: only anchor 26's own lines are read from it
+        import tempfile, subprocess
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "ci.sh")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(src)
+            return subprocess.run(["bash", p, "--selftest"], cwd=self.ROOT, capture_output=True, text=True, timeout=900)
+
+    def test_q1200_first_date_rule_documented_and_pinned(self):
+        src = self._r("scripts/corrections_inventory.sh")
+        head = src.split("\n# USAGE\n", 1)[0]
+        for frag in ("#   A ROW WHOSE MARKER HAS NO BOUND DATE (Q-1200, %s). When no date is bound to the marker, the\n"
+                     "#   row takes the FIRST date on its line, so a dated note inserted AHEAD of the marker later re-dates\n"
+                     "#   the row." % self.CX,
+                     "The rule is KEPT:\n#   measured on 5a94b8d1, 330 inline rows are dated by the first of two or more different dates on\n"
+                     "#   their line, and an oldest-date rule would move 179 of them.",
+                     "give the\n#   correction sentence its own bound date (\"withdrawn 2026-09-24\"). Selftest anchor 26 pins it.\n"):
+            self.assertEqual(head.count(frag), 1, frag[:70])
+        import subprocess   # the script in place: anchors that read the tree need its own location
+        r = subprocess.run(["bash", "scripts/corrections_inventory.sh", "--selftest"], cwd=self.ROOT, capture_output=True,
+                           text=True, timeout=900)
+        self.assertIn(self.OK26, r.stdout.splitlines(), r.stdout[-2000:])
+        self.assertIn("CORRECTIONS INVENTORY SELF-TEST: PASS", r.stdout)
+        self.assertIn(self.OK26, self._selftest(src).stdout.splitlines(), "control: anchor 26 passes in a copy too")
+        cut = "        dt = substr(text, RSTART, RLENGTH)\n        if (src != \"changelog\") {\n"
+        loop = "t9 = text; while (match(t9, /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) { %s; t9 = substr(t9, RSTART + 10) }"
+        self.assertEqual(src.count(cut), 1, "precondition: the first-date line once")
+        tail = "          if (bound != \"\") dt = bound\n"
+        self.assertEqual(src.count(tail), 1, "precondition: the bound-date line once")
+        mutants = {
+            "last date (2026-10-05)": src.replace(cut, cut.replace("RLENGTH)\n", "RLENGTH); " + loop % "dt = substr(t9, RSTART, 10)" + "\n"), 1),
+            "oldest date (2026-09-22)": src.replace(cut, cut.replace("RLENGTH)\n", "RLENGTH); " + loop % "if (substr(t9, RSTART, 10) < dt) dt = substr(t9, RSTART, 10)" + "\n"), 1),
+            "nearest date before the token (2026-09-22)": src.replace(tail, "          if (bound != \"\") dt = bound; else { t9 = substr(text, 1, tpos - 1); while (match(t9, /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) { dt = substr(t9, RSTART, 10); t9 = substr(t9, RSTART + 10) } }\n", 1),
+        }
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, src)
+                rm = self._selftest(m)
+                self.assertNotIn(self.OK26, rm.stdout.splitlines(), name)
+                self.assertTrue(any(l.startswith("  [FAIL] first-date rule (Q-1200): got '2026-") for l in rm.stdout.splitlines()),
+                                rm.stdout[-1500:])
+
+    # ---- Q-1209 ------------------------------------------------------------------------------------------
+    Q1209_TEXT = ("#   An undated label in other words, such as `Amendment:`, is not seen (Q-1209, CX-37K-P: a stated limit; the corpus\n"
+                  "#   has none, and a label in free words has no shape to find).\n")
+    C9 = "Amendment: the old estimate was revised."
+
+    def _grammar(self, src):
+        ns = {"re": re}
+        a, b = src.find("\nHIT = re.compile("), src.find("\nCHANGELOG = re.compile(")
+        self.assertTrue(0 < a < b, "precondition: HIT and PAREN in the marker script")
+        exec(src[a + 1:b + 1], ns)
+        return ns["HIT"], ns["PAREN"]
+
+    def _q1209_problems(self, src):
+        p = []
+        scope = src.split("#   SCOPE, stated 2026-12-02", 1)[-1].split("\n# USAGE", 1)[0]
+        if scope.count(self.Q1209_TEXT) != 1:
+            p.append("the stated limit is not in the scope paragraph")
+        hit, paren = self._grammar(src)
+        if hit.search(self.C9) or paren.search(self.C9):
+            p.append("the grammar reads the Amendment: line, so the stated limit is false")
+        return p
+
+    def test_q1209_undated_label_stated_limit(self):
+        src = self._r("scripts/correction_marker_inventory.sh")
+        self.assertEqual(self._q1209_problems(src), [])
+        hit, paren = self._grammar(src)   # positive controls: the grammar still reads both dated forms
+        self.assertTrue(paren.search("(Corrected 2026-09-20, Q-123: this read x)"))
+        self.assertTrue(hit.search("[CORRECTED 2026-09-02 -- x]"))
+        mutants = {
+            "sentence dropped": src.replace(self.Q1209_TEXT, "", 1),
+            "sentence moved below USAGE": src.replace(self.Q1209_TEXT, "", 1).replace("\n# USAGE", "\n# USAGE\n" + self.Q1209_TEXT.rstrip("\n"), 1),
+            "grammar widened to Amendment:": src.replace("r'\\[CORRECTED|", "r'Amendment:|\\[CORRECTED|", 1),
+        }
+        for name, m in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(m, src)
+                self.assertTrue(self._q1209_problems(m), name)
+
+    # ---- the ledger and history ----------------------------------------------------------------------------
+    def test_ledger_entry_and_history_section(self):
+        entry = self._entry()
+        self.assertTrue(entry.startswith("six small backlog fixes: "), entry[:80])
+        for q in ("Q-1364", "Q-1195 (item 4)", "Q-1258", "Q-1362", "Q-1200", "Q-1209"):
+            self.assertIn(q, entry.split("\n\n", 2)[1])
+        for frag in ("**%s.** **Source.**" % self.DATE, "`TestQwaQuickWins` is new, with one method per row.",
+                     "OpenAI Codex has not reviewed this\nchange."):
+            self.assertEqual(entry.count(frag), 1, frag)
+        h = self._r("documentation/HISTORY.md")
+        self.assertEqual(h.count("\n## %s — six small backlog fixes: a date, a wording, two digest labels, a ledger record "
+                                 "and two script headers\n" % self.DATE), 1)
+
+# end class TestQwaQuickWins (CX-37K-P)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

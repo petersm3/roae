@@ -48,6 +48,15 @@
 #   operator decision (2026-11-12) so that no published row date moves; for a git row, the commit
 #   date is one command away: `git log -1 --date=short --format=%ad <document column>`. Switching
 #   git rows to the commit date would re-date those rows and needs a dated note in CORRECTIONS.md.
+#   A ROW WHOSE MARKER HAS NO BOUND DATE (Q-1200, CX-37K-P). When no date is bound to the marker, the
+#   row takes the FIRST date on its line, so a dated note inserted AHEAD of the marker later re-dates
+#   the row. Example: TR-12 Open Problems row 5 (INL-2b339272) is dated by the
+#   `[heading qualified 2026-12-02, …]` note placed at the front of its line; the sentence that
+#   withdraws carries no date, so no rule can read the true date from that line (the line's oldest
+#   date is a run date, and its "(retitled" date was not the withdrawal date either). The rule is KEPT:
+#   measured on 5a94b8d1, 330 inline rows are dated by the first of two or more different dates on
+#   their line, and an oldest-date rule would move 179 of them. To keep a row's date, give the
+#   correction sentence its own bound date ("withdrawn 2026-09-24"). Selftest anchor 26 pins it.
 #
 # USAGE
 #   scripts/corrections_inventory.sh            # write documentation/CORRECTIONS_INVENTORY.tsv
@@ -1002,6 +1011,21 @@ selftest() {
     echo "  [ok]   a link title or <destination> holding ( ) ] neither closes the marker nor runs past it (09-02, 09-02, 01-01)"
   else
     echo "  [FAIL] link title / angle destination: got '$d25a', '$d25b' and '$d25c', expected 2026-09-02, 2026-09-02, 2026-01-01"
+    rc=1
+  fi
+
+  # (26) Q-1200 (CX-37K-P): a pin of current behaviour. TR-12 Open Problems row 5's shape: a dated note placed at the
+  #      front, a `(retitled DATE` note, a run date, an undated `is withdrawn`, and a later date. No date is bound to
+  #      the marker, so the row takes the line's FIRST date (2026-12-02). Mutants it catches: the oldest date
+  #      (2026-09-22), the last date (2026-10-05), skipping dates inside other dated notes (2026-09-22), and the
+  #      nearest date before the token (2026-09-22).
+  local r26
+  r26=$(printf 'inline\tX.md\t1\t%s\n' '[heading qualified 2026-12-02, v1.48: x] 5. Title (retitled 2026-09-24: old); the run of 2026-09-22 is withdrawn; see the 2026-10-05 note.' \
+    | classify | tail -n +2 | cut -f2-4)
+  if [ "$r26" = "$(printf '2026-12-02\tC1\twithdrawn')" ]; then
+    echo "  [ok]   an unbound marker takes the line's first date (2026-12-02), not the oldest, last or nearest one"
+  else
+    echo "  [FAIL] first-date rule (Q-1200): got '$r26', expected 2026-12-02 C1 withdrawn"
     rc=1
   fi
 

@@ -938,7 +938,7 @@ The c34390c0 / f7b8c4fb undercount investigation (Phase B re-derivation + Phase 
 
 **`--selftest-resume` cannot see whether the `#167` zero-yield guard fired, and it passes either way.**
 Measured on both binaries: the pre-fix and post-fix builds BOTH return PASS with the *same* solutions
-sha `b3862357fbde42e7743e219508ede16099b8934ebdf6cbcfc7dd051f8eca4072`, and `--selftest-resume-d3` is blind the same way (both PASS, `c37e3ea6cfc80816de187dfd0361c1ab2890d0f3f5d47e262b1f7ec23b67dd85`). Two
+sha `b3862357fbde42e7743e219508ede16099b8934ebdf6cbcfc7dd051f8eca4072`, and `--selftest-resume-d3` is blind the same way (both PASS, `c37e3ea6cfc80816de187dfd0361c1ab2890d0f3f5d47e262b1f7ec23b67dd85`). `b3862357…` is the sha256 of the gzip container; the 200M reference, the sha256 of the logical (decompressed) stream, is `e43f2905…` in [CANONICAL_HASHES.md](CANONICAL_HASHES.md). Two
 independent causes, and neither is incidental:
 
 * the three child runs log to `phase_?.log` **inside their tmpdirs**, and the driver `rm -rf`s both
@@ -972,7 +972,7 @@ the pushed range touches `solve.c`, the hook builds a solver and runs this gate 
 
 **Implementation:** subcommand `./solve --selftest-resume` (solve.c, near the existing `--selftest` block). Three `system()` invocations: (1) PHASE_A `SOLVE_NODE_LIMIT=50000000` in a tempdir, (2) PHASE_B `SOLVE_NODE_LIMIT=200000000` in the same tempdir (resumes from PHASE_A's checkpoint), (3) single-shot `SOLVE_NODE_LIMIT=200000000` in a fresh tempdir. All four runs use `SOLVE_THREADS=4 SOLVE_DFS_ITERATIVE=1 SOLVE_DFS_CHECKPOINT=1`. Compares the two solutions.bin shas. Match → PASS; mismatch → FAIL with diagnostic citing Phase E.2.
 
-**Verified 2026-05-14:** on post-fix code (current main), `--selftest-resume` produces sha `e43f2905ba8f2cb64a4f0691baae78cadd709058bf8f7c0ada6bcbc6058f34e9` for both the resume and single-shot paths (PASS). This sha matches the reference value in the `c3ad271` commit body, confirming the test targets the historically-buggy code path.
+**Verified 2026-05-14:** on post-fix code (current main), `--selftest-resume` produces sha `e43f2905ba8f2cb64a4f0691baae78cadd709058bf8f7c0ada6bcbc6058f34e9` for both the resume and single-shot paths (PASS). This sha matches the reference value in the `c3ad271` commit body, confirming the test targets the historically-buggy code path. It is the sha256 of the logical (decompressed) stream and is the 200M reference in [CANONICAL_HASHES.md](CANONICAL_HASHES.md); the `b3862357…` that `--selftest-resume` prints today is the sha256 of the gzip container of the same output.
 
 **Wall time:** 3 min 3 sec on a 2-ARM-core / 4-thread orchestrator VM. Faster on more-core boxes. Acceptable for a daily / pre-merge CI step; too slow for every-push pre-commit on small boxes. Recommended cadence: include in `make check` or weekly CI, not every commit.
 
@@ -1765,7 +1765,7 @@ For canonical campaigns at 11.2T+, no host-level drift has been observed either 
       3. v1 resume @ 50M → 200M (recursive path with the "walk-fresh
          on resume + load_prior_shard" policy). Same sha check.
       Cross-check: recursive single-shot 200M sha == iterative
-      single-shot 200M sha (DFS-engine independence).
+      single-shot 200M sha (DFS-engine independence); both must equal the 200M reference in CANONICAL_HASHES.md.
     Returns 0 on full PASS, 1 on any failure. Suitable as a CI gate
     before commits that touch `backtrack`, the v2 capture/resume
     fields, the bitmap key encoding, or the merge dispatch.
