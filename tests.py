@@ -82359,7 +82359,7 @@ class TestQ1026CitationsB1(unittest.TestCase):
         '### C3 — complement distance minimization': 2,
         '#barrett2019': 7,
         '#xugua': 5,
-        '### C5 — transition-distance multiset': 3,
+        '### C5 — transition-distance multiset': 1,   # CX-37L-E (H2): two dates removed
         '### Pair structure + no-5-line + complement proximity as a *joint* constraint system': 2,
         '#shaoyong': 2,
         '#luojianjin2017': 1,
@@ -82431,7 +82431,7 @@ class TestQ1026CitationsB1(unittest.TestCase):
         '#schulz-cunningham1990': 3,
         '#shaughnessy2022': 1,
         '### Classical sources': 1,
-        '#meyer1998': 7,
+        '#meyer1998': 2,   # CX-37L-E (H2): five dates removed
         '#vandenberghe1999': 7,
         '#drasny-yiglobe': 1,
         '#schoter-yijingalgebra': 1,
@@ -87133,6 +87133,481 @@ class TestQ1328SampleScope(unittest.TestCase):
             self.assertEqual(self._bad_constants(*c), want, (i, value))
 
 # end class TestQ1328SampleScope
+
+
+# Neighbour mutants for TestCiteFixF1ToH6, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R40  each fix's new text put back to its old text, one at a time
+#   V01  the KING_WEN_PROVENANCE.md cell's 752 fragments written 751; V02 Ouyang 1990's pages 70–74, 64 written
+#        70–74, 65; V03 the Haihun Hou pages 6–7 written 6–8; V04 Lemma 2b written Lemma 2a; V05 McKenna's 805
+#        written 806; V06 the F1 chapter (Shaughnessy 2022, ch. 1) written ch. 11 in CRITIQUE.md; V07 the G2 pages
+#        10–13 written 10–14; V08 the G8 pages 217–220 written 216–220; V09 the H5 cont. 26 written cont. 27;
+#        V10 the H1 count 52 written 53; V11 the Meyer capture date 1999-01-28 written 1999-01-29
+#   S01  a blank line inserted at the top of CITATIONS.md (every place below moves)
+#   O01  the old F4 sentence appended at the end of CITATIONS.md, outside every place
+#   O02  the old F1 text of README.md (two lines) appended at the end of README.md
+#   N01  one word of the dated note on KING_WEN_PROVENANCE.md line 55 changed; N02 the pointer on CITATIONS.md
+#        line 2844 removed
+#   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to CITATIONS.md line 300 (outside every pin);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to README.md.
+class TestCiteFixF1ToH6(unittest.TestCase):
+    """Fable citations audits, parts 1 to 3 (CXA below; state A of two): exact pins for
+    that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion.
+    Before hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering
+    those three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each line of the four pages that the change touched, the sha256 of that line with the one line
+        above and the one line below it, at those line numbers;
+    (2) COUNTS: each new text occurs exactly as many times in its page as the fix has sites (in state A, with the
+        notes of this state taken out);
+    (3) ABSENT: each old text occurs zero times in its page once the notes are taken out (an old text that the
+        new text keeps, as for an added sentence, is exempt); each note occurs once on its line, and the
+        CITATIONS.md pointer as often as it has lines;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37L-E', 'CX-37L-F', '2026-12-22'   # renumbered at push time, here and nowhere else in this class
+    CIT = "documentation/CITATIONS.md"
+    README = "README.md"
+    CRIT = "documentation/CRITIQUE.md"
+    KWP = "documentation/KING_WEN_PROVENANCE.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    FIXES = (   # (finding, file, old text, new text, number of sites)
+        ('F1', CIT,
+         '(175–183 CE), with the fragmentary Fuyang *Zhouyi* (tomb dated 165 BCE) an earlier partial witness.',
+         '(175–183 CE). The Fuyang *Zhouyi* (tomb dated 165 BCE) is earlier, but it is too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1).', 1),
+        ('F1', CRIT,
+         '(175–183 CE), with the fragmentary Fuyang *Zhouyi* (tomb dated 165 BCE) an earlier partial witness.',
+         '(175–183 CE). The Fuyang *Zhouyi* (tomb dated 165 BCE) is earlier, but it is too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1).', 1),
+        ('F1', README,
+         'Stone Classics (175–183 CE), with the fragmentary\nFuyang *Zhouyi* (tomb dated 165 BCE) an earlier partial witness.',
+         'Stone Classics (175–183 CE). The Fuyang *Zhouyi*\n(tomb dated 165 BCE) is earlier, but it is too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1).', 1),
+        ('F1', KWP,
+         'Fragmentary; a **partial** witness consistent with the received order.',
+         'Fragmentary (752 fragments, not one complete strip); too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1).', 1),
+        ('F3a', CIT,
+         'since 3:1 circular is a consequence of C4 + C5 + the XOR parity identity).',
+         'since 3:1 circular is a consequence of C4 + C5 + the XOR parity identity). In the same chapter McKenna reports a computer run of more than 1.2 million random sequences that keep the pairing rule, 805 of which had the three-to-one ratio, no transition of value five and his closure property: an early random null of the pair-constrained kind, prior to this project\'s `--null-pair-constrained` family (see [MCKENNA.md](MCKENNA.md) §"McKenna\'s Monte Carlo (1971)"; read in the 1993 edition, see the edition note below).', 1),
+        ('F3b', CIT,
+         "They retain clear priority\nfor the idea that drives this project's methodology: evaluating the King Wen sequence against explicitly\nconstructed alternatives rather than by inspection alone.",
+         "They are an early case\nof the idea that drives this project's methodology: evaluating the King Wen sequence against an explicitly\nconstructed alternative rather than by inspection alone ([McKenna & McKenna](#mckenna-mckenna1975) report an earlier comparison with random pair-constrained sequences).", 1),
+        ('F3c', CIT,
+         '; first to\n  test the sequence against constructed alternatives. [analyzed]',
+         '; an early\n  test of the sequence against a constructed alternative. [analyzed]', 1),
+        ('F3d', CIT,
+         'random, pair-constrained.',
+         "random, pair-constrained. The pair-constrained random null has a precedent in McKenna's Monte Carlo ([McKenna & McKenna](#mckenna-mckenna1975)); the framework, its scale and the structured families are what is claimed here.", 1),
+        ('F4', CIT,
+         '  Possibly the earliest Western formal ordering analysis. [analyzed]',
+         '  Argues that the textual sequence has formal properties that make a random origin unlikely, building on the binary square of [Olsvanger (1948)](#olsvanger1948). Not the earliest Western formal treatment of the order: Olsvanger 1948, van der Blij 1967, Gardner 1974 and McKenna & McKenna 1975 precede it. [analyzed]', 1),
+        ('F5', CIT,
+         'omitting two of the witnesses that chapter discusses:',
+         'omitting two witnesses the book discusses (the first in ch. 11, the second in its Introduction, pp. 6–7):', 1),
+        ('F6', CIT,
+         'the verbatim classical wording is held for a future classical-Chinese verification pass.*',
+         'the wording, 今驗六十四卦，二二相耦，非覆即變, is taken from online transcriptions and has not been checked against the 1980 print.*', 1),
+        ('F7', CIT,
+         '(2) minimize transitions of value 1 except where doing so would force a value 5',
+         '(2) exclude transitions of value 1 except where doing so would force a value 5', 1),
+        ('F8a', CIT,
+         'the complement operation Goldenberg lacked; does not address',
+         'a complement operator, which Schöter says Goldenberg lacked (Goldenberg has the polar opposite only as the XOR difference 111111); does not address', 1),
+        ('F8b', CIT,
+         "Schöter's addition being the complement operation Goldenberg lacked.",
+         "Schöter's addition, by his own account, being the complement operator (in Goldenberg the polar opposite appears only as the XOR difference 111111, Lemma 2b).", 1),
+        ('F9', CIT,
+         'first published the mean consecutive',
+         'published, before this project, the mean consecutive', 1),
+        ('F10a', CIT,
+         '6-Cube, With an Application',
+         '6-Cube with an Application', 1),
+        ('F10b', CIT,
+         '6-cube, with an application',
+         '6-cube with an application', 1),
+        ('F11a', CIT,
+         '1990(6): 70–74.',
+         '1990(6): 70–74, 64.', 1),
+        ('F11b', CIT,
+         '"Cong bagua dao liushisi gua" 從八卦到六十四卦. *Zhexue\n  yanjiu* 哲學研究 2011 —',
+         '"Cong bagua dao liushisi gua: Shilun «Zhouyi» de siwei luoji" 從八卦到六十四卦：試論《周易》的思維邏輯. *Zhexue\n  yanjiu* 哲學研究, August 2011 —', 1),
+        ('F12', CIT,
+         'that Leibniz later rediscovered.',
+         'that Leibniz later read as binary counting.', 1),
+        ('G1', CIT,
+         'quadruples harder. Scans only, OCR unusable. [analyzed]',
+         'quadruples harder. Scans only, OCR unusable. [analyzed] [卷六〈原序第三〉, the five quadruples and 卷一 旁通圖 checked on a scan of the print; the 卷四 八卦相錯圖 passage and the sentence on 兩象易 are from an online transcription and have not been checked on the print]', 1),
+        ('G2', CIT,
+         'diverging from Pu at 師, 蠱, 革, 艮, 旅 and 小過, and (§一) argues from the 一/八 numeral forms that the\n  manuscript sits with the Mawangdui text and later than 阜陽.',
+         'diverging from Pu at 師, 蠱, 革, 艮, 旅 and 小過; §一 (pp. 10–13, on the 一/八 numeral forms of the\n  hexagram figures) is not summarised here.', 1),
+        ('G4', CIT,
+         'as matching their partners',
+         "as the same as that hexagram's other mark (「却被说成与其首符相同」)", 1),
+        ('G5a', CIT,
+         '(2024). 吳澄易學研究 [Doctoral dissertation',
+         '(2024). 吳澄易學的新建構 [Doctoral dissertation', 1),
+        ('G5b', CIT,
+         '[Wang Lindong 王林栋 (2024)]',
+         '[Wang Lindong 王林棟 (2024)]', 1),
+        ('G7', CIT,
+         "濮茅左 was already the 周易's editor in 2001 —",
+         "濮茅左, later the 周易's editor, was already working on it in 2001 —", 1),
+        ('G8', CIT,
+         'and pp. 169–176 and 215–220 (see',
+         'and pp. 169, 171–176, 215 and 217–220 (see', 1),
+        ('H1', CIT,
+         "  positions and reports that 隨/蠱/漸/歸妹 cannot be derived by either, concluding that no single\n  procedure generates the whole order (「事实上不存在这样的演卦程序」) — a constructive-direction\n  prior negative in the same family as [孫利 2019](#suli2019) and 李尚信's 2019 reply in the same",
+         "  positions (52 by the main procedure, 8 by the supplement) and reports that 隨/蠱/漸/歸妹 cannot be derived by either. He states\n  the result positively (「一个能够解释今本《周易》卦序结构的演卦程序是存在的，尽管该程序需要补充程序加以完善」); his 「事实上不存在这样的演卦程序」 denies only\n  李尚信's proposed derivation of all 64 from the A区 block. The four-hexagram residue, which he reports himself, is a constructive-direction partial negative in the same family as [孫利 2019](#suli2019) and 李尚信's 2019 reply in the same", 1),
+        ('H2a', CIT,
+         "The document was read first-hand on\n  2026-07-04 and the page has since gone (checked 2026-08-01, no Internet Archive capture), so this read\n  is this project's own and a reader cannot repeat it; see the [Meyer 1998](#meyer1998) entry.",
+         "The live page has gone, but the\n  Internet Archive holds a 1999 capture of it at the site's old mirror address, which is what was read;\n  see the [Meyer 1998](#meyer1998) entry.", 1),
+        ('H2b', CIT,
+         '**The web document itself is gone (checked 2026-08-01):** `www.serendipity.li/dna/kws.html`\nreturns 404 (the site root is still live, so the page was removed rather than the host disappearing), and the\nInternet Archive holds **no snapshot of it at all** — zero captures from both the Wayback availability API and\na CDX query. An earlier "[Archived]" hyperlink here pointed at a Wayback URL that does not resolve; it has\nbeen removed rather than left to imply a retrievable copy exists.',
+         "The live page is gone (`www.serendipity.li/dna/kws.html`\nand `/ft/twz/kws.html` return 404), but the Internet\nArchive holds a capture of it at the site's old mirror\naddress: [archived\n1999-01-28](https://web.archive.org/web/19990128203316/http://www.cia.com.au/serendipity/ft/twz/kws.html).", 1),
+        ('H2c', CIT,
+         'the lost 1998 web document, whose specific content\nthis project read on 2026-07-04 and can no longer **re**-verify;',
+         'the 1998 web document,\nread in the archived capture above;', 1),
+        ('H2d', CIT,
+         "  Publishes the complete cyclic line-change sequence of the King Wen order (Hamming distances including\n  the wraparound term) with an explicit XOR-and-popcount formalization — prior art for the transition\n  multiset AS DATA (C5's axis) and for the cyclic reading's difference data. The absence of distance-5\n  is visible in his published list but unremarked; the no-5 property as a stated claim remains McKenna &\n  McKenna (1975). **Content read first-hand on 2026-07-04**, during the zhouyi.com bibliography review —\n  before the page 404'd, which was found on 2026-08-01. The annotation above rests on that read, not on a\n  document a reader can now retrieve: **the read is unrepeatable**, and it is the reason the attribution is\n  stated rather than withdrawn. ⚠ **[CORRECTED 2026-09-01 — this entry stated the 1998 document's specific\n  content as fact and tagged it as analyzed, while saying a few lines below that the content could no longer\n  be verified, and it gave no date for the analysis. The tension was real: what was missing was not the\n  evidence but the date and the warning. The evidence is a dated project read that predates the page's\n  removal. Nothing about the attribution is weakened here, and no ROAE novelty claim rests on this\n  entry.]** [analyzed]",
+         "  Publishes the complete cyclic line-change\n  sequence of the King Wen order (Hamming\n  distances including the wraparound term)\n  with an explicit XOR-and-popcount\n  formalization — prior art for the\n  transition multiset AS DATA (C5's axis)\n  and for the cyclic reading's difference\n  data. The absence of distance-5 is\n  visible in his published list but\n  unremarked; the no-5 property as a stated\n  claim remains McKenna & McKenna (1975).\n  **Content read first-hand in the archived\n  capture.** [analyzed]", 1),
+        ('H2e', CIT,
+         'unlike the lost web document.',
+         'unlike the web document, which survives only as an archived capture.', 1),
+        ('H3', CIT,
+         '"Guaxu er ti" 卦序二题.',
+         '"«Zhouyi» guaxu er ti" 《周易》卦序二题.', 1),
+        ('H4a', CIT,
+         '"Yinyang pingheng hubu yu biantong pei sishi" (陰陽平衡互補與變通配四時).',
+         '"«Xugua» guaxu zhong de yinyang pingheng hubu yu biantong pei sishi sixiang" 〈《序卦》卦序中的陰陽平衡互補與變通配四時思想〉.', 1),
+        ('H4b', CIT,
+         '思想〉 1999–2000(3) were',
+         '思想〉 2000(3) were', 1),
+        ('H5', CIT,
+         'issue, 14–15), replying',
+         'issue, 14–15, cont. 26), replying', 1),
+        ('H6a', CIT,
+         '论先天易图与布尔代数的等价性.',
+         '论先天易图与布尔代数的等价性——从格论的观点看.', 1),
+        ('H6b', CIT,
+         '關於卦象的數學和系統模型.',
+         '關於卦象的數學和系統模型以及八卦圖和卦爻詞原理的討論.', 1),
+        ('Q1026', CIT,
+         '215 lines of the entries above still carry a full date',
+         '209 lines of the entries above still carry a full date', 1),
+    )
+    POINTER = ' (corrected; [CORRECTIONS](CORRECTIONS.md) %CXA%)'   # with %CXA% for the constant
+    NOTES = (   # (file, line, the note with %CXA% and %DATE% for the constants; None = POINTER)
+        (CIT, 46, None),
+        (CIT, 93, None),
+        (CIT, 150, None),
+        (CIT, 153, None),
+        (CIT, 170, None),
+        (CIT, 318, None),
+        (CIT, 320, None),
+        (CIT, 565, None),
+        (CIT, 881, None),
+        (CIT, 1003, None),
+        (CIT, 1117, None),
+        (CIT, 1136, None),
+        (CIT, 1317, None),
+        (CIT, 1339, None),
+        (CIT, 1553, None),
+        (CIT, 1589, None),
+        (CIT, 1696, None),
+        (CIT, 1715, None),
+        (CIT, 1739, None),
+        (CIT, 1878, None),
+        (CIT, 1899, None),
+        (CIT, 1934, None),
+        (CIT, 2135, None),
+        (CIT, 2190, None),
+        (CIT, 2298, None),
+        (CIT, 2337, None),
+        (CIT, 2492, None),
+        (CIT, 2572, None),
+        (CIT, 2599, None),
+        (CIT, 2614, None),
+        (CIT, 2726, None),
+        (CIT, 2731, None),
+        (CIT, 2745, None),
+        (CIT, 2759, None),
+        (CIT, 2844, None),
+        (README, 82, ' ⚠ *(reworded %DATE%, %CXA%: this called the Fuyang Zhouyi an earlier partial witness of the received sequence; the cited book says it is too fragmentary to attest any sequence. [CORRECTIONS.md](documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CRIT, 22, ' ⚠ *(reworded %DATE%, %CXA%: this called the Fuyang Zhouyi an earlier partial witness of the received sequence; the cited book says it is too fragmentary to attest any sequence. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (KWP, 55, ' ⚠ *(reworded %DATE%, %CXA%: this cell called the Fuyang Zhouyi a partial witness consistent with the received order; the cited book says it is too fragmentary to attest any sequence. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+    )
+    PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
+        (CIT, 46, 'a11d969170e5442b769d54a6b580cee35746133042f8c26aaacdc3e033f2e3cd'),
+        (CIT, 93, '82777d7811653febcf689a0144be212fe71f398d00799ddd2edffd6bf00b3d1f'),
+        (CIT, 148, 'd7a59b4bc75d7a16e933c822da5e701c0fed9965edd9304a9c4c5830210f5db3'),
+        (CIT, 149, 'df93691096e3ec6fb294510994c6c8be31a09681e546de7f6f4a7605248d18c3'),
+        (CIT, 150, 'b13045b572310650e894a782cd635aa8db57b5c5ab07d3042fbb6c8070baf249'),
+        (CIT, 151, 'fb1f73d3e83750a522d84e0b0ca61a20d2a7aed66e0304b407986f211f6597a3'),
+        (CIT, 153, '9a4d7483fd5198462c635dbc2a1f2959085b09aff09e7f3d7a0127c123d3c2d7'),
+        (CIT, 170, 'cd2a04f989c7acdf7723490cf82c2b03c101fce3db8611024eb90a3c4ad8b944'),
+        (CIT, 318, '3438340af826429a145938f4a2082c283d77b6b1121e85df4651cdf9fe358207'),
+        (CIT, 320, '0dc8aa8929a57398bc81de2f4866c250c027a7cb8437484203f9f70e820c8f44'),
+        (CIT, 565, 'a2eb554c4fb3254007bc78b8fb3197d75a68b2f639e7929672999f6bad4b78c5'),
+        (CIT, 881, 'be513f59be2572a10759089d0815b3e9e4a09b4fda65f4589347270b04cc5db0'),
+        (CIT, 1003, '54aec86b613fa4720ddbb306aa12190bb036ae801b1160eba658d2e460c917e0'),
+        (CIT, 1117, '871dc1f596ed66cc60bd6ab4d7579c177a3c00a8d7571219080645a6db6d0797'),
+        (CIT, 1136, 'a66b736517ad12ed622d51d500c1f121634ca1adddced2dee8eb1844300fbbc2'),
+        (CIT, 1317, '2c229734a668fbda1347674c70f60fd4eb1cd35d3e3fb508fa0e56f7d4e54401'),
+        (CIT, 1338, 'd45f81197e07ab1f9ffbd28c879cc4735e9987e4915bf372f61d3acf91058185'),
+        (CIT, 1339, '2752512a4fc53499bebf885a0e3cdefd177c2a2e27a09d25a9bd5baaba6caf46'),
+        (CIT, 1553, 'f9392e387536683dd836e934ef686fa6172b975f24c4232a74bee3d0545905ab'),
+        (CIT, 1589, 'ac04420f8e014e25a5cb78d9998aa20f6d2b99a4f13c2931ee7406e06eecdff1'),
+        (CIT, 1696, '9d5d409ff12bdc606d5c05054de93b78a8f1d9812c7ddd742acb9d13f5e2be09'),
+        (CIT, 1712, '7eff4a72c196d0595642bcf40eb6eae8dd9734288684ed4bfc81e3f23861fdeb'),
+        (CIT, 1713, '2b69275eff9f500f644aec3f70dd1d949b65fc0c940be9a583246c3b61478e87'),
+        (CIT, 1714, '81d67dc62d32481b2bd8f38398cfcce6b5fc8892e4fc773e7a70a89842643719'),
+        (CIT, 1715, '440f2203aeac9256699c8e8ffd0c7cd0db79fa902e0458a5b06d5de5c2b3af13'),
+        (CIT, 1739, 'c3ea10a1c467050904f96faa231b25c4b02d5fd5c07d65e7d5d30a875253890b'),
+        (CIT, 1878, 'e2ac312c35d595ce7ad380efda70303871fbdd1eea13f533635abb5913c9c29a'),
+        (CIT, 1898, '31e9dc0d04c81de15ea4909712e18ba82ede9953e4bbfb4774fca7db8ac39aa3'),
+        (CIT, 1899, '17cc8d38d39dc66a8444d7a05ca5c88376a7f77231691b6d0cec5fb6e547ee52'),
+        (CIT, 1934, 'a6cc4ae722e41f1e8e41dd17767e933e8ef89a2e9b01a43f8cb35c922e2c4ddd'),
+        (CIT, 2135, 'b1b3b148ac2de082f3cf6f8b30b2bc259f3951d95e43988e671a5d82dd6a7e7e'),
+        (CIT, 2190, '5b6682f3be3e780d5676f0f93213cac28aba6de84ef86decf2a9a4c85f0b5ffe'),
+        (CIT, 2297, '19fb7f17ec6e89d910b2cfaf11de5efde610d39064d56f26f15f57c0a14a26bb'),
+        (CIT, 2298, '2ad4c0a912ef394eeea3f89c76a8340a34d7ea1a254682bf8053c4722ad11586'),
+        (CIT, 2335, '0e0a040511cd682bc87e6c389da08dce00321cd18007187906d55e9bbcab1837'),
+        (CIT, 2336, '787624dd621dbea46fff4b7d6cf4af139a4c554c72137e8719cf3df3fdf7b4bd'),
+        (CIT, 2337, 'f38bf1ac8cafd4277ce546edeba1e0a73047a48900c145422822d066495aeef2'),
+        (CIT, 2492, '3ad690c489a9a05d6baa16607db64c1e6ba7abef9f6b24ea7770933b2497cca6'),
+        (CIT, 2571, '94a1dcf746ff8a1696da220e6667a99deb17982979609d5677a454e2d66267e3'),
+        (CIT, 2572, 'f9ae637408db012951d242db0182674f040937e03930a8b90392e705f2ef55dd'),
+        (CIT, 2598, 'cf14045a006850e9f221a8b309b946119ecf7762def2e7e436163c2eb3c80ff4'),
+        (CIT, 2599, '0f50a6444d732c2bb7c366653ec9d2c4551babd80060ce104d8c728f019c12af'),
+        (CIT, 2614, '68b6abcba265f6d44ac28b9593e37255bd2763f5d971e49b9c23e2d67a1bd7d4'),
+        (CIT, 2722, 'b2c1e914fd474cdfe2e85fce439b6e0abb51275c888d1ee82f1ba9c7cafadefa'),
+        (CIT, 2723, 'e61c68adb510d5732dd7814dfede071852f9a7779b3616e9f401fb7eb7be262c'),
+        (CIT, 2724, 'd4601f2d147f19650276d729cd43a9c0c180d11c5862bd7be7ecd78aafb47e78'),
+        (CIT, 2725, '6253a5eb2c9c2d1d770e3a214e77a201de8f3bb95167a84bc5109b1bbc3f78e8'),
+        (CIT, 2726, 'b9628447f55c4dbbf0a742eb393e4ae7fa53f4a4953369ae2af23db1e9714ad8'),
+        (CIT, 2731, 'd166498b3439afcc15084ffd5fcb121b5d0e76d1d8685557b8b91e843bc3ea71'),
+        (CIT, 2744, '68ca4fbe686a6726659b5891a0fbe84ea06bdf495737e03f64ea6de029aa3dff'),
+        (CIT, 2745, '5fa5c501c61aa29dc5b6bee371f7094d73309c24cf0a57be74f12e040176e3b6'),
+        (CIT, 2747, '6b18809e00b16d2e7b5cbb1ffdef19b37cfb312208b48db8ffcaf60790ea7203'),
+        (CIT, 2748, '69f9e51eb3f20dd4c010393929791acf9c5cd3e2f18c466c8390234741bc9402'),
+        (CIT, 2749, 'd137a06bd9a8a394bc42603fe96e54b17ab204a684a7df726c078d6216b77380'),
+        (CIT, 2750, '7e08ab1e750499f173cfb040c6124098b83e6d8c259f1e5668d14afbf3bd3333'),
+        (CIT, 2751, 'eccaa34090b1bf640faf32ab3eefabb2efd415cfc18e4dd85b0b068bb659e0e4'),
+        (CIT, 2752, 'b1fc6e140d2deb7987e2672f2f3c13d351d4fbc2e4b47c5445e6da527fc2b31e'),
+        (CIT, 2753, '8e09276f491597933701447082732cb374c9d82279da23e28d087265c5d9313a'),
+        (CIT, 2754, '3d9710269ca8ad7802a3cce6eb72b8751ec60daaa0bcaa4308f39d9c553ae253'),
+        (CIT, 2755, '92b6ac46818aa61c6a5a5e1c1c3a7edb59a1c36cbbeb74c9510cc1346cff177f'),
+        (CIT, 2756, '2203537cc5a39f98d74bedf60e0a5ae0cb47aea6b72d2de86e894783012bab02'),
+        (CIT, 2757, '7f857e799c666c5c164c6405ff388f5ff8a62b4111e9988979a659a34d217da0'),
+        (CIT, 2758, '1b2007111c7c460ae6975d9e7f18722ca53ca29cdbbc9e662a113ca130488ede'),
+        (CIT, 2759, '904c2a34912f7700cb10d059f9799e5af9cf161fd83a757f51ed57b772a0f4e7'),
+        (CIT, 2844, '1c9693b313638903c36e137d50436624c6d9fdfd4083d647e1322e5dc16a4de0'),
+        (CIT, 2929, '8707e7cbe30fb9c65c93feb97833f38aaf4337f0c1fefdbbf6480b5ec4c41a43'),
+        (README, 81, '9ca358f8e53f786f67ef35b6f4b99725639c06b106898e4b60bf3376d72eb153'),
+        (README, 82, '6a8eccd9dca86f0b9a51841753fb233f0fb800f12278c8aad39827fae04b04b9'),
+        (CRIT, 22, '2439da9d0f2008fc23fc7d1aa07e7cc259d017fb192c7b1a77167131a8492aa8'),
+        (KWP, 55, 'ef6f7ab060e571af6ede02329d8a093961b67c40a79b4decc4f7f614344354ba'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — what cited sources say, at thirty-nine places on four pages',
+         'e09c6d4f0877f518e20ad72e7b84bc88dfa82ebdae56fb921d512cf8398602be'),
+        (HIST, '## %DATE% — what cited sources say: the Fuyang *Zhouyi*',
+         '59e565c4f53c2a6a39ae0a26d2a4c861e218aaaa80b6ceab526f09403f5d0fbd'),
+    )
+    STATE = 'A'
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _note(self, n):
+        return self._fill(self.POINTER if n is None else n)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.CIT, self.README, self.CRIT, self.KWP, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        pages = {rel: tree[rel] for rel in (self.CIT, self.README, self.CRIT, self.KWP)}
+        if self.STATE == "A":
+            for rel, ln, n in self.NOTES:
+                note = self._note(n)
+                lines = tree[rel].split("\n")
+                if ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE of %s line %d is not there once, on its line" % (rel, ln))
+                if n is not None and tree[rel].count(note) != 1:
+                    P.append("NOTE of %s line %d occurs %d times in the page" % (rel, ln, tree[rel].count(note)))
+            ptr = self._note(None)
+            want = sum(1 for rel, ln, n in self.NOTES if n is None)
+            if tree[self.CIT].count(ptr) != want:
+                P.append("POINTER occurs %d time(s) in %s, not %d" % (tree[self.CIT].count(ptr), self.CIT, want))
+            for rel, ln, n in self.NOTES:
+                pages[rel] = pages[rel].replace(self._note(n), "")
+        else:
+            flat = " ".join(tree[self.LEDGER].split())
+            for rel, ln, n in self.NOTES:
+                q = self._note(n) if n is None else self._note(n).replace("](documentation/CORRECTIONS.md)", "](CORRECTIONS.md)")
+                if n is not None and flat.count(" ".join(q.split())) != 1:
+                    P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
+            for rel in pages:
+                if self.CXA in tree[rel]:
+                    P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
+        for fid, rel, old, new, n in self.FIXES:
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if old not in new and pages[rel].count(old):
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0, nth=1):
+        """Replace the nth occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = start - 1
+        for _ in range(nth):
+            i = tree[rel].find(old, i + 1)
+            self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, old=old, new=new: self._rep(t, rel, new, old)))
+        M.append(("V01", lambda t: self._rep(t, self.KWP, "(752 fragments,", "(751 fragments,")))
+        M.append(("V02", lambda t: self._rep(t, self.CIT, "1990(6): 70–74, 64.", "1990(6): 70–74, 65.")))
+        M.append(("V03", lambda t: self._rep(t, self.CIT, "its Introduction, pp. 6–7):", "its Introduction, pp. 6–8):")))
+        M.append(("V04", lambda t: self._rep(t, self.CIT, "111111, Lemma 2b).", "111111, Lemma 2a).")))
+        M.append(("V05", lambda t: self._rep(t, self.CIT, "pairing rule, 805 of which", "pairing rule, 806 of which")))
+        M.append(("V06", lambda t: self._rep(t, self.CRIT, "any sequence (Shaughnessy 2022, ch. 1).",
+                                             "any sequence (Shaughnessy 2022, ch. 11).")))
+
+        M.append(("V07", lambda t: self._rep(t, self.CIT, "§一 (pp. 10–13,", "§一 (pp. 10–14,")))
+        M.append(("V08", lambda t: self._rep(t, self.CIT, "215 and 217–220 (see", "215 and 216–220 (see")))
+
+        M.append(("V09", lambda t: self._rep(t, self.CIT, "14–15, cont. 26), replying", "14–15, cont. 27), replying")))
+        M.append(("V10", lambda t: self._rep(t, self.CIT, "(52 by the main procedure,", "(53 by the main procedure,")))
+        M.append(("V11", lambda t: self._rep(t, self.CIT, "1999-01-28](https://web.archive.org", "1999-01-29](https://web.archive.org")))
+
+        def s01(t):
+            t[self.CIT] = "\n" + t[self.CIT]
+        M.append(("S01", s01))
+        F4 = [f for f in self.FIXES if f[0] == "F4"][0]
+        M.append(("O01", lambda t: t.__setitem__(self.CIT, t[self.CIT] + F4[2] + "\n")))
+        FR = [f for f in self.FIXES if f[1] == self.README][0]
+        M.append(("O02", lambda t: t.__setitem__(self.README, t[self.README] + FR[2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.KWP, "this cell called the Fuyang Zhouyi a partial",
+                                                 "this cell named the Fuyang Zhouyi a partial")))
+
+            def n02(t):
+                self._line(t, self.CIT, 2844, lambda l: l.replace(self._note(None), "", 1))
+            M.append(("N02", n02))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.KWP, t[self.KWP] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "this cell called the Fuyang Zhouyi a partial", "this cell named the Fuyang Zhouyi a partial", i)
+            M.append(("N02", n02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "752", "751", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**McKenna's Monte Carlo credited (", "**McKenna's Monte Carlo credted (", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "**Notes moved to the ledger (", "**Notes moved to the ledgr (", i)
+            M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCITEFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.CIT, 300, lambda l: l + " later")                       # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.README] = t[self.README] + "A later line.\n"                       # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestCiteFixF1ToH6
 
 
 class TestQ1288AnchorRule(unittest.TestCase):

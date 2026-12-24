@@ -14702,3 +14702,43 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   parent tree.
 - No canonical sha, count, verdict or theorem changed. Ruled and worded by Claude Fable 5.2 (`claude-fable-5-2`);
   built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-22 — what cited sources say: the Fuyang *Zhouyi*, McKenna's Monte Carlo, two "earliest" or "first" claims, two unsupported summaries, Wang Junlong 2014, Meyer 1998, and fifteen wordings and bibliographic details
+
+- **The Fuyang *Zhouyi* (CX-37L-E, F1).** CITATIONS.md:318, CRITIQUE.md:22 and README.md:81-82 called it an earlier
+  partial witness of the received sequence, and KING_WEN_PROVENANCE.md:55 a partial witness consistent with the
+  received order. The cited book (Shaughnessy 2022, ch. 1) says it is too fragmentary to attest any sequence; the four
+  places now say that.
+- **McKenna's Monte Carlo credited (CX-37L-E, F3).** The McKenna & McKenna 1975 entry of CITATIONS.md now records the
+  run of more than 1.2 million random pair-constrained sequences reported in the chapter it cites, as a precedent of
+  this project's pair-constrained null. McKenna and Mair (1979) are no longer called the first to test the sequence
+  against constructed alternatives, and the list of this project's contributions names the precedent.
+- **Two priority claims (CX-37L-E, F4, F9).** Hacker 1987 is no longer called possibly the earliest Western formal
+  ordering analysis: Olsvanger 1948, van der Blij 1967, Gardner 1974 and McKenna & McKenna 1975 precede it, and it
+  builds on Olsvanger. Chan (2026) published the mean Hamming distance 3.35 before this project, not first of all.
+- **Wordings and details (CX-37L-E, F5 to F8, F10 to F12).** Also corrected: where Shaughnessy 2022 discusses the
+  Haihun Hou text (its Introduction, not ch. 11); Kong Yingda's wording, which the page quotes, is from online
+  transcriptions; McKenna's rule 2 says "exclude", not "minimize"; the remark that Goldenberg lacked a complement
+  operation is Schöter's; Radisic's title has no comma; Ouyang 1990's pages and Shi Ningzhong 2011's subtitle and
+  issue; Leibniz read Shao Yong's diagram as binary counting and did not rediscover it.
+- **Second pass (CX-37L-E, G1, G2, G4, G5, G7, G8).** The status tag of the Jiao Xun entry now says which passages
+  were checked on a scan of the print and which are from an online transcription; a clause on §一 of Wang Zhenfu 2005
+  that no reading note supports is withdrawn; Wang's p. 15 charge is restated as he makes it; Wang Lindong 2024's
+  title is 吳澄易學的新建構; 濮茅左 is called later the 周易's editor; Ma 2001's pages read are given without the two that were not
+  seen. G3 and G6 are held.
+- **Third pass (CX-37L-E, H1 to H6).** Wang Junlong 2014 is no longer said to conclude that no procedure generates the
+  order: the quoted sentence denies another author's derivation, and he states that a procedure exists, with a
+  four-hexagram residue. Meyer 1998 is no longer called unrecoverable: the page was read in a 1999 Internet Archive
+  capture at the site's old mirror address, which still resolves, and the dated note that called the read unrepeatable
+  is moved to the ledger. GATE 52, which had required that hedge, was retired first (CX-37L-D). The ledger entries of
+  2026-09-04 and 2026-09-02 that carried the two readings are corrected by the new entry, not reworded. Four titles
+  and one page range are completed (Zhang Kebin 2020, Li Shangxin 2000, Liu Gang 2017, Guan Xiaosi 1995; Li Shangxin
+  2019).
+- **Tests.** `TestCiteFixF1ToH6` is new and is exact pins: each changed line with the line above and below it, the
+  count of each new string, old strings that must be nowhere in their pages, and the sha256 of the ledger entry and of
+  this section. It lists its in-memory neighbour mutants and controls and fails on the parent tree.
+  `TestQ1026CitationsB1`'s exact date counts for the C5 stub and the Meyer 1998 entry are lowered for the dates H2
+  removes, and the appendix's count of dated lines reads 209.
+- No line is added or removed on any page, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings, and the new text except for F11, by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5).

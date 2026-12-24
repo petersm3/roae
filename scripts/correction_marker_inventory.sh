@@ -410,8 +410,9 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-reads-correctly'),
     ('documentation/CITATIONS.md', '4c6cd6c76ff9'):
         ('1', 'reviewed:sentence-already-records-the-first-hand-read'),
-    ('documentation/CITATIONS.md', '534aabe4016a'):
-        ('1', 'reviewed:entry-already-dates-the-read-and-warns'),
+    # ('documentation/CITATIONS.md', '534aabe4016a') was read as class 1 (entry-already-dates-the-read-and-warns).
+    # Retired 2026-12-22 (CX-37L-E, H2): the Meyer 1998 note it keyed is taken off the page and recorded in the
+    # ledger, so its row leaves the inventory and the key would be reported stale.
     ('documentation/CITATIONS.md', '5914e3df6f6a'):
         ('1', 'reviewed:framing-already-names-the-self-reverse-subgroup'),
     ('documentation/CITATIONS.md', '8837789bd77d'):  # re-keyed 2026-10-30, push group G7 (was 5aac052a61f0; line edited; verdict re-read, stands)

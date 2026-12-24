@@ -48176,3 +48176,216 @@ tree. It reads the gate files as text and does not run the dispatcher; GATE 83 d
 
 Developed with AI assistance (Claude, Anthropic). Ruled and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in
 a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-E — what cited sources say, at thirty-nine places on four pages: the Fuyang *Zhouyi* called a partial witness of the received sequence, Wang Junlong 2014's conclusion given the other way round, Meyer 1998 called unrecoverable, McKenna's Monte Carlo left uncredited, two "earliest" or "first" claims, two summaries the reading notes do not support, and fifteen wordings and bibliographic details (documentation/CITATIONS.md; README.md; documentation/CRITIQUE.md; documentation/KING_WEN_PROVENANCE.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read documentation/CITATIONS.md at commit `25a09fdf`
+and checked its statements about cited works against this project's reading notes on those works (findings F1 to F12),
+and in a second and a third pass the entries that the earlier passes left unchecked (findings G1 to G8 and H1 to H6).
+Fable gave the old and new text of each finding but F11; the new text here is Fable's, word for word, except where
+this entry says otherwise. F2, F10, G3 and G6 were held for a further check before building: F10 was built after the
+arXiv abstract page was read again (below); F2, G3 and G6 are not built here. Line numbers are those of the parent
+tree. No line is added to or removed from any page, so no line citation moves. Each changed passage carries a note
+that points to this entry: a dated note on README.md, CRITIQUE.md and KING_WEN_PROVENANCE.md, and on CITATIONS.md the
+undated pointer that page uses, since its body takes no dated pointer. Links quoted from CITATIONS.md are given here
+with the page name.
+
+**What was published, and what it says now.**
+- **F1. The Fuyang *Zhouyi*, at four places.** CITATIONS.md line 318 and CRITIQUE.md line 22 read: "the earliest
+  artifactual witness of the received sequence is the Xiping Stone Classics (175–183 CE), with the fragmentary Fuyang
+  *Zhouyi* (tomb dated 165 BCE) an earlier partial witness." README.md lines 81 and 82 read the same. Now: "... the
+  Xiping Stone Classics (175–183 CE). The Fuyang *Zhouyi* (tomb dated 165 BCE) is earlier, but it is too fragmentary
+  to attest any sequence (Shaughnessy 2022, ch. 1)." KING_WEN_PROVENANCE.md line 55, the Fuyang row of the table of
+  witnesses, read: "Fragmentary; a **partial** witness consistent with the received order." Now: "Fragmentary (752
+  fragments, not one complete strip); too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1)." The passage
+  is headed with Shaughnessy 2022, and this project's reading notes on that book record, for chapter 1, 752 fragments
+  and not one complete strip, with each hexagram on a new strip, and "too fragmentary to attest any sequence"; the
+  notes on chapter 11 do not mention Fuyang. No note supports "partial witness". The page gave the cited book's
+  verdict the other way round. Fable's new text starts after the comma before "with"; the comma is replaced by a full
+  stop here so that the new sentence stands on its own. Fable named the three sibling places as needing the same fix:
+  README.md and CRITIQUE.md take Fable's sentence, and the table cell of KING_WEN_PROVENANCE.md takes the same facts
+  in the form of its other cells.
+- **F3. McKenna's Monte Carlo, at four places of CITATIONS.md.** (a) Line 93, the McKenna & McKenna 1975 entry, did
+  not mention that the chapter it cites reports a computer run of more than 1.2 million random sequences that keep the
+  pairing rule, while line 2135 lists the pair-constrained null family among this project's own contributions. A
+  sentence is added at the end of line 93: "In the same chapter McKenna reports a computer run of more than 1.2
+  million random sequences that keep the pairing rule, 805 of which had the three-to-one ratio, no transition of value
+  five and his closure property: an early random null of the pair-constrained kind, prior to this project's
+  `--null-pair-constrained` family (see [MCKENNA.md](MCKENNA.md) §"McKenna's Monte Carlo (1971)"; read in the 1993
+  edition, see the edition note below)." MCKENNA.md has quoted the passage for some time. (b) Lines 2335 to 2337 said
+  that McKenna and Mair (1979) "retain clear priority for the idea that drives this project's methodology: evaluating
+  the King Wen sequence against explicitly constructed alternatives rather than by inspection alone." Now: "They are
+  an early case of the idea that drives this project's methodology: evaluating the King Wen sequence against an
+  explicitly constructed alternative rather than by inspection alone ([McKenna &
+  McKenna](CITATIONS.md#mckenna-mckenna1975) report an earlier comparison with random pair-constrained sequences)."
+  (c) Lines 2571 and 2572 called the 1979 paper "first to test the sequence against constructed alternatives". Now:
+  "an early test of the sequence against a constructed alternative". (d) Line 2135 ended "random, pair-constrained."
+  It now goes on: "The pair-constrained random null has a precedent in McKenna's Monte Carlo ([McKenna &
+  McKenna](CITATIONS.md#mckenna-mckenna1975)); the framework, its scale and the structured families are what is
+  claimed here." The 1979 paper cannot be the first such test if a book of 1975 already compared the sequence with 1.2
+  million generated ones. The passage was read in the 1993 edition, and the 1975 text has not been compared (line 94),
+  so the new text does not date the run more firmly than that.
+- **F4. CITATIONS.md line 2492, Hacker 1987.** Was: "Possibly the earliest Western formal ordering analysis." Now:
+  "Argues that the textual sequence has formal properties that make a random origin unlikely, building on the binary
+  square of [Olsvanger (1948)](CITATIONS.md#olsvanger1948). Not the earliest Western formal treatment of the order:
+  Olsvanger 1948, van der Blij 1967, Gardner 1974 and McKenna & McKenna 1975 precede it." The same file lists those
+  four works, all earlier, and the annotation of the paper in Hacker's bibliography says that it is explicitly based
+  on Olsvanger.
+- **F5. CITATIONS.md line 320.** Was: "omitting two of the witnesses that chapter discusses:" Now: "omitting two
+  witnesses the book discusses (the first in ch. 11, the second in its Introduction, pp. 6–7):". The reading notes
+  place the Shanghai Museum manuscript in chapter 11 (pp. 438–444) and the Haihun Hou text in the book's Introduction
+  (pp. 6–7), not in chapter 11.
+- **F6. CITATIONS.md line 46, Kong Yingda.** Was: "the verbatim classical wording is held for a future
+  classical-Chinese verification pass." Now: "the wording, 今驗六十四卦，二二相耦，非覆即變, is taken from online transcriptions and
+  has not been checked against the 1980 print." Line 133 of the same page already quotes 二二相耦， 非覆即變; the wording was
+  taken on 2026-07-28 from free online texts, and a check against the printed critical edition is still to be made.
+- **F7. CITATIONS.md line 93, McKenna's rule 2.** Was: "(2) minimize transitions of value 1 except where doing so
+  would force a value 5". Now: "(2) exclude transitions of value 1 except where doing so would force a value 5". The
+  book's words are "a similar wish to absolutely exclude transition situations with a value of one, except in cases
+  where this would interfere with rule (1)".
+- **F8. CITATIONS.md lines 2614 and 2844, Schöter and Goldenberg.** Line 2614 said that Schöter's algebra extends
+  Goldenberg's "with the complement operation Goldenberg lacked". Now: "with a complement operator, which Schöter says
+  Goldenberg lacked (Goldenberg has the polar opposite only as the XOR difference 111111)". Line 2844 read "Schöter's
+  addition being the complement operation Goldenberg lacked." Now: "Schöter's addition, by his own account, being the
+  complement operator (in Goldenberg the polar opposite appears only as the XOR difference 111111, Lemma 2b)." The
+  statement is Schöter's, and Goldenberg's Lemma 2b has the polar difference 111111; the page gave it in this
+  project's voice.
+- **F9. CITATIONS.md line 151.** Was: "[Chan (2026)](CITATIONS.md#chan2026) first published the mean consecutive
+  Hamming distance 3.35". Now: "... published, before this project, the mean consecutive Hamming distance 3.35". Lines
+  2459 to 2468 of the same page date Ge's note, which reports the same mean (3.349), three weeks before Chan's arXiv
+  date; the record supports "before this project", not an absolute first.
+- **F10. CITATIONS.md lines 2297 and 2598, Radisic 2026.** The title was printed "Optimal Equivariant Matchings on the
+  6-Cube, With an Application to the King Wen Sequence" (line 2297) and "... on the 6-cube, with an application ..."
+  (line 2598). The arXiv abstract page of 2601.07175, read again on 2026-12-22, gives "Optimal Equivariant Matchings
+  on the 6-Cube with an Application to the King Wen Sequence", with no comma, and shows v3 of 25 May 2026, the version
+  the entry cites. The comma is removed at both places.
+- **F11. Two entries of CITATIONS.md lacked details that the reading notes hold.** Line 565, Ouyang 1990: "1990(6):
+  70–74." is now "1990(6): 70–74, 64.", the form the page uses for an article continued on a later page. Lines 1898
+  and 1899, Shi Ningzhong 2011: the title now carries its subtitle, "Cong bagua dao liushisi gua: Shilun «Zhouyi» de
+  siwei luoji" 從八卦到六十四卦：試論《周易》的思維邏輯, and the issue is given as "August 2011". Fable gave these facts without the text;
+  the text is this build's. The page span is not in the notes and is not given.
+- **F12. CITATIONS.md line 170, Shao Yong.** Was: "that Leibniz later rediscovered." Now: "that Leibniz later read as
+  binary counting." The Leibniz entry two lines above gives the title of his paper, which says that binary arithmetic
+  gives the sense of the old Chinese figures of Fu Xi: he read the diagram as binary; he did not find the arrangement
+  again.
+- **G1. CITATIONS.md line 881, Jiao Xun.** The entry quotes Jiao Xun as separating 八卦相錯 from 虞翻's 兩象易 (「此與相錯似近，而非」,
+  lines 867 to 869), from 卷四, and credits the 旁通圖 to 虞翻 (lines 858 and 859). No reading note holds that sentence: what
+  was checked on a scan of the print is 卷六〈原序第三〉, the five quadruples and 卷一 旁通圖, and 卷四 was not viewed. The quotation
+  is not shown wrong, and until it is checked on the print only the status tag changes. Was: "[analyzed]". Now:
+  "[analyzed] [卷六〈原序第三〉, the five quadruples and 卷一 旁通圖 checked on a scan of the print; the 卷四 八卦相錯圖 passage and the
+  sentence on 兩象易 are from an online transcription and have not been checked on the print]". The tag "[analyzed]" is
+  kept in front of Fable's bracket, so that the record of how the source was consulted stays in the entry, as a test
+  of this file requires.
+- **G2. CITATIONS.md lines 1338 and 1339, Wang Zhenfu 2005.** Was: "and (§一) argues from the 一/八 numeral forms that
+  the manuscript sits with the Mawangdui text and later than 阜陽." Now: "; §一 (pp. 10–13, on the 一/八 numeral forms of
+  the hexagram figures) is not summarised here." The reading notes record that §一 was read from the text layer only
+  and that nothing rests on it; the clause has no quotation behind it, and as worded it put a manuscript of about 300
+  BCE later than the Fuyang text. Fable's new text is one line; here it is broken across the same two lines as the old
+  text.
+- **G4. CITATIONS.md line 1317, Wang Zhenfu 2005, p. 15.** Was: "as matching their partners". Now: "as the same as
+  that hexagram's other mark (「却被说成与其首符相同」)". Wang's charge is that Pu made each lost mark equal to the same
+  hexagram's other mark; the partner hexagrams of 革, 艮 and 小過 have no surviving mark at all.
+- **G5. CITATIONS.md lines 1934 and 1003, Wang Lindong 2024.** The title of the dissertation was given as 吳澄易學研究; the
+  reading note and the catalogue listings give 吳澄易學的新建構, and line 1934 now gives that. Line 1003 spelled the name 王林栋;
+  it now reads 王林棟, the one spelling of the name in the file.
+- **G7. CITATIONS.md line 1136, Chen Xiejun 2001.** Was: "濮茅左 was already the 周易's editor in 2001 —". Now: "濮茅左, later
+  the 周易's editor, was already working on it in 2001 —". The volume does not name him editor of the 周易; the reading
+  note infers that he was at work on it.
+- **G8. CITATIONS.md line 1117, Ma 2001.** Was: "and pp. 169–176 and 215–220 (see". Now: "and pp. 169, 171–176, 215
+  and 217–220 (see". Pages 170 and 216 were not photographed; they are presumed blank and were not seen.
+- **H1. CITATIONS.md lines 1712 to 1714, Wang Junlong 2014.** Was: "positions and reports that 隨/蠱/漸/歸妹 cannot be
+  derived by either, concluding that no single procedure generates the whole order (「事实上不存在这样的演卦程序」) — a
+  constructive-direction prior negative in the same family as". Now: "positions (52 by the main procedure, 8 by the
+  supplement) and reports that 隨/蠱/漸/歸妹 cannot be derived by either. He states the result positively
+  (「一个能够解释今本《周易》卦序结构的演卦程序是存在的，尽管该程序需要补充程序加以完善」); his 「事实上不存在这样的演卦程序」 denies only 李尚信's proposed derivation of all 64
+  from the A区 block. The four-hexagram residue, which he reports himself, is a constructive-direction partial negative
+  in the same family as". In the paper the quoted sentence is a verdict on another author's proposal, a derivation of
+  all 64 hexagrams from the A区 block; the next sentence sets his own procedure against it, and his abstract says that
+  a procedure that explains the received order exists, with a supplement. The page gave his conclusion the other way
+  round. The residue of four hexagrams that neither of his procedures derives stands, and he reports it himself.
+- **H1, the ledger.** The entry of 2026-09-04 in this file headed "two paper titles were described as sitting
+  'directly on the ordering-count question'; one of them never mentions the received order at all" says of the same
+  paper that it "concludes 「事实上不存在这样的演卦程序」. That is a constructive-direction prior negative, and the entry now credits
+  it as one." That reading is withdrawn here for the reason given under H1: the sentence denies one proposed
+  derivation, and the paper's conclusion is that a procedure exists. The earlier entry is not changed; this ledger is
+  append-only.
+- **H2. Meyer 1998, at five places of CITATIONS.md.** Lines 148 to 150 said: "The document was read first-hand on
+  2026-07-04 and the page has since gone (checked 2026-08-01, no Internet Archive capture), so this read is this
+  project's own and a reader cannot repeat it". Now: "The live page has gone, but the Internet Archive holds a 1999
+  capture of it at the site's old mirror address, which is what was read". Lines 2721 to 2725 said: "**The web
+  document itself is gone (checked 2026-08-01):** `www.serendipity.li/dna/kws.html` returns 404 (the site root is
+  still live, so the page was removed rather than the host disappearing), and the Internet Archive holds **no snapshot
+  of it at all** — zero captures from both the Wayback availability API and a CDX query. An earlier "[Archived]"
+  hyperlink here pointed at a Wayback URL that does not resolve; it has been removed rather than left to imply a
+  retrievable copy exists." Now: "The live page is gone (`www.serendipity.li/dna/kws.html` and `/ft/twz/kws.html`
+  return 404), but the Internet Archive holds a capture of it at the site's old mirror address: [archived
+  1999-01-28](https://web.archive.org/web/19990128203316/http://www.cia.com.au/serendipity/ft/twz/kws.html)." Line
+  2731 said that the print appendix is citable "unlike the lost web document"; it now says "unlike the web document,
+  which survives only as an archived capture". Lines 2744 and 2745 said "the lost 1998 web document, whose specific
+  content this project read on 2026-07-04 and can no longer **re**-verify;" and now say "the 1998 web document, read
+  in the archived capture above;". Lines 2751 to 2759 said: "**Content read first-hand on 2026-07-04**, during the
+  zhouyi.com bibliography review — before the page 404'd, which was found on 2026-08-01. The annotation above rests on
+  that read, not on a document a reader can now retrieve: **the read is unrepeatable**, and it is the reason the
+  attribution is stated rather than withdrawn." Now: "**Content read first-hand in the archived capture.**" The dated
+  note that followed it is taken off the page with it, and is kept here word for word: "⚠ **[CORRECTED 2026-09-01 —
+  this entry stated the 1998 document's specific content as fact and tagged it as analyzed, while saying a few lines
+  below that the content could no longer be verified, and it gave no date for the analysis. The tension was real: what
+  was missing was not the evidence but the date and the warning. The evidence is a dated project read that predates
+  the page's removal. Nothing about the attribution is weakened here, and no ROAE novelty claim rests on this
+  entry.]**" The new text of that block is shorter than the old, so the block's first sentences, which are not
+  changed, are wrapped again over the same thirteen lines.
+- **Why.** This project's note of the 2026-07-04 read records that the page was read in a 1999 Internet Archive
+  capture at the site's old mirror address, `www.cia.com.au/serendipity/ft/twz/kws.html`. The check of 2026-08-01
+  tested a different address, found nothing, and concluded that the page was gone. On 2026-12-22 the Wayback
+  availability API returned the 1999-01-28 capture of the mirror address as available, and Fable read the capture: its
+  list of 64 terms equals the cyclic Hamming distances of the King Wen table in verify.py and contains no 5, and Meyer
+  does not remark on the missing 5. So the attribution and "unremarked" stand, and a reader can repeat the read.
+- **H2, the ledger.** The entry of 2026-09-02 in this file headed "TR-7: a symmetry claim C3 refutes, ..." says that
+  "The source is unrecoverable" and that "the Internet Archive holds **zero captures of it**". Both are withdrawn here
+  for the reason above; the earlier entry is not changed. The row of the same date in
+  documentation/RETRACTED_PHRASES.tsv that registers a sentence of TR-7's old prior work note gives the same two
+  statements as its reason; they are withdrawn here as well, and the row is not changed. The gate that required TR-7
+  to carry that hedge, GATE 52, was retired by the entry above this one (CX-37L-D). The same sentences in
+  reports/TR7_CIRCULAR_READING.md (lines 206 to 210) are not changed here and are left to their own change, which
+  needs the report's version row.
+- **H3. CITATIONS.md line 1739, Zhang Kebin 2020.** Was: the title "Guaxu er ti" 卦序二题. Now: the title "«Zhouyi» guaxu
+  er ti" 《周易》卦序二题. Three catalogue listings give the title with 《周易》.
+- **H4. CITATIONS.md lines 1553 and 1589, Li Shangxin 2000.** Line 1553 gave a shortened title; it now gives the full
+  one, "«Xugua» guaxu zhong de yinyang pingheng hubu yu biantong pei sishi sixiang" 〈《序卦》卦序中的陰陽平衡互補與變通配四時思想〉. Line
+  1589 dated the paper "1999–2000(3)"; it now says "2000(3)", as the reading audit and Li's own reference list do.
+- **H5. CITATIONS.md line 2190.** Was: "issue, 14–15), replying". Now: "issue, 14–15, cont. 26), replying". Li's 2019
+  reply continues on p. 26, as the Sun Li entry of the same file already says.
+- **H6. CITATIONS.md lines 1696 and 1878.** Liu Gang 2017's title now carries its subtitle, 论先天易图与布尔代数的等价性——从格论的观点看;
+  Guan Xiaosi 1995's Chinese title is now given in full, 關於卦象的數學和系統模型以及八卦圖和卦爻詞原理的討論 (its romanised title still ends in
+  "…").
+- **The appendix count, CITATIONS.md line 2929.** The appendix states how many lines of the entries above it still
+  carry a full date. H2 removes six of those dates from their lines, so "215 lines" now reads "209 lines". This is a
+  count kept by this file's own test, not a finding.
+
+**How each was graded.** Fable graded F1 P0: the page gave a cited book's verdict the other way round, in the
+paragraph that carries the project's attestation record. H1 is P0 as well: the page gave the author's conclusion the
+other way round. F3, F4, G1, G2 and H2 are P1: a prior-art credit missing, a priority claim that the same file
+contradicts, two statements no reading note supports, and an absence the project's own note contradicts. F5 to F12,
+G4, G5, G7, G8 and H3 to H6 are P2. None touches a count, canonical sha, verdict or theorem.
+
+**The marker inventory.** The notes add rows of the kind `ledger-link` to
+`documentation/CORRECTION_MARKER_INVENTORY.tsv`, and the marker rows of changed lines take their new line hashes. The
+"[CORRECTED 2026-09-01" note of the Meyer entry, which H2 takes off the page, had a reviewed row; its key in
+`scripts/correction_marker_inventory.sh` is retired with a comment, as the script does for other retired keys.
+
+**Not changed.** Findings F2, G3 and G6 are held for a further check and their lines are not changed here. G1's
+quotation stands, with its status tag widened, until the 卷四 leaves are checked on the print. The same two sentences of
+F3 (b) have a copy in TR-1 (reports/TR1_EIGHT_CENTURIES_MEASURED.md lines 326 and 327), and the Radisic title with the
+comma has a copy in a comment of lean/HammingOptimalMatching.lean, line 8; both are left to their own changes. The
+Sources line of KING_WEN_PROVENANCE.md (line 59), which names chapter 11 for the dated witnesses, is not changed; the
+Fuyang cell now names chapter 1 itself.
+
+**Tests.** `TestCiteFixF1ToH6` in tests.py is new and is exact pins: the sha256 of each changed line with the line
+above and the line below it, the count of each new string in its page, the old strings that must be nowhere in their
+pages, and the sha256 of this entry and of its HISTORY.md section. It lists its in-memory neighbour mutants and
+controls, and it fails on the parent tree. It does not check truth or rendering. `TestQ1026CitationsB1` counts the
+full dates of each segment of CITATIONS.md exactly; its counts for the C5 stub (3 to 1) and the Meyer 1998 entry (7 to
+2) are lowered for the dates H2 removes, as its own message asks.
+
+Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
