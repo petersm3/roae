@@ -32709,9 +32709,12 @@ for m in "${MUTANTS[@]}"; do id=${m%%|*}; done
 # end class TestPipeRecordSplitSafety
 
 def _q918_build(src, out):
-    """Start a -O1 build of `src` into `out` (the tests.py mutant-compile pattern)."""
+    """Start a -O1 build of `src` into `out` (the tests.py mutant-compile pattern).
+    Q-1222: gcc's stderr is decoded as UTF-8 with errors="replace", so communicate() returns text
+    for any bytes gcc writes there; a byte that is not UTF-8 arrives as U+FFFD."""
     return subprocess.Popen(["gcc", "-O1", "-pthread", "-fopenmp", "-o", out, src, "-lm", "-lz"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                            encoding="utf-8", errors="replace")
 
 
 def _q918_run(binary, args, cwd, extra_env=None, timeout=300):
@@ -33139,6 +33142,107 @@ class TestQ918KcTransitionOracle(unittest.TestCase):
                              (2, "ERROR", "-1"), "n=%s b0=%s\n%s" % (n, b0, out[-800:]))
 
 # end class TestQ918KcTransitionOracle
+
+
+class TestQ1222BuildOutputDecoding(unittest.TestCase):
+    """Q-1222 (found 2026-12-05 by OpenAI Codex (gpt-6.2-astra), review Q1173-R1 finding F5): the shared
+    helper _q918_build read gcc's stderr as strict UTF-8, so a compiler message holding a byte that is
+    not UTF-8 raised UnicodeDecodeError in communicate(). Its three callers (TestQ918F1B0Override,
+    TestQ918SyntheticBudgetExposesKernelMutants, TestQ918KcTransitionOracle) then reported an ERROR;
+    the docstrings of the first and third say a build failure is a FAILURE. The helper now decodes
+    with errors="replace".
+    Stimulus: `#pragma GCC error "Q1222_MARK \\xff"`, for which gcc writes the byte 0xff to stderr.
+    test_a and test_c first assert that precondition on gcc's raw bytes (the byte is there and strict
+    UTF-8 decoding of them raises), so on a gcc that does not write the byte they FAIL and say so.
+    test_b is the control: a pragma with plain text fails the build and a source without it builds.
+    test_c runs one test of each caller in a child process against the tree's solve.c plus the pragma
+    line, and requires exactly one FAILURE whose text holds the marker from gcc's message.
+    RED with the old helper line (text=True): test_a fails and test_c fails for all three callers;
+    test_b passes. LIMITS: measured with gcc 13.3.0 and Python 3.12.3 only. Covers _q918_build and its
+    three callers, not the other gcc calls in this file. gcc absent, or a source file that cannot be
+    read, is still an ERROR in those classes."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    MARK = "Q1222_MARK"
+    CALLERS = (("TestQ918F1B0Override", "test_absent_flag_keeps_the_derived_budget"),
+               ("TestQ918SyntheticBudgetExposesKernelMutants",
+                "test_anchors_are_unique_and_the_clean_tree_is_the_baseline"),
+               ("TestQ918KcTransitionOracle", "test_clean_tree_passes_n9_both_budgets_and_n13"))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1222_")
+        tiny = "int main(void) { return 0; }\n"
+        bad = '#pragma GCC error "%s \\xff"\n' % cls.MARK
+        with open(os.path.join(cls.ROOT, "solve.c"), encoding="utf-8") as fh:
+            solve = fh.read()
+        for name, text in (("good", tiny), ("plain", tiny + '#pragma GCC error "%s plain"\n' % cls.MARK),
+                           ("bad", tiny + bad), ("solve_bad", solve + bad)):
+            with open(os.path.join(cls.tmp, name + ".c"), "w", encoding="utf-8") as fh:
+                fh.write(text)
+
+    def _build(self, name):
+        """Build tmp/NAME.c with the helper. Returns (rc, out path, stderr text or None, the
+        UnicodeDecodeError communicate() raised or None, gcc's raw stderr bytes for the same argv)."""
+        out = os.path.join(self.tmp, name + ".bin")
+        p = _q918_build(os.path.join(self.tmp, name + ".c"), out)
+        try:
+            err, raised = p.communicate()[1], None
+        except UnicodeDecodeError as e:
+            err, raised = None, e
+            p.wait()
+        raw = subprocess.run(p.args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=600).stderr
+        return p.returncode, out, err, raised, raw
+
+    def _precondition(self, raw):
+        self.assertIn(b"\xff", raw, "precondition: this gcc does not write the 0xff byte for the pragma, "
+                      "so the test cannot show the fault")
+        with self.assertRaises(UnicodeDecodeError, msg="precondition: gcc's raw stderr is valid UTF-8"):
+            raw.decode("utf-8")
+
+    def test_a_the_helper_returns_non_utf8_gcc_output_as_text(self):
+        rc, out, err, raised, raw = self._build("bad")
+        self._precondition(raw)
+        self.assertIsNone(raised, "_q918_build raised on gcc's stderr instead of returning it: %s" % raised)
+        self.assertNotEqual(rc, 0)
+        self.assertFalse(os.path.exists(out))
+        self.assertIsInstance(err, str)
+        self.assertIn(self.MARK + " \ufffd", err)
+
+    def test_b_control_plain_error_text_and_a_clean_build(self):
+        rc, out, err, raised, raw = self._build("plain")
+        self.assertIsNone(raised)
+        self.assertNotEqual(rc, 0)
+        self.assertFalse(os.path.exists(out))
+        self.assertIn(self.MARK + " plain", err)
+        self.assertNotIn("\ufffd", err)
+        self.assertEqual(err, raw.decode("utf-8"))
+        rc, out, err, raised, raw = self._build("good")
+        self.assertIsNone(raised)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.exists(out))
+
+    def test_c_each_caller_reports_a_failure_not_an_error(self):
+        rc, out, err, raised, raw = self._build("solve_bad")
+        self._precondition(raw)
+        self.assertNotEqual(rc, 0, "precondition: the tree's solve.c plus the pragma does not build")
+        env = dict(os.environ)
+        env["ROAE_TESTS_SOLVE_SRC"] = os.path.join(self.tmp, "solve_bad.c")
+        for cls, name in self.CALLERS:
+            with self.subTest(caller=cls):
+                r = subprocess.run([sys.executable, os.path.join(self.ROOT, "tests.py"), "%s.%s" % (cls, name)],
+                                   cwd=self.ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   timeout=1800)
+                text = r.stdout.decode("utf-8", errors="replace")
+                lines = text.splitlines()
+                tail = text[-3000:]
+                self.assertNotIn("UnicodeDecodeError", text, tail)
+                self.assertEqual([l.split(" in ")[0] for l in lines if l.startswith("Ran ")], ["Ran 1 test"], tail)
+                self.assertEqual([l for l in lines if l.startswith(("FAILED", "OK"))], ["FAILED (failures=1)"], tail)
+                self.assertEqual(r.returncode, 1, tail)
+                self.assertIn(self.MARK, text, "the failure does not carry gcc's message\n" + tail)
+
+# end class TestQ1222BuildOutputDecoding
 
 class TestB33BudgetExhaustedToken(unittest.TestCase):
     """Batch 33, Q-317 (5): every enumeration exit that prints ENUM_RUN now also prints a whole line

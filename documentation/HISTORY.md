@@ -15322,3 +15322,27 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Draft by an Opus lane (2026-11-18), reviewed by OpenAI Codex
   (`gpt-6-astra`), review TH1 (findings T1-1 and T1-6 to T1-9) and its fix check TH1R2 (N1, N2); rebuilt on this
   parent in an Opus lane (claude-opus-5-5).
+
+## 2026-12-24 — Q-1222: a test helper no longer stops on compiler output that is not UTF-8
+
+- **What was wrong.** tests.py has a helper, `_q918_build`, that three test classes use to compile solve.c:
+  TestQ918F1B0Override, TestQ918SyntheticBudgetExposesKernelMutants and TestQ918KcTransitionOracle. The helper
+  read the compiler's messages as strict UTF-8. When a message held a byte that is not UTF-8, reading it raised
+  an exception, and the class reported an ERROR. The first and third class descriptions say that a build failure
+  is a FAILURE. Measured on the parent commit with a solve.c copy that ends in `#pragma GCC error "\xff"`: the
+  first two classes stopped in setUpClass (Ran 0 tests, errors=1) and the third reported errors=1 for its test.
+- **The change.** The helper now decodes the messages as UTF-8 with errors="replace", so such a byte arrives as
+  the replacement character U+FFFD. With the same source, one test of each of the three classes now reports one
+  FAILURE whose text shows gcc's message. The three callers are unchanged.
+- **The test.** New class TestQ1222BuildOutputDecoding, three tests. One calls the helper on a small source with
+  the pragma. One is the control: a pragma with plain text fails the build, and a source without it builds. One
+  runs a test of each of the three classes in a child process against the tree's solve.c plus the pragma line and
+  requires exactly one FAILURE. The first and third first check that gcc really wrote the byte. With the old
+  helper line the first and third fail, the third once for each of the three classes.
+- **Limits.** Measured with gcc 13.3.0 and Python 3.12.3. Only this helper changed; the other places in tests.py
+  that run gcc were not changed. In these three classes a missing gcc, or a source file that cannot be read, is
+  still an ERROR.
+- tests.py only, with this section and the regenerated files; no CORRECTIONS.md entry, and no other public
+  document line, canonical sha, count of solutions, verdict or measured result changed. Finding by OpenAI Codex
+  (gpt-6.2-astra), review Q1173-R1-20261205, finding 5. The change was written by Claude Fable 5.2 and built in
+  an Opus lane.

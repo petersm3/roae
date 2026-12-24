@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 20 place(s) over all 400 dated sections, 19 of them among the 324 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 20 place(s) over all 401 dated sections, 19 of them among the 325 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -435,6 +435,7 @@
 | 398 | 2026-12-24 | iso | 15249 | [open](HISTORY.md#2026-12-24--the-reviewer-packages-entry-path) 2026-12-24 — the reviewer package's entry path |
 | 399 | 2026-12-24 | iso | 15282 | [open](HISTORY.md#2026-12-24--q-1139-tests-that-could-not-fail-now-fail-on-the-mutants-an-audit-showed-they-missed) 2026-12-24 — Q-1139: tests that could not fail now fail on the mutants an audit showed they missed |
 | 400 | 2026-12-24 | iso | 15304 | [open](HISTORY.md#2026-12-24--q-1157-a-host-that-writes-a-pre-push-verdict-record-is-told-by-name-when-a-python-module-is-missing) 2026-12-24 — Q-1157: a host that writes a pre-push verdict record is told by name when a Python module is missing |
+| 401 | 2026-12-24 | iso | 15326 | [open](HISTORY.md#2026-12-24--q-1222-a-test-helper-no-longer-stops-on-compiler-output-that-is-not-utf-8) 2026-12-24 — Q-1222: a test helper no longer stops on compiler output that is not UTF-8 |
 
 ## Sections with no date in the heading, in file order
 
