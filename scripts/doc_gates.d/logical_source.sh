@@ -15,7 +15,10 @@
 # numbering: a `scripts/doc_gates.sh:N` that a gate prints is line N of this output.
 #
 # A MODULE THAT CANNOT BE READ, OR READS AS EMPTY, IS AN ERROR (exit 2, message on stderr). A
-# partial logical source would let every reader above count less and still pass.
+# partial logical source would let every reader above count less and still pass. So is a line that
+# sources a module or names the marker without ending in exactly ` # DG-MODULE` (a trailing blank or
+# CR, or no marker): it used to be printed as it stood and its module left out, exit 0 (CX-37L-R,
+# Fable's second gate sweep F7).
 #
 # Not sourced by anything. Run it: bash scripts/doc_gates.d/logical_source.sh
 set -uo pipefail
@@ -28,4 +31,5 @@ LC_ALL=C awk '
     if (r < 0 || n == 0) { printf "logical_source.sh: cannot read module %s\n", f > "/dev/stderr"; exit 2 }
     close(f); next
   }
+  /^[.][ \t]+scripts\/doc_gates[.]d\// || /DG-MODULE/ { printf "logical_source.sh: line %d sources or names a module without the exact end-of-line marker\n", NR > "/dev/stderr"; exit 2 }
   { print }' scripts/doc_gates.sh

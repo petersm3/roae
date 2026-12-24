@@ -33,6 +33,12 @@
 #                    contraction (curly apostrophes folded first, so `isn’t` counts). Not a
 #                    negation (Q-978): "no"/"without" before a doubt noun ("no doubt that", "without
 #                    question") and "not only". A hyphenated compound is ONE word of the window.
+#                    CX-37L-R (Fable's second gate sweep F3): in a list of one-word items ("not a, b or
+#                    c") the negator before the FIRST item governs every item, however far back it is.
+#                    CX-37L-R (F4): a dash ends a clause in RAW text. md_inline folds an em dash to " - ",
+#                    which still ends one, but an en dash to "-", which joins its neighbours into one
+#                    word ("3–19", "Clopper–Pearson" are matched folded), so a leg reading folded text
+#                    does not see an unspaced en dash as a clause end.
 #   wm_rejected(text, end)
 #                    True when what FOLLOWS the token ending at `end` denies it in its clause: "2^31 is
 #                    not correct", "... was never right", "... is wrong" (Q-978).
@@ -68,8 +74,10 @@
 #                    implements reads this. 'py' uses the tokenize module (exact; a file it cannot
 #                    tokenize raises, and the leg fails closed). 'c' and 'sh' are small lexers that
 #                    track string and character literals ('sh': `#` starts a comment only at a word
-#                    start, outside quotes; a here-document body is scanned the same way, which can
-#                    only REMOVE text from the code view, never add it).
+#                    start, outside quotes; a here-document body is scanned the same way). An
+#                    unbalanced quote in a here-document body can make a later comment read as code;
+#                    use sp_strip_comments (src_parse.sh), which every gate now calls instead (CX-37L-R,
+#                    Fable's second gate sweep F10).
 # _wm_tok_ere TOKEN  (bash) prints the same exact-token rule as a POSIX ERE for grep -E.
 #
 # A PATTERN PASSED TO wm_re MUST END AT A WORD END: the right boundary is applied to the whole
@@ -78,7 +86,8 @@
 # WHAT IT DOES NOT DO. It is not a parser of English. Negation is a fixed word list in a fixed
 # window of the same clause; a double negative, or a negator further back ("it is NOT a claim that
 # the search space was exhausted" is 5 words), needs the caller to pass a wider window, and every
-# caller that does says so. A leg that matched a stem on purpose (retract -> retracted/retraction)
+# caller that does says so. A negated list reaches its last item only when every item is ONE word:
+# "not formally superseded, quietly retracted or withdrawn" reads "withdrawn" as affirmed. A leg that matched a stem on purpose (retract -> retracted/retraction)
 # keeps that by writing the stem as `retract\w*` inside wm_re.
 # ---------------------------------------------------------------------------------------------
 _wm_prelude() {
@@ -145,8 +154,13 @@ def _wm_head(text, pos):
 def wm_before(text, pos, window=3):
     return [w.lower() for w in _WM_WORD.findall(_wm_head(text, pos))[-window:]] if window > 0 else []
 
+_WM_LIST = _wre.compile(r"(?:[^\W_][\w'-]*\s*,\s*)+[^\W_][\w'-]*\s*,?\s+(?:and|or|nor)\s+$", _wre.I)
 def wm_negated(text, pos, window=3):
     ws = wm_before(text, pos, window)
+    _h = _wm_head(text, pos)
+    _l = _WM_LIST.search(_h)
+    if _l and window > 0:      # "not a, b or C": the negator before the list's first item governs C too
+        ws = [w.lower() for w in _WM_WORD.findall(_h[:_l.start()])[-window:]] + ws
     tail = [w.lower() for w in _WM_WORD.findall(text[pos:pos + 40].translate(_WM_APOS))[:2]]
     for k, w in enumerate(ws):
         nxt = (ws[k + 1:] + tail)[:1]

@@ -451,19 +451,19 @@ looks at what the programs **print**, which nothing did before 2026-09-08:
 * **LEG 2 — verdict tokens.** Every distinct whole-line `KEY=value` token that
   `solve.c` or a `scripts/*.sh` gate prints — the lines callers match with
   `grep -qx` — must be named somewhere under `documentation/`.
-* **LEG 3 — `solve.py` JSON keys.** `solve.py` builds its payloads as dicts
-  assembled across many statements, so a literal scrape of it would be partial
-  and *silently* so. LEG 3 is therefore an `ast` pass: it resolves the
-  expression flowing into every `json.dump`/`json.dumps` call through dict
-  literals, `**` unpacking, `.update()`, subscript assignment, dict
-  comprehensions with a literal key, `dict(...)`, if-expressions, containers and
-  comprehensions, name binding along the scope chain, the return expressions of
-  a function defined in the same file, and one level of parameter
-  back-resolution from that function's call sites. It does **not** model
-  attribute or element types, does not element-type an iterable, and does not
-  enter an imported callable. Every position it cannot resolve is **counted and
-  printed with its site**, never dropped, so the key census is honest about
-  being a lower bound; that count is ratcheted, and a rise fails the gate.
+* **LEG 3 — `solve.py` JSON keys.** `solve.py` builds its payloads as dicts assembled
+  across many statements, so a literal scrape of it would be partial and *silently*
+  so. LEG 3 is therefore an `ast` pass: it resolves the expression flowing into every
+  `json.dump`/`json.dumps` call through dict literals, `**` unpacking, `.update()`,
+  subscript assignment, dict comprehensions with a literal key, `dict(...)`,
+  if-expressions, containers and comprehensions, name binding along the scope chain,
+  the return expressions of a function defined in the same file, and one level of
+  parameter back-resolution from that function's call sites. It does **not** model
+  attribute or element types, does not element-type an iterable, and does not enter an
+  imported callable. Every position it reaches and cannot resolve is counted and
+  printed with its site. It does not follow a dict changed through an attribute,
+  inside a function it is passed to, or printed without the `json` module; keys added
+  that way are not counted. The count is ratcheted, and a rise fails the gate.
 
 The corpus is `documentation/` **only**, and every `documentation/DOC_GATE_*`
 file is excluded from it, so neither the gate's own allowance table nor an

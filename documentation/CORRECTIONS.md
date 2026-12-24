@@ -49208,3 +49208,78 @@ section, and checks that each note stands here word for word. It fails on the pa
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-R — ten gaps in the shared gate helpers: GATE 89 dropped a nested subscript write and nine more shapes without counting them, so four results.json keys were in no document with the gate green; a negated list, a dash, an HTML comment, an inline tag or an invisible character could hide a marker or a figure; the logical source and two dispatch checks could read less and pass (scripts/doc_gates.sh; scripts/doc_gates.d/; documentation/SOLVE_PY_CLI.md; documentation/DEVELOPMENT.md; tests.py)
+
+**2026-12-22.** **Source.** Claude Fable 5.2's second correctness sweep of the public gate modules, on public main
+`6ac67c4a`. It read the parts the earlier fail-open census had not read line by line: the python of the markdown
+normaliser, the word matcher and the source reader, `logical_source.sh`, and the matchers of GATE 16 LEG 2 and
+GATE 89 LEG 3. It ran each finding as a plant beside a control. Ten findings: one P0, three P1, six P2.
+
+- **F1 (P0), GATE 89 LEG 3.** The pass recorded a subscript write `x[k] = v` only when `x` is a plain name. For
+  `out["by_k"][k] = {...}` nothing was recorded and nothing was counted. That is how `tr8_statistics` in
+  `solve.py` writes each K rung of `results.json`. Four of its keys, `f_ci`, `median_ci`, `median_ci_ranks` and
+  `censored_fraction`, were named in no documentation file, and the gate printed
+  `DOC_GATE_EMITTED_SURFACE=OK`. DEVELOPMENT.md said every position the pass cannot resolve is "counted and
+  printed with its site, never dropped". That was false.
+- **F2 (P1), GATE 89 LEG 3.** Nine more shapes kept a key from the pass with the counts unchanged: a parameter
+  rebound inside its function, `d.copy()`, `d.setdefault(...)`, `dict(zip(...))`, an alias (`g = d`), a write from
+  another scope, `functools.partial(json.dumps)`, a walrus in a value, and `rows.append({...})`. The first seven
+  were each run through the gate with an undocumented key, and the gate stayed green. The last two were run on the
+  resolver alone, with the same result. Of the ten shapes, only the nested write of F1 was live in `solve.py`.
+- **F3 (P1), word matcher.** In "not superseded, retracted or withdrawn" the third word read as affirmed: the
+  negator was four words back. GATE 27 passed a withdrawn figure followed by that sentence.
+- **F4 (P1), normaliser.** The fold turned an em dash into `-`, so `correct—never retracted` became one word with
+  no negator, and GATE 27 passed it.
+- **F5 and F6 (P2), normaliser.** An HTML comment (`<!-- superseded -->`) counted as a marker a reader cannot see.
+  An inline tag (`null <i>P</i>`) or an invisible format character inside a figure hid the figure from GATE 27.
+- **F7 (P2), logical source.** A module line whose marker had a trailing blank or a CR, or no marker, was printed
+  as it stood, with its module left out, and the script exited 0. GATE 83 then printed "all three agree" for 89
+  of 103 gate functions. GATE 83 checked only for gates defined and never run, not for gates run and not defined.
+- **F8 (P2), GATE 16 LEG 2.** It knew one spelling of a gate definition, `gate_x() {`. With
+  `gate_x ()  {` (legal bash) it did not see the gate or its calls.
+- **F9 (P2), doc_gates.sh.** It set no locale for python. Eleven legs pass their python as an argument; under a
+  non-UTF-8 locale python misread its own literals (a number written with `×` and superscript digits read as
+  another number). No gate verdict was shown to flip.
+- **F10 (P2), word matcher.** The header said a here-document body in `wm_strip_comments` "can only REMOVE text
+  from the code view, never add it". An apostrophe in the body made a later comment read as code. No gate calls
+  this function.
+
+**The fix.**
+
+- GATE 89 LEG 3 follows every level of a nested subscript write, `.setdefault()`, `.append()` and their kin, a
+  plain alias, a write from another scope, a rebound parameter, the receiver of a pass-through method, and a
+  walrus. It reports `dict(...)` built from pairs and a `json.dump` passed on as a value. These are Fable's
+  diffs. SELF-3 gains a third snippet, a nested write, whose inner key must be resolved. On `solve.py` the keys
+  go from 167 to 178 and the unresolved positions from 91 to 105. The ceiling `CEIL_PY_UNRESOLVED` is re-pinned to
+  105, with the site-by-site reason in the gate.
+- SOLVE_PY_CLI.md lists the twelve keys of each `statistics.by_k` rung. DEVELOPMENT.md now says what the pass does
+  not follow: a dict changed through an attribute, inside a function it is passed to, or printed without the
+  `json` module.
+- The word matcher reads a negator before the first item of a list of one-word items as governing every item.
+- The normaliser folds an em dash (and U+2015) to ` - `, which still ends a clause. It drops HTML comments and
+  inline tags from inline text, and every format character and variation selector when it folds.
+- `logical_source.sh` exits 2 on a line that sources a module or names the marker without ending in exactly
+  ` # DG-MODULE`. GATE 83 fails a gate that is run but whose definition is not in the logical source.
+- GATE 16 LEG 2 reads definitions with the shell lexer, as GATE 83 does, and fails a gate definition written in
+  another spelling.
+- `doc_gates.sh` exports `PYTHONUTF8=1` on its existing `set` line, so no line moves.
+- The `wm_strip_comments` header states the limit and points to `sp_strip_comments`.
+
+**Not changed.** These limits stay and are stated in the helpers' headers: a negated list whose items have more
+than one word ("not formally superseded, quietly retracted or withdrawn"); an unspaced en dash, which still joins
+its neighbours, because names and ranges (`3–19`, `Clopper–Pearson`) are matched folded; a word in the title of a
+link reference definition, which is still read as prose; and an HTML comment that spans two lines. GATE 89 does not
+follow the dict shapes DEVELOPMENT.md names. No canonical sha, count of solutions, verdict or measured result
+changed.
+
+**Tests.** `TestCX37LRGateSweep2` is new. It runs this tree's own `py_extract`, word matcher and normaliser on the
+ten shapes and the strings of each finding, beside neighbour controls that both trees read alike. It runs GATE 27,
+GATE 83 (`dispatch-alignment`), `logical_source.sh` and GATE 16 (`collisions`) on planted copies. On the parent
+tree with only the new class added, 14 of its 15 tests fail (29 failure records). The one that passes holds the neighbour controls; one control
+case fails there on purpose, an em dash before a marker, which the old fold hid; on this tree none do. 28 of 29 neighbour mutants
+of the fixes each fail at least one case.
+
+Found, graded and given its fix texts by Claude Fable 5.2 (`claude-fable-5-2`). Built and measured in a Claude
+Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
+Anthropic).

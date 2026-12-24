@@ -1771,18 +1771,31 @@ def uncomment(ln):
 
 GATEDEF = re.compile(r"^(gate_[a-z0-9_]+)\(\) \{")
 GATECALL = re.compile(r"(?:^|;|&&|\|\||\bthen\b|\belse\b|\bdo\b|\{|\()\s*(gate_[a-z0-9_]+)\b")
-defined = {m.group(1) for l in lines for m in [GATEDEF.match(l)] if m}
+# CX-37L-R (Fable's second gate sweep F8): a definition is any spelling bash accepts, read by the shell lexer
+# (src_parse.sh), as GATE 83 reads it. GATEDEF knew one spelling, so `gate_x ()  {` hid gate_x and its calls
+# from this leg. A gate_* definition the lexer sees in a spelling GATEDEF does not is a FAIL of its own.
+try:
+    _defln = {n: ln for n, ln in sp_sh_funcdefs("\n".join(lines)).items() if n.startswith("gate_")}
+except SpError as e:
+    print("  [FAIL] LEG 2: the logical source could not be lexed (%s), so no fire-proof was resolved" % e)
+    sys.exit(1)
+defined = set(_defln)
+_rxdef = {m.group(1) for l in lines for m in [GATEDEF.match(l)] if m}
+for _n in sorted(defined - _rxdef):
+    print("  [FAIL] LEG 2: %s is defined at line %d in a spelling other than `%s() {`; write it that way"
+          % (_n, _defln[_n], _n))
+    bad += 1
 
 def fnbody(name):
     out, on = [], False
-    for ln in lines:
-        if ln.startswith(name + "() {"):
+    for ln in lines[_defln[name]:] if name in _defln else []:
+        if not on and ln.strip() == "{":
             on = True
             continue
-        if on and ln == "}":
+        on = True
+        if ln == "}":
             break
-        if on:
-            out.append(uncomment(ln))
+        out.append(uncomment(ln))
     return out
 
 direct = {f: sorted({g for ln in fnbody(f) for g in GATECALL.findall(ln)

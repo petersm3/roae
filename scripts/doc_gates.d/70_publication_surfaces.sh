@@ -1246,12 +1246,19 @@ PREREGPY
 #     `d["k"] = v`, dict comprehensions with a literal key, `dict(...)`, if-expressions, containers
 #     and comprehensions, name binding within the scope chain, the return expressions of a function
 #     defined in the same file, and ONE level of parameter back-resolution from that function's call
-#     sites. It does NOT model attribute or element types, does not element-type an iterable, and
-#     does not enter an imported callable. EVERY position it cannot resolve is RECORDED, counted in
+#     sites. Since CX-37L-R (Fable's second gate sweep, F1/F2) also a nested subscript write
+#     (`d["a"]["b"] = v`), `.setdefault()` / `.append()` and their kin, a plain alias (`g = d`), a write
+#     from another scope, a parameter that is rebound, a pass-through method's receiver (`d.copy()`) and
+#     a walrus; `dict(zip(...))` and a json.dump passed on as a value are REPORTED. It does NOT model
+#     attribute or element types, does not element-type an iterable, and does not enter an imported
+#     callable. EVERY position it REACHES and cannot resolve is RECORDED, counted in
 #     DOC_GATE_EMITTED_SURFACE_PY_UNRESOLVED and printed as a [note] with its site — the one thing
 #     the scope-out was protecting against was a pass that drops what it cannot see, so this pass
 #     must never do that. The count is RATCHETED against CEIL_PY_UNRESOLVED: if solve.py grows a
-#     payload this pass cannot see into, the gate FAILS rather than quietly measuring less.
+#     payload this pass cannot see into, the gate FAILS rather than quietly measuring less. NOT
+#     REACHED, so not counted either: a dict changed through an attribute (`self.d[k] = v`,
+#     `obj.d.update()`), a dict changed inside a function it is passed to, `from json import *`, and
+#     JSON written without the json module.
 #   * THE REVERSE DIRECTION IS NOT CHECKED (documented-but-never-emitted), for GATE 84's measured
 #     reason: prose legitimately names historical and private-repo keys, so that direction reports
 #     noise, and a gate whose findings are usually noise gets ignored, then removed.
@@ -1341,7 +1348,16 @@ FLOOR_KEYS, FLOOR_TOKENS, FLOOR_FILES, FLOOR_BYTES = 300, 95, 45, 2000000
 # there is a payload). The two new positions are solve.py:6325 and :6328, where `solutions_bin` /
 # `baseline_bin` are rebound to `_ctx.__enter__()` -- file paths, not payloads; the diff of the two
 # site lists (35782834 scripts vs the staged ones) is exactly those two lines and nothing else.
-FLOOR_PY_KEYS, FLOOR_PY_SITES, CEIL_PY_UNRESOLVED = 70, 8, 91
+# 🔴 CEIL_PY_UNRESOLVED re-pinned 91 -> 105 on 2026-12-22 (CX-37L-R, Fable's second gate sweep F1/F2), MEASURED THE
+# SAME WAY: the pass dropped a nested subscript write (`out["by_k"][k] = {...}` in tr8_statistics) and nine more
+# shapes without counting them, so four results.json keys of tr8_statistics were in no document with this leg green.
+# With those shapes modelled, the keys go 167 -> 178 and the diff of the two site lists (6ac67c4a vs this tree) is:
+# the computed key `k` of that write; 6 subscript reads and 4 tuple-unpacks in tr8_statistics and 1 subscript read
+# in _tr8_quantile (its `deciles`), now reached; two attribute reads of `args` in the --branch-yield-report
+# dispatch, reached by back-resolving a rebound parameter of branch_yield_report (file paths, not payloads); and the
+# `family_composition` value of tr8_ensemble_context, now a dict built from pairs instead of a call the pass does
+# not enter (same site, kind changed). 15 added, 1 removed. The four keys are in documentation/SOLVE_PY_CLI.md.
+FLOOR_PY_KEYS, FLOOR_PY_SITES, CEIL_PY_UNRESOLVED = 70, 8, 105
 # 🔴 PIN_SH_LEXONLY (Q-970, A07#13; re-pinned by NAME in batch 42): verdict tokens the SHELL LEXER
 # sees emitted and the line scan above never did (an echo after `then`/`&&`/`{`/`;`, a second echo
 # on a line, a printf with several tokens or %s filled from a literal), and that no documentation/
@@ -1462,8 +1478,9 @@ for _n in [n for n in lexonly if n in toks]:
 # ---- LEG 3: JSON keys printed by solve.py, resolved with an `ast` pass -------------------------
 # solve.py assembles its payloads as dicts built across many statements, so a literal scrape would
 # be partial and SILENTLY so. py_extract() resolves the expression flowing into every json.dump /
-# json.dumps call, and every place it CANNOT resolve is RECORDED, never dropped. Dropping is the
+# json.dumps call, and every place it reaches and CANNOT resolve is RECORDED. Dropping is the
 # exact defect that kept solve.py out of this gate, so SELF-3 below proves the pass still reports.
+# What it does not reach is listed in the gate header (CX-37L-R).
 PYSRC = "solve.py"
 PY_FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 PY_SCOPES = (ast.Module, ast.ClassDef) + PY_FUNCS
@@ -1521,6 +1538,7 @@ def py_extract(text, fname):
         return out
 
     binds, upd, sub, itr, fdefs, calls = {}, {}, {}, {}, {}, {}
+    sub_raw, upd_raw = [], []
 
     def bind(sc, name, val):
         binds.setdefault(id(sc), {}).setdefault(name, []).append(val)
@@ -1554,8 +1572,13 @@ def py_extract(text, fname):
         if isinstance(n, ast.Assign):
             for t in n.targets:
                 bind_target(sc, t, n.value)
-                if isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name):
-                    sub.setdefault(id(sc), {}).setdefault(t.value.id, []).append((t.slice, n.value))
+                if isinstance(t, ast.Subscript):
+                    _ck, _b = [], t
+                    while isinstance(_b, ast.Subscript):
+                        _ck.append(_b.slice); _b = _b.value
+                    if isinstance(_b, ast.Name):
+                        for _kk in _ck:
+                            sub_raw.append((n, _b.id, _kk, n.value))
         elif isinstance(n, ast.AnnAssign) and n.value is not None:
             bind_target(sc, n.target, n.value)
         elif isinstance(n, (ast.AugAssign, ast.NamedExpr)):
@@ -1572,10 +1595,15 @@ def py_extract(text, fname):
             bind_target(sc, n.optional_vars, n.context_expr)
         elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
                 and n.func.attr == "update" and isinstance(n.func.value, ast.Name):
-            tgt = upd.setdefault(id(sc), {}).setdefault(n.func.value.id, [])
-            tgt.extend(n.args)
+            upd_raw.extend((n, n.func.value.id, a) for a in n.args)
             if n.keywords:
-                tgt.append(n)
+                upd_raw.append((n, n.func.value.id, n))
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) \
+                and n.func.attr in ("setdefault", "__setitem__", "append", "extend", "insert", "add"):
+            if n.func.attr in ("setdefault", "__setitem__") and n.args:
+                sub_raw.append((n, n.func.value.id, n.args[0], n.args[1] if len(n.args) > 1 else None))
+            else:
+                upd_raw.extend((n, n.func.value.id, a) for a in n.args)
 
     def lookup(name, node):
         for sc in chain(node):
@@ -1587,6 +1615,17 @@ def py_extract(text, fname):
             if name in d:
                 return sc, None, d[name]
         return None, None, None
+
+    for _n, _nm, _kk, _vv in sub_raw:
+        _h = lookup(_nm, _n)[0] or scope_of(_n)
+        sub.setdefault(id(_h), {}).setdefault(_nm, []).append((_kk, _vv))
+    for _n, _nm, _a in upd_raw:
+        _h = lookup(_nm, _n)[0] or scope_of(_n)
+        upd.setdefault(id(_h), {}).setdefault(_nm, []).append(_a)
+
+    def aliases_of(sc, name):
+        return [name] + sorted(nm for nm, vs in binds.get(id(sc), {}).items()
+                               if nm != name and any(isinstance(v, ast.Name) and v.id == name for v in vs))
 
     def param_of(name, node):
         for sc in chain(node):
@@ -1654,7 +1693,7 @@ def py_extract(text, fname):
             return
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
             obj(node.elt, d); return
-        if isinstance(node, ast.Starred):
+        if isinstance(node, (ast.Starred, ast.NamedExpr, ast.Await)):
             obj(node.value, d); return
         if isinstance(node, ast.BinOp):
             # Q-1048 (FV2-G2 D1030; Codex F05-003#12): `[{"k": 1}] * 3` repeats a CONTAINER; its elements are the
@@ -1674,7 +1713,7 @@ def py_extract(text, fname):
             if vals:
                 for v in vals:
                     obj(v, d)
-                for u in upd.get(id(sc), {}).get(node.id, []):
+                for u in [x for al in aliases_of(sc, node.id) for x in upd.get(id(sc), {}).get(al, [])]:
                     if isinstance(u, ast.Call):
                         for kw in u.keywords:
                             if kw.arg:
@@ -1683,7 +1722,7 @@ def py_extract(text, fname):
                                 obj(kw.value, d)
                     else:
                         obj(u, d)
-                for kn, vn in sub.get(id(sc), {}).get(node.id, []):
+                for kn, vn in [x for al in aliases_of(sc, node.id) for x in sub.get(id(sc), {}).get(al, [])]:
                     s = kn.value if isinstance(kn, ast.Index) else kn
                     if isinstance(s, ast.Constant) and isinstance(s.value, str):
                         add(s.value, s); val(vn, d)
@@ -1691,6 +1730,14 @@ def py_extract(text, fname):
                         blind(s, "dynamic-key",
                               "`%s[...]` is assigned under a computed key" % node.id)
                         val(vn, d)
+                fn, pos = param_of(node.id, node)
+                if fn is not None and fn is sc and not isinstance(fn, ast.Lambda):
+                    for c in calls.get(fn.name, []):
+                        for kw in c.keywords:
+                            if kw.arg == node.id:
+                                obj(kw.value, d)
+                        if pos is not None and pos < len(c.args):
+                            obj(c.args[pos], d)
                 return
             if it:
                 blind(node, it[0], "`%s` is bound by a %s; this pass does not element-type the"
@@ -1721,10 +1768,16 @@ def py_extract(text, fname):
                     else:
                         obj(kw.value, d)
                 for a in node.args:
-                    obj(a, d)
+                    if not isinstance(a, (ast.Dict, ast.DictComp, ast.Name, ast.IfExp, ast.BoolOp)) and not (
+                            isinstance(a, ast.Call) and getattr(a.func, "id", None) == "dict"):
+                        blind(a, "dynamic-key", "dict(...) is built from pairs; this pass does not read their keys")
+                    else:
+                        obj(a, d)
                 return
             if fn in PY_PASSTHRU_CALLS or (fn in PY_ITER_PICK and len(node.args) == 1) or (
                     fn == "sum" and len(node.args) == 2 and isinstance(node.args[1], (ast.List, ast.Tuple))):
+                if isinstance(f, ast.Attribute):
+                    obj(f.value, d)
                 for a in node.args:
                     obj(a, d)
                 return
@@ -1751,7 +1804,7 @@ def py_extract(text, fname):
         blind(node, "unhandled", "expression of type %s is not resolvable" % type(node).__name__)
 
     def val(node, depth):
-        if isinstance(node, PY_VALUE_FORMS):
+        if node is not None and not isinstance(node, PY_SCALARISH):
             obj(node, depth)
 
     # Q-970: the json module under ANY name -- `import json as j` (j.dumps) and `from json import dumps
@@ -1773,6 +1826,14 @@ def py_extract(text, fname):
                          and isinstance(n.func.value, ast.Name) and n.func.value.id in jmods)
                         or (isinstance(n.func, ast.Name) and n.func.id in jfuncs))),
                    key=lambda n: getattr(n, "lineno", 0))
+    _direct = {id(c.func) for c in dumps}
+    _aliased = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Attribute)
+                and n.value.attr in ("dump", "dumps") and all(isinstance(t, ast.Name) for t in n.targets)}
+    for n in ast.walk(tree):
+        if ((isinstance(n, ast.Attribute) and n.attr in ("dump", "dumps") and isinstance(n.value, ast.Name)
+             and n.value.id in jmods) or (isinstance(n, ast.Name) and n.id in jfuncs and isinstance(n.ctx, ast.Load))) \
+                and id(n) not in _direct and id(n) not in _aliased:
+            blind(n, "dump-reference", "json.dump/dumps is passed on as a value; its later calls are not seen")
     for c in dumps:
         if not c.args:
             blind(c, "no-arg", "json.%s() called with no positional payload"
@@ -1886,13 +1947,20 @@ SELF3_OK = ('import json\n'
             'json.dump(d, None)\n')
 SELF3_BLIND = ('import json\n'
                'json.dump(payload_from_somewhere_else(), None)\n')
+# CX-37L-R (Fable's second gate sweep F1): a value written through a NESTED subscript (`out["by_k"][k] = {...}`) was
+# recorded nowhere and counted nowhere. The third snippet must give its inner key.
+SELF3_NESTED = ('import json\n'
+                'out = {"self3_by": {}}\n'
+                'out["self3_by"]["self3_k"] = {"self3_gamma": 1}\n'
+                'json.dump(out, None)\n')
 try:
     _k3, _u3, _s3 = py_extract(SELF3_OK, "<self3-ok>")
     _kb, _ub, _sb = py_extract(SELF3_BLIND, "<self3-blind>")
+    _kn, _un, _sn = py_extract(SELF3_NESTED, "<self3-nested>")
 except SyntaxError as e:
-    _k3, _u3, _s3, _kb, _ub, _sb = {}, [], 0, {}, [], 0
+    _k3, _u3, _s3, _kb, _ub, _sb, _kn, _un, _sn = {}, [], 0, {}, [], 0, {}, [], 0
     rec("SELF", "FAIL", "the LEG 3 self-proof snippets did not parse (%s)" % e.msg)
-if _s3 != 1 or _sb != 1:
+if _s3 != 1 or _sb != 1 or _sn != 1:
     rec("SELF", "FAIL", "LEG 3 found %d and %d json.dump call site(s) in one-call snippets; the"
                         " call-site finder is broken" % (_s3, _sb))
 elif set(_k3) != set(("self3_alpha", "self3_beta")) or _u3:
@@ -1904,10 +1972,14 @@ elif _kb or not _ub:
                         " by a callable it cannot see. It is DROPPING what it cannot resolve, which"
                         " is the partial-and-silent failure LEG 3 exists to prevent"
                         % (len(_kb), len(_ub)))
+elif "self3_gamma" not in _kn:
+    rec("SELF", "FAIL", "LEG 3 did not resolve the value written through a nested subscript (`out[...][...] ="
+                        " {...}`; %d unresolved); that shape was once dropped unseen" % len(_un))
 else:
-    rec("SELF", "OK", "LEG 3 resolves a known dict exactly (%d keys, 0 unresolved) and REPORTS a"
-                      " payload it cannot resolve (%d key(s), %d unresolved)"
-                      % (len(_k3), len(_kb), len(_ub)))
+    rec("SELF", "OK", "LEG 3 resolves a known dict exactly (%d keys, 0 unresolved), REPORTS a"
+                      " payload it cannot resolve (%d key(s), %d unresolved) and reaches a nested"
+                      " subscript write (%d key(s))"
+                      % (len(_k3), len(_kb), len(_ub), len(_kn)))
 
 # ---- floors: measuring nothing is an ERROR, never a PASS ---------------------------------------
 errs = []
@@ -2391,6 +2463,10 @@ for n in sorted(cases - set(listed)):
     print("  [FAIL] dispatcher case '%s' is missing from the usage banner (undiscoverable)" % n); bad += 1
 for n in sorted(fns - used):
     print("  [FAIL] %s() is defined but never invoked — defined, documented and never run" % n); bad += 1
+# CX-37L-R (Fable's second gate sweep F7): a gate the suite runs whose definition is NOT in the logical source
+# (a module left out of it) agreed here before, because only the defined-but-unused side was checked.
+for n in sorted(used - fns):
+    print("  [FAIL] %s is invoked but its definition is not in the logical source" % n); bad += 1
 for n in sorted({x for x in listed if listed.count(x) > 1}):
     print("  [FAIL] usage lists '%s' more than once" % n); bad += 1
 if bad:

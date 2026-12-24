@@ -97491,6 +97491,325 @@ class TestQ1345PreregDisclosure(unittest.TestCase):
 # end class TestQ1345PreregDisclosure
 
 
+class TestCX37LRGateSweep2(unittest.TestCase):
+    """CX-37L-R: the ten findings of Fable's second correctness sweep of the gate helpers (F1-F10). Each fix has a
+    plant that the parent tree's code misses and this tree's code catches, beside a control that both read alike:
+      F1/F2  GATE 89 LEG 3 (py_extract) dropped a nested subscript write and nine more shapes unseen; four results.json
+             keys of solve.py's tr8_statistics were in no document with the gate green.
+      F3     word_match.sh: the third item of a negated one-word list read as affirmed.
+      F4     md_normalise.sh folded an em dash to `-`, fusing a negator to its neighbour.
+      F5/F6  an HTML comment, an inline tag or an invisible format character split or hid a figure / a marker.
+      F7     logical_source.sh exited 0 on a module line without the exact marker; GATE 83 checked one side only.
+      F8     GATE 16 LEG 2 knew one spelling of a gate definition.
+      F9     doc_gates.sh ran `python3 -c "$(prelude)"` without UTF-8 mode.
+      F10    word_match.sh stated a false guarantee of wm_strip_comments.
+    Function-level cases cut the module's own python out of this tree; gate-level cases run the real gate modules
+    in a scratch repository. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from findings and
+    fix texts by Claude Fable 5.2 (claude-fable-5-2)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    M70 = "scripts/doc_gates.d/70_publication_surfaces.sh"
+    FIG = "null P = 0.0" "34"      # split so this file does not restate the registered withdrawn figure
+    LEDGER = "# Corrections\n\n## Entries\n\n## CX-8 \u2014 an unrelated entry\n\nNothing here.\n"
+
+    # ------------------------------------------------------------------ helpers
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="cx37lr_")
+        cls.repo = os.path.join(cls.tmp, "repo")
+        os.makedirs(os.path.join(cls.repo, "docs"))
+        os.makedirs(os.path.join(cls.repo, "documentation"))
+        shutil.copytree(os.path.join(cls.ROOT, "scripts", "doc_gates.d"),
+                        os.path.join(cls.repo, "scripts", "doc_gates.d"))
+        shutil.copy2(os.path.join(cls.ROOT, "scripts", "doc_gates.sh"),
+                     os.path.join(cls.repo, "scripts", "doc_gates.sh"))
+        shutil.copy2(os.path.join(cls.ROOT, "documentation", "WITHDRAWN_FIGURES.tsv"),
+                     os.path.join(cls.repo, "documentation", "WITHDRAWN_FIGURES.tsv"))
+        with open(os.path.join(cls.repo, "documentation", "CORRECTIONS.md"), "w", encoding="utf-8") as fh:
+            fh.write(cls.LEDGER)
+        cls._pre = {}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _prelude(self, module, fn):
+        k = (module, fn)
+        if k not in self._pre:
+            self._pre[k] = subprocess.run(["bash", "-c", ". scripts/doc_gates.d/%s; %s" % (module, fn)], cwd=self.ROOT,
+                                          capture_output=True, text=True, check=True).stdout
+        return self._pre[k]
+
+    def _ns(self, module, fn):
+        ns = {}
+        exec(self._prelude(module, fn), ns)
+        return ns
+
+    def _py(self, text):
+        src = open(os.path.join(self.ROOT, self.M70), encoding="utf-8").read()
+        c = src.find('PYSRC = "solve.py"')
+        d = src.find("try:\n    pytext = io.open(PYSRC")
+        self.assertTrue(0 <= c < d, "precondition: py_extract is where it was")
+        ns = {"ast": __import__("ast"), "io": __import__("io"), "re": re}
+        exec(src[c:d], ns)
+        keys, unres, _n = ns["py_extract"](text, "x.py")
+        return sorted(keys), [u[0] for u in unres]
+
+    def _gate(self, mode, doc, extra=None):
+        with open(os.path.join(self.repo, "docs", "NOTE.md"), "w", encoding="utf-8") as fh:
+            fh.write(doc)
+        g = ["git", "-C", self.repo]
+        if not os.path.isdir(os.path.join(self.repo, ".git")):
+            subprocess.run(g + ["init", "-q"], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        env = dict(os.environ, ROAE_HEAVY_LOCK=os.path.join(self.tmp, "lock"))
+        env.pop("ROAE_HEAVY_LOCK_HELD", None)
+        env.update(extra or {})
+        r = subprocess.run(["bash", "scripts/doc_gates.sh", mode], cwd=self.repo, env=env,
+                           capture_output=True, text=True, timeout=600)
+        return r.returncode, r.stdout + r.stderr
+
+    def _g27(self, doc, red):
+        rc, out = self._gate("withdrawn-markers", doc)
+        self.assertIn("== GATE 27:", out, "precondition: GATE 27 ran")
+        if red:
+            self.assertEqual(rc, 1, out)
+            self.assertIn("docs/NOTE.md:", out)
+            self.assertIn("restates withdrawn figure '%s'" % self.FIG, out)
+        else:
+            self.assertEqual(rc, 0, out)
+        return out
+
+    # ------------------------------------------------------------------ F1 / F2: GATE 89 LEG 3
+    def test_f1_nested_subscript_write_is_resolved(self):
+        k, u = self._py("import json\nout = {'zz_top': {}}\nout['zz_top']['zz_mid'] = 1\nprint(json.dumps(out))\n")
+        self.assertEqual(k, ["zz_mid", "zz_top"])
+        k, u = self._py("import json\nout = {'by_k': {}}\nfor q in (1, 2):\n    out['by_k'][q] = {'zz_inner': 1}\n"
+                        "print(json.dumps(out))\n")
+        self.assertIn("zz_inner", k)
+        self.assertIn("dynamic-key", u, "the computed key q is reported, not dropped")
+        # control, read alike on both trees: a flat subscript write
+        k, u = self._py("import json\nout = {}\nout['zz_flat'] = 1\nprint(json.dumps(out))\n")
+        self.assertEqual((k, u), (["zz_flat"], []))
+
+    def test_f1_tr8_statistics_keys_are_resolved_and_documented(self):
+        k, _u = self._py(open(os.path.join(self.ROOT, "solve.py"), encoding="utf-8").read())
+        by_k = ["censored_fraction", "deciles", "f_ci", "f_hat", "f_hat_x", "max", "median", "median_censored",
+                "median_ci", "median_ci_ranks", "min", "n_pred"]
+        self.assertEqual([x for x in by_k if x not in k], [], "every key of tr8_statistics' by_k entry is censused")
+        doc = open(os.path.join(self.ROOT, "documentation", "SOLVE_PY_CLI.md"), encoding="utf-8").read()
+        self.assertEqual(doc.count("Each rung's keys are `n_pred`, `f_hat`, `f_hat_x`, `f_ci`, `median`, "
+                                   "`median_censored`, `median_ci`, `median_ci_ranks`, `censored_fraction`, "
+                                   "`deciles`, `min` and `max`."), 1)
+
+    F2_PLANTS = [
+        # (id, code, resolved?) -- resolved: the key is found; else the position is REPORTED with that kind
+        ("A rebound parameter", "def e(payload):\n    payload = dict(payload)\n    print(json.dumps(payload))\n"
+                                "e({'zz_plant': 1})\n", True),
+        ("B .copy()", "b = {'zz_plant': 1}\nprint(json.dumps(b.copy()))\n", True),
+        ("C setdefault", "c = {}\nc.setdefault('zz_plant', 1)\nprint(json.dumps(c))\n", True),
+        ("D dict(zip())", "print(json.dumps(dict(zip(['zz_plant'], [1]))))\n", "dynamic-key"),
+        ("F alias", "f = {}\ng = f\ng['zz_plant'] = 1\nprint(json.dumps(f))\n", True),
+        ("G other scope", "h = {}\ndef w():\n    h['zz_plant'] = 1\nw()\nprint(json.dumps(h))\n", True),
+        ("H partial", "import functools\nd = functools.partial(json.dumps, indent=2)\nprint(d({'zz_plant': 1}))\n",
+         "dump-reference"),
+        ("I nested subscript", "o = {'a': {}}\no['a']['zz_plant'] = 1\nprint(json.dumps(o))\n", True),
+        ("J walrus", "print(json.dumps({'a': (w := {'zz_plant': 1})}))\n", True),
+        ("K append", "rows = []\nrows.append({'zz_plant': 1})\nprint(json.dumps(rows))\n", True),
+    ]
+
+    def test_f2_ten_shapes_resolved_or_reported(self):
+        for pid, code, want in self.F2_PLANTS:
+            with self.subTest(plant=pid):
+                k, u = self._py("import json\n" + code)
+                if want is True:
+                    self.assertIn("zz_plant", k)
+                else:
+                    self.assertNotIn("zz_plant", k)
+                    self.assertIn(want, u, "the position is reported, not dropped")
+
+    def test_f2_neighbour_controls(self):
+        for code, keys, unres in (
+                ("print(json.dumps({'zz_ctl': 1}))\n", ["zz_ctl"], []),                        # the plain control
+                ("rows = []\nrows.append(1)\nprint(json.dumps(rows))\n", [], []),               # a scalar element
+                ("print(json.dumps(dict(zz_kw=1)))\n", ["zz_kw"], []),                          # dict() keywords
+                ("print(json.dumps(dict({'zz_lit': 1})))\n", ["zz_lit"], []),                   # dict(dict literal)
+                ("emit = json.dumps\nemit({'zz_al': 1})\n", ["zz_al"], []),                     # assignment alias
+                ("def e(p):\n    print(json.dumps(p))\ne({'zz_par': 1})\n", ["zz_par"], [])):  # plain parameter
+            with self.subTest(code=code):
+                self.assertEqual(self._py("import json\n" + code), (keys, unres))
+
+    def test_f1_self3_names_the_nested_shape(self):
+        src = open(os.path.join(self.ROOT, self.M70), encoding="utf-8").read()
+        self.assertEqual(src.count("out[\"self3_by\"][\"self3_k\"] = {\"self3_gamma\": 1}"), 1)
+        self.assertEqual(src.count('elif "self3_gamma" not in _kn:'), 1)
+        self.assertEqual(src.count("FLOOR_PY_KEYS, FLOOR_PY_SITES, CEIL_PY_UNRESOLVED = 70, 8, 105\n"), 1)
+
+    def test_f2_development_md_states_what_is_not_followed(self):
+        doc = open(os.path.join(self.ROOT, "documentation", "DEVELOPMENT.md"), encoding="utf-8").read()
+        flat = " ".join(doc.split())
+        self.assertNotIn("is **counted and printed with its site**, never dropped", flat)
+        self.assertEqual(flat.count(
+            "Every position it reaches and cannot resolve is counted and printed with its site. It does not follow "
+            "a dict changed through an attribute, inside a function it is passed to, or printed without the `json` "
+            "module; keys added that way are not counted."), 1)
+
+    # ------------------------------------------------------------------ F3 / F4 / F6: matcher and normaliser
+    def test_f3_negated_one_word_list(self):
+        ns = self._ns("word_match.sh", "_wm_prelude")
+        t = "it was not superseded, retracted or withdrawn."
+        self.assertEqual([ns["wm_negated"](t, t.index(w)) for w in ("superseded", "retracted", "withdrawn")],
+                         [True, True, True])
+        for t, w, neg in (("it was superseded, retracted or withdrawn.", "withdrawn", False),   # no negator
+                          ("withdrawn, not superseded", "withdrawn", False),                    # negator after
+                          ("it was not superseded or withdrawn.", "withdrawn", True),           # two items
+                          ("it was not superseded, retracted and withdrawn.", "withdrawn", True),
+                          # neighbours of the list rule: no coordinator, and a list that ends before the word
+                          ("it was not superseded, retracted then withdrawn.", "withdrawn", False),
+                          ("it was not superseded, retracted or revised and later was withdrawn.", "withdrawn", False),
+                          # the declared limit: multi-word items are not a one-word list
+                          ("it was not formally superseded, quietly retracted or withdrawn.", "withdrawn", False)):
+            with self.subTest(text=t):
+                self.assertEqual(ns["wm_negated"](t, t.index(w)), neg)
+
+    def test_f4_f6_normaliser(self):
+        ns = self._ns("md_normalise.sh", "_md_norm_prelude")
+        ns.update(self._ns("word_match.sh", "_wm_prelude"))
+        mark = ns["wm_re"]("retracted")
+        self.assertFalse(ns["wm_has"](ns["md_inline"]("The count is correct\u2014never retracted."), mark))
+        self.assertTrue(ns["wm_has"](ns["md_inline"]("The count is correct\u2014retracted."), mark), "control")
+        self.assertEqual(ns["md_inline"]("a \u2014 b"), "a - b", "a spaced em dash folds as before")
+        self.assertEqual(ns["md_inline"]("3\u201319 and Clopper\u2013Pearson"), "3-19 and Clopper-Pearson",
+                         "the en dash is left as it was")
+        for raw, want in (("null P = 0.0\u200e34", "null P = 0.034"), ("null P\u2063 = 0.034", "null P = 0.034"),
+                          ("null <i>P</i> = 0.034", "null P = 0.034"), ("x <!-- superseded --> y", "x y"),
+                          ("null P\u200b = 0.034", "null P = 0.034"), ("a < b > c", "a < b > c")):
+            with self.subTest(raw=raw):
+                self.assertEqual(ns["md_inline"](raw), want)
+        self.assertIn("<i>", ns["md_inline"]("see `<i>x</i>`"), "a code span is not touched")
+
+    # ------------------------------------------------------------------ GATE 27 at gate level (F3-F6)
+    def test_gate27_plants_now_fail(self):
+        F = self.FIG
+        for doc in ("The shuffle test gave %s; it was not superseded, retracted or withdrawn.\n" % F,      # F3
+                    "The shuffle test gave %s, and that reading is correct\u2014never retracted.\n" % F,    # F4
+                    "The shuffle test gave %s. <!-- superseded -->\n" % F,                                  # F5
+                    "The shuffle test gave %s.\n" % F.replace("0.0", "0.0\u200e"),                          # F6
+                    "The shuffle test gave %s.\n" % F.replace("P", "<i>P</i>")):                            # F6
+            with self.subTest(doc=doc):
+                self._g27(doc, red=True)
+
+    def test_gate27_controls(self):
+        F = self.FIG
+        for doc, red in (("The shuffle test gave %s; it was not superseded or withdrawn.\n" % F, True),
+                         ("The shuffle test gave %s, and that reading is correct, never retracted.\n" % F, True),
+                         ("The shuffle test gave %s; it was superseded, retracted or withdrawn.\n" % F, False),
+                         # green on this tree, red on the parent (an em dash folded to `-` hid the marker)
+                         ("The shuffle test gave %s\u2014withdrawn 2026-08-28.\n" % F, False),
+                         # a figure in a code span is not prose; the second line meets the gate's population floor
+                         ("The shuffle test once read `%s`.\nIt gave %s, withdrawn 2026-08-28.\n"
+                          % (F.replace("P", "<i>P</i>"), F), False)):
+            with self.subTest(doc=doc):
+                self._g27(doc, red=red)
+
+    # ------------------------------------------------------------------ F7: logical source and GATE 83
+    def _logical(self, edit):
+        d = os.path.join(self.tmp, "ls")
+        shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(os.path.join(self.ROOT, "scripts"), os.path.join(d, "scripts"),
+                        ignore=shutil.ignore_patterns("*.pyc", "__pycache__"))
+        p = os.path.join(d, "scripts", "doc_gates.sh")
+        s = open(p, encoding="utf-8").read()
+        one = "/80_repro_reach_claim_shapes.sh -- NOTHING was checked.\" >&2; exit 2; }  # DG-MODULE\n"
+        self.assertEqual(s.count(one), 1, "precondition: the module line is where it was")
+        open(p, "w", encoding="utf-8").write(s.replace(one, edit(one)))
+        return subprocess.run(["bash", "scripts/doc_gates.d/logical_source.sh"], cwd=d, capture_output=True, text=True)
+
+    def test_f7_module_line_without_exact_marker_is_an_error(self):
+        r = self._logical(lambda l: l)
+        self.assertEqual(r.returncode, 0, "control: the unedited entry file")
+        for name, ed in (("trailing blank", lambda l: l[:-1] + " \n"), ("CR", lambda l: l[:-1] + "\r\n"),
+                         ("no marker", lambda l: l.replace("  # DG-MODULE", ""))):
+            with self.subTest(plant=name):
+                r = self._logical(ed)
+                self.assertEqual(r.returncode, 2, r.stderr[-300:])
+                self.assertIn("without the exact end-of-line marker", r.stderr)
+
+    def test_f7_gate83_reports_an_invoked_gate_with_no_definition(self):
+        d = os.path.join(self.tmp, "g83")
+        shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(os.path.join(self.ROOT, "scripts"), os.path.join(d, "scripts"),
+                        ignore=shutil.ignore_patterns("*.pyc", "__pycache__"))
+        mod = os.path.join(d, "scripts", "doc_gates.d", "70_publication_surfaces.sh")
+        s = open(mod, encoding="utf-8").read()
+        head = '  echo "== GATE 83: '
+        self.assertEqual(s.count(head), 1, "precondition: the GATE 83 header line")
+        env = dict(os.environ, ROAE_HEAVY_LOCK=os.path.join(self.tmp, "lock83"))
+        env.pop("ROAE_HEAVY_LOCK_HELD", None)
+        for plant, want in ((False, None), (True, "[FAIL] gate_zz_undefined_q is invoked but its definition is not in"
+                                                  " the logical source")):
+            open(mod, "w", encoding="utf-8").write(s.replace(head, "  false && { gate_zz_undefined_q || :; }\n" + head)
+                                                   if plant else s)
+            subprocess.run(["git", "init", "-q", d], check=True)
+            subprocess.run(["git", "-C", d, "add", "-A"], check=True)
+            r = subprocess.run(["bash", "scripts/doc_gates.sh", "dispatch-alignment"], cwd=d, env=env,
+                               capture_output=True, text=True, timeout=600)
+            with self.subTest(plant=plant):
+                if want:
+                    self.assertIn(want, r.stdout)
+                    self.assertNotEqual(r.returncode, 0)
+                else:
+                    self.assertEqual(r.returncode, 0, r.stdout[-1500:])
+
+    # ------------------------------------------------------------------ F8: GATE 16 LEG 2
+    def test_f8_leg2_reads_any_definition_spelling(self):
+        logical = subprocess.run(["bash", "scripts/doc_gates.d/logical_source.sh"], cwd=self.ROOT,
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(logical.count("\ngate_appendonly() {\n"), 1, "precondition: the definition's spelling")
+        env = dict(os.environ, ROAE_HEAVY_LOCK=os.path.join(self.tmp, "lock16"))
+        env.pop("ROAE_HEAVY_LOCK_HELD", None)
+        fp = 'assert_fires_why "GATE 10a append-only vs HEAD (committed line deleted)" appendonly-head \\\n'
+        self.assertEqual(logical.count(fp), 1, "precondition: the fire-proof Fable renamed")
+        resp = logical.replace("\ngate_appendonly() {\n", "\ngate_appendonly ()  {\n")
+        outs = {}
+        for name, text in (("control", logical), ("respelled", resp),
+                           # the fire-proof names the combined dispatch: 2 gates behind one exit code, also when
+                           # the definition is respelled (the lexer reads it)
+                           ("renamed", logical.replace(fp, fp.replace("appendonly-head", "appendonly"))),
+                           ("both", resp.replace(fp, fp.replace("appendonly-head", "appendonly")))):
+            p = os.path.join(self.tmp, "src16_%s.sh" % name)
+            open(p, "w", encoding="utf-8").write(text)
+            env["DOC_GATES_SRC_OVERRIDE"] = p
+            r = subprocess.run(["bash", "scripts/doc_gates.sh", "collisions"], cwd=self.ROOT, env=env,
+                               capture_output=True, text=True, timeout=1200)
+            outs[name] = r.stdout
+        self.assertNotIn("in a spelling other than", outs["control"])
+        self.assertIn("[ok] LEG 2:", outs["control"])
+        self.assertIn("[FAIL] LEG 2: gate_appendonly is defined at line", outs["respelled"])
+        self.assertIn("in a spelling other than `gate_appendonly() {`", outs["respelled"])
+        for name in ("renamed", "both"):
+            with self.subTest(case=name):
+                self.assertIn("runs the dispatch `appendonly`, which is 2 gates behind one exit code", outs[name])
+
+    # ------------------------------------------------------------------ F9 / F10: exact pins
+    def test_f9_doc_gates_runs_python_in_utf8_mode(self):
+        lines = open(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), encoding="utf-8").read().split("\n")
+        setl = [l for l in lines if l.startswith("set -uo pipefail; ")]
+        self.assertEqual(len(setl), 1, "precondition: one set line")
+        self.assertTrue(setl[0].startswith("set -uo pipefail; export GIT_NO_REPLACE_OBJECTS=1; export PYTHONUTF8=1; if "))
+
+    def test_f10_wm_strip_comments_header_is_true(self):
+        src = open(os.path.join(self.ROOT, "scripts", "doc_gates.d", "word_match.sh"), encoding="utf-8").read()
+        self.assertNotIn("only REMOVE text from the code view, never add it", src)
+        self.assertEqual(src.count("#                    unbalanced quote in a here-document body can make a later comment read as code;\n"), 1)
+        ns = self._ns("word_match.sh", "_wm_prelude")
+        out = ns["wm_strip_comments"]("cat <<EOF\nit's the usage text\nEOF\n# a comment naming --no-such-flag\nx='y'\n", "sh")
+        self.assertIn("--no-such-flag", out, "the limit the header now states")
+        out = ns["wm_strip_comments"]("cat <<EOF\nthe usage text\nEOF\n# a comment naming --no-such-flag\nx='y'\n", "sh")
+        self.assertNotIn("--no-such-flag", out, "control: without the apostrophe the comment is blanked")
+# end class TestCX37LRGateSweep2 (CX-37L-R)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

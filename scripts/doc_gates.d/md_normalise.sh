@@ -100,6 +100,9 @@
 # WHAT IT DOES NOT DO, so nobody reads it as more: it is not a CommonMark renderer (no HTML blocks,
 # link reference definitions or reference-style links, lazy continuation of block quotes, or lists
 # nested inside block quotes beyond a reset of the list model at each change of quote depth),
+# so a link reference definition (`[n]: url "title"`) is read as prose: a marker word in its title
+# counts as a marker; an HTML comment and an inline tag are dropped from inline text (CX-37L-R, Fable's second
+# gate sweep F5/F6), but only within one source line, so a comment spanning lines stays text;
 # and md_inline does not fold the needle-matching variants of fold_variants in doc_gates.sh (×->x,
 # ≥->>=, digit commas, spacing around `+`). fold_variants is the FIXED-STRING layer GATES 3/6/47 use;
 # it applies the same CR and whitespace rules on top of its own folds.
@@ -347,10 +350,10 @@ for m in _nre.finditer(pat, t):
 _md_norm_prelude() {
 _md_num_prelude   # Q-968: the shared number lexer rides with the normaliser
 cat <<'MD_NORM_PY'
-import re as _mre, html as _mhtml, bisect as _mbisect
+import re as _mre, html as _mhtml, bisect as _mbisect, unicodedata as _mud
 _MD_FOLD = {0x2018: "'", 0x2019: "'", 0x201a: "'", 0x201b: "'", 0x2032: "'",
             0x201c: '"', 0x201d: '"', 0x201e: '"', 0x201f: '"', 0x2033: '"',
-            0x2010: '-', 0x2011: '-', 0x2012: '-', 0x2013: '-', 0x2014: '-', 0x2015: '-', 0x2212: '-',
+            0x2010: '-', 0x2011: '-', 0x2012: '-', 0x2013: '-', 0x2014: ' - ', 0x2015: ' - ', 0x2212: '-',
             0x200b: None, 0x200c: None, 0x200d: None, 0x2060: None, 0xfeff: None, 0x00ad: None}
 for _c in (0x00a0, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
            0x202f, 0x205f, 0x3000, 0x0009):
@@ -438,7 +441,12 @@ def _md_spans(s):
     out.append((False, t0, n))
     return out
 
+_MD_TAG = _mre.compile(r'<!--.*?-->|</?[A-Za-z][A-Za-z0-9-]*(?:\s+[^<>]*)?/?>', _mre.S)
 def _md_inline_text(s, fold):
+    if '<' in s:       # an HTML comment renders as nothing and an inline tag is not text
+        s = _MD_TAG.sub(lambda m: ' ' if m.group(0).startswith('<!--') else '', s)
+    if fold:           # every format (Cf) character and variation selector is invisible
+        s = ''.join(ch for ch in s if not (_mud.category(ch) == 'Cf' or 0xFE00 <= ord(ch) <= 0xFE0F))
     if '&' in s:
         s = _mhtml.unescape(_MD_ENTPH.sub(_md_entph, s))
     if fold and '\u2212' in s:

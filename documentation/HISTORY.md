@@ -14899,3 +14899,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   named in the ten pages only once, in the escrow page's amendment-log entry, and pins the new ledger entry and this
   section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — the shared gate helpers: ten gaps from Fable's second gate sweep are closed
+
+- **GATE 89 counts what it reaches (CX-37L-R, F1/F2).** Its `solve.py` pass dropped a nested subscript write
+  without counting it, so four keys of the TR-8 sampler's `results.json` (`f_ci`, `median_ci`,
+  `median_ci_ranks`, `censored_fraction`) were in no document with the gate green. It now follows that write and
+  seven more shapes, and reports two it cannot read. SOLVE_PY_CLI.md lists each rung's twelve keys. The pinned
+  ceiling of unresolved positions goes from 91 to 105, with the reason in the gate. DEVELOPMENT.md says which dict
+  shapes the pass does not follow, instead of "never dropped".
+- **Markers and figures (CX-37L-R, F3 to F6).** A negator before a list of one-word items governs every item. An
+  em dash still ends a clause after the fold. HTML comments, inline tags and invisible format characters no longer
+  hide a figure or count as a marker. The limits that remain are stated in the helpers' headers.
+- **Reading the suite's own text (CX-37L-R, F7/F8).** `logical_source.sh` exits 2 on a module line without its exact
+  marker. GATE 83 fails a gate that is run but not defined. GATE 16 LEG 2 sees a definition in any spelling and fails one not written in the usual one.
+- **Locale and a header (CX-37L-R, F9/F10).** `doc_gates.sh` runs python in UTF-8 mode. The `wm_strip_comments`
+  header no longer states a false guarantee.
+- **Tests.** `TestCX37LRGateSweep2` is new; 14 of its 15 tests fail on the parent tree, and 28 of 29 neighbour mutants of the fixes each fail
+  it. No canonical sha, count, verdict or theorem changed. Found and given its fix texts by Claude Fable 5.2
+  (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+  change.
