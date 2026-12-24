@@ -15148,3 +15148,16 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
   built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) found the five forms; it has
   not reviewed this change.
+
+## 2026-12-22 — the corrections inventory no longer files a commit as C1 because its message names a file
+
+- **Names are not tokens (Q-1298, CX-37M-I).** For a commit row, `scripts/corrections_inventory.sh` skips a C1
+  token inside a file or function name, except a registry's name when the commit adds a data row to that
+  registry. 18 commit rows of `documentation/CORRECTIONS_INVENTORY.tsv` change: 14 to C3, 2 to C2, and 2 leave
+  the table (`GIT-11dec9dc`, `GIT-18150289`). The five commits that add registry rows and have no other C1 token keep their class. Document
+  rows are not changed.
+- **Pre-push guard.** The new inherited read `REGADD_FILE` is on the Q-949 guard's refused names in
+  `scripts/pre_push_gate.sh`, as `REDACT_FILE` is.
+- **Tests.** Known answers `Q-1298 a` to `q` in the script's self-test; 20 neighbour mutants each fail one.
+- No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

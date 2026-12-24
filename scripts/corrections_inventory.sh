@@ -290,11 +290,28 @@ redact_list() {
 #   is inserted, which would break CORRECTIONS.md's append-only property by way of its
 #   own id column. Hash = polynomial mod 1000000007, printed hex. Collisions are
 #   detected and reported, not silently merged.
+# reg_adds (Q-1298) -- the commits (hash cut to GIT_SHA_W) that ADD a data row to a withdrawal registry:
+#   documentation/RETRACTED_PHRASES.tsv or documentation/RETRACTED_FIGURES.tsv gains more data lines than it
+#   loses in that commit. Comment lines (#) and empty lines are not data, so a commit that only rewords notes
+#   or edits the header comment is not listed. One `git log -p -U0`; the options keep the patch text free of
+#   the caller's git configuration (colour, an external diff, an order file).
+reg_adds() {
+  git -c diff.orderFile=/dev/null log -p -U0 --no-color --no-ext-diff --no-textconv --no-renames --format='%x01%H' \
+      -- documentation/RETRACTED_PHRASES.tsv documentation/RETRACTED_FIGURES.tsv \
+    | tr -d '\r' | awk -v W="$GIT_SHA_W" '
+    function flush() { if (sha != "" && add > del) print sha; add = 0; del = 0 }
+    /^\001/        { flush(); sha = substr($0, 2, W); hunk = 0; next }
+    /^diff --git / { hunk = 0; next }
+    /^@@ /         { hunk = 1; next }
+    hunk && /^[+]/ { c = substr($0, 2); if (c != "" && c !~ /^#/) add++; next }
+    hunk && /^-/   { c = substr($0, 2); if (c != "" && c !~ /^#/) del++; next }
+    END            { flush() }' | LC_ALL=C sort -u
+}
 classify() {
   CI_MONEY_RE="$MONEY_RE" CI_CLOUD_RE="$CLOUD_RE" CI_CLOUD_BARE="$CLOUD_BARE" \
   CI_CLOUD_HOST="$CLOUD_HOST" CI_CLOUD_CTX="$CLOUD_CTX" CI_ONDEMAND_RE="$ONDEMAND_RE" CI_COSTD_MARK="$COSTD_MARK" awk -F'\t' \
     -v C1RE="$C1_RE" -v C2RE="$C2_RE" -v C3RE="$C3_RE" -v C4RE="$C4_RE" \
-    -v MAXTEXT=400 -v REDACT_FILE="${REDACT_FILE:-}" -v REDMARK="$REDACT_MARK" \
+    -v MAXTEXT=400 -v REDACT_FILE="${REDACT_FILE:-}" -v REGADD_FILE="${REGADD_FILE:-}" -v REDMARK="$REDACT_MARK" \
     -v COSTMARK="$COST_MARK" -v CLOUDMARK="$CLOUD_MARK" '
     function repl(s, t, r,   o, i) {   # literal (not regex) replace-all: tokens carry "$" and "."
       o = ""
@@ -425,6 +442,34 @@ classify() {
       if (match(low, re) == 0) return ""
       return substr(low, RSTART, RLENGTH)
     }
+    # Q-1298 (commit rows): the first C1 token that is NOT part of a file name or an identifier. C1 means a claim
+    # was withdrawn, and the registry is called RETRACTED_PHRASES.tsv, so a commit whose message only NAMED that
+    # file was filed as a withdrawal. The word a token stands in is the run of [a-z0-9_./-] around it, without
+    # the full stops that end a sentence. A token in a word that holds an underscore (retracted_phrases,
+    # gate_retract_figures) or ends in a file extension (withdrawn.tsv) is skipped, and the search goes on after
+    # it. A slash alone does not make a name: "refuted/corrected/withdrawn" is prose.
+    # ONE name still counts: the name of a withdrawal registry, when the commit ADDS a data row to a registry
+    # (reg = 1; see reg_adds). Such a commit registers newly retired wording, which is a withdrawal whatever
+    # words its message uses; a commit that only rewords registry notes, or only mentions the file, is not.
+    # LIMITS, stated. C1 only: the other three classes still match inside a name (a message that names
+    # CORRECTIONS.md alone is still C3 by "corrections"). Commit rows only: for a line of a document there is no
+    # commit to ask, and the lines whose only C1 token is the registry name include real statements that wording
+    # was registered there, so those rows are left as they were (a line that merely points at the registry is
+    # still C1 by its name).
+    function firsttok_c1(low, re, reg,   off, s, l, a, b, n, w) {
+      off = 0; n = length(low)
+      while (match(substr(low, off + 1), re) > 0) {
+        s = off + RSTART; l = RLENGTH
+        a = s; while (a > 1 && substr(low, a - 1, 1) ~ /[a-z0-9_.\/-]/) a--
+        b = s + l - 1; while (b < n && substr(low, b + 1, 1) ~ /[a-z0-9_.\/-]/) b++
+        w = substr(low, a, b - a + 1); sub(/[.]+$/, "", w)
+        if (w !~ /_/ && w !~ /[.](md|tsv|txt|sh|py|c|h|json|lean|csv|log|out|pdf|yml|yaml|toml|cff|html|png|svg|gz|pin)$/)
+          return substr(low, s, l)
+        if (reg && w ~ /(^|\/)retracted_(phrases|figures)([.]tsv)?$/) return substr(low, s, l)
+        off = s + l - 1
+      }
+      return ""
+    }
     BEGIN {
       CHARS = " !\"#$%&'"'"'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
       OFS = "\t"
@@ -436,6 +481,7 @@ classify() {
       ONDEMAND_RE = ENVIRON["CI_ONDEMAND_RE"]; COSTDMARK = ENVIRON["CI_COSTD_MARK"]
       nred = 0
       if (REDACT_FILE != "") while ((getline r < REDACT_FILE) > 0) if (r != "") red[++nred] = r
+      if (REGADD_FILE != "") while ((getline r < REGADD_FILE) > 0) if (r != "") REGADD[r] = 1   # Q-1298: see reg_adds
     }
     {
       src = $1
@@ -446,7 +492,8 @@ classify() {
       low = tolower(text)
 
       cls = ""; tok = ""
-      tok = firsttok(low, C1RE); if (tok != "") { cls = "C1" }
+      # Q-1298: on a commit row a C1 token inside a name does not count (firsttok_c1); other rows are read as before
+      tok = (src == "git") ? firsttok_c1(low, C1RE, (doc in REGADD)) : firsttok(low, C1RE); if (tok != "") { cls = "C1" }
       if (cls == "") { tok = firsttok(low, C2RE); if (tok != "") cls = "C2" }
       if (cls == "") { tok = firsttok(low, C3RE); if (tok != "") cls = "C3" }
       if (cls == "") { tok = firsttok(low, C4RE); if (tok != "") cls = "C4" }
@@ -585,6 +632,7 @@ sweep() {
   fi
   src_markdown > "$d/md";  rc_md=$?
   src_git      > "$d/git"; rc_git=$?
+  reg_adds     > "$d/regadds" || { echo "CORRECTIONS_INVENTORY=ERROR source-failed:registry-history" >&2; rm -rf "$d"; return 2; }   # Q-1298
   if [ "$rc_md" -ne 0 ] || [ ! -s "$d/md" ]; then
     echo "CORRECTIONS_INVENTORY=ERROR source-failed:markdown rc=$rc_md rows=$(grep -c . "$d/md")" >&2
     rm -rf "$d"; return 2
@@ -594,7 +642,7 @@ sweep() {
     rm -rf "$d"; return 2
   fi
   redact_list "$d/md" "$d/git" > "$d/redact" || { rm -rf "$d"; return 2; }   # it printed its ERROR
-  cat "$d/md" "$d/git" | REDACT_FILE="$d/redact" classify; rc=$?
+  cat "$d/md" "$d/git" | REDACT_FILE="$d/redact" REGADD_FILE="$d/regadds" classify; rc=$?
   rm -rf "$d"; return "$rc"
 }
 
@@ -660,6 +708,64 @@ selftest() {
   #     retraction narrated as a "correction" would be filed as a typo.
   anchor "priority C1 > C3 on a mixed line" C1 "withdrawn" \
     'Withdrawn 2026-08-01: the hard-floor claim; corrected label is heuristic floor k >= 12.'
+
+  # (Q-1298) on a COMMIT row a C1 token inside a file name or an identifier is not a withdrawal, unless the commit
+  # adds a row to a withdrawal registry. ganchor <label> <class> <matched> <message> [list file]: one commit row
+  # (hash abc1234) through classify(); class "-" wants no row at all. The text is built from parts so that this
+  # script's own lines do not carry the forms they test.
+  local _rp="documentation/RETRACTED""_PHRASES.tsv" _sw="STAYS""_WITHDRAWN" _gf="gate_retract""_figures" q1298f q1298g
+  ganchor() {
+    local label="$1" ecls="$2" etok="$3" txt="$4" got
+    got=$(printf 'git\tabc1234\t2026-01-01\t%s\t%s\n' "$txt" "subject" | REGADD_FILE="${5:-}" classify | tail -n +2 | cut -f3,4)
+    if [ "$got" = "$ecls	$etok" ] || { [ "$ecls" = "-" ] && [ -z "$got" ]; }; then echo "  [ok]   $label"
+    else echo "  [FAIL] $label -> got ($got), expected ($ecls, $etok)"; rc=1; fi
+  }
+  ganchor "Q-1298 a: commit row: the registry's file name beside a real C3 token is C3" C3 "corrected" \
+    "Six notes in $_rp were reworded and one date was corrected."
+  ganchor "Q-1298 b: commit row: a message that only names the registry file is not classified" - "" \
+    "The phrases are listed in $_rp."
+  ganchor "Q-1298 c: commit row: an identifier ($_gf, $_sw) is not a withdrawal" C3 "corrected" \
+    "$_gf gains a guard, the status reads $_sw, and one pointer was corrected."
+  ganchor "Q-1298 d: commit row: a real token after the file name is C1, by the real token" C1 "withdrawn" \
+    "$_rp gains a note: the claim is withdrawn."
+  ganchor "Q-1298 e: commit row: a real token before the file name is C1" C1 "retracted" \
+    "The figure was retracted; see $_rp."
+  ganchor "Q-1298 f: commit row: a slash in prose is not a file name" C1 "withdrawn" \
+    'The scorecard sorts claims as refuted/corrected/withdrawn/confirmed.'
+  ganchor "Q-1298 g: commit row: a file extension with no underscore" C3 "corrected" \
+    'The list is kept in withdrawn.tsv and its count was corrected.'
+  ganchor "Q-1298 h: commit row: a file name at the end of a sentence" C3 "corrected" \
+    'It is listed in withdrawn.tsv. The count was corrected.'
+  ganchor "Q-1298 i: commit row: a sentence end with no space after it is not an extension" C1 "withdrawn" \
+    'The claim was withdrawn.Then the label was corrected.'
+  ganchor "Q-1298 j: commit row: C1 only -- a message that names CORRECTIONS.md alone is still C3 (stated limit)" C3 "corrections" \
+    'See CORRECTIONS.md for the entry.'
+  anchor "Q-1298 k: a line of a DOCUMENT that names the registry is C1 as before (stated limit: no commit to ask)" C1 "retracted" \
+    "The retired wording is registered in [the registry]($_rp)."
+  # the registry exception: the same message on a commit that ADDS a registry row is C1 by the file name
+  q1298f=$(mktemp) && {
+    printf 'abc1234\n' >"$q1298f"
+    ganchor "Q-1298 l: the message of anchor a, on a commit that adds a registry row, is C1 by the registry's name" C1 "retracted" \
+      "Six notes in $_rp were reworded and one date was corrected." "$q1298f"
+    ganchor "Q-1298 n: on such a commit a name that is not a registry's still does not count" C3 "corrected" \
+      "$_gf gains a guard; one pointer was corrected." "$q1298f"
+    q1298g=$(printf 'git\tdef5678\t2026-01-01\t%s\t%s\n' "Six notes in $_rp were reworded and one date was corrected." "subject" | REGADD_FILE="$q1298f" classify | tail -n +2 | cut -f3,4)
+    if [ "$q1298g" = "C3	corrected" ]; then echo "  [ok]   Q-1298 m: another commit, the same message, the same list: C3"
+    else echo "  [FAIL] Q-1298 m: a commit that is not in the list -> got ($q1298g), expected (C3, corrected)"; rc=1; fi
+    rm -f "$q1298f"
+  } || { echo "  [FAIL] Q-1298 l-n: mktemp failed, so the cases did not run"; rc=1; }
+  # reg_adds on the real history. Known answers, each read from its commit: 81f59e06 adds one phrase row, 8f2f292c
+  # five, 8178c33d two, 316c6581 two; ba8b2c03 rewords registry notes (as many lines out as in) and 41cad59a edits
+  # only comment lines of the figure registry.
+  local q1298r q1298bad="" _h q1298s; q1298r=$(reg_adds 2>/dev/null | tr '\n' ' ')
+  for _h in 81f59e06 8f2f292c 8178c33d 316c6581; do case " $q1298r" in *" $_h "*) ;; *) q1298bad="$q1298bad missing:$_h" ;; esac; done
+  for _h in ba8b2c03 41cad59a; do case " $q1298r" in *" $_h "*) q1298bad="$q1298bad listed:$_h" ;; esac; done
+  if [ -z "$q1298bad" ]; then echo "  [ok]   Q-1298 p: reg_adds lists the four commits that add registry rows and neither of the two that only edit notes or comments"
+  else echo "  [FAIL] Q-1298 p: reg_adds on the real history:$q1298bad"; rc=1; fi
+  # and through sweep() itself, so the wiring is tested: two of the four are C1 in the table, the note-rewording commit is C3
+  q1298s=$(sweep 2>/dev/null | awk -F'\t' '$5 == "git" && ($6 == "81f59e06" || $6 == "316c6581" || $6 == "ba8b2c03") { print $6 "=" $3 }' | LC_ALL=C sort | tr '\n' ' ')
+  if [ "$q1298s" = "316c6581=C1 81f59e06=C1 ba8b2c03=C3 " ]; then echo "  [ok]   Q-1298 q: in the swept table 81f59e06 and 316c6581 are C1 and ba8b2c03 is C3"
+  else echo "  [FAIL] Q-1298 q: the swept table has ($q1298s), expected (316c6581=C1 81f59e06=C1 ba8b2c03=C3)"; rc=1; fi
 
   # (7) DATE extraction prefers the asserted date over any commit date.
   local dout

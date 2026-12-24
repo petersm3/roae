@@ -1582,6 +1582,9 @@ INL-363f8ac1	-	C1	withdrawn	inline	documentation/HISTORY.md	15063	- **Tests.** `
 INL-2278b88	-	C3	corrections	inline	documentation/HISTORY.md	15072	note is recorded word for word in CORRECTIONS.md and is no longer on the page.
 INL-326c46b8	-	C1	withdrawn	inline	documentation/HISTORY.md	15092	- **Tests.** `TestLeanSweepProseAgainstStatements` pins the changed places, the absence of each withdrawn phrase, the
 INL-374d613b	-	C3	correction	inline	documentation/HISTORY.md	15102	`scripts/correction_marker_inventory.sh` kept the first one's end line, so a later marker that ran on was tied
+INL-17a8a429	2026-12-22	C3	corrections	inline	documentation/HISTORY.md	15152	## 2026-12-22 — the corrections inventory no longer files a commit as C1 because its message names a file
+INL-23efda56	-	C3	corrections	inline	documentation/HISTORY.md	15154	- **Names are not tokens (Q-1298, CX-37M-I).** For a commit row, `scripts/corrections_inventory.sh` skips a C1
+INL-3257dc0b	-	C3	corrections	inline	documentation/HISTORY.md	15156	registry. 18 commit rows of `documentation/CORRECTIONS_INVENTORY.tsv` change: 14 to C3, 2 to C2, and 2 leave
 INL-5fecc7a	2026-04-23	C3	correction	inline	documentation/HISTORY_INDEX.md	56	| 20 | 2026-04-23 | prose | 629 | [open](HISTORY.md#april-23-2026-late-evening--pass-1-α-correction-solvec-observability-hardening-1000t-exhaustion-attempt) April 23, 2026 late-evening — Pass 1 α correction, solve.c observability hardening, 1000T exhaustion attempt |
 INL-24d4704	2026-05-30	C3	off-by	inline	documentation/HISTORY_INDEX.md	102	| 66 | 2026-05-30 | prose | 4711 | [open](HISTORY.md#may-30-2026-utc--100t-re-validation-pass--off-by-one-record-count-correction) May 30, 2026 UTC — 100T re-validation PASS + off-by-one record-count correction |
 INL-19156c66	2026-07-02	C3	corrected	inline	documentation/HISTORY_INDEX.md	113	| 77 | 2026-07-02 | prose | 5196 | [open](HISTORY.md#july-2-2026--the-constraint-system-has-a-symmetry-group-after-all-b-order-48-and-a-published-negative-result-is-corrected) July 2, 2026 — The constraint system has a symmetry group after all: B₃ (order 48), and a published negative result is corrected |
@@ -1626,14 +1629,15 @@ INL-166485a1	2026-12-16	C3	corrected	inline	documentation/HISTORY_INDEX.md	353	|
 INL-381c9e1d	2026-12-17	C3	corrected	inline	documentation/HISTORY_INDEX.md	354	| 318 | 2026-12-17 | iso | 13642 | [open](HISTORY.md#2026-12-17--the-citation-gates-pin-notes-24-reworded-to-drop-current-occurrence-totals-and-counted-line-steps-six-corrected-cx-37h-t-claudemds-line-count-is-no-longer-held) 2026-12-17 — the citation gate's pin notes: 24 reworded to drop current occurrence totals and counted line steps, six corrected (CX-37H-T); CLAUDE.md's line count is no longe [...truncated]
 INL-117acf7	2026-12-22	C3	corrections	inline	documentation/HISTORY_INDEX.md	369	| 333 | 2026-12-22 | iso | 14129 | [open](HISTORY.md#2026-12-22--six-sentences-brought-into-line-with-corrections-already-made-tr-6-tr-5-tr-1-claims_decidedmd-symmetry_searchmd) 2026-12-22 — six sentences brought into line with corrections already made (TR-6, TR-5, TR-1, CLAIMS_DECIDED.md, SYMMETRY_SEARCH.md) |
 INL-1534d4a9	2026-12-22	C3	corrected	inline	documentation/HISTORY_INDEX.md	374	| 338 | 2026-12-22 | iso | 14755 | [open](HISTORY.md#2026-12-22--tr-7s-meyer-1998-note-and-a-tr-1-priority-sentence-follow-the-corrected-citationsmd-entries) 2026-12-22 — TR-7's Meyer 1998 note and a TR-1 priority sentence follow the corrected CITATIONS.md entries |
-INL-16b42da0	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	381	| 345 | 2026-12-23 | iso | 14166 | [open](HISTORY.md#2026-12-23--correctionsmd-what-append-only-has-meant-in-the-ledger-measured-over-every-committed-version) 2026-12-23 — CORRECTIONS.md: what "append-only" has meant in the ledger, measured over every committed version |
-INL-23a2b5ed	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	401	| 365 | 2026-12-23 | iso | 14535 | [open](HISTORY.md#2026-12-23--twenty-three-report-places-brought-into-line-with-corrections-and-results-already-in-the-same-files-tr-2-tr-3-tr-4-tr-9-tr-11-tr-12-methods-verifymd) 2026-12-23 — twenty-three report places brought into line with corrections and results already in the same files (TR-2, TR-3, TR-4, TR-9, TR-11, TR-12, METHODS, VERIFY.md) |
-INL-1bbdf65	2026-12-24	C3	corrections	inline	documentation/HISTORY_INDEX.md	405	| 369 | 2026-12-24 | iso | 14638 | [open](HISTORY.md#2026-12-24--corrections-that-had-not-reached-every-place-twelve-findings-of-the-ledger-audit) 2026-12-24 — corrections that had not reached every place: twelve findings of the ledger audit |
-INL-bbc7189	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	407	| 371 | 2026-12-24 | iso | 14672 | [open](HISTORY.md#2026-12-24--run-and-evidence-pages-corrected-from-fables-sweep-of-their-readmes-cx-37l-c) 2026-12-24 — run and evidence pages corrected from Fable's sweep of their READMEs (CX-37L-C) |
-INL-17b70671	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	412	| 376 | 2026-12-24 | iso | 14841 | [open](HISTORY.md#2026-12-24--verifypy-a-corrected-count-two-printed-lines-and-nine-help-texts-or-comments-brought-into-line-with-the-code-and-the-record) 2026-12-24 — verify.py: a corrected count, two printed lines and nine help texts or comments brought into line with the code and the record |
-INL-1c9a683f	2026-12-24	C3	corrections	inline	documentation/HISTORY_INDEX.md	417	| 381 | 2026-12-24 | iso | 14943 | [open](HISTORY.md#2026-12-24--seventeen-places-brought-into-line-with-corrections-already-made-ledger-sweep-2-cx-107-to-cx-275) 2026-12-24 — seventeen places brought into line with corrections already made (ledger sweep 2: CX-107 to CX-275) |
-INL-fd7b881	2026-12-24	C3	correction	inline	documentation/HISTORY_INDEX.md	423	| 387 | 2026-12-24 | iso | 15039 | [open](HISTORY.md#2026-12-24--the-correction-marker-inventory-no-longer-reads-line-numbers-from-gate-3s-echoed-registry-notes) 2026-12-24 — the correction-marker inventory no longer reads line numbers from GATE 3's echoed registry notes |
-INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	433	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
+INL-261d05ed	2026-12-22	C3	corrections	inline	documentation/HISTORY_INDEX.md	380	| 344 | 2026-12-22 | iso | 15152 | [open](HISTORY.md#2026-12-22--the-corrections-inventory-no-longer-files-a-commit-as-c1-because-its-message-names-a-file) 2026-12-22 — the corrections inventory no longer files a commit as C1 because its message names a file |
+INL-d47372b	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	382	| 346 | 2026-12-23 | iso | 14166 | [open](HISTORY.md#2026-12-23--correctionsmd-what-append-only-has-meant-in-the-ledger-measured-over-every-committed-version) 2026-12-23 — CORRECTIONS.md: what "append-only" has meant in the ledger, measured over every committed version |
+INL-3a402123	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	402	| 366 | 2026-12-23 | iso | 14535 | [open](HISTORY.md#2026-12-23--twenty-three-report-places-brought-into-line-with-corrections-and-results-already-in-the-same-files-tr-2-tr-3-tr-4-tr-9-tr-11-tr-12-methods-verifymd) 2026-12-23 — twenty-three report places brought into line with corrections and results already in the same files (TR-2, TR-3, TR-4, TR-9, TR-11, TR-12, METHODS, VERIFY.md) |
+INL-2e0fd570	2026-12-24	C3	corrections	inline	documentation/HISTORY_INDEX.md	406	| 370 | 2026-12-24 | iso | 14638 | [open](HISTORY.md#2026-12-24--corrections-that-had-not-reached-every-place-twelve-findings-of-the-ledger-audit) 2026-12-24 — corrections that had not reached every place: twelve findings of the ledger audit |
+INL-d4d84a9	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	408	| 372 | 2026-12-24 | iso | 14672 | [open](HISTORY.md#2026-12-24--run-and-evidence-pages-corrected-from-fables-sweep-of-their-readmes-cx-37l-c) 2026-12-24 — run and evidence pages corrected from Fable's sweep of their READMEs (CX-37L-C) |
+INL-760c58	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	413	| 377 | 2026-12-24 | iso | 14841 | [open](HISTORY.md#2026-12-24--verifypy-a-corrected-count-two-printed-lines-and-nine-help-texts-or-comments-brought-into-line-with-the-code-and-the-record) 2026-12-24 — verify.py: a corrected count, two printed lines and nine help texts or comments brought into line with the code and the record |
+INL-16c5b948	2026-12-24	C3	corrections	inline	documentation/HISTORY_INDEX.md	418	| 382 | 2026-12-24 | iso | 14943 | [open](HISTORY.md#2026-12-24--seventeen-places-brought-into-line-with-corrections-already-made-ledger-sweep-2-cx-107-to-cx-275) 2026-12-24 — seventeen places brought into line with corrections already made (ledger sweep 2: CX-107 to CX-275) |
+INL-1d843d9a	2026-12-24	C3	correction	inline	documentation/HISTORY_INDEX.md	424	| 388 | 2026-12-24 | iso | 15039 | [open](HISTORY.md#2026-12-24--the-correction-marker-inventory-no-longer-reads-line-numbers-from-gate-3s-echoed-registry-notes) 2026-12-24 — the correction-marker inventory no longer reads line numbers from GATE 3's echoed registry notes |
+INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	434	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
 INL-50dd000	2026-09-01	C3	corrected	inline	documentation/KING_WEN_PROVENANCE.md	32	arrangement (Shaughnessy 2022, ch. 11). *(Corrected 2026-09-01: this previously described Xiping as
 INL-154b7ffc	-	C4	hedges	inline	documentation/KING_WEN_PROVENANCE.md	43	why this repository hedges whenever it refers to the sequence's age.
 INL-1b430e04	-	C3	typo	inline	documentation/KING_WEN_PROVENANCE.md	52	| **西仁村 pottery paddles** (長安, Shaanxi) | late Western Zhou at the latest — the excavator's typological date for surface finds; the numerals were incised before firing (曹瑋 2002) | Six numeral hexagrams on two paddles, surface-collected in 2001 from a kiln site since destroyed, which — read odd = yang / even = yin, with one numeral restored — give #7·8·9·10 and #63·64: two runs consecutive in the r [...truncated]
@@ -4005,6 +4009,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-764d69b	2026-12-24	C3	corrections	git	6d68fee6	-	Q-1299, Q-1339: the citation gate reads five more forms of a live line citation, and its git calls pin the caller's diff settings (CX-37M-E)
 GIT-21ce40bd	2026-12-24	C3	corrections	git	d5086511	-	Q-1314, Q-1315, Q-1316: the citation gate's self-test measures only its own repositories, under no configuration of the caller (CX-37M-D)
 GIT-305897c9	2026-12-24	C3	correction	git	0648aa02	-	Q-1295, Q-1297: the marker inventory keeps the longest of two markers on one line, counts lines by LF as the gates do, and its self-test runs under no caller git
 GIT-ffaf295	2026-12-24	C1	withdrawn	git	4310f8c5	-	Lean sweep L-01 to L-17: thirty-two places where prose about the Lean files said more than, or something other than, the theorem statements (CX-37M-C)
@@ -4028,7 +4033,7 @@ GIT-21713c0f	2026-12-24	C1	withdrawn	git	20c701a3	-	Q-1379, Q-1384: CLAIMS_DECID
 GIT-32909e5d	2026-12-24	C3	corrections	git	ac54f85b	-	roae.py, viz/visualize.py, q424_partition_check.py: three edge inputs are refused instead of passing silently (CX-37L-J)
 GIT-2088f1ff	2026-12-24	C3	corrections	git	88ac073b	-	Fable docs sweep 4: the nine page notes of CX-37L-H are taken off the pages and recorded in CORRECTIONS.md (CX-37L-I)
 GIT-1aae0134	2026-12-24	C3	corrections	git	a00ab49a	-	Fable docs sweep 4, KL1-PE1: twenty-seven findings on eleven documentation pages (CX-37L-H)
-GIT-27eb9d7f	2026-12-24	C1	retracted	git	ee03a20f	-	TR-7's Meyer 1998 note and TR-1's McKenna & Mair 1979 sentence follow the corrected CITATIONS.md entries (CX-37L-G)
+GIT-27eb9d7f	2026-12-24	C3	corrected	git	ee03a20f	-	TR-7's Meyer 1998 note and TR-1's McKenna & Mair 1979 sentence follow the corrected CITATIONS.md entries (CX-37L-G)
 GIT-1f40f4e7	2026-12-24	C3	corrections	git	f6a35a6f	-	Fable citations audit: the thirty-eight page notes of CX-37L-E are taken off the pages and recorded in CORRECTIONS.md (CX-37L-F)
 GIT-2e52e833	2026-12-24	C1	withdrawn	git	56bfed2a	-	Fable citations audits F1, F3-F12, G1-G2, G4-G5, G7-G8, H1-H6: what cited sources say, at thirty-nine places on CITATIONS.md, README.md, CRITIQUE.md and KING_WEN_PROVENANCE.md (CX-37L-E)
 GIT-1397bb9d	2026-12-24	C3	corrections	git	78265a6a	-	GATE 52 (unrepeatable-cite) is retired: its one subject, the Meyer 1998 entry, has an archived copy (CX-37L-D)
@@ -4086,8 +4091,8 @@ GIT-22d54c08	2026-12-14	C3	corrected	git	7f64ce91	-	Q-1287: the citation gate's 
 GIT-e018b0	2026-12-14	C3	correction	git	d354615a	-	Q-1256: the 560T --analyze log is published, with three redactions (CX-37H-P)
 GIT-1ab680a	2026-12-14	C2	scope note	git	ef63a4ef	-	Q-1019 remainder: the --analyze [14] RAM table, the sha-stability wording, a 3 h projection and two DEPLOYMENT.md rows (CX-37H-O)
 GIT-3acb61c1	2026-12-14	C3	corrections	git	42ed74da	-	Q-1121: the extended self-test checks its 200M digest; c8screen, defcheck and execution-lane rows held by tests (CX-37H-N)
-GIT-2c6d8c5b	2026-12-13	C1	retracted	git	0f4ab0c8	-	CITATIONS.md: Xing Wen 1997 is added; HISTORY.md credits the Codex review of Q-1026 and D538 (Q-1285)
-GIT-2456b93f	2026-12-13	C1	retracted	git	a9082bb4	-	Q-1026 + Q-1049 D538/D540: CITATIONS.md states its sources plainly (CX-37H-L); the "seventh arrival" count says how sure we are (CX-37H-M)
+GIT-2c6d8c5b	2026-12-13	C3	corrections	git	0f4ab0c8	-	CITATIONS.md: Xing Wen 1997 is added; HISTORY.md credits the Codex review of Q-1026 and D538 (Q-1285)
+GIT-2456b93f	2026-12-13	C3	corrections	git	a9082bb4	-	Q-1026 + Q-1049 D538/D540: CITATIONS.md states its sources plainly (CX-37H-L); the "seventh arrival" count says how sure we are (CX-37H-M)
 GIT-31f513cd	2026-12-12	C3	correction	git	c0ac49e5	-	Q-1049 D728: the ≈10³⁸ headline says the rules do not single King Wen out (CX-37H-K)
 GIT-335d66c6	2026-12-07	C3	corrections	git	5a94b8d1	-	Q-1102, Q-1095: the HISTORY.md section, the regenerated files and the TR-12 stamp
 GIT-28f90c06	2026-12-07	C3	corrections	git	9edeac3d	-	Q-1102, Q-1095: what the two Lean 4 checkers trust, and the verification pathways (CX-37H-J)
@@ -4095,7 +4100,7 @@ GIT-365bbe76	2026-12-05	C3	corrections	git	e28da49b	-	Q-1203: the two CX-36W tes
 GIT-3267c6dc	2026-12-05	C3	corrections	git	3e5e33c5	-	Q-1197, Q-1205: TR-12 Open Problems rows are read from the table only, and the legend by its line's opening
 GIT-35610d8c	2026-12-05	C3	corrections	git	c9cf3cc7	-	Q-1201: three older TR-12 tests check the current revision row without a list of versions
 GIT-1280c510	2026-12-04	C3	correction	git	f0d98ea7	-	batch D1: the HISTORY.md section, the regenerated inventories, the marker inventory's verdicts for the page and the TR-12 stamp
-GIT-1c7880fe	2026-12-04	C1	retracted	git	a1a9d9bb	-	batch D1: SOLVE_SUMMARY.md states its facts without dated correction labels; the labels and revision notes it carried are recorded in CX-37H-I
+GIT-1c7880fe	2026-12-04	C3	correction	git	a1a9d9bb	-	batch D1: SOLVE_SUMMARY.md states its facts without dated correction labels; the labels and revision notes it carried are recorded in CX-37H-I
 GIT-71d8d18	2026-12-02	C3	corrections	git	a05211e5	-	batch smallfix: the HISTORY.md section, the regenerated inventories and the TR-12 stamp
 GIT-27721da6	2026-12-02	C3	corrections	git	ce66b4ba	-	Q-1137: cross-links for notes that do not name their CX entry; the marker inventory's scope stated and its --list error made loud (CX-37H-H)
 GIT-add1a24	2026-12-02	C3	corrections	git	68279781	-	Q-1186, Q-1189, Q-1138: a wrong count and eight line pointers in six places repaired by content (CX-37H-F)
@@ -4112,7 +4117,7 @@ GIT-138bf93c	2026-11-23	C3	consistency	git	c39be8dc	-	Q-1161 R2: the thirteen fi
 GIT-3617ff64	2026-11-23	C3	correction	git	e51f22fd	-	Q-1161 F1, F2: GATE 64 reads every count; a0_ls_w0 computes its bars; GATE 96
 GIT-1184ccdc	2026-11-19	C3	consistency	git	e7f119e8	-	Q-1161: fixes for the Codex findings of Q-835 U4b and U5
 GIT-2d29e50b	2026-11-24	C3	corrections	git	af7a2a06	-	Q-1159: the CORRECTIONS.md entry and HISTORY.md section for the reader, doc-gate and exec-lane fixes (CX-37H-A)
-GIT-2566348d	2026-11-18	C1	retract	git	db00af7f	-	Q-1159 fold: module 20's header states where the swap passes (U3-10)
+GIT-2566348d	2026-11-18	C3	corrections	git	db00af7f	-	Q-1159 fold: module 20's header states where the swap passes (U3-10)
 GIT-11d8c44f	2026-08-24	C1	withdrawn	git	be609011	-	Q-1169: ten table rows and two table headers whose text the rendered page did not show (CX-37G-Z)
 GIT-eab554d	2026-11-22	C3	corrections	git	f5e70ec2	-	Q-1093: the decomposition driver runs both formally verified checkers on every piece by default
 GIT-26138446	2026-08-08	C3	corrections	git	daf087e1	-	CITATION.cff: restored byte for byte to the operator's original April version (CX-37G-V)
@@ -4140,7 +4145,7 @@ GIT-fc42010	2026-11-19	C1	retract	git	bfdd498d	-	Q-1147 O1: SOLVE_C_CLI.md's arc
 GIT-3f2a37a	2026-11-16	C3	corrections	git	5b708424	-	Q-1122 + Q-1147 O2: corrections_inventory.sh's header documents how a row is dated, and why a git row's date is often not its commit date
 GIT-eac5d90	2026-05-12	C1	withdrawals	git	bd65b37c	-	Q-1079 D1009: GATE 10a and 10b read HISTORY.md as well as CORRECTIONS.md (CX-37G-E)
 GIT-1cd88954	2026-08-23	C1	retracted	git	6e0b238a	-	Q-1079: GATE 10b checks ledger order from a version floor; retracted-phrase and secref allowances bound to a count (CX-37G-D)
-GIT-11e0a7	2026-11-18	C1	retract	git	2a502730	-	Q-1048: fifty-five doc-gate rows from the FV2 adjudication, Q-1115, and the Q-1031/Q-1032 push-path fixes (CX-37C-Q)
+GIT-11e0a7	2026-11-18	C3	correction	git	2a502730	-	Q-1048: fifty-five doc-gate rows from the FV2 adjudication, Q-1115, and the Q-1031/Q-1032 push-path fixes (CX-37C-Q)
 GIT-23551be	2026-11-18	C2	scope note	git	b561fe55	-	Engine build: --analyze says INCOMPLETE instead of printing partial results, finds King Wen instead of assuming record 0, and thirteen FT3f input and record paths are fixed (CX-37C-O, CX-37C-P)
 GIT-d7f760b	2026-11-18	C3	corrections	git	5b2a8529	-	Q-1136: tests.py stops depending on the host and the caller's shell in five places (CX-37C-X)
 GIT-132c882c	2026-09-03	C3	correction	git	d2d94b42	-	Q-1049 batch 6: TR-4 and capstone-guide sentences checked against their sources (CX-37C-T)
@@ -4165,7 +4170,7 @@ GIT-192d880d	2026-11-14	C3	correction	git	816fd255	-	Q-1140 cloud sweep B5+B6: V
 GIT-32d7170	2026-11-14	C3	corrections	git	f847e984	-	Q-1140 B2c: HISTORY.md lines 2101-end, cloud detail and cost wording redacted in place
 GIT-22fa1751	2026-11-15	C3	corrections	git	c08a3153	-	Q-1140 C5: the operator's email address leaves HISTORY.md (positional marker, in place)
 GIT-48013ed	2026-11-14	C3	corrections	git	60764d37	-	Q-1140 B2b: HISTORY.md lines 1-2100, cloud and cost detail replaced in place by positional markers
-GIT-37690e1a	2026-11-14	C1	retracted	git	ba8b2c03	-	Q-1140 B2a: cloud details and cost wording redacted in CORRECTIONS.md and the registry notes; the sweep's entry CX-37E-A
+GIT-37690e1a	2026-11-14	C3	corrections	git	ba8b2c03	-	Q-1140 B2a: cloud details and cost wording redacted in CORRECTIONS.md and the registry notes; the sweep's entry CX-37E-A
 GIT-278afe0e	2026-11-15	C3	corrections	git	ebce23e6	-	Q-1140 B1-FU C3: TestBatchFV2H accepts GATE 10's markers before its prefix check (FABLE_FV2H_B1)
 GIT-1f25c8ba	2026-11-15	C3	corrections	git	de05e90b	-	Q-1140 B1-FU: GATE 10's aligner without its false FAILs, span_ok tightened (Fable F1-F4, Q8)
 GIT-12e9c47b	2026-11-14	C3	corrections	git	ac4092ef	-	Q-1140 B1: GATE 10 accepts positional cloud and cost-detail markers; the inventory redacts commit subjects
@@ -4177,7 +4182,7 @@ GIT-893ba37	2026-11-13	C3	corrections	git	b9f4f476	-	Q-1065: the TR-12 section 1
 GIT-3a96cca5	2026-11-13	C3	corrections	git	2981bb83	-	HISTORY catch-up: N12PUB and N12PUB-2 sections, Codex's final review as a whole, and the f ladder's entry-by-entry pass and the 96 logical digests from later runs on the retained n=31 ladder bytes
 GIT-32dcaa38	2026-11-13	C3	rounding	git	1b0bb9d2	-	Q-1114, Q-1118, Q-1120: wording siblings of the Q-1049 batches (CX-37C-H..CX-37C-J)
 GIT-30189c06	2026-11-13	C3	corrections	git	fedc7b3d	-	Q-1113: circular_ratio_3_to_1 gains its #print axioms directive; the published count moves 46 -> 47 (CX-37C-G)
-GIT-2a2942ef	2026-11-13	C1	retracted	git	10bb6b3d	-	PB: perf_bench.sh interrupt output, a discriminating teardown test, and two line cites (CX-37D-A; Q-1083..Q-1085)
+GIT-2a2942ef	2026-11-13	C3	corrections	git	10bb6b3d	-	PB: perf_bench.sh interrupt output, a discriminating teardown test, and two line cites (CX-37D-A; Q-1083..Q-1085)
 GIT-283b2234	2026-11-12	C3	corrected	git	7b1b2f8b	-	Q-1049 batch 5: ten METHODS sentences from the FV2 slice-1 adjudication (CX-37C-F)
 GIT-17a7e4d6	2026-11-12	C3	corrected	git	a418ebc0	-	Q-1049 batch 4: eleven TR-10 sentences from the FV2 slice-1 adjudication (CX-37C-E)
 GIT-b1c437b	2026-07-10	C2	scope note	git	22899e07	-	Q-1116: the four-class comparison's chronology in CRITIQUE.md and TR-2's "has not been run" (CX-37C-D)
@@ -4211,7 +4216,7 @@ GIT-8cc6c3e	2026-10-16	C3	corrections	git	10f9156c	-	Fast-track FT2a: claim-chan
 GIT-303c4c9a	2026-10-16	C3	renumbering	git	7f5fdf60	-	Batch 52: FFT figures scoped, atlas consumers refuse unchecked input, push inventory checks every commit (CX-357..CX-361)
 GIT-3b46484b	2026-10-16	C3	consistency	git	e4f6c4fc	-	S5: same-layer streaming mid-join of the f and g ladders (--kc-midjoin), gated at n = 9 and n = 13 (Q-822)
 GIT-300cbc6a	2026-10-15	C1	withdrawn	git	38fc8368	-	Cleanup M1: front-door pages keep the final fact, correction narrative moves to CORRECTIONS (CX-355..CX-356)
-GIT-1d1b10c8	2026-10-15	C1	retract	git	29e539df	-	Batch 51: stale doc-gates line pointers and the snapshot's tracked-ignored files (CX-352..CX-353; Q-474 part, Q-998)
+GIT-1d1b10c8	2026-10-15	C3	correction	git	29e539df	-	Batch 51: stale doc-gates line pointers and the snapshot's tracked-ignored files (CX-352..CX-353; Q-474 part, Q-998)
 GIT-1faf55f5	2026-10-14	C4	hedge	git	f6b00cb8	-	Batch 49: the Exhaustion Atlas verdict, published one-sided (CX-348..CX-351; Q-433/564/686)
 GIT-291c038	2026-10-13	C3	corrections	git	ce1ca4ba	-	Batch 47: push-time inventory check, doc-gates temp cleanup, interrupt fail-open (CX-342..CX-344; Q-994/995/997)
 GIT-8f54715	2026-10-11	C3	correction	git	60ce193b	-	Batch 46: per-position baseline cite and the marker-inventory re-measure (CX-340..CX-341; Q-993, Q-936)
@@ -4249,7 +4254,7 @@ GIT-3068edc9	2026-09-26	C3	corrections	git	1eaa5f3b	-	Batch 18: corrections CX-1
 GIT-1c137d23	2026-09-26	C1	withdrawn	git	ff8ddadf	-	Batch 17: corrections CX-176..CX-178, TR-4's 15-20 boundary band withdrawn, a harder W0-D certificate loader, and the Codex LDQ1 follow-ups
 GIT-26a96557	2026-09-26	C3	corrections	git	f31ec535	-	Batch 16: corrections CX-141..CX-175, durability and provenance in the engine, the V3 verdict at n=31, and a typed claim ledger
 GIT-2dc16d04	2026-04-12	C3	corrections	git	5a3b2917	-	Batch 15: corrections CX-119..CX-140, a pipefail sweep, the per-branch solutions file restored, recipes for TR-4 to TR-9, and the atlas-consumer gates at n=31
-GIT-213c6bbd	2026-09-26	C1	retracted	git	002aeb0f	-	Batch 14: corrections CX-110..CX-118, citations the gate can check, stronger ladder and append-only gates, floors for two corpora, and a doc gate for the atlas-probe token list
+GIT-213c6bbd	2026-09-26	C3	corrections	git	002aeb0f	-	Batch 14: corrections CX-110..CX-118, citations the gate can check, stronger ladder and append-only gates, floors for two corpora, and a doc gate for the atlas-probe token list
 GIT-103dc221	2026-09-26	C2	scope note	git	877829e2	-	Batch 13: corrections CX-102..CX-109, a batch input for --kc-profile, the V3 join run by the battery, an FFT that no longer depends on the numpy build, and doc_gates.sh split into modules
 GIT-14b29cb5	2026-09-25	C3	corrections	git	47f432c2	-	Batch 12: corrections CX-98..CX-101, --check-arrangement --label, the n=31 atlas probe at push time, a self-test race fixed, and ten Codex findings corrected by measurement
 GIT-2e09542f	2026-09-25	C3	corrections	git	2bb1a709	-	Batch 11: corrections CX-94..CX-97, a citation gate that sees re-staled lines, the Q3 reader refusing 0, and live false claims corrected
@@ -4626,7 +4631,7 @@ GIT-28baf9a4	2026-08-07	C1	withdrawals	git	09c276fc	-	Claim withdrawals and resc
 GIT-23e74560	2026-07-02	C1	retracted	git	4cf7224e	-	docs: correction sweep from the 18-lens review campaign
 GIT-370a3ee3	2026-08-07	C3	superseded	git	05a8d815	-	gates: wire doc_gates into pre-push, add GATE 18 alias-reach + attribution class
 GIT-6ee3e48	2026-08-06	C2	propagate	git	133224cf	-	Review-pass fixes: stale test count, two unhedged claims, one unit noun
-GIT-31cd41f3	2026-08-04	C1	retracted	git	0574e76f	-	Authorship disclosure completed: review record, file drawer, pre-registration, and a checkable invitation
+GIT-31cd41f3	2026-08-04	C3	corrections	git	0574e76f	-	Authorship disclosure completed: review record, file drawer, pre-registration, and a checkable invitation
 GIT-32b02138	2026-08-04	C2	propagated	git	66eefd64	-	Half B calibration veto propagated; authorship qualifier aligned with METHODS
 GIT-40689f5	2026-08-03	C1	retraction	git	568e850b	-	Authorship disclosure: algorithmic independence is not authorship independence
 GIT-120dd5a	2026-08-02	C3	corrected	git	6f04d19e	-	doc_gates: the self-test inventory that says "STATED IN FULL" never named GATE 16
@@ -4634,23 +4639,22 @@ GIT-1a052c98	2026-08-03	C3	corrected	git	30fdc836	-	doc_gates: the report-only s
 GIT-190e0b48	2026-08-03	C3	corrected	git	b7539008	-	doc_gates: the round-16 consumer-list fix was applied at ONE of three sites
 GIT-f478d20	2026-08-02	C3	corrected	git	e40d304f	-	R20: GATE 14's header still said FOUR legs, and round 15's own note claimed it had been fixed
 GIT-2eb3ea6c	2026-08-03	C3	corrected	git	d50671f8	-	R19: GATE 16's collision scan read one helper and one call shape, and both omissions cleared
-GIT-11dec9dc	2026-08-03	C1	retracted	git	c22c0874	-	GATE 16 guard (5): the pre-dispatch population one level DOWN, and its motivating collision is live
 GIT-14551d3b	2026-08-03	C4	caveat	git	84b2a5ac	-	GATE 16: the set of pre-dispatch emitters is derived, and one had already escaped it
-GIT-229fa3bd	2026-08-03	C1	retracted	git	d9d5d30d	-	R16 + R17 + R18: two stale censuses fixed by derivation, a registry pre-commit gate, and GATE 7's word boundary
+GIT-229fa3bd	2026-08-03	C3	corrections	git	d9d5d30d	-	R16 + R17 + R18: two stale censuses fixed by derivation, a registry pre-commit gate, and GATE 7's word boundary
 GIT-9e6bedf	2026-08-02	C1	retractions	git	fff39f58	-	CX-24: CX-23 says a gate refused the commit, and no gate can refuse anything here
 GIT-398ed616	2026-08-02	C1	retracted	git	b4f20e2c	-	Round 14 ledger: the floor was red on GATE 3 because the GATE 11 fix quoted what GATE 3 forbids
 GIT-2e0b1f16	2026-08-02	C1	retracted	git	bed707db	-	#101 followup: CX-23, the ledger entry GATE 3 correctly refused the commit without
 GIT-1d16e42d	2026-08-02	C1	retracted	git	8f2f292c	-	#101: five author-statement fixes -- and the sixth was the same sentence in the log
 GIT-1b333145	2026-08-02	C3	corrected	git	4cccf6bf	-	R14 had a fifth member, in the same block, and it was the bullet that counts the same buckets twice
 GIT-108b7444	2026-08-02	C3	corrected	git	dccf7510	-	R14: four censuses bucketed by gate, four undercounts -- and the mode-vs-pin error is the whole class
-GIT-5e3f3f5	2026-07-04	C1	retracted	git	23853561	-	Two registry rows shipped with no ledger entry, and the commit that shipped them is GATE 11 red
+GIT-5e3f3f5	2026-07-04	C2	propagation	git	23853561	-	Two registry rows shipped with no ledger entry, and the commit that shipped them is GATE 11 red
 GIT-2a2e9708	2026-07-04	C1	retracted	git	316c6581	-	Two blockers: a garbled fix of my own, and a spec whose first sentence its own body refutes
 GIT-1165a765	2026-08-02	C3	corrected	git	0c33faeb	-	SAMPLED drain-2's e8ae354c: its own no-restated-numbers fix reintroduced the shape one level up
 GIT-2e36f23a	2026-08-02	C3	off-by	git	e8ae354c	-	SAMPLED drain-1's R12 claim: the refusal understated its own denominator, and a second number never closed its arithmetic
 GIT-3a3ea1a5	2026-08-02	C3	correction	git	7de4ab90	-	R12: the unstamped number class swept and REFUSED — 0 stale of 7, and three of them were never invisible
 GIT-8cf59cb	2026-08-02	C1	retraction	git	29cc89f8	-	"Eight rules" counts literature rules, not distinct facts -- r3 and p1c4 are one predicate
 GIT-897ff62	2026-08-02	C4	hedge	git	e9490e16	-	Four summary layers asserted more than their own bodies do, and a header quoted McKenna against his own data
-GIT-69bf0a1	2026-08-02	C1	retracted	git	41cad59a	-	Five date-stamped MEASURED numbers had rotted, and two of them were the file disagreeing with itself
+GIT-69bf0a1	2026-08-02	C3	superseded	git	41cad59a	-	Five date-stamped MEASURED numbers had rotted, and two of them were the file disagreeing with itself
 GIT-2ea88eba	2026-08-02	C3	correction	git	62df1f47	-	SAMPLED drain-1's R8 claim and it was off by a function boundary — in the block about stale pointers
 GIT-5238759	2026-08-02	C1	withdrawn	git	9f3a6895	-	R9 measured and REFUSED; R5' DECIDED and declined; one stale measurement fixed on the way
 GIT-2df2bdc4	2026-05-05	C4	qualifies	git	183d1187	-	R8: solve.c's stale-self-pointer census had a SIXTH site, and the five-count shipped without its filter
@@ -4678,7 +4682,6 @@ GIT-1490e8b3	2026-08-02	C4	caveat	git	29b76b7b	-	The helper's own strength tally
 GIT-312387e6	2026-08-02	C3	corrected	git	32d8885a	-	A declaration table whose only machine-read fact was "this string exists somewhere"
 GIT-23f98b19	2026-08-02	C4	caveat	git	23e9fd3c	-	Instruments table: a caller count is NOT a grep — caveat (4)'s premise, measured
 GIT-23d87da7	2026-08-02	C3	corrections	git	d4773cc5	-	SOLVE_C_CLI: name the symbol, not the line — 4 measured-stale source citations
-GIT-18150289	2026-08-02	C1	retract	git	4b67bafb	-	Phase-4: five "measured at its consumption site" pointers all pointed elsewhere
 GIT-e36d3c0	2026-08-02	C3	corrections	git	b4442cfd	-	GATE 15's own first row set contained the blind spot its caveat declares
 GIT-3370bf95	2026-08-02	C3	off-by	git	38387afd	-	A negative control that stayed green proved nothing about why
 GIT-27dd028c	2026-08-02	C4	caveat	git	d8b94054	-	A fire-proof confirmed its own injection with a string its own source line supplied
@@ -4690,7 +4693,7 @@ GIT-298a8ef4	2026-08-02	C1	retracted	git	bc31661e	-	Two of the eight proven C1 c
 GIT-201d990d	2026-08-02	C3	corrections	git	834448a2	-	Two decisions were measured rather than taken, and the measurements are now where the decisions are
 GIT-3b22160e	2026-08-02	C2	propagation	git	2231e5e0	-	GATE 12 checks the table's shape; nothing asked whether the row exists at all
 GIT-17dad322	2026-08-02	C3	corrections	git	fbdbe266	-	A discarded save is now recoverable, and six fire-proofs stop opting themselves out
-GIT-30261516	2026-08-02	C1	retracted	git	c7378586	-	The open-list header overstated its own backlog by 57%
+GIT-30261516	2026-08-02	C3	corrected	git	c7378586	-	The open-list header overstated its own backlog by 57%
 GIT-24b8c08b	2026-08-02	C1	retraction	git	610b9fb4	-	A registry row appended without a trailing newline is registered and never checked
 GIT-270afcbc	2026-08-02	C4	qualifier	git	a59810e2	-	A6 is now a decision against data: no re-rounded escape exists, and widening costs ~60 false fires
 GIT-75e6c41	2026-08-02	C2	scope note	git	43be7584	-	Four more normalising gates now say what they erase and what they let through (A2)
@@ -4698,7 +4701,7 @@ GIT-2ac8ef7d	2026-08-02	C1	retracted	git	9b11bcd5	-	A retracted FIGURE could be 
 GIT-114e44d0	2026-07-26	C3	correction	git	1b50cf7e	-	The axiom sets in lean/README came from builds, not from the directives (B1)
 GIT-19cb355e	2026-07-10	C1	retracted	git	2ac589eb	-	The figure registry was seeded from revision rows, so it missed the bodies
 GIT-3b6f308c	2026-08-02	C1	retracted	git	29d83a1b	-	GATE 6 could not see a retracted STATISTIC annotated onto a plot (item A8)
-GIT-e6ce169	2026-08-02	C1	retracted	git	00c0db06	-	Two TRs had their newest revision row prepended, and nothing could see it
+GIT-e6ce169	2026-08-02	C3	corrected	git	00c0db06	-	Two TRs had their newest revision row prepended, and nothing could see it
 GIT-3e8fc87	2026-08-02	C1	retract	git	3619aaa5	-	Seven more gates reported PASS on an input that was not there
 GIT-121896d7	2026-08-02	C3	correction	git	2533bc89	-	Phase-4 of my own batch: GATE 3b masked wrapped figures, and over-claimed once
 GIT-f8d9463	2026-08-02	C1	retracted	git	5b33e14c	-	doc_gates GATE 3b: a retracted STATISTIC was invisible to every gate
@@ -4720,7 +4723,7 @@ GIT-2ab90e6b	2026-08-02	C1	retracted	git	14d87519	-	All 11 report covers promise
 GIT-1caac9e7	2026-08-02	C3	correction	git	1134f26d	-	d7 was called "a genuine extremal property"; its eight slots are King Wen's own
 GIT-1ed3f7e3	2026-08-01	C1	withdrawn	git	f3cde8fe	-	Five dead "CRITIQUE.md Q1" pointers, and the gate that could not see them
 GIT-12ff486	2026-08-01	C3	corrections	git	b0ee2f8b	-	GATE 8 compared one direction only, so a DELETED line passed as "matches exactly"
-GIT-205219ed	2026-08-01	C1	retracted	git	91129a4e	-	Same-day re-review of the 2026-08-01 fix campaign: 7 defects the fixes introduced
+GIT-205219ed	2026-08-01	C2	propagate	git	91129a4e	-	Same-day re-review of the 2026-08-01 fix campaign: 7 defects the fixes introduced
 GIT-206b3a05	2026-08-01	C3	renumbering	git	9d27bfa5	-	GATE 5: make the anchor the key, so a suppression cannot outlive its sentence
 GIT-23071797	2026-08-01	C2	propagated	git	01a08d54	-	docs: solve.c sweep — correct 6 format/CLI claims that contradict the code
 GIT-2ff9daee	2026-04-19	C2	scope note	git	bd298a31	-	recover wkmoa12se undelivered units: adjudicate 74 findings, apply 16

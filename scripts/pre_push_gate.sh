@@ -206,7 +206,7 @@ Z40=0000000000000000000000000000000000000000
 PREPUSH_ENV_ALLOW="ROAE_PREPUSH_RECORD ROAE_PRIVATE_DIR ROAE_REVIEW_QUEUE TMPDIR PATH HOME _PPG_WORKER_OF _PPG_SUP_FLAG ROAE_HEAVY_LOCK ROAE_HEAVY_LOCK_HELD GIT_CONFIG_COUNT"   # Q-997: the two are set by this hook's own supervisor (see the end of this file); an inherited value is overwritten or fails closed. Q-1032: the heavy-gate lock's path and its held marker only order runs; neither can change a verdict. Q-1156 round 3 (R5): GIT_CONFIG_COUNT is git's own count of the config entries the push inherited; the inventory leg reads it to add its identity rule after them, and git reads it on every call
 PREPUSH_ENV_DROP="CITGATE_BASE SHAFAIL_SEEN TOK _DG_WORKER_OF _DG_SUP_FLAG"   # Q-997: doc_gates.sh's supervisor sets both for its own worker
 # Named entries: inherited reads whose names belong to no family below.
-PREPUSH_ENV_REFUSE_NAMES="ATLAS BATTERY BIN SOLVE MUT ROWRC C2C3_FORCE_STDLIB CMI_KEEP_LOGS REDACT_FILE
+PREPUSH_ENV_REFUSE_NAMES="ATLAS BATTERY BIN SOLVE MUT ROWRC C2C3_FORCE_STDLIB CMI_KEEP_LOGS REDACT_FILE REGADD_FILE
   CORPUS_RC DOC_CTX STRICT_FRAG CHAIN_BUDGET CHAIN_MODE PROVE_CONFIG_TIMEOUT LC_LAYERS_COMPLETE LC_RESUME
   _DG_SRC ATLAS_PORTABILITY_TIMEOUT"
 # Families (shell glob patterns, matched with `case`; never pathname-expanded).

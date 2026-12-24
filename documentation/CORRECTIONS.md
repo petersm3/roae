@@ -50294,3 +50294,33 @@ CX-37M-D follow the new legs (their pinned output, fixture count and the caller-
 Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5).
 OpenAI Codex (gpt-6.3-astra) found the Q-1299 forms; it has not reviewed this change. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37M-I — the corrections inventory filed 18 commits as withdrawals because their messages named a file whose name holds the word (scripts/corrections_inventory.sh, documentation/CORRECTIONS_INVENTORY.tsv)
+
+**2026-12-22.** **Source.** Backlog Q-1298, found by Claude Fable 5.2 (`claude-fable-5-2`) in round 1 of the
+Q-1291 work; an earlier draft was stopped for five rulings, which Fable gave on 2026-12-22.
+
+- **What was wrong.** `scripts/corrections_inventory.sh` files a commit as C1 (a withdrawal) when the C1 pattern
+  matches anywhere in its message. The pattern also matched inside file and function names: the phrase and figure
+  registries' file names, a gate function's name, a selftest name. 18 commit rows of
+  `documentation/CORRECTIONS_INVENTORY.tsv` were C1 for no other reason.
+- **The fix, for commit rows only.** A C1 token inside a word that holds `_` or ends in a known file extension is
+  skipped, and the search goes on. One exception keeps five real withdrawals: when the commit adds a data row to
+  one of the two registries (more data lines in than out; comment lines are not data), a token inside a
+  registry's name counts. 64 commits add such a row; five of them have the registry's name as their only C1
+  token, and they keep their class. Document rows are not changed: a line of a document that says a wording "is
+  registered" in the registry has no commit to ask, so the name still counts there.
+- **Effect on the published table.** 18 commit rows change: 14 move from C1 to C3, 2 from C1 to C2, and 2 leave
+  the table because they carry no other class token: `GIT-11dec9dc` (commit `c22c0874`) and `GIT-18150289`
+  (commit `4b67bafb`). No id of a staying row, no date and no document row changes. No id of the 18 is cited
+  anywhere else in the public tree. By class, against the old code on the same history: C1 has 18 rows fewer, C3 has 14 more, C2 has 2 more, C4 is unchanged, and the table has 2 rows fewer.
+
+**Stated limits, kept on purpose.** A document line that only points at a registry is still C1. A negation or a
+gate's name among the C1 commit rows still counts. The same name rule is not applied to the other three classes, nor to document rows. Measured on the tree of commit `56cd278d` with this change applied: on commit rows in all four classes it would take 102 more rows out of the table, and on every row it would take 411 out. That is a decision about the published table, not a fix.
+
+**Tests.** The script's self-test has known answers `Q-1298 a` to `q`, including the four commits that add a
+registry row and two that do not, read from the real history; with the old code 10 of them fail. 20 neighbour
+mutants, listed before any was run, each fail at least one.
+
+Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5).
+OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
