@@ -65524,7 +65524,7 @@ class TestBatchQ1049R3(unittest.TestCase):
         ('D668c', CI, "3/4 — so the exception traces to the classical opening",
          "3/4 — so, for King Wen's pair order, the exception traces to the classical opening"),
         ('D668d', CD, "so the exception is forced by the classical opening",
-         "so, for King Wen's pair order, the exception is forced by the classical opening"),
+         "so, for King Wen's pair order, the exception is forced by the received opening orientation"),
         ('D674', T1, "reproduce the published digits.]**\n",
          "prints each first-wave fraction of §2 to the digits shown there, and its `R-C4 gender/valence <=2 viol` mass, 0.000088"),
         ('D678', T1, "KW-value reproduction: `solve.py --registry-verify`;",
@@ -96128,6 +96128,218 @@ class TestEdgeInputsRefusedVizQ424Roae(unittest.TestCase):
             "A file that holds fewer than two records prints `ERROR:` and exits 1 as well, and writes no figure"), 1)
 # end class TestEdgeInputsRefusedVizQ424Roae (CX-37L-J)
 
+
+
+# Neighbour mutants for TestOpeningAndResumeThreadWording, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R03  each of the three rewordings put back (the old text in place of the new), one at a time
+#   O01  "forced by the classical opening" appended at the end of CLAIMS_DECIDED.md, outside the place
+#   O02  "the resume paths assume 128" appended at the end of TR3_REPRODUCIBLE_ENUMERATION.md
+#   E01  "(exit 34)" written "(exit 32)" in TR-3 line 393
+#   E02  the SOLVE_C_CLI.md link on TR-3 line 393 written without "../documentation/" (a broken relative path)
+#   E03  "unchanged" taken out of the TR-3 line 350 comment
+#   S01  a blank line inserted above TR-3 line 350 (both TR-3 places move down one line)
+#   W01  one word of the line above the CLAIMS_DECIDED.md place changed ("independently rebuilt" becomes
+#        "independently built"; the window is the place and one line each side)
+#   W02  one word of the line below TR-3 line 350 changed ("SOLVE_DEPTH=3" becomes "SOLVE_DEPTH=4")
+#   W03  one word of the line below TR-3 line 393 changed ("every other canonical" becomes "each other canonical")
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+# Controls (none reported): C01 a word appended to TR-3 line 360 (outside both TR-3 windows); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to CLAIMS_DECIDED.md.
+class TestOpeningAndResumeThreadWording(unittest.TestCase):
+    """Backlog Q-1379 and Q-1384 (CX below): CLAIMS_DECIDED.md line 48 says the received opening orientation, not the
+    classical opening; TR-3 lines 350 and 393 say to keep one thread count across a resume, not that the resume
+    paths assume 128. Exact pins for that change, and nothing more. Every file is read as bytes and decoded as UTF-8
+    with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens,
+    so a renumbering of the id at push time needs only the constants changed. A pinned text that already holds one
+    of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the three changed lines, the sha256 of that line together with the line above and the
+        line below, at those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true (solve.c's resume-shape contract is tested elsewhere, by name
+    test_d1385_a_stamp_without_threads_is_a_contract_violation); how a page renders; any line outside the pinned
+    windows, apart from the ABSENT phrases; any other file. CANONICAL_HASHES.md line 457 is not pinned here.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2
+    (CLAIMS_DECIDED.md line 48 and TR-3 line 393; TR-3 line 350 is the lane's)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37L-K", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    CD = "documentation/CLAIMS_DECIDED.md"
+    TR3 = "reports/TR3_REPRODUCIBLE_ENUMERATION.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
+        (CD, 48, "9ede2b9a3acf8c08d0119ae8dc1c7f8e206c0e264e5ad5092b998b89c9b27b17"),
+        (TR3, 350, "09e5c0851d4142d2ef45e6e5078057c22b1d5f8be56455dac70a9162689f831d"),
+        (TR3, 393, "134a152b8d02aaf8b5a9b6d8d8a74484d926ce890fe8e4f7bd3b79c70470661c"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (CD, "forced by the classical opening"),
+        (TR3, "assume 128"),
+        (TR3, "assumed by the resume paths"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — CLAIMS_DECIDED.md said Van den Berghe's exception is forced by the \"classical\" opening",
+         "3c138bb4fc8cc65244c50ad6381c92c15383f7d8f589d22f9433ba9473e70f47"),
+        (HIST, "## %DATE% — \"classical opening\" and \"assume 128\": three sentences put back",
+         "3aeb53bed24eb70790be08324c1f65358a4814696fa621ddef457de606dfc137"),
+    )
+    REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
+        (CD, "the exception is forced by the received opening orientation, not by pair geometry alone",
+         "the exception is forced by the classical opening, not by pair geometry alone"),
+        (TR3, "was used; keep SOLVE_THREADS unchanged across a resume, see below)",
+         "was used; 128 threads assumed by the resume paths)"),
+        (TR3, "(the merge dedup is order-stable). Keep one thread count for the whole of a run that may be evicted and "
+              "resumed: with `SOLVE_DFS_CHECKPOINT=1` the solver by default refuses (exit 34) to resume a live "
+              "frontier at a different thread count ([SOLVE_C_CLI.md](../documentation/SOLVE_C_CLI.md), the "
+              "resume-shape contract).",
+         "(the merge dedup is order-stable), but the eviction-recovery and resume paths assume 128."),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, n, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _word(self, tree, rel, n, old, new):
+        lines = tree[rel].split("\n")
+        self.assertIn(old, lines[n - 1], "mutant precondition: %s line %d holds %r" % (rel, n, old))
+        lines[n - 1] = lines[n - 1].replace(old, new, 1)
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        M.append(("O01", lambda t: t.__setitem__(self.CD, t[self.CD] + "forced by the classical opening\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.TR3, t[self.TR3] + "the resume paths assume 128\n")))
+        M.append(("E01", lambda t: self._word(t, self.TR3, 393, "(exit 34)", "(exit 32)")))
+        M.append(("E02", lambda t: self._word(t, self.TR3, 393, "(../documentation/SOLVE_C_CLI.md)",
+                                              "(SOLVE_C_CLI.md)")))
+        M.append(("E03", lambda t: self._word(t, self.TR3, 350, "SOLVE_THREADS unchanged across",
+                                              "SOLVE_THREADS across")))
+
+        def s01(t):
+            lines = t[self.TR3].split("\n")
+            lines.insert(349, "")
+            t[self.TR3] = "\n".join(lines)
+        M.append(("S01", s01))
+        M.append(("W01", lambda t: self._word(t, self.CD, 47, "independently rebuilt", "independently built")))
+        M.append(("W02", lambda t: self._word(t, self.TR3, 351, "SOLVE_DEPTH=3", "SOLVE_DEPTH=4")))
+        M.append(("W03", lambda t: self._word(t, self.TR3, 394, "every other canonical", "each other canonical")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "the received opening orientation", "the received opening", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "one thread count", "one thread setting", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nSMALLDOCS1_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.TR3, 360, lambda l: l + " later")                      # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.CD] = t[self.CD] + "A later line.\n"                                 # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestOpeningAndResumeThreadWording
 
 
 if __name__ == "__main__":

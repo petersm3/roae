@@ -347,7 +347,7 @@ exactly as published (copy them verbatim — do *not* re-derive the per-cell bud
 ./solve --validate-launcher-config 560T 3536157207
 ./solve --canonical-config 560T --full     # emit the sha-determining env vars
 
-# 1. enumerate (a 128-core Spot VM with 256 GB RAM was used; 128 threads assumed by the resume paths)
+# 1. enumerate (a 128-core Spot VM with 256 GB RAM was used; keep SOLVE_THREADS unchanged across a resume, see below)
 SOLVE_DEPTH=3 SOLVE_NODE_LIMIT=560000000000000 SOLVE_PER_SUB_BRANCH_LIMIT=3536157207 \
 SOLVE_DFS_ITERATIVE=1 SOLVE_DFS_CHECKPOINT=1 SOLVE_THREADS=128 \
 SOLVE_SKIP_AUTOMERGE=1 ./solve            # shards to disk; after an eviction, re-run this same command in the same directory with `SOLVE_SKIP_IOPS_CHECK=1` added (the cold-cache IOPS probe otherwise refuses with exit 31; the disk was validated at first launch): each completed cell is skipped (its .dfs_state is written when it reaches its budget); a cell that was in progress is re-walked
@@ -390,7 +390,7 @@ Expected result: **10,525,271,997 records**, **336,808,703,936 bytes** — the b
 compare it against `gzip -dc solutions.bin | wc -c`, not `ls -l`. Expected effort, so nobody starts
 this unaware: ~**171.5 h** enumeration wall time on a 128-vCPU Spot instance (including ≈52 h of eviction-defer windows; ⚠ clause added 2026-09-25) plus ~**18 h 42 m** for the
 merge on a 16-vCPU Standard instance, and ~4 TB of fast scratch for shards. `SOLVE_THREADS` is not
-sha-determining (the merge dedup is order-stable), but the eviction-recovery and resume paths assume 128.
+sha-determining (the merge dedup is order-stable). Keep one thread count for the whole of a run that may be evicted and resumed: with `SOLVE_DFS_CHECKPOINT=1` the solver by default refuses (exit 34) to resume a live frontier at a different thread count ([SOLVE_C_CLI.md](../documentation/SOLVE_C_CLI.md), the resume-shape contract).
 Per-anchor parameters for every other canonical: [CANONICAL_HASHES.md §Reproducibility
 parameters](../documentation/CANONICAL_HASHES.md#reproducibility-parameters).
 - Canonical registry + per-anchor reproduction parameters: [documentation/CANONICAL_HASHES.md](../documentation/CANONICAL_HASHES.md)

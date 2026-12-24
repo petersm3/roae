@@ -48807,3 +48807,54 @@ regenerate byte-identical. The published runs of the partition check gave three 
 
 Found and measured by Claude Fable 5.2 (`claude-fable-5-2`), whose review gave each fix. Built in a Claude Opus 5.5
 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-K — CLAIMS_DECIDED.md said Van den Berghe's exception is forced by the "classical" opening, which the same row calls not classically attested; TR-3 said the resume paths assume 128 threads, where the solver checks that a resume keeps the interrupted run's thread count (documentation/CLAIMS_DECIDED.md; reports/TR3_REPRODUCIBLE_ENUMERATION.md; tests.py)
+
+**2026-12-24.** **Source.** Two findings of Claude Fable 5.2. The CLAIMS_DECIDED.md place is a sibling that a Claude
+Opus 5.5 lane saw and left alone; Fable gave its new wording in a final read (backlog Q-1379). The TR-3 places are
+siblings that Fable named in another final read, of a fix to the same clause in CANONICAL_HASHES.md (backlog Q-1384).
+
+**What was published, and what it says now.**
+- **CLAIMS_DECIDED.md line 48 (Q-1379).** The Van den Berghe row said that "for King Wen's pair order, the exception
+  is forced by the classical opening, not by pair geometry alone". Earlier in the same row, the (63, 0) opening is
+  "definitional, not classically attested". So "classical" claims an attestation the row denies. The clause now reads
+  "the exception is forced by the received opening orientation, not by pair geometry alone". It is the same reading
+  as the CITATIONS.md sentence that OpenAI Codex's final review charged (F03-H02#11, F03-004#5). The wording is
+  Fable's.
+- **TR-3, §Verification Guide, line 393 (Q-1384).** "`SOLVE_THREADS` is not sha-determining (the merge dedup is
+  order-stable), but the eviction-recovery and resume paths assume 128." No resume code assumes 128. Since
+  2026-07-17, a run with `SOLVE_DFS_CHECKPOINT=1` stamps its thread count and depth in `resume_contract.txt`. Over a
+  live `*.dfs_state` frontier, a run whose thread count or depth differs from the stamp exits with status 34, unless
+  `SOLVE_RESUME_SHAPE_OVERRIDE=1` is set (`solve.c`, `resume_contract_check_and_stamp`; SOLVE_C_CLI.md, the
+  `SOLVE_DFS_CHECKPOINT` row and exit status 34). The count it holds a resume to is the interrupted run's, and 128 is
+  only the count the recipe sets. After the first clause, the line now reads: "Keep one thread count for the whole of
+  a run that may be evicted and resumed: with `SOLVE_DFS_CHECKPOINT=1` the solver by default refuses (exit 34) to
+  resume a live frontier at a different thread count ([SOLVE_C_CLI.md](../documentation/SOLVE_C_CLI.md), the
+  resume-shape contract)." The sentence is Fable's wording for the CANONICAL_HASHES.md clause; only the link path is
+  changed.
+- **TR-3, the comment on step 1 of the 560T recipe, line 350 (Q-1384).** "(a 128-core Spot VM with 256 GB RAM was
+  used; 128 threads assumed by the resume paths)". It now reads "(... was used; keep SOLVE_THREADS unchanged across a
+  resume, see below)". This wording is the build lane's.
+
+**Sibling search.** `git grep -n -F -e 'assume 128' -e 'assumed by the resume paths' -e 'forced by the classical
+opening' -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md' ':!tests.py' ':!*.tsv'`. On the parent
+tree it prints the three lines above and two more. TR-1's v1.16 revision row (line 590) records the change of
+2026-07-26 in the words of that day; it is a dated record of an earlier version and is left as it stands.
+CANONICAL_HASHES.md line 457 is not changed here. On this tree the search prints only those two lines. The files left
+out of the search are records, not pages: this ledger, HISTORY.md, tests.py and the `.tsv` registries.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No solver code: its
+behaviour is described, not altered. No line is added to or removed from any page, so no line citation moves. No
+dated note is put on any page, and TR-3's revision table gains no row; this entry is the record.
+
+**Tests.** `TestBatchQ1049R3` (CX-37C-C) pinned the CLAIMS_DECIDED.md line 48 fragment as "… the exception is forced
+by the classical opening"; its pinned new fragment now ends "… is forced by the received opening orientation", and
+its old fragment is unchanged. `TestOpeningAndResumeThreadWording` is new. It pins each of the three changed lines
+with the line above and the line below, requires that each withdrawn phrase occur nowhere in its file, and pins this
+entry and its HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and controls (none
+may be). It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which gave the
+CLAIMS_DECIDED.md wording and the TR-3 line 393 sentence. The earlier charges named above are OpenAI Codex's
+(gpt-6-astra, final review). Built in a Claude Opus 5.5 lane (claude-opus-5-5), which wrote the TR-3 line 350
+comment. OpenAI Codex has not reviewed this change.

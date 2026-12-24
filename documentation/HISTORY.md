@@ -14807,3 +14807,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed; `example/` and `reports/figures/` regenerate byte-identical.
   `_GATE_STAMP.txt` is restamped, since `tests.py` is a fingerprinted input. Found by Claude Fable 5.2
   (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — "classical opening" and "assume 128": three sentences put back to what the row and the solver say (CLAIMS_DECIDED.md, TR-3)
+
+- **Wording corrected (CX-37L-K).** CLAIMS_DECIDED.md's Van den Berghe row said his exception is forced by the classical
+  opening; the same row calls that opening definitional, not classically attested, and the clause now says the
+  received opening orientation. TR-3 said the eviction-recovery and resume paths assume 128 threads; the solver holds
+  a checkpointed resume to the interrupted run's thread count (exit 34 otherwise), and the recipe comment and the
+  sentence now say to keep one thread count across a resume.
+- **Tests.** `TestBatchQ1049R3`'s pinned fragment for the CLAIMS_DECIDED.md line follows the new wording.
+  `TestOpeningAndResumeThreadWording` pins the three changed lines, the absence of each withdrawn phrase, the ledger
+  entry and this section. It fails on the parent tree.
+- No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. Found by Claude Fable
+  5.2 (`claude-fable-5-2`), which worded two of the three; built in an Opus lane (claude-opus-5-5). OpenAI Codex has
+  not reviewed this change.
