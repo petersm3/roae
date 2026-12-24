@@ -51093,3 +51093,47 @@ nowhere on the three pages, and pins this entry and its HISTORY.md section. It f
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-R — nine sentences of this file and of HISTORY.md said more, or other, than a test checks; the tests' docstrings were corrected in 5cd5f488 (documentation/CORRECTIONS.md; documentation/HISTORY.md; tests.py)
+
+**2026-12-24.** **Source.** A read of the tests.py docstrings against the code (Claude Fable 5.2, claude-fable-5-2).
+The docstrings were corrected in `5cd5f488`. The entries and sections named below stay as written; this entry
+narrows them. No existing test, count, figure or verdict changed.
+
+- **CX-37H-Q and the 2026-12-15 HISTORY.md section** say `TestDistributionalNotesQ1280Q1284` applies "five
+  controls". It applies four (C2 to C5). The thirty-two mutants are right.
+- **CX-37I-F** says each new number of the fresh-machine section is "tied in the test to the log value it came
+  from". No assertion reads the log value recorded in each row. For the two run times, the three GiB figures,
+  the resident size and the skip total, the arithmetic is recomputed on constants written in the test; the other
+  eight rows have no arithmetic. That each number occurs once in the section is checked.
+- **CX-37I-F** says the member of the optional set is "written in the test by index". It is written by name.
+- **The 2026-11-16 HISTORY.md section (batch Q1065S)** says `TestQ1065SkipAllowlist` "holds each rule with a
+  mutant". Thirteen refusals have a mutant. Ten red cases are asserted to fail and have no mutant: a dropped or
+  stray block line (two cases), the OK-line count, two blocks, a non-Q row, a four-field row, a row listed twice,
+  the xfail literal, an old-version record and a malformed digest.
+- **CX-37C-O** says a structural check holds "that every `SKIPPED` line counts". That check reads the 23
+  unconditional lines of the 26 in the `--analyze` block that hold the word. The two checkpoint lines printed
+  through a ternary are counted at the end of the block; that path is held by
+  `test_d1427_checkpoint_read_failure_is_not_a_table`.
+- **CX-37F-B** says "the patterns are tied to solve.py's money-mode format strings". Five of the six are. The
+  `usd_per_hour`/`budget_usd` key pattern is tied to nothing in solve.py.
+- **CX-37C-Q** says each row has "an unplanted control". For rows D1079, D1080, D1056 and D1043 the control is
+  the same planted input with the listing tool working, and it must show that the leg reached the site.
+- **CX-37G-S** says `TestBatchQ1163` "checks each note against the code". The F7 note, a commit date, has no
+  binding test.
+- **CX-37C-V and the 2026-11-14 HISTORY.md section (batch Q1134)** say `TestBatchQ1134` checks each note against
+  the atlas and receipts. n2, n4 and n5 are recomputed from the atlas and n3 and n9 from a receipt or evidence
+  file; n1 and n8 are computed from constants in the test; n6 and n11 require the note and the sites it names,
+  with nothing recomputed.
+
+In every case the checks that exist are sound; what was wrong is the description.
+
+**Tests.** `TestQ1404LedgerNarrowsDocstringClaims` is new. It pins this entry and its HISTORY.md section, requires
+that each narrowed sentence still stand in the entry or section named above, and that each corrected docstring
+phrase occur once in tests.py outside the class. In memory it applies neighbour mutants (each must be reported)
+and controls (none may be). It fails on the parent tree.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the corrected docstrings, which gave this entry's
+text. Built in a Claude Opus 5.5 lane (claude-opus-5-5), which measured the ten red cases and the 23 of 26 lines
+again on the tree it is built on. OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
+Anthropic).

@@ -104693,6 +104693,230 @@ class TestDocapySweepFixes(unittest.TestCase):
 
 # end class TestDocapySweepFixes
 
+# Neighbour mutants for TestQ1404LedgerNarrowsDocstringClaims, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   T01-T11  each corrected docstring phrase (DOCSTRINGS, in order) put back to its earlier wording, one at a time
+#   D01  a second copy of the first DOCSTRINGS phrase appended to tests.py, outside this class
+#   N01-N11  one word of each narrowed sentence (NARROWED, in order) changed inside its entry or section
+#   N12  a second copy of the CX-37C-O heading appended to the ledger (the named entry is no longer one place)
+#   L01  one word of this entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the entry's date written as the literal token <DATE>; L04 the TDOC sha written as the literal token <TDOC>
+#   H01  one word of the HISTORY.md section changed; H02 a second copy of its heading appended to HISTORY.md
+# Controls (none reported): C01 a later "## " section appended to the ledger and to HISTORY.md; C02 a later line
+# appended to tests.py; C03 one word changed in the CX-37J-U entry, which this class does not name.
+class TestQ1404LedgerNarrowsDocstringClaims(unittest.TestCase):
+    """Q-1404 (CX below): nine sentences of CORRECTIONS.md and HISTORY.md repeated test-docstring claims that the
+    TDOC commit corrected; this entry narrows them. Exact pins for that change, and nothing more. Every file is
+    read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id, the date and the
+    TDOC commit's short sha (CX, DATE, TDOC) are written as fixed tokens, so a renumbering of the id or a re-made
+    TDOC commit at push time needs only the constants changed. A pinned text that already holds one of the tokens
+    in its literal form matches no pin.
+    What is asserted:
+    (1) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section;
+    (2) NARROWED: each sentence the entry narrows still stands, as a pinned phrase inside the entry or section the
+        entry names (that heading occurs once at the start of a line; the phrase occurs in its text);
+    (3) DOCSTRINGS: each corrected docstring phrase the entry describes occurs exactly once in tests.py outside
+        this class and the comment block above it.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; that a docstring matches its code (the TDOC read did that); any other
+    line of the narrowed entries; any other file.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE, TDOC = "CX-37M-R", "2026-12-24", "5cd5f488"   # filled at push time, here and nowhere else in this class
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    TESTS = "tests.py"
+    OWN = ("\n# Neighbour mutants for TestQ1404LedgerNarrowsDocstringClaims, listed before the class.\n",
+           "\n# end class TestQ1404LedgerNarrowsDocstringClaims\n")
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% %TDOC% for the constants, sha256)
+        (LEDGER, "## %CX% — nine sentences of this file and of HISTORY.md said more, or other, than a test checks",
+         "b4e63f64c0a2cd94b3af9dd5b63960ef8ffcc24fb278b7baf0647ede5365491a"),
+        (HIST, "## %DATE% — nine ledger sentences that said more than a test checks are narrowed",
+         "5cfe39a592c15d520946dc738f0fd985f7562734a59adc8a1b4eb8bfae8d8bbb"),
+    )
+    NARROWED = (   # (file, heading of the named entry or section, a phrase of the narrowed sentence, a word in it)
+        (LEDGER, "## CX-37H-Q —", "and five controls, none reported", "five"),
+        (HIST, "## 2026-12-15 — DISTRIBUTIONAL_ANALYSIS.md", "in-memory mutants and five controls.", "five"),
+        (LEDGER, "## CX-37I-F —", "the log value it came from", "log"),
+        (LEDGER, "## CX-37I-F —", "written in the test by index", "index"),
+        (HIST, "## 2026-11-16 — batch Q1065S", "`TestQ1065SkipAllowlist` holds each", "holds"),
+        (LEDGER, "## CX-37C-O —", "a structural check that every `SKIPPED` line counts", "every"),
+        (LEDGER, "## CX-37F-B —", "the patterns are tied to solve.py's money-mode format strings", "tied"),
+        (LEDGER, "## CX-37C-Q —", "each row's planted input, an unplanted control,", "unplanted"),
+        (LEDGER, "## CX-37G-S —", "It also checks each note against the code", "each"),
+        (LEDGER, "## CX-37C-V —", "checks each note against what it describes", "describes"),
+        (HIST, "## 2026-11-14 — batch Q1134", "checks each note against the atlas and", "atlas"),
+    )
+    DOCSTRINGS = (   # (corrected phrase, its earlier wording for the T mutants)
+        ("controls (C2 to C5), none reported.", "controls, none reported."),
+        ("records the log value the number came from, for the reader; no assertion reads it.",
+         "the log value it came from by the arithmetic that turns one into the other;"),
+        ("here by name beside the reason", "here by index"),
+        ("MUTANTS: thirteen refusals", "MUTANTS: each refusal removed from a"),
+        ("line of the --analyze block (23 on this tree)", "line of the --analyze block, and the other"),
+        ("the five text patterns are tied to the format strings in solve.py (the usd_per_hour/budget_usd key",
+         "each pattern is tied to the format strings in solve.py, a money-mode copy of the published"),
+        ("the same input with the listing working, which must show that the leg reached the site.",
+         "each has an unplanted control that stays green."),
+        ("for D1056 the control is the same corpus with sed working", "and the unplanted corpus stays green."),
+        ("for D1043 the control is the same input with sort working", "green. Developed with AI assistance"),
+        ("the F7 note, a commit", "the binding tests check what each note says against the code"),
+        ("n11 require the note and the sites it names, with nothing recomputed.",
+         "recomputes what its note states from the published atlas or receipt, then requires the note."),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE).replace("%TDOC%", self.TDOC)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").replace(self.TDOC, "<TDOC>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>", "<TDOC>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.LEDGER, self.HIST, self.TESTS):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _section(self, text, head):
+        """The text from the heading (once, at the start of a line) up to the next "\n## ", or None."""
+        if ("\n" + text).count("\n" + head) != 1:
+            return None
+        i = ("\n" + text).index("\n" + head)
+        j = text.find("\n## ", i)
+        return text[i:] if j < 0 else text[i:j]
+
+    def _outside(self, text):
+        """tests.py without this class and the comment block above it (an empty string if either marker is not
+        there exactly once, so that every DOCSTRINGS count fails)."""
+        a, b = self.OWN
+        if text.count(a) != 1 or text.count(b) != 1 or text.index(a) > text.index(b):
+            return ""
+        return text[:text.index(a)] + text[text.index(b) + len(b):]
+
+    def _problems(self, tree):
+        P = []
+        for rel, head, want in self.SECTIONS:
+            sec = self._section(tree[rel], self._fill(head))
+            if sec is None:
+                P.append("SECTION heading is not once at a line start in %s: %r" % (rel, self._fill(head)))
+            elif self._sha(sec) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, self._fill(head)))
+        for rel, head, phrase, _ in self.NARROWED:
+            sec = self._section(tree[rel], head)
+            if sec is None:
+                P.append("NARROWED heading is not once at a line start in %s: %r" % (rel, head))
+            elif phrase not in sec:
+                P.append("NARROWED phrase not in %s %r: %r" % (rel, head, phrase))
+        out = self._outside(tree[self.TESTS])
+        for phrase, _ in self.DOCSTRINGS:
+            k = out.count(phrase)
+            if k != 1:
+                P.append("DOCSTRING phrase occurs %d time(s) in tests.py outside this class: %r" % (k, phrase))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, rel, head):
+        i = ("\n" + tree[rel]).find("\n" + head)
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s: %r" % (rel, head))
+        return i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        own = self.OWN[0]
+        for k, (new, old) in enumerate(self.DOCSTRINGS, 1):
+            def t(tr, new=new, old=old):
+                i = tr[self.TESTS].find(new)
+                self.assertGreaterEqual(i, 0, "mutant precondition: phrase not in tests.py: %r" % new)
+                self.assertLess(i, tr[self.TESTS].index(own), "mutant precondition: first copy is outside the class")
+                tr[self.TESTS] = tr[self.TESTS][:i] + old + tr[self.TESTS][i + len(new):]
+            M.append(("T%02d" % k, t))
+        M.append(("D01", lambda tr: tr.__setitem__(self.TESTS, tr[self.TESTS] + "# " + self.DOCSTRINGS[0][0] + "\n")))
+        for k, (rel, head, phrase, word) in enumerate(self.NARROWED, 1):
+            def n(tr, rel=rel, head=head, phrase=phrase, word=word):
+                self.assertIn(word, phrase, "mutant precondition: the word is in the phrase")
+                i = self._sec_start(tr, rel, head)
+                self._rep(tr, rel, phrase, phrase.replace(word, word.upper(), 1), i)
+            M.append(("N%02d" % k, n))
+        M.append(("N12", lambda tr: tr.__setitem__(self.LEDGER, tr[self.LEDGER] + "\n## CX-37C-O — a copy\n")))
+
+        def l01(tr):
+            head = self._fill(self.SECTIONS[0][1])
+            self._rep(tr, self.LEDGER, "what was wrong is the description", "what was wrong is the wording",
+                      self._sec_start(tr, self.LEDGER, head))
+        M.append(("L01", l01))
+        M.append(("L02", lambda tr: tr.__setitem__(self.LEDGER, tr[self.LEDGER] + "\n" + self._fill(
+            self.SECTIONS[0][1]) + "\n")))
+
+        def l03(tr):
+            head = self._fill(self.SECTIONS[0][1])
+            self._rep(tr, self.LEDGER, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**",
+                      self._sec_start(tr, self.LEDGER, head))
+        M.append(("L03", l03))
+
+        def l04(tr):
+            head = self._fill(self.SECTIONS[0][1])
+            self._rep(tr, self.LEDGER, "corrected in `%s`." % self.TDOC, "corrected in `<TDOC>`.",
+                      self._sec_start(tr, self.LEDGER, head))
+        M.append(("L04", l04))
+
+        def h01(tr):
+            head = self._fill(self.SECTIONS[1][1])
+            self._rep(tr, self.HIST, "says\n  what holds.", "says\n  what is true.", self._sec_start(tr, self.HIST, head))
+        M.append(("H01", h01))
+        M.append(("H02", lambda tr: tr.__setitem__(self.HIST, tr[self.HIST] + "\n" + self._fill(
+            self.SECTIONS[1][1]) + "\n")))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(names), 30)
+        print("\nQ1404_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C01
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.TESTS] = t[self.TESTS] + "# a later line\n"                          # C02
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        i = self._sec_start(t, self.LEDGER, "## CX-37J-U —")                        # C03
+        self._rep(t, self.LEDGER, "the predicate code", "the predicate's code", i)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestQ1404LedgerNarrowsDocstringClaims
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

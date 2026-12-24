@@ -15377,3 +15377,15 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestDocapySweepFixes` retakes its pins on the lines without the notes, requires that CX-37M-P be named
   nowhere on the three pages, and pins the new ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-24 — nine ledger sentences that said more than a test checks are narrowed
+
+- **Ledger sentences narrowed (CX-37M-R).** Commit `5cd5f488` corrected twenty tests.py docstrings that said more,
+  or other, than their tests check. Nine sentences of CORRECTIONS.md and HISTORY.md repeated some of those claims:
+  five controls where there are four, a log value "tied in the test" that no assertion reads, "each rule with a
+  mutant" where ten red cases have none, and six more. The entries and sections stay as written; CX-37M-R says
+  what holds.
+- **Tests.** `TestQ1404LedgerNarrowsDocstringClaims` pins the entry and this section, the narrowed sentences and the
+  corrected docstring phrases. It fails on the parent tree.
+- No existing test, count, figure or verdict changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
