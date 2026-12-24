@@ -98737,6 +98737,241 @@ class TestCX37LRGateSweep2(unittest.TestCase):
 # end class TestCX37LRGateSweep2 (CX-37L-R)
 
 
+# Q-1361 neighbour mutants, listed before the class was built (each must be reported):
+#   L01 a count in the entry off by one (184 -> 185)      L02 the entry heading duplicated
+#   L03 the entry's date written as a placeholder         L04 a commit sha in the entry changed (b224b627 -> b224b628)
+#   H01 a word of the HISTORY.md section changed           H02 the HISTORY.md section heading names another row
+#   G01 expected line count off by one (184 -> 185)        G02 expected hunk count off by one (145 -> 144)
+#   G03 one commit dropped from the redaction set          G04 one citation hunk relabelled as a rewording
+#   G05 one rewording hunk dropped from the named set      G06 expected dated-on-page lines off by one (53 -> 52)
+#   G07 the census read at another tip (7af642f1^, before the file's last commit in the range)
+# Controls (none may be reported): a later CORRECTIONS.md entry and HISTORY.md section appended; a line added to
+# PERFORMANCE_HISTORY.md in the working tree (the census reads fixed commits, never the working tree).
+class TestQ1361PerformanceHistoryEditCensus(unittest.TestCase):
+    """Backlog Q-1361 (CX below): exact pins for the ledger entry and the HISTORY.md section that record a census of
+    every line of documentation/PERFORMANCE_HISTORY.md that a commit after 184e3523 replaced or removed, up to
+    97c1aa71; and, where the repository's history is present, the census itself, repeated from git at those two
+    fixed commits. Files are read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry
+    id and the date (CX, DATE) are written as fixed tokens, so a renumbering at push time needs only the constants
+    changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section;
+    (2) CENSUS (skips by name without the history): 25 commits change the file in 184e3523..97c1aa71; all 25 remove
+        or replace a line; 145 hunks remove or replace 184 lines; outside the three redaction commits, 33 hunks (53
+        lines) add a date (YYYY-MM-DD) their removed text did not hold, and the undated hunks are exactly the 19
+        citation hunks and the four rewordings, named by commit and old start line; each citation hunk changes
+        nothing outside backquoted spans (an emptied " ()" aside), and each rewording changes text outside them.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that a hunk's class is right beyond the named sets; anything about commits before 184e3523, about
+    lines added without removing any, or about how a page renders.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, for a finding of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37L-W", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PH = "documentation/PERFORMANCE_HISTORY.md"
+    BASE, TIP = "184e3523", "97c1aa71"
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — PERFORMANCE_HISTORY.md calls itself append-only, and whether it kept that contract",
+         "679b880101c56a7bc1ba41103acb17db8517b54072526809ecbe78d096c7005e"),
+        (HIST, "## %DATE% — PERFORMANCE_HISTORY.md's append-only contract measured against its history (Q-1361)",
+         "48da0d5d23a8ff2172909cd3141f950d30493eeb637dcdc177b9307d4825012a"),
+    )
+    REDACT = ("49f6f371", "828a6658", "816fd255")
+    CITE = (("6d0694c4", 84), ("6d0694c4", 379), ("6d0694c4", 1110), ("6d0694c4", 1540), ("6d0694c4", 1567),
+            ("6d0694c4", 1573), ("6d0694c4", 1589), ("2bb1a709", 1132), ("47f432c2", 1578), ("877829e2", 1578),
+            ("002aeb0f", 1578), ("5a3b2917", 1132), ("5a3b2917", 1578), ("5a3b2917", 1605), ("ba35b493", 1578),
+            ("5d7a7246", 84), ("f4179d81", 1132), ("f4179d81", 1606), ("593031d4", 84))
+    REWORD = (("d78feda8", 73), ("4d9cc323", 540), ("c6e36d5e", 715), ("c6e36d5e", 1349))
+    WANT = {"commits": 25, "replacing": 25, "hunks": 145, "lines": 184, "dated_hunks": 33, "dated_lines": 53}
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.LEDGER, self.HIST, self.PH):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def _git(self, *a):
+        r = subprocess.run(["git"] + list(a), cwd=self.ROOT, capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, "git %s failed: %s" % (" ".join(a), r.stderr[-300:]))
+        return r.stdout
+
+    def _have_history(self):
+        for c in (self.BASE, self.TIP):
+            r = subprocess.run(["git", "cat-file", "-e", c + "^{commit}"], cwd=self.ROOT, capture_output=True)
+            if r.returncode != 0:
+                return False
+        return True
+
+    def _hunks(self, tip):
+        """[(commit8, old_start, removed_lines, added_lines)] for every hunk that removes a line, and the commit count."""
+        commits = [c for c in self._git("log", "--reverse", "--format=%H", "%s..%s" % (self.BASE, tip), "--",
+                                        self.PH).split("\n") if c]
+        out = []
+        for h in commits:
+            cur = None
+            for l in self._git("diff", "-U0", h + "^", h, "--", self.PH).split("\n"):
+                m = re.match(r"^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@", l)
+                if m:
+                    cur = [h[:8], int(m.group(1)), [], []]
+                    out.append(cur)
+                elif cur is not None and not l.startswith(("---", "+++")):
+                    if l.startswith("-"):
+                        cur[2].append(l[1:])
+                    elif l.startswith("+"):
+                        cur[3].append(l[1:])
+        return len(commits), [tuple(x) for x in out if x[2]]
+
+    def _census(self, tip, redact, cite, reword, want):
+        n, hunks = self._hunks(tip)
+        D = re.compile(r"20\d\d-\d\d-\d\d")
+        got = {"commits": n, "replacing": len({h[0] for h in hunks}), "hunks": len(hunks),
+               "lines": sum(len(h[2]) for h in hunks), "dated_hunks": 0, "dated_lines": 0}
+        undated = set()
+        for c, st, rm, ad in hunks:
+            if c in redact:
+                continue
+            if set(D.findall(" ".join(ad))) - set(D.findall(" ".join(rm))):
+                got["dated_hunks"] += 1
+                got["dated_lines"] += len(rm)
+            else:
+                undated.add((c, st))
+        def bare(lines):   # the text with every backquoted span, and then every emptied " ()", taken out
+            return re.sub(r"\s+", " ", re.sub(r" \(\)", "", re.sub(r"`[^`]*`", "", " ".join(lines)))).strip()
+        P = ["CENSUS %s: got %d, want %d" % (k, got[k], want[k]) for k in sorted(want) if got[k] != want[k]]
+        for c, st, rm, ad in hunks:
+            if (c, st) in cite and bare(rm) != bare(ad):
+                P.append("CENSUS citation hunk %s -%d changes text outside backquotes" % (c, st))
+            if (c, st) in reword and bare(rm) == bare(ad):
+                P.append("CENSUS rewording hunk %s -%d changes only backquoted text" % (c, st))
+        if undated != set(cite) | set(reword) or set(cite) & set(reword):
+            P.append("CENSUS undated hunks differ from the named sets: extra %s, missing %s"
+                     % (sorted(undated - set(cite) - set(reword)), sorted((set(cite) | set(reword)) - undated)))
+        return P
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_census_from_history(self):
+        if not self._have_history():
+            self.skipTest("history not available: %s or %s is not in this clone" % (self.BASE, self.TIP))
+        self.assertEqual(self._census(self.TIP, self.REDACT, self.CITE, self.REWORD, self.WANT), [])
+        G = (
+            ("G01", self.TIP, self.REDACT, self.CITE, self.REWORD, dict(self.WANT, lines=185)),
+            ("G02", self.TIP, self.REDACT, self.CITE, self.REWORD, dict(self.WANT, hunks=144)),
+            ("G03", self.TIP, self.REDACT[:2], self.CITE, self.REWORD, self.WANT),
+            ("G04", self.TIP, self.REDACT, self.CITE[1:], self.REWORD + self.CITE[:1], self.WANT),
+            ("G05", self.TIP, self.REDACT, self.CITE, self.REWORD[:3], self.WANT),
+            ("G06", self.TIP, self.REDACT, self.CITE, self.REWORD, dict(self.WANT, dated_lines=52)),
+            ("G07", "7af642f1^", self.REDACT, self.CITE, self.REWORD, self.WANT),
+        )
+        for name, tip, redact, cite, reword, want in G:
+            self.assertNotEqual(self._census(tip, redact, cite, reword, want), [], "mutant %s is not reported" % name)
+        print("\nQ1361_CENSUS_MUTANTS_REPORTED=%d" % len(G))
+
+    def _mutants(self):
+        M = []
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "remove or replace 184 lines:", "remove or replace 185 lines:", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "`b224b627`", "`b224b628`", i)
+        M.append(("L04", l04))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "five reworded lines", "four reworded lines", i)
+        M.append(("H01", h01))
+
+        def h02(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "against its history (Q-1361)", "against its history (Q-1360)", i)
+        M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nQ1361_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C01
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.PH] = t[self.PH] + "A later line.\n"                                 # C02
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+
+# end class TestQ1361PerformanceHistoryEditCensus
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

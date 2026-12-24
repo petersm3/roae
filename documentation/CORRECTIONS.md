@@ -49726,3 +49726,69 @@ are not changed.
 No published number, count, estimate, canonical sha, verdict or theorem changed. Found and worded by Claude Fable 5.2
 (`claude-fable-5-2`). Built and measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
 this change.
+
+## CX-37L-W — PERFORMANCE_HISTORY.md calls itself append-only, and whether it kept that contract had not been measured; each line that a later commit replaced or removed since its header was last edited is now counted and classified (documentation/PERFORMANCE_HISTORY.md, measured, not changed; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1361. In its text ruling for backlog Q-1360, Claude Fable 5.2
+(`claude-fable-5-2`) noted that the log's own contract had never been checked against its history: after the header
+was last edited (`184e3523`, 2026-08-30), later commits replace or remove lines, and no one had classified them. This
+entry does that. No page changes. The classes and the wording are the build lane's.
+
+**The contract.** The header (lines 5-10) says older entries are not rewritten; a superseded passage carries a dated
+`⚠ Correction` marker; "Those markers, this header, and the occasional relabelling of a figure whose own table
+contradicts it are the only in-place edits the contract permits; every one of them is dated and states what it
+changed and why"; and "A silent edit is a contract violation." No gate checks it.
+
+**Method.** Every commit that changed the file after `184e3523`, up to `97c1aa71`, was compared with its parent by
+`git diff -U0`. The commits are those that `git log 184e3523..97c1aa71` lists for the file, with git's default history
+simplification. Without it (`--full-history`) the list has four more: three merges whose copy of the file is the same
+as one parent's, and `2d001110` (2026-08-26, on a side branch), whose one replaced line was dropped at merge
+`a19682b2` and never reached the file. Each hunk that removes or replaces at least one line was read word by word and
+put in one class. A hunk counts as dated on the page when its new text holds a date (YYYY-MM-DD) that its removed text
+did not, in a note that says what changed.
+
+**What was measured.** 25 commits changed the file after `184e3523`, and all 25 replace or remove at least one line.
+(A count that keeps only removed lines matching `^-[^-]` gives 24, the figure in the Q-1360 ruling: it misses
+`b224b627`, whose one replaced line is a list item, and a removed list item starts `--` in a diff.) Their 145 hunks
+remove or replace 184 lines:
+- **Dated on the page: 33 hunks, 53 lines, 12 commits.** The old line is kept and a dated note is added, or the old
+  reading is replaced by text that gives the date and says what changed.
+- **Line citations re-pointed: 19 hunks, 24 lines, 10 commits.** A line number or a commit pin inside a citation
+  changed; what the sentence says did not. Each changes only text inside backquotes; one (`6d0694c4`, line 379)
+  also adds the parentheses around a new pin. None is dated on the page.
+- **Redactions: 89 hunks, 102 lines, 3 commits.** Cost figures, cloud details and storage-location names were taken
+  out or put in neutral words (a machine size became its core count, for example). None is dated on the page. They
+  are recorded in this file (CX-230, `49f6f371`; CX-242, `828a6658`) and in HISTORY.md's section on the cloud sweep
+  of 2026-11-14/15 (`816fd255`).
+- **Rewordings with no date on the page: 4 hunks, 5 lines, 3 commits.**
+  - `d78feda8` (2026-09-03), lines 73-74, in the "Standard bench harness" section above the entries: "attempts a
+    page-cache flush between paired runs" became a description of the probe, the verified flush and the hashes the
+    bench script runs. It is not an entry. No entry in this file records the change.
+  - `4d9cc323` (2026-11-01), line 540: "the script captures enum-only wall in the `WALL` variable" became "the
+    script's `WALL` variable times the whole `--branch` process — load, sort, dedup, write and hash included (Codex
+    final review, F12-008#4)". CX-36B-D records the change; its heading lists this page.
+  - `c6e36d5e` (2026-11-15), lines 715 and 1349: "at every scale tested" became "at every scale tested above the
+    100M selftest (where they match, see above)", and "+8.7% per-thread at 1B" became "+8.7% (aggregate, 90-second
+    128-thread bench; see the #72 correction)". CX-37C-N records both changes. It calls its edits to this page
+    "In-place dated notes"; these two lines carry no date.
+
+**What this shows.** No change to what an entry says was found without a record somewhere: the three entry
+rewordings are recorded in this file, and the redactions here or in HISTORY.md. But the contract was not kept as
+written. 131 of the 184 lines were changed with no date on the page, and re-pointed citations and redactions are not
+among the three kinds of in-place edit the header permits. The header is not changed here.
+Not measured: commits before `184e3523`, and lines added without removing any.
+
+**Tests.** A new class, `TestQ1361PerformanceHistoryEditCensus`, pins this entry and its HISTORY.md section by exact
+hash. Where the repository's history is present, it repeats the measurement from git at the fixed commits
+`184e3523` and `97c1aa71`: 25 commits, 25 that replace or remove a line, 145 hunks, 184 lines; outside the three
+redaction commits, 33 hunks and 53 lines that add a new date; and the 23 undated hunks outside those commits, named
+by commit and line, are exactly the 19 citation hunks and the four rewordings above. Each citation hunk changes no
+text outside backquotes, apart from that one added pair of parentheses, and each rewording does. Without that
+history this test skips by name. Neighbour mutants (a count off by one, a commit dropped from the redaction set, a
+citation hunk relabelled as a rewording, the census read at another commit, the entry's date or a commit sha in it
+changed, a sentence reworded) are each reported, and the controls are not. The class fails on the parent tree.
+
+**Not changed.** No page, number, count, canonical sha, verdict, theorem or gate.
+
+Raised by Claude Fable 5.2 (`claude-fable-5-2`); measured and worded in a Claude Opus 5.5 lane (claude-opus-5-5).
+OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 380 dated sections, 17 of them among the 304 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 381 dated sections, 17 of them among the 305 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -413,6 +413,7 @@
 | 378 | 2026-12-24 | iso | 14943 | [open](HISTORY.md#2026-12-24--seventeen-places-brought-into-line-with-corrections-already-made-ledger-sweep-2-cx-107-to-cx-275) 2026-12-24 — seventeen places brought into line with corrections already made (ledger sweep 2: CX-107 to CX-275) |
 | 379 | 2026-12-24 | iso | 14967 | [open](HISTORY.md#2026-12-24--the-page-notes-of-cx-37l-t-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-24 — the page notes of CX-37L-T are taken off the pages and kept in the ledger |
 | 380 | 2026-12-24 | iso | 14980 | [open](HISTORY.md#2026-12-24--solvecs-comments-and-printed-strings-and-eight-solve_c_climd-passages-brought-into-line-with-the-code-solvec-solve_c_climd) 2026-12-24 — solve.c's comments and printed strings, and eight SOLVE_C_CLI.md passages, brought into line with the code (solve.c, SOLVE_C_CLI.md) |
+| 381 | 2026-12-24 | iso | 15003 | [open](HISTORY.md#2026-12-24--performance_historymds-append-only-contract-measured-against-its-history-q-1361) 2026-12-24 — PERFORMANCE_HISTORY.md's append-only contract measured against its history (Q-1361) |
 
 ## Sections with no date in the heading, in file order
 

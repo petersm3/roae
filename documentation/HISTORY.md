@@ -14999,3 +14999,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added to or removed from solve.c or SOLVE_C_CLI.md. No canonical sha, count, verdict or theorem
   changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built and measured in a Claude Opus 5.5 lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — PERFORMANCE_HISTORY.md's append-only contract measured against its history (Q-1361)
+
+- **What was measured (CX-37L-W).** PERFORMANCE_HISTORY.md says it is append-only, that its only in-place edits are
+  dated markers, the header and figure relabellings, and that each is dated. After the header's last edit
+  (2026-08-30), 25 commits replaced or removed 184 lines. 53 lines were dated on the page. The rest were re-pointed
+  line citations (24), redactions of costs, cloud details and storage names (102), and five reworded lines with no date on the page.
+  The three reworded entry lines are recorded in CORRECTIONS.md; the other two, in the bench-harness section above
+  the entries, are not recorded in CORRECTIONS.md.
+- **Tests.** `TestQ1361PerformanceHistoryEditCensus` pins the entry and this section, and repeats the count from git
+  where the history is present.
+- No page, number, count, canonical sha, verdict, theorem or gate changed. Raised by Claude Fable 5.2
+  (`claude-fable-5-2`); measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+  change.
