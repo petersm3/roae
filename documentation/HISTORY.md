@@ -15300,3 +15300,25 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   the named failure. A mutant whose edit does not apply fails the outer test instead of counting as a kill.
 - No canonical sha, count, verdict or theorem changed. Audit by an Opus lane; the draft was reviewed by OpenAI Codex
   (`gpt-6-astra`), review TH1 and its fix check TH1R2; rebuilt on this parent in an Opus lane (claude-opus-5-5).
+
+## 2026-12-24 — Q-1157: a host that writes a pre-push verdict record is told by name when a Python module is missing
+
+- **What was wrong.** A pre-push verdict record certifies a full `tests.py` run, and dependency skips are not on the
+  skip allowlist, so a record host needs numpy, pyarrow, scikit-learn and matplotlib. On a host without one of
+  them, `scripts/prepush_verdict_record.sh write` reported each skipped test as an unlisted skip and never named
+  the missing module (seen on 2026-11-18 as three `unlisted skip` lines).
+- **The change.** `tests.py` prints one `ROAE_TESTS_PYDEPS=` line on stderr, next to `ROAE_TESTS_TOOLCHAIN=`, with
+  each module's version or `MISSING` (found by `importlib.util.find_spec`, the test the skips use), and a `NOTICE`
+  line with the pip command when one is missing. `write` reads that line once; if a module is `MISSING`, or the
+  line is absent or malformed, it refuses once, names the module and the pip command, and writes nothing. A
+  written record carries a `PYDEPS=` line. The format stays version 3 and `PYDEPS` is optional on read, so older
+  records still verify; `check` refuses a record whose `PYDEPS` names a missing module (`pydeps-missing`).
+- **DEVELOPMENT.md.** A new section at the end of the page, "Record host prerequisites (Q-1157)", separates the
+  standard-library developer path from the record host and adds two rows of verdict tokens.
+- **Tests.** New class `TestQ1157RecordHostPyDeps`: the named refusal, a control with all four present, a mutant
+  without the refusal that brings back the unlisted-skip lines, malformed lines, `check` on old and resealed
+  records, and tests.py's own line under a shim that hides scikit-learn. Four record-writer fixtures in older
+  classes carry the new line.
+- No canonical sha, count, verdict or theorem changed. Draft by an Opus lane (2026-11-18), reviewed by OpenAI Codex
+  (`gpt-6-astra`), review TH1 (findings T1-1 and T1-6 to T1-9) and its fix check TH1R2 (N1, N2); rebuilt on this
+  parent in an Opus lane (claude-opus-5-5).

@@ -3035,3 +3035,46 @@ file.
     it checks, to the remote commits that the particular pushed commit replaces (empty for a new
     ref).
   - GATE 21's private-checkout legs skip by name without `ROAE_PRIVATE_DIR`; its public leg runs.
+
+## Record host prerequisites (Q-1157)
+
+This section sits at the end of the page so that no existing line moves.
+
+Two kinds of host run `tests.py`, and they need different packages.
+
+- **Developer path (stdlib only).** Building, solving, verifying and running `python3 tests.py` need only
+  the Build prerequisites at the top of this page. Without numpy, pyarrow, scikit-learn or matplotlib,
+  the tests that need them skip and the rest run.
+- **Record host.** A host that writes a pre-push verdict record (§"Pre-push verdict record" above)
+  certifies a full run, so it must run the dependency-gated tests too. It needs all four:
+
+  ```
+  pip install numpy pyarrow scikit-learn matplotlib
+  ```
+
+`tests.py` prints `ROAE_TESTS_PYDEPS=matplotlib=<v>,numpy=<v>,pyarrow=<v>,sklearn=<v>` on stderr next to
+`ROAE_TESTS_TOOLCHAIN=`, with `MISSING` in place of the version of any module it cannot find (by
+`importlib.util.find_spec`, the same test the skip decorators use), plus a `NOTICE` line naming what is
+missing. `prepush_verdict_record.sh write` reads that line from the tests log. If any of the four is
+`MISSING`, it refuses once and writes nothing, for example
+`record host lacks declared dependency: sklearn (pip install scikit-learn)`. It does not go on to report
+each gated test as an unlisted skip. A tests log without the line is refused too. Dependency skips are not
+on `scripts/test_skip_allowlist.tsv`, and there is no rule that accepts them by reason.
+
+The record carries the versions as `PYDEPS=matplotlib-<v>,numpy-<v>,pyarrow-<v>,sklearn-<v>`, after
+`TOOLCHAIN`. The format stays version 3 and `PYDEPS` is optional on read, so a version 3 record written
+before Q-1157 still verifies. Such a record could only be all-PASS if every skip was on the allowlist, and
+no dependency skip is. `check` refuses a record whose `PYDEPS` names a `MISSING` module
+(`PREPUSH_RECORD_WHY=pydeps-missing`) or is malformed. A malformed line gets one of two reasons. It is
+`bad-line` when the line holds a character outside the record's value set `[A-Za-z0-9._,:-]` (for example
+`numpy-2.0+cpu`), or when the value is empty (`PYDEPS=`), because every line is first checked to be `KEY=`
+and one or more characters from that set. It is `bad-value` when the
+characters are allowed but the value is not `matplotlib-<v>,numpy-<v>,pyarrow-<v>,sklearn-<v>`, each `<v>`
+1 to 64 characters from `[A-Za-z0-9._]`. `write` holds versions to the same limit, so it cannot write a
+record that `check` refuses. `check` does not compare `PYDEPS` with the pushing host, which does not run
+`tests.py`. Tests: `TestQ1157RecordHostPyDeps` in `tests.py`.
+
+| token | emitter | values, and what the verdict rests on |
+|---|---|---|
+| `ROAE_TESTS_PYDEPS` | `tests.py`, stderr, before the first test (Q-1157) | `matplotlib=<v>,numpy=<v>,pyarrow=<v>,sklearn=<v>`, each `<v>` the installed version (characters outside `[A-Za-z0-9.]` mapped to `_`; `unknown` if there is none, or if the metadata gives the word `MISSING`) or `MISSING` |
+| `PREPUSH_RECORD_WHY=pydeps-missing` | `prepush_verdict_record.sh check` (Q-1157) | the record's `PYDEPS` names a module as `MISSING` |

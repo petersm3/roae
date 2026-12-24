@@ -37811,7 +37811,7 @@ class TestQ956PrepushRecordBindsItsLogs(unittest.TestCase):
         v.update(over)
         line = lambda k, x: "" if x is None else "%s=%s\n" % (k, x)
         bodies = {
-            "tests": line("ROAE_TESTS_TREE", v["tests_tree"]) + line("ROAE_TESTS_TOOLCHAIN", v["tests_tc"]) + tests_tail,
+            "tests": line("ROAE_TESTS_TREE", v["tests_tree"]) + line("ROAE_TESTS_TOOLCHAIN", v["tests_tc"]) + _Q1157_FIXTURE_PYDEPS + tests_tail,
             "citation": "  [cite] files=1\n" + line("CITATION_LINE_GATE_TREE", v["cit_tree"]) + "CITATION_LINE_GATE=PASS\n",
             "stamp": line("TR12_REPRO_GATE_TREE", v["stamp_tree"]) + "TR12_REPRO_GATE_CURRENT=YES\n",
         }
@@ -38056,7 +38056,7 @@ def _q956_fixture_binding(repo):
                        timeout=60).stdout.strip()
     tc = subprocess.run(["bash", os.path.join(repo, "scripts", "prepush_verdict_record.sh"), "toolchain"],
                         capture_output=True, text=True, timeout=60).stdout.strip()
-    return ({"tests": "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\n" % (t, tc),
+    return ({"tests": "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\n" % (t, tc) + _Q1157_FIXTURE_PYDEPS,
              "citation": "CITATION_LINE_GATE_TREE=%s\n" % t, "stamp": "TR12_REPRO_GATE_TREE=%s\n" % t}, tc)
 
 
@@ -41515,7 +41515,7 @@ class TestQ982Q983Q985Batch42(unittest.TestCase):
         tc = subprocess.run(["bash", os.path.join(repo, self.REC), "toolchain"], capture_output=True, text=True,
                             timeout=60).stdout.strip()
         logs = {"hook": "PREPUSH_TREE=%s\nPREPUSH_CITGATE_BASE=NONE\nPREPUSH_TOOLCHAIN=%s\n" % (tree, tc),
-                "tests": "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\nRan %d test%s in 0.1s\n\nOK\n"
+                "tests": _Q1157_FIXTURE_PYDEPS + "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\nRan %d test%s in 0.1s\n\nOK\n"
                          % (tree, tc, ran, "" if ran == 1 else "s"),
                 "citation": "CITATION_LINE_GATE_TREE=%s\nCITATION_LINE_GATE=PASS\n" % tree,
                 "stamp": "TR12_REPRO_GATE_TREE=%s\nTR12_REPRO_GATE_CURRENT=YES\n" % tree}
@@ -49439,7 +49439,7 @@ class TestBatchG3(unittest.TestCase):
         tc = subprocess.run(["bash", os.path.join(repo, rec), "toolchain"], capture_output=True, text=True,
                             timeout=60).stdout.strip()
         logs = {"hook": "PREPUSH_TREE=%s\nPREPUSH_CITGATE_BASE=NONE\nPREPUSH_TOOLCHAIN=%s\n" % (tree, tc),
-                "tests": "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\nRan 1 test in 0.1s\n\nOK\n" % (tree, tc),
+                "tests": _Q1157_FIXTURE_PYDEPS + "ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\nRan 1 test in 0.1s\n\nOK\n" % (tree, tc),
                 "citation": "CITATION_LINE_GATE_TREE=%s\nCITATION_LINE_GATE=PASS\n" % tree,
                 "stamp": "TR12_REPRO_GATE_TREE=%s\nTR12_REPRO_GATE_CURRENT=YES\n" % tree}
         for k, v in logs.items():
@@ -70929,7 +70929,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3037,  # 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3080,  # 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -93879,7 +93879,7 @@ class TestQ1350ReproAuditFixes(unittest.TestCase):
         dev = self._r("documentation/DEVELOPMENT.md")
         self.assertIn("| `TR12_REPRO_GATE_CURRENT` · `TR12_REPRO_GATE_ENV_SKIP` | `tr12_repro_gate.sh --check` · `tr12_repro_gate.sh` |", dev)
         self.assertIn("which is fingerprinted. `TR12_REPRO_GATE_ENV_SKIP` (`tr12_repro_gate.sh`, plain and `--stamp`): `matplotlib-absent` \\| `NONE`, whole line,", dev)
-        self.assertEqual(dev.count("\n"), 3037, "line-neutral (TestBatchFT3fDocs)")
+        self.assertEqual(dev.count("\n"), 3080, "line-neutral (TestBatchFT3fDocs)")
         self.assertIn("· `ERROR-NO-LOCK` (Q-544) · `ENV-SKIP` (a box without matplotlib or numpy did not run the five figure rows,", dev)
         tr12 = self._r("reports/TR12_QUERY_PROGRAM.md")
         self.assertIn("#   battery.  About 7 minutes on two cores; no ladder data, no\n", tr12)
@@ -97358,8 +97358,8 @@ class TestQwaQuickWins(unittest.TestCase):
     def _q1258_problems(self, dev, ref, container):
         p = []
         lines = dev.split("\n")
-        if len(lines) != 3038:
-            return ["DEVELOPMENT.md is not 3037 lines"]
+        if len(lines) != 3081:
+            return ["DEVELOPMENT.md is not 3080 lines"]
         l941, l975 = lines[940], lines[974]
         if not l941.startswith("sha `%s`, and `--selftest-resume-d3` is blind" % container) or not l941.endswith(self.L941):
             p.append("line 941 does not label the container digest and the reference")
@@ -103295,6 +103295,249 @@ class TestSatScriptsSweepF1F2F7Q1103(unittest.TestCase):
 # end class TestSatScriptsSweepF1F2F7Q1103 (CX-37M-O, Q-1406)
 
 
+# Q-1157 (2026-11-18): a pre-push verdict record host needs numpy, pyarrow, scikit-learn and matplotlib.
+# On 2026-11-18 a run on a host without them failed LEG_TESTS as three "unlisted skip" lines that never
+# named the cause. tests.py now prints ROAE_TESTS_PYDEPS= (module=<version> or module=MISSING) next to
+# ROAE_TESTS_TOOLCHAIN=, and scripts/prepush_verdict_record.sh `write` refuses once, naming the module and
+# the pip command. Dependency skips stay off the allowlist. Placed here so that no earlier line moves.
+_Q1157_PYDEPS = (("matplotlib", "matplotlib"), ("numpy", "numpy"), ("pyarrow", "pyarrow"), ("sklearn", "scikit-learn"))
+# A complete, present set, for the hand-written tests logs of the record-writer fixtures above.
+_Q1157_FIXTURE_PYDEPS = "ROAE_TESTS_PYDEPS=matplotlib=3.0,numpy=2.0,pyarrow=20.0,sklearn=1.0\n"
+
+
+def _q1157_pydeps():
+    """Q-1157: `module=<version>|MISSING` for each of _Q1157_PYDEPS, comma-joined, in that order. Present
+    means importlib.util.find_spec finds it, the same test the dependency-gated skip decorators use, so
+    this line and those skips agree; nothing is imported. The version is the installed distribution's,
+    with any character outside [A-Za-z0-9.] mapped to '_' (the record's value grammar), else 'unknown' (also
+    when the metadata's version is literally MISSING, the sentinel for an absent module)."""
+    import importlib.metadata
+    out = []
+    for mod, dist in _Q1157_PYDEPS:
+        try:
+            present = importlib.util.find_spec(mod) is not None
+        except (ImportError, ValueError):
+            present = False
+        if not present:
+            out.append(mod + "=MISSING")
+            continue
+        try:
+            v = importlib.metadata.version(dist)
+        except Exception:
+            v = ""
+        v = re.sub(r"[^A-Za-z0-9.]", "_", v or "")
+        # Round 2 (Codex TH1 T1-7, 2026-11-19): metadata saying `Version: MISSING` must not read as an absent
+        # module (the skip decorators see it present). The sentinel is reserved for "not found".
+        out.append("%s=%s" % (mod, "unknown" if v in ("", "MISSING") else v))
+    return ",".join(out)
+
+
+class TestQ1157RecordHostPyDeps(unittest.TestCase):
+    """Q-1157: a record host missing a declared module gets ONE named refusal, not unlisted skips.
+
+    Drives the tree's scripts/prepush_verdict_record.sh against a throwaway repository whose tests log
+    carries a ROAE_TESTS_SKIP block of three dependency skips (the 2026-11-18 shape). Positive control:
+    the same log with all four modules present is not refused for dependencies (its skips still FAIL as
+    unlisted). Mutant: the refusal removed from the script brings back the unlisted-skip lines. Also:
+    tests.py's own line names a module blocked by a sitecustomize shim, a missing line is refused, and
+    `check` accepts a pre-Q-1157 record (no PYDEPS) but refuses a resealed one with a MISSING module."""
+
+    REC = os.path.join("scripts", "prepush_verdict_record.sh")
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SKIPS = ("TestBatchFV2P.test_d1501_exhaustive_label_needs_the_canonical_count",
+             "TestBatchFV2P.test_d1502_unscored_strata_are_reported",
+             "TestSolvePyStdoutSweepAndTr8BankSchemaQ625Q450Q451.test_7_stratified_exhaustive_survives_a_dropped_column")
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="q1157_")
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "ROAE_TESTS_"))}
+        self.env["TMPDIR"] = self.d
+
+    def _repo(self, rec_src):
+        repo = os.path.join(self.d, "repo")
+        os.makedirs(os.path.join(repo, "scripts"))
+        with open(os.path.join(repo, self.REC), "w") as f:
+            f.write(rec_src)
+        with open(os.path.join(repo, "tests.py"), "w") as f:
+            f.write("import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n")
+        for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "A"]):
+            subprocess.run(["git", "-C", repo] + a, check=True, capture_output=True, env=self.env, timeout=60)
+        return repo
+
+    def _write(self, rec_src, pydeps, skips=True):
+        repo = self._repo(rec_src)
+        tree = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD^{tree}"], capture_output=True, text=True,
+                              env=self.env, timeout=60).stdout.strip()
+        tc = subprocess.run(["bash", os.path.join(repo, self.REC), "toolchain"], capture_output=True, text=True,
+                            env=self.env, timeout=60).stdout.strip()
+        blk = ""
+        if skips:
+            blk = "ROAE_TESTS_SKIPS=3\n" + "".join(
+                "ROAE_TESTS_SKIP=skip\t%s\tneeds numpy + pyarrow + sklearn\n" % t for t in self.SKIPS) + "ROAE_TESTS_SKIPS_END=3\n"
+        tests = ("ROAE_TESTS_TREE=%s\nROAE_TESTS_TOOLCHAIN=%s\n" % (tree, tc)
+                 + ("" if pydeps is None else "ROAE_TESTS_PYDEPS=%s\n" % pydeps)
+                 + blk + "Ran 4 tests in 0.1s\n\nOK%s\n" % (" (skipped=3)" if skips else ""))
+        legs = "".join("PREPUSH_LEG_%s=PASS\n" % l for l in ("DOC_GATES_ALL", "GENERATED", "COMPILE_GATE",
+                       "PUBLISHED_CONSISTENCY", "R167", "R167_M3", "R167_M4", "ATLAS_N31", "TR12_OUTPUT_PATHS"))
+        logs = {"hook": "PREPUSH_TREE=%s\nPREPUSH_CITGATE_BASE=NONE\nPREPUSH_TOOLCHAIN=%s\n%sPREPUSH_VERDICT=PASS\n" % (tree, tc, legs),
+                "tests": tests, "citation": "CITATION_LINE_GATE_TREE=%s\nCITATION_LINE_GATE=PASS\n" % tree,
+                "stamp": "TR12_REPRO_GATE_TREE=%s\nTR12_REPRO_GATE_CURRENT=YES\n" % tree}
+        for k, v in logs.items():
+            with open(os.path.join(self.d, k + ".log"), "w") as f:
+                f.write(v)
+        out = os.path.join(self.d, "record.txt")
+        r = subprocess.run(["bash", os.path.join(repo, self.REC), "write", "--out", out]
+                           + sum((["--%s-log" % k, os.path.join(self.d, k + ".log")] for k in logs), [])
+                           + ["--repo", repo], capture_output=True, text=True, env=self.env, timeout=120)
+        return r, out, tree
+
+    def _src(self):
+        with open(os.path.join(self.ROOT, self.REC)) as f:
+            return f.read()
+
+    def test_missing_module_is_one_named_refusal(self):
+        r, out, _ = self._write(self._src(), "matplotlib=3.11.0,numpy=2.4.4,pyarrow=MISSING,sklearn=MISSING")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("PREPUSH_RECORD=ERROR", r.stdout.splitlines())
+        self.assertEqual(r.stdout.count("lacks declared dependency"), 1, r.stdout)
+        self.assertIn("record host lacks declared dependency: pyarrow, sklearn (pip install pyarrow scikit-learn)", r.stdout)
+        self.assertNotIn("unlisted skip", r.stdout, "the cause must be named, not reported per test")
+        self.assertFalse(os.path.exists(out), "a refused write must write nothing")
+
+    def test_positive_control_all_present_is_not_refused_for_dependencies(self):
+        r, out, _ = self._write(self._src(), "matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0,sklearn=1.8.0")
+        self.assertIn("PREPUSH_RECORD=WRITTEN", r.stdout.splitlines(), r.stdout)
+        self.assertNotIn("lacks declared dependency", r.stdout)
+        self.assertEqual(r.stdout.count("unlisted skip"), 3, "skips with the modules present still FAIL as unlisted")
+        with open(out) as f:
+            self.assertIn("PYDEPS=matplotlib-3.11.0,numpy-2.4.4,pyarrow-24.0.0,sklearn-1.8.0", f.read().splitlines())
+
+    def test_mutant_without_the_refusal_falls_back_to_unlisted_skips(self):
+        src = self._src()
+        cut = '  [ -z "$pymiss" ] || err '
+        self.assertEqual(src.count(cut), 1, "precondition: the refusal line is where the mutant expects it")
+        r, _, _ = self._write(src.replace(cut, '  true || err '), "matplotlib=3.11.0,numpy=2.4.4,pyarrow=MISSING,sklearn=MISSING")
+        self.assertEqual(r.stdout.count("unlisted skip"), 3, r.stdout)
+        self.assertNotIn("lacks declared dependency", r.stdout)
+
+    def test_absent_or_malformed_line_is_refused(self):
+        for pd, want in ((None, "no single ROAE_TESTS_PYDEPS= line"),
+                         ("numpy=2.4.4,matplotlib=3.11.0,pyarrow=24.0.0,sklearn=1.8.0", "is not matplotlib="),
+                         ("matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0", "exactly the four"),
+                         ("matplotlib=3.11.0,numpy=2.4+cpu,pyarrow=24.0.0,sklearn=1.8.0", "is not matplotlib="),
+                         # round 2 (Codex TH1): a trailing comma, which `read -a` dropped (T1-6), and a version
+                         # longer than the 64 characters check accepts (T1-8); 64 itself is the control below
+                         ("matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0,sklearn=1.8.0,", "exactly the four"),
+                         ("matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0,sklearn=1." + "0" * 63, "is not matplotlib=")):
+            with self.subTest(pydeps=pd):
+                shutil.rmtree(self.d); os.makedirs(self.d)
+                r, out, _ = self._write(self._src(), pd, skips=False)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(want, r.stdout)
+                self.assertFalse(os.path.exists(out))
+
+    def test_th1_round2_version_length_and_check_reasons(self):
+        # Codex TH1 T1-8 and T1-9 (2026-11-19). Control: a 64-character version is written and verifies.
+        v64 = "1." + "0" * 62
+        r, out, tree = self._write(self._src(), "matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0,sklearn=" + v64, skips=False)
+        self.assertIn("PREPUSH_RECORD_ALL_PASS=YES", r.stdout.splitlines(), r.stdout)
+        self.assertIn("PREPUSH_RECORD=MATCH", self._check(out, tree).stdout.splitlines(), "precondition: a 64-char version")
+        # check's reasons, as DEVELOPMENT.md states them: a character outside the record's value set is
+        # bad-line (the global grammar runs first); an allowed character in a bad PYDEPS value is bad-value.
+        for bad, why in (("numpy-2.0+cpu", "bad-line"), ("numpy-1." + "0" * 63, "bad-value"), ("numpy-", "bad-value")):
+            with self.subTest(pydeps=bad):
+                self._reseal(out, lambda b: [l if not l.startswith("PYDEPS=") else
+                                             "PYDEPS=matplotlib-3.11.0,%s,pyarrow-24.0.0,sklearn-1.8.0" % bad for l in b])
+                self.assertIn("PREPUSH_RECORD_WHY=" + why, self._check(out, tree).stdout.splitlines())
+        # Round 3 (Codex TH1R2 N2, 2026-11-19): an empty `PYDEPS=` has no forbidden character, but the global
+        # grammar needs a non-empty value, so it is bad-line (DEVELOPMENT.md now says so).
+        with self.subTest(pydeps="(empty)"):
+            self._reseal(out, lambda b: [l if not l.startswith("PYDEPS=") else "PYDEPS=" for l in b])
+            self.assertIn("PREPUSH_RECORD_WHY=bad-line", self._check(out, tree).stdout.splitlines())
+
+    def test_th1_round2_metadata_saying_missing_is_not_an_absent_module(self):
+        # Codex TH1 T1-7 (2026-11-19): a module find_spec sees, whose distribution metadata says
+        # `Version: MISSING`, was reported as MISSING, so the writer refused a complete host.
+        import importlib.metadata
+        import unittest.mock as um
+        real = importlib.metadata.version
+        with um.patch.object(importlib.util, "find_spec", lambda name, *a, **k: object()), \
+             um.patch.object(importlib.metadata, "version", lambda d: "MISSING" if d == "scikit-learn" else "1.0"):
+            line = _q1157_pydeps()
+        self.assertIs(importlib.metadata.version, real)
+        self.assertEqual(line, "matplotlib=1.0,numpy=1.0,pyarrow=1.0,sklearn=unknown")
+        with um.patch.object(importlib.util, "find_spec", lambda name, *a, **k: None if name == "sklearn" else object()), \
+             um.patch.object(importlib.metadata, "version", lambda d: "1.0"):
+            self.assertEqual(_q1157_pydeps(), "matplotlib=1.0,numpy=1.0,pyarrow=1.0,sklearn=MISSING", "control: absent")
+
+    def _check(self, rec, tree):
+        return subprocess.run(["bash", os.path.join(self.ROOT, self.REC), "check", "--record", rec, "--tree", tree,
+                               "--citgate-base", "NONE"], capture_output=True, text=True, env=self.env, timeout=120)
+
+    def _reseal(self, path, edit):
+        with open(path) as f:
+            body = [l for l in f.read().splitlines() if not l.startswith("RECORD_SHA256=")]
+        body = edit(body)
+        txt = "".join(l + "\n" for l in body)
+        with open(path, "w") as f:
+            f.write(txt + "RECORD_SHA256=%s\n" % hashlib.sha256(txt.encode()).hexdigest())
+
+    def test_check_old_record_verifies_resealed_missing_refused(self):
+        r, out, tree = self._write(self._src(), "matplotlib=3.11.0,numpy=2.4.4,pyarrow=24.0.0,sklearn=1.8.0", skips=False)
+        self.assertIn("PREPUSH_RECORD_ALL_PASS=YES", r.stdout.splitlines(), r.stdout)
+        self.assertIn("PREPUSH_RECORD=MATCH", self._check(out, tree).stdout.splitlines(), "precondition: a new record matches")
+        self._reseal(out, lambda b: [l for l in b if not l.startswith("PYDEPS=")])
+        c = self._check(out, tree)
+        self.assertIn("PREPUSH_RECORD=MATCH", c.stdout.splitlines(), "a pre-Q-1157 v3 record (no PYDEPS) must still verify:\n" + c.stdout)
+        self._reseal(out, lambda b: b[:4] + ["PYDEPS=matplotlib-3.11.0,numpy-2.4.4,pyarrow-24.0.0,sklearn-MISSING"] + b[4:])
+        c = self._check(out, tree)
+        self.assertIn("PREPUSH_RECORD_WHY=pydeps-missing", c.stdout.splitlines(), c.stdout)
+
+    @unittest.skipUnless(importlib.util.find_spec("sklearn"), "needs sklearn (the shim must hide a module that is there)")
+    def test_tests_py_names_a_blocked_module(self):
+        shim = os.path.join(self.d, "shim")
+        os.makedirs(shim)
+        # Round 3 (Codex TH1R2 N1, 2026-11-19): Python imports one `sitecustomize`, the first on sys.path, so a
+        # shim that only blocked sklearn hid the host's own sitecustomize (one that puts another numpy first, say)
+        # and the shim run reported other versions. The shim now runs the next `sitecustomize` on sys.path first.
+        with open(os.path.join(shim, "sitecustomize.py"), "w") as f:
+            f.write("import importlib.machinery, importlib.util, os, sys\n"
+                    "_here = os.path.dirname(os.path.abspath(__file__))\n"
+                    "for _p in list(sys.path):\n"
+                    "    if os.path.abspath(_p or os.curdir) == _here:\n"
+                    "        continue\n"
+                    "    _s = importlib.machinery.PathFinder.find_spec('sitecustomize', [_p])\n"
+                    "    if _s is not None:\n"
+                    "        _s.loader.exec_module(importlib.util.module_from_spec(_s))\n"
+                    "        break\n"
+                    "sys.modules['sklearn'] = None\n")
+        one = "TestQ1157RecordHostPyDeps.test_missing_module_is_one_named_refusal"   # a cheap named run (no heavy lock)
+        # Round 2 (Codex TH1 T1-1, 2026-11-19): the expected line and NOTICE are derived from the control run,
+        # so a developer host that also lacks another of the four (the notice then names both) still passes.
+        # The shim is put in FRONT of any PYTHONPATH the host already uses, and it runs the host's sitecustomize
+        # (round 3, above), so on an ordinary host both runs see the same versions. Stated limits (Codex TH1R3 #1-#4, Q-1170): on a host with scikit-learn whose sitecustomize is a package or is read by usercustomize, or raises, or sits behind a `sitecustomize/` directory without __init__.py, or where this shim directory is on sys.path under two spellings, this test can FAIL though tests.py's line is right. Each case was seen to fail the test; none was found to pass it wrongly.
+        pp = self.env.get("PYTHONPATH")
+        lines = {}
+        for tag, extra in (("control", {}), ("shim", {"PYTHONPATH": shim + (os.pathsep + pp if pp else "")})):
+            r = subprocess.run([sys.executable, os.path.join(self.ROOT, "tests.py"), one], capture_output=True, text=True,
+                               env=dict(self.env, **extra), timeout=600, cwd=self.ROOT)
+            got = [l for l in r.stderr.splitlines() if l.startswith("ROAE_TESTS_PYDEPS=")]
+            self.assertEqual(len(got), 1, r.stderr[-2000:])
+            lines[tag] = (got[0], r.stderr)
+        ctrl = dict(f.split("=", 1) for f in lines["control"][0].split("=", 1)[1].split(","))
+        self.assertEqual(list(ctrl), [m for m, _ in _Q1157_PYDEPS], "precondition: the control line names the four modules")
+        self.assertNotEqual(ctrl["sklearn"], "MISSING", "precondition: this host has scikit-learn")
+        want = dict(ctrl, sklearn="MISSING")
+        self.assertEqual(lines["shim"][0], "ROAE_TESTS_PYDEPS=" + ",".join("%s=%s" % kv for kv in want.items()),
+                         "the shim changed more than sklearn's field")
+        miss = [m for m, v in want.items() if v == "MISSING"]
+        self.assertIn("tests.py: NOTICE missing %s;" % ", ".join(miss), lines["shim"][1])
+        self.assertIn("(pip install %s; Q-1157)" % " ".join(dict(_Q1157_PYDEPS)[m] for m in miss), lines["shim"][1])
+        if len(miss) == 1:
+            self.assertNotIn("tests.py: NOTICE missing", lines["control"][1], "a complete host prints no NOTICE")
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
@@ -103328,6 +103571,14 @@ if __name__ == "__main__":
     # Q-956: bind this run's log to the tree and toolchain it measured (prepush_verdict_record.sh).
     sys.stderr.write("ROAE_TESTS_TREE=%s\n" % _q956_tests_tree(os.path.dirname(os.path.abspath(__file__))))
     sys.stderr.write("ROAE_TESTS_TOOLCHAIN=%s\n" % _q956_tests_toolchain())
+    # Q-1157: the third-party modules this interpreter can find; a record host needs all four.
+    _q1157_line = _q1157_pydeps()
+    sys.stderr.write("ROAE_TESTS_PYDEPS=%s\n" % _q1157_line)
+    _q1157_miss = [m for m, v in (f.split("=", 1) for f in _q1157_line.split(",")) if v == "MISSING"]
+    if _q1157_miss:
+        sys.stderr.write("tests.py: NOTICE missing %s; their dependency-gated tests will skip, and a pre-push verdict"
+                         " record cannot be written from this run (pip install %s; Q-1157)\n"
+                         % (", ".join(_q1157_miss), " ".join(dict(_Q1157_PYDEPS)[m] for m in _q1157_miss)))
     if not shutil.which("gcc"):  # Q-1136 LOW-6: gcc is a prerequisite; the tests that compile will ERROR without it
         sys.stderr.write("tests.py: NOTICE gcc is not on PATH; every test that compiles solve.c or verify.c will ERROR\n")
     sys.stderr.flush()

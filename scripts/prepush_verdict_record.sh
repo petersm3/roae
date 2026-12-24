@@ -50,6 +50,11 @@
 #       FAIL), one OK line and no FAILED line, and (Q-1065, format v3) skips and expected failures
 #       that are EXACTLY the tree's named allowlist (scripts/test_skip_allowlist.tsv; see SKIP_LIST).
 #       Every log is read from a private snapshot, so what is judged is what is hashed.
+#       Q-1157: the tests log's ROAE_TESTS_PYDEPS= line (tests.py: matplotlib, numpy, pyarrow and
+#       sklearn, each name=<version> or name=MISSING) must be present once; if any of the four is
+#       MISSING the writer refuses ONCE, naming the packages and the pip command, before the skips
+#       are compared (nothing written). A record host must run the dependency-gated tests; dependency
+#       skips are NOT on the allowlist, and there is no wildcard rule for them.
 #       Tokens: PREPUSH_RECORD=WRITTEN|ERROR, and PREPUSH_RECORD_ALL_PASS=YES|NO when written.
 #       Exit 0 written and all PASS / 1 written with a non-PASS result / 2 nothing written.
 #   check --record FILE --tree TREE --citgate-base SHA|NONE [--forbid-under DIR]...
@@ -57,11 +62,17 @@
 #       on NOMATCH exactly one PREPUSH_RECORD_WHY=<code>. Exit 0 MATCH / 1 NOMATCH / 2 bad usage
 #       (PREPUSH_RECORD=ERROR). WHY codes: absent unreadable inside-tree empty too-large truncated
 #       nul-byte bad-line bad-header old-version checksum duplicate-key unknown-key missing-key
-#       bad-value not-pass:<LEG> tests-count tree-mismatch citbase-mismatch toolchain-mismatch.
+#       bad-value not-pass:<LEG> tests-count tree-mismatch citbase-mismatch toolchain-mismatch
+#       pydeps-missing.
 #       old-version (Q-956): the record is a well-formed header of another format version (a v1
 #       record carries no per-log tree binding and a host-stamped toolchain); it is never reused,
 #       re-run the writer with this tree's scripts. The record is read once into a private
 #       snapshot and every check reads the snapshot, not the path.
+#       PYDEPS (Q-1157) is an OPTIONAL key of format v3: a v3 record written before Q-1157 has none
+#       and still verifies (its LEG_TESTS=PASS already required every skip to be allowlisted, and no
+#       dependency skip is). When present it must name all four modules, none MISSING
+#       (WHY=pydeps-missing otherwise). It is not compared with the checking host: the pushing
+#       host does not run tests.py and need not have the modules.
 #   toolchain
 #       Prints the toolchain id this host would record (gcc and python3 versions).
 #
@@ -71,6 +82,7 @@
 #   TREE=<git tree id of the checked tree, 40 or 64 hex>
 #   CITGATE_BASE=<commit the citation gate's shift leg diffed against, or NONE>
 #   TOOLCHAIN=gcc-<ver>,python-<ver>          (from the hook and tests logs; see write above)
+#   PYDEPS=matplotlib-<v>,numpy-<v>,pyarrow-<v>,sklearn-<v>   (Q-1157, optional on read; from the tests log)
 #   TESTS_RAN=<N>  TESTS_FLOOR=<F>  TESTS_SKIPPED=<S>   (one per line; the tests log's counts)
 #   TESTS_XFAILED=<X>                                   (Q-1065: expected failures, counted apart)
 #   TESTS_SKIP_LIST_SHA256=<64 hex>|NONE                (Q-1065: HEAD's SKIP_LIST blob, NONE if absent)
@@ -99,6 +111,13 @@ SKIP_LIST=scripts/test_skip_allowlist.tsv
 SKIP_ALLOWLIST_SKIPS=5
 SKIP_ALLOWLIST_XFAILS=0
 TOOLCHAIN_RE='^gcc-([0-9.]+|none),python-([0-9.]+|none)$'
+# Q-1157: the third-party modules a RECORD host must have (tests.py's ROAE_TESTS_PYDEPS= order), with
+# the pip distribution of each. The developer path stays stdlib-only; a record certifies a full run.
+PYDEPS_REQ="matplotlib numpy pyarrow sklearn"
+declare -A PYDEPS_PIP=([matplotlib]=matplotlib [numpy]=numpy [pyarrow]=pyarrow [sklearn]=scikit-learn)
+# Each version is 1-64 characters (Codex TH1 T1-8, 2026-11-19): unbounded, a long one made a record that
+# `check` must refuse as too-large after write had said ALL_PASS=YES.
+PYDEPS_RE='^matplotlib-[A-Za-z0-9._]{1,64},numpy-[A-Za-z0-9._]{1,64},pyarrow-[A-Za-z0-9._]{1,64},sklearn-[A-Za-z0-9._]{1,64}$'
 # Hook legs the record carries (the hook prints PREPUSH_LEG_<NAME>= for each, per pushed sha).
 # NOT CORRECTIONS_INVENTORY (Q-994, batch 47), deliberately: that leg reads the pushed commit's
 # HISTORY, and a record is keyed by TREE, so it could only ever vouch for the same tree on another
@@ -222,6 +241,27 @@ if [ "$MODE" = write ]; then
   [[ "$tc_hook" =~ $TOOLCHAIN_RE ]] || err "write: PREPUSH_TOOLCHAIN='$tc_hook' is not a toolchain id"
   [ "$tc_tests" = "$tc_hook" ] || err "write: the tests ran under '$tc_tests' but the hook under '$tc_hook'"
   [ "$tc_hook" = "$(toolchain_id)" ] || err "write: the logs were measured with '$tc_hook' but this host has $(toolchain_id); distil on the host that ran them"
+  # Q-1157: the modules the interpreter that ran tests.py could find. A missing one is ONE named
+  # refusal here, before the per-test skip comparison (which would report each gated test as an
+  # unlisted skip and never name the cause). Fail closed: an absent or malformed line refuses too.
+  one_val ROAE_TESTS_PYDEPS "$TL" || err "write: the tests log has no single ROAE_TESTS_PYDEPS= line (its tests.py predates Q-1157, or it is not tests.py's log)"
+  pyd_raw=$TOKV; pydeps=""; pymiss=""; pypip=""
+  # Exactly four non-empty comma-separated fields, checked on the raw value: `read -a` drops one trailing
+  # empty field, so `...,sklearn=1.0,` used to pass the field count below (Codex TH1 T1-6, 2026-11-19).
+  [[ "$pyd_raw" =~ ^[^,]+,[^,]+,[^,]+,[^,]+$ ]] || err "write: ROAE_TESTS_PYDEPS='$pyd_raw' does not name exactly the four modules $PYDEPS_REQ"
+  IFS=, read -r -a _pf <<< "$pyd_raw"
+  [ "${#_pf[@]}" = 4 ] || err "write: ROAE_TESTS_PYDEPS='$pyd_raw' does not name exactly the four modules $PYDEPS_REQ"
+  _i=0
+  for _m in $PYDEPS_REQ; do
+    _f=${_pf[$_i]}; _i=$((_i + 1)); _v=${_f#*=}
+    { [ "${_f%%=*}" = "$_m" ] && [ "$_f" != "$_m" ] && [[ "$_v" =~ ^[A-Za-z0-9._]{1,64}$ ]]; } \
+      || err "write: ROAE_TESTS_PYDEPS='$pyd_raw' is not matplotlib=<v>,numpy=<v>,pyarrow=<v>,sklearn=<v> (field $_i)"
+    if [ "$_v" = MISSING ]; then pymiss="$pymiss, $_m"; pypip="$pypip ${PYDEPS_PIP[$_m]}"; fi
+    pydeps="$pydeps,$_m-$_v"
+  done
+  pydeps=${pydeps#,}
+  [ -z "$pymiss" ] || err "write: record host lacks declared dependency: ${pymiss#, } (pip install${pypip}). A record certifies a full run, so the dependency-gated tests must run here; dependency skips are not allowlisted (Q-1157; DEVELOPMENT.md \"Record host prerequisites\")"
+  [[ "$pydeps" =~ $PYDEPS_RE ]] || err "write: composed PYDEPS='$pydeps' does not match the record grammar"
 
   declare -A V=()
   for leg in $HOOK_LEGS; do
@@ -407,6 +447,7 @@ if [ "$MODE" = write ]; then
     printf '%s=%s\n' TREE "$headtree"
     printf '%s=%s\n' CITGATE_BASE "$cb"
     printf '%s=%s\n' TOOLCHAIN "$tc_hook"
+    printf '%s=%s\n' PYDEPS "$pydeps"
     printf '%s=%s\n' TESTS_RAN "$tran"
     printf '%s=%s\n' TESTS_FLOOR "$tfloor"
     printf '%s=%s\n' TESTS_SKIPPED "$tskip"
@@ -491,7 +532,7 @@ if [ "$MODE" = check ]; then
   allowed=" ROAE_PREPUSH_RECORD TREE CITGATE_BASE TOOLCHAIN TESTS_RAN TESTS_FLOOR TESTS_SKIPPED TESTS_XFAILED TESTS_SKIP_LIST_SHA256 TESTS_SKIP_IDS_SHA256 RECORD_SHA256 "
   for leg in $REQ_LEGS; do allowed="$allowed LEG_$leg "; done
   for lg in $REQ_LOGS;  do allowed="$allowed LOG_${lg}_SHA256 "; done
-  optional=" "
+  optional=" PYDEPS "   # Q-1157: optional, so a pre-Q-1157 v3 record still verifies (see the header)
   for leg in $ADV_LEGS; do optional="$optional ADV_$leg "; done
   while IFS= read -r k; do
     case "$allowed$optional" in *" $k "*) ;; *) nomatch unknown-key "key $k is not in record format v$REC_VERSION" ;; esac
@@ -509,6 +550,10 @@ if [ "$MODE" = check ]; then
   done
   one_val TOOLCHAIN "$REC"
   [[ "$TOKV" =~ $TOOLCHAIN_RE ]] || nomatch bad-value "TOOLCHAIN=$TOKV is not a toolchain id"
+  if one_val PYDEPS "$REC"; then
+    case ",$TOKV," in *-MISSING,*) nomatch pydeps-missing "PYDEPS=$TOKV: the record host lacked a declared dependency, so its dependency-gated tests did not run (Q-1157)" ;; esac
+    [[ "$TOKV" =~ $PYDEPS_RE ]] || nomatch bad-value "PYDEPS=$TOKV is not matplotlib-<v>,numpy-<v>,pyarrow-<v>,sklearn-<v>"
+  fi
   one_val TESTS_SKIP_LIST_SHA256 "$REC"
   [[ "$TOKV" =~ ^([0-9a-f]{64}|NONE)$ ]] || nomatch bad-value "TESTS_SKIP_LIST_SHA256 is neither a sha256 nor NONE"
   one_val TESTS_SKIP_IDS_SHA256 "$REC"
