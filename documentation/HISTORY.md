@@ -14607,3 +14607,30 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestQwaQuickWins` is new (one method per row, with neighbour mutants and controls).
 - No line cited elsewhere moves. Built in a Claude Opus 5.5 lane (claude-opus-5-5) from rows found by Claude
   Fable 5.2 (`claude-fable-5-2`) and OpenAI Codex. OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — `solve.py`: `--encode-solutions` checks for verify before it writes, and three P2 modes name a missing column
+
+- **`--encode-solutions` imports verify first (Q-1323).** The mode's round-trip gate reads the new file back with
+  `verify.py`'s own reader. It used to import verify only after writing OUT_BIN, so a copy of `solve.py` with no
+  `verify.py` beside it wrote OUT_BIN and then stopped with a `ModuleNotFoundError` traceback, leaving the unchecked
+  file behind. It now imports verify before it opens OUT_BIN; if verify cannot be imported it prints
+  `[encode-solutions] ERROR: cannot import verify …` and `ENCODE_ROUNDTRIP=FAIL`, exits 2, and does not create or
+  change OUT_BIN.
+- **A chunk without an expected column is refused by name (Q-1325).** `--uniform-marginals`,
+  `--joint-permutation-test` and `--stratified-by-position-2-pair` stopped with a `KeyError` or pyarrow traceback on
+  a `chunk_*.parquet` that lacked a column they read. Before reading any data, each now compares every chunk's
+  column list with the columns it reads. The first chunk that lacks any is named, with every column it lacks, and
+  the mode exits 1 with no traceback and no report: `UNIFORM_MARGINALS=FAIL … lacks column(s) …` on stdout for the
+  first mode, `[v2] … lacks column(s) …` on stderr for the other two. `--joint-density-v2` reads its sample through
+  the same code, so it refuses the same way.
+- **Tests.** `TestQ1323EncodeSolutionsImportsVerifyFirst` (6 tests) runs a lone copy of `solve.py` with verify blocked
+  and checks that OUT_BIN is not created and that an existing OUT_BIN keeps its bytes, and a `verify.py` that is
+  present but cannot be imported is refused the same way; with `verify.py` beside the copy the round trip passes.
+  `TestQ1325P2ModesRefuseMissingColumns` (5 tests) runs the three modes on chunks with one column, without one float
+  column, without `position_2_pair`, and with only the second of two chunks short, and checks that full chunks pass.
+  Both classes fail on the parent tree.
+- No published page changes: SOLVE_PY_CLI.md already lists `ENCODE_ROUNDTRIP=FAIL` and `UNIFORM_MARGINALS=FAIL …` as
+  these modes' refusals. No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since
+  `tests.py` is a fingerprinted input. Both defects were reproduced by Claude Fable 5.2 (`claude-fable-5-2`) in its
+  Q-1318 rulings; the first was raised by OpenAI Codex (`gpt-6.3-astra`) and the second seen first in an Opus lane.
+  Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

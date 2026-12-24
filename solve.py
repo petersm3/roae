@@ -4910,7 +4910,7 @@ def t5_uniform_marginals(chunks_dir, out_md):
         return 1
     kw, declared = _t5_kw_and_declared()
     print(f"[uniform-marginals] {len(files)} chunks in {chunks_dir}", flush=True)
-
+    if _p2_refuse_missing_columns(files, _T5_INT_COLS + _T5_FLOAT_COLS, "UNIFORM_MARGINALS"): return 1   # Q-1325, by name
     # ---- pass 1: observed support + moments (no bins assumed) ----
     lo = {n: None for n in _T5_INT_COLS + _T5_FLOAT_COLS}
     hi = {n: None for n in _T5_INT_COLS + _T5_FLOAT_COLS}
@@ -5345,7 +5345,7 @@ def _p2_v2_load_sample(chunks_dir, columns, samples_per_chunk, rng):
     files = sorted(glob.glob(f"{chunks_dir}/chunk_*.parquet"))
     if not files:
         raise SystemExit(f"[v2] no chunk_*.parquet files in {chunks_dir}")
-    accum = {c: [] for c in columns}
+    _p2_refuse_missing_columns(files, columns, None); accum = {c: [] for c in columns}   # Q-1325: by name, before reading
     for i, f in enumerate(files):
         t = pq.read_table(f, columns=columns)
         k = min(samples_per_chunk, t.num_rows)
@@ -17292,6 +17292,8 @@ def t3_encode_solutions(out_bin, input_paths):
                                      % (path, lineno))
                 yield path, lineno, seq
 
+    try: sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) or "."); import verify as _verify   # Q-1323: BEFORE OUT_BIN is opened
+    except ImportError as e: return _t3_encode_no_verify(out_bin, e)   # Q-1323: refused by name; OUT_BIN not touched
     try:
         # ---- pass 1: encode ----
         n_records = 0
@@ -17325,9 +17327,7 @@ def t3_encode_solutions(out_bin, input_paths):
         _skipped_pass1 = _skipped[0]
         _skipped[0] = 0
 
-        # ---- pass 2: round-trip gate via verify.py's OWN reader ----
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) or ".")
-        import verify as _verify
+        # ---- pass 2: round-trip gate via verify.py's OWN reader (imported above, Q-1323) ----
         mismatches = 0
         checked = 0
         with open(out_bin, "rb") as f:
@@ -21238,6 +21238,41 @@ def _q1006_swap_atlas_load(path, allow_t_not_run):
     except AtlasError as exc:
         raise DetectorError("atlas %s refused by atlas_load: %s" % (path, exc))
 
+
+def _t3_encode_no_verify(out_bin, exc):
+    """Q-1323: --encode-solutions' refusal when verify, the reader its round-trip gate uses, cannot be
+    imported. t3_encode_solutions imports verify BEFORE it opens OUT_BIN. It used to import it after
+    pass 1, so a solve.py with no verify.py beside it wrote OUT_BIN (header and records) and then
+    stopped with a ModuleNotFoundError traceback, leaving that file behind unchecked. Now the mode
+    prints this refusal, names the module through the import error's own text, exits 2, and neither
+    creates nor truncates OUT_BIN. Defined at the end of the file so that no cited line moves."""
+    print("[encode-solutions] ERROR: cannot import verify, which the round-trip gate needs "
+          "(verify.py must sit beside solve.py); %s was not written: %s" % (out_bin, exc))
+    print("ENCODE_ROUNDTRIP=FAIL")
+    return 2
+
+
+def _p2_refuse_missing_columns(files, columns, token):
+    """Q-1325: a chunk_*.parquet without a column the calling mode reads is refused BY NAME, with
+    no traceback, before any data is read. Each file's schema (footer only) is compared with
+    `columns`; the first file that lacks any of them is named with every column it lacks, in the
+    mode's own order. With `token` ("UNIFORM_MARGINALS") the refusal is the line `<token>=FAIL ...`
+    on stdout and the return value is 1, for the caller to return; with token None (the `[v2]`
+    modes, through _p2_v2_load_sample) SystemExit carries `[v2] ...` to stderr with exit code 1, as
+    the `[v2]` no-chunks refusal does. Returns None when every file has every column.
+    Defined at the end of the file so that no line of solve.py cited by number elsewhere moves."""
+    import pyarrow.parquet as pq
+    for f in files:
+        names = set(pq.read_schema(f).names)
+        missing = [c for c in columns if c not in names]
+        if missing:
+            msg = (f"{f} lacks column(s) {', '.join(missing)} "
+                   f"({len(missing)} of the {len(columns)} this mode reads); refusing")
+            if token is None:
+                raise SystemExit(f"[v2] {msg}")
+            print(f"{token}=FAIL {msg}", flush=True)
+            return 1
+    return None
 
 if __name__ == "__main__":
     main()

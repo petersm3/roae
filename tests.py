@@ -93629,6 +93629,286 @@ class TestQwaQuickWins(unittest.TestCase):
 # end class TestQwaQuickWins (CX-37K-P)
 
 
+class TestQ1323EncodeSolutionsImportsVerifyFirst(unittest.TestCase):
+    """Q-1323: `solve.py --encode-solutions OUT_BIN IN...` imports verify, the reader its round-trip gate uses,
+    BEFORE it opens OUT_BIN.
+
+    Before: the import came after pass 1, so a solve.py with no verify.py beside it wrote OUT_BIN (the 32-byte
+    header and the records) and then stopped with a ModuleNotFoundError traceback, leaving that unchecked file
+    behind (reproduced by Claude Fable 5.2 in its Q-1318 ruling, L3; first raised by OpenAI Codex, gpt-6.3-astra).
+    Now a missing verify is refused by name: `[encode-solutions] ERROR: cannot import verify ...`, then
+    `ENCODE_ROUNDTRIP=FAIL`, exit 2, no traceback, and OUT_BIN is neither created nor truncated.
+      - the runs use a LONE copy of solve.py in a folder of its own, as in the reproduction. One run is that plain
+        case under `-E`, from the copy's folder (it runs only when a probe under the same flags shows no `verify` can
+        be found);
+        the others also set sys.modules["verify"] = None, so verify cannot be imported wherever it is installed,
+        and a probe asserts that block first;
+      - a pre-existing OUT_BIN must keep its bytes;
+      - a copy with a verify.py beside it that is found but raises a plain ImportError (its only line is
+        `from os import no_such_name_q1323`) is refused the same way, with that error's text;
+      - positive control: the same lone copy with verify.py copied beside it, on the same input, PASSes the round
+        trip and writes header + one record (64 bytes).
+    Needs numpy (the encoder's pair table is built with it); skips, naming it, without.
+    RED before: rc 1, a traceback, and a 64-byte OUT_BIN left behind; the sentinel OUT_BIN was truncated.
+    Neighbour mutants, each shown failing this class when it was built: the import moved back after pass 1; the
+    refusal that falls through instead of returning; return 0 in place of 2; the FAIL token not printed; OUT_BIN
+    opened ("wb") before the import; the refusal text without the module name; `except ImportError` narrowed to
+    `except ModuleNotFoundError` (a verify.py that is found but raises a plain ImportError then gives a
+    traceback)."""
+
+    BLOCK = ("import sys, runpy; sys.modules['verify'] = None; p = sys.argv[1]; sys.argv = sys.argv[1:]; "
+             "runpy.run_path(p, run_name='__main__')")
+    PROBE = "import importlib.util, sys; sys.path.insert(0, sys.argv[1]); print(importlib.util.find_spec('verify'))"
+    BROKEN_VERIFY = "from os import no_such_name_q1323\n"
+
+    @classmethod
+    def setUpClass(cls):
+        if importlib.util.find_spec("numpy") is None:
+            raise unittest.SkipTest("numpy absent: --encode-solutions needs it")
+        cls.tmp = _class_tmpdir(cls, prefix="q1323_")
+        cls.lone = os.path.join(cls.tmp, "lone")
+        cls.withv = os.path.join(cls.tmp, "withv")
+        cls.brokenv = os.path.join(cls.tmp, "brokenv")
+        os.mkdir(cls.lone)
+        os.mkdir(cls.withv)
+        os.mkdir(cls.brokenv)
+        shutil.copyfile(_py_src("solve"), os.path.join(cls.lone, "solve.py"))
+        shutil.copyfile(_py_src("solve"), os.path.join(cls.withv, "solve.py"))
+        shutil.copyfile(_py_src("verify"), os.path.join(cls.withv, "verify.py"))
+        shutil.copyfile(_py_src("solve"), os.path.join(cls.brokenv, "solve.py"))
+        with open(os.path.join(cls.brokenv, "verify.py"), "w") as fh:
+            fh.write(cls.BROKEN_VERIFY)
+        V = _load("verify")
+        cls.stream = os.path.join(cls.tmp, "kw.out")
+        with open(cls.stream, "w") as fh:
+            fh.write("record\tcd=387\t%s\n" % ",".join(str(h) for h in V.KW[2:]))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _run(self, folder, out_bin, block):
+        pre = [sys.executable, "-E"] + (["-c", self.BLOCK] if block else [])
+        return subprocess.run(pre + [os.path.join(folder, "solve.py"), "--encode-solutions", out_bin, self.stream],
+                              capture_output=True, text=True, timeout=300, cwd=folder)
+
+    def _assert_refused(self, r, out_bin):
+        self.assertEqual(r.returncode, 2, r.stdout[-800:] + r.stderr[-800:])
+        self.assertNotIn("Traceback", r.stderr, r.stderr[-800:])
+        lines = r.stdout.splitlines()
+        self.assertIn("ENCODE_ROUNDTRIP=FAIL", lines, r.stdout[-800:])
+        err = [l for l in lines if l.startswith("[encode-solutions] ERROR: cannot import verify")]
+        self.assertEqual(len(err), 1, r.stdout[-800:])
+        self.assertIn("verify.py must sit beside solve.py", err[0])
+        self.assertIn("%s was not written" % out_bin, err[0])
+        self.assertIn("verify", err[0].split(" was not written: ", 1)[1],
+                      "the refusal ends with the import error's own text, which names the module")
+
+    def test_block_probe(self):
+        # The BLOCK must make verify unimportable even where a verify.py IS beside solve.py.
+        probe = ("import sys; sys.modules['verify'] = None; sys.path.insert(0, %r)\n"
+                 "try:\n    import verify\n    print('IMPORTED')\nexcept ImportError:\n    print('BLOCKED')\n"
+                 % self.withv)
+        r = subprocess.run([sys.executable, "-E", "-c", probe], capture_output=True, text=True, timeout=60,
+                           cwd=self.withv)
+        self.assertEqual(r.stdout.strip(), "BLOCKED", r.stdout + r.stderr)
+
+    def test_lone_solve_py_refuses_and_writes_nothing(self):
+        out_bin = os.path.join(self.tmp, "blocked_out.bin")
+        self.assertFalse(os.path.exists(out_bin), "precondition: no OUT_BIN yet")
+        r = self._run(self.lone, out_bin, block=True)
+        self._assert_refused(r, out_bin)
+        self.assertFalse(os.path.exists(out_bin), "Q-1323: OUT_BIN must not be created when verify cannot be imported")
+
+    def test_lone_solve_py_plain_reproduction(self):
+        # Fable's reproduction as it was: a lone solve.py, no block. Runs only where no verify is findable.
+        p = subprocess.run([sys.executable, "-E", "-c", self.PROBE, self.lone], capture_output=True, text=True,
+                           timeout=60, cwd=self.lone)
+        if p.stdout.strip() != "None":
+            self.skipTest("a verify module is importable here without verify.py beside solve.py: " + p.stdout.strip())
+        out_bin = os.path.join(self.tmp, "plain_out.bin")
+        r = self._run(self.lone, out_bin, block=False)
+        self._assert_refused(r, out_bin)
+        self.assertFalse(os.path.exists(out_bin))
+
+    def test_existing_out_bin_keeps_its_bytes(self):
+        out_bin = os.path.join(self.tmp, "sentinel_out.bin")
+        sentinel = b"Q-1323 sentinel: must survive a refused run\n" * 3
+        with open(out_bin, "wb") as fh:
+            fh.write(sentinel)
+        r = self._run(self.lone, out_bin, block=True)
+        self._assert_refused(r, out_bin)
+        with open(out_bin, "rb") as fh:
+            self.assertEqual(fh.read(), sentinel, "Q-1323: a refused run must not open (truncate) OUT_BIN")
+
+    def test_verify_present_but_unimportable_is_refused(self):
+        # A verify.py that IS found but raises a plain ImportError (not ModuleNotFoundError) is refused the same way.
+        probe = ("import sys; sys.path.insert(0, %r)\n"
+                 "try:\n    import verify\n    print('IMPORTED')\n"
+                 "except ModuleNotFoundError:\n    print('MNFE')\nexcept ImportError:\n    print('IMPORTERROR')\n"
+                 % self.brokenv)
+        p = subprocess.run([sys.executable, "-E", "-c", probe], capture_output=True, text=True, timeout=60,
+                           cwd=self.brokenv)
+        self.assertEqual(p.stdout.strip(), "IMPORTERROR", "precondition: the stub raises a plain ImportError, "
+                         "not ModuleNotFoundError: " + p.stdout + p.stderr)
+        out_bin = os.path.join(self.tmp, "brokenv_out.bin")
+        self.assertFalse(os.path.exists(out_bin), "precondition: no OUT_BIN yet")
+        r = self._run(self.brokenv, out_bin, block=False)
+        self.assertEqual(r.returncode, 2, r.stdout[-800:] + r.stderr[-800:])
+        self.assertNotIn("Traceback", r.stderr, r.stderr[-800:])
+        lines = r.stdout.splitlines()
+        self.assertIn("ENCODE_ROUNDTRIP=FAIL", lines, r.stdout[-800:])
+        err = [l for l in lines if l.startswith("[encode-solutions] ERROR: cannot import verify")]
+        self.assertEqual(len(err), 1, r.stdout[-800:])
+        self.assertIn("no_such_name_q1323", err[0])
+        self.assertFalse(os.path.exists(out_bin), "Q-1323: OUT_BIN must not be created when verify cannot be imported")
+
+    def test_positive_control_with_verify_beside_it(self):
+        out_bin = os.path.join(self.tmp, "ok_out.bin")
+        r = self._run(self.withv, out_bin, block=False)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+        self.assertIn("ENCODE_ROUNDTRIP=PASS", r.stdout.splitlines(), r.stdout[-800:])
+        self.assertIn("RECORDS_ENCODED=1", r.stdout.splitlines(), r.stdout[-800:])
+        self.assertEqual(os.path.getsize(out_bin), 64, "header + one record")
+# end class TestQ1323EncodeSolutionsImportsVerifyFirst (Q-1323)
+
+
+class TestQ1325P2ModesRefuseMissingColumns(unittest.TestCase):
+    """Q-1325: `--uniform-marginals`, `--joint-permutation-test` and `--stratified-by-position-2-pair` refuse a
+    chunk_*.parquet that lacks a column they read, naming the file and every missing column, exit 1, with no
+    traceback and no OUT_MD.
+
+    Before (reproduced by Claude Fable 5.2 at 9047efbc, ruling 3 on the Q-1318 fix-1 scope; first seen by an Opus
+    lane): on one chunk with a single column `x`, `--uniform-marginals` stopped with
+    `KeyError: 'Field "edit_dist_kw" does not exist in schema'` and the two v2 modes with a pyarrow traceback, rc 1.
+    Now `_p2_refuse_missing_columns` compares each file's schema with the mode's columns before any data is read:
+    `UNIFORM_MARGINALS=FAIL <file> lacks column(s) ...` on stdout for the first, and `[v2] <file> lacks column(s)
+    ...` on stderr (SystemExit, as the `[v2]` no-chunks refusal does) for the other two, which reach it through
+    `_p2_v2_load_sample`.
+      - fixtures: one chunk with only `x`; a full chunk minus `fft_peak_amplitude` (a float column of
+        --uniform-marginals and a dimension of both v2 modes); a full chunk minus `position_2_pair` (read by
+        --uniform-marginals and by the stratifier); and two chunks where only the SECOND lacks a column;
+      - the expected missing list is computed here from solve.py's own column tables, in their order;
+      - positive control: the full chunks pass the check (no refusal, the mode's next progress line prints).
+    Each mode skips, naming the module, when numpy or pyarrow (and for the stratified mode scikit-learn) is absent.
+    RED before: KeyError / ArrowInvalid tracebacks, and no line naming the missing columns.
+    Neighbour mutants, each shown failing this class when it was built: the check removed (helper returns None);
+    only the first file checked; only the first missing column named; the --uniform-marginals call site that
+    ignores the refusal; the token branch returning 0; the v2 branch that prints and continues; the
+    --uniform-marginals column list without the float columns."""
+
+    N = 300
+
+    @classmethod
+    def setUpClass(cls):
+        for m in ("numpy", "pyarrow"):
+            if importlib.util.find_spec(m) is None:
+                raise unittest.SkipTest("%s absent: these P2 modes need it" % m)
+        cls.np, cls.pa, cls.pq = _g6_import("numpy"), _g6_import("pyarrow"), _g6_import("pyarrow.parquet")
+        cls.S = _load("solve")
+        cls.UM = list(cls.S._T5_INT_COLS) + list(cls.S._T5_FLOAT_COLS)
+        cls.JP = list(cls.S._P2_JD_DIMS)
+        cls.ST = ["position_2_pair"] + list(cls.S._P2_JD_DIMS)
+        cls.tmp = _class_tmpdir(cls, prefix="q1325_")
+        rng = cls.np.random.default_rng(1325)
+        full = {}
+        for c in dict.fromkeys(cls.UM + cls.ST):
+            full[c] = (rng.random(cls.N) * 3.0 if c in cls.S._T5_FLOAT_COLS
+                       else rng.integers(0, 32 if c == "position_2_pair" else 50, cls.N).astype(cls.np.int64))
+        cls.full = full
+        cls.dirs = {}
+        cls.dirs["x_only"] = cls._chunks("x_only", [{"x": cls.np.arange(3, dtype=cls.np.int64)}])
+        cls.dirs["full"] = cls._chunks("full", [full])
+        cls.dirs["no_fpa"] = cls._chunks("no_fpa", [cls._without("fft_peak_amplitude")])
+        cls.dirs["no_p2"] = cls._chunks("no_p2", [cls._without("position_2_pair")])
+        cls.dirs["second_bad"] = cls._chunks("second_bad", [full, cls._without("fft_peak_amplitude")])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def _without(cls, col):
+        return {k: v for k, v in cls.full.items() if k != col}
+
+    @classmethod
+    def _chunks(cls, name, tables):
+        d = os.path.join(cls.tmp, name)
+        os.mkdir(d)
+        for i, cols in enumerate(tables):
+            cls.pq.write_table(cls.pa.table(cols), os.path.join(d, "chunk_%04d.parquet" % i))
+        return d
+
+    def _need_sklearn(self, mode):
+        if mode == "--stratified-by-position-2-pair" and importlib.util.find_spec("sklearn") is None:
+            self.skipTest("sklearn absent: --stratified-by-position-2-pair needs it")
+
+    def _run(self, mode, d):
+        out_md = os.path.join(self.tmp, "out_%s_%s.md" % (os.path.basename(d), mode.strip("-")))
+        r = subprocess.run([sys.executable, _py_src("solve"), mode, d, out_md], capture_output=True, text=True,
+                           timeout=600)
+        return r, out_md
+
+    MODES = (("--uniform-marginals", "UM"), ("--joint-permutation-test", "JP"),
+             ("--stratified-by-position-2-pair", "ST"))
+
+    def _expect_refusal(self, mode, cols_attr, d, bad_file, present):
+        r, out_md = self._run(mode, d)
+        tail = r.stdout[-800:] + r.stderr[-800:]
+        self.assertEqual(r.returncode, 1, tail)
+        self.assertNotIn("Traceback", r.stderr, tail)
+        cols = getattr(self, cols_attr)
+        missing = [c for c in cols if c not in present]
+        self.assertTrue(missing, "precondition: the fixture lacks a column this mode reads")
+        body = ("%s lacks column(s) %s (%d of the %d this mode reads); refusing"
+                % (os.path.join(d, bad_file), ", ".join(missing), len(missing), len(cols)))
+        if mode == "--uniform-marginals":
+            self.assertIn("UNIFORM_MARGINALS=FAIL " + body, r.stdout.splitlines(), tail)
+        else:
+            self.assertIn("[v2] " + body, r.stderr.splitlines(), tail)
+        self.assertFalse(os.path.exists(out_md), "no OUT_MD on a refusal")
+
+    def test_one_column_chunk_is_refused_by_name(self):
+        for mode, attr in self.MODES:
+            with self.subTest(mode=mode):
+                self._need_sklearn(mode)
+                self._expect_refusal(mode, attr, self.dirs["x_only"], "chunk_0000.parquet", {"x"})
+
+    def test_chunk_missing_one_float_dimension_is_refused(self):
+        present = set(self.full) - {"fft_peak_amplitude"}
+        for mode, attr in self.MODES:
+            with self.subTest(mode=mode):
+                self._need_sklearn(mode)
+                self._expect_refusal(mode, attr, self.dirs["no_fpa"], "chunk_0000.parquet", present)
+
+    def test_chunk_missing_position_2_pair_is_refused_where_read(self):
+        present = set(self.full) - {"position_2_pair"}
+        for mode, attr in (self.MODES[0], self.MODES[2]):
+            with self.subTest(mode=mode):
+                self._need_sklearn(mode)
+                self._expect_refusal(mode, attr, self.dirs["no_p2"], "chunk_0000.parquet", present)
+
+    def test_every_chunk_is_checked_not_only_the_first(self):
+        present = set(self.full) - {"fft_peak_amplitude"}
+        for mode, attr in self.MODES:
+            with self.subTest(mode=mode):
+                self._need_sklearn(mode)
+                self._expect_refusal(mode, attr, self.dirs["second_bad"], "chunk_0001.parquet", present)
+
+    def test_positive_control_full_chunk_passes_the_check(self):
+        nxt = {"--uniform-marginals": "[uniform-marginals] pass 1: ",
+               "--joint-permutation-test": "[v2-perm] reference sample shape: ",
+               "--stratified-by-position-2-pair": "[v2-strat] fit-sample shape: "}
+        for mode, _attr in self.MODES:
+            with self.subTest(mode=mode):
+                self._need_sklearn(mode)
+                r, _ = self._run(mode, self.dirs["full"])
+                both = r.stdout + r.stderr
+                self.assertNotIn("lacks column(s)", both, both[-800:])
+                self.assertTrue(any(l.startswith(nxt[mode]) for l in r.stdout.splitlines()), both[-800:])
+# end class TestQ1325P2ModesRefuseMissingColumns (Q-1325)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
