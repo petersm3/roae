@@ -1,0 +1,339 @@
+-- https://github.com/petersm3/roae
+-- Developed with AI assistance (Claude, Anthropic)
+/-
+  RungAnchors10 — kernel-checked count of the n = 10 reduced instance ("rung") of the
+  C1 ∩ C2 ∩ C4 ∩ C5 system: exactly 123,677,568 sequences.
+
+  OPT-IN. This file imports `RungAnchors.lean`. The modules of this directory import
+  nothing and `reports/certificates/verify_all.sh` checks each one alone, so this file is
+  not one of them and that script does not read it. Its name does not end in `.lean`, so
+  no `lean/*.lean` loop picks it up. Run it with `bash scripts/rung10_kernel_run.sh`,
+  which copies it beside `RungAnchors.lean` under the name `RungAnchors10.lean`, compiles
+  both and checks the output.
+
+  WHAT IS PROVED. `rung10_card`: there is a duplicate-free list of length 123,677,568
+  whose members are exactly the orderings l of the 22 hexagrams 63, 0 and both members of
+  the pairs 3, 7, 11, 4, 6, 21, 5, 8, 26, 31 (`l.Perm (seqHex pl10)`) that satisfy C1, C4,
+  C2 and C5 with budget B0 = (1,6,0,3,0) (`validSeq 10 b010 l`). This is the object
+  `solve --f1-exact-c1c2c4c5 --f1-pairs 10` and `sat.py --f1-pairs 10` are written to
+  count; no theorem here connects these predicates to either program (see SCOPE).
+
+  HOW. The statement is written with the pair list `pl10` and the predicates of
+  `RungAnchors.lean`, and one constant of this file: `b010`, the list [1, 6, 0, 3, 0],
+  which `deriveB0_rung10_b010` ties to that module's first-completion search. The proof
+  uses that module's counter `cntValid` and its `valid_card`, which turns a value of the
+  counter into a cardinality. All of these are imported, not copied. That counter walks
+  the sequence one hexagram at a time and needs about 31 GB at this rung. §A defines a
+  second counter, `cntQ`, that places one whole pair per step (in either orientation) and
+  keeps the remaining pairs as a list of numbers, and proves that the two counters are
+  equal (`cntZ_pairs`, `cntValid_eq_cntQ`: structural, for every list of pair codes that
+  passes three checks). §B has the kernel evaluate `cntQ` at n = 10 (`rung10_cntQ`, by
+  `decide +kernel`), which needs under 5 GB. So the pair counter is proved, not trusted.
+  No `native_decide`, no `sorry`, no `axiom`.
+
+  SCOPE — READ BEFORE CITING.
+  * Everything in the SCOPE section of `RungAnchors.lean` applies: `c2ok` is between-pair
+    only; which orbits make the rung is typed in; the King Wen sequence is typed in.
+  * The budget (1,6,0,3,0) is tied to its definition by `deriveB0_rung10` of
+    `RungAnchors.lean` (the first-completion search, evaluated by the kernel).
+  * C5 with a budget that totals n implies C2, so this count does not test C2 on its own.
+  * Nothing here is about `solve.c` or the SAT encoding: no theorem in this directory
+    connects these predicates to either program. The CNF that `sat.py` emits for this
+    rung already has a certified model count of 123,677,568 (`CLAIM_TO_ARTIFACT.md`
+    row 20); row 18 there says what the step from the CNF to these orderings, and to
+    what `solve` counts, rests on.
+  * Same author as the enumerator and the SAT encoder: a further route to the same
+    number, not an independent party.
+  * The proofs do not rely on how the kernel evaluates, but the cost does: both counters
+    are affordable because this kernel evaluates a repeated subterm once.
+
+  COST (measured 2026-12-22, Lean 4.31.0, x86-64, 8 cores, 62 GB): about 35 seconds and
+  4.9 GB resident for this file, after `RungAnchors.lean` itself (about 2 minutes,
+  5.8 GB). For comparison, the counter of `RungAnchors.lean` evaluated directly at n = 10
+  gives the same number in about 3 minutes and 31.2 GB on the same host.
+-/
+import RungAnchors
+
+namespace RungAnchors
+
+/- ------------------ §A a counter that places whole pairs ------------------
+
+   `cntZ` and `cntH` of `RungAnchors.lean` §7 place one hexagram per step. Under C1 the
+   hexagram after an entry is forced (its partner), so the walk can be taken a pair at a
+   time: choose one of the remaining pairs and one of its two orientations, pass the
+   entry's distance from the last exit to the boundary machine, and continue from the
+   pair's other hexagram. `cntZ_pairs` proves that this gives the same number, for any
+   boundary machine, on any list of pair codes whose hexagrams are distinct and whose
+   pairs are partner pairs (`goodCodes`). -/
+
+/-- the hexagrams of a list of pair codes, in order. A pair code is e·64 + x for a pair (e, x). -/
+def hexOf (cs : List Nat) : List Nat := cs.flatMap fun q => [q / 64, q % 64]
+
+/-- the codes of the King Wen pairs at the listed pair indices. -/
+def pairCodes (pl : List Nat) : List Nat := (kwPairs pl).map fun q => q.1 * 64 + q.2
+
+/-- each code holds two different hexagrams that are each other's `partner`. -/
+def goodCodes (cs : List Nat) : Bool :=
+  cs.all fun q => partner (q / 64) == q % 64 && partner (q % 64) == q / 64 && q / 64 != q % 64
+
+/-- one orientation of one pair: enter at distance d, leave by x; `r` is the other pairs.
+    `force` and `forceL` are identities. `normB` is a parameter, and is an identity wrapper
+    only when it satisfies `∀ b f, normB b f = f b`, the hypothesis of `tryQ_eq` and
+    `cntZ_pairs` (`norm5_eq` proves it for `norm5`, the one used below). The wrappers fix
+    the form in which the arguments are written, as in §7 of `RungAnchors.lean`. -/
+def tryQ {β : Type} (bstep : Nat → β → Option β) (normB : β → (β → Nat) → Nat)
+    (rec : Nat → β → List Nat → Nat) (d x : Nat) (b : β) (r : List Nat) : Nat :=
+  match bstep d b with
+  | some b' => force x fun x' => normB b' fun b'' => forceL r fun r' => rec x' b'' r'
+  | none => 0
+
+/-- **the pair counter.** For a `normB` that is an identity wrapper (see `tryQ`): the number
+    of ways to place the remaining pairs `rem`, each in one of its two orientations, from
+    last exit `last` and boundary state `b`, such that the boundary machine accepts. `k` is
+    the number of pairs still to place. -/
+def cntQ {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (normB : β → (β → Nat) → Nat) : Nat → Nat → β → List Nat → Nat
+  | 0, _, b, _ => if bfin b then 1 else 0
+  | k+1, last, b, rem =>
+      goZ (fun q r => tryQ bstep normB (cntQ bstep bfin normB k) (ham last (q / 64)) (q % 64) b r
+                    + tryQ bstep normB (cntQ bstep bfin normB k) (ham last (q % 64)) (q / 64) b r)
+        [] rem
+
+/-- the wrappers of `tryQ` change nothing when `normB` is an identity wrapper. -/
+theorem tryQ_eq {β : Type} (bstep : Nat → β → Option β) (normB : β → (β → Nat) → Nat)
+    (hB : ∀ b f, normB b f = f b) (rec : Nat → β → List Nat → Nat) (d x : Nat) (b : β)
+    (r : List Nat) :
+    tryQ bstep normB rec d x b r =
+      match bstep d b with
+      | some b' => rec x b' r
+      | none => 0 := by
+  unfold tryQ
+  cases bstep d b with
+  | none => rfl
+  | some b' => simp only [force_eq, hB, forceL_eq]
+
+theorem hexOf_cons (c : Nat) (t : List Nat) : hexOf (c :: t) = c / 64 :: c % 64 :: hexOf t := rfl
+
+theorem mem_hexOf (cs : List Nat) (q : Nat) (h : q ∈ cs) :
+    q / 64 ∈ hexOf cs ∧ q % 64 ∈ hexOf cs :=
+  ⟨List.mem_flatMap.mpr ⟨q, h, by simp⟩, List.mem_flatMap.mpr ⟨q, h, by simp⟩⟩
+
+/-- a sum over the hexagrams is a sum over the pairs of both members. -/
+theorem sum_hexOf (G : Nat → Nat) : ∀ cs : List Nat,
+    ((hexOf cs).map G).sum = (cs.map fun q => G (q / 64) + G (q % 64)).sum
+  | [] => rfl
+  | c :: t => by
+      rw [hexOf_cons, List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, List.map_cons,
+        List.sum_cons, sum_hexOf G t, Nat.add_assoc]
+
+/-- removing both hexagrams of a pair, in either order, from the hexagrams of a list of codes
+    removes that pair's code. -/
+theorem hexOf_erase : ∀ (cs : List Nat) (q : Nat), q ∈ cs → (hexOf cs).Nodup →
+    q / 64 ≠ q % 64 →
+    ((hexOf cs).erase (q / 64)).erase (q % 64) = hexOf (cs.erase q) ∧
+    ((hexOf cs).erase (q % 64)).erase (q / 64) = hexOf (cs.erase q)
+  | [], q, h, _, _ => by simp at h
+  | c :: t, q, h, hnd, hne => by
+      rw [hexOf_cons] at hnd ⊢
+      have h1 := List.nodup_cons.mp hnd
+      have h2 := List.nodup_cons.mp h1.2
+      by_cases hq : c = q
+      · subst hq
+        simp [hne]
+      · have hq' : ¬ q = c := fun e => hq e.symm
+        have hqt : q ∈ t := by
+          cases List.mem_cons.mp h with
+          | inl e => exact absurd e hq'
+          | inr m => exact m
+        obtain ⟨m1, m2⟩ := mem_hexOf t q hqt
+        have a1 : ¬ c / 64 = q / 64 := fun e => h1.1 (by rw [e]; simp [m1])
+        have a2 : ¬ c % 64 = q / 64 := fun e => h2.1 (by rw [e]; exact m1)
+        have a3 : ¬ c / 64 = q % 64 := fun e => h1.1 (by rw [e]; simp [m2])
+        have a4 : ¬ c % 64 = q % 64 := fun e => h2.1 (by rw [e]; exact m2)
+        obtain ⟨i1, i2⟩ := hexOf_erase t q hqt h2.2 hne
+        simp [hq, a1, a2, a3, a4, i1, i2, hexOf_cons]
+
+/-- one step of the counter of §7 of `RungAnchors.lean`, written as a sum. -/
+theorem cntZ_succ {σ : Type} (step : σ → Nat → σ) (fin alive : σ → Bool)
+    (norm : σ → (σ → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s) (k : Nat) (s : σ)
+    (rem : List Nat) (hnd : rem.Nodup) :
+    cntZ step fin alive norm (k+1) s rem =
+      (rem.map fun x => if alive (step s x) = true
+          then cntZ step fin alive norm k (step s x) (rem.erase x) else 0).sum := by
+  rw [cntZ, goZ_eq _ rem [] hnd]
+  congr 1
+  apply List.map_congr_left
+  intro x _
+  simp only [hnorm, List.reverseAux_nil]
+
+/-- after an entry hexagram a, the counter continues with its partner only. -/
+theorem cntZ_close {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (j a last : Nat) (b : β) (rem : List Nat) (hnd : rem.Nodup) (hp : partner a ∈ rem) :
+    cntZ (stepW bstep) (finW bfin) aliveW norm (j+1) (some (some a, last, b)) rem =
+      cntZ (stepW bstep) (finW bfin) aliveW norm j (some (none, partner a, b))
+        (rem.erase (partner a)) := by
+  rw [cntZ_succ _ _ _ _ hnorm j _ rem hnd,
+    sum_map_single _ (partner a) rem hnd hp (fun x _ hx => by simp [stepW, aliveW, hx])]
+  simp [stepW, aliveW]
+
+/-- one orientation of one pair: enter by e, leave by x. -/
+theorem cntZ_enter {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (j e x last : Nat) (b : β) (H : List Nat) (hnd : H.Nodup) (hx : x ∈ H) (hex : x ≠ e)
+    (hp : partner e = x) :
+    (if aliveW (stepW bstep (some (none, last, b)) e) = true
+      then cntZ (stepW bstep) (finW bfin) aliveW norm (j+1)
+            (stepW bstep (some (none, last, b)) e) (H.erase e) else 0) =
+      match bstep (ham last e) b with
+      | some b' => cntZ (stepW bstep) (finW bfin) aliveW norm j (some (none, x, b'))
+                      ((H.erase e).erase x)
+      | none => 0 := by
+  cases hb : bstep (ham last e) b with
+  | none => simp [stepW, aliveW, hb]
+  | some b' =>
+      have hs : stepW bstep (some (none, last, b)) e = some (some e, last, b') := by
+        simp [stepW, hb]
+      have hm : partner e ∈ H.erase e := by
+        rw [hp]; exact (List.mem_erase_of_ne hex).mpr hx
+      rw [hs, cntZ_close bstep bfin norm hnorm j e last b' (H.erase e) (hnd.erase e) hm, hp]
+      simp [aliveW]
+
+/-- **the pair counter is the counter of §7** on the hexagrams of a list of pair codes. -/
+theorem cntZ_pairs {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (normB : β → (β → Nat) → Nat) (hB : ∀ b f, normB b f = f b) :
+    ∀ (k last : Nat) (b : β) (cs : List Nat), cs.Nodup → (hexOf cs).Nodup →
+      goodCodes cs = true →
+      cntZ (stepW bstep) (finW bfin) aliveW norm (2*k) (some (none, last, b)) (hexOf cs)
+        = cntQ bstep bfin normB k last b cs
+  | 0, last, b, cs, _, _, _ => rfl
+  | k+1, last, b, cs, hnd, hh, hg => by
+      show cntZ (stepW bstep) (finW bfin) aliveW norm (2*k+1+1) (some (none, last, b)) (hexOf cs)
+        = cntQ bstep bfin normB (k+1) last b cs
+      rw [cntZ_succ _ _ _ _ hnorm (2*k+1) _ (hexOf cs) hh, sum_hexOf, cntQ, goZ_eq _ cs [] hnd]
+      congr 1
+      apply List.map_congr_left
+      intro q hq
+      have hgq := List.all_eq_true.mp hg q hq
+      simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hgq
+      obtain ⟨⟨hp1, hp2⟩, hne⟩ := hgq
+      obtain ⟨m1, m2⟩ := mem_hexOf cs q hq
+      obtain ⟨e1, e2⟩ := hexOf_erase cs q hq hh hne
+      have hg' : goodCodes (cs.erase q) = true :=
+        List.all_eq_true.mpr fun q' hq' => List.all_eq_true.mp hg q' (List.mem_of_mem_erase hq')
+      have hh' : (hexOf (cs.erase q)).Nodup := by
+        rw [← e1]; exact (hh.erase _).erase _
+      have ih := fun (l : Nat) (b' : β) =>
+        cntZ_pairs bstep bfin norm hnorm normB hB k l b' (cs.erase q) (hnd.erase q) hh' hg'
+      rw [cntZ_enter bstep bfin norm hnorm (2*k) (q / 64) (q % 64) last b (hexOf cs) hh m2
+            (fun e => hne e.symm) hp1,
+          cntZ_enter bstep bfin norm hnorm (2*k) (q % 64) (q / 64) last b (hexOf cs) hh m1
+            hne hp2,
+          e1, e2, tryQ_eq bstep normB hB, tryQ_eq bstep normB hB, List.reverseAux_nil]
+      cases bstep (ham last (q / 64)) b <;> cases bstep (ham last (q % 64)) b <;> simp [ih]
+
+/-- **the count of valid sequences, by the pair counter.** For a list of pair codes with
+    no repeated code, no repeated hexagram and partner pairs, the counter of
+    `RungAnchors.lean` on its hexagrams equals the pair counter. -/
+theorem cntValid_eq_cntQ (b : B5) (n : Nat) (cs : List Nat) (hnd : cs.Nodup)
+    (hh : (hexOf cs).Nodup) (hg : goodCodes cs = true) (hlen : (hexOf cs).length = 2*n) :
+    cntValid b (hexOf cs) = cntQ bC5 bZero norm5 n 0 b cs := by
+  unfold cntValid cntW
+  rw [cntH_eq (stepW bC5) (finW bZero) aliveW (normW norm5) hintW (normW_eq norm5 norm5_eq)
+    (hintW_sound bC5) (hexOf cs).length (some (none, 0, b)) (hexOf cs) hh, hlen]
+  exact cntZ_pairs bC5 bZero (normW norm5) (normW_eq norm5 norm5_eq) norm5 norm5_eq n 0 b cs
+    hnd hh hg
+
+/- ------------------ §B n = 10 ------------------ -/
+
+/-- the budget B0 of the n = 10 rung, as counts over the distance classes (1, 2, 3, 4, 6). -/
+def b010 : List Nat := [1, 6, 0, 3, 0]
+
+/-- the budget totals the number of boundaries, so C5 leaves no boundary outside the five
+    classes (in particular none of distance 0 or 5). -/
+theorem b010_total : b010.sum = 10 := by decide
+
+/-- the budget is the `derive_b0` budget of the rung (`deriveB0_rung10`, restated with the
+    constant of this file). -/
+theorem deriveB0_rung10_b010 : deriveB0 pl10 = some b010 := deriveB0_rung10
+
+/-- the n = 10 rung's hexagrams: those of rung 6 (orbits 3.0, 3.1) and of orbit 4.0. -/
+theorem rung10_hex :
+    rungHex pl10 =
+      [2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 7, 56, 25, 38, 52, 11, 21, 42] := by
+  rw [pl10_eq]; decide +kernel
+
+theorem rung10_len : (seqHex pl10).length = 2*10+2 := by
+  unfold seqHex; rw [rung10_hex]; decide
+
+/-- the rung's ten pair codes (2·64 + 16 = 144, …). -/
+theorem rung10_codes :
+    pairCodes pl10 = [144, 264, 2049, 3579, 3951, 2046, 504, 1638, 3339, 1386] := by
+  rw [pl10_eq]; decide +kernel
+
+/-- the hexagrams of the codes are the rung's hexagrams, in the same order. -/
+theorem rung10_hexOf : hexOf (pairCodes pl10) = rungHex pl10 := by
+  rw [rung10_codes, rung10_hex]; decide +kernel
+
+/-- the pair counter at n = 10 (the kernel's part of `rung10_card`). -/
+theorem rung10_cntQ :
+    cntQ bC5 bZero norm5 10 0 (1, 6, 0, 3, 0) (pairCodes pl10) = 123677568 := by
+  rw [rung10_codes]; decide +kernel
+
+/-- the counter of `RungAnchors.lean` at n = 10, through the pair counter. -/
+theorem rung10_cnt : cntValid (1, 6, 0, 3, 0) (rungHex pl10) = 123677568 := by
+  rw [← rung10_hexOf, cntValid_eq_cntQ (1, 6, 0, 3, 0) 10 (pairCodes pl10)
+    (by rw [rung10_codes]; decide +kernel) (by rw [rung10_codes]; decide +kernel)
+    (by rw [rung10_codes]; decide +kernel) (by rw [rung10_codes]; decide +kernel)]
+  exact rung10_cntQ
+
+/-- **n = 10, count 123,677,568.** There is a duplicate-free list of length 123,677,568
+    whose members are exactly the orderings of the twenty-two hexagrams 63, 0 and those of
+    pairs 3, 7, 11, 4, 6, 21, 5, 8, 26, 31 that satisfy C1, C4, C2 and C5 with budget
+    (1,6,0,3,0). -/
+theorem rung10_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl10) ∧ validSeq 10 b010 l = true)) ∧
+      L.length = 123677568 :=
+  valid_card 10 pl10 1 6 0 3 0 123677568 (by rw [rung10_hex]; decide +kernel)
+    (by rw [rung10_hex]; decide +kernel) rung10_cnt
+
+/-- the pair counter agrees with the counts of `RungAnchors.lean` at n = 6, 7 and 9 (two
+    counters, one number each). -/
+theorem rung6_cntQ :
+    cntQ bC5 bZero norm5 6 0 (1, 4, 0, 1, 0) (pairCodes pl6) = 1920 := by
+  rw [pl6_eq]; decide +kernel
+theorem rung7_cntQ :
+    cntQ bC5 bZero norm5 7 0 (1, 5, 0, 1, 0) (pairCodes pl7) = 38016 := by
+  rw [pl7_eq]; decide +kernel
+theorem rung9_cntQ :
+    cntQ bC5 bZero norm5 9 0 (2, 5, 0, 2, 0) (pairCodes pl9) = 26112 := by
+  rw [pl9_eq]; decide +kernel
+
+/- ------------------ trust-base audit ------------------ -/
+
+#print axioms tryQ_eq
+#print axioms hexOf_cons
+#print axioms mem_hexOf
+#print axioms sum_hexOf
+#print axioms hexOf_erase
+#print axioms cntZ_succ
+#print axioms cntZ_close
+#print axioms cntZ_enter
+#print axioms cntZ_pairs
+#print axioms cntValid_eq_cntQ
+#print axioms b010_total
+#print axioms deriveB0_rung10_b010
+#print axioms rung10_hex
+#print axioms rung10_len
+#print axioms rung10_codes
+#print axioms rung10_hexOf
+#print axioms rung10_cntQ
+#print axioms rung10_cnt
+#print axioms rung10_card
+#print axioms rung6_cntQ
+#print axioms rung7_cntQ
+#print axioms rung9_cntQ
+
+end RungAnchors
