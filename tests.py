@@ -90384,6 +90384,637 @@ class TestQ1316MarkerInventorySelftest(_Q1316CallerGit, unittest.TestCase):
 # end class TestQ1316MarkerInventorySelftest (Q-1295, Q-1297, Q-1316)
 
 
+class TestQ1314Q1316SelftestFixtureIsolation(unittest.TestCase):
+    """Q-1314 and Q-1316 (Fable, claude-fable-5-2; 2026-12-22; round 2 after Codex gpt-6.3-astra R1, rebased onto the anchor-rule
+    legs of Q-1288, with the rulings of FABLE_RULINGS.md sections Q-1314 and Q-1315):
+    `citation_line_gate.sh --selftest` measures its fixtures under no git configuration but their own, and never
+    writes where an inherited repository selector points. Before this change an inherited GIT_DIR (with
+    GIT_WORK_TREE and GIT_INDEX_FILE) sent the fixture git calls into that path (a repository appeared there; exit
+    40), and a reviewer's own settings turned the self-test red: ignore rules holding `*.md` (53 red lines), commit
+    signing with a failing gpg program (8), a failing pre-commit hook through core.hooksPath (8), color.ui=always
+    from the global file or injected by a parent `git -c` (70: it reaches the checker's own git calls), and a
+    default attributes file that marks the fixture targets -diff (1). Now the self-test takes its work directory
+    $W by its physical path (and stops with ERROR if mktemp gave none), unsets every GIT_* shell variable, exports
+    GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1, GIT_ATTR_NOSYSTEM=1, XDG_CONFIG_HOME and an empty HOME
+    inside $W, and GIT_CEILING_DIRECTORIES=$W (for the fixtures and the checker alike), and stops with ERROR,
+    measuring nothing, if any other GIT_* name is left or an export failed (a read-only name from a start-up
+    file), and unsets every inherited CITGATE_* control (R1-8). Every fixture git call goes through one wrapper, fx_git, which also passes commit and tag signing off,
+    core.hooksPath=/dev/null and core.excludesFile=/dev/null; its quiet form fx makes a fixture repository without
+    templates and stops with ERROR if that init fails or the repository is not its own top level, adds with -f,
+    and names any other failed step as a fixture line (exit 40). The two revision lookups (legs M4 and L1b) must give
+    a commit id, else a fixture line (R1-4), and leg X's unresolvable base is `HEAD~9999`, checked not to resolve,
+    in place of a name that a configured default branch could make real (Q-1315).
+    Checked here, each time in a child process with its own HOME, its own empty TMPDIR under this test's temporary
+    directory (left empty afterwards), git and python3 resolved once to absolute paths and placed first on PATH,
+    and an environment built from nothing (no BASH_ENV, ENV or BASH_FUNC_* name, except in (g), which plants
+    BASH_ENV on purpose), on a copy of the gate in a temporary tree (the gate changes to its own tree's root):
+    (a) a clean environment gives exactly the five [ok] lines and the PASS line;
+    (b) each hostile environment, after a precondition showing that it is hostile to plain git (system
+        configuration and attributes off; for the signing and hook cases a clean commit succeeds first and the
+        failing program or hook leaves a marker), gives output byte-identical to (a), leaves the sentinel paths
+        absent, does not run the planted program or hook again, and changes nothing in HOME (every path, its
+        type and the sha256 of every file);
+    (c) the wrapper alone (taken from the gate by its function boundaries), under a global configuration that
+        ignores `*.md`, signs commits and tags with a failing program, runs a failing hook and installs a
+        template holding an exclude file, an attributes file and a failing hook, makes a repository with no
+        template file in it, tracks the file, makes the commit and the annotated tag, does not see the file as
+        ignored, and never runs the program or the hook;
+    (d) a git shim first on PATH refuses one fixture step: the first commit of the --all-files repository (named
+        first; later legs turn red too), or the last commit of the content-rule repository (named as the only red
+        line, so only the fixture line's rc=1 makes the run fail); the self-test exits 40 with FAIL;
+    (e) with the child TMPDIR inside an enclosing repository, a shim that refuses the first fixture init, or one
+        that reports success without making the repository: the self-test prints the matching fixture line and
+        ERROR, exits 41, and the enclosing repository's .git is byte-identical afterwards;
+    (f) a TMPDIR that does not exist: the work-directory line, ERROR, exit 41;
+    (g) BASH_ENV start-up code: `readonly GIT_DIR` with selectors inherited stops with the reset line and ERROR
+        and writes nothing where they point; `readonly XDG_CONFIG_HOME` stops the same way (the export failed);
+        `IFS=_` does not stop the cleanup (the loop is quoted) and nothing is written where the selectors point;
+    (h) a witness git (a Python program) first on PATH logs every git call of a self-test run started with four
+        planted GIT_* names (one of them GIT_TRACE, one GIT_OBJECT_DIRECTORY) and TMPDIR given through a symbolic
+        link: $W sits directly under the physical TMPDIR; every call, fixture or checker, carries exactly the
+        six exported names with their values and no other GIT_* name; every fixture call names one of the four
+        fixture repositories under $W and carries the wrapper's six settings in order; each init has
+        --template=, each add -f, each init is followed by its top-level check (94 fixture calls); every
+        checker call runs inside $W; the planted trace file and object directory never appear;
+    (i) the self-test block carries the environment lines and the wrapper exactly, and git stands in command
+        position once in it, inside fx_git;
+    (j) R1-4: a shim that refuses the revision lookup of leg M4 (r2) or of leg L1b (r5), or answers it with nothing,
+        makes the self-test print that lookup's fixture line once and end FAIL (exit 40); before, a failed or
+        empty lookup left `N@` in the citing file, which the checker excluded, and the run read PASS; an answer
+        of forty digits, or of forty letters a-f, is no id the checker reads as a revision and gets the same line;
+    (k) R1-8: CITGATE_SH_TIGHT=0 and CITGATE_PROBE_SHIFT=1 inherited give output byte-identical to (a);
+    (l) Q-1315: init.defaultBranch=no-such-ref-q786 carried in GIT_CONFIG_COUNT gives output byte-identical to (a);
+    (m) the commit that leg M4 (r2) or leg L1b (r5) cites, re-made by a shim until its id begins with twelve digits,
+        gives output byte-identical to (a). The checker reads an id as a commit id only when it holds a letter a-f
+        and a digit, and the legs used to cite a twelve-digit abbreviation: about one fixture commit in 280 has
+        none with a letter, and the leg then cited no commit id as the checker reads one. The legs cite the id in
+        full; a gate that reads a bare `N@` as a live citation (Q-1299) would otherwise FAIL on such a commit.
+    Limits: the self-test resets the git environment it inherits; it does not defend against a caller that
+    replaces git, python3 or bash start-up (BASH_ENV, an exported bash function named git or python3), which
+    runs before the script's first line (ruled out of scope, Q-1314 R1-1). System-wide configuration,
+    attributes and the installed template cannot be planted without root, so for GIT_CONFIG_NOSYSTEM and
+    GIT_ATTR_NOSYSTEM only their presence is checked ((h), (i)) and --template= is shown with a planted global
+    template ((c)). git older than 2.32 is not available here; the empty HOME is checked by (h) only. The
+    production modes are not changed here and still read the caller's configuration. Neighbour mutants are
+    listed in the lane harness."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    START = 'if [ "${1:-}" = "--selftest" ]; then'
+    END = 'if [ "${1:-}" = "--all-files" ]; then'
+    ENV_LINES = (
+        '  { [ -n "$W" ] && [ -d "$W" ] && W=$(CDPATH= cd -- "$W" && pwd -P) && [ -n "$W" ]; } \\',
+        '    || { echo "  [gate] fixture: mktemp -d gave no usable work directory -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }',
+        '  for _v in "${!GIT_@}"; do unset -v "$_v"; done   # (quoted: a start-up IFS cannot split the names; no completion builtin needed)',
+        '  _left=; mkdir -p "$W/home" && export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \\',
+        '    XDG_CONFIG_HOME="$W/no-xdg" HOME="$W/home" GIT_CEILING_DIRECTORIES="$W" || _left=" (mkdir or export failed)"',
+        '  for _v in "${!GIT_@}"; do case $_v in GIT_ATTR_NOSYSTEM|GIT_CEILING_DIRECTORIES|GIT_CONFIG_GLOBAL|GIT_CONFIG_NOSYSTEM) ;; *) _left="$_left $_v" ;; esac; done',
+        '  [ -z "$_left" ] || { echo "  [gate] fixture: the git environment could not be reset:$_left -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }',
+        '  for _v in "${!CITGATE_@}"; do unset -v "$_v"; done   # (Q-1314 R1-8) no inherited checker control, e.g. CITGATE_SH_TIGHT or CITGATE_PROBE_SHIFT',
+    )
+    WRAPPER = (
+        '  fx_git() { local _r=$1; shift   # the one fixture git wrapper; $1 is the fixture repository',
+        '    git -C "$_r" -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgSign=false -c tag.gpgSign=false \\',
+        '        -c core.hooksPath=/dev/null -c core.excludesFile=/dev/null "$@"; }',
+        '  fx() { local _r=$1; shift        # quiet; init without templates, add with -f; a failed step is a fixture line, never silent',
+        '    case ${1:-} in add) set -- add -f "${@:2}" ;; init) set -- init --template= "${@:2}" ;; esac',
+        '    if fx_git "$_r" "$@" >/dev/null 2>&1; then',
+        '      [ "$1" != init ] || [ "$(fx_git "$_r" rev-parse --show-toplevel 2>/dev/null)" = "$_r" ] \\',
+        '        || { echo "  [gate] fixture: \'git $*\' left ${_r##*/} not its own top level -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }',
+        '    elif [ "$1" = init ]; then echo "  [gate] fixture: \'git $*\' failed in ${_r##*/} -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41',
+        '    else echo "  [gate] fixture: \'git $*\' failed in ${_r##*/} -- the legs after it measured another tree"; rc=1; fi; }',
+    )
+    FIXTURE_FNS = ('  G() { fx "$R" "$@"; }', '  G2() { fx "$R2" "$@"; }', '  G3() { fx "$R3" "$@"; }', '  G4() { fx "$R4" "$@"; }',
+                   '  G5() { fx "$R5" "$@"; }')
+    OK_LINES = (   # the parent's [ok] lines, in the order the self-test prints them
+        "  [ok] red-test: A=PASS B=FAIL C=ERROR D=PASS (A vs B differ by one digit)",
+        "  [ok] red-test --all-files: E=PASS F=FAIL(shift, leg A alone) G=PASS K=PASS KD=PASS H=FAIL I=PASS "
+        "J=FAIL X=ERROR Y=ERROR",
+        "  [ok] red-test --all-targets: M0=PASS M1=PASS(plain blind) M2=FAIL(shift incl. self-ref) M3=PASS "
+        "M4=PASS(@sha) M5=FAIL M6=PASS(PINLOC) M6N=FAIL(note stores a line: B1 B2 B3 B4, each alone) M7=FAIL "
+        "P1=PASS P2=PASS(PINLOC follows the citation)",
+        "  [ok] red-test content rule (Q-572): Q1=PASS Q2=FAIL(off-by-two, alone) Q3=FAIL(print arg) "
+        "Q4=PASS(pinned) Q5=FAIL(pin unmatched) Q6=FAIL(pinned content changed)",
+        "  [ok] red-test anchor rule (Q-1288): L0=PASS L1=FAIL(new pointer, alone) L1a=PASS(anchor link) "
+        "L1b=PASS(revision pin) L2=FAIL(no row) L3=FAIL(lower or drop) L4=PASS(other target) L5=PASS(insertion "
+        "re-pointed, followed; cited line edited, inhunk) L6=PASS(plain: not judged) L7=FAIL(moved, both named) "
+        "L8=ERROR(0, x, empty reason, not a target, twice) L8z=PASS(01) L9=FAIL(note rule) L10=PASS(excluded "
+        "path) L11=FAIL(no row, .txt) L12=FAIL(same citation twice on one line; row 2 passes) L13=FAIL(explicit "
+        "base; one citation passes; unresolvable is an ERROR) L14=FAIL(range, directory, two on one line: whole "
+        "list) L15=FAIL(shift measured from the given base; none from HEAD)",
+        "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL "
+        "N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS "
+        "N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, "
+        "content-pinned) N11=PASS N12=FAIL(codex-id scoped to its own citation)",
+    )
+    SETTINGS = ["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "-c", "commit.gpgSign=false",
+                "-c", "tag.gpgSign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.excludesFile=/dev/null"]
+    GIT_CMD = re.compile(r"(?<![\w./$'-])git(?=\s+(?:-C|-c|init|add|commit|rev-parse|log|show|diff|status|config|tag|"
+                         r"checkout|reset|ls-files|ls-tree|symbolic-ref|grep|update-index|write-tree)\b)")
+    SYS = "/usr/local/bin:/usr/bin:/bin"
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="q1314_")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.tree = os.path.join(self.tmp, "tree")
+        os.makedirs(os.path.join(self.tree, "scripts"))
+        shutil.copyfile(os.path.join(self.ROOT, self.GATE), os.path.join(self.tree, self.GATE))
+        git, bash = shutil.which("git"), shutil.which("bash")
+        self.assertTrue(git and bash, "precondition: git and bash on PATH")
+        self.real_git, self.bash, self.py = os.path.realpath(git), os.path.realpath(bash), os.path.realpath(sys.executable)
+        self.bin = os.path.join(self.tmp, "bin"); os.makedirs(self.bin)   # the one git and the one python3 every child sees
+        os.symlink(self.real_git, os.path.join(self.bin, "git"))
+        os.symlink(self.py, os.path.join(self.bin, "python3"))
+        self.markers = os.path.join(self.tmp, "markers"); os.makedirs(self.markers)
+        self.n = 0
+
+    def _new(self, name):
+        self.n += 1
+        d = os.path.join(self.tmp, "%s_%d" % (name, self.n))
+        os.makedirs(d)
+        return d
+
+    def _env(self, home, extra=None, shim=None, tmpdir=None, startup=None):
+        env = {"PATH": (shim + ":" if shim else "") + self.bin + ":" + self.SYS, "LANG": "C.UTF-8", "HOME": home,
+               "TMPDIR": tmpdir or self._new("ctmp")}
+        env.update(extra or {})
+        bad = sorted(k for k in env if k.startswith("BASH_FUNC_") or k in ("BASH_ENV", "ENV"))
+        self.assertEqual(bad, [], "the child environment must be built from nothing")
+        if startup is not None:
+            env["BASH_ENV"] = startup
+        return env
+
+    def _pre_env(self, env):
+        """the same environment for a plain-git precondition, with system configuration and attributes off"""
+        return dict(env, GIT_CONFIG_NOSYSTEM="1", GIT_ATTR_NOSYSTEM="1")
+
+    def _selftest(self, env, tmp_left_empty=True):
+        r = subprocess.run([self.bash, os.path.join(self.tree, self.GATE), "--selftest"], cwd=self.tmp, env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+        if tmp_left_empty:
+            self.assertEqual(os.listdir(env["TMPDIR"]), [], "the self-test left files in its TMPDIR")
+        return r.returncode, r.stdout.decode("utf-8", "replace")
+
+    def _snapshot(self, d):
+        """every path under d (directories too) with its type and, for a file, the sha256 of its content"""
+        snap = []
+        for a, ds, fs in os.walk(d):
+            for n in ds + fs:
+                p = os.path.join(a, n)
+                if os.path.islink(p):
+                    snap.append((os.path.relpath(p, d), "l", os.readlink(p)))
+                elif os.path.isdir(p):
+                    snap.append((os.path.relpath(p, d), "d", None))
+                else:
+                    with open(p, "rb") as fh:
+                        snap.append((os.path.relpath(p, d), "f", hashlib.sha256(fh.read()).hexdigest()))
+        return sorted(snap)
+
+    def _git(self, env, *args):
+        return subprocess.run([self.real_git] + list(args), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=120)
+
+    def _neutral(self):
+        return self._pre_env(self._env(self._new("home_neutral")))
+
+    def _probe_repo(self):
+        p = self._new("probe")
+        r = self._git(self._neutral(), "-C", p, "init", "-q", "--template=")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        return p
+
+    def _marker_prog(self, name):
+        """a program that leaves a marker file and fails (a failing gpg program or pre-commit hook)"""
+        prog, mark = os.path.join(self.markers, name + ".sh"), os.path.join(self.markers, name + ".hit")
+        with open(prog, "w") as fh:
+            fh.write("#!/bin/sh\n: >'%s'\nexit 1\n" % mark)
+        os.chmod(prog, 0o755)
+        return prog, mark
+
+    def _clean_output(self):
+        rc, out = self._selftest(self._env(self._new("home_clean")))
+        self.assertEqual((rc, out), (0, "\n".join(self.OK_LINES + ("CITATION_LINE_GATE=PASS", ""))))
+        return out
+
+    def test_clean_environment(self):
+        self._clean_output()
+
+    def _hostile(self):
+        """[(name, home, extra env, precondition, sentinel dir, marker)]; each precondition shows plain git is affected."""
+        H = []
+        h = self._new("home_selectors"); s = self._new("sentinels")
+        sel = {"GIT_DIR": os.path.join(s, "sentinel.git"), "GIT_WORK_TREE": os.path.join(s, "sentinel_wt"),
+               "GIT_INDEX_FILE": os.path.join(s, "sentinel.index")}
+        def pre_sel(env, s=s):
+            self.assertEqual(os.listdir(s), [])
+            r = self._git(env, "-C", self.tmp, "init", "-q")
+            ok = r.returncode == 0 and os.path.isdir(os.path.join(s, "sentinel.git"))
+            shutil.rmtree(os.path.join(s, "sentinel.git"), True)
+            self.assertEqual(os.listdir(s), [])
+            return ok
+        H.append(("inherited GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE", h, sel, pre_sel, s, None))
+        h = self._new("home_excludes")
+        with open(os.path.join(h, "ign"), "w") as fh: fh.write("*.md\n")
+        with open(os.path.join(h, ".gitconfig"), "w") as fh: fh.write("[core]\n\texcludesFile = %s\n" % os.path.join(h, "ign"))
+        def pre_ign(env):
+            return self._git(env, "-C", self._probe_repo(), "check-ignore", "-q", "x.md").returncode == 0
+        H.append(("global core.excludesFile ignoring *.md", h, {}, pre_ign, None, None))
+        h = self._new("home_xdgignore"); os.makedirs(os.path.join(h, ".config", "git"))
+        with open(os.path.join(h, ".config", "git", "ignore"), "w") as fh: fh.write("*.md\n")
+        H.append(("default XDG git/ignore holding *.md", h, {}, pre_ign, None, None))
+        h = self._new("home_xdgattr"); os.makedirs(os.path.join(h, ".config", "git"))
+        with open(os.path.join(h, ".config", "git", "attributes"), "w") as fh: fh.write("*.c -diff\n*.sh -diff\n")
+        def pre_attr(env):
+            r = self._git(env, "-C", self._probe_repo(), "check-attr", "diff", "--", "a.c")
+            return r.stdout.decode() == "a.c: diff: unset\n"
+        H.append(("default XDG git/attributes marking *.c and *.sh -diff", h, {}, pre_attr, None, None))
+        def pre_commit_fails(env, mark):
+            p = self._probe_repo()
+            ident = ["-C", p, "-c", "user.name=p", "-c", "user.email=p@invalid", "commit", "-q", "--allow-empty", "-m"]
+            ctl = self._git(self._neutral(), *(ident + ["control"]))
+            self.assertEqual(ctl.returncode, 0, "control: a clean commit in the probe repository succeeds")
+            r = self._git(env, *(ident + ["p"]))
+            hit = os.path.exists(mark)
+            if hit:
+                os.remove(mark)
+            return r.returncode != 0 and hit
+        gpg, gmark = self._marker_prog("gpg")
+        h = self._new("home_gpg")
+        with open(os.path.join(h, ".gitconfig"), "w") as fh: fh.write("[commit]\n\tgpgSign = true\n[gpg]\n\tprogram = %s\n" % gpg)
+        H.append(("global commit.gpgSign=true, gpg.program failing", h, {}, lambda e, m=gmark: pre_commit_fails(e, m), None, gmark))
+        cgpg, cmark = self._marker_prog("countgpg")
+        h = self._new("home_countgpg")
+        H.append(("GIT_CONFIG_COUNT commit.gpgSign=true, gpg.program failing", h,
+                  {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "commit.gpgSign", "GIT_CONFIG_VALUE_0": "true",
+                   "GIT_CONFIG_KEY_1": "gpg.program", "GIT_CONFIG_VALUE_1": cgpg},
+                  lambda e, m=cmark: pre_commit_fails(e, m), None, cmark))
+        h = self._new("home_hooks"); hooks = os.path.join(h, "hooks"); os.makedirs(hooks)
+        hk, hmark = self._marker_prog("hook")
+        os.symlink(hk, os.path.join(hooks, "pre-commit"))
+        with open(os.path.join(h, ".gitconfig"), "w") as fh: fh.write("[core]\n\thooksPath = %s\n" % hooks)
+        H.append(("global core.hooksPath with a failing pre-commit hook", h, {}, lambda e, m=hmark: pre_commit_fails(e, m), None, hmark))
+        def pre_color(env):
+            return self._git(env, "-C", self._probe_repo(), "config", "--get", "color.ui").stdout.decode() == "always\n"
+        h = self._new("home_color")
+        with open(os.path.join(h, ".gitconfig"), "w") as fh: fh.write("[color]\n\tui = always\n")
+        H.append(("global color.ui=always", h, {}, pre_color, None, None))
+        H.append(("GIT_CONFIG_COUNT color.ui=always", self._new("home_countcolor"),
+                  {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "color.ui", "GIT_CONFIG_VALUE_0": "always"}, pre_color, None, None))
+        H.append(("GIT_CONFIG_PARAMETERS color.ui=always", self._new("home_paramcolor"),
+                  {"GIT_CONFIG_PARAMETERS": "'color.ui'='always'"}, pre_color, None, None))
+        self.assertEqual(len(H), 10)
+        return H
+
+    def test_hostile_environments_change_nothing(self):
+        clean = self._clean_output()
+        for name, home, extra, pre, sentinels, mark in self._hostile():
+            with self.subTest(env=name):
+                env = self._env(home, extra)
+                self.assertTrue(pre(self._pre_env(env)), "precondition: the environment is not hostile to plain git -- NOTHING checked")
+                before = self._snapshot(home)
+                rc, out = self._selftest(env)
+                self.assertEqual((rc, out), (0, clean), name)
+                self.assertEqual(self._snapshot(home), before, "the self-test changed something in HOME")
+                if sentinels:
+                    self.assertEqual(os.listdir(sentinels), [], "the self-test wrote where GIT_DIR pointed")
+                if mark:
+                    self.assertFalse(os.path.exists(mark), "the self-test ran the planted signing program or hook")
+
+    WITNESS = '''
+# Q-1314 witness: logs each git call (argument vector, working directory, GIT_*, HOME, XDG_CONFIG_HOME), then runs the real git
+import json, os, sys
+row = {"argv": sys.argv[1:], "cwd": os.getcwd(),
+       "env": {k: v for k, v in os.environ.items() if k.startswith("GIT_") or k in ("HOME", "XDG_CONFIG_HOME")}}
+with open(os.environ["Q1314_LOG"], "a") as fh:
+    fh.write(json.dumps(row) + "\\n")
+os.execv(os.environ["Q1314_GIT"], ["git"] + sys.argv[1:])
+'''
+
+    def test_every_git_call_arrives_isolated(self):
+        shim = self._new("witness")
+        with open(os.path.join(shim, "git"), "w") as fh:
+            fh.write("#!%s -I" % self.py + self.WITNESS)
+        os.chmod(os.path.join(shim, "git"), 0o755)
+        log, trace, objs = (os.path.join(self.tmp, n) for n in ("witness.log", "trace.log", "sentinel_objects"))
+        real_tmp = self._new("ctmp_real"); link_tmp = os.path.join(self.tmp, "ctmp_link")
+        os.symlink(real_tmp, link_tmp)
+        env = self._env(self._new("home_witness"), {"GIT_Q1314_CANARY": "1", "GIT_CONFIG_PARAMETERS": "'color.ui'='always'",
+                                                    "GIT_TRACE": trace, "GIT_OBJECT_DIRECTORY": objs,
+                                                    "Q1314_LOG": log, "Q1314_GIT": self.real_git}, shim=shim, tmpdir=link_tmp)
+        rc, out = self._selftest(env)
+        self.assertEqual((rc, out), (0, "\n".join(self.OK_LINES + ("CITATION_LINE_GATE=PASS", ""))))
+        self.assertFalse(os.path.exists(trace) or os.path.exists(objs), "a planted GIT_TRACE or GIT_OBJECT_DIRECTORY took effect")
+        with open(log) as fh:
+            rows = [json.loads(l) for l in fh.read().split("\n") if l]
+        fixture = [r for r in rows if r["argv"][:1] == ["-C"]]
+        checker = [r for r in rows if r["argv"][:1] != ["-C"]]
+        ws = sorted(set(os.path.dirname(r["argv"][1]) for r in fixture))
+        self.assertEqual(len(ws), 1, ws)
+        W = ws[0]
+        self.assertEqual(os.path.dirname(W), os.path.realpath(link_tmp), "$W is not directly under the physical TMPDIR")
+        self.assertTrue(os.path.basename(W).startswith("tmp."), W)
+        want_env = {"GIT_ATTR_NOSYSTEM": "1", "GIT_CEILING_DIRECTORIES": W, "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GIT_CONFIG_NOSYSTEM": "1", "HOME": W + "/home", "XDG_CONFIG_HOME": W + "/no-xdg"}
+        self.assertEqual([r for r in rows if r["env"] != want_env], [])
+        repos = {os.path.join(W, n) for n in ("r", "r2", "r3", "r4", "r5")}
+        bad, subs = [], []
+        for k, r in enumerate(fixture):
+            a = r["argv"]
+            sub = a[14] if len(a) > 14 else None
+            ok = a[1] in repos and a[2:14] == self.SETTINGS
+            if sub == "add":
+                ok = ok and a[15:16] == ["-f"]
+            if sub == "init":
+                ok = ok and a[15:] == ["--template=", "-q"] and fixture[k + 1]["argv"][1:] == [a[1]] + self.SETTINGS + ["rev-parse", "--show-toplevel"]
+            if not ok:
+                bad.append(a)
+            subs.append(sub)
+        self.assertEqual(bad, [])
+        print("\nQ1314_WITNESS fixture=%d checker=%d" % (len(fixture), len(checker)))
+        self.assertEqual(len(fixture), 94, "the self-test's fixture calls (init and its top-level check, add, commit, rev-parse, ls-files)")
+        self.assertEqual(subs.count("init"), 5)
+        self.assertGreaterEqual(len(checker), 100, "too few checker calls seen -- the witness is not on the path")
+        outside = [r for r in checker if os.path.commonpath([os.path.realpath(r["cwd"]), W]) != W]
+        self.assertEqual(outside, [], "a checker git call ran outside $W")
+
+    def _block(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        self.assertEqual(lines.count(self.START), 1)
+        self.assertEqual(lines.count(self.END), 1)
+        a, b = lines.index(self.START), lines.index(self.END)
+        self.assertLess(a, b)
+        return lines[a:b]
+
+    def _wrapper_defs(self):
+        """fx_git and fx as the gate defines them, taken by function boundaries (not by their exact text)"""
+        blk = self._block()
+        i = [k for k, l in enumerate(blk) if l.startswith("  fx_git() {")]
+        self.assertEqual(len(i), 1)
+        j = i[0]
+        while j < len(blk) and (blk[j].startswith("    ") or blk[j].startswith("  fx_git() {") or blk[j].startswith("  fx() {")):
+            j += 1
+        defs = blk[i[0]:j]
+        self.assertTrue(any(l.startswith("  fx() {") for l in defs), "fx follows fx_git")
+        return "\n".join(defs)
+
+    def test_wrapper_alone_under_hostile_global_config(self):
+        h = self._new("home_wrapper")
+        tpl = os.path.join(h, "tpl"); os.makedirs(os.path.join(tpl, "info")); os.makedirs(os.path.join(tpl, "hooks"))
+        hooks = os.path.join(h, "hooks"); os.makedirs(hooks)
+        gpg, gmark = self._marker_prog("wgpg")
+        hk, hmark = self._marker_prog("whook")
+        with open(os.path.join(tpl, "info", "exclude"), "w") as fh: fh.write("*.md\n")
+        with open(os.path.join(tpl, "info", "attributes"), "w") as fh: fh.write("* -diff\n")
+        for d in (os.path.join(tpl, "hooks"), hooks):
+            os.symlink(hk, os.path.join(d, "pre-commit"))
+        with open(os.path.join(h, "ign"), "w") as fh: fh.write("*.md\n")
+        with open(os.path.join(h, ".gitconfig"), "w") as fh:
+            fh.write("[core]\n\texcludesFile = %s\n\thooksPath = %s\n[commit]\n\tgpgSign = true\n[tag]\n\tgpgSign = true\n"
+                     "[gpg]\n\tprogram = %s\n[init]\n\ttemplateDir = %s\n" % (os.path.join(h, "ign"), hooks, gpg, tpl))
+        env = self._env(h)
+        pre = self._pre_env(env)
+        self.assertEqual(self._git(pre, "-C", self._probe_repo(), "check-ignore", "-q", "--no-index", "x.md").returncode, 0,
+                         "precondition: *.md ignored")
+        q = self._new("tplprobe")
+        self.assertEqual(self._git(pre, "-C", q, "init", "-q").returncode, 0)
+        for f in ("exclude", "attributes"):
+            self.assertTrue(os.path.isfile(os.path.join(q, ".git", "info", f)), "precondition: the template is installed by init")
+        p = self._probe_repo()
+        self.assertNotEqual(self._git(pre, "-C", p, "-c", "user.name=p", "-c", "user.email=p@invalid", "commit", "-q",
+                                      "--allow-empty", "-m", "p").returncode, 0)
+        self.assertTrue(os.path.exists(gmark) or os.path.exists(hmark), "precondition: the planted program or hook ran")
+        for m in (gmark, hmark):
+            if os.path.exists(m):
+                os.remove(m)
+        R = os.path.join(os.path.realpath(self.tmp), "w")
+        script = self._wrapper_defs() + "\nrc=0\nR=\"$1\"; mkdir -p \"$R\"\nfx \"$R\" init -q\nprintf 'x\\n' >\"$R/doc.md\"\n" \
+                 "fx \"$R\" add -A\nfx \"$R\" commit -q -m base\nfx \"$R\" tag -a -m t t1\nfx_git \"$R\" ls-files\n" \
+                 "fx_git \"$R\" rev-parse -q --verify HEAD >/dev/null && echo HEAD_OK\n" \
+                 "fx_git \"$R\" rev-parse -q --verify refs/tags/t1 >/dev/null && echo TAG_OK\n" \
+                 "fx_git \"$R\" check-ignore -q --no-index doc.md && echo IGNORED || echo NOT_IGNORED\necho rc=$rc\n"
+        r = subprocess.run([self.bash, "-c", script, "q1314", R], cwd=self.tmp, env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        self.assertEqual(r.stdout.decode(), "doc.md\nHEAD_OK\nTAG_OK\nNOT_IGNORED\nrc=0\n")
+        self.assertEqual(sorted(os.listdir(os.path.join(R, ".git"))), ["COMMIT_EDITMSG", "HEAD", "config", "index", "logs", "objects", "refs"],
+                         "a template file reached the fixture repository")
+        self.assertFalse(os.path.exists(gmark) or os.path.exists(hmark), "the wrapper ran the planted program or hook")
+
+    SHIM = '''#!/bin/sh
+# Q-1314 shim: refuses (or, Q1314_MODE=lie, fakes; digits or letters, answers with forty of them) exactly one fixture
+# step; every other call runs the real git
+chk() { [ "$1" = -C ] && [ "${2##*/}" = "$Q1314_REPO" ] || return 1; shift 2
+        while [ "$1" = -c ]; do shift 2; done; [ "$*" = "$Q1314_ARGS" ]; }
+if chk "$@"; then case $Q1314_MODE in lie) exit 0 ;; digits) echo 1234567890123456789012345678901234567890; exit 0 ;;
+                              letters) echo abcdefabcdefabcdefabcdefabcdefabcdefabcd; exit 0 ;; esac; exit 1; fi
+exec "$Q1314_GIT" "$@"
+'''
+
+    def _shim_run(self, repo, args, mode="fail", tmpdir=None):
+        shim = self._new("shim")
+        with open(os.path.join(shim, "git"), "w") as fh:
+            fh.write(self.SHIM)
+        os.chmod(os.path.join(shim, "git"), 0o755)
+        env = self._env(self._new("home_shim"), {"Q1314_REPO": repo, "Q1314_ARGS": args, "Q1314_MODE": mode,
+                                                 "Q1314_GIT": self.real_git}, shim=shim, tmpdir=tmpdir)
+        return self._selftest(env)
+
+    def _gate_lines(self, out):
+        return [l for l in out.split("\n") if l.startswith("  [gate]")]
+
+    def test_failed_fixture_step_is_named(self):
+        # the first commit of r also turns later legs red; the last commit of r4 turns nothing else red
+        for repo, args, alone in (("r", "commit -q -m base", False), ("r4", "commit -q -m edit", True)):
+            with self.subTest(step=args):
+                rc, out = self._shim_run(repo, args)
+                self.assertEqual(rc, 40, out)
+                line = "  [gate] fixture: 'git %s' failed in %s -- the legs after it measured another tree" % (args, repo)
+                gl = self._gate_lines(out)
+                self.assertEqual(gl[:1] if not alone else gl, [line], out)
+                self.assertEqual(gl.count(line), 1, out)
+                self.assertEqual(out.split("\n")[-2:], ["CITATION_LINE_GATE=FAIL", ""])
+
+    def test_failed_init_under_an_enclosing_repository(self):
+        enc = self._new("enclosing")
+        ne = self._neutral()
+        with open(os.path.join(enc, ".gitignore"), "w") as fh: fh.write("tmp/\nignored.txt\n")
+        with open(os.path.join(enc, "ignored.txt"), "w") as fh: fh.write("ignored\n")
+        with open(os.path.join(enc, "kept.md"), "w") as fh: fh.write("kept\n")
+        for a in (["init", "-q", "--template="], ["add", "-A"], ["-c", "user.name=p", "-c", "user.email=p@invalid", "commit", "-q", "-m", "e"]):
+            self.assertEqual(self._git(ne, "-C", enc, *a).returncode, 0, a)
+        ctmp = os.path.join(enc, "tmp"); os.makedirs(ctmp)
+        before = self._snapshot(os.path.join(enc, ".git"))
+        for mode, line in (("fail", "  [gate] fixture: 'git init --template= -q' failed in r -- nothing measured"),
+                           ("lie", "  [gate] fixture: 'git init --template= -q' left r not its own top level -- nothing measured")):
+            with self.subTest(mode=mode):
+                rc, out = self._shim_run("r", "init --template= -q", mode, tmpdir=ctmp)
+                self.assertEqual((rc, out), (41, "\n".join((self.OK_LINES[0], line, "CITATION_LINE_GATE=ERROR", ""))))
+                self.assertEqual(self._snapshot(os.path.join(enc, ".git")), before, "the enclosing repository changed")
+
+    def test_no_work_directory(self):
+        env = self._env(self._new("home_notmp"), tmpdir=os.path.join(self.tmp, "no_such_dir"))
+        rc, out = self._selftest(env, tmp_left_empty=False)
+        self.assertEqual(rc, 41, out)
+        self.assertEqual(self._gate_lines(out), ["  [gate] fixture: mktemp -d gave no usable work directory -- nothing measured"], out)
+        self.assertEqual(out.split("\n")[-2:], ["CITATION_LINE_GATE=ERROR", ""])
+
+    def test_startup_code_cannot_keep_a_selector(self):
+        s = self._new("sentinels")
+        sel = {"GIT_DIR": os.path.join(s, "sentinel.git"), "GIT_WORK_TREE": os.path.join(s, "sentinel_wt"),
+               "GIT_INDEX_FILE": os.path.join(s, "sentinel.index")}
+        xdg = self._new("xdg"); os.makedirs(os.path.join(xdg, "git"))
+        with open(os.path.join(xdg, "git", "ignore"), "w") as fh: fh.write("*.md\n")
+        cases = (("readonly GIT_DIR\n", sel, 41, "  [gate] fixture: the git environment could not be reset: GIT_DIR -- nothing measured"),
+                 ("readonly XDG_CONFIG_HOME='%s'\n" % xdg, {}, 41,
+                  "  [gate] fixture: the git environment could not be reset: (mkdir or export failed) -- nothing measured"),
+                 ("IFS=_\n", sel, None, None))
+        for code, extra, want_rc, want_line in cases:
+            with self.subTest(startup=code.strip()):
+                f = os.path.join(self._new("startup"), "bash_env")
+                with open(f, "w") as fh: fh.write(code)
+                rc, out = self._selftest(self._env(self._new("home_startup"), extra, startup=f))
+                self.assertEqual(os.listdir(s), [], "the self-test wrote where GIT_DIR pointed")
+                if want_line:
+                    self.assertEqual((rc, self._gate_lines(out), out.split("\n")[-2:]),
+                                     (want_rc, [want_line], ["CITATION_LINE_GATE=ERROR", ""]), out)
+                else:
+                    self.assertNotIn("could not be reset", out)
+
+    def test_selftest_block_text(self):
+        blk = self._block()
+        for l in self.ENV_LINES + self.WRAPPER + self.FIXTURE_FNS:
+            self.assertEqual(blk.count(l), 1, l)
+        e0, w0 = blk.index(self.ENV_LINES[0]), blk.index(self.WRAPPER[0])
+        self.assertEqual(tuple(blk[e0:e0 + len(self.ENV_LINES)]), self.ENV_LINES)
+        self.assertEqual(tuple(blk[w0:w0 + len(self.WRAPPER)]), self.WRAPPER)
+        self.assertEqual(w0, e0 + len(self.ENV_LINES))
+        self.assertLess(w0, blk.index("  G init -q"))
+        self.assertTrue(blk[e0 - 1].startswith("  # ") and any(l.startswith("  W=$(mktemp -d)") for l in blk[:e0]))
+        hits = [(k, l) for k, l in enumerate(blk) if not l.lstrip().startswith("#") and self.GIT_CMD.search(l)]
+        self.assertEqual(hits, [(w0 + 1, self.WRAPPER[1])])
+        self.assertEqual(len(self.GIT_CMD.findall(self.WRAPPER[1])), 1)
+        for lookup in ('  _m4=$(fx_git "$R2" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_m4 =~ ^[0-9a-f]{12,40}$ && $_m4 =~ [a-f] && $_m4 =~ [0-9] ]] \\',
+                       '  _l1b=$(fx_git "$R5" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_l1b =~ ^[0-9a-f]{12,40}$ && $_l1b =~ [a-f] && $_l1b =~ [0-9] ]] \\'):
+            self.assertEqual(blk.count(lookup), 1, lookup)
+        self.assertEqual(sum(l.count("rev-parse --short=40 HEAD") for l in blk if not l.lstrip().startswith("#")), 4)
+        self.assertEqual(sum(l.count("--short=") for l in blk if not l.lstrip().startswith("#")), 4)
+
+    def test_failed_revision_lookup_is_named(self):
+        """(j) R1-4: a refused or empty revision lookup is a named fixture line and FAIL, never a quiet PASS"""
+        for repo, prefix in (("r2", "  [gate] fixture: "), ("r5", "  [gate] anchor-rule fixture: ")):
+            for mode, got in (("fail", ""), ("lie", ""), ("digits", "1234567890" * 4), ("letters", "abcdef" * 6 + "abcd")):
+                line = prefix + "'git rev-parse --short=40 HEAD' in %s gave '%s' -- the legs after it measured another tree" % (repo, got)
+                with self.subTest(repo=repo, mode=mode):
+                    rc, out = self._shim_run(repo, "rev-parse --short=40 HEAD", mode)
+                    self.assertEqual(rc, 40, out)
+                    self.assertEqual(self._gate_lines(out).count(line), 1, out)
+                    self.assertEqual(out.split("\n")[-2:], ["CITATION_LINE_GATE=FAIL", ""])
+
+    # a git that runs every call, and re-makes the commit of one fixture step (same tree, parents, author and message;
+    # another committer time) until its id begins with twelve digits and holds a letter further on
+    TWELVE = r"""
+import hashlib, os, subprocess, sys
+git, a = os.environ["Q1314_GIT"], sys.argv[1:]
+rc = subprocess.call([git] + a)
+k = 2
+while a[k:k + 1] == ["-c"]:
+    k += 2
+if rc == 0 and a[:1] == ["-C"] and os.path.basename(a[1]) == os.environ["Q1314_REPO"] and " ".join(a[k:]) == os.environ["Q1314_ARGS"]:
+    def g(*x, **kw):
+        return subprocess.run([git, "-C", a[1]] + list(x), stdout=subprocess.PIPE, check=True, **kw).stdout
+    fmt = g("rev-parse", "--show-object-format").decode().strip()
+    head, sep, rest = g("cat-file", "commit", "HEAD").partition(b"\ncommitter ")
+    line, nl, tail = rest.partition(b"\n")
+    who = line.rsplit(b" ", 2)[0]
+    for t in range(1, 1000001):
+        new = head + sep + who + b" %d +0000" % (1000000000 + t) + nl + tail
+        h = hashlib.new(fmt, b"commit %d\0" % len(new) + new).hexdigest()
+        if h[:12].isdigit() and not h.isdigit():
+            break
+    else:
+        sys.exit(1)
+    if g("hash-object", "-t", "commit", "-w", "--stdin", input=new).decode().strip() != h:
+        sys.exit(1)
+    g("update-ref", "HEAD", h)
+    with open(os.environ["Q1314_LOG"], "a") as fh:
+        fh.write(h + "\n")
+sys.exit(rc)
+"""
+
+    def test_commit_id_of_twelve_digits_changes_nothing(self):
+        """(m) the commit leg M4 or leg L1b cites has an id that begins with twelve digits: nothing changes"""
+        clean = self._clean_output()
+        for repo, step in (("r2", "commit -q -m base"), ("r5", "commit -q -m l1a")):
+            with self.subTest(repo=repo):
+                shim = self._new("twelve")
+                with open(os.path.join(shim, "git"), "w") as fh:
+                    fh.write("#!%s -I" % self.py + self.TWELVE)
+                os.chmod(os.path.join(shim, "git"), 0o755)
+                log = os.path.join(self._new("twelve_log"), "ids")
+                env = self._env(self._new("home_twelve"), {"Q1314_REPO": repo, "Q1314_ARGS": step, "Q1314_GIT": self.real_git,
+                                                           "Q1314_LOG": log}, shim=shim)
+                rc, out = self._selftest(env)
+                with open(log) as fh:
+                    ids = fh.read().split()
+                self.assertEqual(len(ids), 1, "precondition: the step ran once and its commit was re-made")
+                self.assertRegex(ids[0], r"^[0-9]{12}[0-9a-f]*[a-f][0-9a-f]*$")
+                self.assertEqual((rc, out), (0, clean))
+
+    def test_inherited_checker_controls_change_nothing(self):
+        """(k) R1-8: CITGATE_* controls exported by the caller do not reach the legs"""
+        clean = self._clean_output()
+        rc, out = self._selftest(self._env(self._new("home_citgate"), {"CITGATE_SH_TIGHT": "0", "CITGATE_PROBE_SHIFT": "1"}))
+        self.assertEqual((rc, out), (0, clean))
+
+    def test_default_branch_named_like_leg_x_changes_nothing(self):
+        """(l) Q-1315: a default branch named no-such-ref-q786 (the name leg X used) does not turn leg X red"""
+        clean = self._clean_output()
+        extra = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "no-such-ref-q786"}
+        env = self._env(self._new("home_branch"), extra)
+        p = self._new("branchprobe")
+        self.assertEqual(self._git(self._pre_env(env), "-C", p, "init", "-q", "--template=").returncode, 0)
+        self.assertEqual(self._git(self._pre_env(env), "-C", p, "symbolic-ref", "HEAD").stdout.decode(),
+                         "refs/heads/no-such-ref-q786\n", "precondition: this git reads GIT_CONFIG_COUNT")
+        rc, out = self._selftest(env)
+        self.assertEqual((rc, out), (0, clean))
+# end class TestQ1314Q1316SelftestFixtureIsolation (Q-1314, Q-1315, Q-1316)
+
+
+class TestQ1316GateSelftestUnderCallerGit(_Q1316CallerGit, unittest.TestCase):
+    """Q-1316 / Q-1314. `citation_line_gate.sh --selftest` builds throwaway repositories. Run from a reviewer's own
+    shell it used the reviewer's git configuration and repository selectors: ignore rules holding *.md, commit
+    signing with no usable key, a pre-commit hook, an attributes file, colour switched on, or an inherited GIT_DIR
+    turned it red (or made a repository where GIT_DIR pointed). Each test plants such a setting, shows that the plant
+    bites plain git, and wants the self-test green. Ruled by Fable claude-fable-5-2 (FABLE_CITGATE_RULING.md section
+    2.2) as the plants TestQ1314Q1316SelftestFixtureIsolation lacks: one configuration file that sets the ignore file,
+    the hook path, signing, colour, the attributes file and the four diff settings at once; the two default files
+    under XDG_CONFIG_HOME; the same settings carried in GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS. The control and
+    the GIT_DIR sentinel are that class's test_clean_environment and its first hostile case."""
+    GATE, TOKEN = "scripts/citation_line_gate.sh", "CITATION_LINE_GATE=PASS"
+
+    def test_b_under_a_hostile_configuration_file(self):
+        e = self._env(GIT_CONFIG_GLOBAL=os.path.join(self.d, "hostile.cfg"))
+        if self._git(["config", "--global", "--get", "color.ui"], e, self.d).stdout.strip() != "always":
+            self.skipTest("this git does not read GIT_CONFIG_GLOBAL (older than 2.32): no configuration can be planted")
+        self.assertEqual(self._plain_git_is_stopped(e), "ignored")
+        self._green(self._selftest(self.GATE, e), self.TOKEN)
+
+    def test_c_under_default_ignore_and_attributes_files(self):
+        e = self._env(XDG_CONFIG_HOME=os.path.join(self.d, "xdg"))
+        self.assertEqual(self._plain_git_is_stopped(e), "ignored")
+        self._green(self._selftest(self.GATE, e), self.TOKEN)
+
+    def test_e_under_configuration_carried_in_the_environment(self):
+        e = self._env(GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="diff.interHunkContext", GIT_CONFIG_VALUE_0="5",
+                      GIT_CONFIG_KEY_1="diff.orderFile", GIT_CONFIG_VALUE_1=os.path.join(self.d, "no-such-order-file"),
+                      GIT_CONFIG_PARAMETERS="'color.ui=always'")
+        r = os.path.join(self.d, "probe_e"); os.makedirs(r); self._git(["init", "-q"], e, r)
+        if self._git(["config", "--get", "diff.interHunkContext"], e, r).stdout.strip() != "5":
+            self.skipTest("this git does not read GIT_CONFIG_COUNT (older than 2.31)")
+        self._green(self._selftest(self.GATE, e), self.TOKEN)
+# end class TestQ1316GateSelftestUnderCallerGit (Q-1316)
+
+
 # Neighbour mutants for TestBatchQ1341D919LadderRightsPointer, listed before the class.
 # Each is applied in memory to the text of the three files and must be reported by _problems; the controls must not be.
 #   R01  the old three lines put back in place of the one sentence (the change reverted)

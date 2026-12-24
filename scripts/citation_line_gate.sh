@@ -1552,6 +1552,38 @@ if [ "${1:-}" = "--selftest" ]; then
   # gate cannot tell those apart it is checking nothing, and a wrong line number is exactly the
   # defect it exists to catch.
   W=$(mktemp -d); trap 'rm -f "$OUT"; rm -rf "$W"' EXIT
+  # Q-1314 and Q-1316 (Fable, claude-fable-5-2; 2026-12-22; round 2 after Codex gpt-6.3-astra R1): every git
+  # call below, in a fixture or in the checker, reads only the throwaway repositories under $W and no
+  # configuration but theirs. An inherited repository selector (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and the
+  # rest, from a hook or a rebase exec step) used to send the fixture calls into the caller's repository; a
+  # reviewer's own ignore rules or commit signing used to turn the self-test red. So: $W must be a real
+  # directory (taken by its physical path); every GIT_* shell variable is unset (selectors and injected `-c`
+  # settings alike); global and system configuration are not read, nor the default ignore and attributes
+  # files under XDG_CONFIG_HOME, nor $HOME (an empty one under $W, for a git older than 2.32 that has no
+  # GIT_CONFIG_GLOBAL); repository discovery stops at $W; and if any of that did not take (a read-only name
+  # from a start-up file) nothing is measured. Each fixture call goes through fx_git; a fixture repository is
+  # made without templates and must be its own top level, else nothing is measured either. No inherited
+  # CITGATE_* control reaches a leg (Q-1314 R1-8): the legs set the ones they need. Limit: this resets the git
+  # environment it inherits; it does not defend against a caller that replaces git, python3 or bash start-up
+  # (BASH_ENV, an exported function), which runs before the script's first line.
+  { [ -n "$W" ] && [ -d "$W" ] && W=$(CDPATH= cd -- "$W" && pwd -P) && [ -n "$W" ]; } \
+    || { echo "  [gate] fixture: mktemp -d gave no usable work directory -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }
+  for _v in "${!GIT_@}"; do unset -v "$_v"; done   # (quoted: a start-up IFS cannot split the names; no completion builtin needed)
+  _left=; mkdir -p "$W/home" && export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
+    XDG_CONFIG_HOME="$W/no-xdg" HOME="$W/home" GIT_CEILING_DIRECTORIES="$W" || _left=" (mkdir or export failed)"
+  for _v in "${!GIT_@}"; do case $_v in GIT_ATTR_NOSYSTEM|GIT_CEILING_DIRECTORIES|GIT_CONFIG_GLOBAL|GIT_CONFIG_NOSYSTEM) ;; *) _left="$_left $_v" ;; esac; done
+  [ -z "$_left" ] || { echo "  [gate] fixture: the git environment could not be reset:$_left -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }
+  for _v in "${!CITGATE_@}"; do unset -v "$_v"; done   # (Q-1314 R1-8) no inherited checker control, e.g. CITGATE_SH_TIGHT or CITGATE_PROBE_SHIFT
+  fx_git() { local _r=$1; shift   # the one fixture git wrapper; $1 is the fixture repository
+    git -C "$_r" -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgSign=false -c tag.gpgSign=false \
+        -c core.hooksPath=/dev/null -c core.excludesFile=/dev/null "$@"; }
+  fx() { local _r=$1; shift        # quiet; init without templates, add with -f; a failed step is a fixture line, never silent
+    case ${1:-} in add) set -- add -f "${@:2}" ;; init) set -- init --template= "${@:2}" ;; esac
+    if fx_git "$_r" "$@" >/dev/null 2>&1; then
+      [ "$1" != init ] || [ "$(fx_git "$_r" rev-parse --show-toplevel 2>/dev/null)" = "$_r" ] \
+        || { echo "  [gate] fixture: 'git $*' left ${_r##*/} not its own top level -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41; }
+    elif [ "$1" = init ]; then echo "  [gate] fixture: 'git $*' failed in ${_r##*/} -- nothing measured"; echo "CITATION_LINE_GATE=ERROR"; exit 41
+    else echo "  [gate] fixture: 'git $*' failed in ${_r##*/} -- the legs after it measured another tree"; rc=1; fi; }
   printf 'int a;\nint b;\nstatic int sub_ckpt_interval_sec = 60;\nint c;\n' >"$W/s.c"
   # (The line number is a printf ARGUMENT so this file does not itself carry a literal citation
   # for --all-files to read against the real solve.c.)
@@ -1579,7 +1611,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # Fixture solve.c: `alpha_beta_gamma` on line 3, `kc_widget_count` on line 8, 12 lines.
   # doc.md line 1 is anchored (leg B checks it); line 3 names nothing, so ONLY leg A can see it.
   R="$W/r"; mkdir -p "$R"
-  G() { git -C "$R" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G() { fx "$R" "$@"; }
   G init -q
   mk_src() { : >"$R/solve.c"; for i in $(seq 1 12); do
       case $i in 3) echo 'int alpha_beta_gamma;';; 8) echo 'static int kc_widget_count = 0;';;
@@ -1605,7 +1637,12 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   i=$(verdict_all "$R" HEAD "" "$PIN1"); io=$(cat "$OUT")
   printf "$L1$L2" 8 10 >"$R/doc.md"        # repaired, but the pin was left behind -> FAIL
   j=$(verdict_all "$R" HEAD "" "$PIN1"); jo=$(cat "$OUT")
-  x=$(verdict_all "$R" no-such-ref-q786 1 "")   # an explicit base that does not resolve -> ERROR
+  # (Q-1315) not a NAME: with init.defaultBranch=no-such-ref-q786 that name was this fixture's own branch and leg X
+  # gave PASS. An ancestor far beyond the fixture's few commits, checked not to resolve before the leg runs (as L13x).
+  XQ='HEAD~9999'
+  fx_git "$R" rev-parse -q --verify "$XQ^{tree}" >/dev/null 2>&1 \
+    && { echo "  [gate] fixture: leg X's base $XQ resolves, so the leg did not measure an unresolvable base"; rc=1; }
+  x=$(verdict_all "$R" "$XQ" 1 "")   # an explicit base that does not resolve -> ERROR
   printf 'No citations.\n' >"$R/doc.md"
   y=$(verdict_all "$R" HEAD "" "")            # nothing to measure -> ERROR
   # A quoted compiler diagnostic COMMITTED at base, then solve.c +3 under it: leg A must not read
@@ -1644,7 +1681,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # helper.sh twice: line 3 anchored (leg B can check it), line 5 not (only leg A can see it).
   # (Every number is a printf ARGUMENT, so this file carries no literal citation of its own.)
   R2="$W/r2"; mkdir -p "$R2"
-  G2() { git -C "$R2" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G2() { fx "$R2" "$@"; }
   G2 init -q
   printf 'static int kc_widget_count;\n' >"$R2/solve.c"
   mk_h() { { printf "$1"; printf '#!/bin/sh\n# filler\nwidget_total() {\n  echo 0\n}\n# the function above (:%d) is the only one\n' "$2"; } >"$R2/helper.sh"; }
@@ -1657,7 +1694,13 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   m2=$(verdict_all "$R2" HEAD "" "" 1 ""); mo=$(cat "$OUT")   # --all-targets -> FAIL, leg A
   mk_h '# ins 1\n# ins 2\n' 5; printf "$D2" 1 5 7 >"$R2/doc2.md"   # the same change moves all three
   m3=$(verdict_all "$R2" HEAD "" "" 1 "")
-  mk_h '# ins 1\n# ins 2\n' 5; printf "$D2" 1 5 "5@$(git -C "$R2" rev-parse --short=12 HEAD)" >"$R2/doc2.md"
+  # The id is written in full and must hold a letter a-f and a digit: the shape the checker reads as a commit id
+  # (SHA, above). The id of a fixture commit changes with the clock, and about one twelve-digit abbreviation in 280
+  # holds no letter; with such an id the leg would not cite a commit id as the checker reads one. A full id with
+  # no letter or no digit (about one in 10^8) is named below; the leg is not run on it unexplained.
+  _m4=$(fx_git "$R2" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_m4 =~ ^[0-9a-f]{12,40}$ && $_m4 =~ [a-f] && $_m4 =~ [0-9] ]] \
+    || { echo "  [gate] fixture: 'git rev-parse --short=40 HEAD' in r2 gave '${_m4}' -- the legs after it measured another tree"; rc=1; }
+  mk_h '# ins 1\n# ins 2\n' 5; printf "$D2" 1 5 "5@$_m4" >"$R2/doc2.md"
   m4=$(verdict_all "$R2" HEAD "" "" 1 "")          # `helper.sh:N@<sha>` names that revision -> PASS
   printf "$D2" 1 5 7 >"$R2/doc2.md"; G2 add -A; G2 commit -q -m moved
   printf "$D2" 1 9 7 >"$R2/doc2.md"                # ONE digit: the anchored citation now misses
@@ -1713,7 +1756,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # doc3.md line 1 names nothing, so leg B cannot check it -- only leg A2 can; line 3 is anchored
   # so leg B has something to measure. reg.tsv's NOTE cell cites the same function.
   R3="$W/r3"; mkdir -p "$R3"
-  G3() { git -C "$R3" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G3() { fx "$R3" "$@"; }
   G3 init -q
   printf 'static int kc_widget_count;\n' >"$R3/solve.c"
   mk_h3() { { printf "$1"; printf '#!/bin/sh\n# helper\nwidget_total() {\n  echo "$SOLVE_TOTAL_WIDGETS"\n}\nrare_marker_fn() {\n  echo "$ARTDIR"\n}\n'
@@ -1827,7 +1870,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # The citing sentence claims the read loop is bounded by it, so line 6 is right, line 4 is the
   # planted OFF-BY-TWO (it lands under the +-2 window by chance only), line 3 the print-argument shape.
   R4="$W/r4"; mkdir -p "$R4"
-  G4() { git -C "$R4" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G4() { fx "$R4" "$@"; }
   G4 init -q
   printf 'int a;\nlong long n_records = count();\nprintf("[verify] records=%%lld\\n", n_records);\nlong long done = 0;\n/* n_records is the header count */\nwhile (done < n_records) {\n    done += step(n_records);\n}\n' >"$R4/solve.c"
   q4doc() { printf 'The read loop is bounded by it (`n_records`, solve.c:%d).\n' "$1" >"$R4/doc.md"; G4 add -A; G4 commit -q -m "cite $1"; }
@@ -1858,7 +1901,7 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   # cites solve.c and other.md (not an anchor target), so leg B always has something to measure.
   # (Every number is a printf ARGUMENT, so this file carries no literal citation of its own.)
   R5="$W/r5"; mkdir -p "$R5/documentation"; rc5=0
-  G5() { git -C "$R5" -c user.name=selftest -c user.email=selftest@invalid "$@" >/dev/null 2>&1; }
+  G5() { fx "$R5" "$@"; }
   G5 init -q
   printf 'static int kc_widget_count;\n' >"$R5/solve.c"
   mk_r5() { { printf "$1"; printf '# Refs\n\n<a id="alpha"></a>\n**Alpha 1999.** The alpha_ledger_entry text.\n<a id="beta"></a>\n**Beta 2001.** The beta_ledger_entry text.\n'; } >"$R5/refs.md"; }
@@ -1881,7 +1924,10 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   l6=$(av "$B5" ""); l6o=$(cat "$OUT")                               # L6: the same tree, plain --all-files
   printf "$CA"'\nThe `beta_ledger_entry` entry is in [refs.md](refs.md#beta).\n' 4 >"$R5/doc.md"; c5 l1a
   l1a=$(av "$B5"); l1ao=$(cat "$OUT")                                # L1a: as an anchor link -> PASS
-  printf "$CA$CB" 4 "6@$(git -C "$R5" rev-parse --short=12 HEAD)" >"$R5/doc.md"; c5 l1b
+  # (the id in full, with a letter and a digit, as at leg M4)
+  _l1b=$(fx_git "$R5" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_l1b =~ ^[0-9a-f]{12,40}$ && $_l1b =~ [a-f] && $_l1b =~ [0-9] ]] \
+    || { echo "  [gate] anchor-rule fixture: 'git rev-parse --short=40 HEAD' in r5 gave '${_l1b}' -- the legs after it measured another tree"; rc5=1; }
+  printf "$CA$CB" 4 "6@$_l1b" >"$R5/doc.md"; c5 l1b
   l1b=$(av "$B5"); l1bo=$(cat "$OUT")                                # L1b: with a revision pin -> PASS
   printf "$CA" 4 >"$R5/doc.md"; printf "$CA" 4 >"$R5/other2.md"; c5 l2
   l2=$(av "$B5"); l2o=$(cat "$OUT")                                  # L2: a file with no row -> FAIL
@@ -1916,7 +1962,7 @@ $B5"; do
   printf "$CA" 4 >"$R5/documentation/HISTORY.md"; c5 l10
   l10=$(av "$B5"); l10o=$(cat "$OUT")                                # L10: an excluded ledger path -> PASS
   printf "$CA" 4 >"$R5/extra.txt"; c5 l11
-  git -C "$R5" ls-files --error-unmatch extra.txt >/dev/null 2>&1 \
+  fx_git "$R5" ls-files --error-unmatch extra.txt >/dev/null 2>&1 \
     || { echo "  [gate] anchor-rule fixture: leg L11's extra.txt is not tracked, so the leg did not measure it"; rc5=1; }
   l11=$(av "$B5"); l11o=$(cat "$OUT")                                # L11: no row, from a .txt (not a leg-B file type) -> FAIL
   # (Codex round 2, finding 6) two wrong counters passed L0..L11: one that counts a (line, citation) pair once,
@@ -1928,17 +1974,17 @@ $B5"; do
   l12=$(av "$B5"); l12o=$(cat "$OUT")                                # L12: the same citation twice on one line, row 1 -> FAIL
   l12a=$(av "$(printf 'doc.md\trefs.md\t2\tselftest row: the alpha entry, named twice')"); l12ao=$(cat "$OUT")   # L12a: row 2 -> PASS
   avb() { ANCHOR_TARGETS="$AT5" LINECITE_BUDGET="$1" verdict_all "$R5" "$2" 1 "" 1 ""; }   # the base given explicitly (--base, $CITGATE_BASE)
-  printf "$CA" 4 >"$R5/doc.md"; c5 l13a; b13a=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
+  printf "$CA" 4 >"$R5/doc.md"; c5 l13a; b13a=$(fx_git "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
   l13a=$(avb "$B5" "$b13a"); l13ao=$(cat "$OUT")                     # L13a: one citation, row 1, explicit base -> PASS
-  printf "$CA$CB" 4 6 >"$R5/doc.md"; c5 l13; b13=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
+  printf "$CA$CB" 4 6 >"$R5/doc.md"; c5 l13; b13=$(fx_git "$R5" rev-parse -q --verify 'HEAD~1^{commit}')
   l13=$(avb "$B5" "$b13"); l13o=$(cat "$OUT")                        # L13: a second pointer, explicit base -> FAIL
   # (Codex round 3, finding 6) not a NAME: a name can be this fixture's own branch (init.defaultBranch). An
   # ancestor far beyond the fixture's few commits, checked not to resolve before the leg runs.
   X13='HEAD~9999'
-  git -C "$R5" rev-parse -q --verify "$X13^{tree}" >/dev/null 2>&1 \
+  fx_git "$R5" rev-parse -q --verify "$X13^{tree}" >/dev/null 2>&1 \
     && { echo "  [gate] anchor-rule fixture: leg L13x's base $X13 resolves, so the leg did not measure an unresolvable base"; rc5=1; }
   l13x=$(avb "$B5" "$X13"); l13xo=$(cat "$OUT")                      # L13x: the wrapper's base IS explicit: unresolvable -> ERROR
-  [ -n "$b13a" ] && [ -n "$b13" ] && [ "$b13a" != "$b13" ] && [ "$b13" != "$(git -C "$R5" rev-parse HEAD)" ] \
+  [ -n "$b13a" ] && [ -n "$b13" ] && [ "$b13a" != "$b13" ] && [ "$b13" != "$(fx_git "$R5" rev-parse HEAD)" ] \
     || { echo "  [gate] anchor-rule fixture: legs L13a and L13 did not get two resolvable bases behind HEAD"; rc5=1; }
   # (Codex round 4, finding 4) a range, a directory before the file name, and two different citations on one
   # line, from a file with no row: the list is compared whole, so a range cut short, or a directory added,
@@ -1950,7 +1996,7 @@ $B5"; do
   # lines of refs.md and committed, the citations left as they were. From the commit before it, leg A reports
   # both as shifted; from HEAD, given just as explicitly, it reports none.
   mk_r5 '# an inserted line\n'; c5 l15
-  b15=$(git -C "$R5" rev-parse -q --verify 'HEAD~1^{commit}'); h15=$(git -C "$R5" rev-parse -q --verify 'HEAD^{commit}')
+  b15=$(fx_git "$R5" rev-parse -q --verify 'HEAD~1^{commit}'); h15=$(fx_git "$R5" rev-parse -q --verify 'HEAD^{commit}')
   B15=$(printf 'doc.md\trefs.md\t2\tselftest row: both entries')
   l15=$(avb "$B15" "$b15"); l15o=$(cat "$OUT")                       # L15: base = the commit before the insertion -> FAIL, leg A
   l15h=$(avb "$B15" "$h15"); l15ho=$(cat "$OUT")                     # L15h: base = HEAD, explicit -> PASS, nothing shifted

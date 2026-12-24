@@ -15112,3 +15112,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
   built in a Claude Opus 5.5 lane (claude-opus-5-5). Found by OpenAI Codex (gpt-6.3-astra), which has not
   reviewed this change as built.
+
+## 2026-12-22 — the citation gate's self-test measures its own repositories, not the caller's git
+
+- **Isolation (Q-1314, Q-1316, CX-37M-D).** `scripts/citation_line_gate.sh --selftest` unsets every inherited
+  `GIT_*` and `CITGATE_*` name, reads no global or system git configuration, default ignore or attributes file or
+  `HOME`, and stops discovery at its work directory; if that does not take, it measures nothing (ERROR). Every
+  fixture git call goes through one wrapper with signing, hooks and ignore files off. Before, an inherited
+  `GIT_DIR` made it write a repository there, and common reviewer settings turned it red.
+- **Two vacuous legs and a name (R1-4, Q-1315).** The revision lookups of legs M4 and L1b must give a commit id,
+  else a named fixture line; leg X's unresolvable base is `HEAD~9999`, checked not to resolve.
+- **The cited commit id in full.** Legs M4 and L1b cited a fixture commit by a twelve-digit abbreviation of its
+  id. The gate reads an id as a commit id only when it holds a letter a-f and a digit, and a fixture commit's id
+  changes with the clock: about one such abbreviation in 280 holds no letter. The legs now cite the id in full; an
+  id with no letter or no digit is a named fixture line. A test re-makes the cited commit until its id begins with
+  twelve digits and wants the same output.
+- **Tests.** `TestQ1314Q1316SelftestFixtureIsolation` and `TestQ1316GateSelftestUnderCallerGit` are new and fail
+  on the parent gate. The gate's bytes outside `--selftest` are unchanged.
+- No canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`); drafted and
+  rebased in Claude Opus 5.5 lanes (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) reviewed the first draft; it
+  has not reviewed this change as built.

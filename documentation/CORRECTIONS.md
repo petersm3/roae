@@ -50198,3 +50198,50 @@ with the sum invariant and Bmax-validity as hypotheses".
 
 Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`), and built
 in a lane running the same model. OpenAI Codex has not reviewed this change.
+
+## CX-37M-D — the citation gate's self-test ran its fixtures under the caller's git: an inherited GIT_DIR made it write there, and a reviewer's own settings turned it red (scripts/citation_line_gate.sh)
+
+**2026-12-22.** **Source.** Backlog Q-1314, Q-1315 and Q-1316, found by Claude Fable 5.2 (`claude-fable-5-2`)
+while ruling on OpenAI Codex (gpt-6.3-astra) findings Q1288-R3-1, R4-1 and R4-3. Built from the second draft of
+the fix (Q-1314 R2), which took the findings of Codex's round 1 on the first draft, rebased onto the anchor-rule
+legs of Q-1288, with Fable's rulings on the items that draft left open.
+
+- **What was wrong.** `citation_line_gate.sh --selftest` builds throwaway git repositories and runs the checker
+  on them. Its git calls ran under the caller's environment. With `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`
+  set to paths that did not exist, the self-test exited 40 and a repository existed at the `GIT_DIR` path
+  afterwards. Under common reviewer settings it went red: ignore rules holding `*.md` (also from the default
+  ignore file that no setting names), commit signing with no usable key, a pre-commit hook from `core.hooksPath`
+  or `init.templateDir`, an attributes file calling `*.md` binary or `-diff`, `color.ui=always`, and
+  `diff.interHunkContext`. Measured at 25a09fdf: 14 of 33 planted settings turned it red. Never a wrong PASS.
+- **The fix.** At the top of `--selftest` the work directory must be a real directory and is taken by its
+  physical path; every inherited `GIT_*` shell variable is unset; `GIT_CONFIG_GLOBAL=/dev/null`,
+  `GIT_CONFIG_NOSYSTEM=1`, `GIT_ATTR_NOSYSTEM=1`, an `XDG_CONFIG_HOME` and an empty `HOME` inside the work
+  directory, and `GIT_CEILING_DIRECTORIES` are exported for the whole block; if any of that does not take,
+  nothing is measured (ERROR, exit 41). Every fixture git call goes through one wrapper that also turns commit and
+  tag signing off and sets no hook path and no ignore file; a fixture repository is made without templates and
+  must be its own top level, files are added with `-f`, and any other failed fixture step is a named fixture line
+  (FAIL, exit 40). Inherited `CITGATE_*` controls are unset too (Codex R1-8).
+- **Two vacuous legs and one name (R1-4, Q-1315).** Legs M4 and L1b built a citation from a revision lookup; a
+  failed or empty lookup left `N@` in the file, which the checker excluded, and the run read PASS with no line
+  printed. Each lookup must now give a commit id, else a fixture line and FAIL. Leg X used the base name
+  `no-such-ref-q786`, which a configured default branch of that name makes real; it now uses `HEAD~9999`,
+  checked not to resolve before the leg runs, as leg L13x does.
+
+**Limit, stated in the code.** The self-test resets the git environment it inherits. It does not defend against
+a caller that replaces `git`, `python3` or bash start-up (`BASH_ENV`, an exported function), which runs before the
+script's first line. The production modes are not changed here: the bytes of the gate outside `--selftest` are
+the parent's.
+
+**Tests.** `TestQ1314Q1316SelftestFixtureIsolation` (the draft's class, rebased, with three tests added) checks a
+clean run's exact output; ten hostile environments, each first shown to stop plain git, giving that same output
+and changing nothing in `HOME`; the wrapper alone under a hostile global configuration and template; a witness
+`git` that logs every call of a run; a refused or faked fixture step, init and revision lookup; a missing work
+directory; start-up code that makes a name read-only; the block's text; inherited `CITGATE_SH_TIGHT=0` and
+`CITGATE_PROBE_SHIFT=1`; and `init.defaultBranch=no-such-ref-q786`. `TestQ1316GateSelftestUnderCallerGit` adds
+the plants Fable listed that the class lacked: one configuration file with every setting above and the four diff
+settings, the two default files under `XDG_CONFIG_HOME`, and the same settings carried in `GIT_CONFIG_COUNT` and
+`GIT_CONFIG_PARAMETERS`. Each test fails on the parent gate.
+
+Ruled by Claude Fable 5.2 (`claude-fable-5-2`); drafted and rebased in Claude Opus 5.5 lanes (claude-opus-5-5).
+OpenAI Codex (gpt-6.3-astra) reviewed the first draft in one round; it has not reviewed this change as built.
+Developed with AI assistance (Claude, Anthropic).
