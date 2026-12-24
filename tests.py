@@ -90764,6 +90764,333 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
 
 # end class TestTRSweepF1ToF3StaleSentences
 
+
+class TestVerifyPySweepF1ToF12(unittest.TestCase):
+    """Fable's sweep of verify.py, findings F1 to F12 and the verify.py siblings it gave wording for (CX1 and CX2
+    below): exact pins for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no
+    newline conversion. Before hashing, the entry ids and the date (CX1, CX2, DATE) are written as fixed tokens, so a
+    renumbering of the ids at push time needs only the constants changed. A pinned text that already holds one of the
+    tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each changed passage of verify.py (first and last changed line), the sha256 of the passage
+        together with the line above and the line below, at those line numbers;
+    (2) ABSENT: each old phrase occurs zero times anywhere in verify.py;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the two ledger entries and the HISTORY.md section;
+    (4) RUNS: `verify.py --check-kw-pair-adjacency` prints SHANGBO_TESTABLE_PAIRS=N and the `--help` text (whitespace
+        folded) says Pu's claim "holds on all N of the pairs"; `verify.py --fiber-sweep`, run in an empty directory,
+        prints the new two lines and not the old "published" one.
+    In memory it applies the neighbour mutants listed in the class (each must be reported, and each must first find
+    the text it changes) and the controls (none may be reported); the help-count rule is also run on mutated strings.
+    NOT asserted: that any sentence is true beyond the two runs; any line outside the pinned windows, apart from the
+    ABSENT phrases; any other file. Red: the parent tree fails the clean-tree check, the mutant test's clean-baseline
+    precondition and both runs.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX1, CX2, DATE = "CX-37L-M", "CX-37L-N", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    VP = "verify.py"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (finding, first changed line, last changed line, sha256 of lines first-1 .. last+1 of verify.py)
+        ("F1a", 7246, 7246, "78a36e6990ec2fa8fdf8c8bb9de0a551488dc73a6b4e7b467ebdd1dfdc201e8a"),
+        ("F1b", 1079, 1079, "f7d5e9756921cc24cd5ac92c7b99e45d816008b90ab4aa320f3f74473909c661"),
+        ("F2a", 7094, 7095, "4bda75265a3882a3485c92b85e9e8daa9d67a2405358755fdbce9c527efba9db"),
+        ("F2b", 5310, 5310, "1b86239c1bb1669eefeb92dde67ca7cec0d5f21694c9a7c4a24c3f401044dd32"),
+        ("F2c", 2349, 2350, "040844c891f1b400888b30522edaf57709f9e038ceeaa2e19f0378d9ca4952b7"),
+        ("F2d", 6689, 6689, "5ce80ca05d0ce141683ba408fd50388abc6bdc8c378a9fede07340e95e45a92d"),
+        ("F3", 7188, 7189, "bbd16565d22d9e37b399c58e04d818b7186cf54bda5f4813f798ea25d902ad8c"),
+        ("F4", 4069, 4070, "0ff883b8f5345ed61fb3f3a1ad5765bf59a22c4cce3b37330b202b92e633304f"),
+        ("F5a", 5351, 5354, "307e6572ad2e80349e68e38264395d65717495ef00d5e76b434147b656776959"),
+        ("F5b", 5319, 5319, "599e4da37ea80a471a4c6ad9a8de7fda93082e0af9f81818bc7d5366b4584635"),
+        ("F6a", 7111, 7111, "e951da53b3c23edf1953aa034bd5e7d2c1649f1371263a9e36e9fced3bb87ca1"),
+        ("F6b", 4002, 4002, "c5c35dd7bb170e0b88406c9eddd2e90a99860a4e80e754ccf5afe6634b7982a0"),
+        ("F7", 3323, 3324, "9e544444aa5a7607633b50354bcf9305e37763fd7d400a23f5c923c10eb93064"),
+        ("F8", 1526, 1527, "47cea3402fd2358e3b7f515efe874e34c07ecdda167e0772f8fca9fc6f807904"),
+        ("F9", 2597, 2598, "18da5c1c51756a39ff09d2f0f9aaa953f25c1ba23caa36ebc4af330d9d75c860"),
+        ("F10a", 2497, 2497, "526a4d1fc28fc050359ceda8b4502e15badb5da6ceda4b99c5dea18c103bd746"),
+        ("F10b", 2513, 2513, "1188ab7ecde0a1b2cccb9618f10decec1c594c29f700ad11c524b2305fd31371"),
+        ("F11", 5294, 5295, "b19a201395e7ced8a050ce9317c731fb616634e896cc6cd86a0031d399ebde20"),
+        ("F12", 7195, 7197, "27fa07be37c572c56d8e4ce2e4c7202345783a868e3153ec9b7f49ec4aed335c"),
+    )
+    ABSENT = (   # phrases that occur nowhere in verify.py
+        "the 3/3 agreement alone",
+        "'3 of the pairs whose symbols are both observed",
+        "Worker-sized: n=19 needs ~8 GB",
+        "tens of minutes in CPython",
+        "(worker-sized: ~8 GB)",
+        "~1e9 transitions in CPython",
+        "n=19 is ~8 GB packed",
+        "only repr oracle outside solve.c",
+        "The published '~4×' orientation-dedup factor",
+        "they exceed this host, are marked n/a above",
+        "+ estimator, NOT by this run",
+        "exceeds this host; needs a worker",
+        "seconds on the repo sample",
+        "repo's sample artifact",
+        "ulimit -s 9216",
+        "1.05 MB KnuthArg arg[256]",
+        "solve.c has no reduced-pair mode",
+        "--recount-rung-layers tops out at n=13",
+        "cols 7-8 once published",
+        "is five cells wide today",
+        "Rungs n>=19 exceed this host",
+        "C5 budget consumed exactly), and pair-order keys",
+    )
+    SECTIONS = (   # (file, start of the heading with %CX1% %CX2% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX1% — `verify.py --check-kw-pair-adjacency`'s help still said Pu's claim holds on 3 testable",
+         "c485321bb4166907cd21b90d035d7e7fe7cbc302e6cd648f0fe331ba830167de"),
+        (LEDGER, "## %CX2% — eleven help texts, printed lines and comments in verify.py disagreed with the code",
+         "0d50d3f0db55ade9782a16e17138d24492edcdc0422f18a75d7c02d6c649ffd5"),
+        (HIST, "## %DATE% — verify.py: a corrected count, two printed lines and nine help texts or comments",
+         "a77715a0f80f24b4ced84c53771b100c446d895fc46a07428cedeafe5e3e916f"),
+    )
+    REVERSALS = (   # (finding, the new text of the passage, the old text)
+        ('F1a',
+         "                             '4 of the pairs whose symbols are both observed (3 of his nine claimed pairs and (43,44); corrected 2026-09-03 '\n",
+         "                             '3 of the pairs whose symbols are both observed (corrected 2026-09-03 '\n"),
+        ('F1b',
+         '        report that rather than the 4/4 agreement alone.\n',
+         '        report that rather than the 3/3 agreement alone.\n'),
+        ('F2a',
+         "                             'exactly — 157 s, 953 MB). n=19 measured 573 s and ~3.2 GB in '\n                             'CPython (REPRODUCE.md). Does NOT read solutions.bin.')\n",
+         "                             'exactly — 157 s, 953 MB). Worker-sized: n=19 needs ~8 GB '\n                             'and tens of minutes in CPython. Does NOT read solutions.bin.')\n"),
+        ('F2b',
+         '                 "re-countable via --recount-rung 19 (measured 573 s, ~3.2 GB; REPRODUCE.md)",\n',
+         '                 "re-countable via --recount-rung 19 (worker-sized: ~8 GB)",\n'),
+        ('F2c',
+         '    states at n=19 are ~4e7 per layer (measured 573 s and ~3.2 GB peak in\n    CPython, REPRODUCE.md).  Cross-checked against _count_c1c2c4c5 at\n',
+         '    states at n=19 are ~4e7 per layer (~8 GB, ~1e9 transitions in CPython —\n    a worker, not a laptop).  Cross-checked against _count_c1c2c4c5 at\n'),
+        ('F2d',
+         '# (the plain recurrence has no in-process rung past 18; n=19 is ~3.2 GB packed, measured).\n',
+         '# (the plain recurrence has no in-process rung past 18; n=19 is ~8 GB packed).\n'),
+        ('F3',
+         "                             'against what the artifact stores (default 1000). verify.c --check-repr '\n                             'is the C twin; solve.c itself has no repr oracle.')\n",
+         "                             'against what the artifact stores (default 1000). This is the '\n                             'only repr oracle outside solve.c; solve.c itself has none.')\n"),
+        ('F4',
+         '    print("    1.3342e5. The \'~4×\' orientation-dedup factor (withdrawn 2026-08-24,")\n    print("    CORRECTIONS.md) was low by at least four and a half orders of magnitude.")\n',
+         '    print("    1.3342e5. The published \'~4×\' orientation-dedup factor is therefore")\n    print("    low by at least four and a half orders of magnitude.")\n'),
+        ('F5a',
+         '              f"rows NOT re-counted in this run —")\n        print("        marked n/a above. n=18 and n=19 are re-countable with --recount-rung;")\n        print("        n=24/25/27/28 are past this plain DP and rest on the project\'s own two")\n        print("        engines (in-RAM + out-of-core agree digit-for-digit), NOT on this run.)")\n',
+         '              f"rows NOT re-counted —")\n        print("        they exceed this host, are marked n/a above, and remain")\n        print("        corroborated by the project\'s own two engines (in-RAM +")\n        print("        out-of-core agree digit-for-digit) + estimator, NOT by this run.)")\n'),
+        ('F5b',
+         '                     "not re-counted here (the plain DP has no rung past 19)",\n',
+         '                     "not re-counted here (exceeds this host; needs a worker)",\n'),
+        ('F6a',
+         "                             'is present. ~0.2 ms per record; seconds on a 13,320-record file (none is committed).')\n",
+         "                             'is present. ~0.2 ms per record; seconds on the repo sample.')\n"),
+        ('F6b',
+         '    small locally built artifact, not for a multi-hundred-GB canonical."""\n',
+         '    repo\'s sample artifact, not for a multi-hundred-GB canonical."""\n'),
+        ('F7',
+         '#     ulimit -s unlimited # --estimate-knuth refuses a stack under 16 MB (it\n#                         # segfaulted at the default 8 MB when these were run)\n',
+         '#     ulimit -s 9216      # --estimate-knuth segfaults at the default 8 MB\n#                         # stack (main-frame + 1.05 MB KnuthArg arg[256])\n'),
+        ('F8',
+         "    record-mode enumeration (it never exhausts a cell). solve.c's reduced rungs\n    (--f1-pairs N) are compared per state by --check-kc-transition. solve.c prune\n",
+         "    enumeration — that is infeasible (solve.c never exhausts any cell; global\n    C3/C5 don't reduce; solve.c has no reduced-pair mode). solve.c prune\n"),
+        ('F9',
+         '# WHY THE Q-157 GATE DOES NOT COVER IT. --recount-rung-layers tops out at n=16,\n# whose largest mass is 591,219,207,880,704 -- about 5.9e14, comfortably inside a\n',
+         '# WHY THE Q-157 GATE DOES NOT COVER IT. --recount-rung-layers tops out at n=13,\n# whose largest mass is 2,116,284,083,712 -- about 2.1e12, comfortably inside a\n'),
+        ('F10a',
+         '    (n=9 in cols 1-2, n=13 in cols 4-5, n=16 in cols 7-8), so a\n',
+         '    (n=9 in cols 1-2, n=13 in cols 4-5, n=16 in cols 7-8 once published), so a\n'),
+        ('F10b',
+         "    # is eight cells wide since the n=16 column landed; it was five before (section 1's\n",
+         "    # is five cells wide today and eight once the n=16 column lands (section 1's\n"),
+        ('F11',
+         '    # Rungs n>=18 are not re-counted in this run: n=18 and n=19 have their own flag\n    # (--recount-rung); the plain DP has no rung past 19.\n',
+         "    # Rungs n>=19 exceed this host's pure-Python memory/time budget and are\n    # honestly recorded as not re-counted here (they need a worker, not a laptop).\n"),
+        ('F12',
+         "                        help='validate what solutions.bin actually claims: each record '\n                             'satisfies C2-C5 (forced 63->0 opening, no HD-5 transition, C5 budget '\n                             'exact, C3 <= 776), the header conforms, and pair-order keys '\n",
+         "                        help='validate what solutions.bin actually claims: each record\\'s OWN '\n                             'orientations satisfy the constraint set (forced 63->0 opening, no '\n                             'HD-5 transition, C5 budget consumed exactly), and pair-order keys '\n"),
+    )
+    HELP_RE = re.compile(r"holds on all (\d+) of the pairs whose symbols are both observed")
+
+    def _fill(self, s):
+        return s.replace("%CX1%", self.CX1).replace("%CX2%", self.CX2).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX1, "<CX1>").replace(self.CX2, "<CX2>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX1>", "<CX2>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.VP, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        lines = tree[self.VP].split("\n")
+        for tag, a, b, want in self.PLACES:
+            if self._sha("\n".join(lines[a - 2:b + 1])) != want:
+                P.append("PLACE %s verify.py lines %d-%d (with the line above and below) differ from the pin" % (tag, a, b))
+        for phrase in self.ABSENT:
+            k = tree[self.VP].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in verify.py" % (phrase, k))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _help_count_problem(self, help_text, out_text):
+        """The help must name the testable-pair count the command prints (whitespace folded)."""
+        m = re.search(r"^SHANGBO_TESTABLE_PAIRS=(\d+)$", out_text, re.M)
+        if not m:
+            return "no SHANGBO_TESTABLE_PAIRS line in the output"
+        got = self.HELP_RE.findall(" ".join(help_text.split()))
+        if got != [m.group(1)]:
+            return "help says %r of the pairs; the command prints SHANGBO_TESTABLE_PAIRS=%s" % (got, m.group(1))
+        return None
+
+    def _run(self, args, cwd):
+        r = subprocess.run([sys.executable, "-I", os.path.join(self.ROOT, "verify.py")] + args, cwd=cwd,
+                           capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, "verify.py %s rc=%d: %s" % (" ".join(args), r.returncode, r.stderr[-400:]))
+        return r.stdout
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def _vline(self, tree, n, old, new):
+        lines = tree[self.VP].split("\n")
+        self.assertIn(old, lines[n - 1], "mutant precondition: verify.py line %d" % n)
+        lines[n - 1] = lines[n - 1].replace(old, new, 1)
+        tree[self.VP] = "\n".join(lines)
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_kw_pair_adjacency_help_names_the_printed_count(self):
+        out = self._run(["--check-kw-pair-adjacency"], self.ROOT)
+        hlp = self._run(["--help"], self.ROOT)
+        self.assertIsNone(self._help_count_problem(hlp, out))
+
+    def test_fiber_sweep_prints_the_withdrawn_factor_as_withdrawn(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = self._run(["--fiber-sweep"], d)
+        self.assertIn("no solutions.bin present", out, "precondition: the sweep ran with no artifact")
+        self.assertIn("    1.3342e5. The '~4×' orientation-dedup factor (withdrawn 2026-08-24,\n"
+                      "    CORRECTIONS.md) was low by at least four and a half orders of magnitude.\n", out)
+        self.assertNotIn("The published '~4×'", out)
+
+    def test_help_count_rule_on_mutated_strings(self):
+        good_out = "SHANGBO_PAIRS_CLAIMED=9\nSHANGBO_TESTABLE_PAIRS=4\nSHANGBO_AGREEMENTS=4\n"
+        good_help = "Pu's claim, which holds on all 4 of the pairs whose\n   symbols are both observed (3 of his"
+        self.assertIsNone(self._help_count_problem(good_help, good_out))                        # control
+        self.assertIsNone(self._help_count_problem(good_help.replace("\n   ", " "), good_out))   # control: wrapping
+        for name, h, o in (
+            ("M1 help 3", good_help.replace("all 4", "all 3"), good_out),
+            ("M2 output 5", good_help, good_out.replace("PAIRS=4", "PAIRS=5")),
+            ("M3 no output line", good_help, good_out.replace("SHANGBO_TESTABLE_PAIRS=4\n", "")),
+            ("M4 help sentence gone", good_help.replace("holds on all", "holds on"), good_out),
+            ("M5 help twice", good_help + " holds on all 4 of the pairs whose symbols are both observed", good_out),
+        ):
+            self.assertNotEqual(h + o, good_help + good_out, "mutant %s changed nothing" % name)
+            self.assertIsNotNone(self._help_count_problem(h, o), "mutant %s is not reported" % name)
+
+    def _mutants(self):
+        M = []
+        for tag, new, old in self.REVERSALS:
+            M.append(("R-" + tag, lambda t, new=new, old=old: self._rep(t, self.VP, new, old)))
+        M.append(("O01", lambda t: t.__setitem__(self.VP, t[self.VP] + "# only repr oracle outside solve.c\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.VP, t[self.VP] + "# ulimit -s 9216\n")))
+        M.append(("O03", lambda t: t.__setitem__(self.VP, t[self.VP] + "# seconds on the repo sample\n")))
+
+        def s01(t):
+            lines = t[self.VP].split("\n")
+            lines.insert(1000, "")
+            t[self.VP] = "\n".join(lines)
+        M.append(("S01", s01))
+        M.append(("W01", lambda t: self._vline(t, 1078, "make the symbol evidence", "makes the symbol evidence")))
+        M.append(("W02", lambda t: self._vline(t, 7093, "(TR-11 v1.18 publishes", "(TR-11 v1.19 publishes")))
+        M.append(("W03", lambda t: self._vline(t, 7096, "--recount-fiber", "--recount-fibre")))
+        M.append(("W04", lambda t: self._vline(t, 5350, "EXACTLY (", "EXACTLY  (")))
+        M.append(("W05", lambda t: self._vline(t, 7198, "strictly increase", "strictly increases")))
+        M.append(("W06", lambda t: self._vline(t, 3325, "--estimate-knuth 0", "--estimate-knuth 1")))
+        M.append(("W07", lambda t: self._vline(t, 2599, "single 64-bit limb", "single 63-bit limb")))
+        M.append(("W08", lambda t: self._vline(t, 7245, "Pu\\'s claim", "Pu\\'s claims")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "SHANGBO_TESTABLE_PAIRS=4", "SHANGBO_TESTABLE_PAIRS=3", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "573 s and ~3.2 GB", "573 s and ~3.3 GB", i)
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, head, _ = self.SECTIONS[1]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L03", l03))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L04", l04))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 2)
+            self._rep(t, rel, "verify.c has one", "verify.c has none", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nVERIFYPY_SWEEP_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        lines = t[self.VP].split("\n")                                              # C01: a line outside every window
+        self.assertNotIn(1090, [n for p in self.PLACES for n in range(p[1] - 1, p[2] + 2)])
+        lines[1089] = lines[1089] + " "
+        t[self.VP] = "\n".join(lines)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.VP] = t[self.VP] + "# A later line.\n"                                # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestVerifyPySweepF1ToF12
+
 class TestQ1350ReproAuditFixes(unittest.TestCase):
     """Q-1350 (CX-37J-V): the BROKEN and FAIL items of Claude Fable 5.2's third-party reproduction audit of 25a09fdf,
     and three of its "not counted" items.

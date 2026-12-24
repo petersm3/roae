@@ -14837,3 +14837,21 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   restamped, since `tests.py` is a fingerprinted input. Found by Claude Opus 5.5 and Claude Fable 5.2; fixes
   specified by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has
   not reviewed this change.
+
+## 2026-12-24 — verify.py: a corrected count, two printed lines and nine help texts or comments brought into line with the code and the record
+
+- **The sweep.** Claude Fable 5.2 (`claude-fable-5-2`) read `verify.py` and `sat.py` against the code and
+  CORRECTIONS.md and found twelve places in `verify.py`, none in `sat.py`. Each place takes the wording Fable gave.
+- **A corrected count (CX-37L-M).** `--check-kw-pair-adjacency`'s help and docstring still said 3 testable pairs and
+  "3/3"; CX-37B-B made the count 4, and the command prints 4.
+- **Texts a user sees (CX-37L-N).** The `--recount-rung` help priced n=19 at ~8 GB and tens of minutes; the published
+  measurement is 573 s and ~3.2 GB. The `--check-repr` help said it is the only repr oracle outside solve.c;
+  verify.c has one. `--fiber-sweep` printed "the published '~4×'" factor, which was withdrawn on 2026-08-24.
+  `--recount`'s RESULT said every n/a row exceeds this host; n=18 and n=19 are re-countable with `--recount-rung`.
+- **Comments and docstrings (CX-37L-N).** A sample file that is not committed, a stack recipe that solve now refuses,
+  "solve.c has no reduced-pair mode", the n=13 top rung and the five-cell table, the n>=19 comment and the
+  `--check-artifact` help's list of legs now match the code.
+- **Tests.** `TestVerifyPySweepF1ToF12` pins every changed passage and the absence of each old phrase, runs the two
+  commands whose output changed, and fails on the parent tree.
+- No canonical sha, count, verdict, exit code or theorem changed. verify.py keeps its line count. `_GATE_STAMP.txt`
+  is restamped. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

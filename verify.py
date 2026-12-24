@@ -1076,7 +1076,7 @@ def check_kw_pair_adjacency():
 
       * What is ours is only the OBSERVATION that these two facts, combined,
         make the symbol evidence non-discriminating -- and the decision to
-        report that rather than the 3/3 agreement alone.
+        report that rather than the 4/4 agreement alone.
 
     Tested on the symbols Pu reports as DIRECTLY OBSERVED -- excluding every entry his appendix
     reconstructs FROM that same invariance (an objection first raised by 王振復 Wang Zhenfu 2005 p. 15; the circularity was stated before us by 何澤恆 He Zeheng 2009 and 吳勇 Wu Yong 2013 -- CITATIONS.md #wangzhenfu2005, #hezeheng2009, #wuyong2013) -- his claim
@@ -1523,8 +1523,8 @@ def enumerate_reference(npairs):
 
     SCOPE LIMIT (honest): this validates the structural-constraint enumeration
     logic on a reduced problem. It does NOT differential-test solve.c's full
-    enumeration — that is infeasible (solve.c never exhausts any cell; global
-    C3/C5 don't reduce; solve.c has no reduced-pair mode). solve.c prune
+    record-mode enumeration (it never exhausts a cell). solve.c's reduced rungs
+    (--f1-pairs N) are compared per state by --check-kc-transition. solve.c prune
     completeness at canonical scale is covered empirically by the K-pilots
     (v1 ⊆ v1+prunes at every tested scale, tasks #80/#85/#86)."""
     import itertools
@@ -2346,8 +2346,8 @@ def _count_c1c2c4c5_packed(pairs, start, b0):
     Identical recurrence (TR-11 §5 Step 2); states are packed into a single
     int key (mask | last << n | pidx << (n + 6), pidx mixed-radix over B0+1)
     so each live state costs one small-int key + one int value.  Peak live
-    states at n=19 are ~4e7 per layer (~8 GB, ~1e9 transitions in CPython —
-    a worker, not a laptop).  Cross-checked against _count_c1c2c4c5 at
+    states at n=19 are ~4e7 per layer (measured 573 s and ~3.2 GB peak in
+    CPython, REPRODUCE.md).  Cross-checked against _count_c1c2c4c5 at
     n=9/13/16 (identical integers) before first use.
     """
     n = len(pairs); full = (1 << n) - 1
@@ -2494,7 +2494,7 @@ def _published_rung_layers(n):
     """Parse the n=9 / n=13 layer-mass columns out of the published artifact.
 
     Returns a list of n integers, or raises. The rungs share one markdown table
-    (n=9 in cols 1-2, n=13 in cols 4-5, n=16 in cols 7-8 once published), so a
+    (n=9 in cols 1-2, n=13 in cols 4-5, n=16 in cols 7-8), so a
     row is read by POSITION and a short row simply has no cell for the wider
     rung. A five-cell table (n=9 and n=13 only) is accepted for those two rungs
     and yields NO n=16 mass, which the caller reports as a failure, not a pass."""
@@ -2510,7 +2510,7 @@ def _published_rung_layers(n):
     # it reported all nine n=9 layers as mismatched against numbers that were never
     # n=9 masses. A gate that fails for the wrong reason is only luckier than one
     # that passes for the wrong reason. The rung table is the one under "## 2"; it
-    # is five cells wide today and eight once the n=16 column lands (section 1's
+    # is eight cells wide since the n=16 column landed; it was five before (section 1's
     # table is also eight, but it is excluded by the section scope, not by width).
     in_s2 = False
     for line in open(path, encoding="utf-8"):
@@ -2594,8 +2594,8 @@ def recount_rung_layers(n):
 # formatter on the n=31 path, so this is a missing proof rather than a known defect,
 # which is precisely the class this project refuses to score as passing.
 #
-# WHY THE Q-157 GATE DOES NOT COVER IT. --recount-rung-layers tops out at n=13,
-# whose largest mass is 2,116,284,083,712 -- about 2.1e12, comfortably inside a
+# WHY THE Q-157 GATE DOES NOT COVER IT. --recount-rung-layers tops out at n=16,
+# whose largest mass is 591,219,207,880,704 -- about 5.9e14, comfortably inside a
 # single 64-bit limb. Every value it checks leaves the carry path untouched. A gate
 # can be correct, independent, and still blind.
 #
@@ -3320,8 +3320,8 @@ def _exact_subtree(prefix, orderings=None):
 # CPython) and land far from KW's prefix.  Each expectation 4-tuple
 # (tree_nodes, leaves_C1C2C4C5, canonical_leaves, canonical_and_C6C7) was
 # computed by the OTHER instrument, solve.c's exact deterministic mode:
-#     ulimit -s 9216      # --estimate-knuth segfaults at the default 8 MB
-#                         # stack (main-frame + 1.05 MB KnuthArg arg[256])
+#     ulimit -s unlimited # --estimate-knuth refuses a stack under 16 MB (it
+#                         # segfaulted at the default 8 MB when these were run)
 #     ./solve --estimate-knuth 0 <p1> <o1> ... <p24> <o24>
 # (run 2026-08-06 against the sha-anchored solve.c; <0.5 s each), so these
 # gates are a two-instrument cross-check of the C3 predicate in BOTH
@@ -3999,7 +3999,7 @@ def fiber_count(perm, opening=63, fixed=None):
 def _fiber_records(path, limit=None):
     """Yield (index, perm, orient) for each record of a solutions.bin, gzipped or
     raw. Small-file path: the whole file is read into memory, so this is for the
-    repo's sample artifact, not for a multi-hundred-GB canonical."""
+    small locally built artifact, not for a multi-hundred-GB canonical."""
     with open(path, 'rb') as fh:
         head = fh.read(2)
     blob = gzip.open(path, 'rb').read() if head == b'\x1f\x8b' else open(path, 'rb').read()
@@ -4066,8 +4066,8 @@ def fiber_sweep(path=None):
     print("    a record is a permutation of the 31 non-opening pairs, so the number")
     print("    of records R is at most 31! = 8.222839e33. With the EXACT")
     print("    |C1∩C2∩C4∩C5| = 1.097051e39 (TR-11 §9), mean fiber = N/R ≥ N/31! =")
-    print("    1.3342e5. The published '~4×' orientation-dedup factor is therefore")
-    print("    low by at least four and a half orders of magnitude.")
+    print("    1.3342e5. The '~4×' orientation-dedup factor (withdrawn 2026-08-24,")
+    print("    CORRECTIONS.md) was low by at least four and a half orders of magnitude.")
 
     explicit = path is not None and path != 'solutions.bin'   # R12b #16 (2026-10-01): a NAMED artifact that is absent is an error, not a skip
     path = 'solutions.bin' if path is None else path
@@ -5291,8 +5291,8 @@ def recount():
     # budgeted (mask,last,p) DP that shares no code with solve.c. Two things are
     # therefore checked per rung: the derived B0 and the resulting count.
     #
-    # Rungs n>=19 exceed this host's pure-Python memory/time budget and are
-    # honestly recorded as not re-counted here (they need a worker, not a laptop).
+    # Rungs n>=18 are not re-counted in this run: n=18 and n=19 have their own flag
+    # (--recount-rung); the plain DP has no rung past 19.
     for n, spec, b0_pub, pub in _C5_RUNGS:
         pl = _spec_to_pairs_ordered(spec)
         b0_ind = _b0_first_completion(pl, 0)
@@ -5307,7 +5307,7 @@ def recount():
                  "re-countable via --recount-rung 18 (~953 MB peak RSS; wall unmeasured here)",
                  None, "plain budgeted packed-state DP — recount_rung()"))
     rows.append(("C5 ladder n=19 {3.0,4.0,6.0,6.1}@0", 63244766587981824,
-                 "re-countable via --recount-rung 19 (worker-sized: ~8 GB)",
+                 "re-countable via --recount-rung 19 (measured 573 s, ~3.2 GB; REPRODUCE.md)",
                  None, "plain budgeted packed-state DP — recount_rung()"))
     for n, spec, pub in [
         (24, "3.0,3.1,6.0,6.1,6.2", 7477248378538061907099648),
@@ -5316,7 +5316,7 @@ def recount():
         (28, "3.0,3.1,4.0,6.0,6.1,6.2", 2155118806480613893163229118464),
     ]:
         rows.append((f"C5 ladder n={n} {{{spec}}}@0", pub,
-                     "not re-counted here (exceeds this host; needs a worker)",
+                     "not re-counted here (the plain DP has no rung past 19)",
                      None, "recipe now public — TR-11 §4b/§5"))
 
     # ------------------------------ match table ------------------------------
@@ -5348,10 +5348,10 @@ def recount():
     if all_match[0] and n_ok > 0:
         print(f"RESULT: every quantity RE-COUNTED HERE reproduced its published target")
         print(f"        EXACTLY ({n_ok} of {n_ok + n_fail + n_na} rows; {n_na} published "
-              f"rows NOT re-counted —")
-        print("        they exceed this host, are marked n/a above, and remain")
-        print("        corroborated by the project's own two engines (in-RAM +")
-        print("        out-of-core agree digit-for-digit) + estimator, NOT by this run.)")
+              f"rows NOT re-counted in this run —")
+        print("        marked n/a above. n=18 and n=19 are re-countable with --recount-rung;")
+        print("        n=24/25/27/28 are past this plain DP and rest on the project's own two")
+        print("        engines (in-RAM + out-of-core agree digit-for-digit), NOT on this run.)")
     elif all_match[0]:
         print("RESULT: *** ZERO quantities re-counted — nothing was verified. ***")
     else:
@@ -6686,7 +6686,7 @@ _KC_ORACLE_RUNGS = {9: "3.0,3.1,3.2", 13: "3.0,4.0,6.2", 16: "4.0,6.0,6.1", 18: 
 # (DFS budget) / 5,004 (1,2,2,2,2); n=13 40,461; n=16 417,169 (DFS) / 524,089 (1,2,3,4,6);
 # n=18 575,839. A run that compares fewer than this proved less than this gate claims and is
 # ERROR. n=16 is ~2-3 min and ~0.5 GB in CPython, n=18 ~1 GB; n=19 and above are refused
-# (the plain recurrence has no in-process rung past 18; n=19 is ~8 GB packed).
+# (the plain recurrence has no in-process rung past 18; n=19 is ~3.2 GB packed, measured).
 _KC_ORACLE_STATE_FLOOR = {9: 400, 13: 20000, 16: 200000, 18: 280000}
 
 def _parse_f1c5_layer_keys(path):
@@ -7091,8 +7091,8 @@ def main():
                              'and the packed DP self-gated against the plain DP at n=16 first. n=19 '
                              'gates against the published integer; n=18 likewise since 2026-08-10 '
                              '(TR-11 v1.18 publishes its integer and this recount reproduced it '
-                             'exactly — 157 s, 953 MB). Worker-sized: n=19 needs ~8 GB '
-                             'and tens of minutes in CPython. Does NOT read solutions.bin.')
+                             'exactly — 157 s, 953 MB). n=19 measured 573 s and ~3.2 GB in '
+                             'CPython (REPRODUCE.md). Does NOT read solutions.bin.')
     parser.add_argument('--recount-fiber', action='store_true',
                         help='Independently recount TR-1 §7\'s orientation fiber — the frozen '
                              'dispositive null for the eleven-functional battery: 1,720,320 '
@@ -7108,7 +7108,7 @@ def main():
                              '2,703,360, TR-1 §7) and on agreement with --recount-fiber\'s '
                              'independent DP, then reports the exact fiber-size distribution '
                              'over the records of the solutions.bin at `path` (gzip ok) if one '
-                             'is present. ~0.2 ms per record; seconds on the repo sample.')
+                             'is present. ~0.2 ms per record; seconds on a 13,320-record file (none is committed).')
     parser.add_argument('--recount-subtree', action='store_true',
                         help='Independently recompute the exact deterministic subtree anchors of '
                              'TR-5 §3 / SEARCH_SPACE_SIZE.md (KW-following prefixes at 5/7/9 free '
@@ -7185,16 +7185,16 @@ def main():
     parser.add_argument('--check-repr', type=int, nargs='?', const=1000, metavar='N',
                         default=None,
                         help='independently recompute repr(k) for N records and compare '
-                             'against what the artifact stores (default 1000). This is the '
-                             'only repr oracle outside solve.c; solve.c itself has none.')
+                             'against what the artifact stores (default 1000). verify.c --check-repr '
+                             'is the C twin; solve.c itself has no repr oracle.')
     parser.add_argument('--check-repr-offset', type=int, default=0, metavar='R',
                         help='start --check-repr at record R (default 0). Use several '
                              'offsets to spread coverage instead of resampling one window.')
     parser.add_argument('--check-artifact', type=int, nargs='?', const=-1, metavar='N',
                         default=None,
-                        help='validate what solutions.bin actually claims: each record\'s OWN '
-                             'orientations satisfy the constraint set (forced 63->0 opening, no '
-                             'HD-5 transition, C5 budget consumed exactly), and pair-order keys '
+                        help='validate what solutions.bin actually claims: each record '
+                             'satisfies C2-C5 (forced 63->0 opening, no HD-5 transition, C5 budget '
+                             'exact, C3 <= 776), the header conforms, and pair-order keys '
                              'strictly increase (sortedness AND the one-per-class dedup claim). '
                              'N records, default -1 = to EOF. Linear per record, so the whole '
                              'artifact streams in minutes. Prefer this over --check-repr on the '
@@ -7243,7 +7243,7 @@ def main():
                              'the consequence: the head/tail symbol data of the Shanghai Museum Chu '
                              'bamboo Zhouyi (Pu Maozuo 濮茅左 in 馬承源 ed. 2003) CANNOT distinguish '
                              '"the symbol respects reversal" — Pu\'s claim, which holds on all '
-                             '3 of the pairs whose symbols are both observed (corrected 2026-09-03 '
+                             '4 of the pairs whose symbols are both observed (3 of his nine claimed pairs and (43,44); corrected 2026-09-03 '
                              'from 9/9, which counted number-pairs, not observed symbols; '
                              'RF-8dc08bb8) — from "the symbol is merely constant on '
                              'contiguous King Wen blocks", because blocks and orbits coincide by '

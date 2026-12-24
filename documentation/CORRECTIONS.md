@@ -48905,3 +48905,103 @@ Found by Claude Opus 5.5 (F80-1, F90-1, F97-1) and Claude Fable 5.2 (F97-2, and 
 F97-1) in reads of commit `2a502730`. Fixes and tests specified by Claude Fable 5.2 (`claude-fable-5-2`); built
 in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI
 assistance (Claude, Anthropic).
+
+## CX-37L-M — `verify.py --check-kw-pair-adjacency`'s help still said Pu's claim holds on 3 testable pairs, and its docstring said "3/3"; CX-37B-B made the count 4 (verify.py; tests.py)
+
+**2026-12-24.** **Source.** Finding F1 of Claude Fable 5.2's sweep of `verify.py` and `sat.py` against the code and this
+ledger (2026-12-23, tip `97c1aa71`). CX-37B-B (2026-11-10) found that the Shangbo symbol census has 4 testable
+pairs, not 3, because (43,44) 夬·姤 was missing. It changed what `verify.py --check-kw-pair-adjacency` prints and the
+pages it lists. It did not reach the mode's help text or the routine's docstring. No backlog row named these places.
+Fable gave the new wording, and it is used here as given.
+
+- **verify.py line 7246** (the `--check-kw-pair-adjacency` help). Old: "Pu's claim, which holds on all 3 of the
+  pairs whose symbols are both observed (corrected 2026-09-03 from 9/9, …". Now: "… holds on all 4 of the pairs
+  whose symbols are both observed (3 of his nine claimed pairs and (43,44); corrected 2026-09-03 from 9/9, …". The
+  command prints `SHANGBO_TESTABLE_PAIRS=4`, `SHANGBO_AGREEMENTS=4` and `SHANGBO_TESTABLE_OUTSIDE_CLAIMED=1` (run on
+  this tree).
+- **verify.py line 1079** (the routine's docstring). Old: "report that rather than the 3/3 agreement alone." Now:
+  "report that rather than the 4/4 agreement alone."
+- **Sibling search.** `git grep -n -E '3/3 agreement|all 3 of the pairs|3 of the pairs whose' -- .`, without this
+  ledger, HISTORY.md and its index, the `.tsv` registries and tests.py. On the parent tree it gives the two lines
+  above and no other. On this tree it gives none.
+- **Not changed.** The count, the output and the exit status. The help keeps its dated clause about the 2026-09-03
+  correction from 9/9; that is the record of the earlier fix. verify.py keeps its line count.
+
+## CX-37L-N — eleven help texts, printed lines and comments in verify.py disagreed with the code or the record: the n=19 cost, the repr oracle, a withdrawn factor called "published", the `--recount` n/a rows, a sample file that is not committed, a stack recipe that solve refuses, solve's reduced rungs, the n=16 rung and its table width, and the `--check-artifact` legs (verify.py; tests.py)
+
+**2026-12-24.** **Source.** Findings F2 to F12 of the same sweep by Claude Fable 5.2 (2026-12-23, tip `97c1aa71`). Each
+text was checked against the code, a run, or a page that records a measurement. No backlog row named these places.
+Fable gave the new wording, and it is used here as given. F2 to F5 are texts a user sees (`--help` or a printed
+line); F6 to F12 are comments, docstrings, or help texts that were true but left something out.
+
+- **The n=19 cost (F2): help lines 7094-7095, the `--recount` table row at line 5310, the docstring at lines
+  2349-2350 and the comment at line 6689.** Old: "Worker-sized: n=19 needs ~8 GB and tens of minutes in CPython";
+  "re-countable via --recount-rung 19 (worker-sized: ~8 GB)"; "(~8 GB, ~1e9 transitions in CPython — a worker, not a
+  laptop)"; "n=19 is ~8 GB packed". The published measurement is 573 s and ~3.2 GB (REPRODUCE.md line 85; the same
+  figure is in FULL31_EXACT_AGGREGATES.md line 167). Now: "n=19 measured 573 s and ~3.2 GB in CPython
+  (REPRODUCE.md)"; "re-countable via --recount-rung 19 (measured 573 s, ~3.2 GB; REPRODUCE.md)"; "(measured 573 s
+  and ~3.2 GB peak in CPython, REPRODUCE.md)"; "n=19 is ~3.2 GB packed, measured".
+- **The repr oracle (F3): help lines 7188-7189.** Old: "This is the only repr oracle outside solve.c; solve.c
+  itself has none." `verify.c` has one (`--check-repr`, verify.c line 212 and `vc_repr_of_key` at line 295). Now:
+  "verify.c --check-repr is the C twin; solve.c itself has no repr oracle."
+- **A withdrawn factor (F4): the `--fiber-sweep` printed lines at 4069-4070.** Old: "The published '~4×'
+  orientation-dedup factor is therefore low by at least four and a half orders of magnitude." That factor was
+  withdrawn on 2026-08-24 with the "≈3×10³⁷ distinct canonical orderings" figure (the entry of that date in this
+  ledger; SEARCH_SPACE_SIZE.md line 44 carries the WITHDRAWN marker). Now: "The '~4×' orientation-dedup factor
+  (withdrawn 2026-08-24, CORRECTIONS.md) was low by at least four and a half orders of magnitude." The arithmetic in
+  the line is unchanged.
+- **The `--recount` n/a rows (F5): the RESULT lines at 5351-5354 and the row text at line 5319.** Old: the rows not
+  re-counted "exceed this host, are marked n/a above, and remain corroborated by the project's own two engines
+  (in-RAM + out-of-core agree digit-for-digit) + estimator, NOT by this run"; and, for n=24/25/27/28, "not
+  re-counted here (exceeds this host; needs a worker)". Two of the six n/a rows, n=18 and n=19, are re-countable
+  with `--recount-rung`, which has re-counted both. The other four are past the plain DP: `--recount-rung 24` prints
+  that the plain DP has no rung past 19. Now: "rows NOT re-counted in this run — marked n/a above. n=18 and n=19 are
+  re-countable with --recount-rung; n=24/25/27/28 are past this plain DP and rest on the project's own two engines
+  (in-RAM + out-of-core agree digit-for-digit), NOT on this run."; and "not re-counted here (the plain DP has no rung
+  past 19)". "+ estimator" is dropped: no estimator run was found that corroborates an exact rung integer.
+- **A sample file that is not committed (F6): help line 7111 and the docstring at line 4002.** Old: "seconds on the
+  repo sample"; "this is for the repo's sample artifact". The tree tracks no solutions.bin (`.gitignore` line 17).
+  Now: "seconds on a 13,320-record file (none is committed)"; "this is for the small locally built artifact".
+- **The stack recipe (F7): the comment at lines 3323-3324.** Old: "ulimit -s 9216 # --estimate-knuth segfaults at
+  the default 8 MB stack (main-frame + 1.05 MB KnuthArg arg[256])". solve.c's stack preflight (2026-08-21) refuses
+  `--estimate-knuth` under a 16 MB stack and prints "Re-run with: ulimit -s unlimited", so 9216 KB is refused. Now:
+  "ulimit -s unlimited # --estimate-knuth refuses a stack under 16 MB (it segfaulted at the default 8 MB when these
+  were run)".
+- **solve's reduced rungs (F8): the `enumerate_reference` docstring at lines 1526-1527.** Old: "that is infeasible
+  (solve.c never exhausts any cell; global C3/C5 don't reduce; solve.c has no reduced-pair mode)". solve.c takes
+  `--f1-pairs N`, and `verify.py --check-kc-transition` compares its reduced rungs per state. Now: "It does NOT
+  differential-test solve.c's full record-mode enumeration (it never exhausts a cell). solve.c's reduced rungs
+  (--f1-pairs N) are compared per state by --check-kc-transition."
+- **The n=16 rung (F9): the comment at lines 2597-2598.** Old: "--recount-rung-layers tops out at n=13, whose
+  largest mass is 2,116,284,083,712 -- about 2.1e12". The mode takes n=16 (its help and docstring). Now: "tops out
+  at n=16, whose largest mass is 591,219,207,880,704 -- about 5.9e14" (FULL31_EXACT_AGGREGATES.md §2). The comment's
+  conclusion holds: that is still inside one 64-bit limb.
+- **The table width (F10): the docstring at line 2497 and the comment at line 2513.** Old: "n=16 in cols 7-8 once
+  published"; "is five cells wide today and eight once the n=16 column lands". The §2 table has had the n=16 column
+  since it landed and is eight cells wide. Now: "n=16 in cols 7-8"; "is eight cells wide since the n=16 column
+  landed; it was five before".
+- **The in-process rungs (F11): the comment at lines 5294-5295.** Old: "Rungs n>=19 exceed this host's pure-Python
+  memory/time budget and are honestly recorded as not re-counted here (they need a worker, not a laptop)." The
+  in-process list stops at n=16, and n=18 is also an n/a row. Now: "Rungs n>=18 are not re-counted in this run: n=18
+  and n=19 have their own flag (--recount-rung); the plain DP has no rung past 19."
+- **The `--check-artifact` legs (F12): help lines 7195-7197.** Old: "each record's OWN orientations satisfy the
+  constraint set (forced 63->0 opening, no HD-5 transition, C5 budget consumed exactly), and pair-order keys …". The
+  mode also checks the C3 ceiling (since 2026-09-02) and the header (version, reserved field, declared count), as its
+  docstring says. Now: "each record satisfies C2-C5 (forced 63->0 opening, no HD-5 transition, C5 budget exact, C3
+  <= 776), the header conforms, and pair-order keys …".
+- **Not changed.** No code path, count, verdict, exit code or test token. The outputs that change are the help
+  text, the two `--fiber-sweep` lines and the `--recount` RESULT lines and row texts. verify.py keeps its line count.
+  Places that carry the same statements and are not changed here: VERIFY.md line 351 ("the six large C5 rungs that
+  exceed this host", F5), DEVELOPMENT.md line 1733 ("solve.c has no reduced-pair mode", F8), the docstring at
+  tests.py line 2045 (the `ulimit -s 9216` requirement, F7) and the comment at verify.py lines 7624-7625 (F6). The
+  help and the comment that say n=24/25/27/28 "remain covered by" verify.c's IE engine (lines 2336-2337 and
+  2405-2407) are left as they stand: no published IE run at those rungs was found, and the sweep did not charge them.
+
+**Tests.** `TestVerifyPySweepF1ToF12` is new. It pins each changed passage of verify.py with the line above and the
+line below, requires that each old phrase occur nowhere in verify.py, and pins these two entries and their
+HISTORY.md section. It runs `verify.py --check-kw-pair-adjacency` and requires the help to name the testable-pair
+count the command prints, and runs `verify.py --fiber-sweep` with no solutions.bin and requires the new lines. In
+memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`). Built
+in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
