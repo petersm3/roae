@@ -960,7 +960,7 @@ typedef struct {
     long long solutions_c3;     /* "C3-valid" = passed ALL constraints (C1-C5), not just C3 */
     long long nodes;
     long long branch_nodes;  /* per-branch counter, reset between branches */
-    /* Per-depth DFS-node histogram (2026-04-23, --depth-profile). One slot
+    /* Per-depth DFS-node histogram (2026-04-23; the SOLVE_DEPTH_PROFILE=1 report, there is no --depth-profile option). One slot
      * per step in [0, 32]. Per-thread, aggregated at run end. Cost: ~264 B
      * per ThreadState + 1 increment per backtrack entry. Output is gated on
      * SOLVE_DEPTH_PROFILE=1 env var so existing runs are byte-identical. */
@@ -5255,7 +5255,7 @@ static void backtrack(ThreadState *ts, int seq[64], pair_mask_t *used_mask, int 
         fflush(stderr); kill(getpid(), SIGKILL);
     }
     if ((unsigned)step <= 32) {
-        ts->nodes_at_depth[step]++;  /* --depth-profile (aggregate) */
+        ts->nodes_at_depth[step]++;  /* depth profile (aggregate): counted on every run; the DEPTH_PROFILE report is SOLVE_DEPTH_PROFILE=1, there is no --depth-profile option */
         /* Per-task depth histogram (2026-04-24). Pointer is NULL outside
          * task boundaries; cast to PerTaskStats* inside to avoid the
          * struct fwd-decl dance given solve.c's header ordering. */
@@ -9937,7 +9937,7 @@ static void flush_sub_solutions(ThreadState *ts, int p1, int o1, int p2, int o2)
 }
 
 /* Update progress file with current status.
- * Called with checkpoint_mutex held. */
+ * Called with NO mutex held: its one caller, thread_func_single, calls it from thread 0 only, when the completed count it drew is a multiple of 100. */
 static void update_progress(int completed, int total, long elapsed) {
     FILE *pf = fopen("progress.txt", "w");
     if (!pf) return;

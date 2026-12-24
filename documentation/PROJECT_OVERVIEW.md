@@ -179,8 +179,8 @@ multiset (mean, max, variance) is structurally constant — not observable
 variation to analyze.
 
 Reproducibility — **the corrected headline cannot be regenerated from the public tree.**
-`solve.py --compute-stats` → per-record parquet, then `solve.py --marginals`
-and `solve.py --bivariate`, reproduces the marginal and bivariate tables.
+`solve.py --compute-stats` → per-record parquet; then `solve.py --marginals` rebuilds the marginal tables
+and `solve.py --bivariate` redraws the five bivariate heatmaps (PNG files; it writes no table).
 `solve.py --joint-density` does **not** reproduce the ≈ 30th-percentile figure
 above: it runs the **withdrawn seven-dimension** analysis. `_P2_JD_DIMS` is a
 fixed seven-element list in `solve.py` (`edit_dist_kw`, `c3_total`,

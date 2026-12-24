@@ -76337,6 +76337,29 @@ class TestBatchQ1163(unittest.TestCase):
             texts["verify.py"] = texts["verify.py"].replace(new, old)
         self.assertEqual(len(self._problems(texts)), len(self.NOTES) + len(self.RESTATED) + len(self.CODE))
 
+    def test_q1163_old_wording_beside_the_new_is_reported(self):
+        # Q-1428 (OpenAI Codex gpt-6.3-astra, F17, executed): the `or old in ...` half of the two checks in _problems
+        # was never exercised. The red test above swaps new for old, so the count half reports it first; with the
+        # second half deleted every test still passed. Here the new wording stays, once, and the old wording comes
+        # back beside it: exactly that row must be reported, and nothing else.
+        base = self._texts()
+        self.assertEqual(self._problems(base), [])
+        seen = []
+        for row, rel, new, old in self.RESTATED:
+            t = dict(base)
+            t[rel] = t[rel] + "\n" + old + "\n"
+            self.assertEqual(t[rel].count(new), 1, "precondition: %s" % row)
+            self.assertEqual(self._problems(t), ["%s: restated sentence" % row])
+            seen.append(row)
+        for row, new, old in self.CODE:
+            t = dict(base)
+            t["verify.py"] = t["verify.py"] + "\n# " + old + "\n"
+            self.assertEqual(t["verify.py"].count(new), 1, "precondition: %s" % row)
+            self.assertEqual(self._problems(t), ["%s: verify.py text" % row])
+            seen.append(row)
+        self.assertEqual(len(seen), len(self.RESTATED) + len(self.CODE))
+        self.assertGreaterEqual(len(seen), 4)
+
     def test_q1163_f2_sigma_limit_zero_is_fail(self):
         r = subprocess.run([sys.executable, _py_src("verify"), "--sigma-isomorphism-all48", "--sigma-limit", "0"],
                            capture_output=True, text=True, timeout=600, cwd=self.ROOT)
@@ -76354,12 +76377,85 @@ class TestBatchQ1163(unittest.TestCase):
         self.assertEqual(lits[0], lits[1])
         self.assertIn("The KING WEN INPUT is deliberately shared", self._r("verify.c"))
 
+    def _f5_old_form_accepts(self, src):
+        """The four whole-file substring checks this test made until Q-1428 (kept to show what they let through)."""
+        return all(s in src for s in ("seed=args.joint_density_seed,", "dims=_jd_dims_arg(args.joint_density_dims)))",
+                                      '"--joint-density-dims"', '"--joint-density-seed"'))
+
+    def _f5_dispatch_problems(self, src):
+        """Q-1428 (OpenAI Codex gpt-6.3-astra, F18): solve.py is parsed. There must be one `if args.joint_density_v2:`
+        block; in it one call of p2_joint_density_v2 with seed=args.joint_density_seed and
+        dims=_jd_dims_arg(args.joint_density_dims); and one add_argument call for each of the two options."""
+        import ast
+        mod = ast.parse(src)
+        nodes = list(ast.walk(mod))
+        ifs = [n for n in nodes if isinstance(n, ast.If) and isinstance(n.test, ast.Attribute)
+               and n.test.attr == "joint_density_v2" and isinstance(n.test.value, ast.Name) and n.test.value.id == "args"]
+        if len(ifs) != 1:
+            return ["%d `if args.joint_density_v2:` block(s), not 1" % len(ifs)]
+        calls = [c for s in ifs[0].body for c in ast.walk(s)
+                 if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "p2_joint_density_v2"]
+        if len(calls) != 1:
+            return ["%d p2_joint_density_v2 call(s) in the block, not 1" % len(calls)]
+        P = []
+        kw = {k.arg: ast.unparse(k.value) for k in calls[0].keywords}
+        for name, want in (("seed", "args.joint_density_seed"), ("dims", "_jd_dims_arg(args.joint_density_dims)")):
+            if kw.get(name) != want:
+                P.append("the dispatch passes %s=%s, not %s=%s" % (name, kw.get(name), name, want))
+        for flag in ("--joint-density-dims", "--joint-density-seed"):
+            k = sum(1 for c in nodes if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                    and c.func.attr == "add_argument" and c.args and isinstance(c.args[0], ast.Constant)
+                    and c.args[0].value == flag)
+            if k != 1:
+                P.append("%d add_argument(%r) call(s), not 1" % (k, flag))
+        return P
+
     def test_q1163_f5_joint_density_flags_reach_the_dispatch(self):
         src = self._r("solve.py")
-        self.assertIn("seed=args.joint_density_seed,", src)
-        self.assertIn("dims=_jd_dims_arg(args.joint_density_dims)))", src)
-        self.assertIn('"--joint-density-dims"', src)
-        self.assertIn('"--joint-density-seed"', src)
+        self.assertTrue(self._f5_old_form_accepts(src))
+        self.assertEqual(self._f5_dispatch_problems(src), [])
+
+    def test_q1163_f5_a_dispatch_without_the_flags_is_reported(self):
+        # Each mutant is one the old substring form accepts (shown first) and the parsed form must report.
+        src = self._r("solve.py")
+        self.assertEqual(self._f5_dispatch_problems(src), [])
+        seed_line = [l for l in src.split("\n") if l.strip().startswith("seed=args.joint_density_seed,")]
+        self.assertEqual(len(seed_line), 1)
+
+        def rep(s, old, new):
+            self.assertEqual(s.count(old), 1, "mutant precondition: %r" % old[:60])
+            return s.replace(old, new)
+        M = (
+            ("D1 seed= gone from the call, the words kept in a comment",
+             rep(src, seed_line[0] + "\n", "") + "# seed=args.joint_density_seed,\n"),
+            ("D2 dims= passed as None, the words kept in a comment",
+             rep(src, "dims=_jd_dims_arg(args.joint_density_dims)))", "dims=None))")
+             + "# dims=_jd_dims_arg(args.joint_density_dims)))\n"),
+            ("D3 dims= passed raw, not through _jd_dims_arg, the words kept in a comment",
+             rep(src, "dims=_jd_dims_arg(args.joint_density_dims)))", "dims=args.joint_density_dims))")
+             + "# dims=_jd_dims_arg(args.joint_density_dims)))\n"),
+            ("D4 the block never runs",
+             rep(src, "    if args.joint_density_v2:\n", "    if args.joint_density_v2 and False:\n")),
+            ("D5 the seed option renamed, its name kept in a comment",
+             rep(src, 'parser.add_argument("--joint-density-seed",', 'parser.add_argument("--joint-density-sead",')
+             + '# "--joint-density-seed"\n'),
+            ("D6 the dims option declared twice",
+             rep(src, '    parser.add_argument("--joint-density-seed",',
+                 '    parser.add_argument("--joint-density-dims", default=None)\n    parser.add_argument("--joint-density-seed",')),
+            ("D7 the two keywords given to another call in the block, not to p2_joint_density_v2",
+             rep(rep(src, seed_line[0] + "\n", ""), "dims=_jd_dims_arg(args.joint_density_dims)))",
+                 "dims=None))\n        print(dict(seed=args.joint_density_seed,\n"
+                 "                   dims=_jd_dims_arg(args.joint_density_dims)))")),
+        )
+        for name, mut in M:
+            self.assertNotEqual(mut, src, name)
+            self.assertTrue(self._f5_old_form_accepts(mut), "the old form does not accept %s" % name)
+            self.assertNotEqual(self._f5_dispatch_problems(mut), [], "not reported: %s" % name)
+        # control: the same call written on other lines is not reported
+        ctl = rep(src, seed_line[0] + "\n", "")
+        ctl = rep(ctl, "dims=_jd_dims_arg(args.joint_density_dims)))",
+                  "dims=_jd_dims_arg(\n                                args.joint_density_dims), seed=args.joint_density_seed))")
+        self.assertEqual(self._f5_dispatch_problems(ctl), [])
 
     def test_q1163_f6_emit_cnf_needs_out_path(self):
         r = subprocess.run([sys.executable, _py_src("sat"), "--emit-cnf", "f1c5", "--f1-pairs", "3"],
@@ -76377,10 +76473,82 @@ class TestBatchQ1163(unittest.TestCase):
         self.assertIn('os.environ.get("SOLVE_BIN")' + ' or os.path.join(here, "solve")', body)
         self.assertNotIn("os.getcwd()", body)
 
+    U01_IDS = ("TR12_Q3_KW", "TR12_Q6", "TR12_Q6_EXTREMES", "TR12_RATIO_COLUMNS", "TR12_V5", "TR12_V2")
+    U01_REDUCED = ("TR12_Q6", "TR12_V5", "TR12_V2")
+
+    def _u01_rows(self, t):
+        i = t.index("**Three of these carry QUALIFIED values")
+        return [l for l in t[i:].split("\n\n")[1].split("\n") if l.startswith("| `TR12_")]
+
+    def _u01_old_form_accepts(self, t):
+        """The row and value checks this test made until Q-1428 (kept to show what they let through)."""
+        vals = {re.match(r"\| `(TR12_[A-Z0-9_]+)`", l).group(1): l.split(" | ")[1] for l in self._u01_rows(t)}
+        return (sorted(vals) == sorted(self.U01_IDS)
+                and sorted(k for k, v in vals.items() if "`PASS:" in v) == sorted(self.U01_REDUCED)
+                and sorted(k for k, v in vals.items()
+                           if any(not (x.strip("` ") == "PASS" or x.strip("` ").startswith(("PASS:", "FAIL")))
+                                  for x in v.split("·"))) == ["TR12_Q3_KW"])
+
+    def _u01_problems(self, t, src):
+        """Q-1428 (OpenAI Codex gpt-6.3-astra, F19, executed): the rows were put in a dict, so a row written twice
+        passed, and any `PASS:` text counted as a reduction. Now the LIST of row ids must be the six ids, each once,
+        and each reduced row must list exactly the PASS values that the one solve.py line assigning it holds."""
+        P = []
+        rows = self._u01_rows(t)
+        ids = [re.match(r"\| `(TR12_[A-Z0-9_]+)`", l).group(1) for l in rows]
+        if sorted(ids) != sorted(self.U01_IDS):
+            P.append("the table rows are %s" % ids)
+        for l, rid in zip(rows, ids):
+            if rid not in self.U01_REDUCED:
+                continue
+            rhs = re.findall(r'^[ \t]*verdicts\["%s"\] = (.*)$' % rid, src, re.M)
+            if len(rhs) != 1:
+                P.append("solve.py assigns %s on %d line(s), not 1" % (rid, len(rhs)))
+                continue
+            want = re.findall(r'"(PASS[^"]*)"', rhs[0])
+            got = [x.strip("` ") for x in l.split(" | ")[1].split("·")]
+            if got != want or not any(w.startswith("PASS:") for w in want):
+                P.append("%s lists %s; solve.py assigns %s" % (rid, got, want))
+        return P
+
+    def test_q1163_u01_weak_forms_are_reported(self):
+        # Each mutant is one the old dict form accepts (shown first) and the list form must report.
+        t, src = self._r("documentation/SOLVE_PY_CLI.md"), self._r("solve.py")
+        self.assertTrue(self._u01_old_form_accepts(t))
+        self.assertEqual(self._u01_problems(t, src), [])
+        q6 = [l for l in self._u01_rows(t) if l.startswith("| `TR12_Q6` |")]
+        v5 = [l for l in self._u01_rows(t) if l.startswith("| `TR12_V5` |")]
+        self.assertEqual((len(q6), len(v5)), (1, 1))
+        q6, v5 = q6[0], v5[0]
+        self.assertEqual(t.count(q6 + "\n"), 1)
+        self.assertEqual(t.count(v5 + "\n"), 1)
+        self.assertIn("| `PASS:REDUCED-DISTANCE-CLASS` |", q6)
+        self.assertIn("| `PASS` · `PASS:REDUCED-NO-CROSSTAB` |", v5)
+        q6_wrong = q6.replace("`PASS:REDUCED-DISTANCE-CLASS`", "`PASS:REDUCED-SOMETHING-ELSE`")
+        M = (
+            ("U1 the TR12_Q6 row written twice (seven rows)", t.replace(q6 + "\n", q6 + "\n" + q6 + "\n")),
+            ("U2 a reduction solve.py never assigns", t.replace(q6 + "\n", q6_wrong + "\n")),
+            ("U3 a wrong TR12_Q6 row above the right one", t.replace(q6 + "\n", q6_wrong + "\n" + q6 + "\n")),
+            ("U4 TR12_V5 without its bare PASS",
+             t.replace(v5 + "\n", v5.replace("| `PASS` · `PASS:REDUCED-NO-CROSSTAB` |", "| `PASS:REDUCED-NO-CROSSTAB` |") + "\n")),
+            ("U5 TR12_V5 with a third value",
+             t.replace(v5 + "\n", v5.replace("| `PASS` · `PASS:REDUCED-NO-CROSSTAB` |",
+                                             "| `PASS` · `PASS:REDUCED-NO-CROSSTAB` · `PASS:REDUCED-OTHER` |") + "\n")),
+        )
+        for name, mut in M:
+            self.assertNotEqual(mut, t, name)
+            self.assertTrue(self._u01_old_form_accepts(mut), "the old form does not accept %s" % name)
+            self.assertNotEqual(self._u01_problems(mut, src), [], "not reported: %s" % name)
+        # a change on the solve.py side is reported too; a change to a row's last cell is not
+        self.assertNotEqual(self._u01_problems(t, src.replace('"PASS:REDUCED-DISTANCE-CLASS"', '"PASS:REDUCED-CLASS"')), [])
+        ctl = t.replace(q6 + "\n", q6[:-2] + " x |\n")
+        self.assertNotEqual(ctl, t)
+        self.assertEqual(self._u01_problems(ctl, src), [])
+
     def test_q1163_u01_value_forms(self):
         t = self._r("documentation/SOLVE_PY_CLI.md")
-        i = t.index("**Three of these carry QUALIFIED values")
-        rows = [l for l in t[i:].split("\n\n")[1].split("\n") if l.startswith("| `TR12_")]
+        self.assertEqual(self._u01_problems(t, self._r("solve.py")), [])
+        rows = self._u01_rows(t)
         vals = {re.match(r"\| `(TR12_[A-Z0-9_]+)`", l).group(1): l.split(" | ")[1] for l in rows}
         self.assertEqual(sorted(vals), sorted(["TR12_Q3_KW", "TR12_Q6", "TR12_Q6_EXTREMES", "TR12_RATIO_COLUMNS",
                                                "TR12_V5", "TR12_V2"]))
@@ -101629,6 +101797,358 @@ class TestSolveCommentSweep4Fixes(unittest.TestCase):
             self.assertEqual(self._problems(t), [], "control %s is reported" % name)
 
 # end class TestSolveCommentSweep4Fixes
+
+
+class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
+    """Backlog Q-1428 (finding F31 of an OpenAI Codex read, gpt-6.3-astra) and Q-1429 (Claude Fable 5.2), CX below:
+    exact pins for two reworded lines of documentation/PROJECT_OVERVIEW.md and three reworded comment lines of
+    solve.c, and readings of the code the new words rest on. Files are read as bytes and decoded as UTF-8 with no
+    newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so a
+    renumbering of the id at push time needs only the constants changed.
+    What is asserted:
+    (1) RUNS: each run of whole lines (an unchanged neighbour, the new line or lines, an unchanged neighbour) occurs
+        exactly once in its file, so each new line replaced one line where it stood;
+    (2) ABSENT: each old phrase occurs zero times in its file;
+    (3) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
+        to the next "\\n## " (or the end of the file) with the pinned sha256;
+    (4) the code: p2_bivariate saves figures and calls no open/write, _P2_BIVARIATE_PAIRS has five pairs,
+        p2_marginals writes OUT_MD; update_progress is defined once and called once, in thread_func_single, whose
+        body has no pthread_mutex_lock; checkpoint_mutex is locked once, after that body; solve.c reads
+        SOLVE_DEPTH_PROFILE with getenv and has no "--depth-profile" outside comments.
+    In memory it applies neighbour mutants (each must be reported, and each must first find the text it changes) and
+    controls (none may be reported).
+    NOT asserted: any other line of either file; that the heatmaps or tables come out as published (the input of
+    --compute-stats is not public); the four solve.c comment lines this change leaves alone (9802, 10489, 10664,
+    49374). That solve built from the parent and from this commit is byte-identical was measured when the change was
+    built and is not re-measured here.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-L", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    OV = "documentation/PROJECT_OVERVIEW.md"
+    SC = "solve.c"
+    SP = "solve.py"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    # matplotlib's save call, written in two pieces: doc-gate GATE 6 takes every tracked .py that holds the whole
+    # word for a figure generator and scans it for retracted phrasing, and tests.py quotes such phrases on purpose
+    SAVE = "save" "fig"
+    OV_NEW = ("`solve.py --compute-stats` → per-record parquet; then `solve.py --marginals` rebuilds the marginal tables",
+              "and `solve.py --bivariate` redraws the five bivariate heatmaps (PNG files; it writes no table).")
+    OV_OLD = ("`solve.py --compute-stats` → per-record parquet, then `solve.py --marginals`",
+              "and `solve.py --bivariate`, reproduces the marginal and bivariate tables.")
+    C963 = ("    /* Per-depth DFS-node histogram (2026-04-23; the SOLVE_DEPTH_PROFILE=1 report, there is no "
+            "--depth-profile option). One slot")
+    C963_OLD = "    /* Per-depth DFS-node histogram (2026-04-23, --depth-profile). One slot"
+    C5258 = ("        ts->nodes_at_depth[step]++;  /* depth profile (aggregate): counted on every run; the "
+             "DEPTH_PROFILE report is SOLVE_DEPTH_PROFILE=1, there is no --depth-profile option */")
+    C5258_OLD = "        ts->nodes_at_depth[step]++;  /* --depth-profile (aggregate) */"
+    C9940 = (" * Called with NO mutex held: its one caller, thread_func_single, calls it from thread 0 only, when the "
+             "completed count it drew is a multiple of 100. */")
+    C9940_OLD = " * Called with checkpoint_mutex held. */"
+    RUNS = (   # (file, tag, the lines of the run, index of the first new line, the old line or lines)
+        (OV, "overview",
+         ("Reproducibility — **the corrected headline cannot be regenerated from the public tree.**",) + OV_NEW +
+         ("`solve.py --joint-density` does **not** reproduce the ≈ 30th-percentile figure",), 1, OV_OLD),
+        (SC, "963",
+         ("    long long branch_nodes;  /* per-branch counter, reset between branches */", C963,
+          "     * per step in [0, 32]. Per-thread, aggregated at run end. Cost: ~264 B"), 1, (C963_OLD,)),
+        (SC, "5258",
+         ("    if ((unsigned)step <= 32) {", C5258,
+          "        /* Per-task depth histogram (2026-04-24). Pointer is NULL outside"), 1, (C5258_OLD,)),
+        (SC, "9940",
+         ("/* Update progress file with current status.", C9940,
+          "static void update_progress(int completed, int total, long elapsed) {"), 1, (C9940_OLD,)),
+    )
+    ABSENT = (
+        (OV, "bivariate tables"),
+        (OV, "reproduces the marginal"),
+        (SC, "(2026-04-23, --depth-profile)"),
+        (SC, "/* --depth-profile (aggregate) */"),
+        (SC, "Called with checkpoint_mutex held. */"),
+    )
+    SECTIONS = (   # (file, heading with <CX>/<DATE>, sha256 of the section with the id and date as tokens)
+        (LEDGER, "## <CX> — the project overview said `solve.py --bivariate` reproduces bivariate tables, but it "
+                 "draws five heatmaps and writes no table;", "9d68baf3e89511bb5800ef4f6da626b6bcd918f3edd1c71ff5b1a7fb9da822c7"),
+        (HIST, "## <DATE> — the overview no longer promises bivariate tables, three test checks now fail on the "
+               "defect each names, and three solve.c comments match the code", "ac998d1dcfea23f4fd0af0ec11eefcd1a24c6f050f85bbf4d0fc5a22c9779d50"),
+    )
+
+    def _fill(self, s):
+        return s.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+
+    def _sha(self, s):
+        if "<CX>" in s or "<DATE>" in s:
+            return ""
+        s = s.rstrip("\n") + "\n"
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.OV, self.SC, self.SP, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, tag, lines, _k, _old in self.RUNS:
+            run = "\n" + "\n".join(lines) + "\n"
+            k = ("\n" + tree[rel] + "\n").count(run)
+            if k != 1:
+                P.append("RUN %s occurs %d time(s) in %s" % (tag, k, rel))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _code_problems(self, tree):
+        """What the new words rest on, read from solve.py (parsed) and solve.c (comments blanked)."""
+        import ast
+        P = []
+        mod = ast.parse(tree[self.SP])
+        fns = {n.name: n for n in mod.body if isinstance(n, ast.FunctionDef) and n.name in ("p2_bivariate", "p2_marginals")}
+        if sorted(fns) != ["p2_bivariate", "p2_marginals"]:
+            return ["solve.py: p2_bivariate / p2_marginals not both found at module level"]
+
+        def names(fn):
+            out = []
+            for c in ast.walk(fn):
+                if isinstance(c, ast.Call):
+                    out.append(c.func.attr if isinstance(c.func, ast.Attribute)
+                               else c.func.id if isinstance(c.func, ast.Name) else "?")
+            return out
+        nb = names(fns["p2_bivariate"])
+        if nb.count(self.SAVE) != 1:
+            P.append("p2_bivariate has %d figure-save call(s), not 1" % nb.count(self.SAVE))
+        for bad in ("open", "write", "writelines", "to_csv", "savetxt", "dump"):
+            if bad in nb:
+                P.append("p2_bivariate calls %s: it may write something that is not a figure" % bad)
+        sv = [c for c in ast.walk(fns["p2_bivariate"]) if isinstance(c, ast.Call)
+              and isinstance(c.func, ast.Attribute) and c.func.attr == self.SAVE]
+        outs = [ast.unparse(n.value) for n in ast.walk(fns["p2_bivariate"]) if isinstance(n, ast.Assign)
+                and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "out"]
+        if not (len(sv) == 1 and sv[0].args and ast.unparse(sv[0].args[0]) == "out"
+                and len(outs) == 1 and outs[0].endswith(".png'")):
+            P.append("p2_bivariate does not save `out`, a .png path: %r" % (outs,))
+        pairs = [n.value for n in mod.body if isinstance(n, ast.Assign) and len(n.targets) == 1
+                 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "_P2_BIVARIATE_PAIRS"]
+        if not (len(pairs) == 1 and isinstance(pairs[0], ast.List) and len(pairs[0].elts) == 5
+                and all(isinstance(e, ast.Tuple) and len(e.elts) == 2 for e in pairs[0].elts)):
+            P.append("_P2_BIVARIATE_PAIRS is not one list of five pairs")
+        loops = [n for n in ast.walk(fns["p2_bivariate"]) if isinstance(n, ast.For)
+                 and ast.unparse(n.iter) == "_P2_BIVARIATE_PAIRS" and any(c is sv[0] for c in ast.walk(n))] if len(sv) == 1 else []
+        if len(loops) != 1:
+            P.append("p2_bivariate's figure-save call is not inside one loop over _P2_BIVARIATE_PAIRS")
+        nm = names(fns["p2_marginals"])
+        if "open" not in nm or "writelines" not in nm:
+            P.append("p2_marginals no longer opens and writes OUT_MD")
+        # solve.c with comments and string contents kept apart: blank the comments, keep the strings
+        c = tree[self.SC]
+        code = re.sub(r'/\*.*?\*/|//[^\n]*|("(?:\\.|[^"\\\n])*")',
+                      lambda m: m.group(1) if m.group(1) else re.sub(r"[^\n]", " ", m.group(0)), c, flags=re.S)
+        if len(code) != len(c):
+            P.append("solve.c: comment blanking changed the length")
+        if "--depth-profile" in code:
+            P.append("solve.c names --depth-profile outside a comment")
+        if code.count('getenv("SOLVE_DEPTH_PROFILE")') != 1:
+            P.append("solve.c: getenv(\"SOLVE_DEPTH_PROFILE\") occurs %d time(s) in code"
+                     % code.count('getenv("SOLVE_DEPTH_PROFILE")'))
+        if len(re.findall(r"\bupdate_progress\s*\(", code)) != 2:
+            P.append("solve.c: update_progress( occurs %d time(s) in code, not 2 (one definition, one call)"
+                     % len(re.findall(r"\bupdate_progress\s*\(", code)))
+        a = code.find("\nstatic void *thread_func_single(void *arg) {\n")
+        b = code.find("\n}\n", a) if a >= 0 else -1
+        if a < 0 or b < 0 or code.count("\nstatic void *thread_func_single(void *arg) {\n") != 1:
+            P.append("solve.c: thread_func_single not found once")
+        else:
+            body = code[a:b]
+            if len(re.findall(r"\bupdate_progress\s*\(", body)) != 1:
+                P.append("solve.c: the one update_progress call is not in thread_func_single")
+            if "pthread_mutex_lock" in body:
+                P.append("solve.c: thread_func_single has a lock call")
+            if not re.search(r"if \(ts->thread_id == 0 && \(done % 100 == 0\)\) \{\s*"
+                             r"int snapshot = [^;]*;\s*update_progress\(snapshot, total_branches, elapsed\);", body):
+                P.append("solve.c: the call is not under `thread_id == 0 && done % 100 == 0`")
+            locks = [m.start() for m in re.finditer(r"pthread_mutex_lock\(&checkpoint_mutex\)", code)]
+            if len(locks) != 1 or locks[0] < b:
+                P.append("solve.c: checkpoint_mutex is not locked exactly once, after thread_func_single")
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_the_code_is_as_the_new_words_say(self):
+        self.assertEqual(self._code_problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for rel, tag, lines, k, old in self.RUNS:
+            new = lines[k:k + len(old)]
+            run_new, run_old = "\n" + "\n".join(new) + "\n", "\n" + "\n".join(old) + "\n"
+            # the fix put back; a pinned line changed at its end; doubled; dropped; a line added after it
+            M.append(("R-" + tag, lambda t, rel=rel, a=run_new, b=run_old: self._rep(t, rel, a, b)))
+            M.append(("L-" + tag, lambda t, rel=rel, a=run_new: self._rep(t, rel, a, a[:-1] + " x\n")))
+            M.append(("D-" + tag, lambda t, rel=rel, a=run_new: self._rep(t, rel, a, a + a[1:])))
+            M.append(("N-" + tag, lambda t, rel=rel, a=run_new: self._rep(t, rel, a, "\n")))
+            M.append(("B-" + tag, lambda t, rel=rel, a=run_new: self._rep(t, rel, a, a + "\n")))
+            # the whole run, neighbours and all, a second time at the end of the file
+            M.append(("Z-" + tag, lambda t, rel=rel, ls=lines: t.__setitem__(rel, t[rel] + "\n".join(ls) + "\n")))
+        # the two overview lines joined into one, and split into three
+        M.append(("J-overview", lambda t: self._rep(t, self.OV, self.OV_NEW[0] + "\n" + self.OV_NEW[1],
+                                                    self.OV_NEW[0] + " " + self.OV_NEW[1])))
+        M.append(("S-overview", lambda t: self._rep(t, self.OV, "rebuilds the marginal tables\n",
+                                                    "rebuilds the\nmarginal tables\n")))
+        # near-miss wordings of each new line
+        M.append(("W1", lambda t: self._rep(t, self.OV, "redraws the five bivariate heatmaps", "redraws the four bivariate heatmaps")))
+        M.append(("W2", lambda t: self._rep(t, self.OV, "(PNG files; it writes no table).", "(PNG files; it writes one table).")))
+        M.append(("W3", lambda t: self._rep(t, self.OV, "rebuilds the marginal tables", "rebuilds the marginal and bivariate tables")))
+        M.append(("W4", lambda t: self._rep(t, self.SC, "Called with NO mutex held: its one caller", "Called with checkpoint_mutex held: its one caller")))
+        M.append(("W5", lambda t: self._rep(t, self.SC, "it from thread 0 only, when the completed count it drew is a multiple of 100. */",
+                                            "it from thread 0 only, when the completed count it drew is a multiple of 10. */")))
+        M.append(("W6", lambda t: self._rep(t, self.SC, "the SOLVE_DEPTH_PROFILE=1 report, there is no --depth-profile option). One slot",
+                                            "the --depth-profile report). One slot")))
+        M.append(("W7", lambda t: self._rep(t, self.SC, "the DEPTH_PROFILE report is SOLVE_DEPTH_PROFILE=1, there is no --depth-profile option */",
+                                            "the DEPTH_PROFILE report is SOLVE_DEPTH_PROFILE=0, there is no --depth-profile option */")))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("A%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase)))
+
+        def x01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "at line 10318 in", "at line 10316 in", i)
+        M.append(("X01", x01))
+
+        def x02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("X02", x02))
+
+        def x03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("X03", x03))
+
+        def x04(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "OpenAI Codex (gpt-6.3-astra)", "OpenAI Codex (gpt-6-astra)", i)
+        M.append(("X04", x04))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "draws five heatmaps as PNG files", "draws four heatmaps as PNG files", i)
+        M.append(("H01", h01))
+
+        def h02(t):
+            rel, head, _ = self.SECTIONS[1]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nMISCFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_each_code_mutant_is_reported(self):
+        """The code readings must fail when the code stops being what the new words say."""
+        base = self._tree()
+        self.assertEqual(self._code_problems(base), [])
+        M = (
+            ("K1 a table written beside the figures",
+             lambda t: self._rep(t, self.SP, '        print(f"  wrote {out}", flush=True)\n\n\ndef p2_joint_density(',
+                                 '        print(f"  wrote {out}", flush=True)\n    with open(f"{out_dir}/table.md", "w") as fh:\n'
+                                 '        fh.write("x")\n\n\ndef p2_joint_density(')),
+            ("K2 a sixth pair",
+             lambda t: self._rep(t, self.SP, '    ("position_2_pair", "edit_dist_kw"),\n]',
+                                 '    ("position_2_pair", "edit_dist_kw"),\n    ("c3_total", "edit_dist_kw"),\n]')),
+            ("K3 the figure saved under another suffix",
+             lambda t: self._rep(t, self.SP, 'out = f"{out_dir}/viz_{x}__{y}.png"', 'out = f"{out_dir}/viz_{x}__{y}.svg"')),
+            ("K4 a --depth-profile option in code",
+             lambda t: self._rep(t, self.SC, 'char *env_dp = getenv("SOLVE_DEPTH_PROFILE");',
+                                 'char *env_dp = getenv("SOLVE_DEPTH_PROFILE"); if (!strcmp(argv[1], "--depth-profile")) env_dp = "1";')),
+            ("K5 the report read from another variable",
+             lambda t: self._rep(t, self.SC, 'char *env_dp = getenv("SOLVE_DEPTH_PROFILE");',
+                                 'char *env_dp = getenv("SOLVE_DEPTH_PROFILES");')),
+            ("K6 the caller takes the lock",
+             lambda t: self._rep(t, self.SC, "            update_progress(snapshot, total_branches, elapsed);\n",
+                                 "            pthread_mutex_lock(&checkpoint_mutex);\n"
+                                 "            update_progress(snapshot, total_branches, elapsed);\n")),
+            ("K6b the caller takes another lock, before the thread-0 test",
+             lambda t: self._rep(t, self.SC, "        if (ts->thread_id == 0 && (done % 100 == 0)) {",
+                                 "        pthread_mutex_lock(&ts->ht_mutex);\n"
+                                 "        if (ts->thread_id == 0 && (done % 100 == 0)) {")),
+            ("K7 a second caller",
+             lambda t: self._rep(t, self.SC, "            pthread_mutex_lock(&checkpoint_mutex);\n",
+                                 "            pthread_mutex_lock(&checkpoint_mutex);\n            update_progress(0, 0, 0);\n")),
+            ("K8 every thread calls it",
+             lambda t: self._rep(t, self.SC, "        if (ts->thread_id == 0 && (done % 100 == 0)) {", "        if (done % 100 == 0) {")),
+            ("K9 the figure saved outside the pair loop",
+             lambda t: self._rep(t, self.SP, "        fig." + self.SAVE + "(out, dpi=150, bbox_inches=\"tight\")\n"
+                                             "        plt.close(fig)\n        print(f\"  wrote {out}\", flush=True)\n",
+                                 "        plt.close(fig)\n    fig." + self.SAVE + "(out, dpi=150, bbox_inches=\"tight\")\n")),
+        )
+        for name, fn in M:
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._code_problems(t), [], "mutant %s is not reported" % name)
+        # controls: a comment that names the option, and a reflowed dispatch, are not reported
+        for name, fn in (
+                ("KC1", lambda t: t.__setitem__(self.SC, t[self.SC] + "/* --depth-profile update_progress( */\n")),
+                ("KC2", lambda t: self._rep(t, self.SP, '        print(f"  wrote {out}", flush=True)\n\n\ndef p2_joint_density(',
+                                            '        print(f"  wrote  {out}", flush=True)\n\n\ndef p2_joint_density('))):
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "control %s changed nothing" % name)
+            self.assertEqual(self._code_problems(t), [], "control %s is reported" % name)
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        for name, fn in (
+                ("C01", lambda t: t.__setitem__(self.SC, "/* x */\n" + t[self.SC])),
+                ("C02", lambda t: self._rep(t, self.OV, "above: it runs the **withdrawn seven-dimension** analysis.",
+                                            "above: it runs the **withdrawn  seven-dimension** analysis.")),
+                ("C03", lambda t: t.__setitem__(self.LEDGER, "x" + t[self.LEDGER])),
+                ("C04", lambda t: t.__setitem__(self.HIST, "x" + t[self.HIST])),
+                ("C05", lambda t: t.__setitem__(self.SC, t[self.SC] + "/* there is no --depth-profile option */\n"))):
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "control %s changed nothing" % name)
+            self.assertEqual(self._problems(t), [], "control %s is reported" % name)
+
+# end class TestQ1428Q1429OverviewAndComments
 
 
 if __name__ == "__main__":

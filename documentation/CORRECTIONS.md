@@ -50449,3 +50449,78 @@ neighbour mutants and controls. It fails on the parent tree.
 No published number, count, estimate, canonical sha, verdict or theorem changed. Found and worded by Claude Fable 5.2
 (`claude-fable-5-2`); built and checked in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has not reviewed
 this change.
+
+## CX-37M-L — the project overview said `solve.py --bivariate` reproduces bivariate tables, but it draws five heatmaps and writes no table; three checks of `TestBatchQ1163` passed on the defect each is there to catch; three solve.c comments named a lock that is not held and an option that does not exist (documentation/PROJECT_OVERVIEW.md; solve.c; tests.py)
+
+**2026-12-24.** **Source.** Two sources. (1) OpenAI Codex (gpt-6.3-astra), in a second-round read of a change in
+progress to the distributional pages, reported four things that are already on the public tree: its findings F31
+(the overview sentence), F17, F18 and F19 (three checks of `TestBatchQ1163`, CX-37G-S); backlog row Q-1428. It ran
+F17 and F19. Claude Fable 5.2 checked each of the four against the tree and accepted it. (2) Claude Fable 5.2, reading
+solve.c's comments against the code beside them, found three comment lines that the code contradicts (backlog row
+Q-1429).
+
+**What was published, and what it says now (documentation/PROJECT_OVERVIEW.md, lines 182-183).**
+- Was: "`solve.py --compute-stats` → per-record parquet, then `solve.py --marginals` and `solve.py --bivariate`,
+  reproduces the marginal and bivariate tables."
+- Now: "`solve.py --compute-stats` → per-record parquet; then `solve.py --marginals` rebuilds the marginal tables and
+  `solve.py --bivariate` redraws the five bivariate heatmaps (PNG files; it writes no table)."
+
+There is no bivariate table. `p2_bivariate` in solve.py draws one hexbin heatmap for each of the five pairs in
+`_P2_BIVARIATE_PAIRS` and saves each as a PNG file; it opens no other output file. The §"Bivariate structure" section
+of DISTRIBUTIONAL_ANALYSIS.md has heatmaps only. `p2_marginals` writes its tables to one markdown file. The words
+"bivariate table" stood on no other page (searched, any letter case). The two lines are reworded in place: no line
+is added or removed, and no dated note is put on the page. The paragraph's first sentence, that the corrected
+headline cannot be regenerated from the public tree, is unchanged, and so is the rest of the paragraph.
+
+**What was published, and what it says now (solve.c, three comment lines).**
+- **Line 9940**, above `update_progress`, said "Called with checkpoint_mutex held." The function has one caller,
+  at line 10318 in `thread_func_single`, and the body of that function has no lock call. solve.c locks
+  `checkpoint_mutex` in one place, the end-of-run flush of the parallel `--sub-branch` path, which does not call
+  `update_progress`.
+  The line now reads: "Called with NO mutex held: its one caller, thread_func_single, calls it from thread 0 only,
+  when the completed count it drew is a multiple of 100."
+- **Lines 963 and 5258** named `--depth-profile`. solve.c has no such option. The per-depth node counters are
+  counted on every run, and the DEPTH_PROFILE report is printed when `SOLVE_DEPTH_PROFILE=1` is set. Line 963 now
+  reads "(2026-04-23; the SOLVE_DEPTH_PROFILE=1 report, there is no --depth-profile option)" where it read
+  "(2026-04-23, --depth-profile)". The trailing comment of line 5258 now reads "depth profile (aggregate): counted on
+  every run; the DEPTH_PROFILE report is SOLVE_DEPTH_PROFILE=1, there is no --depth-profile option".
+
+Only comment text changes in solve.c, one line for one line, so no `solve.c:N` citation moves. solve built from the
+parent and from this commit with the documented build lines is byte-identical. Not touched here: three more comment
+lines that name `--depth-profile` (10489, 10664, 49374) and one more that carries the lock sentence (9802). Another
+change in progress rewords those four.
+
+**The three checks (tests.py, `TestBatchQ1163`).** Each passed on a tree that carried the defect it is there to
+catch.
+- **F17.** `_problems` reports a restated sentence, or a replaced verify.py text, when the new wording is not there
+  exactly once or the old wording is there. No test put the old wording back beside the new, so with the second half
+  deleted every test still passed (Codex ran it). `test_q1163_old_wording_beside_the_new_is_reported` now does that
+  for each of the four texts and requires exactly that one problem.
+- **F18.** `test_q1163_f5_joint_density_flags_reach_the_dispatch` looked for four substrings anywhere in solve.py. A
+  dispatch that no longer passed `seed=` or `dims=` passed the test when the words stood in a comment. The test now
+  parses solve.py. It requires one `if args.joint_density_v2:` block, in it one call of `p2_joint_density_v2` with
+  the keywords `seed=args.joint_density_seed` and `dims=_jd_dims_arg(args.joint_density_dims)`, and one
+  `add_argument` call for each of `--joint-density-dims` and `--joint-density-seed`.
+- **F19.** `test_q1163_u01_value_forms` put the table rows in a dictionary, so a row written twice passed (Codex ran
+  it), and any `PASS:` text counted as a reduction. It now compares the list of row ids (six, each once), and for
+  the three reduced rows it compares the values the row lists with the strings on the one solve.py line that assigns
+  that verdict.
+
+Two new tests, `test_q1163_f5_a_dispatch_without_the_flags_is_reported` and
+`test_q1163_u01_weak_forms_are_reported`, apply neighbour mutants in memory. For each mutant they first show that the
+old form of the check accepts it, and then require the new form to report it. Limits: the dispatch test reads the
+source and does not run `--joint-density-v2` (its input is not public); the table test does not read the two plain
+PASS/FAIL rows' values or the `TR12_Q3_KW` values against solve.py beyond the lines it already named.
+
+No figure, count, estimate, canonical sha, verdict, theorem or certificate changed.
+
+**Tests.** `TestQ1428Q1429OverviewAndComments` pins the two overview lines and the three comment lines, each once
+between its unchanged neighbours, requires the old phrases to be gone, and pins this entry and its HISTORY.md
+section. It also reads the code the new words rest on: `p2_bivariate` saves figures and opens no file, the pair list
+has five pairs, `update_progress` has one call and it sits in a function with no lock call, and solve.c has no
+`--depth-profile` string outside comments. In memory it applies neighbour mutants (each must be reported) and
+controls (none may be). It fails on the parent tree.
+
+The overview finding and the three test findings are OpenAI Codex's (gpt-6.3-astra). The comment findings are
+Claude Fable 5.2's. Checked, worded and built by Claude Fable 5.2 (claude-fable-5-2). OpenAI Codex has not reviewed
+this entry. Developed with AI assistance (Claude, Anthropic).

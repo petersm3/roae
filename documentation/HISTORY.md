@@ -15211,3 +15211,24 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   the old phrases, the ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`);
   built and checked in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the overview no longer promises bivariate tables, three test checks now fail on the defect each names, and three solve.c comments match the code (PROJECT_OVERVIEW.md, tests.py, solve.c)
+
+- **Overview (Q-1428, CX-37M-L).** PROJECT_OVERVIEW.md said that `solve.py --marginals` and `solve.py --bivariate`
+  reproduce "the marginal and bivariate tables". `--bivariate` draws five heatmaps as PNG files and writes no table.
+  The sentence now says that `--marginals` rebuilds the marginal tables and `--bivariate` redraws the five heatmaps.
+  The two lines are reworded in place.
+- **Three checks of `TestBatchQ1163` (Q-1428, CX-37M-L).** One half of a check was never exercised, one test read
+  whole-file substrings, and one accepted a table row written twice. A new test puts each old wording back beside the
+  new one; the dispatch test now parses solve.py and reads the one `--joint-density-v2` call; the table test compares
+  the list of rows and the reduced values with the strings solve.py assigns. Each has mutants that the old form
+  accepted.
+- **solve.c comments (Q-1429, CX-37M-L).** The comment above `update_progress` said it is called with
+  `checkpoint_mutex` held; its one caller holds no lock. Two comments named a `--depth-profile` option; the switch is
+  `SOLVE_DEPTH_PROFILE=1`. The three lines now say so. solve built from the parent and from this commit with the
+  documented build lines is byte-identical.
+- **Tests.** `TestQ1428Q1429OverviewAndComments` is new: exact pins with neighbour mutants and controls, and
+  readings of the code the new words rest on. It fails on the parent tree.
+- No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. The overview finding and the
+  three test findings are by OpenAI Codex (`gpt-6.3-astra`); the comment findings are by Claude Fable 5.2. Checked,
+  worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
