@@ -6328,8 +6328,8 @@ theorem affine_count (n : Nat) (S : List Row) :
   | false => exact Or.inl rfl
   | true => exact Or.inr rfl
 
-/-- m homogeneous conditions on n bits leave at least 2^(n - m) solutions, and the number of
-    solutions is a multiple of 2^(n - m). -/
+/-- the number of solutions of m homogeneous conditions on n bits is a multiple of 2^(n - m).
+    (It is also at least 2^(n - m), by `hom_count` and `rank_le_rows`; that is not stated here.) -/
 theorem hom_dvd (n : Nat) (S : List Row) (h : Hom S) : 2 ^ (n - S.length) ∣ cntP n (sat S) := by
   rw [hom_count n S h]
   exact Nat.pow_dvd_pow 2 (by have := rank_le_rows n S; omega)
@@ -8986,7 +8986,7 @@ end Q1150
                    identity choices, and every one of them meets the conditions
     moves_exact  : so the 2^53 parameter choices give exactly 2^46 distinct translations
     family_exact : and the family of the fibre has exactly 2^(46 - r) members, r the rank of
-                   the conditions (stated without subtraction or division)
+                   the conditions (stated as: members * 2^7 = 2^(53 - r), so without division)
   Both halves of `ident_exact` are false without a walk of the fibre (`ident_needs_walk`,
   `ident_all_needs_walk`).
     piece_dvd    : a part of a fibre that the moves meeting the conditions map to itself has a

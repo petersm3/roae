@@ -14985,8 +14985,8 @@ static int f1_exact_main(const char *layers_dir, const char *subset_spec) {
  * The DP tracks the prefix boundary-usage multiset p <= B0 as 5 counters,
  * mixed-radix-packed into rid < prod(B0_d + 1) (= 6048 for the KW budget,
  * always < 2^16); a transition of class d is killed when p_d == B0_d.
- * Budget-kill == capping the residual at B0, which is proven EXACT dead-state
- * pruning (FH1_RESIDUAL_DOMINANCE.md Theorem + Proposition, roae-private).
+ * Budget-kill is an exact-consumption guard (usage only grows along a walk,
+ * so a prefix past B0_d cannot end at exactly B0); it is not `capping_exact`.
  * By the sum invariant (sum_d p_d = k at layer k), full-mask states carry
  * exactly p = B0, so the final total needs no residual filter: it IS
  * |C1 & C2 & C4 & C5|. The residual multiset is a Hamming invariant, so it

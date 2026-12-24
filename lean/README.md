@@ -55,7 +55,7 @@ trust-base note below for what that means and how it came to hold). What that bu
   corrected replacement for the retracted "Theorem 6"; see CLAIMS_DECIDED's corrections ledger).
 - **The merge's reproducibility mathematics is machine-checked at the model level**
   (`PartitionInvariance.lean`): the abstract merge model is proven invariant to input order,
-  partition choice, invocation grouping, and merge hierarchy. Its connection to the actual C
+  partition choice, invocation grouping, and one level of pre-merging (invariance under any merge hierarchy follows by iterating the one-level theorems and is not stated as one theorem). Its connection to the actual C
   enumerator runs through stated bridge facts that are NOT machine-checked — this is a model-level
   result, not a proof of the C code; see the Tier 3 section's scope note.
 - **The eight "forced" literature rules are proven, not just measured** *(qualified 2026-11-06, CX-36X-D: seven of the eight are asserted in the literature; s1 is this project's rule, an algebraic consequence of Schöter's definitions that his paper does not apply to the King Wen ordering. The count stays eight. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-36X-D.)* (they state seven distinct facts: `r3_const` and `p1c4_const` prove the same C1 content — both violation predicates are kernel-decidably false on all 64 hexagrams, `p1c4Viol_r3Viol_false`, so each reduces to `pcount l dualPair = 4`) (`C1RuleConstants.lean`): the
@@ -75,7 +75,7 @@ trust-base note below for what that means and how it came to hold). What that bu
   since 2026-07-27 — the whole file is now kernel-only, nothing in it trusts the compiler;
   the sequence-level constancy in the landed `within_double` style.)
 - **The exact C1∩C4 null law of the C3/G channel is kernel-checked, in three layers that are worth
-  keeping apart** (2026-07-24, `C3Decomposition.lean` final section) — ⚠ **[CORRECTED 2026-08-30 —
+  keeping apart** (2026-07-24, `C3Decomposition.lean`, section "the C1∩C4 null G-law") — ⚠ **[CORRECTED 2026-08-30 —
   this bullet opened "is kernel-checked **end to end**" and described the law as being over "the 31!
   equally-weighted C1∩C4 pair-orders". "End to end" overstates the inventory: the bridge from the DP
   to a permutation count is kernel-proved only at toy sizes. The retracted spelling is **queued for**
@@ -348,15 +348,15 @@ you have checked out — **fifteen** on `main` since `CompilerCorrectness.lean` 
 **Then, for one module or to debug a failure**, run files individually. This is where the per-file
 timings and the memory guidance live, and it is the right path when a suite run reports a FAIL or a
 RESOURCE error and you want to reproduce just that file. (The list below is a *selection* — it names
-ten of the fifteen modules; `PruneExactness.lean`, `PruneGInvariance.lean` and
-`RecordConvention.lean` and `SatEncodingFidelity.lean` are checked by the suite above but have never been listed here. Each file is
+ten of the fifteen modules; `PruneExactness.lean`, `PruneGInvariance.lean`,
+`RecordConvention.lean`, `SatEncodingFidelity.lean` and `CompilerCorrectness.lean` are checked by the suite above but have never been listed here. Each file is
 standalone, so `lean <AnyFile>.lean` works for all fifteen.)
 
 ```bash
 # install elan (Lean version manager); the pinned toolchain is in ./lean-toolchain
 # (leanprover/lean4:v4.31.0). Each file is standalone; no lake project:
-lean KingWen.lean            # success = only its 47 `#print axioms` reports (46 until 2026-11-12, CX-37C-G), exit 0 (Lean 4, tested with 4.31.0; ~50 s — kernel-evaluates the equivariance-ceiling witness + the complement-symmetry facts)
-lean C3Decomposition.lean    # C3 slot-decomposition theorem + the exact C1∩C4 null G-law (see below; ~2 min — kernel-evaluates a 31-layer DP)
+lean KingWen.lean            # success = only its 47 `#print axioms` reports (46 until 2026-11-12, CX-37C-G), exit 0 (Lean 4, tested with 4.31.0; ~2 min — kernel-evaluates the equivariance-ceiling witness + the complement-symmetry facts)
+lean C3Decomposition.lean    # C3 slot-decomposition theorem + the exact C1∩C4 null G-law (see below; ~1¼ min — kernel-evaluates a 31-layer DP)
 lean PruneSafety.lean        # v4 walk-level prune-safety lemma (isomorph-free generation soundness)
 lean PruneReprFC.lean        # SOLVE_REPR_FC prune safety: repr(k) forward-check + leaf-free memo preserve the first-found leaf (2026-08-15; see below)
 lean Automorphism.lean       # the sequence-level symmetry layer (see below)
@@ -470,9 +470,9 @@ and the reachable-state budget-sum invariant, top-level call correspondence) —
 explicit modeling assumptions, NOT machine-checked, carried by prose + code review
 + the runtime gates (`--orbit-selftest` against the brute-force `orb_brute_repr`, on the tag;
 the two-pass SOLVE_REPR_FC=0/1 byte-identity A/B, runnable on the tag's binary; its in-process form, `c996a42b`, is on no public ref). The per-edge bound/sum facts about
-orb_fc_build's tables and the initial budget sum are explicit HYPOTHESES of the
-theorems (named in the file header), in the PruneExactness demands/remaining
-discipline. Nothing here proves solve.c correct; the lex-min reading of the
+orb_fc_build's tables are explicit HYPOTHESES of the theorems (`hb`, `hκ`; named in the file header), in the PruneExactness demands/remaining
+discipline. The budget-sum fact is not a hypothesis: the model predicate `fcCheck` conjoins the guard `sumv budget = κ·n`, so the theorems hold for every budget;
+that solve.c's check agrees with it on reachable states is carried outside Lean (bridge B10). Nothing here proves solve.c correct; the lex-min reading of the
 returned leaf is RecordConvention.lean's `dfsFirst_min` (B6), composed in prose.
 
 **Related formal work:** [Radisic 2026](../documentation/CITATIONS.md#radisic2026) (arXiv:2601.07175) independently formalized King Wen pairing
@@ -543,7 +543,7 @@ statements:
 | `merge_perm` (T1) | The merge is a function of the input multiset: shard/readdir order and choice of (correct) sort algorithm are irrelevant |
 | `merge_spec` (T2) | The output is sorted, one record per canonical class, each retained record the byte-least member of its class, every input class represented — SOLUTIONS_FORMAT.md's dedup semantics as a theorem |
 | `partition_invariance` (T3) + `cross_depth_invariance` | ANY two partitions of a duplicate-free solution listing into cells merge identically — including take-d prefix cells at any two depths (the cross-depth exhaustion conjecture of PARTITION_INVARIANCE.md §4, at the model level) |
-| `merge_map_merge_flatten` (T4 family) | Dedup placement irrelevance: pre-merging at any interior node of any merge hierarchy leaves the root output unchanged |
+| `merge_map_merge_flatten` (T4 family) | Dedup placement irrelevance: pre-merging every shard (or, by `merge_merge_append` / `merge_append_merge` / `merge_both`, either or both blocks) before the final merge leaves the output unchanged; the any-interior-node-of-any-merge-tree form follows by iterating these with `merge_append_congr` and is not stated as one theorem |
 | `grouping_invariance` (T5) | The same per-cell shard family, regrouped/reordered into invocations arbitrarily, merges identically (the empirically-validated 1-invocation-vs-56-invocations headline) |
 | `dedupAdjacent_eq` | Code-faithfulness bridge: the pipeline's collapse-adjacent-equal-key-runs pass equals `dedupKeyFirst` on sorted input |
 | `recMergeOrder` | The real comparator/key pair (two-tier `compare_solutions` order, `& 0xFC` mask) satisfies all four `MergeOrder` hypotheses |
@@ -590,7 +590,7 @@ Verified statements, by family:
 | **TG-4** nuclear naturality | `nuc_comm_rev`, `nuc_comm_comp`, `nuc_partner_descent`, `nuc_image_16`, `nuc_nuc_image_terminal`, `nuc_terminal_closed` | Presumably classical/implicit facts (the 64→16→4 chain is commentary-tradition), formalized to certify the nuclear-battery substrate; no discovery claimed, corrections invited |
 | **TG-5** vacuity guards | `trigram_balance_invariant`, `pure_pairslot_couple`, `pure_pairslot_count` | Guards, not results: trigram balance holds in ANY permutation (so it says nothing about King Wen), and pure-hexagram adjacency is forced by C1, not a design choice |
 
-## The C1∩C4 null G-law (2026-07-24): C3Decomposition.lean final section
+## The C1∩C4 null G-law (2026-07-24): `C3Decomposition.lean`, section "the C1∩C4 null G-law"
 
 The exact finite probability law of the couple slot-distance sum G = `c3slot` under the C1∩C4
 null (all 31! orderings of the 31 free pair-slots, slot 0 pinned by C4; orientations are
@@ -663,7 +663,7 @@ paper's prose from his per-element lemmas (`priorityPartner_minimizes_distance`,
 (`partner_is_unique_minimum` quantifies over ALL comp/rev pairings). Neither finding affects the
 correctness of his result; both are documented so the claim's provenance is exact.
 
-## The equivariance ceiling (2026-07-26): KingWen.lean final section
+## The equivariance ceiling (2026-07-26): KingWen.lean, section "THE EQUIVARIANCE CEILING"
 
 The "agnostic generator" corollary of the symmetry theorem, machine-checked: any generator whose
 scoring/decision function is built purely from G-invariant bit-structural primitives (Hamming

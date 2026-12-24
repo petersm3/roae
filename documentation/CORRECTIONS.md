@@ -50002,3 +50002,199 @@ TR-4, and pins this entry and its HISTORY.md section. `TestBatchQ1037c` counts o
 
 Developed with AI assistance (Claude, Anthropic). Worded from the finding of Claude Fable 5.2 (`claude-fable-5-2`).
 Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37M-C — thirty-two places where prose about the Lean files said more than, or something other than, the theorem statements: comments in eight Lean modules, lean/README.md, TR-11, TR-12, SPECIFICATION.md, PARTITION_INVARIANCE.md and one solve.c comment (reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md; reports/TR12_QUERY_PROGRAM.md; lean/README.md; documentation/SPECIFICATION.md; documentation/PARTITION_INVARIANCE.md; lean/C3Decomposition.lean; lean/PartitionInvariance.lean; lean/PruneExactness.lean; lean/PruneGInvariance.lean; lean/RecordConvention.lean; lean/SatEncodingFidelity.lean; lean/SuperspaceDivisibility.lean; lean/TrigramTheorems.lean; solve.c; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read the comments of the seventeen Lean modules
+under lean/, lean/README.md, and the sentences on other pages that cite those modules, at commit `97c1aa71`, each
+against the theorem statement it describes. It filed seventeen findings, L-01 to L-17. In six (L-01 to L-06) the prose
+said Lean proves something that no theorem in lean/ states; in each the missing step is short, or the project had
+already corrected the same wording at another place. The other eleven are a wrong or loose name, number, pointer,
+tactic label or axiom line, where the claim itself is proved. Sixteen findings are fixed here. L-07 is a count on
+documentation/TRIGRAM_STRUCTURE.md and is left to a separate change. No theorem, proof, count, canonical sha, verdict
+or certificate changed. In the Lean files only comments changed: no declaration, no proof and no `#print axioms`
+directive. Each of the eight changed modules was built with the pinned toolchain (Lean 4.31.0) from the parent tree
+and from this tree. Each build exits 0, and each module prints the same `#print axioms` reports before and after, byte
+for byte. The new wording is Fable's as filed, with two kinds of exception, each stated where it applies. At two
+places (L-01, L-11) the words next to the new text are adjusted so that the sentence still parses. For five places the
+sweep named the site and gave no wording: the solve.c comment of L-01 and the four siblings of L-03. Those are worded
+in the lane that built this change, which ran the same model. Where an old text ran over line breaks, the new text has
+the same number of breaks, so no line moves in any of the fourteen edited files; some comment lines are longer than
+their neighbours for that reason. Line numbers are those of the parent tree.
+
+**What was published, and what it says now.**
+- **L-01. TR-11 §10(iv), lines 501-502.** Was: "so the count's correctness rests on the already-machine-checked
+  capping-exactness alone (exact under the hypotheses of `capping_exact`, lean/PruneExactness.lean — the sum invariant
+  and pointwise Bmax-validity, both enforced by the kernel's prefix check; see also `no_live_lumping` and
+  `cap_never_merges_live`), and a hole in the Proposition could only ever have" Now: "so the count's correctness does
+  not depend on the Proposition. The production DP's residual operation is the budget-kill `p_d < B0_d`, an
+  exact-consumption guard: class usage only grows along a walk, so a prefix past `B0_d` cannot end at exactly `B0`.
+  That guard is not an instance of `capping_exact`, whose `hMbound` premise asks every completion's usage to be
+  pointwise ≤ the bound; `B0` is not such a bound (lean/PruneExactness.lean, OrbitTransfer section note).
+  `capping_exact` proves capping at a valid per-class usage bound exact, with the sum invariant and Bmax-validity as
+  hypotheses; see also `no_live_lumping` and `cap_never_merges_live`. A hole in the Proposition could only ever have"
+  `capping_exact` (lean/PruneExactness.lean) takes the premise `hMbound`: every completion's usage is pointwise at
+  most the bound. The count DP's budget-kill `p_d < B0_d` does not meet that premise, because `B0` is not such a
+  bound. The note in lean/PruneExactness.lean's OrbitTransfer section says so and gives a completion that exceeds `B0`
+  in one class; CX-249 corrected that note. This sentence of TR-11 was the sibling that still credited the theorem. No
+  theorem in lean/ covers the count DP's budget-kill. lean/PruneReprFC.lean states the exact-consumption argument for
+  the repr DFS model. The step itself is short: class usage only grows along a walk, so a prefix past `B0_d` cannot
+  end at exactly `B0`. The published count does not change, and it does not rest on the Proposition. Junction: the old
+  text closed a parenthesis and went on ", and a hole in the Proposition could only ever have"; the new text ends its
+  own sentence, so the next one now starts "A hole in the Proposition could only ever have".
+  - **solve.c, lines 14988-14989 (a comment above the exact C1∩C2∩C4∩C5 count).** Was: " * Budget-kill == capping the
+    residual at B0, which is proven EXACT dead-state * pruning (FH1_RESIDUAL_DOMINANCE.md Theorem + Proposition,
+    roae-private)." Now: " * Budget-kill is an exact-consumption guard (usage only grows along a walk, * so a prefix
+    past B0_d cannot end at exactly B0); it is not `capping_exact`." The same attribution in the source. Worded in
+    this lane. The theorem it named, in reports/evidence/f1/FH1_RESIDUAL_DOMINANCE.md, is about capping at a valid
+    usage bound, as `capping_exact` is. Only the comment changed.
+- **L-02. lean/C3Decomposition.lean, three comments.** `sum_absdiff_31` and `null_mean_linearity` are two facts of
+  arithmetic: a double sum over `List.range 31` equals 9920, and 12 · 9920 = 128 · (31 · 30). Neither mentions G, an
+  ordering or an expectation. That E[G] equals 12·E|i−j| over the 31! pair-orders is the linearity step, and it is
+  prose. The comments called the two facts an independent check of E[G].
+  - Lines 556-558. Was: "the DP-free linearity closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in
+    `sum_absdiff_31` / `null_mean_linearity` as an independent cross-check;" Now: "the arithmetic of the DP-free
+    linearity closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in `sum_absdiff_31` / `null_mean_linearity` (that
+    E[G] equals 12·E|i−j| over the 31! pair-orders is the linearity step, in prose);"
+  - Lines 665-666. Was: "re-implements the SAME (o, c) recurrence in Python, so it is not independent; the independent
+    checks are `null_mean_linearity` and `nullHist_matches_brute_*`. -/" Now: "re-implements the SAME (o, c)
+    recurrence in Python, so it is not independent; the checks that do not use the DP are the arithmetic of the
+    linearity closed form (`sum_absdiff_31`, `null_mean_linearity`; the linearity step is prose) and, at small sizes,
+    `nullHist_matches_brute_*`. -/"
+  - Lines 845-846. Was: "in cleared-denominator form. Matches `null_mean_128`, derived independently of the DP. -/"
+    Now: "in cleared-denominator form. Agrees with `null_mean_128`. The arithmetic does not use the DP; the step from
+    G to 12·E|i−j| is prose. -/"
+- **L-03. lean/README.md, Tier 3 table, line 546.** Was: "| Dedup placement irrelevance: pre-merging at any interior
+  node of any merge hierarchy leaves the root output unchanged |" Now: "| Dedup placement irrelevance: pre-merging
+  every shard (or, by `merge_merge_append` / `merge_append_merge` / `merge_both`, either or both blocks) before the
+  final merge leaves the output unchanged; the any-interior-node-of-any-merge-tree form follows by iterating these
+  with `merge_append_congr` and is not stated as one theorem |" `merge_map_merge_flatten` says that merging the merged
+  shards gives the same output as merging the shards: one level, every shard. The other T4 theorems
+  (`merge_merge_append`, `merge_append_merge`, `merge_both`, `merge_append_congr`) are one-step forms for two blocks.
+  No declaration quantifies over a merge tree. The theorem's own docstring says "hence, by iteration". Four places had
+  the same flat wording. They are worded in this lane:
+  - lean/PartitionInvariance.lean, header, lines 39-40. Was: "irrelevance: pre-merging any shard subset, at any
+    interior node of any aggregation tree, leaves the root output unchanged (per-thread hash-table" Now: "irrelevance,
+    stated one merge level at a time: pre-merging either block, both blocks, or every shard before the final merge
+    leaves the output unchanged; the form for any interior node of any aggregation tree follows by iterating these and
+    is not stated as one theorem (per-thread hash-table"
+  - lean/README.md, executive summary, lines 57-58. Was: "the abstract merge model is proven invariant to input order,
+    partition choice, invocation grouping, and merge hierarchy. Its connection to the actual C" Now: "the abstract
+    merge model is proven invariant to input order, partition choice, invocation grouping, and one level of
+    pre-merging (invariance under any merge hierarchy follows by iterating the one-level theorems and is not stated as
+    one theorem). Its connection to the actual C"
+  - documentation/SPECIFICATION.md, Theorem (Partition invariance), line 209. Was: "under input order, partition
+    choice, invocation grouping, and merge hierarchy) is machine-checked at the model level in core Lean 4" Now:
+    "under input order, partition choice, invocation grouping, and one level of pre-merging; invariance under any
+    merge hierarchy follows by iterating the one-level theorems and is not stated as one theorem) is machine-checked
+    at the model level in core Lean 4"
+  - documentation/PARTITION_INVARIANCE.md §2a, line 157. A sentence is added at the end of the line, after "(T2).":
+    "T4 is stated one merge level at a time; the form for any interior node of any merge tree follows by iterating it
+    and is not stated as one theorem."
+- **L-04. lean/RecordConvention.lean, header, lines 100-102.** Was: "  · `visitedMin_exhaustive_agreement` —
+  FAITHFULNESS: when the visited walk set is EXHAUSTIVE (contains every valid variant of every visited key), the
+  visited-min representative equals repr. Hence the v4" Now: "  · `visitedMin_exhaustive_agreement` — FAITHFULNESS,
+  stated on the min-fold: two nonempty variant lists with the same members have the same `listMin` (total, transitive,
+  antisymmetric order). Instantiated in prose at `variantsOf k walks` and the full valid-variant list of k, this says
+  the visited-min representative equals the canonical form when the visited walk set is EXHAUSTIVE for k; the
+  instantiation to `reprVM`, and the identification of that canonical form with §3's `dfsFirst` result, are not
+  separate theorems. Hence the v4" The statement is about two lists and a min-fold: from `∀ r, r ∈ r₁ :: v₁ ↔ r ∈ r₂
+  :: v₂` it concludes `listMin le r₁ v₁ = listMin le r₂ v₂`. `reprVM`, `variantsOf` and `artifactVM` are defined in
+  the file, and no theorem joins them, or `dfsFirst`, to this result.
+- **L-05. lean/TrigramTheorems.lean, docstring of `blockPreserving_iff_blockwise`, lines 1120-1121.** Was:
+  "    respect trigram structure": for them, no trigram of the image is determined by any single trigram of the input.
+  -/" Now: "    respect trigram structure": for them, the upper trigram of the image is not determined by any single
+  trigram of the input (the same holds for the lower trigram by the same argument, which is not a separate theorem).
+  -/" Both disjuncts of the statement conclude an equality of `upperT` of the image. The lower trigram of the image is
+  not in the statement, and no other theorem of the file states it. It is true by the same argument.
+- **L-06. lean/SuperspaceDivisibility.lean, docstring of `hom_dvd`, lines 6331-6332.** Was: "/-- m homogeneous
+  conditions on n bits leave at least 2^(n - m) solutions, and the number of solutions is a multiple of 2^(n - m). -/"
+  Now: "/-- the number of solutions of m homogeneous conditions on n bits is a multiple of 2^(n - m). (It is also at
+  least 2^(n - m), by `hom_count` and `rank_le_rows`; that is not stated here.) -/" `hom_dvd` states divisibility
+  only, and 0 is a multiple of every number. The lower bound follows in one line from `hom_count` and `rank_le_rows`.
+  Neither README uses it.
+- **L-08. lean/README.md, per-file command list, lines 358 and 359.** KingWen.lean: "~50 s" is now "~2 min".
+  C3Decomposition.lean: "~2 min" is now "~1¼ min". The benchmark table of the same file gives ~1 min 54 s and ~1 min
+  13 s, and its summary gives ~2 min and ~1¼ min. Nothing was measured anew for these two lines.
+- **L-09. lean/C3Decomposition.lean, the C3 floor comment, lines 407-408.** Was: "(c3_112_witness.bin, couple
+  slot-distance sum G = 12, independently verified)" Now: "(`reports/certificates/c3_positional_witnesses.txt`, row
+  G=12 C3=112; couple slot-distance sum G = 12, checkable without a SAT solver)" No file named `c3_112_witness.bin` is
+  in the repository. The shipped witness is that row of the certificate file, whose header says how to check a row
+  without a SAT solver.
+- **L-10. TR-12, Confidence Ledger, row TR-5, line 2693.** Was: "| proven | `cd lean && lean KingWen.lean`;
+  `SYMMETRY_SEARCH.md` §Reproducibility |" Now: "| proven | `cd lean && lean Automorphism.lean` (`act_fix_id_or_rho`,
+  every solution record; `KingWen.lean` `twins_24_records` is the King Wen instance); `SYMMETRY_SEARCH.md`
+  §Reproducibility |" The row is about every solution record. lean/KingWen.lean has the King Wen instance only. The
+  free action on every solution record is `act_fix_id_or_rho` in lean/Automorphism.lean, with `orbit_length` and
+  `orbit_nodup`.
+- **L-11. lean/README.md, PruneReprFC section, lines 473-475.** Was: "The per-edge bound/sum facts about
+  orb_fc_build's tables and the initial budget sum are explicit HYPOTHESES of the theorems (named in the file header),
+  in the PruneExactness demands/remaining discipline. Nothing here proves solve.c correct; the lex-min reading of the"
+  Now: "The per-edge bound/sum facts about orb_fc_build's tables are explicit HYPOTHESES of the theorems (`hb`, `hκ`;
+  named in the file header), in the PruneExactness demands/remaining discipline. The budget-sum fact is not a
+  hypothesis: the model predicate `fcCheck` conjoins the guard `sumv budget = κ·n`, so the theorems hold for every
+  budget; that solve.c's check agrees with it on reachable states is carried outside Lean (bridge B10). Nothing here
+  proves solve.c correct; the lex-min reading of the" `fc_memo_first_leaf_exact` takes `hb`, `hκ`, `hproj` and `hm₀`,
+  and then any budget, with no condition on it. The sum guard is a conjunct of the model predicate `fcCheck`. The
+  theorem is stronger than the README said. Junction: the words "in the PruneExactness demands/remaining discipline"
+  describe the hypotheses, so they stay with the first sentence and the new sentence follows them.
+- **L-12. TR-11 §2, line 155.** Was: "core Lean 4, 0 `sorry`, kernel-`decide`)." Now: "core Lean 4, 0 `sorry`,
+  kernel-only structural proofs (`#print axioms` = `[propext, Quot.sound]`))." None of `orbit_transfer_exact`,
+  `orbit_stabilizer_mult` and `stabilizer_weighted_mass` is proved by the `decide` tactic, which appears only in that
+  section's toy examples. The build reports `[propext, Quot.sound]` for all three.
+- **L-13. Five "final section" pointers.** The last section of lean/C3Decomposition.lean is the walk-units identity;
+  the null G-law and the G48 section come before it. In lean/KingWen.lean the complement section follows the
+  equivariance ceiling. Two of the five places are headings of lean/README.md, so their anchors change; no page of the
+  repository links to either anchor.
+  - lean/README.md line 78. Was: "(2026-07-24, `C3Decomposition.lean` final section)" Now: "(2026-07-24,
+    `C3Decomposition.lean`, section "the C1∩C4 null G-law")"
+  - lean/README.md line 593, a heading. Was: "## The C1∩C4 null G-law (2026-07-24): C3Decomposition.lean final
+    section" Now: "## The C1∩C4 null G-law (2026-07-24): `C3Decomposition.lean`, section "the C1∩C4 null G-law""
+  - lean/README.md line 666, a heading. Was: "## The equivariance ceiling (2026-07-26): KingWen.lean final section"
+    Now: "## The equivariance ceiling (2026-07-26): KingWen.lean, section "THE EQUIVARIANCE CEILING""
+  - lean/C3Decomposition.lean line 31. Was: "G48 COUPLE-INVARIANCE (final section):" Now: "G48 COUPLE-INVARIANCE (its
+    own section below):"
+  - lean/C3Decomposition.lean line 46. Was: "THE C1∩C4 NULL G-LAW (final section):" Now: "THE C1∩C4 NULL G-LAW (its
+    own section below):"
+- **L-14. lean/README.md, lines 351-352.** Was: "`PruneExactness.lean`, `PruneGInvariance.lean` and
+  `RecordConvention.lean` and `SatEncodingFidelity.lean` are checked by the suite above" Now: "`PruneExactness.lean`,
+  `PruneGInvariance.lean`, `RecordConvention.lean`, `SatEncodingFidelity.lean` and `CompilerCorrectness.lean` are
+  checked by the suite above" The list has ten commands. Fifteen minus ten is five, and the sentence named four. The
+  fifth is `CompilerCorrectness.lean`.
+- **L-15. lean/SatEncodingFidelity.lean, header, line 90.** Was: "NON-VACUITY: `nonvacuity_*` exhibits a concrete
+  instance" Now: "NON-VACUITY: `nonvacuity` (with `WF_E₀`, `ValidWalk_E₀`) exhibits a concrete instance" There is one
+  theorem, `nonvacuity`. Its helpers are `WF_E₀` and `ValidWalk_E₀`.
+- **L-16. lean/SuperspaceDivisibility.lean, §45 header, line 8989.** Was: "(stated without subtraction or division)"
+  Now: "(stated as: members * 2^7 = 2^(53 - r), so without division)" The statement of `family_exact` ends `* 2 ^ 7 =
+  2 ^ (53 - rank 53 (Sys σ cl))`. It has no division and one truncated subtraction.
+- **L-17. The "Expected" sentence of five audit comments.** lean/PartitionInvariance.lean lines 1142-1143,
+  lean/PruneGInvariance.lean lines 1051-1052, lean/PruneExactness.lean lines 1457-1458, lean/TrigramTheorems.lean
+  lines 1513-1514 and lean/C3Decomposition.lean lines 996-997. Was: "Expected: `[propext, Classical.choice,
+  Quot.sound]`, or `[propext]` alone for the finite facts." Now: "Expected: a subset of `[propext, Classical.choice,
+  Quot.sound]`." In lean/TrigramTheorems.lean the words "— Lean's standard axioms only" follow and stay. The
+  directives print lines the old sentence did not name: `[propext, Quot.sound]` at 5 of 8 lines (PartitionInvariance),
+  4 of 7 (PruneGInvariance), 6 of 9 (PruneExactness) and 6 of 42 (TrigramTheorems), and "does not depend on any
+  axioms" at 11 lines (TrigramTheorems) and 3 (C3Decomposition). Every line is inside the allowlist that the same
+  comment names as the real check.
+
+**Seen and not changed here.** lean/HammingOptimalMatching.lean has the same "Expected" sentence; its six reports all
+read `[propext]`, which the sentence names. lean/PartitionInvariance.lean keeps "merge hierarchy" in its summary lines
+22 and 101; the docstring of `merge_map_merge_flatten` already says "by iteration". lean/README.md line 720 says
+"final section" of the complement symmetry, which is the last section of lean/KingWen.lean.
+
+**Not changed.** No theorem, proof, declaration, `#print axioms` directive, count, canonical sha, verdict or
+certificate. No line is added to or removed from any of the fourteen edited files, so no line citation into them
+moves. No dated note is put on any page, and the reports' revision tables gain no row; this entry is the record.
+lean/README.md line 78 carries a correction marker that two gates depend on; the pointer changed on that line is
+outside the marker, and the line's content key in documentation/CORRECTION_MARKER_INVENTORY.tsv is regenerated with
+its class and gate legs unchanged. No other changed line carries a marker.
+
+**Tests.** `TestLeanSweepProseAgainstStatements` is new. It pins each changed place with the line above and the line
+below. It requires that each withdrawn phrase occur nowhere in its file, and it pins this entry and its HISTORY.md
+section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the
+parent tree. It does not run Lean. One pin of an earlier class follows the reworded TR-11 sentence:
+`TestBatchFV2A.test_reports_tr9_tr11` quoted "exact under the hypotheses of `capping_exact`" and now quotes "exact,
+with the sum invariant and Bmax-validity as hypotheses".
+
+Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`), and built
+in a lane running the same model. OpenAI Codex has not reviewed this change.

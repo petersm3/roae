@@ -36,8 +36,8 @@
     PARTITION_INVARIANCE.md §4 — machine-checked at the model level.
   · T4 `merge_merge_append` (+ `merge_append_merge`, `merge_both`,
     `merge_append_congr`, `merge_map_merge_flatten`) — dedup placement
-    irrelevance: pre-merging any shard subset, at any interior node of any
-    aggregation tree, leaves the root output unchanged (per-thread hash-table
+    irrelevance, stated one merge level at a time: pre-merging either block, both blocks, or every shard
+    before the final merge leaves the output unchanged; the form for any interior node of any aggregation tree follows by iterating these and is not stated as one theorem (per-thread hash-table
     dedup, shard-level dedup, Phase-B re-merges, and --merge-layers
     composition where it min-selects — solve.c's --merge-layers REPLACES a
     same-named earlier-layer shard wholesale rather than min-selecting, so
@@ -1139,8 +1139,8 @@ end PartitionInvariance
 /-! ### Axiom audit (added 2026-08-01)
 Emits the trust base for every theorem in this file that is CITED BY NAME in the
 public documentation, so the suite's `#print axioms` claims are OBSERVED rather than
-statically inferred. Expected: `[propext, Classical.choice, Quot.sound]`, or
-`[propext]` alone for the finite facts. Any `Lean.ofReduceBool` here means a
+statically inferred. Expected: a subset of
+`[propext, Classical.choice, Quot.sound]`. Any `Lean.ofReduceBool` here means a
 `native_decide` (compiler trust) is load-bearing and the docs must say so.
 (On leanprover/lean4:v4.31.0 a `native_decide` proof instead surfaces under `#print axioms` as an
 auxiliary axiom named `<decl>._native.native_decide.ax_*`, NOT as `Lean.ofReduceBool` — measured

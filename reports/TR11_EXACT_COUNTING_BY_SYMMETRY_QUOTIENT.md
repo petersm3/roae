@@ -152,7 +152,7 @@ Luo's question.*
    the non-free mask action costs nothing — no orbit weight ever enters a DP *value* — and the per-layer
    stabilizer weighting is exact orbit–stabilizer, proved division-free as `multiplicity × |stab| = |G|`
    (`orbit_transfer_exact`, `orbit_stabilizer_mult`, `stabilizer_weighted_mass` in `lean/PruneExactness.lean`
-   §OrbitTransfer, **in `lean/` (vendored into the tree 2026-08-01; originated on the `v4-canonical` branch)**; core Lean 4, 0 `sorry`, kernel-`decide`).
+   §OrbitTransfer, **in `lean/` (vendored into the tree 2026-08-01; originated on the `v4-canonical` branch)**; core Lean 4, 0 `sorry`, kernel-only structural proofs (`#print axioms` = `[propext, Quot.sound]`)).
    **Scope:** this is a model-level result. DP-reachability facts are hypotheses and the bridge to the C
    implementation remains prose plus the runtime gates — exactly the discipline `capping_exact` follows.
    It does **not** verify `solve.c`, and it does not bear on §10(vi)'s instrument question.
@@ -498,8 +498,8 @@ Luo's question.*
    recorded here rather than buried: one statement is **narrowed** — "no further collapse" rules out
    residual equivalence-classing among live states, not every conceivable storage encoding (§5, amended);
    and the Proposition is **not load-bearing for the landed integer** — the production DP merges no live
-   states at all (residuals are injectively packed), so the count's correctness rests on the
-   already-machine-checked capping-exactness alone (exact under the hypotheses of `capping_exact`, lean/PruneExactness.lean — the sum invariant and pointwise Bmax-validity, both enforced by the kernel's prefix check; see also `no_live_lumping` and `cap_never_merges_live`), and a hole in the Proposition could only ever have
+   states at all (residuals are injectively packed), so the count's correctness does not depend on the Proposition.
+   The production DP's residual operation is the budget-kill `p_d < B0_d`, an exact-consumption guard: class usage only grows along a walk, so a prefix past `B0_d` cannot end at exactly `B0`. That guard is not an instance of `capping_exact`, whose `hMbound` premise asks every completion's usage to be pointwise ≤ the bound; `B0` is not such a bound (lean/PruneExactness.lean, OrbitTransfer section note). `capping_exact` proves capping at a valid per-class usage bound exact, with the sum invariant and Bmax-validity as hypotheses; see also `no_live_lumping` and `cap_never_merges_live`. A hole in the Proposition could only ever have
    cost a memory optimization, never a digit. (The companion caveat in earlier drafts —
    that §5's memory projections were estimates, not measurements — is discharged: §6 replaced them with
    measurements: at 12 B/entry the peak pair falls inside the projected band, and what ran over — layer 15's entries against its combinatorial-bound estimate — is documented in §5/§6.)

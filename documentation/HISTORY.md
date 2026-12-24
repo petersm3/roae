@@ -15074,3 +15074,24 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   phrases that the note held.
 - No line is added or removed. No canonical sha, count, verdict or theorem changed. Built in an Opus lane
   (claude-opus-5-5) from a finding of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — prose about the Lean files brought into line with the theorem statements (eight Lean modules' comments, lean/README.md, TR-11, TR-12, SPECIFICATION.md, PARTITION_INVARIANCE.md, one solve.c comment)
+
+- **Thirty-two places reworded (CX-37M-C).** Claude Fable 5.2 read the comments of the Lean modules, lean/README.md
+  and the sentences that cite the modules, each against the theorem statement. TR-11 credited the exact C5 count's
+  budget-kill to `capping_exact`, whose premise the kill does not meet; it now names the exact-consumption guard, and
+  a solve.c comment follows. Three comments of C3Decomposition.lean called two arithmetic facts an independent check
+  of E[G]; the linearity step is prose. The README's T4 row, and four siblings, stated the any-merge-tree result as
+  one theorem; Lean has the one-level forms. Three comments (RecordConvention, TrigramTheorems,
+  SuperspaceDivisibility) described more than their statements. The rest are names, numbers and pointers: two timings,
+  a witness file name, a ledger row that cited KingWen.lean for a statement about every solution, a hypothesis that is
+  not one, a tactic label, five "final section" pointers, a module count, a theorem name, a "without subtraction" and
+  the "Expected" axiom sentence of five audit comments.
+- **Lean.** Only comments changed in the eight modules. Each was built with Lean 4.31.0 before and after: exit 0, and
+  the same `#print axioms` reports byte for byte.
+- **Tests.** `TestLeanSweepProseAgainstStatements` pins the changed places, the absence of each withdrawn phrase, the
+  ledger entry and this section. It fails on the parent tree. `TestBatchFV2A` is re-pinned on the reworded TR-11
+  sentence it quotes.
+- No line is added or removed in any of the fourteen edited files. No theorem, proof, canonical sha, count or verdict
+  changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this
+  change.

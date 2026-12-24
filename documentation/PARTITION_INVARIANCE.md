@@ -154,7 +154,7 @@ the abstract merge model — sort by the two-tier comparator, keep the
 first record of each canonical class — is invariant to input order
 (T1), partition choice (T3, including cross-depth prefix-cell
 partitions), invocation grouping (T5), and merge hierarchy / dedup
-placement (T4), and characterizes the output's content exactly (T2).
+placement (T4), and characterizes the output's content exactly (T2). T4 is stated one merge level at a time; the form for any interior node of any merge tree follows by iterating it and is not stated as one theorem.
 See [`lean/README.md`](../lean/README.md) §Tier 3 for the theorem
 list. (**"Tier 3" there is a Lean *proof-strength* tier** — the third rung of the Lean program,
 after §Tier 2 and §Tier 2b — and is unrelated to the "Tier 1 hardening" that appears in the witness

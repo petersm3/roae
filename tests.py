@@ -59356,7 +59356,7 @@ class TestBatchFV2A(unittest.TestCase):
                       "precondition: the cleanroom script carries the Rung-B integers")
         self._has(t11, "an exact count from a budget-limited enumeration", "(v1 outputs; the v2 lineage is a separate artifact set",
                   "appear in it only as the `PUBLISHED` reference constants", "outside one standard error (±0.01%) and inside the 95% interval",
-                  "exact under the hypotheses of `capping_exact`", "The plain-DP comparison is run for n ≤ 16 only")
+                  "exact, with the sum invariant and Bmax-validity as hypotheses", "The plain-DP comparison is run for n ≤ 16 only")  # first fragment re-pinned 2026-12-24 (CX-37M-C, L-01): the reworded sentence states the hypotheses this way
         # Q-1114 (CX-37C-H) appended v1.40 and moved the marker and the cover line; v1.39 stays the 2026-10-29 row
         self.assertRegex(self._r(t11), r"\| v1\.39(?: \*\(current\)\*)? \| 2026-10-29 \|")
         self.assertRegex(self._r(t11), r"\*Technical report — \*\*v1\.(?:39\*\* \(2026-10-29;|40\*\* \(2026-11-12; the cover line read v1\.25|41\*\* \(2026-11-14; the cover line read v1\.25)")  # v1.41: the cloud sweep B7 (Q-1140)
@@ -99557,6 +99557,363 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestVizPySweepF1ToF11 (CX-37M-A, CX-37M-B)
+
+
+# Neighbour mutants for TestLeanSweepProseAgainstStatements, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R32  each of the thirty-two rewordings put back (the old text in place of the new, at its line), one at a time
+#   O01-O31  each ABSENT phrase appended at the end of its file, outside every place, one at a time
+#   S01  a blank line inserted above lean/README.md line 57 (every README place moves down one line)
+#   W01  one space doubled in the line above the TR-12 place (the window is the place and one line each side)
+#   W02  one word of the line below the solve.c place changed ("sum invariant" to "sum rule")
+#   N01  "a subset of" in the new "Expected" sentence of lean/PruneExactness.lean written "exactly" (the nearest
+#        wrong repair: three of that file's nine reports read the full list, six read less)
+#   N02  "~1¼ min" in lean/README.md line 359 written "~1 min" (the neighbouring timing)
+#   N03  "`nonvacuity` (with" in lean/SatEncodingFidelity.lean written "`nonvacuity_E₀` (with" (not a theorem's name)
+#   L01  one token of the ledger entry changed (`hMbound` to `hBound`); L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed ("one-level" to "two-level")
+# Controls (none reported): C01 a word appended to lean/README.md line 200 (outside every README window); C02 a later
+# "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to each of the fourteen files.
+
+
+class TestLeanSweepProseAgainstStatements(unittest.TestCase):
+    """Fable's sweep of lean/ (findings L-01 to L-17, of which L-07 is not part of this change; CX below): exact pins
+    for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion.
+    Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so a renumbering of the id at
+    push time needs only the constants changed. A pinned text that already holds one of the tokens in its literal
+    form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the thirty-two changes, the sha256 of its changed lines together with the line above
+        and the line below, at those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        level-two heading (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md
+        section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; that any Lean file builds, or what it prints (this class does not run
+    Lean); how a page renders; any line outside the pinned windows, apart from the ABSENT phrases; any other
+    file. lean/HammingOptimalMatching.lean keeps the old "Expected" sentence, which is right for that file, so it
+    is not read here. TR-11's revision row v1.7 keeps the tactic label as a record of that version, so the ABSENT
+    phrase for line 155 includes the words before it.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-C", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    TR11 = "reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md"
+    TR12 = "reports/TR12_QUERY_PROGRAM.md"
+    SPEC = "documentation/SPECIFICATION.md"
+    PINV = "documentation/PARTITION_INVARIANCE.md"
+    LRM = "lean/README.md"
+    SOLVE = "solve.c"
+    C3D = "lean/C3Decomposition.lean"
+    PI = "lean/PartitionInvariance.lean"
+    RC = "lean/RecordConvention.lean"
+    TG = "lean/TrigramTheorems.lean"
+    SSD = "lean/SuperspaceDivisibility.lean"
+    SEF = "lean/SatEncodingFidelity.lean"
+    PGI = "lean/PruneGInvariance.lean"
+    PE = "lean/PruneExactness.lean"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PAGES = (TR11, TR12, SPEC, PINV, LRM, SOLVE, C3D, PI, RC, TG, SSD, SEF, PGI, PE)
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (TR11, 501, 502, "21aa13aac014d6a82d2e9678c14edd9e5504ddbe7e8c639c8f7808c8da18e889"),   # L-01
+        (SOLVE, 14988, 14989, "8c84482ec259455c57fad49bc38106e1eb043757c71b3aaecbf9ff47d4a8020a"),   # L-01c
+        (C3D, 556, 558, "60b5da77db30e1fb7bf12170974275a61403a35ccdfa098e36886dea1aac5588"),   # L-02a
+        (C3D, 665, 666, "d61c81d58bd85844cadbcc70c1fd93df308bdc8b05173e1db42a69489752bf72"),   # L-02b
+        (C3D, 845, 846, "45b7a34a7614ea42eeab891c157e6fbaf452085f5048130f65da497a6f1ab7e2"),   # L-02c
+        (LRM, 546, 546, "26293d709c0b3ee8b773002eeffd0951d9940bc7b0e8818283c2e85fc5a0ca2b"),   # L-03
+        (PI, 39, 40, "c2b5baa55a64e3f855037219fcd0a94aec6ee2af3f0820d840291a994805bf81"),   # L-03s1
+        (LRM, 57, 58, "5f42359306a509d8d7137ca3f6a9c5f6e82b3ed3ff2b732f2b20c4fc6552a22c"),   # L-03s2
+        (SPEC, 209, 209, "1737e00769b5d21f3bfcfa991b9db86cf5c2e48e556a0a9c362069ed9f4ea215"),   # L-03s3
+        (PINV, 157, 157, "6e04a76014f26b52d7c7753abc3545a2a01909c9449e4c94de41a01ab28222eb"),   # L-03s4
+        (RC, 100, 102, "4c538e6c97ca6cddcc52d0a1cfd0a10b754f83d71a1192708d0e29a94e17a815"),   # L-04
+        (TG, 1120, 1121, "3d7cb0674d64ae2709598f61e2d5013eaf52b53a3033f0beb2d28aebd0deabd6"),   # L-05
+        (SSD, 6331, 6332, "4a2e12954c99ff4c98196c05a7d3245e68cbbe58f1c476bf9b3c8a80b60c8005"),   # L-06
+        (LRM, 358, 358, "642c15ad78a4f18abfd9d8e56541bfaefd4ddf2b8a167486155e5bd262d80cfb"),   # L-08a
+        (LRM, 359, 359, "21ddc109cc18bd4ca9fdec54aec654c2dda6bae41c709191313e85a95a68bed7"),   # L-08b
+        (C3D, 407, 408, "2af0c8c7a9f5211bb9ff29f93c96a3ba076f917e844684ee9f1db881caa31caf"),   # L-09
+        (TR12, 2693, 2693, "f517b81c89c6c04a267e2d3781b3ef0a226ccca7b7ec66792a4d712690ae9f58"),   # L-10
+        (LRM, 472, 475, "37862c46e3ac4eb2092d8217d3a89d8db548cc050aeb847e28dbd0ad7ddff19e"),   # L-11
+        (TR11, 155, 155, "ce417e3f8d3e06b67cb77e87bfd501a28f7b04de103cf176bd1621853a6baa5e"),   # L-12
+        (LRM, 78, 78, "deb9cbd0824d72b899f8c93ec51027c179ad044700930cf389deaf35250b1f18"),   # L-13a
+        (LRM, 593, 593, "6ad85b6601972a42dbf3a0bef4846879b6d049865f94d99094f8a6adab3ad9de"),   # L-13b
+        (LRM, 666, 666, "01fb5e6bb7bfab0234548f6fb630cde36c3eb38ce87a7929d4b96d469eabbce2"),   # L-13c
+        (C3D, 31, 31, "eb2220d71fb74a3db3ace2ca8a0352557bd3576d751382120638903c0d8faa0f"),   # L-13d
+        (C3D, 46, 46, "5efb60127cd28c7bbf60d2ba8d658496dab15fd2778dc7a1d73026ba23f569a9"),   # L-13e
+        (LRM, 351, 352, "c65c67ec82db2b9cb80129254ec1bd9c456427d0ddd7b0e47ac1e973db284cc6"),   # L-14
+        (SEF, 90, 90, "043d1c35f79cdd577eadcfebace6d1534c87e59ac3e13a5b941f9eaf85324da9"),   # L-15
+        (SSD, 8989, 8989, "ac956693baecc85c91dfda15705740b79f3b3ceb7e31ee2e2de83d7abd8b5df0"),   # L-16
+        (PI, 1142, 1143, "53e984eb3fb53fba5d45f28f59c39fa0e9dfa52f171f85087f06ba7eddea6a5c"),   # L-17a
+        (PGI, 1051, 1052, "53e984eb3fb53fba5d45f28f59c39fa0e9dfa52f171f85087f06ba7eddea6a5c"),   # L-17b
+        (PE, 1457, 1458, "53e984eb3fb53fba5d45f28f59c39fa0e9dfa52f171f85087f06ba7eddea6a5c"),   # L-17c
+        (TG, 1513, 1514, "39265cb6d5847928633f783026abd3d832cfaa59f25f063064b4b27b3b7d368b"),   # L-17d
+        (C3D, 996, 997, "53e984eb3fb53fba5d45f28f59c39fa0e9dfa52f171f85087f06ba7eddea6a5c"),   # L-17e
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (TR11, 'already-machine-checked capping-exactness'),
+        (TR11, "the count's correctness rests on"),
+        (TR11, '0 `sorry`, kernel-`decide`)'),
+        (SOLVE, 'Budget-kill == capping'),
+        (C3D, 'as an independent cross-check'),
+        (C3D, 'the independent checks are'),
+        (C3D, 'derived independently of the DP'),
+        (C3D, 'c3_112_witness'),
+        (C3D, '(final section)'),
+        (LRM, 'pre-merging at any interior node'),
+        (LRM, 'invocation grouping, and merge hierarchy. Its'),
+        (LRM, '~50 s'),
+        (LRM, '~2 min — kernel-evaluates a 31-layer DP'),
+        (LRM, 'and the initial budget sum'),
+        (LRM, 'C3Decomposition.lean` final section'),
+        (LRM, 'C3Decomposition.lean final section'),
+        (LRM, 'equivariance ceiling (2026-07-26): KingWen.lean final section'),
+        (LRM, '`RecordConvention.lean` and `SatEncodingFidelity.lean` are'),
+        (PI, 'pre-merging any shard subset'),
+        (SPEC, 'invocation grouping, and merge hierarchy) is'),
+        (RC, 'the visited-min representative equals repr.'),
+        (TG, 'no trigram of the image'),
+        (SSD, 'leave at least 2^(n - m)'),
+        (SSD, 'stated without subtraction'),
+        (TR12, '| proven | `cd lean && lean KingWen.lean`;'),
+        (SEF, 'nonvacuity_*'),
+        (PI, '`[propext]` alone for the finite facts'),
+        (PGI, '`[propext]` alone for the finite facts'),
+        (PE, '`[propext]` alone for the finite facts'),
+        (TG, '`[propext]` alone for the finite facts'),
+        (C3D, '`[propext]` alone for the finite facts'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — thirty-two places where prose about the Lean files said more than, or something other than",
+         "38a5ab858fd565300d59e80b38bbc15dc65572a3cfd9e2d1dd7579d198582eaf"),
+        (HIST, "## %DATE% — prose about the Lean files brought into line with the theorem statements",
+         "c80fbb291108d0fd61742d491e4925e962392f6105df033735bd305d0f625b7a"),
+    )
+    REVERSALS = (   # (file, first line, the new text there, the old text it replaced)
+        (TR11, 501, "so the count's correctness does not depend on the Proposition.\n   The production DP's residual operation is the budget-kill `p_d < B0_d`, an exact-consumption guard: class usage only grows along a walk, so a prefix past `B0_d` cannot end at exactly `B0`. That guard is not an instance of `capping_exact`, whose `hMbound` premise asks every completion's usage to be pointwise ≤ the bound; `B0` is not such a bound (lean/PruneExactness.lean, OrbitTransfer section note). `capping_exact` proves capping at a valid per-class usage bound exact, with the sum invariant and Bmax-validity as hypotheses; see also `no_live_lumping` and `cap_never_merges_live`. A hole in the Proposition could only ever have",
+         "so the count's correctness rests on the\n   already-machine-checked capping-exactness alone (exact under the hypotheses of `capping_exact`, lean/PruneExactness.lean — the sum invariant and pointwise Bmax-validity, both enforced by the kernel's prefix check; see also `no_live_lumping` and `cap_never_merges_live`), and a hole in the Proposition could only ever have"),   # L-01
+        (SOLVE, 14988, ' * Budget-kill is an exact-consumption guard (usage only grows along a walk,\n * so a prefix past B0_d cannot end at exactly B0); it is not `capping_exact`.',
+         ' * Budget-kill == capping the residual at B0, which is proven EXACT dead-state\n * pruning (FH1_RESIDUAL_DOMINANCE.md Theorem + Proposition, roae-private).'),   # L-01c
+        (C3D, 556, 'the arithmetic of the DP-free linearity\n     closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in `sum_absdiff_31` / `null_mean_linearity`\n     (that E[G] equals 12·E|i−j| over the 31! pair-orders is the linearity step, in prose);',
+         'the DP-free linearity\n     closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in\n     `sum_absdiff_31` / `null_mean_linearity` as an independent cross-check;'),   # L-02a
+        (C3D, 665, 're-implements the SAME (o, c) recurrence in Python, so it is not independent;\n    the checks that do not use the DP are the arithmetic of the linearity closed form (`sum_absdiff_31`, `null_mean_linearity`; the linearity step is prose) and, at small sizes, `nullHist_matches_brute_*`. -/',
+         're-implements the SAME (o, c) recurrence in Python, so it\n    is not independent; the independent checks are `null_mean_linearity` and `nullHist_matches_brute_*`. -/'),   # L-02b
+        (C3D, 845, 'in cleared-denominator form. Agrees with `null_mean_128`.\n    The arithmetic does not use the DP; the step from G to 12·E|i−j| is prose. -/',
+         'in cleared-denominator form. Matches\n    `null_mean_128`, derived independently of the DP. -/'),   # L-02c
+        (LRM, 546, '| Dedup placement irrelevance: pre-merging every shard (or, by `merge_merge_append` / `merge_append_merge` / `merge_both`, either or both blocks) before the final merge leaves the output unchanged; the any-interior-node-of-any-merge-tree form follows by iterating these with `merge_append_congr` and is not stated as one theorem |',
+         '| Dedup placement irrelevance: pre-merging at any interior node of any merge hierarchy leaves the root output unchanged |'),   # L-03
+        (PI, 39, 'irrelevance, stated one merge level at a time: pre-merging either block, both blocks, or every shard\n    before the final merge leaves the output unchanged; the form for any interior node of any aggregation tree follows by iterating these and is not stated as one theorem (per-thread hash-table',
+         'irrelevance: pre-merging any shard subset, at any interior node of any\n    aggregation tree, leaves the root output unchanged (per-thread hash-table'),   # L-03s1
+        (LRM, 57, 'the abstract merge model is proven invariant to input order,\n  partition choice, invocation grouping, and one level of pre-merging (invariance under any merge hierarchy follows by iterating the one-level theorems and is not stated as one theorem). Its connection to the actual C',
+         'the abstract merge model is proven invariant to input order,\n  partition choice, invocation grouping, and merge hierarchy. Its connection to the actual C'),   # L-03s2
+        (SPEC, 209, 'under input order, partition choice, invocation grouping, and one level of pre-merging; invariance under any merge hierarchy follows by iterating the one-level theorems and is not stated as one theorem) is machine-checked at the model level in core Lean 4',
+         'under input order, partition choice, invocation grouping, and merge hierarchy) is machine-checked at the model level in core Lean 4'),   # L-03s3
+        (PINV, 157, "placement (T4), and characterizes the output's content exactly (T2). T4 is stated one merge level at a time; the form for any interior node of any merge tree follows by iterating it and is not stated as one theorem.",
+         "placement (T4), and characterizes the output's content exactly (T2)."),   # L-03s4
+        (RC, 100, "  · `visitedMin_exhaustive_agreement` — FAITHFULNESS, stated on the min-fold: two nonempty variant lists with the same members have the same `listMin` (total, transitive, antisymmetric order).\n    Instantiated in prose at `variantsOf k walks` and the full valid-variant list of k, this says the visited-min representative equals the canonical form when the visited walk set is EXHAUSTIVE for k;\n    the instantiation to `reprVM`, and the identification of that canonical form with §3's `dfsFirst` result, are not separate theorems. Hence the v4",
+         '  · `visitedMin_exhaustive_agreement` — FAITHFULNESS: when the visited\n    walk set is EXHAUSTIVE (contains every valid variant of every visited\n    key), the visited-min representative equals repr. Hence the v4'),   # L-04
+        (TG, 1120, '    respect trigram structure": for them, the upper trigram of the image is not determined by any single\n    trigram of the input (the same holds for the lower trigram by the same argument, which is not a separate theorem). -/',
+         '    respect trigram structure": for them, no trigram of the image is\n    determined by any single trigram of the input. -/'),   # L-05
+        (SSD, 6331, '/-- the number of solutions of m homogeneous conditions on n bits is a multiple of 2^(n - m).\n    (It is also at least 2^(n - m), by `hom_count` and `rank_le_rows`; that is not stated here.) -/',
+         '/-- m homogeneous conditions on n bits leave at least 2^(n - m) solutions, and the number of\n    solutions is a multiple of 2^(n - m). -/'),   # L-06
+        (LRM, 358, 'tested with 4.31.0; ~2 min — kernel-evaluates the equivariance-ceiling witness',
+         'tested with 4.31.0; ~50 s — kernel-evaluates the equivariance-ceiling witness'),   # L-08a
+        (LRM, 359, '(see below; ~1¼ min — kernel-evaluates a 31-layer DP)',
+         '(see below; ~2 min — kernel-evaluates a 31-layer DP)'),   # L-08b
+        (C3D, 407, '(`reports/certificates/c3_positional_witnesses.txt`, row G=12 C3=112; couple\n   slot-distance sum G = 12, checkable without a SAT solver)',
+         '(c3_112_witness.bin, couple\n   slot-distance sum G = 12, independently verified)'),   # L-09
+        (TR12, 2693, '| proven | `cd lean && lean Automorphism.lean` (`act_fix_id_or_rho`, every solution record; `KingWen.lean` `twins_24_records` is the King Wen instance); `SYMMETRY_SEARCH.md` §Reproducibility |',
+         '| proven | `cd lean && lean KingWen.lean`; `SYMMETRY_SEARCH.md` §Reproducibility |'),   # L-10
+        (LRM, 472, "The per-edge bound/sum facts about\norb_fc_build's tables are explicit HYPOTHESES of the theorems (`hb`, `hκ`; named in the file header), in the PruneExactness demands/remaining\ndiscipline. The budget-sum fact is not a hypothesis: the model predicate `fcCheck` conjoins the guard `sumv budget = κ·n`, so the theorems hold for every budget;\nthat solve.c's check agrees with it on reachable states is carried outside Lean (bridge B10). Nothing here proves solve.c correct; the lex-min reading of the",
+         "The per-edge bound/sum facts about\norb_fc_build's tables and the initial budget sum are explicit HYPOTHESES of the\ntheorems (named in the file header), in the PruneExactness demands/remaining\ndiscipline. Nothing here proves solve.c correct; the lex-min reading of the"),   # L-11
+        (TR11, 155, 'core Lean 4, 0 `sorry`, kernel-only structural proofs (`#print axioms` = `[propext, Quot.sound]`)).',
+         'core Lean 4, 0 `sorry`, kernel-`decide`).'),   # L-12
+        (LRM, 78, '(2026-07-24, `C3Decomposition.lean`, section "the C1∩C4 null G-law")',
+         '(2026-07-24, `C3Decomposition.lean` final section)'),   # L-13a
+        (LRM, 593, '## The C1∩C4 null G-law (2026-07-24): `C3Decomposition.lean`, section "the C1∩C4 null G-law"',
+         '## The C1∩C4 null G-law (2026-07-24): C3Decomposition.lean final section'),   # L-13b
+        (LRM, 666, '## The equivariance ceiling (2026-07-26): KingWen.lean, section "THE EQUIVARIANCE CEILING"',
+         '## The equivariance ceiling (2026-07-26): KingWen.lean final section'),   # L-13c
+        (C3D, 31, 'G48 COUPLE-INVARIANCE (its own section below):',
+         'G48 COUPLE-INVARIANCE (final section):'),   # L-13d
+        (C3D, 46, 'THE C1∩C4 NULL G-LAW (its own section below):',
+         'THE C1∩C4 NULL G-LAW (final section):'),   # L-13e
+        (LRM, 351, '`PruneExactness.lean`, `PruneGInvariance.lean`,\n`RecordConvention.lean`, `SatEncodingFidelity.lean` and `CompilerCorrectness.lean` are checked by the suite above',
+         '`PruneExactness.lean`, `PruneGInvariance.lean` and\n`RecordConvention.lean` and `SatEncodingFidelity.lean` are checked by the suite above'),   # L-14
+        (SEF, 90, 'NON-VACUITY: `nonvacuity` (with `WF_E₀`, `ValidWalk_E₀`) exhibits a concrete instance',
+         'NON-VACUITY: `nonvacuity_*` exhibits a concrete instance'),   # L-15
+        (SSD, 8989, '(stated as: members * 2^7 = 2^(53 - r), so without division)',
+         '(stated without subtraction or division)'),   # L-16
+        (PI, 1142, 'Expected: a subset of\n`[propext, Classical.choice, Quot.sound]`.',
+         'Expected: `[propext, Classical.choice, Quot.sound]`, or\n`[propext]` alone for the finite facts.'),   # L-17a
+        (PGI, 1051, 'Expected: a subset of\n`[propext, Classical.choice, Quot.sound]`.',
+         'Expected: `[propext, Classical.choice, Quot.sound]`, or\n`[propext]` alone for the finite facts.'),   # L-17b
+        (PE, 1457, 'Expected: a subset of\n`[propext, Classical.choice, Quot.sound]`.',
+         'Expected: `[propext, Classical.choice, Quot.sound]`, or\n`[propext]` alone for the finite facts.'),   # L-17c
+        (TG, 1513, "Expected: a subset of\n`[propext, Classical.choice, Quot.sound]` — Lean's standard axioms only.",
+         "Expected: `[propext, Classical.choice, Quot.sound]`, or\n`[propext]` alone for the finite facts — Lean's standard axioms only."),   # L-17d
+        (C3D, 996, 'Expected: a subset of\n`[propext, Classical.choice, Quot.sound]`.',
+         'Expected: `[propext, Classical.choice, Quot.sound]`, or\n`[propext]` alone for the finite facts.'),   # L-17e
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _offset(self, text, n):
+        """Character offset of the start of line n (1-based)."""
+        return sum(len(l) + 1 for l in text.split("\n")[:n - 1])
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, line, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, line=line, new=new, old=old:
+                      self._rep(t, rel, new, old, self._offset(t[rel], line))))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("O%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+
+        def s01(t):
+            lines = t[self.LRM].split("\n")
+            lines.insert(56, "")
+            t[self.LRM] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.TR12].split("\n")
+            self.assertIn(" ", lines[2691], "mutant precondition: TR-12 line 2692")
+            lines[2691] = lines[2691].replace(" ", "  ", 1)
+            t[self.TR12] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.SOLVE].split("\n")
+            self.assertIn("sum invariant", lines[14989], "mutant precondition: solve.c line 14990")
+            lines[14989] = lines[14989].replace("sum invariant", "sum rule", 1)
+            t[self.SOLVE] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def n01(t):
+            self._rep(t, self.PE, "Expected: a subset of\n`[propext, Classical.choice, Quot.sound]`.",
+                      "Expected: exactly\n`[propext, Classical.choice, Quot.sound]`.")
+        M.append(("N01", n01))
+
+        def n02(t):
+            self._rep(t, self.LRM, "(see below; ~1¼ min — kernel-evaluates", "(see below; ~1 min — kernel-evaluates")
+        M.append(("N02", n02))
+
+        def n03(t):
+            self._rep(t, self.SEF, "`nonvacuity` (with", "`nonvacuity_E₀` (with")
+        M.append(("N03", n03))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "`hMbound`", "`hBound`", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "one-level", "two-level", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nLEANDOCS_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.LRM, 200, lambda l: l + " later")                      # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        for rel in self.PAGES:                                                   # C03
+            t[rel] = t[rel] + "A later line.\n"
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestLeanSweepProseAgainstStatements
 
 
 if __name__ == "__main__":

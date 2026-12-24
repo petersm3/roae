@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 386 dated sections, 17 of them among the 310 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 387 dated sections, 17 of them among the 311 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -419,6 +419,7 @@
 | 384 | 2026-12-24 | iso | 15039 | [open](HISTORY.md#2026-12-24--the-correction-marker-inventory-no-longer-reads-line-numbers-from-gate-3s-echoed-registry-notes) 2026-12-24 — the correction-marker inventory no longer reads line numbers from GATE 3's echoed registry notes |
 | 385 | 2026-12-24 | iso | 15053 | [open](HISTORY.md#2026-12-24--the-figure-generators-titles-comments-and-checks-brought-into-line-with-what-they-draw-vizvisualizepy-vizreport_figurespy-tr-4-viz_graphsmd) 2026-12-24 — the figure generators' titles, comments and checks brought into line with what they draw (viz/visualize.py, viz/report_figures.py, TR-4, viz_graphs.md) |
 | 386 | 2026-12-24 | iso | 15068 | [open](HISTORY.md#2026-12-24--the-note-beside-tr-4s-figure-alt-text-taken-off-the-page-tr-4) 2026-12-24 — the note beside TR-4's figure alt text taken off the page (TR-4) |
+| 387 | 2026-12-24 | iso | 15078 | [open](HISTORY.md#2026-12-24--prose-about-the-lean-files-brought-into-line-with-the-theorem-statements-eight-lean-modules-comments-leanreadmemd-tr-11-tr-12-specificationmd-partition_invariancemd-one-solvec-comment) 2026-12-24 — prose about the Lean files brought into line with the theorem statements (eight Lean modules' comments, lean/README.md, TR-11, TR-12, SPECIFICATION.md, PARTITION_INVARIANCE.md, one solve.c comment) |
 
 ## Sections with no date in the heading, in file order
 

@@ -87,7 +87,7 @@
     operative project argument (i)+(ii)+(iii) is unchanged in structure —
     its legs (i)/(ii) are simply no longer carried by prose.
 
-  NON-VACUITY: `nonvacuity_*` exhibits a concrete instance and walk with a
+  NON-VACUITY: `nonvacuity` (with `WF_E₀`, `ValidWalk_E₀`) exhibits a concrete instance and walk with a
   satisfying model, so none of the theorems above is vacuously true of an
   unsatisfiable clause family.
 

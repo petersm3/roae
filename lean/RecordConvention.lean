@@ -97,9 +97,9 @@
     shallower artifact is absent, byte-wise, from the deeper one). This
     is why v4 cannot keep the v1/v3 representative rule and claim
     record-level monotone slices.
-  · `visitedMin_exhaustive_agreement` — FAITHFULNESS: when the visited
-    walk set is EXHAUSTIVE (contains every valid variant of every visited
-    key), the visited-min representative equals repr. Hence the v4
+  · `visitedMin_exhaustive_agreement` — FAITHFULNESS, stated on the min-fold: two nonempty variant lists with the same members have the same `listMin` (total, transitive, antisymmetric order).
+    Instantiated in prose at `variantsOf k walks` and the full valid-variant list of k, this says the visited-min representative equals the canonical form when the visited walk set is EXHAUSTIVE for k;
+    the instantiation to `reprVM`, and the identification of that canonical form with §3's `dfsFirst` result, are not separate theorems. Hence the v4
     convention agrees byte-identically with v1/v3 wherever every cell that
     contains a variant of the key is exhausted (the `hmem` hypothesis;
     per-cell exhaustion of one cell is not enough), and re-anchors only

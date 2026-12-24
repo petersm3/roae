@@ -28,7 +28,7 @@
   sat.py's --with-c3 CNF encoding: bounding the couple slot-distance sum S bounds
   C3 = 16 + 8·S exactly.
 
-  Added 2026-07-21 — G48 COUPLE-INVARIANCE (final section): the 48-element symmetry
+  Added 2026-07-21 — G48 COUPLE-INVARIANCE (its own section below): the 48-element symmetry
   group (Automorphism.lean's G48, restated verbatim) commutes with complement and
   with the pairing, maps each cross-couple onto a cross-couple (`g48_couple_image`),
   and permutes the 12 canonical couple representatives (`g48_couples_to_couples`) —
@@ -43,7 +43,7 @@
   previously an asserted step alongside the SAT certificate; the verified
   witness at C3 = 112 (G = 12) makes the floor exact.
 
-  Added 2026-07-24 — THE C1∩C4 NULL G-LAW (final section): the exact distribution
+  Added 2026-07-24 — THE C1∩C4 NULL G-LAW (its own section below): the exact distribution
   of G = c3slot over the 31! equally-weighted C1∩C4 pair-orders, machine-checked by
   the KERNEL at the DP-law layer (`decide +kernel`; no native_decide; the
   DP-to-permutation bridge `nullHist_matches_brute_*` is proved at (2,1,5),
@@ -404,8 +404,8 @@ theorem kw_c3_776_via_decomposition : c3x64 KW = 776 := by
 
 /- ------------------ the C3 ≥ 112 floor (added 2026-07-27) ------------------
    The lower-bound half of "min C3 over the C1 space = 112". The SAT layer
-   produced a C1-valid witness attaining C3 = 112 (c3_112_witness.bin, couple
-   slot-distance sum G = 12, independently verified); minimality previously
+   produced a C1-valid witness attaining C3 = 112 (`reports/certificates/c3_positional_witnesses.txt`, row G=12 C3=112; couple
+   slot-distance sum G = 12, checkable without a SAT solver); minimality previously
    rested on the asserted step "12 cross couples, each slot distance ≥ 1, so
    G ≥ 12". That step is discharged here from the structural lemmas above:
    `slot_ne` proves each cross couple's two pairs occupy DISTINCT slots (its
@@ -553,9 +553,9 @@ theorem g48_couples_to_couples :
      counts 19!·2¹² (all 12 couples slot-adjacent) and (12!)²·2¹²·7! (opens
      occupy slots 1–12, closes 20–31);
    · `null_mean_128` — E[G] = 128 exactly, hence via `c3_slot_decomposition`
-     E[C3] = 16 + 8·128 = 1040 (`null_c3_mean_1040`); the DP-free linearity
-     closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in
-     `sum_absdiff_31` / `null_mean_linearity` as an independent cross-check;
+     E[C3] = 16 + 8·128 = 1040 (`null_c3_mean_1040`); the arithmetic of the DP-free linearity
+     closed form 12·E|i−j| = 12·(9920/930) = 128 is pinned in `sum_absdiff_31` / `null_mean_linearity`
+     (that E[G] equals 12·E|i−j| over the 31! pair-orders is the linearity step, in prose);
    · `null_p_le_95` — (mass at G ≤ 95) · 7919632354008375 = 641983711307479 · (total mass),
      i.e. P(G ≤ 95) = 641983711307479/7919632354008375 (≈ 8.106231%) exactly, in
      (the theorem is the cleared-denominator identity over the histogram masses;
@@ -662,8 +662,8 @@ def NullHist : List Nat := nullHist 12 7 31
 
 /-- the full exact law of the DP, bin by bin: entry g (g = 12..228) is bin g of `nullHist 12 7 31`, read as
     the count of the 31! pair-orderings with slot-distance sum g via the small-size bridge. verify.py
-    --check-null-g matches it bin-for-bin, but re-implements the SAME (o, c) recurrence in Python, so it
-    is not independent; the independent checks are `null_mean_linearity` and `nullHist_matches_brute_*`. -/
+    --check-null-g matches it bin-for-bin, but re-implements the SAME (o, c) recurrence in Python, so it is not independent;
+    the checks that do not use the DP are the arithmetic of the linearity closed form (`sum_absdiff_31`, `null_mean_linearity`; the linearity step is prose) and, at small sizes, `nullHist_matches_brute_*`. -/
 def NullLawLiteral : List Nat :=
   List.replicate 12 0 ++
     [
@@ -842,8 +842,8 @@ theorem sum_absdiff_31 :
   decide +kernel
 
 /-- part 2: 12 couples × E|i−j| = 12 · 9920/930 = 128 — the closed form
-    E[G] = 12·(32/3) = 128, in cleared-denominator form. Matches
-    `null_mean_128`, derived independently of the DP. -/
+    E[G] = 12·(32/3) = 128, in cleared-denominator form. Agrees with `null_mean_128`.
+    The arithmetic does not use the DP; the step from G to 12·E|i−j| is prose. -/
 theorem null_mean_linearity : 12 * 9920 = 128 * (31 * 30) := by decide
 
 /-- the exact mass at G ≤ 95 (KW's value: `kw_slot_sum_95`). -/
@@ -993,8 +993,8 @@ end C3Decomposition
 /-! ### Axiom audit (added 2026-08-01)
 Emits the trust base for every theorem in this file that is CITED BY NAME in the
 public documentation, so the suite's `#print axioms` claims are OBSERVED rather than
-statically inferred. Expected: `[propext, Classical.choice, Quot.sound]`, or
-`[propext]` alone for the finite facts. Any `Lean.ofReduceBool` here means a
+statically inferred. Expected: a subset of
+`[propext, Classical.choice, Quot.sound]`. Any `Lean.ofReduceBool` here means a
 `native_decide` (compiler trust) is load-bearing and the docs must say so.
 (On leanprover/lean4:v4.31.0 a `native_decide` proof instead surfaces under `#print axioms` as an
 auxiliary axiom named `<decl>._native.native_decide.ax_*`, NOT as `Lean.ofReduceBool` — measured

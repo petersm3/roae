@@ -1117,8 +1117,8 @@ set_option maxHeartbeats 2000000 in
     bipartition iff the upper trigram of σ·h is a function of ONE trigram of
     h alone (the upper one if blocks are fixed, the lower one if swapped).
     This is the precise sense in which the other 36 elements of G48 "do not
-    respect trigram structure": for them, no trigram of the image is
-    determined by any single trigram of the input. -/
+    respect trigram structure": for them, the upper trigram of the image is not determined by any single
+    trigram of the input (the same holds for the lower trigram by the same argument, which is not a separate theorem). -/
 theorem blockPreserving_iff_blockwise :
     ∀ p ∈ perms idp,
       (blockPreserving p = true ↔
@@ -1510,8 +1510,8 @@ end Trigram
 /-! ### Axiom audit (added 2026-08-01; expectation updated 2026-08-07)
 Emits the trust base for every theorem in this file that is CITED BY NAME in the
 public documentation, so the suite's `#print axioms` claims are OBSERVED rather than
-statically inferred. Expected: `[propext, Classical.choice, Quot.sound]`, or
-`[propext]` alone for the finite facts — Lean's standard axioms only. Any
+statically inferred. Expected: a subset of
+`[propext, Classical.choice, Quot.sound]` — Lean's standard axioms only. Any
 `Lean.ofReduceBool` here means a `native_decide` (compiler trust) has crept back
 in and the docs must say so; since 2026-08-07 this file carries none.
 (On leanprover/lean4:v4.31.0 a `native_decide` proof instead surfaces under `#print axioms` as an
