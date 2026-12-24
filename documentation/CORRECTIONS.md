@@ -48484,3 +48484,236 @@ row is the current one; it now accepts that row without the marker once a later 
 Developed with AI assistance (Claude, Anthropic). The new text of both pages and the TR-7 revision row are Claude
 Fable 5.2's (`claude-fable-5-2`); this entry, its HISTORY.md section and the tests were written in a Claude Opus 5.5
 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-H — twenty-seven findings on eleven documentation pages: gate counts, skip rows, a build-time claim, a manifest schedule, verdict shapes, a completion signal, a throttle, an escrow count, and smaller items (documentation/SOLVE_C_CLI.md; documentation/QUERY_INVENTORY.md; documentation/DEVELOPMENT.md; documentation/SOLVE_PY_CLI.md; documentation/DEPLOYMENT.md; documentation/PERFORMANCE_HISTORY.md; documentation/F1C5_LAYER_FORMAT.md; documentation/GT_LADDER_FORMAT.md; documentation/CLAIM_TO_ARTIFACT.md; documentation/LITERATURE_RULES_FORMAL.md; documentation/PREREGISTRATION_ESCROW.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read twenty-two documentation pages at commit
+`25a09fdf` and checked their statements against the tree, running the commands where it could. It found twenty-seven
+errors on eleven pages: ten graded P0 (a present-tense statement that the tree contradicts), one P1 (a statement with
+no support on record) and sixteen P2 (wording or a small slip). Fable gave the old and new text of each finding; the
+new text here is Fable's, word for word, with two exceptions (LR2 and PE1, below). For QI1 and PH3 this entry
+paraphrases the new text instead of quoting it, because the text holds a phrase that this ledger does not use after
+CX-36A-A; the pages hold Fable's words. Four of the P0 items (DV1 to DV4) were charged earlier by OpenAI Codex and
+confirmed in triage, but the triaged text never reached the page. Before "nineteen" was used (KL1), this build traced
+`kc_h_scan_tail` in `solve.c`; it also re-ran the n=9 recipe of SOLVE_PY_CLI.md (SP1). Where an old text runs over
+several lines, the new text is wrapped over the same number of lines. Line numbers are those of the parent tree. No
+page's line count changes; on F1C5_LAYER_FORMAT.md nine lines move (LF2). The lines of KL1, DV1, DV2, DV3, DV4, SP1,
+DP1, LF1 and PE1 each carry a dated note that points to this entry. PH1's fix is itself a dated marker, as
+PERFORMANCE_HISTORY.md's append-only contract asks, and gets no separate note.
+
+**What was published, and what it says now.**
+- **KL1 (P0). SOLVE_C_CLI.md.** Line 2017 was: "**twelve** distinct gate families; the JSON advertises **seven** of
+  them (four until 2026-09-08)." Now: "**nineteen** distinct gate families; the JSON advertises **fourteen** of them."
+  Line 2018 was: "The seven, in emission order, with the invariant each asserts:" Now: "The fourteen, in emission
+  order (the last seven share one table row), with the invariant each asserts:" Line 2037 was: "**Seven is not
+  completeness," Now: "**Fourteen is not completeness," Lines 2043-2044 were: "Any failure among the twelve
+  increments" Now: "Any failure among the nineteen increments" Line 2047 was: "the seven keys say" Now: "the fourteen
+  keys say" An atlas written by this tree's `--kc-scan` at n=9 with `--kc-tdir` carries fourteen keys in `gates`
+  besides `fails`: the seven the prose named and the seven logging-table keys added on 2026-09-11, which the page's
+  own table lists in its eighth row. In `kc_h_scan_tail` each of the twelve families the page counted increments
+  `gate_fails`, and so does every check of the seven logging families (`kc_h_scan_gates_x`, through its
+  `KC_SCAN_LGATE` macro; the source's checks labelled L6a and L7' sit under L6 and L7). Twelve and seven make
+  nineteen. The five report-only tail checks are not among them: they increment `gate_fails` only under
+  `SOLVE_KC_SCAN_TAIL_STRICT=1`, as the table says.
+- **KL2 (P2). SOLVE_C_CLI.md.** Line 3543 was: "MUST be preserved by every commit; CI fails otherwise." Now: "MUST be
+  preserved by every commit; the pre-push gate (`scripts/pre_push_compile_gate.sh`: compile + `--selftest` sha) fails
+  otherwise." Lines 740-741 were: "Used in CI and pre-merge gating." Now: "It is a regression suite to run by hand
+  before a change to the DFS, resume or merge code; no gate script in this repository runs it." This repository has no
+  CI configuration. The selftest sha is checked by the pre-push gate: `scripts/pre_push_gate.sh` runs
+  `scripts/pre_push_compile_gate.sh` (compile and `--selftest` sha). No gate script runs `--extended-selftest`.
+- **QI2 (P0). QUERY_INVENTORY.md.** Line 214 was: "Each row's reason is the one its own skip token carries in
+  `scripts/tr12_expected/n9/_EXPECTED_SKIPS.txt`, so this table cannot drift from the harness." Now: "For the three
+  rows that still skip (`TR12_V3_FIG`, `TR12_Q10B`, `TR12_XA_CD`) the reason is the one the row's skip token carries
+  in `scripts/tr12_expected/n9/_EXPECTED_SKIPS.txt`. `TR12_Q4B` and `TR12_Q7_WITNESSES` now run and are not in that
+  file; their rows say what they check." Lines 225-226 were: "and every row above is keyed to a token in the battery's
+  own pinned skip set, so a row cannot leave this list without the harness changing too." Now: "and each of the three
+  rows that still skip is keyed to a token in the battery's own pinned skip set." The pinned skip set at this tree
+  holds 18 tokens. `TR12_Q4B` and `TR12_Q7_WITNESSES` are not among them, and both rows run (`row_end TR12_Q4B` and
+  `row_end TR12_Q7_WITNESSES` in `scripts/tr12_repro.sh`). The two rows' own notes already said so; the two framing
+  sentences did not.
+- **QI3 (P2). QUERY_INVENTORY.md.** Line 832 was: "5 IN, 3 RIDER/partial, 12 OUT" Now: "5 IN, 5 RIDER/partial, 12 OUT"
+  Row 9.7 lists five IN, five RIDER/partial (QL-3, QL-6, QL-8, A-14, A-20) and twelve OUT: 22 items, the 13 QL rows
+  and the nine MISSING rows. The 3 counted only the QL riders.
+- **QI1 (P2). QUERY_INVENTORY.md.** Line 244 was: "(`V4_RECORD_CONVENTION_DECISION_2026_07_14.md`)" Now: (the name is
+  replaced by "a private decision record", a clause saying that this repository does not hold it, and "the convention
+  is machine-checked at model level in `lean/RecordConvention.lean`"; paraphrased here) No file of that name is in
+  this repository, and the page's Appendix D says that internal document names were removed. The public anchor is
+  `lean/RecordConvention.lean`.
+- **DV1 (P0). DEVELOPMENT.md.** Line 1522 was: "`solve.c` embeds `__DATE__`/`__TIME__` macros in diagnostic strings
+  (~6 sites). Every fresh `gcc` invocation stamps a different build time → different binary sha — even from
+  byte-identical source. `glibc`/`libgomp` patches between rebuilds add further divergence." Now: "`solve.c` no longer
+  embeds `__DATE__`/`__TIME__` (replaced by `SOURCE_SHA`, #154), so two builds of one source with one command line on
+  one host are byte-identical. Binaries still differ across rebuilds through compiler, `glibc`/`libgomp` and link-time
+  differences." Line 1522 was: "A future improvement is `-DSOURCE_SHA=…` deterministic builds that strip the timestamp
+  dependency." Now: "`-DSOURCE_SHA=…` stamps the source digest into the binary; it does not make two toolchains
+  agree." `solve.c` uses neither macro: its one mention of them is the comment that introduces `SOURCE_SHA` as their
+  replacement (#154). Two builds of this tree's `solve.c` in one directory with one command line were byte-identical
+  (Fable; same host and flags only). OpenAI Codex charged the sentence (F12-009#3); the triage (D219) gave new text
+  for two places, and only the other place was changed (F12-008#19).
+- **DV2 (P0). DEVELOPMENT.md.** Line 1486 was: "Writes `shard_manifest.txt` after each flush + promote" Now: "Writes
+  `shard_manifest.txt` at startup after orphan promotion and again after the enumeration's thread join (a stopped run
+  reaches it; a SIGKILL or crash does not); not after each flush" `auto_emit_shard_manifest_default` is called at two
+  places in `solve.c`: after `promote_orphaned_shards` at startup, and after the thread join at the end of the
+  enumeration. Neither is in a flush path, and SOLVE_C_CLI.md says the same. Charged by OpenAI Codex (F12-009#1 and
+  #2); triage D190.
+- **DV3 (P0). DEVELOPMENT.md.** Lines 796-798 were: "Each emits `PASS` or `FAIL` only, and folds every
+  could-not-measure path into `FAIL` at exit 40, which is the fail-closed direction." Now: "Each emits `PASS` or
+  `FAIL`, and folds every could-not-measure path about the artifact into `FAIL` at exit 40, which is the fail-closed
+  direction; `d5_04_q7_witnesses_gate.sh` also has `ERROR`, exit 2, for a precondition it could not establish."
+  `scripts/d5_04_q7_witnesses_gate.sh` prints `D5_04_Q7_WITNESSES_GATE=ERROR` and exits 2 from its `err` function. It
+  calls it when a precondition fails, among them: no python3, the modules do not import, a stale binary, no gcc or a
+  failed build, a binary that cannot certify King Wen, a row that cannot be extracted, no PATH without kissat, or a
+  red-leg fixture that cannot be built. The other four gates print only PASS or FAIL. Charged by OpenAI Codex
+  (AIF-002#5); triage D214.
+- **DV4 (P0). DEVELOPMENT.md.** Line 806 was: "The witnesses need a solver that is absent, so the leg is now a
+  **named** skip and a leg of the parent — the point being that "the query ran and matched" and "the query did not
+  run" must not look alike. The gate runs the extracted `tok_record`/`agg` logic in both worlds, with and without a
+  stub solver on `PATH`" Now: "The witnesses are pinned under `reports/evidence/q7_witnesses/` and the row verifies
+  them with no solver, as a leg of the parent — the point being that "the query ran and matched" and "the query did
+  not run" must not look alike. Only a live re-solve needs a solver, and that is the opt-in row. The gate runs the
+  extracted row with and without a stub solver on `PATH` and requires the same output, and has red legs for a witness
+  that is not what it claims" The gate's own header (CX-93, 2026-09-25) says that the witness bytes are pinned under
+  `reports/evidence/q7_witnesses/`, that row `a0_q7_witnesses` verifies them with no solver on PATH, and that the old
+  contract (the row must skip) is wrong. Its legs 2 and 3 run the extracted row without and with a stub solver and
+  require the same output; legs 4 to 8 are red legs on bad witnesses; leg 11, the live re-solve, is opt-in. Charged by
+  OpenAI Codex (AIF-002#4); triage D215.
+- **SP1 (P0). SOLVE_PY_CLI.md.** Lines 1359-1361 were: "the two `V2-B0` legs are the **only** failures — every
+  pre-existing gate stays green, which is what makes them new coverage rather than a second opinion." Now: "the two
+  `V2-B0` legs were the **only** failures when they were added — every pre-existing gate stays green, which is what
+  makes them new coverage rather than a second opinion. Since 2026-09-26 the run also counts two query verdicts as
+  failures: `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` (the same two legs) and
+  `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)` (a separate check), so it ends `19 gate(s) run, 4 failure(s)`." Lines
+  1386-1387 were: "`--atlas-fault ratio-zero` turns exactly those five gates red and no others;" Now: "`--atlas-fault
+  ratio-zero` turns exactly those five gate lines red (four without `--atlas-q3-trace`, which the Q3 `p` gate needs)
+  and no other gate line; the query verdicts `TR12_Q6_EXTREMES` and `TR12_RATIO_COLUMNS` written by the same run also
+  read `FAIL:<reason>` and are counted in the failure total;" The page's own n=9 recipe was re-run on this tree for
+  this entry. The clean run ends `33 gate(s) run, 0 failure(s)` and `ATLAS_CONSUMER=PASS`. With `--atlas-fault
+  v2-class-swap` and no walks it ends `19 gate(s) run, 4 failure(s)`: the two `V2-B0` legs,
+  `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` and `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)`. With the walks and
+  `--atlas-fault ratio-zero` it ends `33 gate(s) run, 6 failure(s)`: four `brute force:` gate lines and the verdicts
+  `TR12_Q6_EXTREMES=FAIL:9-bad-row(s)` and `TR12_RATIO_COLUMNS=FAIL:157-bad-cell(s)`. The fifth gate, Q3 `p`, needs
+  `--atlas-q3-trace`. The error was in the safe direction: the page understated what catches the faults.
+- **SP2 (P2). SOLVE_PY_CLI.md.** Line 1677 was: "| gcc, pthread, sha256sum |" Now: "| gcc with OpenMP (`-fopenmp`,
+  required), pthread, zlib, sha256sum |" The page's own build line is `gcc -O2 -pthread -fopenmp ... -lm -lz`.
+  `solve.c` includes `<zlib.h>`, and a build without `-fopenmp` does not compile.
+- **SP3 (P2). SOLVE_PY_CLI.md.** Line 1190 was: "this module defines nine `--atlas-*` flags;" Now: "this module
+  defines twelve `--atlas-*` flags (nine at the fold);" Line 1191 was: "ambiguous against all nine," Now: "ambiguous
+  against all of them," The parser defines twelve `--atlas-*` flags: queries, out, select, q3-trace, verdicts,
+  selftest, probe, residual-rank, walks, allow-t-not-run, keep and fault.
+- **DP1 (P0). DEPLOYMENT.md.** Line 763 was: "key on rc=0 + the `skipping bundled merge` line + shard/manifest state,
+  or the supervisor's done/fail markers (§Completion and archival)" Now: "key on rc=0 + the whole-line
+  `ENUM_RUN=FINISHED` after the `skipping bundled merge` line (a stopped run prints the skip line too, with
+  `ENUM_RUN=STOPPED`) + shard/manifest state, or the supervisor's done/fail markers (§Completion and archival)" Lines
+  102-104 and 286-288 of the same page, and `solve.c`, say that a stopped run also exits 0 and prints the skip line;
+  it is told apart by the whole line `ENUM_RUN=STOPPED` against `ENUM_RUN=FINISHED`. OpenAI Codex charged the two
+  prose passages (F12-007#1), and they were fixed; this checklist line is a third site that the fix did not reach.
+- **DP2 (P2). DEPLOYMENT.md.** Lines 379-380 were: "a 512 GB disk for a 2-hour 10T merge, a 2 TB disk for a 3-hour
+  100T merge." Now: "a 512 GB disk for a 10T merge of under an hour, a 2 TB disk for a 100T merge of about 5.5 hours."
+  The same page gives the 100T merge on SSD scratch as 5h 25m 38s measured (lines 376-377) and the 10T merge as about
+  43 minutes measured (line 323). Lines 483-484 call the 3-hour figure a pre-run estimate.
+- **DP3 (P2). DEPLOYMENT.md.** Line 213 was: "Aggregate disk read collapsed from ~9.9 MB/s" Now: "Aggregate disk read
+  rose only from ~9.9 MB/s" 9.9 to 15 MB/s is a rise, as the same sentence's "1.5× improvement" says. What fell is the
+  per-worker rate.
+- **DP4 (P2). DEPLOYMENT.md.** Lines 308, 612, 619 and 803 were: "83 GB" Now: "83 GiB (89 GB)" The merge log in
+  `runs/20260418_10T_d3_fresh/` records 2,772,506,921 records before dedup; at 32 bytes each that is 88.7 GB, or 82.6
+  GiB. The page gives the same quantity as "~89 GB" at lines 165 and 321.
+- **PH1 (P1). PERFORMANCE_HISTORY.md.** Line 237 was: "(no v1 records absent from v2 output at 100M)" Now: "(no v1
+  records absent from v2 output at 100M) ⚠ *(Correction 2026-12-24: no `--verify-superset` subcommand is in `solve.c`
+  at `bf58c65` or at any commit of this repository — `git log --all -S'verify-superset' -- solve.c` prints nothing.
+  The comparison tool was not published, so this gate is operator-attested (see the Access boundary). The inclusion is
+  re-measured by set intersection at 1B and 10B in the 2026-05-18 #80a/#85/#86 entry below.)*" No commit of this
+  repository has `--verify-superset` in `solve.c` (`git log --all -S'verify-superset' -- solve.c` prints nothing), and
+  HISTORY.md describes it as a tool "to land alongside the v2 prune work". The inclusion result is not in doubt: the
+  2026-05-18 entry re-measures it. Under the page's append-only contract the fix is a dated marker after the sentence.
+  No note pointing here was added to this line: the marker is the page's own record, and it stays.
+- **PH2 (P2). PERFORMANCE_HISTORY.md.** Line 1058 was: "— all shippable, compose multiplicatively" Now: "— all
+  shippable, compose multiplicatively **⚠ Correction (2026-12-24):** this line was not brought up to date with the
+  table above it. AVX-512 is closed at zero (not TBD), the PGO figure this section calls definitive is +6.5% (not
+  +4.8%), and the multiplicative composition was measured and did not hold (2026-05-25 entry)." Line 1028 was: "(over
+  #67) [#70]" Now: "(over v1+C5+#67; see the 2026-08-30 correction under #70) [#70]" Line 1040 was: "+0.35% over #67
+  at 100M" Now: "+0.35% over v1+C5+#67 at 100M *(relabelled 2026-12-24, as under #70)*" In the same section AVX-512 is
+  closed at zero (lines 1029 and 1038), PGO's +6.5% is called the definitive number (lines 1033 and 1042), and the
+  multiplicative composition is retracted by the 2026-05-25 entry. The correction under #70 (lines 238-245) relabelled
+  that entry's baseline to v1+C5+#67. Fable gave the line-1058 marker as a new line after it; here it is put at the
+  end of that line, so that no line moves.
+- **PH3 (P2). PERFORMANCE_HISTORY.md.** Line 790 was: "matches commit 906f33b registered 100B canonical" Now: the line
+  keeps its text and gains an italic note dated 2026-12-24 saying that the repository holds no commit `906f33b`, and
+  that "the sha is recorded in HISTORY.md, "Re-derived sha" / "Expected (registered canonical)"" (paraphrased here)
+  `906f33b` is not a commit of this repository. The sha itself is recorded in HISTORY.md.
+- **PH4 (P2). PERFORMANCE_HISTORY.md.** Line 1243 was: "cache pressure on shared Spot hosts" Now: "cache pressure on
+  shared Spot hosts **⚠ Correction (2026-12-24):** both 2026-05-24 benches ran on regular (non-Spot) capacity (Setup
+  above; "Compute used" in each entry). The references to Spot hosts here, in open question 3 and in the 2026-05-25
+  audit (reason 1's variance remark and lesson 4) are therefore not an explanation of the spread; the spread itself is
+  as measured." The same benches' records say regular (non-Spot) capacity (lines 1074, 1157, 1205 and 1275). Fable
+  gave the marker as a new line after line 1243; here it is put at the end of that line, so that no line moves.
+- **LF1 (P0). F1C5_LAYER_FORMAT.md.** Line 86 was: "— and throttled to at most one write per 5 s." Now: "— the
+  chunk-boundary writes throttled to at most one per 5 s (the other three always write)." Of the four calls of
+  `f1c5_prog_emit`, three pass `force = 1` (layer begin, layer end, run completion); only the chunk-boundary call can
+  be throttled. The page says so at lines 585-587 (OpenAI Codex charged that passage, F12-013#9 and F12-014#6); this
+  table row was left.
+- **LF2 (P2). F1C5_LAYER_FORMAT.md, after line 85.** The run-directory table gains three rows after the
+  `f1c5_build.ckpt` row: "| `f1c5_layer_stats_<kk>.json` | Per-layer statistics sidecar (§The two observability
+  sidecars). Not deleted by the rolling window. |" "| `f1c5_layer_sha.ledger` | v2 out-of-core only: append-only text
+  ledger, one line per finalized layer (`k=`, `bytes=`, `sha256=` of the decompressed stream, `utc=`, `host=`). Not
+  part of the verification surface. |" "| `f1c5_layer_<kk>.finalized` | v2 out-of-core only: post-finalize marker
+  (§Checkpoint and resume semantics); removed once the manifest records the layer. |" A run at n=9 with
+  `SOLVE_F1_KEEP_LAYERS=1 --f1-out-of-core v2` leaves ten `f1c5_layer_stats_<kk>.json` files and
+  `f1c5_layer_sha.ledger` beside the layers (Fable). In `solve.c` the rolling window unlinks only the `.bin` file, the
+  ledger is appended only by the v2 out-of-core finalize, and the `.finalized` marker is unlinked once the manifest
+  covers the layer. To keep the page's line count, three soft line breaks in the next two paragraphs ("Write
+  discipline" and "Ordering") are taken out. Two of them render the same. The first does not: the old line 89 began
+  with "+ ", which Markdown reads as a list bullet, so the page showed the rest of "Write discipline" as a list item
+  and dropped the "+"; joined, the paragraph renders as it was written. Lines 86 to 94 move and no line from 95 on.
+- **GT1 (P2). GT_LADDER_FORMAT.md.** Lines 41-43 were: "Note on timing: at this writing no full-scale g or t ladder
+  exists on disk (the modules are written-and-gated on `v4-compiler`, which launches nothing). The spec therefore
+  precedes the artifacts, which is the correct order." Now: "Note on timing: this specification was written
+  (2026-07-24) before any full-scale g or t ladder existed on disk; the full-31 ladders were built afterwards (sizes
+  in §Stored domains and in TR-12). The spec therefore preceded the artifacts, which is the correct order." The same
+  page measures the completed n=31 g ladder (line 156) and speaks of the published n=31 ladders (line 346).
+- **CA1 (P2). CLAIM_TO_ARTIFACT.md.** Line 44 was: "| the 15 `.lean` sources (" Now: "| the 17 `.lean` sources (" `git
+  ls-files 'lean/*.lean'` lists 17 files; the claim and status cells already said 17.
+- **LR1 (P2). LITERATURE_RULES_FORMAL.md.** Lines 78-79 were: "(32 pairs, minus the 4 complement pairs, minus the 10
+  reversal pairs of popcount 3)" Now: "(32 pairs, minus the 8 pairs with `h XOR h2 = 63` — the 4 palindrome pairs and
+  the 4 anti-symmetric pairs — minus the 6 other pairs of popcount 3)" On King Wen's pair set, step 1 (`h XOR h2 =
+  63`) removes 8 pairs (the 4 palindrome pairs and the 4 anti-symmetric pairs) and step 2 removes the 6 other
+  popcount-3 pairs: 32 − 8 − 6 = 18. The constant was right; the old split was the other way of cutting the same 14,
+  and not the one the two steps produce.
+- **LR2 (P2). LITERATURE_RULES_FORMAL.md.** Line 358 was: "compared to the code on 445 orderings" Now: "compared to
+  the code on 496 orderings" Lines 19-20 were: "and on 400 seeded random pair orderings with random orientations;"
+  Now: ", on 400 seeded random pair orderings with random orientations, on 50 tail-permuted King Wen variants and on
+  one face-swap ordering;" `TestLiteratureRulesFormalStatements` builds the 45 witnesses (King Wen and 44), 400 random
+  pair orderings, 50 tail-permuted King Wen variants and one face-swap ordering, and asserts `len(S) == 45 + 400 + 50
+  + 1`, which is 496. Fable's new text for lines 19-20 drops the "and" before "on 400"; a comma is put in its place.
+- **PE1 (P0). PREREGISTRATION_ESCROW.md.** Line 315 was: "it makes checkable is content identity from 2026-08-22
+  onward, not freeze timing.*" Now: "it makes checkable is content identity from 2026-08-22 onward, not freeze
+  timing.* ⚠ *(Annotated 2026-12-24: the count is of 2026-09-02. Since 2026-09-04 `PREREG_H1_H3_TEST_2026_07_26.md` is
+  also published, as [`documentation/PREREG_H1_H3_TEST_2026_07_26.md`](PREREG_H1_H3_TEST_2026_07_26.md). So **seven**
+  of the ten are private; two are published and verify against their rows at commit `5ad06afa` (this one and the
+  V-matched gate, as the 2026-09-29 table above shows); one is published in redacted form and does not. The V-matched
+  gate is therefore no longer "the only row of the ten" a reader can check end to end.)*"
+  `PREREG_H1_H3_TEST_2026_07_26.md` has been published in `documentation/` since 2026-09-04, and at commit `5ad06afa`
+  it hashes to its escrowed value (`ab09648c…`, 29,896 bytes). The page's own 2026-09-29 table (line 302) lists it. So
+  seven of the ten are private, not eight. The page annotates and does not rewrite, so the fix is an annotation after
+  the sentence at line 315. Fable's text gave the annotation no date; the page's rule is that a change is dated on the
+  page, so the date is added, and it stays when the note pointing here is taken off.
+
+**Marker inventory.** QI1 rewords a line of QUERY_INVENTORY.md that carries a reviewed marker, so its REVIEWED key in
+`scripts/correction_marker_inventory.sh` is re-keyed (the marker's own text is unchanged; verdict re-read, same).
+PH1's marker is a new marker, reviewed as class 2: without it the bullet still credits the unpublished tool.
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` is regenerated.
+
+**Siblings not changed.** DEVELOPMENT.md line 1657 still says that `SOURCE_DATE_EPOCH` pins `__DATE__` and `__TIME__`;
+`solve.c` uses neither (a recipe row, which Fable named without new text). HISTORY.md line 3567 repeats the `906f33b`
+cite. `reports/TR12_QUERY_PROGRAM.md` names the same private document as QI1.
+`scripts/doc_gates.d/80_repro_reach_claim_shapes.sh` calls `--verify-superset` a "removed" subcommand. These are left
+for a later change.
+
+**Tests.** `TestDocsSweep4KL1ToPE1` is new and is exact pins: each changed line with the line above and below it, the
+count of each new text, the old texts that must be nowhere in their pages, the three new rows and the three joined
+lines, each dated note on its line, and the sha256 of this entry and of its HISTORY.md section. It lists its in-memory
+neighbour mutants and controls and fails on the parent tree.
+
+No canonical sha, headline count, estimate, verdict or theorem changed. Findings and the new text by Claude Fable 5.2
+(`claude-fable-5-2`); DV1 to DV4 first charged by OpenAI Codex (F12-009#3, F12-009#1 and #2, AIF-002#5, AIF-002#4),
+and the passages beside DP1 and LF1 too (F12-007#1; F12-013#9 and F12-014#6). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).

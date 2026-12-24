@@ -83,15 +83,15 @@ DIR` for the streaming mode; mutually exclusive) contains:
 | `f1c5_layer_<kk>.bin.vals.tmp` | v1 out-of-core only: value-section staging sidecar, relocated into the `.tmp` at finalize and deleted. |
 | `f1c5_layer_<kk>.bin.kblk.tmp`, `.vblk.tmp` | v2 only: streaming compressed-block sidecars (keys / values), assembled into the `.tmp` at finalize and deleted. They persist across a mid-layer crash on purpose — the intra-layer checkpoint references them (§Intra-layer checkpoint). |
 | `f1c5_build.ckpt` (+ `.tmp`) | v2 only: intra-layer chunk checkpoint marker (§Intra-layer checkpoint). Deleted when the layer's final rename lands. |
-| `f1c5_progress.json` (+ `.tmp`) | `main` branch only: sha-neutral JSON observability sidecar, written atomically (`.tmp` then rename) at **four points only** — layer begin, layer end, each out-of-core chunk boundary, and run completion — and throttled to at most one write per 5 s. It is **not** refreshed on a timer: there is no timer thread and no within-layer emitter, so `updated_utc` can be arbitrarily stale during a long non-out-of-core layer or a long chunk. A watchdog must therefore key on phase transitions, not on `updated_utc` age. Not part of the verification surface; never affects layer bytes. Absent on `v4-canonical`. |
+| `f1c5_layer_stats_<kk>.json` | Per-layer statistics sidecar (§The two observability sidecars). Not deleted by the rolling window. |
+| `f1c5_layer_sha.ledger` | v2 out-of-core only: append-only text ledger, one line per finalized layer (`k=`, `bytes=`, `sha256=` of the decompressed stream, `utc=`, `host=`). Not part of the verification surface. |
+| `f1c5_layer_<kk>.finalized` | v2 out-of-core only: post-finalize marker (§Checkpoint and resume semantics); removed once the manifest records the layer. |
+| `f1c5_progress.json` (+ `.tmp`) | `main` branch only: sha-neutral JSON observability sidecar, written atomically (`.tmp` then rename) at **four points only** — layer begin, layer end, each out-of-core chunk boundary, and run completion — the chunk-boundary writes throttled to at most one per 5 s (the other three always write). ⚠ *(reworded 2026-12-24, CX-37L-H: this throttled all four writes; only the chunk-boundary writes are throttled (Codex F12-013#9, F12-014#6). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)* It is **not** refreshed on a timer: there is no timer thread and no within-layer emitter, so `updated_utc` can be arbitrarily stale during a long non-out-of-core layer or a long chunk. A watchdog must therefore key on phase transitions, not on `updated_utc` age. Not part of the verification surface; never affects layer bytes. Absent on `v4-canonical`. |
 
-**Write discipline (every durable file):** write to a `.tmp` name → `fflush`
-+ `fsync` the file → `rename` to the final name → `fsync` the directory.
-A reader may therefore treat any file at its final name as complete and
-internally consistent, crash or no crash.
+**Write discipline (every durable file):** write to a `.tmp` name → `fflush` + `fsync` the file → `rename` to the final name → `fsync` the directory.
+A reader may therefore treat any file at its final name as complete and internally consistent, crash or no crash.
 
-**Ordering:** a layer's file is renamed into place **before** the manifest is
-updated to point at it. `last_complete_k = k` in the manifest therefore
+**Ordering:** a layer's file is renamed into place **before** the manifest is updated to point at it. `last_complete_k = k` in the manifest therefore
 guarantees `f1c5_layer_<kk>.bin` exists and is durable.
 
 **Rolling window:** by default, when layer `k+1` starts building (out-of-core

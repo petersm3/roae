@@ -16,8 +16,8 @@ sources; attributions and the reading-direction conventions behind them are in
 four-rule and five-rule conflict theorems and every `sat.py` target enforce — are re-encoded in
 `tests.py` (`TestLiteratureRulesFormalStatements`) **from the text of this document**, using no
 project helper beyond integer bit operations, and the re-encodings must agree with the project's
-predicates on King Wen, on the 44 public non-King-Wen witnesses and on 400 seeded random pair
-orderings with random orientations; a planted one-token deviation in a re-encoding is shown to be
+predicates on King Wen, on the 44 public non-King-Wen witnesses, on 400 seeded random pair
+orderings with random orientations, on 50 tail-permuted King Wen variants and on one face-swap ordering; a planted one-token deviation in a re-encoding is shown to be
 caught. The 29 scoreboard rules of §3 are transcriptions checked by reading only; the test asserts
 that each rule identifier appears in this document and that the King Wen value stated here is the
 value the code returns, nothing more. The one-point King Wen gate of every rule
@@ -75,8 +75,8 @@ position `p = k + 1`:
    one.
 
 `ok` = the number of compliant pairs; **g1 = max(0, 18 − ok)**. The constant 18 is the number of
-counted pairs in King Wen's pair set (32 pairs, minus the 4 complement pairs, minus the 10
-reversal pairs of popcount 3). KW: ok = 16, **g1 = 2**, the non-compliant pairs at positions 22
+counted pairs in King Wen's pair set (32 pairs, minus the 8 pairs with `h XOR h2 = 63` — the 4 palindrome pairs and the 4 anti-symmetric pairs —
+minus the 6 other pairs of popcount 3). KW: ok = 16, **g1 = 2**, the non-compliant pairs at positions 22
 and 23. Strict form: g1 = 0.
 
 ### 2.2 Moore 1989 rising/falling rhythm — `rhythm`, score g2
@@ -355,7 +355,7 @@ KW **((2, 12), (4, 12), (6, 8))**.
   wrote from a differently scoped predicate that agrees on that one sequence. The population figures
   in [LITERATURE_RULES_POPULATION_TESTS.md](LITERATURE_RULES_POPULATION_TESTS.md) live at that scope.
 - The executable check that this document is encodable covers §2 only (five rules, re-encoded from
-  this text and compared to the code on 445 orderings). A test on finitely many sequences is not a
+  this text and compared to the code on 496 orderings). A test on finitely many sequences is not a
   proof of equivalence; the SAT-side equivalence of the CC-N4 clause family over every C1-valid ordering with the (63,0)
   opening fixed (C1∩C4) is a separate result (`sat.py --ccn4-equiv-cnf`, [SAT_CLI.md](SAT_CLI.md)).
 

@@ -88381,6 +88381,489 @@ class TestQ1288AnchorRule(unittest.TestCase):
 
 # end class TestQ1288AnchorRule
 
+
+# Neighbour mutants for TestDocsSweep4KL1ToPE1, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R38  each fix's new text put back to its old text, one at a time (DP4: all four sites)
+#   R39  only the third of DP4's four sites put back to "83 GB"
+#   W01  the three new F1C5_LAYER_FORMAT.md rows removed and the three joined lines split again (line count kept)
+#   W02  the three joined lines split again and the rows kept (three lines more)
+#   W03  the first new row moved one line up, above the f1c5_build.ckpt row
+#   V01  KL1's "**nineteen** distinct" written "**eighteen** distinct"; V02 QI3's "5 RIDER" written "4 RIDER";
+#        V03 SP1's "4 failure(s)`." written "5 failure(s)`."; V04 SP3's "twelve `--atlas-*`" written "eleven
+#        `--atlas-*`"; V05 LR2's 496 written 495; V06 CA1's "the 17 `.lean`" written "the 16 `.lean`"; V07 the
+#        second DP4 site's "(89 GB)" written "(88 GB)"; V08 PE1's "**seven** of the ten" written "**eight** of
+#        the ten"; V09 DP2's "about 5.5 hours" written "about 3 hours"; V10 LR1's "the 6 other pairs" written
+#        "the 10 other pairs"
+#   S01  a blank line inserted at the top of DEVELOPMENT.md (every place below moves)
+#   O01  DV1b's old text appended at the end of DEVELOPMENT.md, outside every place
+#   O02  KL1d's old text (two lines) appended at the end of SOLVE_C_CLI.md
+#   N01  one word of the dated note on DEVELOPMENT.md (DV2) changed; N02 the note on
+#        PREREGISTRATION_ESCROW.md (PE1) removed
+#   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one word of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to SOLVE_C_CLI.md line 300 (outside every pinned window);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
+# documentation/CLAIM_TO_ARTIFACT.md.
+class TestDocsSweep4KL1ToPE1(unittest.TestCase):
+    """Fable documentation-page sweep 4, KL1-PE1 (CXA below; state A of two): exact pins for that change, and
+    nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
+    two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants,
+    and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each line a new text, a new F1C5_LAYER_FORMAT.md row or a joined line occupies, the sha256 of
+        that line with the one line above and the one line below it, at those line numbers;
+    (2) COUNTS: each new text occurs exactly its number of times in its page (in state A, with the nine dated notes
+        taken out); the three rows occur once each, in order, on the lines after the f1c5_build.ckpt row; each
+        joined line occurs once;
+    (3) ABSENT: each old text occurs in its page only as part of its new text, once the nine dated notes are
+        taken out; the split form of each joined line is nowhere; each note occurs once, on its line;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37L-H', 'CX-37L-I', '2026-12-24'   # renumbered at push time, here and nowhere else in this class
+    SC = 'documentation/SOLVE_C_CLI.md'
+    QI = 'documentation/QUERY_INVENTORY.md'
+    DV = 'documentation/DEVELOPMENT.md'
+    SP = 'documentation/SOLVE_PY_CLI.md'
+    DP = 'documentation/DEPLOYMENT.md'
+    PH = 'documentation/PERFORMANCE_HISTORY.md'
+    LF = 'documentation/F1C5_LAYER_FORMAT.md'
+    GT = 'documentation/GT_LADDER_FORMAT.md'
+    CA = 'documentation/CLAIM_TO_ARTIFACT.md'
+    LR = 'documentation/LITERATURE_RULES_FORMAL.md'
+    PE = 'documentation/PREREGISTRATION_ESCROW.md'
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PAGES = (SC, QI, DV, SP, DP, PH, LF, GT, CA, LR, PE)
+    FIXES = (   # (finding, file, old text, new text, number of sites): Fable's text (LR2b: a comma for Fable's
+                # dropped "and"), with %DATE% for the date constant
+        ('KL1a', SC,
+         '**twelve** distinct gate families; the JSON advertises **seven** of them (four until 2026-09-08).',
+         '**nineteen** distinct gate families; the JSON advertises **fourteen** of them.', 1),
+        ('KL1b', SC,
+         'The seven, in emission order, with the invariant each asserts:',
+         'The fourteen, in emission order (the last seven share one table row), with the invariant each asserts:', 1),
+        ('KL1c', SC,
+         '**Seven is not completeness,',
+         '**Fourteen is not completeness,', 1),
+        ('KL1d', SC,
+         'Any failure among the\ntwelve increments',
+         'Any failure among the\nnineteen increments', 1),
+        ('KL1e', SC,
+         'the seven keys say',
+         'the fourteen keys say', 1),
+        ('KL2a', SC,
+         'MUST be preserved by every commit; CI fails otherwise.',
+         'MUST be preserved by every commit; the pre-push gate (`scripts/pre_push_compile_gate.sh`: compile + `--selftest` sha) fails otherwise.', 1),
+        ('KL2b', SC,
+         'Used in CI\nand pre-merge gating.',
+         'It is a regression suite to run by hand\nbefore a change to the DFS, resume or merge code; no gate script in this repository runs it.', 1),
+        ('QI2a', QI,
+         "Each row's reason is the one its own skip token carries in `scripts/tr12_expected/n9/_EXPECTED_SKIPS.txt`, so this table cannot drift from the harness.",
+         "For the three rows that still skip (`TR12_V3_FIG`, `TR12_Q10B`, `TR12_XA_CD`) the reason is the one the row's skip token carries in `scripts/tr12_expected/n9/_EXPECTED_SKIPS.txt`. `TR12_Q4B` and `TR12_Q7_WITNESSES` now run and are not in that file; their rows say what they check.", 1),
+        ('QI2b', QI,
+         "and every row above is keyed to a token in the battery's own pinned skip set, so a row cannot\nleave this list without the harness changing too.",
+         "and each of the three rows that still skip is keyed to a token in the\nbattery's own pinned skip set.", 1),
+        ('QI3', QI,
+         '5 IN, 3 RIDER/partial, 12 OUT',
+         '5 IN, 5 RIDER/partial, 12 OUT', 1),
+        ('QI1', QI,
+         '(`V4_RECORD_CONVENTION_DECISION_2026_07_14.md`)',
+         '(a private decision record, not in this repository; the convention is machine-checked at model level in `lean/RecordConvention.lean`)', 1),
+        ('DV1a', DV,
+         '`solve.c` embeds `__DATE__`/`__TIME__` macros in diagnostic strings (~6 sites). Every fresh `gcc` invocation stamps a different build time → different binary sha — even from byte-identical source. `glibc`/`libgomp` patches between rebuilds add further divergence.',
+         '`solve.c` no longer embeds `__DATE__`/`__TIME__` (replaced by `SOURCE_SHA`, #154), so two builds of one source with one command line on one host are byte-identical. Binaries still differ across rebuilds through compiler, `glibc`/`libgomp` and link-time differences.', 1),
+        ('DV1b', DV,
+         'A future improvement is `-DSOURCE_SHA=…` deterministic builds that strip the timestamp dependency.',
+         '`-DSOURCE_SHA=…` stamps the source digest into the binary; it does not make two toolchains agree.', 1),
+        ('DV2', DV,
+         'Writes `shard_manifest.txt` after each flush + promote',
+         "Writes `shard_manifest.txt` at startup after orphan promotion and again after the enumeration's thread join (a stopped run reaches it; a SIGKILL or crash does not); not after each flush", 1),
+        ('DV3', DV,
+         'Each emits `PASS` or `FAIL` only, and folds every\ncould-not-measure path into `FAIL` at exit 40, which is the fail-closed\ndirection.',
+         'Each emits `PASS` or `FAIL`, and folds every could-not-measure path about the\nartifact into `FAIL` at exit 40, which is the fail-closed direction;\n`d5_04_q7_witnesses_gate.sh` also has `ERROR`, exit 2, for a precondition it could not establish.', 1),
+        ('DV4', DV,
+         'The witnesses need a solver that is absent, so the leg is now a **named** skip and a leg of the parent — the point being that "the query ran and matched" and "the query did not run" must not look alike. The gate runs the extracted `tok_record`/`agg` logic in both worlds, with and without a stub solver on `PATH`',
+         'The witnesses are pinned under `reports/evidence/q7_witnesses/` and the row verifies them with no solver, as a leg of the parent — the point being that "the query ran and matched" and "the query did not run" must not look alike. Only a live re-solve needs a solver, and that is the opt-in row. The gate runs the extracted row with and without a stub solver on `PATH` and requires the same output, and has red legs for a witness that is not what it claims', 1),
+        ('SP1a', SP,
+         'the two `V2-B0` legs are\nthe **only** failures — every pre-existing gate stays green, which is what makes\nthem new coverage rather than a second opinion.',
+         'the two `V2-B0` legs were\nthe **only** failures when they were added — every pre-existing gate stays green, which is what makes\nthem new coverage rather than a second opinion. Since 2026-09-26 the run also counts two query verdicts as failures: `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` (the same two legs) and `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)` (a separate check), so it ends `19 gate(s) run, 4 failure(s)`.', 1),
+        ('SP1b', SP,
+         '`--atlas-fault ratio-zero` turns exactly those five gates red\nand no others;',
+         '`--atlas-fault ratio-zero` turns exactly those five gate lines red (four without `--atlas-q3-trace`, which the Q3 `p` gate needs) and no other gate line;\nthe query verdicts `TR12_Q6_EXTREMES` and `TR12_RATIO_COLUMNS` written by the same run also read `FAIL:<reason>` and are counted in the failure total;', 1),
+        ('SP2', SP,
+         '| gcc, pthread, sha256sum |',
+         '| gcc with OpenMP (`-fopenmp`, required), pthread, zlib, sha256sum |', 1),
+        ('SP3a', SP,
+         'this module defines nine `--atlas-*` flags;',
+         'this module defines twelve `--atlas-*` flags (nine at the fold);', 1),
+        ('SP3b', SP,
+         'ambiguous against all nine,',
+         'ambiguous against all of them,', 1),
+        ('DP1', DP,
+         "key on rc=0 + the `skipping bundled merge` line + shard/manifest state, or the supervisor's done/fail markers (§Completion and archival)",
+         "key on rc=0 + the whole-line `ENUM_RUN=FINISHED` after the `skipping bundled merge` line (a stopped run prints the skip line too, with `ENUM_RUN=STOPPED`) + shard/manifest state, or the supervisor's done/fail markers (§Completion and archival)", 1),
+        ('DP2', DP,
+         'a 512 GB\ndisk for a 2-hour 10T merge, a 2 TB disk for a 3-hour 100T merge.',
+         'a 512 GB\ndisk for a 10T merge of under an hour, a 2 TB disk for a 100T merge of about 5.5 hours.', 1),
+        ('DP3', DP,
+         'Aggregate disk read collapsed from ~9.9 MB/s',
+         'Aggregate disk read rose only from ~9.9 MB/s', 1),
+        ('DP4', DP,
+         '83 GB',
+         '83 GiB (89 GB)', 4),
+        ('PH1', PH,
+         '(no v1 records absent from v2 output at 100M)',
+         "(no v1 records absent from v2 output at 100M) ⚠ *(Correction %DATE%: no `--verify-superset` subcommand is in `solve.c` at `bf58c65` or at any commit of this repository — `git log --all -S'verify-superset' -- solve.c` prints nothing. The comparison tool was not published, so this gate is operator-attested (see the Access boundary). The inclusion is re-measured by set intersection at 1B and 10B in the 2026-05-18 #80a/#85/#86 entry below.)*", 1),
+        ('PH2a', PH,
+         '— all shippable, compose multiplicatively',
+         '— all shippable, compose multiplicatively **⚠ Correction (%DATE%):** this line was not brought up to date with the table above it. AVX-512 is closed at zero (not TBD), the PGO figure this section calls definitive is +6.5% (not +4.8%), and the multiplicative composition was measured and did not hold (2026-05-25 entry).', 1),
+        ('PH2b', PH,
+         '(over #67) [#70]',
+         '(over v1+C5+#67; see the 2026-08-30 correction under #70) [#70]', 1),
+        ('PH2c', PH,
+         '+0.35% over #67 at 100M',
+         '+0.35% over v1+C5+#67 at 100M *(relabelled %DATE%, as under #70)*', 1),
+        ('PH3', PH,
+         'matches commit 906f33b registered 100B canonical',
+         'matches commit 906f33b registered 100B canonical *(%DATE%: `906f33b` is not in this repository; the sha is recorded in HISTORY.md, "Re-derived sha" / "Expected (registered canonical)")*', 1),
+        ('PH4', PH,
+         'cache pressure on shared Spot hosts',
+         'cache pressure on shared Spot hosts **⚠ Correction (%DATE%):** both 2026-05-24 benches ran on regular (non-Spot) capacity (Setup above; "Compute used" in each entry). The references to Spot hosts here, in open question 3 and in the 2026-05-25 audit (reason 1\'s variance remark and lesson 4) are therefore not an explanation of the spread; the spread itself is as measured.', 1),
+        ('LF1', LF,
+         '— and throttled to at most one write per 5 s.',
+         '— the chunk-boundary writes throttled to at most one per 5 s (the other three always write).', 1),
+        ('GT1', GT,
+         'Note on timing: at this writing no full-scale g or t ladder exists on disk\n(the modules are written-and-gated on `v4-compiler`, which launches nothing).\nThe spec therefore precedes the artifacts, which is the correct order.',
+         'Note on timing: this specification was written (2026-07-24) before any full-scale g or t ladder existed on disk;\nthe full-31 ladders were built afterwards (sizes in §Stored domains and in TR-12).\nThe spec therefore preceded the artifacts, which is the correct order.', 1),
+        ('CA1', CA,
+         '| the 15 `.lean` sources (',
+         '| the 17 `.lean` sources (', 1),
+        ('LR1', LR,
+         '(32 pairs, minus the 4 complement pairs, minus the 10\nreversal pairs of popcount 3)',
+         '(32 pairs, minus the 8 pairs with `h XOR h2 = 63` — the 4 palindrome pairs and the 4 anti-symmetric pairs —\nminus the 6 other pairs of popcount 3)', 1),
+        ('LR2a', LR,
+         'compared to the code on 445 orderings',
+         'compared to the code on 496 orderings', 1),
+        ('LR2b', LR,
+         ' and on 400 seeded random pair\norderings with random orientations;',
+         ', on 400 seeded random pair\norderings with random orientations, on 50 tail-permuted King Wen variants and on one face-swap ordering;', 1),
+        ('PE1', PE,
+         'it makes checkable is content identity from 2026-08-22 onward, not freeze timing.*',
+         'it makes checkable is content identity from 2026-08-22 onward, not freeze timing.* ⚠ *(Annotated %DATE%: the count is of 2026-09-02. Since 2026-09-04 `PREREG_H1_H3_TEST_2026_07_26.md` is also published, as [`documentation/PREREG_H1_H3_TEST_2026_07_26.md`](PREREG_H1_H3_TEST_2026_07_26.md). So **seven** of the ten are private; two are published and verify against their rows at commit `5ad06afa` (this one and the V-matched gate, as the 2026-09-29 table above shows); one is published in redacted form and does not. The V-matched gate is therefore no longer "the only row of the ten" a reader can check end to end.)*', 1),
+    )
+    ROWS = (
+        '| `f1c5_layer_stats_<kk>.json` | Per-layer statistics sidecar (§The two observability sidecars). Not deleted by the rolling window. |',
+        '| `f1c5_layer_sha.ledger` | v2 out-of-core only: append-only text ledger, one line per finalized layer (`k=`, `bytes=`, `sha256=` of the decompressed stream, `utc=`, `host=`). Not part of the verification surface. |',
+        '| `f1c5_layer_<kk>.finalized` | v2 out-of-core only: post-finalize marker (§Checkpoint and resume semantics); removed once the manifest records the layer. |',
+    )
+    ROW_AFTER = "| `f1c5_build.ckpt` (+ `.tmp`) | v2 only: intra-layer chunk checkpoint marker (§Intra-layer checkpoint). Deleted when the layer's final rename lands. |"
+    ROW_LINE = 86   # F1C5_LAYER_FORMAT.md: the first new row; the f1c5_build.ckpt row is the line above it
+    JOINS = (   # (split form, joined form)
+        ('write to a `.tmp` name → `fflush`\n+ `fsync` the file',
+         'write to a `.tmp` name → `fflush` + `fsync` the file'),
+        ('treat any file at its final name as complete and\ninternally consistent',
+         'treat any file at its final name as complete and internally consistent'),
+        ('**before** the manifest is\nupdated to point at it.',
+         '**before** the manifest is updated to point at it.'),
+    )
+    NOTES = (   # (finding, file, line, the note with %CXA% and %DATE% for the constants)
+        ('KL1', SC, 2017,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said twelve gate families, seven of them advertised; the atlas carries fourteen `gates` keys besides `fails`, and with the five unadvertised families the tail runs nineteen, each counted in `gate_fails`. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('DV1', DV, 1522,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said `solve.c` embeds `__DATE__`/`__TIME__` and that every rebuild changes the binary sha; `SOURCE_SHA` replaced those macros (Codex F12-009#3). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('DV2', DV, 1486,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the manifest is written after each flush; it is written at two points only (Codex F12-009#2). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('DV3', DV, 798,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said each gate emits only `PASS` or `FAIL`; `d5_04_q7_witnesses_gate.sh` also emits `ERROR`, exit 2 (Codex AIF-002#5). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('DV4', DV, 806,
+         ' ⚠ *(reworded %DATE%, %CXA%: this described the witness leg as a named skip; the row verifies the pinned witnesses with no solver (Codex AIF-002#4). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('SP1', SP, 1361,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the two `V2-B0` legs are the only failures, and line 1386 that `ratio-zero` turns no other line red; in both runs two query verdicts are also counted as failures. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('DP1', DP, 763,
+         ' ⚠ *(reworded %DATE%, %CXA%: this keyed split-mode completion on rc 0 and the skip line, which a stopped run also prints (the third site of Codex F12-007). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('LF1', LF, 89,
+         ' ⚠ *(reworded %DATE%, %CXA%: this throttled all four writes; only the chunk-boundary writes are throttled (Codex F12-013#9, F12-014#6). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('PE1', PE, 315,
+         ' ⚠ *(reworded %DATE%, %CXA%: the annotation records that three of the ten files are published, not two. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+    )
+    PLACES = (   # (file, line, sha256 of lines line-1 .. line+1)
+        (SC, 740, '1028e5b87b9c85d117befab5fcf7148039386f2786985769375e543497b8f441'),
+        (SC, 741, '6bb47b0b76ae5654cce95ffd57c4d6e693421737818948bf4dd4035216c9818c'),
+        (SC, 2017, 'd7c2a46f7ac7596eba72b39d1d8afc81e71dd71a7d69b8ad43d20a1e7d65fe7e'),
+        (SC, 2018, '4df2c51e90615f7ffb4fda0f71ad9afda2520d911d1a337ba1cf524e8e99ca79'),
+        (SC, 2037, 'a8afa17b3400ab20a9758cd8014cd8e35d7beacee24aa1f1dc68bfb740fb86fe'),
+        (SC, 2043, '417a97d8d53c4e30e8690924e4ffafa44c8d7db5b499a5f0cf66dd6e441952db'),
+        (SC, 2044, 'c79282dae58e3c0e13dd0d08e5c0e88993b8fb1cdb0fcf7d1a0b2f43a3bbd537'),
+        (SC, 2047, 'cd3f454cf02136627168d160efb4962139598489a0fbb5256a2cf99ee7fe0d46'),
+        (SC, 3543, '10f498dc9286b578e7cb81481351caa0624040815af590b437505ec118143c54'),
+        (QI, 214, 'a0bc60c39e277d75cbc3a7cc9e29d32ac920039520d2e64a0931c5586b54f0ef'),
+        (QI, 225, 'bf9e1abbb2e96befa7cf0d27548fc7abe432cf63a51fc7cb0d17695c7e026302'),
+        (QI, 226, 'e35843e8581a710463f2a1efec2cd2f99fc4a0591f8de369f0b536109ad52045'),
+        (QI, 244, 'f2e6e29c0063dbfa53ac8248a5d47db10cad86968e6a0a641d46926c102ac3de'),
+        (QI, 832, 'bb35b9b411df9840f05ad38b478e37b9e3872b2aa935a7feaf7e3e6f2e0792fa'),
+        (DV, 796, '49d29c86c22b2235edcea2a31e1280a7bdafe4d436061b98fc087299b6f42ceb'),
+        (DV, 797, '041563f455ecdce18988226640945f12a8694d1f8e0bb493f60f41898290d9b3'),
+        (DV, 798, '975ae246605355286b5bc9d439f01264c091c1d845c72916b7467dc245f51918'),
+        (DV, 806, '8aca600d9c926055f61bc8d63109558a7310c6f2915b95632e79b0fa815ed491'),
+        (DV, 1486, 'ae4aa115653a2c01a83ee17550078d433524d3e09370eac8874d517aebf10816'),
+        (DV, 1522, '46d6407a65d8c46708dbff8b6108cb71caccfc7dcdf3df44a51b6f8f94aec3fd'),
+        (SP, 1190, '77eb4918fdd8d307ea8b28cb4877cb26f8a112e2717dc1b8ec8b57a2bf894ba2'),
+        (SP, 1191, '0dcdabc62d274d5ebda16ed420ba17f71328ac295790817eabbb6a83b3b4f518'),
+        (SP, 1359, '262fcf22b094ed62c233bd439df9b335fc36bf72c0c00b82b8aefbe0196ab885'),
+        (SP, 1360, '727f8891213391b3d423731a9b7dd5bddd8472811c75147b5b5001837e6df35c'),
+        (SP, 1361, '8176f32cb8a462d8ce9bce86444d3afef503453b37b9a1fe4240aed277e3fc2f'),
+        (SP, 1386, 'b434bba84b2cd51f0b1b663701aa369867333d5f5ec247dde9bbfb750ce10f1e'),
+        (SP, 1387, '63832eadcbd8a127614bd579b5d7dac8912301177be0bbbb2b63883c1536cb23'),
+        (SP, 1677, '59a0a19d72076cc4d0da2273da28b4ad0c632fb53121f5d4c0cd3f1fac02e39a'),
+        (DP, 213, '4d641476804204d40f10be6c662f3a9490aa29afeb45b7876c3256c397077e1c'),
+        (DP, 308, 'd1a33f11a3efe8d58aac69287f3e083b52da1c41e2f793a695bff19df00202e6'),
+        (DP, 379, '087059e3cb7c1883b8c5ea3cee5664ef1c995e4fce7b0e4d0851c26a13142777'),
+        (DP, 380, '7eafdfa6a038c61479e2b542ba25243eb7421b84e35a8cfb14a2f30d6e4f4fa6'),
+        (DP, 612, '53be4d25635c62d9280738c104179adf75abcd3a66915b04dc72dabcc526746b'),
+        (DP, 619, '507eb23c6dbaf326e69c8f6ee46f036f9ba1cfdbbfeace457dc0400d5db1d735'),
+        (DP, 763, 'b9ed10a6a915708341f2643635f9eccff3683d7d4865e17aff5509b65c3ac2fc'),
+        (DP, 803, '56da43d6e633b05faa5e001467d4a8c69aef3701bf47484e92517e669eb8b4a8'),
+        (PH, 237, 'f21cac960e5bab4c1e8734d7dab5fec4bfc704fcd7271b320b3608a90a6dc563'),
+        (PH, 790, '552b906e2b5550d7dae2f7b41a925ee7b9c2b5b11f8e21ac0d7bb037afda14c1'),
+        (PH, 1028, '460c20ceddc60b36e30953d7b5220b5289bceefd71a3dc792485466c42c1de60'),
+        (PH, 1040, 'dc6f8c0e035e906fb4c04739fdb2935d5885d324abf57727c2c50e3a3e33aea5'),
+        (PH, 1058, 'ca349cc99a18581084a1393e08b1bf6876f2cad14caa40e3bb9abee54734a584'),
+        (PH, 1243, '5dfcde256dd7ba56404aaf893b520099821f17cd795d8b5077a94534f1f61a56'),
+        (LF, 86, '04fa664e295e3b3fe9078dd561d3c373e115048b9b9eeb0b537713654d6800a2'),
+        (LF, 87, '19eddc9baf6f0ee324b21e6cb706315fb7b13f4b60990d212ffdf765ae7cb552'),
+        (LF, 88, '52c6d668d5cd6ff18cf1b796ff967391b8bed7b9ae4f7f0e333ec269e9229e40'),
+        (LF, 89, '83fed361d6e95191e84af28d1eaff63f0a32bbfbeae236a2fefebf74dfca45ee'),
+        (LF, 91, '629d8574d221754cb57323b929f027e36c1623044a463e6b272ab859fd9b833d'),
+        (LF, 92, 'c44aed33064fdfbd728eae1092bc79e715fc914b3887247bf29e8dc00005a277'),
+        (LF, 94, '23a2c849ee358e7cc725042ef722c04eef873e373b1aee92e3825f18f12b20fd'),
+        (GT, 41, '7f0f0c93beba4c5305497f46bbf4c17f86ae8fa3bc914a780570e8981d394b9d'),
+        (GT, 42, '6ca1ae616a018b4ced59582ba72874d76fbdd0f46ec14bebf67ebc756852c0e8'),
+        (GT, 43, '69444a60edea9166711b68aec553b625208a5119fa7cb4f4546e558d03eac4b3'),
+        (CA, 44, '5c059638671c0d7692fd07e682ce7c824af4252203cb32d8b033521b51432507'),
+        (LR, 19, '740c1ee8fa92d4c2036a64f838bc7301b56c61f6c7e80efec7294405408e437d'),
+        (LR, 20, '727ddc095b3159b6320141e4f750376cd962ae406a6c8a9fc8c1438a6512a17c'),
+        (LR, 78, '5cadd9e113b3b07f2e41f3da5bbcc8d0c98862f785e84a54fe0a131f36501603'),
+        (LR, 79, 'feb50de77b2898611c72176e8584103057d2049c1f68c36d82112ba44764f648'),
+        (LR, 358, '94f61ad0f756c889217b768118e6b12672da3821a2f7204fbd5c7c8e1f2881a9'),
+        (PE, 315, '7fe0e26e2a9d4a358812094bca1402da47d203bc8a2c4f8270fa703a9cf6749c'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — twenty-seven findings on eleven documentation pages',
+         '62e0f0ad8e850d538d2049ac53f56cb91005ccf630e6a7c6c5a139be1f8fdfb8'),
+        (HIST, '## %DATE% — twenty-seven findings on eleven documentation pages',
+         '9bcbcf368a9a9ae961c747a6aab1414491ac26c1d41305d5273c930432bde008'),
+    )
+    STATE = 'A'
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        pages = {rel: tree[rel] for rel in self.PAGES}
+        for fid, rel, ln, note in self.NOTES:
+            note = self._fill(note)
+            if self.STATE == "A":
+                lines = tree[rel].split("\n")
+                if tree[rel].count(note) != 1 or ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE %s of %s line %d is not there once, on its line" % (fid, rel, ln))
+                pages[rel] = pages[rel].replace(note, "")
+            else:
+                flat = " ".join(tree[self.LEDGER].split())
+                if flat.count(" ".join(note.split())) != 1:
+                    P.append("NOTE %s of %s line %d is not recorded once in the ledger" % (fid, rel, ln))
+        for fid, rel, old, new, n in self.FIXES:
+            new = self._fill(new)
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if pages[rel].count(old) != new.count(old) * n:
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        lf = pages[self.LF].split("\n")
+        i = self.ROW_LINE - 1
+        if any(pages[self.LF].count(r) != 1 for r in self.ROWS) or len(lf) < i + 3 \
+                or tuple(lf[i:i + 3]) != self.ROWS or lf[i - 1] != self.ROW_AFTER:
+            P.append("ROWS are not there once each, in order, after the f1c5_build.ckpt row of %s" % self.LF)
+        for split, joined in self.JOINS:
+            if pages[self.LF].count(joined) != 1 or pages[self.LF].count(split):
+                P.append("JOIN: %r is not there once, or its split form is back" % joined[:40])
+        if self.STATE == "B":
+            for rel in self.PAGES:
+                if self.CXA in tree[rel]:
+                    P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0, nth=1):
+        """Replace the nth occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = start - 1
+        for _ in range(nth):
+            i = tree[rel].find(old, i + 1)
+            self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            def r(t, rel=rel, old=old, new=new):
+                new = self._fill(new)
+                self.assertIn(new, t[rel], "mutant precondition: new text not found in %s" % rel)
+                t[rel] = t[rel].replace(new, old)
+            M.append(("R%02d" % k, r))
+        M.append(("R%02d" % (len(self.FIXES) + 1), lambda t: self._rep(t, self.DP, "83 GiB (89 GB)", "83 GB", 0, 3)))
+
+        def w01(t):
+            for row in self.ROWS:
+                self._rep(t, self.LF, row + "\n", "")
+            for split, joined in self.JOINS:
+                self._rep(t, self.LF, joined, split)
+        M.append(("W01", w01))
+
+        def w02(t):
+            for split, joined in self.JOINS:
+                self._rep(t, self.LF, joined, split)
+        M.append(("W02", w02))
+
+        def w03(t):
+            lines = t[self.LF].split("\n")
+            i = self.ROW_LINE - 1
+            self.assertEqual(lines[i], self.ROWS[0], "mutant precondition: the first row is not on its line")
+            lines[i - 1], lines[i] = lines[i], lines[i - 1]
+            t[self.LF] = "\n".join(lines)
+        M.append(("W03", w03))
+        M.append(("V01", lambda t: self._rep(t, self.SC, "**nineteen** distinct", "**eighteen** distinct")))
+        M.append(("V02", lambda t: self._rep(t, self.QI, "5 IN, 5 RIDER/partial", "5 IN, 4 RIDER/partial")))
+        M.append(("V03", lambda t: self._rep(t, self.SP, "run, 4 failure(s)`.", "run, 5 failure(s)`.")))
+        M.append(("V04", lambda t: self._rep(t, self.SP, "defines twelve `--atlas-*`", "defines eleven `--atlas-*`")))
+        M.append(("V05", lambda t: self._rep(t, self.LR, "code on 496 orderings", "code on 495 orderings")))
+        M.append(("V06", lambda t: self._rep(t, self.CA, "| the 17 `.lean` sources", "| the 16 `.lean` sources")))
+        M.append(("V07", lambda t: self._rep(t, self.DP, "83 GiB (89 GB)", "83 GiB (88 GB)", 0, 2)))
+        M.append(("V08", lambda t: self._rep(t, self.PE, "So **seven** of the ten", "So **eight** of the ten")))
+        M.append(("V09", lambda t: self._rep(t, self.DP, "merge of about 5.5 hours", "merge of about 3 hours")))
+        M.append(("V10", lambda t: self._rep(t, self.LR, "minus the 6 other pairs", "minus the 10 other pairs")))
+
+        def s01(t):
+            t[self.DV] = "\n" + t[self.DV]
+        M.append(("S01", s01))
+        F = {f[0]: f for f in self.FIXES}
+        M.append(("O01", lambda t: t.__setitem__(self.DV, t[self.DV] + F["DV1b"][2] + "\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.SC, t[self.SC] + F["KL1d"][2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.DV, "it is written at two points only (Codex",
+                                                 "it is written at three points only (Codex")))
+            N = {n[0]: n for n in self.NOTES}
+            M.append(("N02", lambda t: self._rep(t, self.PE, self._fill(N["PE1"][3]), "")))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.CA, t[self.CA] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "it is written at two points only (Codex", "it is written at three points only (Codex", i)
+            M.append(("N02", n02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "2,772,506,921 records", "2,772,506,922 records", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**Statements the tree contradicts (", "**Statements the tree contradict (", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nDOCS4FIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SC, 300, lambda l: l + " later")                        # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.CA] = t[self.CA] + "A later line.\n"                               # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestDocsSweep4KL1ToPE1
+
 # Neighbour mutants for TestQ1254AnalyzeScope560T, listed before the class. Each is made in memory, on a copy:
 #   M1  a new sentence put back to its old wording              -> that place and its line (with the line's inventory rows; in state A its note)
 #   M2  a new sentence moved to another line of its file        -> that place and its line

@@ -234,7 +234,7 @@ For each within-pair distance d, remaining `budget[d]` must be ≥ count of unpl
 - sha changed: yes (v2 lineage forks at this commit)
 
 ### Sha gate
-- result: solution-set inclusion validated via `solve --verify-superset` (no v1 records absent from v2 output at 100M)
+- result: solution-set inclusion validated via `solve --verify-superset` (no v1 records absent from v2 output at 100M) ⚠ *(Correction 2026-12-24: no `--verify-superset` subcommand is in `solve.c` at `bf58c65` or at any commit of this repository — `git log --all -S'verify-superset' -- solve.c` prints nothing. The comparison tool was not published, so this gate is operator-attested (see the Access boundary). The inclusion is re-measured by set intersection at 1B and 10B in the 2026-05-18 #80a/#85/#86 entry below.)*
 - canonical-level 1B K-pilot (task #80a in tracker): not yet run as a separate validation
 
 ### Notes
@@ -787,7 +787,7 @@ Multiple variants reproduced previously-registered shas, validating methodology:
 - 100M v1_C5_only: `47dac6cb…` ✓ matches in-source documented
 - 100M v1_C5_C3: `98b8c0ef…` ✓ matches in-source documented
 - 100M v2 (current): `56487ab5…` ✓ matches current selftest baseline
-- 100B v1_baseline: `f1709ab0…` ✓ matches commit 906f33b registered 100B canonical
+- 100B v1_baseline: `f1709ab0…` ✓ matches commit 906f33b registered 100B canonical *(2026-12-24: `906f33b` is not in this repository; the sha is recorded in HISTORY.md, "Re-derived sha" / "Expected (registered canonical)")*
 - 100B v1_C5_only: `de28fea6…` ✓ matches commit 2ec4c30 registered 100B v2 sanity sha
 
 ### Why the gap grows sub-canonical, then collapses
@@ -1025,7 +1025,7 @@ The table below summarizes what's measured so far. Numbers in brackets are the e
 | #72 bitset domain | +8.7% per-thread (1.09×) at 1B [#72] | preserving | shipped |
 | #68 C5 feasibility | **+68.6% records at 100M** [#68] | forking (v2 lineage starts) | shipped |
 | #67 mid-walk C3 | +1.86% records at 100M / +2.58% at 100B [#67] | forking | shipped |
-| #70 C3 optimistic-completion | +0.35% records at 100M (over #67) [#70] | forking | shipped |
+| #70 C3 optimistic-completion | +0.35% records at 100M (over v1+C5+#67; see the 2026-08-30 correction under #70) [#70] | forking | shipped |
 | #46 AVX-512 | **0.9963× ≈ zero (statistically null)** [#46] | preserving | **CLOSED — null result** |
 | #71 C2 lookahead | **−10.7% — REVERTED** [#71] | preserving | NO-SHIP |
 | LTO (v6d) | +2.53% per-thread [LTO] | preserving | shipped |
@@ -1037,7 +1037,7 @@ The table below summarizes what's measured so far. Numbers in brackets are the e
 **Resolved gaps (this section was 5 TBDs before re-evaluation 2026-05-18; all closed by EOD):**
 - AVX-512 (#46): closed at zero via commits `b26cd9b` (REVERT) and `0783d52` (definitive 1T bench).
 - #68 perf delta: +68.6% records at 100M (from commit `bf58c65` body).
-- #70 perf delta: +0.35% over #67 at 100M (from commit `7b5ff6d` body).
+- #70 perf delta: +0.35% over v1+C5+#67 at 100M *(relabelled 2026-12-24, as under #70)* (from commit `7b5ff6d` body).
 - Selftest sha ladder: verified directly against current build, matches the published canonical.
 - **PGO 1T (#78)**: v3 rerun on confirmed-healthy host gives **6.5% speedup, byte-identical sha at 1T** (Build B and Build C both `f3a3e68c…`). PGO is sha-preserving and shippable. The 4.8% from the v2 retry was a lower bound on a less-validated host; 6.5% is the definitive number.
 
@@ -1055,7 +1055,7 @@ The table below summarizes what's measured so far. Numbers in brackets are the e
 - Both shas reproducible at byte level; v1 ⊆ v2 inclusion verified at canonical level
 
 **Speedup vs ship-decision matrix:**
-- Pure speed (sha-preserving): #72 (+9%), AVX-512 (TBD), LTO (+2.5%), PGO (+4.8%) — all shippable, compose multiplicatively
+- Pure speed (sha-preserving): #72 (+9%), AVX-512 (TBD), LTO (+2.5%), PGO (+4.8%) — all shippable, compose multiplicatively **⚠ Correction (2026-12-24):** this line was not brought up to date with the table above it. AVX-512 is closed at zero (not TBD), the PGO figure this section calls definitive is +6.5% (not +4.8%), and the multiplicative composition was measured and did not hold (2026-05-25 entry).
 - Budget efficiency (sha-forking): #67 (+2.6% records/budget), #68 + #70 (bundled in v2 +4.8% records/budget) — required new canonical anchor
 - Rejected: #71 (-10.7% — instructive loss, kept in lineage as cautionary tale)
 
@@ -1240,7 +1240,7 @@ This entry is a course-correction on the earlier `#78 PGO` entry (+6.5%) and the
 ### Within-bench variance
 
 - v1: spread 105s (4.6%)
-- v3: spread **340s (15.1%)** — much noisier; PGO-optimized inner loops appear more sensitive to neighbor-induced cache pressure on shared Spot hosts
+- v3: spread **340s (15.1%)** — much noisier; PGO-optimized inner loops appear more sensitive to neighbor-induced cache pressure on shared Spot hosts **⚠ Correction (2026-12-24):** both 2026-05-24 benches ran on regular (non-Spot) capacity (Setup above; "Compute used" in each entry). The references to Spot hosts here, in open question 3 and in the 2026-05-25 audit (reason 1's variance remark and lesson 4) are therefore not an explanation of the spread; the spread itself is as measured.
 
 ### Sha gate
 

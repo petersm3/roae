@@ -38,9 +38,9 @@ the ladders. In the same spirit as the companion spec: **if anything here
 fails to match bytes on disk, that mismatch is a finding — report it, do not
 patch around it.**
 
-Note on timing: at this writing no full-scale g or t ladder exists on disk
-(the modules are written-and-gated on `v4-compiler`, which launches nothing).
-The spec therefore precedes the artifacts, which is the correct order.
+Note on timing: this specification was written (2026-07-24) before any full-scale g or t ladder existed on disk;
+the full-31 ladders were built afterwards (sizes in §Stored domains and in TR-12).
+The spec therefore preceded the artifacts, which is the correct order.
 
 ## What the two ladders are (semantics)
 

@@ -210,7 +210,7 @@ Don't reflexively right-size for a single-thread phase and then run a multi-core
 
 The memory-budget rule above tells you when verify.py won't OOM. It doesn't tell you when verify.py will be slow due to disk contention. These are separate failure modes.
 
-**Empirical finding from T9+d phase 9 (2026-05-10):** scaling `verify.py --jobs N` from 16 (a 16-core VM) to 128 (a 128-core VM) on the SAME HDD-backed disk did NOT yield 8× speedup. Aggregate disk read collapsed from ~9.9 MB/s on the 16-core VM (--jobs 16) to ~15 MB/s on the 128-core VM (--jobs 128) — only 1.5× improvement vs CPU-parallel projection of 8×.
+**Empirical finding from T9+d phase 9 (2026-05-10):** scaling `verify.py --jobs N` from 16 (a 16-core VM) to 128 (a 128-core VM) on the SAME HDD-backed disk did NOT yield 8× speedup. Aggregate disk read rose only from ~9.9 MB/s on the 16-core VM (--jobs 16) to ~15 MB/s on the 128-core VM (--jobs 128) — only 1.5× improvement vs CPU-parallel projection of 8×.
 
 **Root cause:** an HDD-backed disk does ~80 random IOPS. With 128 workers reading from 128 disjoint file offsets simultaneously, the disk spends most of its time seeking. Per-worker read rate degrades from ~0.62 MB/s (at N=16) to ~0.12 MB/s (at N=128) — a 5× per-worker slowdown.
 
@@ -305,7 +305,7 @@ wrong for merge-time *compute*. Empirical data point from the 2026-04-18
 
 | What | Value |
 |---|---|
-| Input | 56,404 sub_*.bin shards, 83 GB, 2.77B records |
+| Input | 56,404 sub_*.bin shards, 83 GiB (89 GB), 2.77B records |
 | Disk | HDD-backed, 300 GB, ~60 MB/s throughput cap |
 | Merge mode | `SOLVE_MERGE_MODE=external` (4 GB chunks) |
 | Phase 1 (read shards, sort chunks, write temp files) | ~6-7 min per 4 GB chunk × 20+ chunks ≈ 2-3 hours |
@@ -377,7 +377,7 @@ External merge is forced; running external on HDD at that scale projects to
 **5h 25m 38s** measured (§100T and beyond).
 
 **Why a temporary disk.** The SSD exists only for the merge: a 512 GB
-disk for a 2-hour 10T merge, a 2 TB disk for a 3-hour 100T merge. It is
+disk for a 10T merge of under an hour, a 2 TB disk for a 100T merge of about 5.5 hours. It is
 destroyed the moment the merge completes, so nothing is left
 provisioned afterward. That's why this is the right pattern instead
 of permanently moving the data disk to an SSD-backed tier, which would
@@ -609,14 +609,14 @@ term, but by a ratio you should *measure* on a pilot run rather than assume.
 
 An earlier revision of this rule said "effectively 2× the final output size".
 That is wrong at d3 scale and this document's own measurements refute it: the
-2026-04-18 10T d3 re-merge (§Disk tier matters) read **56,404 shards, 83 GB,
+2026-04-18 10T d3 re-merge (§Disk tier matters) read **56,404 shards, 83 GiB (89 GB),
 2.77B pre-dedup records** against a ~24 GB `solutions.bin` — the shards alone
 are ~3.5× the output, so the shard term dominates and "2× output" under-sizes
 the disk before the merge writes a byte.
 
 | Budget | Pre-dedup input (raw) | Est. `solutions.bin` | Disk size (raw-safe) |
 |---|---|---|---|
-| 10T | 2.77B records, **83 GB measured** | ~24 GB | **~160 GB** |
+| 10T | 2.77B records, **83 GiB (89 GB) measured** | ~24 GB | **~160 GB** |
 | 100T | 13.83B records, **443 GB measured** (§100T and beyond) | 109.8 GB measured | **~830 GB** |
 | 1000T | ~138B records, ~4.4 TB (linear extrapolation from 100T; measured 10T→100T growth was 5.0× per 10×, so this is an upper bound) | ≥337 GB (the 560T canonical already holds 10,525,271,997 records = 337 GB); ~0.5 TB at the α≈0.67 fit in [CANONICAL_HASHES.md](CANONICAL_HASHES.md) | **~7.5 TB** |
 
@@ -760,7 +760,7 @@ The hash table guarantees zero silent drops at any scale. If a resize fails
       allocates for all input records.]**
 - [ ] `run_id.txt` written after the stale-state wipe and before solver start (compare, wipe, then write — the order of the worked example in §Deployment lifecycle). ⚠ *(Corrected 2026-09-25, Q-763: this read "write BEFORE wipe, not after"; an ID written before an interrupted wipe makes the next launch skip the wipe.)*
 - [ ] Monitor started **as a separate process** and verified with `pgrep`
-- [ ] Monitor completion-detection signal matches what the solver actually emits **in the mode being run**: the `solve_results.json` status field in single-VM (bundled-merge) mode; in split mode (`SOLVE_SKIP_AUTOMERGE=1`) that file is never written on the enum VM — key on rc=0 + the `skipping bundled merge` line + shard/manifest state, or the supervisor's done/fail markers (§Completion and archival)
+- [ ] Monitor completion-detection signal matches what the solver actually emits **in the mode being run**: the `solve_results.json` status field in single-VM (bundled-merge) mode; in split mode (`SOLVE_SKIP_AUTOMERGE=1`) that file is never written on the enum VM — key on rc=0 + the whole-line `ENUM_RUN=FINISHED` after the `skipping bundled merge` line (a stopped run prints the skip line too, with `ENUM_RUN=STOPPED`) + shard/manifest state, or the supervisor's done/fail markers (§Completion and archival) ⚠ *(reworded 2026-12-24, CX-37L-H: this keyed split-mode completion on rc 0 and the skip line, which a stopped run also prints (the third site of Codex F12-007). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
 - [ ] Post-completion gates configured: `--verify` pass + hash-drop count == 0
 - [ ] Sub_*.bin integrity check enabled on eviction resume: `gzip -t` passes and the **decompressed**
       length is a multiple of 32 (`gzip -dc sub_X.bin | wc -c`); on a `SOLVE_COMPRESS=0` raw shard, the file
@@ -800,7 +800,7 @@ Adapt names, regions, and SKUs to your environment. All commands assume
    ```
 
    Size depends on workload — size it from the **inputs** per §Disk sizing for
-   two-phase: a depth-3 10T enumeration measured **83 GB** of `sub_*.bin` shards
+   two-phase: a depth-3 10T enumeration measured **83 GiB (89 GB)** of `sub_*.bin` shards
    plus ~24 GB of `solutions.bin` (§Disk tier matters), i.e. ~160 GB raw-safe;
    100T measured 443 GB of shards (~830 GB raw-safe). *(This step previously
    said `--size-gb 64` with "~23 GB" of shards — the 2026-04-14 bugfix-era

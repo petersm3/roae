@@ -1187,8 +1187,8 @@ solve.py --kc-class-swap-detect --atlas ATLAS.json [--alpha A] [--exact]
 ```
 
 🔴 **Its argv is split off BEFORE `argparse` runs, deliberately.** The detector takes `--atlas`, and
-this module defines nine `--atlas-*` flags; argparse **abbreviation matching** makes a bare
-`--atlas` ambiguous against all nine, and `nargs=REMAINDER` does not prevent it. Measured during the
+this module defines twelve `--atlas-*` flags (nine at the fold); argparse **abbreviation matching** makes a bare
+`--atlas` ambiguous against all of them, and `nargs=REMAINDER` does not prevent it. Measured during the
 fold: the first wiring produced `error: ambiguous option: --atlas could match --atlas-queries, ...`
 — a detector unreachable through its own documented interface. `tests.py` pins the intercept.
 
@@ -1356,9 +1356,9 @@ from. Every V1/V2/V5/Q6 gate was HORIZONTAL — it sums one layer across classes
 and compares to `N_total`, and a swap inside a layer preserves that sum.
 Two VERTICAL legs (`V2-B0`, Q-314 item 3) now sum one class DOWN the layers and
 catch it with no walks at all. MEASURED on the n=9 atlas: under
-`--atlas-fault v2-class-swap` with no `--atlas-walks`, the two `V2-B0` legs are
-the **only** failures — every pre-existing gate stays green, which is what makes
-them new coverage rather than a second opinion.
+`--atlas-fault v2-class-swap` with no `--atlas-walks`, the two `V2-B0` legs were
+the **only** failures when they were added — every pre-existing gate stays green, which is what makes
+them new coverage rather than a second opinion. Since 2026-09-26 the run also counts two query verdicts as failures: `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` (the same two legs) and `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)` (a separate check), so it ends `19 gate(s) run, 4 failure(s)`. ⚠ *(reworded 2026-12-24, CX-37L-H: this said the two `V2-B0` legs are the only failures, and line 1386 that `ratio-zero` turns no other line red; in both runs two query verdicts are also counted as failures. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
 
 🔴 **WHAT "diffed" COVERS, EXACTLY.** This paragraph said "diffed **cell by
 cell**" without qualification, and **that was false as written until
@@ -1383,8 +1383,8 @@ the wiring at each emit site is gated, not just the formatter) by integer
 long division at 17 significant digits and compared as a digit string; the
 Q6 `argmax`/`argmin` integers are recomputed the same way, and at reduced
 n the King Wen placeholders must read `-1`. The oracle shares no code with
-`_atlas_f`. `--atlas-fault ratio-zero` turns exactly those five gates red
-and no others; `scripts/q422_ratio_columns_gate.sh` (wired into
+`_atlas_f`. `--atlas-fault ratio-zero` turns exactly those five gate lines red (four without `--atlas-q3-trace`, which the Q3 `p` gate needs) and no other gate line;
+the query verdicts `TR12_Q6_EXTREMES` and `TR12_RATIO_COLUMNS` written by the same run also read `FAIL:<reason>` and are counted in the failure total; `scripts/q422_ratio_columns_gate.sh` (wired into
 `scripts/tr12_repro_gate.sh`) pins that, kills six mutants including
 `_atlas_f → "0"` itself, and refuses to pass against a tree without the
 oracle. **Still not covered:** the `kw_p` / `kw_class_pct` recomputation
@@ -1674,7 +1674,7 @@ python3 solve.py --tr8-dof-merge out/
 | **Role** | KW as a fixed sequence (29 analysis sections; 28 statistical + the theorem-backed `--parity`) | Constraint-structure analyses, ground truth, P2/P3 pipelines | Canonical enumeration of the C1–C5 space |
 | **Reference** | [ROAE_PY_CLI.md](ROAE_PY_CLI.md) | this doc | [SOLVE_C_CLI.md](SOLVE_C_CLI.md) |
 | **Scale** | single sequence | single sequence + population post-processing | up to 560T-node canonical runs |
-| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes). Outside P2, two more modes need `numpy`: `--keystone-analysis` and `--v3-spectrum`. `--branch-yield-report` needs no third-party module. | gcc, pthread, sha256sum |
+| **Deps** | Python 3 stdlib (+ optional export deps) | Python 3 (+ `numpy`/`pyarrow` for P2; `matplotlib` for `--bivariate`; `scikit-learn` for the joint-density / stratified modes). Outside P2, two more modes need `numpy`: `--keystone-analysis` and `--v3-spectrum`. `--branch-yield-report` needs no third-party module. | gcc with OpenMP (`-fopenmp`, required), pthread, zlib, sha256sum |
 
 `solve.py` is the **ground-truth authority**: `solve.c`'s ports of F4′, F6, the
 registry rules and the Davis / Van den Berghe candidates are gated two-language

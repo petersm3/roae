@@ -14763,3 +14763,22 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestCiteFixTR7TR1Siblings` pins both changes, the entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Text of the two pages and the revision row by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — twenty-seven findings on eleven documentation pages: gate counts, skip rows, a build-time claim, a manifest schedule, verdict shapes, a completion signal, a throttle, an escrow count, and smaller items
+
+- **Statements the tree contradicts (CX-37L-H; KL1, QI2, DV1 to DV4, SP1, DP1, LF1, PE1).** SOLVE_C_CLI.md now counts
+  nineteen gate families in the `--kc-scan` tail, fourteen of them in the atlas's `gates` object. QUERY_INVENTORY.md
+  no longer says that every skip row is keyed to the pinned skip set; two of its rows now run. DEVELOPMENT.md no
+  longer says that `solve.c` embeds the build time, that the shard manifest is written after each flush, that every
+  `d5_*` gate prints only PASS or FAIL, or that the Q7 witness leg is a skip (the four were charged earlier by OpenAI
+  Codex). SOLVE_PY_CLI.md counts the two query verdicts a fault turns red. DEPLOYMENT.md's checklist keys split-mode
+  completion on `ENUM_RUN=FINISHED`. F1C5_LAYER_FORMAT.md throttles only the chunk-boundary writes.
+  PREREGISTRATION_ESCROW.md gains an annotation: three of the ten escrowed files are published, not two.
+- **Smaller items (CX-37L-H; KL2, QI1, QI3, SP2, SP3, DP2 to DP4, PH1 to PH4, LF2, GT1, CA1, LR1, LR2).** No CI is
+  claimed; a private document's name is replaced; counts, units and verbs are fixed; PERFORMANCE_HISTORY.md gains
+  dated markers under its append-only contract, one of them for a tool that no commit of this repository holds;
+  F1C5_LAYER_FORMAT.md lists three more run files.
+- **Tests.** `TestDocsSweep4KL1ToPE1` is new and is exact pins, with in-memory neighbour mutants and controls; it
+  fails on the parent tree.
+- No page's line count changes. No canonical sha, count, verdict or theorem changed. Findings and the new text by
+  Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

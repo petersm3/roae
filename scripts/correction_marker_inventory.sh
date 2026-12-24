@@ -667,13 +667,15 @@ REVIEWED = {
         ('2', 'reviewed:bullet-above-still-carries-the-withdrawn-5.6T-days-derivation'),
     ('documentation/PERFORMANCE_HISTORY.md', '7b2509beaa95'):
         ('2', 'reviewed:bullet-above-still-lists-King-Wen-beside-the-gated-checks'),
+    ('documentation/PERFORMANCE_HISTORY.md', '9cead3e10406'):  # added 2026-12-24, CX-37L-H (Fable docs sweep 4, PH1): the #68 sha-gate bullet's dated marker
+        ('2', 'reviewed:bullet-still-credits-the-unpublished-verify-superset-tool'),
     ('documentation/PERFORMANCE_HISTORY.md', 'e459f31d3a93'):
         ('2', 'reviewed:bullet-above-still-says-checkpoint-is-the-sole-resume-input'),
     ('documentation/QUERY_INVENTORY.md', '099315cf46f4'):
         ('1', 'reviewed:cell-already-names-the-landed-consumer'),
     ('documentation/QUERY_INVENTORY.md', '5153589a8057'):
         ('1', 'reviewed:item-already-reads-priced-and-declined'),
-    ('documentation/QUERY_INVENTORY.md', '48bcbad36931'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands); re-keyed 2026-11-24, Q-1169 (was f6d6a86e800e; the Q4a/c row, broken across three lines, joined onto one; verdict re-read, stands)
+    ('documentation/QUERY_INVENTORY.md', 'd153adb6d660'):  # re-keyed 2026-10-17, push group G4 (line edited; verdict re-read, stands); re-keyed 2026-11-24, Q-1169 (was f6d6a86e800e; the Q4a/c row, broken across three lines, joined onto one; verdict re-read, stands); re-keyed 2026-12-24, CX-37L-H (was 48bcbad36931): a private document's name elsewhere on the line was replaced by a description; the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:stale-narrowing-is-already-struck-through'),
     # re-keyed batch 35 (was 85bc4c72984a): only a line-number cite on the line moved; re-read, same verdict.
     ('documentation/QUERY_INVENTORY.md', 'cf2bca4dc9eb'):

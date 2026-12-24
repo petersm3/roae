@@ -737,8 +737,8 @@ python3 solve.py --extended-selftest <path-to-solve-binary>  # bare "solve.py" u
 A `solve.py` command (the `extended_selftest` function in solve.py) — **not** a `solve`
 C subcommand; `solve --extended-selftest` is not dispatched by the binary.
 Runs the 9-subtest harness covering single-thread / multi-thread / different
-node limits / clean and resumed runs. Stricter than `--selftest`. Used in CI
-and pre-merge gating. *(2026-10-01, Codex R12b #16: subtest 1 now also compares the three agreeing shas with the canonical selftest sha `403f7202…`, as its docstring always said; before that it checked only that the three paths agreed with one another, so a regression common to all three passed.)* *(2026-12-14, Codex F12-009#7: subtests 2 and 3 now also compare their 200M single-shot shas with the reference recorded in [CANONICAL_HASHES.md](CANONICAL_HASHES.md); before that the four 200M shas were compared only with each other.)*
+node limits / clean and resumed runs. Stricter than `--selftest`. It is a regression suite to run by hand
+before a change to the DFS, resume or merge code; no gate script in this repository runs it. *(2026-10-01, Codex R12b #16: subtest 1 now also compares the three agreeing shas with the canonical selftest sha `403f7202…`, as its docstring always said; before that it checked only that the three paths agreed with one another, so a regression common to all three passed.)* *(2026-12-14, Codex F12-009#7: subtests 2 and 3 now also compare their 200M single-shot shas with the reference recorded in [CANONICAL_HASHES.md](CANONICAL_HASHES.md); before that the four 200M shas were compared only with each other.)*
 
 ### --compare-depth-profile (solve.py only)
 
@@ -2014,8 +2014,8 @@ identity `t(root) == sum_k fmass[k]` is skipped, `gate_fails` stays 0, and the a
 recipe in `VERIFY.md`. *(2026-10-01, Q-533 and Q-320 item 3: `--kc-scan`, whole-run and `--kc-layers` chunk mode, now removes a pre-existing regular-file OUT before it opens any ladder, the rule `--kc-scan-merge` has followed since 2026-09-04, so a failed run no longer leaves the previous run's atlas or chunk standing under OUT; a measurement run still never touches OUT. A ladder that fails to open now prints `KC_SCAN=FAIL` (`KC_SCAN_CHUNK=FAIL` in chunk or measurement mode), as `--kc-layers` given without its two values does; both used to exit 2 with no verdict token. Q-326 item 6: `--kc-scan` and `--kc-scan-merge` now refuse an f/g pair whose n, start exit, pair-table hash or budget differ, with exit 2, a stderr line naming each field and `KC_SCAN=FAIL` / `KC_SCAN_MERGE=FAIL`. They used to bind only n and the total, which two ladders over different pair tables can share.)*
 
 **The atlas `gates` object — what it advertises, and what it does not.** `kc_h_scan_tail` runs
-**twelve** distinct gate families; the JSON advertises **seven** of them (four until 2026-09-08).
-The seven, in emission order, with the invariant each asserts:
+**nineteen** distinct gate families; the JSON advertises **fourteen** of them. ⚠ *(reworded 2026-12-24, CX-37L-H: this said twelve gate families, seven of them advertised; the atlas carries fourteen `gates` keys besides `fails`, and with the five unadvertised families the tail runs nineteen, each counted in `gate_fails`. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+The fourteen, in emission order (the last seven share one table row), with the invariant each asserts:
 
 | key | invariant asserted |
 |---|---|
@@ -2034,17 +2034,17 @@ meaningful when `flow` is itself the tampered value. Until 2026-09-08 the two ro
 checked only at n=9 inside `--kc-scan-selftest` and **nowhere in the path that attests full-31**;
 the column invariant did not exist.
 
-🔴 **Seven is not completeness, and the object must not be read as a census.** Five further gate
+🔴 **Fourteen is not completeness, and the object must not be read as a census.** Five further gate
 families run in the tail and reach the JSON only through `fails`:
 `t-recursion prefix total != f-ladder layer masses`, `branch <i> leaves != g mass`,
 `branch <i> t == 0 (t-ladder domain defect)`, `1 + sum of branch t != t(root)`, and
 `t-ladder != small-n direct recursion`. Three of those five — the first, the second and the last —
 are guarded by the direct t recursion, which the tail attempts only when `N <= 2^27`, so **at n=31
 they do not run at all**; the other two run whenever `--kc-tdir` is given. Any failure among the
-twelve increments `gate_fails`, and `gate_fails` is what `fails` reports. The object is therefore
+nineteen increments `gate_fails`, and `gate_fails` is what `fails` reports. The object is therefore
 **coarse but never false-positive**: by the emitter's standing convention every advertised field
 except `t_root_eq_f_layer_sum` collapses to the string `"see fails"` the moment *any* gate failed, including one it does not name; `t_root_eq_f_layer_sum` reports its own check (`true` while that identity holds, whatever else failed), and the two raw-frame keys read `"not-emitted"` without the raw frame. *(2026-11-14, Codex final review F12-024#21: this said every field collapses)*
-Read `fails` first; the seven keys say which invariants were *asserted*, not how many exist.
+Read `fails` first; the fourteen keys say which invariants were *asserted*, not how many exist.
 
 🔴 **There is deliberately NO vertical `quotient_marginal` gate, and adding one would be
 mathematically wrong.** The symmetric-looking counterpart `sum over layers of qmarg[k][q]` has no
@@ -3540,7 +3540,7 @@ External cleanup is not required but is a disk-hygiene best practice.
   hardware and region without qualification.)*
 - Canonical sha256 anchors are recorded in
   [CANONICAL_HASHES.md](CANONICAL_HASHES.md). The selftest sha
-  `403f7202…` MUST be preserved by every commit; CI fails otherwise.
+  `403f7202…` MUST be preserved by every commit; the pre-push gate (`scripts/pre_push_compile_gate.sh`: compile + `--selftest` sha) fails otherwise.
 - `--verify` is a constraint check, not a sha check — it tests
   that the file's records satisfy the spec, regardless of which
   solver produced them.

@@ -204,6 +204,7 @@ documentation/DEPLOYMENT.md	296	marker	Corrected	3	CITATION LINE GATE,GATE 2c	ga
 documentation/DEPLOYMENT.md	544	marker	CORRECTED	1	-	reviewed:following-sentences-already-explain-merge-takes-no-arguments	4a49a542d6ee
 documentation/DEPLOYMENT.md	758	marker	CORRECTED	1	-	reviewed:box-already-sizes-from-pre-dedup-records	c108685b1733
 documentation/DEPLOYMENT.md	761	marker	Corrected	1	-	reviewed:item-already-reads-wipe-then-write	d79088c2324b
+documentation/DEPLOYMENT.md	763	ledger-link	CORRECTION	n/a	-	not-a-marker	2eda866f207e
 documentation/DEPLOYMENT.md	767	marker	CORRECTED	1	-	reviewed:item-already-checks-decompressed-length	a6887a7e7e96
 documentation/DEPLOYMENT.md	1103	marker	CORRECTED	1	-	reviewed:table-already-carries-1820-s	043dad8683eb
 documentation/DESCRIPTION_LENGTH.md	89	marker	CORRECTED	1	-	reviewed:bare-registry-key-tag;following-sentences-carry-the-correction	a4a692a42886
@@ -214,11 +215,15 @@ documentation/DEVELOPMENT.md	62	narration	now reads	1	-	reviewed:narration-insid
 documentation/DEVELOPMENT.md	178	ledger-link	CORRECTION	n/a	-	not-a-marker	7ff63e123482
 documentation/DEVELOPMENT.md	735	narration	now reads	1	-	reviewed:ordinary-present-tense-prose;not-a-correction-note	cdb2a142c870
 documentation/DEVELOPMENT.md	755	narration	now reads	2	-	reviewed:the-dated-note-is-what-says-the-rest-of-the-row-predates-the-Q-317-change	ad03ebd98448
+documentation/DEVELOPMENT.md	798	ledger-link	CORRECTION	n/a	-	not-a-marker	fdd20b5cab60
+documentation/DEVELOPMENT.md	806	ledger-link	CORRECTION	n/a	-	not-a-marker	9ee46809f573
 documentation/DEVELOPMENT.md	1043	marker	CORRECTED	1	-	reviewed:text-already-says-size-equals-stored-size	8c79421519c1
 documentation/DEVELOPMENT.md	1093	marker	Corrected	1	-	reviewed:dated-note-CX-37G-N;the-row-already-gives-the-two-commands	6c62fe5e11b1
 documentation/DEVELOPMENT.md	1195	marker	Corrected	1	-	reviewed:text-already-separates-count-matching-and-set-matching-K	d4dcb7a62cd6
 documentation/DEVELOPMENT.md	1272	ledger-link	CORRECTION	n/a	-	not-a-marker	9d2b26a1da33
+documentation/DEVELOPMENT.md	1486	ledger-link	CORRECTION	n/a	-	not-a-marker	3e4e81a275ab
 documentation/DEVELOPMENT.md	1503	marker	CORRECTED	2	-	reviewed:sentence-above-still-says-proc-self-exe;the-marker-carries-the-fix-and-pre-fix-WARN-path	79ba53ed0166
+documentation/DEVELOPMENT.md	1522	ledger-link	CORRECTION	n/a	-	not-a-marker	4af8ad8987b9
 documentation/DEVELOPMENT.md	1615	marker	CORRECTED	1	-	reviewed:row-already-reads-proc-pid-exe	50ebb2e9e5a5
 documentation/DEVELOPMENT.md	1629	marker	Corrected	1	-	reviewed:bullet-already-reads-Zen-5-family-and-gives-both-means	858136639b74
 documentation/DEVELOPMENT.md	1659	marker	CORRECTED	1	-	reviewed:row-already-reads-build-id-sha1	1ee2c8ff61f6
@@ -268,6 +273,7 @@ documentation/ERRATA_PREREG_C8SCREEN_AMENDMENT_1_2026_11_01.md	6	ledger-link	COR
 documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	5112144afcc9
 documentation/ERRATA_PREREG_H1_H3_TEST_2026_07_26_2026_11_01.md	8	ledger-link	CORRECTION	n/a	-	not-a-marker	5112144afcc9
 documentation/ERRATA_PREREG_QOY1_Q992_2026_11_01.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	eb702aa53903
+documentation/F1C5_LAYER_FORMAT.md	89	ledger-link	CORRECTION	n/a	-	not-a-marker	c0406e1a40a8
 documentation/F1C5_LAYER_FORMAT.md	105	marker	CORRECTED	1	-	reviewed:text-already-reads-3.29-TB-measured;moving-it-means-rewrapping-lines-105-112	801779b51687
 documentation/GT_LADDER_FORMAT.md	156	marker	CORRECTED	1	-	reviewed:clause-already-gives-8.27-TB-and-2.5x-f	d70c66d8204d
 documentation/GT_LADDER_FORMAT.md	163	marker	Corrected	1	-	reviewed:text-already-says-incomparable-with-the-reachable-set	2abe8201815f
@@ -376,6 +382,7 @@ documentation/PERFORMANCE_HISTORY.md	21	marker	Corrected	1	-	reviewed:sentence-a
 documentation/PERFORMANCE_HISTORY.md	86	ledger-link	CORRECTION	n/a	-	not-a-marker	68cb213c7c42
 documentation/PERFORMANCE_HISTORY.md	121	marker	Corrected	1	-	reviewed:sentence-already-excepts-raw-files	8e46fc4202a5
 documentation/PERFORMANCE_HISTORY.md	230	marker	CORRECTED	2	-	reviewed:bullet-above-still-lists-King-Wen-beside-the-gated-checks	7b2509beaa95
+documentation/PERFORMANCE_HISTORY.md	237	marker	Correction	2	-	reviewed:bullet-still-credits-the-unpublished-verify-superset-tool	9cead3e10406
 documentation/PERFORMANCE_HISTORY.md	243	marker	Corrected	1	-	reviewed:sentence-already-says-every-11.2T-cell-is-budgeted	0b471e468373
 documentation/PERFORMANCE_HISTORY.md	363	marker	Corrected	1	-	reviewed:bullet-already-calls-it-a-measured-match	78bbb7f5900e
 documentation/PERFORMANCE_HISTORY.md	366	ledger-link	CORRECTION	n/a	-	not-a-marker	8f0215edb575
@@ -395,6 +402,7 @@ documentation/PERFORMANCE_HISTORY.md	1189	marker	Corrected	2	-	reviewed:bullet-a
 documentation/PERFORMANCE_HISTORY.md	1190	marker	Corrected	1	-	reviewed:bullet-already-says-recovery-grows-with-entry-count	f049c3d80fa9
 documentation/PERFORMANCE_HISTORY.md	1426	marker	Corrected	2	-	reviewed:bullet-above-still-carries-the-withdrawn-5.6T-days-derivation	804eda3086fb
 documentation/PERFORMANCE_HISTORY.md	1527	marker	Corrected	1	-	reviewed:bullet-already-says-the-interval-spans-the-whole-builder	6a4f4dee8118
+documentation/PREREGISTRATION_ESCROW.md	315	ledger-link	CORRECTION	n/a	-	not-a-marker	b220fa6d17c3
 documentation/PREREGISTRATION_ESCROW.md	381	ledger-link	CORRECTION	n/a	-	not-a-marker	e8c644cef239
 documentation/PREREGISTRATION_ESCROW.md	402	ledger-link	CORRECTION	n/a	-	not-a-marker	72b7489475c1
 documentation/PREREGISTRATION_ESCROW.md	449	ledger-link	CORRECTION	n/a	-	not-a-marker	4f56990fed9d
@@ -431,7 +439,7 @@ documentation/PROJECT_OVERVIEW.md	129	ledger-link	CORRECTION	n/a	-	not-a-marker	
 documentation/PROJECT_OVERVIEW.md	152	ledger-link	CORRECTION	n/a	-	not-a-marker	7016a1667869
 documentation/PROJECT_OVERVIEW.md	194	ledger-link	CORRECTION	n/a	-	not-a-marker	3c72412e0648
 documentation/QUERY_INVENTORY.md	222	marker	Corrected	1	-	reviewed:cell-already-states-the-lower-bound-direction	43d2a74c994c
-documentation/QUERY_INVENTORY.md	244	marker	Corrected	1	-	reviewed:stale-narrowing-is-already-struck-through	48bcbad36931
+documentation/QUERY_INVENTORY.md	244	marker	Corrected	1	-	reviewed:stale-narrowing-is-already-struck-through	d153adb6d660
 documentation/QUERY_INVENTORY.md	248	marker	Corrected	2	-	reviewed:cell-above-still-gives-the-unbuilt-sat-witness-and-cert-path	dacbcd2e9d4c
 documentation/QUERY_INVENTORY.md	260	marker	Corrected	1	-	reviewed:cell-already-names-the-kc-figure	9600e1a20047
 documentation/QUERY_INVENTORY.md	269	marker	Corrected	1	-	reviewed:cell-already-names-the-landed-consumer	099315cf46f4
@@ -555,6 +563,7 @@ documentation/SOLVE_C_CLI.md	1735	marker	CORRECTED	1	-	reviewed:text-already-sco
 documentation/SOLVE_C_CLI.md	1790	marker	CORRECTED	1	-	reviewed:cell-already-says-priced-and-declined	aa7908b7e52b
 documentation/SOLVE_C_CLI.md	1892	marker	Corrected	1	-	reviewed:text-already-names-q3_profile_exact.tsv	592602838f8a
 documentation/SOLVE_C_CLI.md	1944	marker	CORRECTED	1	-	reviewed:text-already-says-not-computable-from-these-ladders	72888a99f0d6
+documentation/SOLVE_C_CLI.md	2017	ledger-link	CORRECTION	n/a	-	not-a-marker	f412bae74e0e
 documentation/SOLVE_C_CLI.md	2088	ledger-link	CORRECTION	n/a	-	not-a-marker	f674f98c4327
 documentation/SOLVE_C_CLI.md	2413	marker	Corrected	1	-	reviewed:row-states-brute_dfs_nodes-is-BR.nodes	ab737789e737
 documentation/SOLVE_C_CLI.md	2504	marker	CORRECTED	1	-	reviewed:paragraph-already-says-instrument-boundary	e0fa245a5d0c
@@ -595,6 +604,7 @@ documentation/SOLVE_PY_CLI.md	403	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	
 documentation/SOLVE_PY_CLI.md	434	marker	Corrected	1	-	reviewed:dated-label;sentence-already-reads-correctly	69dfe1571f39
 documentation/SOLVE_PY_CLI.md	570	marker	CORRECTED	1	-	reviewed:sentence-already-true-since-the-gate-moved-to-the-emitter	388d511cb961
 documentation/SOLVE_PY_CLI.md	1172	marker	Corrected	1	-	reviewed:row-already-names-flow_div_24	07976c4b6454
+documentation/SOLVE_PY_CLI.md	1361	ledger-link	CORRECTION	n/a	-	not-a-marker	dcb54a4f828e
 documentation/SOLVE_PY_CLI.md	1478	ledger-link	CORRECTION	n/a	-	not-a-marker	2b526e83b072
 documentation/SOLVE_PY_CLI.md	1478	marker	Corrected	1	-	reviewed:paragraph-already-gives-the-measured-4.349-percent	2b526e83b072
 documentation/SOLVE_PY_CLI.md	1480	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	850cfd57be9e

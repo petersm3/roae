@@ -312,7 +312,7 @@ in the current file with the token at the same place in that commit gives the or
 *Access boundary, restated: **eight** of the ten files above are held in a private repository
 (`roae-private`) and are not published; one is published in full and verifies, and one is published
 in redacted form and does not. For the eight, this page is the public, checkable artifact — and what
-it makes checkable is content identity from 2026-08-22 onward, not freeze timing.*
+it makes checkable is content identity from 2026-08-22 onward, not freeze timing.* ⚠ *(Annotated 2026-12-24: the count is of 2026-09-02. Since 2026-09-04 `PREREG_H1_H3_TEST_2026_07_26.md` is also published, as [`documentation/PREREG_H1_H3_TEST_2026_07_26.md`](PREREG_H1_H3_TEST_2026_07_26.md). So **seven** of the ten are private; two are published and verify against their rows at commit `5ad06afa` (this one and the V-matched gate, as the 2026-09-29 table above shows); one is published in redacted form and does not. The V-matched gate is therefore no longer "the only row of the ten" a reader can check end to end.)* ⚠ *(reworded 2026-12-24, CX-37L-H: the annotation records that three of the ten files are published, not two. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
 
 ## Amendment log
 
