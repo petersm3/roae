@@ -71033,7 +71033,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3090,  # 3089 until Q-1174 (the RUNG10_KERNEL row, +1); 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3091,  # 3090 until the n = 12 commit of Q-1174 (the RUNG12_KERNEL row, +1); 3089 until Q-1174 (the RUNG10_KERNEL row, +1); 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -93983,7 +93983,7 @@ class TestQ1350ReproAuditFixes(unittest.TestCase):
         dev = self._r("documentation/DEVELOPMENT.md")
         self.assertIn("| `TR12_REPRO_GATE_CURRENT` · `TR12_REPRO_GATE_ENV_SKIP` | `tr12_repro_gate.sh --check` · `tr12_repro_gate.sh` |", dev)
         self.assertIn("which is fingerprinted. `TR12_REPRO_GATE_ENV_SKIP` (`tr12_repro_gate.sh`, plain and `--stamp`): `matplotlib-absent` \\| `NONE`, whole line,", dev)
-        self.assertEqual(dev.count("\n"), 3090, "line-neutral (TestBatchFT3fDocs)")  # 3089 until Q-1174 (+1); 3080 until Q-1173 (+9, appended at the end of the page)
+        self.assertEqual(dev.count("\n"), 3091, "line-neutral (TestBatchFT3fDocs)")  # 3090 until the n = 12 commit of Q-1174 (+1); 3089 until Q-1174 (+1); 3080 until Q-1173 (+9, appended at the end of the page)
         self.assertIn("· `ERROR-NO-LOCK` (Q-544) · `ENV-SKIP` (a box without matplotlib or numpy did not run the five figure rows,", dev)
         tr12 = self._r("reports/TR12_QUERY_PROGRAM.md")
         self.assertIn("#   battery.  About 7 minutes on two cores; no ladder data, no\n", tr12)
@@ -97462,8 +97462,8 @@ class TestQwaQuickWins(unittest.TestCase):
     def _q1258_problems(self, dev, ref, container):
         p = []
         lines = dev.split("\n")
-        if len(lines) != 3091:
-            return ["DEVELOPMENT.md is not 3090 lines"]
+        if len(lines) != 3092:
+            return ["DEVELOPMENT.md is not 3091 lines"]
         l941, l975 = lines[940], lines[974]
         if not l941.startswith("sha `%s`, and `--selftest-resume-d3` is blind" % container) or not l941.endswith(self.L941):
             p.append("line 941 does not label the container digest and the reference")
@@ -104122,6 +104122,117 @@ class TestQ1174Rung10Optin(unittest.TestCase):
                                            self.MOD, opt), ["Copy.lean"], "mutant: a byte-identical copy under another name")
 
 # end class TestQ1174Rung10Optin
+
+
+class TestQ1174Rung12Optin(unittest.TestCase):
+    """Q-1174: the opt-in file lean/RungAnchors12.lean.optin (the n = 12 rung count, 133,118,976) and the --n12 legs
+    of scripts/rung10_kernel_run.sh. These tests pin text and the legs that run before Lean. They cannot show that
+    a Lean leg works: that is shown only by a run of the runner and by the recorded mutant runs. The checks are
+    those of TestQ1174Rung10Optin, whose helpers are used here, on the runner's text from the n = 12 marker on:
+    the second expected report list is the file's `#print axioms` directives in order, each with the axiom list
+    written here; every theorem of the file has one pinned statement and every definition one pin, none twice; the
+    Lean text that compares statements is the text pinned for n = 10; the number of the n = 12 verdict line is
+    one whole-line assignment, is the number in the pinned statement of `rung12_card`, and is the variable the
+    n = 12 PASS line prints; the file stays outside the `lean/*.lean` glob. Run with the stub: `--n12` needs the
+    n = 12 file, and a run without the flag does not. Each check has mutants that must fail. Every test fails on
+    the parent tree (the file and the --n12 legs are absent).
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2; not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    N10 = TestQ1174Rung10Optin
+    OPT = "lean/RungAnchors12.lean.optin"
+    RUN = "scripts/rung10_kernel_run.sh"
+    MOD = "RungAnchors12"
+    REPORTS, STATEMENTS, CONSTANTS, MODULE_CONSTANTS = 9, 10, 10, 20
+    AXIOMS = "011111133"   # coded as in TestQ1174Rung10Optin
+    PRELUDE_SHA256 = "238fb8ab4b2f6aabd4f77b540db306eedc558548823091a86cd23b7855fc92d5"
+    VERDICT = (("EXPECT_COUNT12=133118976",
+                "#stmt rung12_card :\n    ∃ L : List (List Nat), L.Nodup ∧\n"
+                "    (∀ l, l ∈ L ↔ (l.Perm (seqHex pl12) ∧ validSeq 12 b012 l = true)) ∧\n    L.length = 133118976\n"),)
+    PASS_LINE = ('verdict "$T=PASS count=$EXPECT_COUNT12 module_axiom_lines=$EXPECT_MODULE_LINES12 '
+                 'statements=$EXPECT_STATEMENT_LINES12 constants=$EXPECT_CONSTANTS12 peak_kb=${peak_kb:-unmeasured} '
+                 'wall=${wall:-unmeasured}" 0')
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _rb(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read()
+
+    def _n12(self):
+        """the runner's text from the n = 12 marker on"""
+        runner = self._r(self.RUN)
+        self.assertEqual(runner.count("\n# N12\n"), 1)
+        return runner[runner.index("\n# N12\n"):]
+
+    def _problems(self, part, lean):
+        return (self.N10._report_problems(part, lean, self.MOD, self.REPORTS, self.CONSTANTS, self.AXIOMS, self.N10.AXIOM_TEXT, "12")
+                + self.N10._statement_problems(part, lean, self.STATEMENTS, "12")
+                + self.N10._prelude_problems(part, self.MOD, self.MODULE_CONSTANTS, self.PRELUDE_SHA256)
+                + self.N10._verdict_problems(part, self.VERDICT, self.PASS_LINE))
+
+    def test_n12_legs_pin_the_file(self):
+        part, lean = self._n12(), self._r(self.OPT)
+        self.assertEqual(self._problems(part, lean), [])
+        self.assertEqual(self.PRELUDE_SHA256, self.N10.PRELUDE_SHA256, "one comparison text for n = 10 and n = 12")
+        last = re.findall(r"(?m)^#print axioms (\S+)$", lean)[-1]
+        cut = lean.replace("#print axioms %s\n" % last, "", 1)
+        self.assertNotEqual(self._problems(part, cut), [], "mutant: one directive removed from the file")
+        both = part.replace(re.search(r"(?m)^'RungAnchors\.%s' .*\n" % re.escape(last), part).group(0), "", 1)
+        self.assertNotEqual(self._problems(both, cut), [], "mutant: the directive and its expected line removed together")
+        pin = "#stmt rung12_cntQ :\n"
+        self.assertEqual(part.count(pin), 1)
+        i = part.index(pin); j = part.index("\n#stmt ", i)
+        twice = part[:i] + "#defn b012 :=\n      [1, 8, 1, 2, 0]" + part[j:]
+        eq = "if (← expandMatchers info.type) == (← expandMatchers e) then"
+        for mutant, why in ((part.replace("#stmt rung12_card :\n", "", 1), "the pinned statement of rung12_card removed"),
+                            (twice, "the statement of rung12_cntQ replaced by a second pin of b012"),
+                            (part.replace("EXPECT_COUNT12=133118976", "EXPECT_COUNT12=133118977", 1), "the count changed"),
+                            (part.replace("EXPECT_COUNT12=133118976", "EXPECT_COUNT12=133118976\n  EXPECT_COUNT12=123677568", 1),
+                             "an indented second assignment of the count (found by OpenAI Codex in review)"),
+                            (part.replace("count=$EXPECT_COUNT12 ", "count=$EXPECT_COUNT ", 1),
+                             "the n = 12 PASS line prints the n = 10 count"),
+                            (part.replace(", Quot.sound]\n", "]\n", 1), "`, Quot.sound` removed from one expected line"),
+                            (part.replace(eq, eq.replace("==", "!="), 1), "`==` replaced by `!=` in the n = 12 copy of the comparison"),
+                            (part.replace("EXPECT_MODULE_CONSTANTS12=%d" % self.MODULE_CONSTANTS,
+                                          "EXPECT_MODULE_CONSTANTS12=%d" % (self.MODULE_CONSTANTS + 1), 1), "the constant count raised"),
+                            (part.replace('[ -z "$(sort "$W/statements12.expect"', '# [ -z "$(sort "$W/statements12.expect"', 1),
+                             "the pinned-twice check commented out")):
+            self.assertNotEqual(mutant, part, why)
+            self.assertNotEqual(self._problems(mutant, lean), [], "mutant: " + why)
+        self.assertEqual(part.count("#defn b012 :=\n    [1, 8, 1, 2, 0]\n"), 1)
+
+    def test_n12_file_is_needed_only_with_the_flag(self):
+        h = self.N10("test_file_is_outside_the_module_glob")   # for its stub run; nothing of it is run as a test here
+        both = (h.OPT, self.OPT)
+        last, rc, _, _, _ = h._stub_run(["--n12", "w"])
+        self.assertTrue(last.startswith("RUNG10_KERNEL=FAIL leg=LAYOUT --n12 needs lean/RungAnchors12.lean.optin"), last)
+        last, rc, _, _, _ = h._stub_run(["w"])
+        self.assertTrue(last.startswith("RUNG10_KERNEL=FAIL leg=BASE rc=97 "), last)   # without the flag the file is not needed
+        for args in (["--n12", "w"], ["w", "--n12"]):
+            last, rc, _, _, _ = h._stub_run(args, optins=both)
+            self.assertTrue(last.startswith("RUNG10_KERNEL=FAIL leg=BASE rc=97 "), last)
+        last, rc, _, _, _ = h._stub_run(["--n13", "w"], optins=both)
+        self.assertEqual(last, "RUNG10_KERNEL=FAIL leg=USAGE unknown option")
+        runner = self._r(self.RUN)
+        self.assertEqual(runner.count("    --n12) N12=1 ;;\n"), 1)
+        last, rc, _, _, _ = h._stub_run(["--n12", "w"], runner=runner.replace("    --n12) N12=1 ;;\n", "    --n12) N12=0 ;;\n", 1))
+        self.assertFalse(last.startswith("RUNG10_KERNEL=FAIL leg=LAYOUT"), "mutant: --n12 does not set the flag; the stub run must show it")
+
+    def test_file_is_outside_the_module_glob(self):
+        self.assertTrue(os.path.isfile(os.path.join(self.ROOT, self.OPT)))
+        opt = self._rb(self.OPT)
+        names = sorted(os.listdir(os.path.join(self.ROOT, "lean")))
+        real = lambda n: self._rb("lean/" + n)
+        self.assertEqual(self.N10._inside_glob(names, real, self.MOD, opt), [])
+        self.assertEqual(self.N10._inside_glob(names + [self.MOD + ".lean"], lambda n: b"" if n == self.MOD + ".lean" else real(n),
+                                               self.MOD, opt), [self.MOD + ".lean"], "mutant: the file under its module name")
+        self.assertEqual(self.N10._inside_glob(names + ["Copy.lean"], lambda n: opt if n == "Copy.lean" else real(n),
+                                               self.MOD, opt), ["Copy.lean"], "mutant: a byte-identical copy under another name")
+
+# end class TestQ1174Rung12Optin
 
 
 # Q-1157 (2026-11-18): a pre-push verdict record host needs numpy, pyarrow, scikit-learn and matplotlib.

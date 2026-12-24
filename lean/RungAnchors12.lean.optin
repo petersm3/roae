@@ -1,0 +1,105 @@
+-- https://github.com/petersm3/roae
+-- Developed with AI assistance (Claude, Anthropic)
+/-
+  RungAnchors12 — kernel-checked count of the n = 12 reduced instance ("rung") of the
+  C1 ∩ C2 ∩ C4 ∩ C5 system: exactly 133,118,976 sequences.
+
+  OPT-IN, like `RungAnchors10.lean.optin`, which this file imports (and through it
+  `RungAnchors.lean`). It is not one of the modules of this directory and
+  `reports/certificates/verify_all.sh` does not read it. It needs about 21 GB of memory.
+  Run it with `bash scripts/rung10_kernel_run.sh --n12`.
+
+  WHAT IS PROVED. `rung12_card`: there is a duplicate-free list of length 133,118,976
+  whose members are exactly the orderings l of the 26 hexagrams 63, 0 and both members of
+  the pairs 3, 7, 11, 4, 6, 21, 1, 9, 17, 19, 22, 25 (`l.Perm (seqHex pl12)`) that satisfy
+  C1, C4, C2 and C5 with budget B0 = (1,8,1,2,0) (`validSeq 12 b012 l`). This is the object
+  `solve --f1-exact-c1c2c4c5 --f1-pairs 12` and `sat.py --f1-pairs 12` are written to
+  count; no theorem here connects these predicates to either program (see SCOPE).
+
+  HOW. As at n = 10: the statement is written with the pair list `pl12` and the predicates
+  of `RungAnchors.lean` and one constant of this file, `b012`, the list [1, 8, 1, 2, 0]
+  (`deriveB0_rung12_b012` ties it to that module's first-completion search). The
+  kernel evaluates the pair counter `cntQ` of `RungAnchors10.lean.optin`
+  (`rung12_cntQ`, by `decide +kernel`), which `cntValid_eq_cntQ` proves equal to the
+  counter of `RungAnchors.lean`. No `native_decide`, no `sorry`, no `axiom`.
+
+  SCOPE — READ BEFORE CITING. The SCOPE notes of `RungAnchors.lean` and of
+  `RungAnchors10.lean.optin` apply. The budget (1,8,1,2,0) is tied to its definition by
+  `deriveB0_rung12` of `RungAnchors.lean`. C5 with a budget that totals n implies C2, so
+  this count does not test C2 on its own. Nothing here is about `solve.c` or the SAT
+  encoding. The CNF that `sat.py` emits for this rung already has a certified model count
+  of 133,118,976 (`CLAIM_TO_ARTIFACT.md` row 18, which also says what the step from the
+  CNF to these orderings rests on). Same author as the enumerator and the SAT encoder: a
+  further route to the same number, not an independent party.
+
+  COST (measured 2026-12-22, Lean 4.31.0, x86-64, 8 cores, 62 GB): about 2 minutes 10 seconds
+  and 21.0 GB resident for this file, after the two files it imports.
+-/
+import RungAnchors10
+
+namespace RungAnchors
+
+/-- the budget B0 of the n = 12 rung, as counts over the distance classes (1, 2, 3, 4, 6). -/
+def b012 : List Nat := [1, 8, 1, 2, 0]
+
+/-- the budget totals the number of boundaries. -/
+theorem b012_total : b012.sum = 12 := by decide
+
+/-- the budget is the `derive_b0` budget of the rung (`deriveB0_rung12`, restated with the
+    constant of this file). -/
+theorem deriveB0_rung12_b012 : deriveB0 pl12 = some b012 := deriveB0_rung12
+
+/-- the n = 12 rung's hexagrams: those of rung 6 (orbits 3.0, 3.1) and of orbit 6.0. -/
+theorem rung12_hex :
+    rungHex pl12 =
+      [2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 17, 34, 3, 48, 40, 5, 20, 10, 24, 6, 9, 36] := by
+  rw [pl12_eq]; decide +kernel
+
+theorem rung12_len : (seqHex pl12).length = 2*12+2 := by
+  unfold seqHex; rw [rung12_hex]; decide
+
+/-- the rung's twelve pair codes. -/
+theorem rung12_codes :
+    pairCodes pl12 = [144, 264, 2049, 3579, 3951, 2046, 1122, 240, 2565, 1290, 1542, 612] := by
+  rw [pl12_eq]; decide +kernel
+
+/-- the hexagrams of the codes are the rung's hexagrams, in the same order. -/
+theorem rung12_hexOf : hexOf (pairCodes pl12) = rungHex pl12 := by
+  rw [rung12_codes, rung12_hex]; decide +kernel
+
+/-- the pair counter at n = 12 (the kernel's part of `rung12_card`). -/
+theorem rung12_cntQ :
+    cntQ bC5 bZero norm5 12 0 (1, 8, 1, 2, 0) (pairCodes pl12) = 133118976 := by
+  rw [rung12_codes]; decide +kernel
+
+/-- the counter of `RungAnchors.lean` at n = 12, through the pair counter. -/
+theorem rung12_cnt : cntValid (1, 8, 1, 2, 0) (rungHex pl12) = 133118976 := by
+  rw [← rung12_hexOf, cntValid_eq_cntQ (1, 8, 1, 2, 0) 12 (pairCodes pl12)
+    (by rw [rung12_codes]; decide +kernel) (by rw [rung12_codes]; decide +kernel)
+    (by rw [rung12_codes]; decide +kernel) (by rw [rung12_codes]; decide +kernel)]
+  exact rung12_cntQ
+
+/-- **n = 12, count 133,118,976.** There is a duplicate-free list of length 133,118,976
+    whose members are exactly the orderings of the twenty-six hexagrams 63, 0 and those of
+    pairs 3, 7, 11, 4, 6, 21, 1, 9, 17, 19, 22, 25 that satisfy C1, C4, C2 and C5 with
+    budget (1,8,1,2,0). -/
+theorem rung12_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl12) ∧ validSeq 12 b012 l = true)) ∧
+      L.length = 133118976 :=
+  valid_card 12 pl12 1 8 1 2 0 133118976 (by rw [rung12_hex]; decide +kernel)
+    (by rw [rung12_hex]; decide +kernel) rung12_cnt
+
+/- ------------------ trust-base audit ------------------ -/
+
+#print axioms b012_total
+#print axioms deriveB0_rung12_b012
+#print axioms rung12_hex
+#print axioms rung12_len
+#print axioms rung12_codes
+#print axioms rung12_hexOf
+#print axioms rung12_cntQ
+#print axioms rung12_cnt
+#print axioms rung12_card
+
+end RungAnchors

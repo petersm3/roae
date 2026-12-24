@@ -3,16 +3,23 @@
 # (lean/RungAnchors10.lean.optin). It is not part of reports/certificates/verify_all.sh: the file
 # imports lean/RungAnchors.lean, and that script checks each module alone.
 #
-#   usage: bash scripts/rung10_kernel_run.sh [workdir]      (run from the repository root)
+#   usage: bash scripts/rung10_kernel_run.sh [--n12] [workdir]      (run from the repository root)
 #
 # The last line is the verdict line. It starts with the token and carries fields after it (match the prefix):
 #   RUNG10_KERNEL=PASS count=123677568 constants=<n> ...     exit 0
 #   RUNG10_KERNEL=FAIL leg=<leg> ...                         exit 1
 #   RUNG10_KERNEL=SKIP reason=<why>                          exit 2   (a skip is not a pass)
 # The two skip reasons are no_lean (no lean binary found) and memory.
+# With --n12 the n = 12 rung count, 133,118,976 (lean/RungAnchors12.lean.optin, about 21 GB), is checked
+# after the n = 10 legs pass. The RUNG10_KERNEL=PASS line is printed before the n = 12 legs start, and the
+# last line is then
+#   RUNG12_KERNEL=PASS count=133118976 constants=<n> ...     exit 0
+#   RUNG12_KERNEL=FAIL leg=<leg> ...                         exit 1
+#   RUNG12_KERNEL=SKIP reason=memory ...                     exit 2
+# If an n = 10 leg fails or skips, the run ends there with the RUNG10_KERNEL line.
 #
 # Legs (PASS needs every one):
-#   USAGE      at most one argument, the work directory; no options.
+#   USAGE      at most one work directory; the only option is --n12; anything else is refused.
 #   TOOLCHAIN  `lean --version` exits 0 and prints one line on standard output, naming the version pinned in
 #              lean/lean-toolchain, a file of one line. (Standard error is kept in version.err, not judged.)
 #   MEMORY     MemAvailable is at least RUNG10_MIN_GB (default 8, a whole number of at most four digits).
@@ -42,12 +49,16 @@
 #              only as dependencies of the roots. The STATEMENTS leg also counts every constant of the module,
 #              internal names included, and requires that none is an axiom.
 #
+#   N12        (--n12 only) MemAvailable is at least RUNG12_MIN_GB (default 24, a whole number of at most four
+#              digits; RUNG12_FORCE=1 runs anyway); then the MODULE, STATEMENTS and CENSUS legs for RungAnchors12.
+#
 # What a PASS does not say: nothing here runs solve.c or sat.py. The file is about sequences and their count.
 # The memory leg reads the host's MemAvailable; inside a memory-limited container that can overstate what the
 # process may use. The leg only avoids a predictable out-of-memory kill, and a kill is a FAIL, never a PASS.
 #
 # The work directory (default: a fresh mktemp directory, removed on PASS) keeps the outputs:
 #   base.out  module.out  module.time  statements.out  census.out  version.out  version.err
+#   (and module12.out  module12.time  statements12.out  census12.out)
 # A work directory given on the command line must be new, empty, or one an earlier run of these scripts made
 # (it holds the marker file .roae_kernel_run_workdir). Its path must not hold a colon: LEAN_PATH is a
 # colon-separated list. In such a directory the files this script writes (copied sources, compiled modules and
@@ -68,11 +79,18 @@ CENSUS_OK_RE="^AXSCAN_OK [^ ]+ :: \[($AX(, $AX)*)?\]\$"
 T=RUNG10_KERNEL
 verdict() { echo "$1"; exit "$2"; }
 
-[ $# -le 1 ] || verdict "$T=FAIL leg=USAGE at most one argument, the work directory" 1
-case ${1:-} in -*) verdict "$T=FAIL leg=USAGE unknown option" 1 ;; esac
-W_ARG=${1:-}
+N12=0; W_ARG=; dirs=0
+for a in "$@"; do
+  case $a in
+    --n12) N12=1 ;;
+    -*) verdict "$T=FAIL leg=USAGE unknown option" 1 ;;
+    *) dirs=$((dirs + 1)); W_ARG=$a ;;
+  esac
+done
+[ "$dirs" -le 1 ] || verdict "$T=FAIL leg=USAGE at most one work directory" 1
 [ -f lean/RungAnchors10.lean.optin ] && [ -f lean/RungAnchors.lean ] \
   && [ -f lean/AxiomCensus.lean.in ] && [ -f lean/lean-toolchain ] || verdict "$T=FAIL leg=LAYOUT run from the repository root" 1
+[ "$N12" != 1 ] || [ -f lean/RungAnchors12.lean.optin ] || verdict "$T=FAIL leg=LAYOUT --n12 needs lean/RungAnchors12.lean.optin" 1
 
 LEAN_BIN=${LEAN:-}
 if [ -z "$LEAN_BIN" ]; then
@@ -85,6 +103,8 @@ FILES="RungAnchors.lean RungAnchors.olean lean-toolchain RungAnchors10.lean Rung
   AxiomCensus_RungAnchors10.lean Statements_RungAnchors10.lean base.out module.expect module.out module.time
   statements.expect statements.out census.out version.out version.err"
 MARK=.roae_kernel_run_workdir
+FILES="$FILES RungAnchors12.lean RungAnchors12.olean AxiomCensus_RungAnchors12.lean Statements_RungAnchors12.lean
+  module12.expect module12.out module12.time statements12.expect statements12.out census12.out"
 if [ -n "$W_ARG" ]; then W=$W_ARG; KEEP=1
   case $W in *:*|*'
 '*) verdict "$T=FAIL leg=WORKDIR the path of the work directory holds a colon or a newline (LEAN_PATH is a colon-separated list)" 1 ;; esac
@@ -375,5 +395,152 @@ fi
 
 cleanup() { [ "$KEEP" = 1 ] || { for f in $FILES $MARK; do rm -f "${W:?}/$f"; done; rmdir "${W:?}" 2>/dev/null; }; }
 PASS10="$T=PASS count=$EXPECT_COUNT base_axiom_lines=$base_lines module_axiom_lines=$EXPECT_MODULE_LINES statements=$EXPECT_STATEMENT_LINES constants=$EXPECT_CONSTANTS peak_kb=${peak_kb:-unmeasured} wall=${wall:-unmeasured}"
+if [ "$N12" != 1 ]; then
+  cleanup
+  verdict "$PASS10" 0
+fi
+echo "$PASS10"
+
+# N12
+T=RUNG12_KERNEL
+EXPECT_COUNT12=133118976
+EXPECT_MODULE_LINES12=9
+EXPECT_STATEMENT_LINES12=10
+EXPECT_CONSTANTS12=10
+EXPECT_MODULE_CONSTANTS12=20
+cp lean/RungAnchors12.lean.optin "$W/RungAnchors12.lean" \
+  && sed 's/MODNAME/RungAnchors12/g' lean/AxiomCensus.lean.in > "$W/AxiomCensus_RungAnchors12.lean" \
+  || verdict "$T=FAIL leg=WORKDIR copy failed" 1
+min_gb=${RUNG12_MIN_GB:-24}
+case $min_gb in ''|*[!0-9]*|?????*) verdict "$T=FAIL leg=MEMORY RUNG12_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
+avail_kb=$(sed -n 's/^MemAvailable:[[:space:]]*\([0-9]*\) kB$/\1/p' /proc/meminfo 2>/dev/null | head -n 1)
+case $avail_kb in ''|*[!0-9]*) avail_kb=0 ;; esac
+if [ "$((avail_kb / 1048576))" -lt "$min_gb" ] && [ "${RUNG12_FORCE:-0}" != 1 ]; then
+  verdict "$T=SKIP reason=memory available_gb=$((avail_kb / 1048576)) needed_gb=$min_gb" 2
+fi
+cat > "$W/module12.expect" <<'EXPECT' || verdict "$T=FAIL leg=WORKDIR cannot write module12.expect" 1
+'RungAnchors.b012_total' does not depend on any axioms
+'RungAnchors.deriveB0_rung12_b012' depends on axioms: [propext]
+'RungAnchors.rung12_hex' depends on axioms: [propext]
+'RungAnchors.rung12_len' depends on axioms: [propext]
+'RungAnchors.rung12_codes' depends on axioms: [propext]
+'RungAnchors.rung12_hexOf' depends on axioms: [propext]
+'RungAnchors.rung12_cntQ' depends on axioms: [propext]
+'RungAnchors.rung12_cnt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RungAnchors.rung12_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXPECT
+expect_lines=$(grep -c '' "$W/module12.expect")
+directives=$(grep -c '^#print axioms ' "$W/RungAnchors12.lean")
+theorems=$(sed -n 's/^theorem \([^ :]*\).*/\1/p' "$W/RungAnchors12.lean" | sort)
+reported=$(sed -n 's/^#print axioms \([^ ]*\)$/\1/p' "$W/RungAnchors12.lean" | sort)
+if [ "$expect_lines" != "$EXPECT_MODULE_LINES12" ] || [ "$directives" != "$EXPECT_MODULE_LINES12" ] || [ "$theorems" != "$reported" ]; then
+  verdict "$T=FAIL leg=MODULE report count: expected=$EXPECT_MODULE_LINES12 expect_list=$expect_lines directives=$directives theorems_all_reported=$([ "$theorems" = "$reported" ] && echo yes || echo no) workdir=$W" 1
+fi
+if [ -x /usr/bin/time ]; then
+  (cd "$W" && LEAN_PATH=$W /usr/bin/time -v -o module12.time "$LEAN_BIN" -DwarningAsError=true -o RungAnchors12.olean RungAnchors12.lean) > "$W/module12.out" 2>&1; rc=$?
+else
+  (cd "$W" && LEAN_PATH=$W "$LEAN_BIN" -DwarningAsError=true -o RungAnchors12.olean RungAnchors12.lean) > "$W/module12.out" 2>&1; rc=$?
+  : > "$W/module12.time"
+fi
+if [ "$rc" -ne 0 ] || [ ! -s "$W/RungAnchors12.olean" ] || ! cmp -s "$W/module12.out" "$W/module12.expect"; then
+  cat "$W/module12.out"
+  verdict "$T=FAIL leg=MODULE rc=$rc output_is_expected=$(cmp -s "$W/module12.out" "$W/module12.expect" && echo yes || echo no) workdir=$W" 1
+fi
+peak_kb=$(sed -n 's/^[[:space:]]*Maximum resident set size (kbytes): \([0-9]*\)$/\1/p' "$W/module12.time" | head -n 1)
+wall=$(sed -n 's/^[[:space:]]*Elapsed (wall clock) time (h:mm:ss or m:ss): \(.*\)$/\1/p' "$W/module12.time" | head -n 1)
+cat > "$W/Statements_RungAnchors12.lean" <<'STATEMENTS' || verdict "$T=FAIL leg=WORKDIR cannot write the statements file" 1
+import Lean
+import RungAnchors12
+open Lean Elab Command Term Meta
+set_option linter.unusedVariables false
+namespace RungAnchors
+
+/-- the auxiliary constants a `match` elaborates to (the matcher and its `_sparseCasesOn_` helpers) replaced by
+    their definitions, annotations removed, beta-reduced: two elaborations of one `match` then compare equal,
+    although each elaboration makes its own auxiliary constants. Nothing else is unfolded. -/
+def isMatchAux (env : Environment) (n : Name) : Bool :=
+  Lean.Meta.isMatcherCore env n ||
+    (match n with | .str _ s => s.startsWith "_sparseCasesOn_" | _ => false)
+def expandMatchers (e : Expr) : MetaM Expr := do
+  let env ← getEnv
+  let e ← Meta.deltaExpand e (isMatchAux env)
+  let e ← Core.transform e (pre := fun e => match e with | .mdata _ b => return .visit b | _ => return .continue)
+  Core.betaReduce e
+
+/- `#stmt c :` then a statement: passes only if `c` is a theorem whose type is the expression the statement
+   elaborates to (equal up to bound-variable names, after `expandMatchers` on both sides). `#defn c :=` then a
+   term: the same for the value of `c`. -/
+elab "#stmt " id:ident " :" t:term : command => liftTermElabM do
+  let n ← realizeGlobalConstNoOverloadWithInfo id
+  let info ← getConstInfo n
+  unless info matches .thmInfo _ do throwError "STMT_NOT_A_THEOREM {n}"
+  let e ← Term.withDeclName `RungAnchors._pinned do instantiateMVars (← withSynthesize (elabType t))
+  if e.hasMVar then throwError "STMT_UNRESOLVED {n}"
+  if (← expandMatchers info.type) == (← expandMatchers e) then logInfo m!"STMT_OK {n}"
+  else throwError "STMT_DIFFERS {n}"
+
+elab "#defn " id:ident " :=" t:term : command => liftTermElabM do
+  let n ← realizeGlobalConstNoOverloadWithInfo id
+  let info ← getConstInfo n
+  let some v := info.value? | throwError "DEFN_NO_VALUE {n}"
+  let e ← Term.withDeclName `RungAnchors._pinned do instantiateMVars (← withSynthesize (elabTerm t (some info.type)))
+  if e.hasMVar then throwError "DEFN_UNRESOLVED {n}"
+  if (← expandMatchers v) == (← expandMatchers e) then logInfo m!"DEFN_OK {n}" else throwError "DEFN_DIFFERS {n}"
+
+#defn b012 :=
+    [1, 8, 1, 2, 0]
+#stmt b012_total :
+    b012.sum = 12
+#stmt deriveB0_rung12_b012 :
+    deriveB0 pl12 = some b012
+#stmt rung12_hex :
+    rungHex pl12 =
+    [2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 17, 34, 3, 48, 40, 5, 20, 10, 24, 6, 9, 36]
+#stmt rung12_len :
+    (seqHex pl12).length = 2*12+2
+#stmt rung12_codes :
+    pairCodes pl12 = [144, 264, 2049, 3579, 3951, 2046, 1122, 240, 2565, 1290, 1542, 612]
+#stmt rung12_hexOf :
+    hexOf (pairCodes pl12) = rungHex pl12
+#stmt rung12_cntQ :
+    cntQ bC5 bZero norm5 12 0 (1, 8, 1, 2, 0) (pairCodes pl12) = 133118976
+#stmt rung12_cnt :
+    cntValid (1, 8, 1, 2, 0) (rungHex pl12) = 133118976
+#stmt rung12_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+    (∀ l, l ∈ L ↔ (l.Perm (seqHex pl12) ∧ validSeq 12 b012 l = true)) ∧
+    L.length = 133118976
+
+/- every constant of the module, internal names included: how many, and how many are axioms -/
+run_cmd liftTermElabM do
+  let env ← getEnv
+  let some i := env.header.moduleNames.findIdx? (· == `RungAnchors12) | throwError "MODSCAN_ERROR module not found"
+  let data := env.header.moduleData[i]!
+  let ax := data.constants.filter (fun c => c matches .axiomInfo _)
+  logInfo m!"MODSCAN RungAnchors12 constants={data.constants.size} axioms={ax.size}"
+
+end RungAnchors
+STATEMENTS
+sed -n -e 's/^#stmt \([^ ]*\) :$/STMT_OK RungAnchors.\1/p' -e 's/^#defn \([^ ]*\) :=$/DEFN_OK RungAnchors.\1/p' \
+  "$W/Statements_RungAnchors12.lean" > "$W/statements12.expect" || verdict "$T=FAIL leg=WORKDIR cannot write statements12.expect" 1
+[ -z "$(sort "$W/statements12.expect" | uniq -d)" ] || verdict "$T=FAIL leg=STATEMENTS a statement is pinned twice workdir=$W" 1
+stmt_lines=$(grep -c '' "$W/statements12.expect")
+echo "MODSCAN RungAnchors12 constants=$EXPECT_MODULE_CONSTANTS12 axioms=0" >> "$W/statements12.expect" || verdict "$T=FAIL leg=WORKDIR cannot write statements12.expect" 1
+(cd "$W" && LEAN_PATH=$W "$LEAN_BIN" -DwarningAsError=true Statements_RungAnchors12.lean) > "$W/statements12.out" 2>&1; rc=$?
+if [ "$rc" -ne 0 ] || [ "$stmt_lines" != "$EXPECT_STATEMENT_LINES12" ] || ! cmp -s "$W/statements12.out" "$W/statements12.expect"; then
+  cat "$W/statements12.out"
+  verdict "$T=FAIL leg=STATEMENTS rc=$rc pinned=$stmt_lines expected_pinned=$EXPECT_STATEMENT_LINES12 output_is_expected=$(cmp -s "$W/statements12.out" "$W/statements12.expect" && echo yes || echo no) workdir=$W" 1
+fi
+(cd "$W" && LEAN_PATH=$W "$LEAN_BIN" AxiomCensus_RungAnchors12.lean) > "$W/census12.out" 2>&1; rc=$?
+total=$(grep -c '' "$W/census12.out")
+ok=$(grep -c -E -- "$CENSUS_OK_RE" "$W/census12.out")
+names=$(sed -n 's/^AXSCAN_OK \([^ ]*\) :: .*/\1/p' "$W/census12.out" | sort -u | grep -c '')
+complete=$(grep -c '^AXSCAN_COMPLETE' "$W/census12.out")
+last=$(tail -n 1 "$W/census12.out")
+if [ "$rc" -ne 0 ] || [ "$last" != "AXSCAN_COMPLETE RungAnchors12 constants=$EXPECT_CONSTANTS12 hits=0" ] || [ "$complete" != 1 ] \
+   || [ "$ok" != "$EXPECT_CONSTANTS12" ] || [ "$names" != "$EXPECT_CONSTANTS12" ] || [ "$total" != "$((EXPECT_CONSTANTS12 + 1))" ]; then
+  cat "$W/census12.out"
+  verdict "$T=FAIL leg=CENSUS rc=$rc expected_constants=$EXPECT_CONSTANTS12 ok_lines=$ok distinct_names=$names complete_lines=$complete total_lines=$total workdir=$W" 1
+fi
 cleanup
-verdict "$PASS10" 0
+verdict "$T=PASS count=$EXPECT_COUNT12 module_axiom_lines=$EXPECT_MODULE_LINES12 statements=$EXPECT_STATEMENT_LINES12 constants=$EXPECT_CONSTANTS12 peak_kb=${peak_kb:-unmeasured} wall=${wall:-unmeasured}" 0

@@ -1114,3 +1114,32 @@ The statement has the form of `rung9_card` in `RungAnchors.lean`.
   CNF to these orderings rests on). This is a further route to the same number by the same author, with no
   SAT encoding and no symmetry quotient involved. The proofs do not rely on how the kernel evaluates, but
   the cost does.
+
+## RungAnchors12.lean.optin (2026-12-22): the n = 12 rung count, opt-in
+
+`RungAnchors12.lean.optin` does the same at n = 12: `rung12_card` says there is a duplicate-free list of
+length 133,118,976 whose members are exactly the orderings of the 26 hexagrams 63, 0 and those of pairs
+3, 7, 11, 4, 6, 21, 1, 9, 17, 19, 22, 25 that satisfy C1, C4, C2 and C5 with budget (1,8,1,2,0).
+
+- It imports `RungAnchors10.lean.optin` and uses its pair counter: the kernel evaluates `cntQ` at n = 12
+  (`rung12_cntQ`, `decide +kernel`) and `cntValid_eq_cntQ` carries the value to the counter of
+  `RungAnchors.lean`. The budget is the constant `b012` of the new file, the list [1, 8, 1, 2, 0];
+  `deriveB0_rung12_b012` restates `deriveB0_rung12`.
+- It is opt-in for the same reason as the n = 10 file, and for memory: it needs about 21 GB.
+- **Run it with `bash scripts/rung10_kernel_run.sh --n12`.** After the n = 10 legs pass and their
+  `RUNG10_KERNEL=PASS` line is printed, the script checks the free memory, compiles the file, compares its
+  output with the 9 expected `#print axioms` lines, has Lean compare 10 pinned statements and definitions
+  (all 9 theorems and the one definition) with the compiled ones and count the module's constants (20,
+  internal names included, none an axiom), and runs the census over its 10 non-internal constants. The last
+  line is then
+  `RUNG12_KERNEL=PASS count=133118976 …` (exit 0), `RUNG12_KERNEL=FAIL leg=…` (exit 1) or
+  `RUNG12_KERNEL=SKIP reason=memory …` (exit 2, under 24 GB available). If an n = 10 leg fails or skips, the
+  run ends there with the `RUNG10_KERNEL` line.
+- **Trust base.** No `native_decide`, no `sorry`, no `axiom`. The 9 reports: 1 with no axioms, 6 `[propext]`
+  and 2 `[propext, Classical.choice, Quot.sound]`. Census: 10 non-internal constants, 0 outside the three
+  standard axioms.
+- **Cost (measured 2026-12-22, same host).** About 2 minutes 10 seconds and 21.0 GB resident, after the two
+  files it imports.
+- **Scope.** As for the n = 10 file. The CNF that `sat.py` emits for this rung already had a certified model
+  count of 133,118,976 (`CLAIM_TO_ARTIFACT.md` row 18, which also says what the step from the CNF to these
+  orderings rests on); this is a further route to the same number by the same author.
