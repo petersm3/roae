@@ -961,3 +961,99 @@ memory, less than `Automorphism.lean` (9.6 GB) and `KingWen.lean` (8.04 GB), so 
 change. With this module the directory holds seventeen modules (`LEAN_FILES=17`), 738 `#print axioms`
 directives (594 before) and 2,984 census constants (2,660 before; `LEAN_AXIOM_CENSUS_CONSTANTS=2984`).
 `CLAIM_TO_ARTIFACT.md` row 13 records the run. The per-file command is `cd lean && lean RungAnchors.lean`.
+
+## RungEntryExit.lean.optin: entry or exit, and which counts can tell (opt-in)
+
+In a sequence each pair is placed entry first, exit second. C2 and C5 test the distance from the exit of one
+pair to the **entry** of the next (`boundaries`, `validSeq` in `RungAnchors.lean`). `RungEntryExit.lean.optin`
+studies the wrong rule that reads it to the **exit** of the next pair (`boundariesX`, `validSeqX`) and proves
+when a count can tell the two apart. A *reversal pair* is two different hexagrams that are each other's bit
+reversal.
+
+- **Blind on reversal pairs, for every size and every budget.** If no hexagram of a pair list is its own bit
+  reversal, the two rules accept the same number of orderings. The file states this in two forms. As a
+  transfer: a count N proved for one rule holds for the other (`exit_blind_card`, `entry_blind_card`).
+  Outright, for a pair list whose hexagrams are distinct: a duplicate-free list of exactly the orderings the
+  entry rule accepts, one of exactly those the exit rule accepts, and the two lengths are equal
+  (`exit_blind_equal`). For completions from any last hexagram, under any test of the distance list, one
+  direction is stated: a count proved for the entry rule holds for the exit rule (`exit_blind_completions`;
+  it is a statement about completions when the hexagrams are whole pairs, and the theorem has no even-length
+  hypothesis). The proof is a bijection: swap the two hexagrams of every other pair (`flipP`, `flipP_bd`). No
+  ordering is enumerated and no count is evaluated; the proof rests on two finite facts about six-bit
+  numbers that the kernel evaluates (`rev6_rev6`, `ham_rev6`; `exit_blind_equal` also checks by `decide` that
+  63 ≠ 0 and that 63 and 0 are their own reversals). So neither number, taken on such a pair list, can show
+  that the wrong rule is in use. Rungs 3, 4, 6 and 7 are
+  such lists (`rung3_reversal_only` … `rung7_reversal_only`), and with their derived budgets the exit rule
+  gives 48, 144, 1,920 and 38,016 there (`rung3_exit_card` … `rung7_exit_card`). At rung 6 the kernel also
+  evaluates the exit-rule counter and gets 1,920 (`rung6_exit_cnt`).
+- **Of the 32 King Wen pairs, the ones that are not reversal pairs are pairs 0, 13, 14 and 30.** In those four
+  the first hexagram is its own reversal and the second is its complement; in every other pair the first is
+  not its own reversal and the second is its reversal (`kw_pair_kinds`; `non_reversal_pairs` lists the
+  four). So the blindness theorem holds for every list of pair indices below 32 without those four
+  (`reversal_only_of_pairs`, `exit_blind_pairs`); the pair lists of rungs 10 and 12 are among them
+  (`rung10_reversal_only`, `rung12_reversal_only`). Rung 9 holds 13, 14 and 30 (`rung9_non_reversal_hex`).
+- **The rules can differ when such a pair is present. Two examples.** Pairs 1, 2, 13 with budget (0,0,0,3,0):
+  exactly 8 orderings under the entry rule and exactly 4 under the exit rule (`small_entry_card`,
+  `small_exit_card`), and one written-out ordering of those hexagrams that the entry rule accepts and the
+  exit rule refuses (`small_witness`). Rung 9 with budget (2,3,2,1,1): exactly 200,064 under the entry rule
+  and exactly 191,616 under the exit rule (`rung9_alt_card`, `rung9_alt_exit_card`).
+- **And they need not. Two examples.** Rung 9 with its derived budget (2,5,0,2,0): the totals agree, the
+  accepted orderings do not (`rung9_witness`); the exit rule also gives exactly 26,112 (`rung9_exit_card`),
+  the number `rung9_card` proves for the entry rule.
+  Pairs 13, 14 with budget (0,1,0,1,0): the accepted orderings themselves agree; the entry rule accepts
+  exactly 4 (`pairs13_14_entry_card`) and on every ordering of the six hexagrams the two rules give the same
+  answer (`pairs13_14_same_orderings`).
+- **It is opt-in and is not one of the seventeen modules.** It imports `RungAnchors.lean`; the modules import
+  nothing and `verify_all.sh` checks each one alone. Its name does not end in `.lean`, so no `lean/*.lean`
+  loop reads it; the Lean phase of `verify_all.sh`, `LEAN_FILES=17` and the census totals above are
+  unchanged.
+- **How the counts are made.** The entry-rule counts use `cntValid` and `valid_card` of `RungAnchors.lean`.
+  The exit-rule counts use a second state machine, `stepX`, under the same proved counter. `finX_foldl` says
+  what its fold accepts (C1, and the boundary machine accepts the exit rule's distances); `validSeqX_open`
+  and `bacc_c5` identify that with `validSeqX`; `validX_card` turns the counter's value into a cardinality.
+  At rung 9 a counter that places a whole pair per step (`cntT`) is used for both rules; it is proved equal
+  to the hexagram counters (`cntZ_pairsT`, `cntValid_eq_cntT`, `cntValidX_eq_cntT`; structural proofs). The
+  kernel evaluates the counters by `decide +kernel`.
+- **Run it with `bash scripts/entry_exit_kernel_run.sh`** from the repository root. The script checks the
+  toolchain pin and the free memory, checks that `RungAnchors.lean` and `AxiomCensus.lean.in` are the texts
+  the file was checked against (pinned sha256s) and compiles the first, compiles the opt-in file against it
+  with warnings as errors, and compares the output with the 89 expected `#print axioms` lines. It then has
+  Lean compare 108 pinned statements and definitions with the compiled ones, expression against expression,
+  so a changed hypothesis, budget or rule fails even if the file still compiles. Pinned are every theorem of
+  the file (89) and every definition (19: 12 by value, and the 7 made by pattern matching by their unfolding
+  equations). Two expressions are equal here if they are the same up to bound-variable names once the
+  auxiliary constants of each `match` are replaced by their definitions, annotations are dropped and
+  beta-redexes are reduced; no other constant is unfolded. The same
+  leg counts every constant of the compiled module, internal names included (214), and requires that none
+  is an axiom. Last it runs `AxiomCensus.lean.in` over the file's 141 non-internal constants. The last line
+  is `ENTRY_EXIT_KERNEL=PASS entry=200064 exit=191616 blind=26112 …` (exit 0), `ENTRY_EXIT_KERNEL=FAIL leg=…`
+  (exit 1) or `ENTRY_EXIT_KERNEL=SKIP reason=…` (exit 2: no `lean` found, or under 8 GB available). A skip
+  is not a pass. A work directory given on
+  the command line must be new, empty, or one an earlier run of these scripts made, and its path must not
+  hold a colon; nothing is removed from any other directory.
+- **Trust base.** No `native_decide`, no `sorry`, no `axiom`. The 89 reports: 4 with no axioms, 32
+  `[propext]`, 19 `[propext, Quot.sound]` and 34 `[propext, Classical.choice, Quot.sound]`. Census: 141
+  non-internal constants, 0 outside the three standard axioms. Compiler-generated internal names are not
+  census roots; they are covered only as dependencies of the roots. The STATEMENTS leg also counts every
+  constant of the module, internal names included, and requires that none is an axiom.
+- **Cost (measured 2026-12-23, Lean 4.31.0, x86-64, 32 cores, 125 GB).** The opt-in file: about 55 seconds
+  and 4.6 GB resident. `RungAnchors.lean` before it: about 2 minutes and 5.7 GB. Without the pair counter the
+  two rung 9 counts with budget (2,3,2,1,1) need about 16 GB each (measured earlier on an 8-core host).
+- **Scope.** This is a statement about sequences and their counts, taken from the constraint predicates. It
+  is not a statement about `solve.c`: nothing here proves that a build whose kernel reads the class to the
+  exit computes the exit-rule count. Outside Lean, and not checked by this file:
+  `solve --f1-exact-c1c2c4c5 --f1-pairs 9 --f1-b0 2,3,2,1,1` prints the total 200,064. The number 191,616
+  was measured on a modified build, not shipped: `solve.c` with the two class reads of
+  `f1c5_gather_entries` exchanged prints it for the same command.
+  `bash scripts/q1173_entry_exit_kill_check.sh . HEAD /tmp/q1173_kill` makes that edit in a scratch copy,
+  builds both programs and requires both numbers and the exit status of every run, so the measurement can
+  be repeated. The counts are totals over whole sequences; the enumerator's per-state tables are not
+  modelled in this directory, and `exit_blind_completions` is the nearest statement, with no symmetry
+  quotient. Every count evaluated here is of the C1 ∩ C2 ∩ C4 ∩ C5 system. Some general statements are
+  wider (`exit_blind_completions`: any test of the distance list; the counter bridges `finX_foldl`,
+  `card_of_cntX`, `cntZ_pairsT`: any boundary machine), and no count is evaluated for any other system.
+  The blindness theorem needs every pair of the list to be a reversal pair. The SCOPE section of
+  `RungAnchors.lean` applies (between-pair `c2ok`; which orbits make a rung and the King Wen sequence are
+  typed in); the pair lists 1, 2, 13 and 13, 14 are not orbit unions and not rungs. Same author as the
+  enumerator: not an independent party. The proofs do not rely on how the kernel evaluates, but the cost
+  does.
