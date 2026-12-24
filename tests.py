@@ -65095,7 +65095,9 @@ class TestBatchQ1037c(unittest.TestCase):
         self.assertEqual(8 + len(free) - 1, 23, "one more slot per non-implied boundary; the last free slot is forced")
         # TR-4's "(CX-37B-A)" count is 8 since Q-1111 (CX-37G-C): the §Figure marker for the regenerated
         # image cites "v1.49 (CX-37B-A)" as the withdrawal it completes.
-        sites = {"reports/TR4_SIZE_OF_THE_SPACE.md": (7, 8, 8, ["with no far end set by the data (§Sections item 4, §Update).",
+        # CX-37M-B (2026-12-24) took the 2026-11-10 note off TR-4 line 284; it held one "(CX-37B-A)" and one
+        # "by k = 23 at the latest", so both TR-4 counts are 7.
+        sites = {"reports/TR4_SIZE_OF_THE_SPACE.md": (7, 7, 7, ["with no far end set by the data (§Sections item 4, §Update).",
                      "re-derived; the data set no far end.", "and the data set no far end*"]),
                  "documentation/SEARCH_SPACE_SIZE.md": (2, 2, 2, ['and the data set no far end (see §"An information-rate']),
                  "documentation/SPECIFICATION.md": (0, 1, 1, ["with no far end set by the data"]),
@@ -99238,11 +99240,13 @@ class TestQ1372ContentKeyTiesTheGate3Marker(unittest.TestCase):
                       r.stderr.split("\n"))
 # end class TestQ1372ContentKeyTiesTheGate3Marker (Q-1372)
 
-# Neighbour mutants for TestVizPySweepF1ToF11, listed before the class (state A of the build).
+
+
+# Neighbour mutants for TestVizPySweepF1ToF11, listed before the class (state B of the build).
 # Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
-#   R01-R18  each change put back (the old text in place of the new), one at a time
+#   R01-R19  each change put back (the old text in place of the new), one at a time
 #   D01-D17  a second copy of each new text appended at the end of its file (each must occur exactly once)
-#   O01-O14  each withdrawn text appended at the end of its file
+#   O01-O15  each withdrawn text appended at the end of its file
 #   S01  a blank line inserted above TR-4 line 284 (the pinned window moves)
 #   W01  one word of the line above the TR-4 place changed; W02 one word of the line below it changed
 #   L01  one word of each ledger entry changed; L02 a second copy of each ledger heading appended
@@ -99252,7 +99256,7 @@ class TestQ1372ContentKeyTiesTheGate3Marker(unittest.TestCase):
 # appended to the ledger and to HISTORY.md; C03 a comment line appended to viz/visualize.py and viz/report_figures.py.
 class TestVizPySweepF1ToF11(unittest.TestCase):
     """Fable's sweep of the figure generator code (viz/visualize.py, viz/report_figures.py and the pages that show
-    their figures), findings F1 to F11 (IDS below: the entry of the fixes): exact pins for that change, and
+    their figures), findings F1 to F11 (IDS below: the entry of the fixes, and the entry of F2's note removal): exact pins for that change, and
     nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
     entry ids and the date (IDS, DATE) are written as fixed tokens, so a renumbering at push time needs only the
     constants changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
@@ -99275,7 +99279,7 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    IDS = (('%CXA%', 'CX-37M-A'),)   # filled at push time, here and nowhere else in this class
+    IDS = (('%CXA%', 'CX-37M-A'), ('%CXB%', 'CX-37M-B'))   # filled at push time, here and nowhere else in this class
     DATE = '2026-12-24'
     VZ = "viz/visualize.py"
     RF = "viz/report_figures.py"
@@ -99333,8 +99337,9 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
         ('viz/archive/viz_graphs.md', 'it draws every gap'),
         ('reports/TR4_SIZE_OF_THE_SPACE.md', '(a scale marker, not a bound; no far end set by the data)'),
         ('scripts/doc_gates.d/90_claim_artifacts.sh', 'report_figures.py:806 is the bracket'),
+        ('reports/TR4_SIZE_OF_THE_SPACE.md', 'The image, its SVG and this alt text are not regenerated here.'),
     )
-    PLACE = (TR4, 284, '940ecfa6245e5301db2669c47effad262c8a3c3543dba38fb4cf4c08007af9a2')   # (file, line, sha256 of lines n-1 .. n+1)
+    PLACE = (TR4, 284, '64321255d1e76f58a5ab1b8ad3416c38519fe86ef483b4119478814f327a0fea')   # (file, line, sha256 of lines n-1 .. n+1)
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         ('documentation/CORRECTIONS.md',
          "## %CXA% — the figure generators' titles, comments and checks brought into line with what they draw",
@@ -99342,6 +99347,12 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
         ('documentation/HISTORY.md',
          "## %DATE% — the figure generators' titles, comments and checks brought into line with what they draw",
          '0cd9f3b35bee951a4a7b35e7ccb9e37a311eb75c86dbee907c04809a0068ddf9'),
+        ('documentation/CORRECTIONS.md',
+         "## %CXB% — the 2026-11-10 note beside TR-4's figure alt text is taken off the page",
+         '17eb63f6118752757f0bee77fad128ad1cbb8e642ed8503da5cf78936ea68ad4'),
+        ('documentation/HISTORY.md',
+         "## %DATE% — the note beside TR-4's figure alt text taken off the page",
+         '196a082a3e086463063e4df40bf3970483f2d0c678cf3311923650d433a3ab1f'),
     )
     REVERSALS = (   # (file, the new text, the old text it replaced)
         ('viz/visualize.py',
@@ -99398,6 +99409,9 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
         ('reports/TR4_SIZE_OF_THE_SPACE.md',
          '(a scale marker, not a bound; for this prefix the pins reach the floor by k = 23).](figures/fig_tr4_boundary_information.png)',
          '(a scale marker, not a bound; no far end set by the data).](figures/fig_tr4_boundary_information.png)'),
+        ('reports/TR4_SIZE_OF_THE_SPACE.md',
+         '(figures/fig_tr4_boundary_information.png)\n',
+         '(figures/fig_tr4_boundary_information.png) ⚠ *[2026-11-10 (CX-37B-A): the annotation\'s "no far end set by the data" is superseded — the pair-ordering floor is reached by k = 23 at the latest (§Sections item 5). The image, its SVG and this alt text are not regenerated here.]*\n'),
     )
 
     def _fill(self, s):
@@ -99542,7 +99556,7 @@ class TestVizPySweepF1ToF11(unittest.TestCase):
         t[self.RF] = t[self.RF] + "# a later comment\n"
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
-# end class TestVizPySweepF1ToF11 (CX-37M-A)
+# end class TestVizPySweepF1ToF11 (CX-37M-A, CX-37M-B)
 
 
 if __name__ == "__main__":

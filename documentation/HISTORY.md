@@ -15064,3 +15064,13 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   this section. It fails on the parent tree. `TestBatchG5a`'s viz_graphs.md needle follows F10's new wording.
 - No figure is redrawn. No canonical sha, count, verdict or theorem changed. Found and worded by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the note beside TR-4's figure alt text taken off the page (TR-4)
+
+- **Page note removed (CX-37M-B).** The dated note of 2026-11-10 after TR-4's boundary-information figure said its
+  alt text was not regenerated. The figure was redrawn on 2026-11-15, and the alt text now matches it (CX-37M-A). The
+  note is recorded word for word in CORRECTIONS.md and is no longer on the page.
+- **Tests.** `TestVizPySweepF1ToF11` pins the line without the note; `TestBatchQ1037c` counts one fewer of two TR-4
+  phrases that the note held.
+- No line is added or removed. No canonical sha, count, verdict or theorem changed. Built in an Opus lane
+  (claude-opus-5-5) from a finding of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change.

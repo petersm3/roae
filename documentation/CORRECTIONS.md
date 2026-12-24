@@ -49977,3 +49977,28 @@ downtime"); its needle now reads "would also have been drawn as downtime".
 
 Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`). Built in a
 Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37M-B — the 2026-11-10 note beside TR-4's figure alt text is taken off the page and kept here (reports/TR4_SIZE_OF_THE_SPACE.md)
+
+**2026-12-24.** **What changed.** CX-37M-A (the previous entry, finding F2 of Claude Fable 5.2's sweep of the figure
+generator code) made the alt text of TR-4's boundary-information figure (§Figure, line 284) describe the label the
+image carries. The dated note that stood after that image on the same line said the alt text was not regenerated. It
+was overtaken on 2026-11-15, when the figure was redrawn (Q-1111, CX-37G-C): after the redraw the alt text was the one
+description of this image left behind, still quoting the withdrawn label. The note is taken off the page and recorded
+here, word for word. It was the only text taken from its line, together with the one space before it; no line is
+added or removed.
+
+**The note, as it stood.**
+- **TR-4 line 284.** ⚠ *[2026-11-10 (CX-37B-A): the annotation's "no far end set by the data" is superseded — the
+  pair-ordering floor is reached by k = 23 at the latest (§Sections item 5). The image, its SVG and this alt text are
+  not regenerated here.]*
+
+**Unchanged.** CX-37B-A's withdrawal stands, and the §Figure note of the redraw (line 310) and TR-4's v1.49 and v1.51
+revision rows still record it. No published number, count, estimate, canonical sha, verdict or theorem.
+
+**Tests.** `TestVizPySweepF1ToF11` pins the TR-4 line without the note, requires that the note's text occur nowhere in
+TR-4, and pins this entry and its HISTORY.md section. `TestBatchQ1037c` counts one fewer "(CX-37B-A)" and one fewer
+"by k = 23 at the latest" in TR-4 (7 and 7), since both were in the note.
+
+Developed with AI assistance (Claude, Anthropic). Worded from the finding of Claude Fable 5.2 (`claude-fable-5-2`).
+Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
