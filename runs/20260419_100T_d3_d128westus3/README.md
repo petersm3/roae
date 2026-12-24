@@ -51,7 +51,7 @@ Expected count at launch was 1-2B; actual 3.43B exceeded the estimate.
 | External merge (2 TB SSD-backed scratch disk) | **5h 25m 38s** | **19,538** |
 | **Total (enum + merge)** | **16h 47m 45s** | **60,465** |
 
-Projected at launch (2026-04-19 08:00 UTC): enum ~11h (**actual 11h 22m 07s ✓ on target**), merge ~2-3h (**actual 5h 25m** — longer than projected; the 2-3h estimate was a rough guess, not a rigorous projection; 100T pre-dedup input at 13.8B records is ~10× the 10T input so ~10× merge time is realistic in retrospect), total ~13-14h (**actual 16h 48m** — a bit long but within tolerances).
+Projected at launch (2026-04-19 08:00 UTC): enum ~11h (**actual 11h 22m 07s ✓ on target**), merge ~2-3h (**actual 5h 25m 38s** — longer than projected; the 2-3h estimate was a rough guess, not a rigorous projection; 100T pre-dedup input at 13.8B records is ~10× the 10T input so ~10× merge time is realistic in retrospect), total ~13-14h (**actual 16h 48m** — a bit long but within tolerances).
 
 **Enumeration complete (ENUMDONE fired 2026-04-19 ~19:20 UTC)**. Average rate ~2,445 M nodes/s over the run (largest printed rate 2,482 M/s). Node budget 158,364 × 631,456,644 = 99,999,999,970,416; the last progress line prints 100000.1B nodes. Final sub-branch (158,364/158,364, pair1=31 orient1=1 pair2=30 orient2=0) completed at 40,925s wall. All 158,364 sub-branches BUDGETED (hit per-branch node ceiling rather than exhausted).
 
@@ -71,7 +71,7 @@ Projected at launch (2026-04-19 08:00 UTC): enum ~11h (**actual 11h 22m 07s ✓ 
 
 ## How to re-obtain `solutions.bin`
 
-Option 1 - re-enumerate from scratch (budget **~17 h** on a 128-core Spot VM, per this run's own measured Timings table above: 11h 22m enum + 5h 26m merge = 16h 47m 45s. The "~13 hrs" this line previously carried was the pre-run projection, not the measurement):
+Option 1 - re-enumerate from scratch (budget **~17 h** on a 128-core Spot VM, per this run's own measured Timings table above: 11h 22m 07s enum + 5h 25m 38s merge = 16h 47m 45s. The "~13 hrs" this line previously carried was the pre-run projection, not the measurement):
 ```
 ssh solver@<a 128-core VM (256 GB RAM) with a 1.5 TB disk>
 SOLVE_DEPTH=3 SOLVE_NODE_LIMIT=100000000000000 SOLVE_THREADS=128 ./solve 0

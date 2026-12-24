@@ -102151,6 +102151,290 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
 # end class TestQ1428Q1429OverviewAndComments
 
 
+# Neighbour mutants for TestXnumSweepF1ToF3, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R10  each of the ten rewordings put back (the old text in place of the new), one at a time
+#   O01  "exactly Z × budget_A" appended at the end of DEVELOPMENT.md, outside every place
+#   O02  "# 1,933 x 16,501 -- every" appended at the end of selftest_resume_167_gate.sh
+#   O03  "336 GB" appended at the end of CAMPAIGN_METHODOLOGY.md; O04 the same at the end of VERIFY.md
+#   O05  "5h 26m merge" appended at the end of the 100T run page
+#   A01  "(31,896,433 nodes)" becomes "(31,896,434 nodes)" on DEVELOPMENT.md line 959
+#   A02  "+ 1,097 —" becomes "+ 1,098 —" on DEVELOPMENT.md line 959
+#   A03  "+ 1,097 --" becomes "+ 1,096 --" in the script comment
+#   A04  "11h 22m 07s enum" becomes "11h 22m 08s enum" on the 100T run page line 74
+#        (A01-A04 must each be reported by the ARITH check itself, not only by a line pin)
+#   S01  a blank line inserted above DEVELOPMENT.md line 699 (both DEVELOPMENT.md places move down one line)
+#   W01  one word of the line above DEVELOPMENT.md line 959 changed ("exactly one node" becomes "exactly two nodes")
+#   W02  one word of the line below CAMPAIGN_METHODOLOGY.md line 1168 changed ("projected 3 h" becomes
+#        "projected 4 h")
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+# Controls (none reported): C01 a word appended to DEVELOPMENT.md line 950 (outside every window); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to CAMPAIGN_METHODOLOGY.md.
+
+
+class TestXnumSweepF1ToF3(unittest.TestCase):
+    """Fable's cross-page number sweep, findings 1, 2 and 3, with finding 1's script-comment sibling (CX below):
+    exact pins for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline
+    conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so a renumbering
+    of the id at push time needs only the constants changed. A pinned text that already holds one of the tokens in
+    its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each changed line (the script's six changed comment lines by two windows), the sha256 of that
+        line together with the line above and the line below, at those line numbers;
+    (2) ABSENT: each old phrase occurs zero times anywhere in its file;
+    (3) ARITH: the numbers the new wording states add up: on DEVELOPMENT.md line 959 and in the script comment,
+        EXCESS = a x b + c and the stated product equals a x b; on the 100T run page line 74, enum + merge = total;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that a measured value is right (31,897,530, the 560T file size, the merge time are taken as
+    published); how a page renders; any line outside the pinned windows, apart from the ABSENT phrases; any other
+    file. The "336 GB" left in two solve.c comments and one verify.py comment is outside this class.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-M", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    DEV = "documentation/DEVELOPMENT.md"
+    GATE = "scripts/selftest_resume_167_gate.sh"
+    CAMP = "documentation/CAMPAIGN_METHODOLOGY.md"
+    VER = "documentation/VERIFY.md"
+    RUN = "runs/20260419_100T_d3_d128westus3/README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
+        (DEV, 699, "0b374ac12f6d43d3ceaa0bb4746e53389931e5871a850314763299e50141c56f"),
+        (DEV, 959, "95288d8723a7f19cebb588996c8093e7df5a43c966d737fecd1baae661566f4e"),
+        (GATE, 95, "d12957b7f61a142031a5fbe8cd7a39a137a0962c903d9e324297c8ded2c36488"),
+        (GATE, 98, "7fed161f17a16c90100dcf63a2eed443f0796cdf8bcacfea59beaa8f4e9d08e4"),
+        (CAMP, 1168, "772ad50922f8a3d3d69f9fbebd94798b89bc099125fd0d2e8fd114a3c8f2ea79"),
+        (CAMP, 1383, "37213826777d4a0fccd8fa04e6e5e1cd69442009baa78993de76b5a822d6dea4"),
+        (CAMP, 1391, "92e6fd859cba03ac6538fe92f8927f4e811db45e166b12fb84a46369e6633d46"),
+        (CAMP, 1406, "180722701ba4dbe1941b74e3b7cdc6e6ac4062984ccfb61add3b31a1b61913d5"),
+        (VER, 87, "a7dd4c1714ff6f043273dd4148290c6acc9e1b42b2405c2497b58900ae86b927"),
+        (RUN, 54, "3e57643cecfc12fdd764fa252a898155f065d35d8931f06ebfdbd56632532dfd"),
+        (RUN, 74, "e1f65fa6dc2447e6790d4eb4621d0d9b955173c4805d686dfe951ae0b28e7c36"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (DEV, "exactly 1,933 × 16,501"),
+        (DEV, "exactly Z × budget_A"),
+        (GATE, "1,933 x 16,501 --"),
+        (GATE, "EXCESS=31,897,530 is exactly"),
+        (CAMP, "336 GB"),
+        (VER, "336 GB"),
+        (RUN, "5h 26m"),
+        (RUN, "actual 5h 25m**"),
+        (RUN, "11h 22m enum"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — three small number disagreements between pages: the resume gate's pre-fix excess",
+         "c0accdbcb56150c937d0d705ac9a57b41a2e48b8ceff467e59486d8d32b58200"),
+        (HIST, "## %DATE% — three small number disagreements between pages corrected",
+         "63bc96eb1aafd8b952161564a75d9c8d4a3221ad433f951138e768658f7846d9"),
+    )
+    REVERSALS = (   # (file, a span of the new text that occurs once in the file, the old text of that span)
+        (DEV, "(Z × budget_A + 1,097, every", "(exactly Z × budget_A, every"),
+        (DEV, "which is 1,933 × 16,501 + 1,097 — every zero-yield cell re-walking its whole PHASE_A budget "
+              "(31,896,433 nodes), plus 1,097, the number of productive cells,",
+         "exactly 1,933 × 16,501 — every zero-yield cell re-walking its whole PHASE_A budget,"),
+        (GATE, "EXCESS=31,897,530 is\n# 1,933 x 16,501 + 1,097 -- every",
+         "EXCESS=31,897,530 is exactly\n# 1,933 x 16,501 -- every"),
+        (CAMP, "holds 19% of 337 GB", "holds 19% of 336 GB"),
+        (CAMP, "records, 337 GB file)", "records, 336 GB file)"),
+        (CAMP, "(337 GB at 560T)", "(336 GB at 560T)"),
+        (CAMP, "one pass × 337 GB", "one pass × 336 GB"),
+        (VER, "so the 337 GB file is never streamed", "so the 336 GB file is never streamed"),
+        (RUN, "(**actual 5h 25m 38s** —", "(**actual 5h 25m** —"),
+        (RUN, "11h 22m 07s enum + 5h 25m 38s merge", "11h 22m enum + 5h 26m merge"),
+    )
+    NUM = r"(\d{1,3}(?:,\d{3})+|\d+)"
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _arith(self, tree):
+        P = []
+        n = lambda s: int(s.replace(",", ""))
+        N = self.NUM
+        line = tree[self.DEV].split("\n")[958]
+        m = re.search(r"EXCESS=" + N + r"`, which is " + N + " × " + N + r" \+ " + N + r" — .*?\(" + N + r" nodes\)",
+                      line)
+        if not m:
+            P.append("ARITH DEVELOPMENT.md line 959: the stated sum is not found")
+        else:
+            e, a, b, c, d = (n(g) for g in m.groups())
+            if a * b + c != e or a * b != d:
+                P.append("ARITH DEVELOPMENT.md line 959: %d x %d + %d = %d, stated %d; product stated %d"
+                         % (a, b, c, a * b + c, e, d))
+        m = re.search(r"EXCESS=" + N + r" is\s*#?\s*" + N + " x " + N + r" \+ " + N + r" -- [^(]*\(" + N
+                      + r"\s*#?\s*nodes\)", tree[self.GATE])
+        if not m:
+            P.append("ARITH script comment: the stated sum is not found")
+        else:
+            e, a, b, c, d = (n(g) for g in m.groups())
+            if a * b + c != e or a * b != d:
+                P.append("ARITH script comment: %d x %d + %d = %d, stated %d; product stated %d"
+                         % (a, b, c, a * b + c, e, d))
+        line = tree[self.RUN].split("\n")[73]
+        hms = r"(\d+)h (\d+)m (\d+)s"
+        m = re.search(hms + " enum \\+ " + hms + " merge = " + hms, line)
+        if not m:
+            P.append("ARITH 100T run page line 74: the stated sum is not found")
+        else:
+            g = [int(x) for x in m.groups()]
+            s = [g[i] * 3600 + g[i + 1] * 60 + g[i + 2] for i in (0, 3, 6)]
+            if s[0] + s[1] != s[2]:
+                P.append("ARITH 100T run page line 74: %d s + %d s != %d s" % tuple(s))
+        return P
+
+    def _problems(self, tree):
+        P = []
+        for rel, n, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        P.extend(self._arith(tree))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        M.append(("O01", lambda t: t.__setitem__(self.DEV, t[self.DEV] + "exactly Z × budget_A\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.GATE, t[self.GATE] + "# 1,933 x 16,501 -- every\n")))
+        M.append(("O03", lambda t: t.__setitem__(self.CAMP, t[self.CAMP] + "336 GB\n")))
+        M.append(("O04", lambda t: t.__setitem__(self.VER, t[self.VER] + "336 GB\n")))
+        M.append(("O05", lambda t: t.__setitem__(self.RUN, t[self.RUN] + "5h 26m merge\n")))
+        M.append(("A01", lambda t: self._rep(t, self.DEV, "(31,896,433 nodes)", "(31,896,434 nodes)")))
+        M.append(("A02", lambda t: self._rep(t, self.DEV, "+ 1,097 —", "+ 1,098 —")))
+        M.append(("A03", lambda t: self._rep(t, self.GATE, "+ 1,097 --", "+ 1,096 --")))
+        M.append(("A04", lambda t: self._rep(t, self.RUN, "11h 22m 07s enum", "11h 22m 08s enum")))
+
+        def s01(t):
+            lines = t[self.DEV].split("\n")
+            lines.insert(698, "")
+            t[self.DEV] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.DEV].split("\n")
+            self.assertIn("exactly one node", lines[957], "mutant precondition: DEVELOPMENT.md line 958")
+            lines[957] = lines[957].replace("exactly one node", "exactly two nodes", 1)
+            t[self.DEV] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.CAMP].split("\n")
+            self.assertIn("projected 3 h", lines[1168], "mutant precondition: CAMPAIGN_METHODOLOGY.md line 1169")
+            lines[1168] = lines[1168].replace("projected 3 h", "projected 4 h", 1)
+            t[self.CAMP] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "one node for each of the 1,097", "two nodes for each of the 1,097", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "one node for each productive cell", "one node for each zero-yield cell", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            if name.startswith("A"):
+                self.assertNotEqual(self._arith(t), [], "mutant %s is not reported by ARITH" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nXNUMFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.DEV, 950, lambda l: l + " later")                       # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.CAMP] = t[self.CAMP] + "A later line.\n"                             # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestXnumSweepF1ToF3
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

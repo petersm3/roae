@@ -50524,3 +50524,53 @@ controls (none may be). It fails on the parent tree.
 The overview finding and the three test findings are OpenAI Codex's (gpt-6.3-astra). The comment findings are
 Claude Fable 5.2's. Checked, worded and built by Claude Fable 5.2 (claude-fable-5-2). OpenAI Codex has not reviewed
 this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-M — three small number disagreements between pages: the resume gate's pre-fix excess was called "exactly 1,933 × 16,501", five lines gave the 560T file as "336 GB", and the 100T run page rounded its own merge time two ways (documentation/DEVELOPMENT.md; scripts/selftest_resume_167_gate.sh; documentation/CAMPAIGN_METHODOLOGY.md; documentation/VERIFY.md; runs/20260419_100T_d3_d128westus3/README.md)
+
+**2026-12-24.** **Source.** Claude Fable 5.2's sweep for numbers that disagree across pages, at commit `97c1aa71`
+(findings 1, 2 and 3, all low severity). Fable found the sites, checked the arithmetic and gave the new wording, which
+is used here as given. No backlog row or earlier correction named these places.
+
+**What was published, and what it says now.**
+- **The #167 resume gate's pre-fix excess (finding 1).** DEVELOPMENT.md line 959 said the pre-fix binary's
+  `EXCESS=31,897,530` was "exactly 1,933 × 16,501", and line 699 said "exactly Z × budget_A". The comment at
+  `scripts/selftest_resume_167_gate.sh` lines 94-95 said the same. 1,933 × 16,501 = 31,896,433, which is 1,097 short of
+  the measured 31,897,530. The measured value and the 63.8% are right; the word "exactly" was wrong. Line 959 now
+  reads "which is 1,933 × 16,501 + 1,097 — every zero-yield cell re-walking its whole PHASE_A budget (31,896,433
+  nodes), plus 1,097, the number of productive cells,". Line 699 now reads "(Z × budget_A + 1,097, every". The script
+  comment takes the same wording; its paragraph is re-wrapped over the same six lines.
+- **What the 1,097 is.** It is one node for each of the 1,097 productive cells. The #167 fix changed only how a
+  zero-yield cell resumes. The productive cells resume on both binaries, and on the fixed binary each resumed cell
+  adds one node (the header's `EXCESS=3,030` = 1,933 + 1,097). The 2026-09-05 run's own node totals split exactly this
+  way. With budget_A = 16,501 and budget_B = 66,006 per cell, `RESUME_167_NODES_A` = 49,998,030 = 3,030 × 16,501 and
+  `RESUME_167_NODES_SINGLE` = 199,998,180 = 3,030 × 66,006 on both binaries. `RESUME_167_NODES_B` was 150,003,180 =
+  3,030 × 49,506 on the fixed binary and 181,897,680 = 1,933 × 66,006 + 1,097 × 49,506 on the pre-fix one, where
+  49,506 = 66,006 − 16,501 + 1 is the walk left for a resumed cell. Fable's sweep had marked this reading as an
+  inference; the build lane checked it against those totals.
+- **The 560T file size (finding 2).** CAMPAIGN_METHODOLOGY.md lines 1168, 1383, 1391 and 1406 and VERIFY.md line 87
+  said "336 GB". The file is 336,808,703,936 bytes; the 560T run's `analyze_v3_560T.log` prints "336.81 GB total".
+  Every other page rounds this to 337 GB or gives 336.8 GB; these five lines cut it off, and none said so. They now
+  say "337 GB". Nothing derived from the size changes (64 GB is 19% of either figure).
+- **The 100T merge time (finding 3).** The run page's own Timings table gives the merge as 5h 25m 38s (19,538 s) and
+  the total as 16h 47m 45s (60,465 s). Line 54 said "actual 5h 25m", and line 74 said "11h 22m enum + 5h 26m merge =
+  16h 47m 45s", where the two rounded parts add to 16h 48m. Line 54 now says "actual 5h 25m 38s", and line 74 now says
+  "11h 22m 07s enum + 5h 25m 38s merge = 16h 47m 45s".
+
+**Sibling search.** `git grep -n -F` for "exactly 1,933", "exactly Z × budget_A", "1,933 × 16,501", "1,933 x 16,501",
+"336 GB", "5h 26m" and "5h 25m", over the whole tree except this ledger, HISTORY.md, tests.py and the `.tsv`
+registries. On this tree the product appears only in the two new lines, with "+ 1,097". "336 GB" is left in three
+code comments (two in solve.c, one in verify.py); they are not pages, and changing solve.c would change the built
+binary's input. Every other "5h 25m" gives the full 5h 25m 38s.
+
+**Not changed.** No measured value, count, estimate, canonical sha, verdict or theorem. No line is added to or removed
+from any page or from the script, so no line citation moves. No dated note is put on any page; this entry is the
+record.
+
+**Tests.** `TestXnumSweepF1ToF3` is new. It pins each changed line with the line above and the line below, requires
+that each old phrase occur nowhere in its file, checks the arithmetic the new wording states, and pins this entry and
+its HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It
+fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
+the replacement wording. Built and checked in a Claude Opus 5.5 lane (claude-opus-5-5), which also checked the reading
+of the 1,097 against the run's node totals. OpenAI Codex has not reviewed this change.

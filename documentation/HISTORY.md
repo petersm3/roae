@@ -15232,3 +15232,16 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. The overview finding and the
   three test findings are by OpenAI Codex (`gpt-6.3-astra`); the comment findings are by Claude Fable 5.2. Checked,
   worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
+
+## 2026-12-24 — three small number disagreements between pages corrected (DEVELOPMENT.md, CAMPAIGN_METHODOLOGY.md, VERIFY.md, the 100T run page)
+
+- **Number disagreements (CX-37M-M).** Claude Fable 5.2's sweep for numbers that disagree across pages found three.
+  DEVELOPMENT.md and the #167 resume gate's header called the pre-fix excess of 31,897,530 nodes "exactly
+  1,933 × 16,501"; it is 1,933 × 16,501 + 1,097, the 1,097 being one node for each productive cell. Five lines in
+  CAMPAIGN_METHODOLOGY.md and VERIFY.md gave the 560T file as 336 GB; like the pages that round it, they now say 337 GB.
+  The 100T run page now gives its merge time as 5h 25m 38s on all three lines, as its own Timings table does.
+- **Tests.** `TestXnumSweepF1ToF3` pins the changed lines, the absence of each old phrase, the arithmetic, the
+  ledger entry and this section. It fails on the parent tree.
+- No line is added or removed on any page. No measured value, canonical sha, count, verdict or theorem changed.
+  Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex
+  has not reviewed this change.

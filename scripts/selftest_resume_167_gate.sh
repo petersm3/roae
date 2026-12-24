@@ -91,12 +91,12 @@
 #     fixed binary   S=3030  Z=1933  R=1933  D=0     EXCESS=3,030       -> PASS
 #     pre-fix binary S=3030  Z=1933  R=0     D=1933  EXCESS=31,897,530  -> FAIL
 # EXCESS=3,030 is exactly one node per resumed cell (1,933 zero-yield + 1,097 productive), i.e.
-# the captured frame's ENTER counted once by each phase. EXCESS=31,897,530 is exactly
-# 1,933 x 16,501 -- every zero-yield cell re-walking its whole PHASE_A budget from zero, 63.8%%
-# of PHASE_A's entire 50M budget redone. The threshold Z*budget_A/2 = 15,948,216 sits ~5,263x
-# above the post-fix value and ~0.5x below the pre-fix one. Both figures are budget-dependent
-# (Z was 1,961/3,030 at a 20M PHASE_A), which is why the gate re-measures Z every run and
-# asserts no constant.
+# the captured frame's ENTER counted once by each phase. EXCESS=31,897,530 is
+# 1,933 x 16,501 + 1,097 -- every zero-yield cell re-walking its whole PHASE_A budget from zero
+# (31,896,433 nodes), plus 1,097, the number of productive cells; 63.8%% of PHASE_A's entire
+# 50M budget redone. The threshold Z*budget_A/2 = 15,948,216 sits ~5,263x above the post-fix
+# value and ~0.5x below the pre-fix one. Both figures are budget-dependent (Z was 1,961/3,030
+# at a 20M PHASE_A), which is why the gate re-measures Z every run and asserts no constant.
 #
 # M2 and M6 are the two that matter: they are the "passed means never looked" cases, and the
 # unaugmented `--selftest-resume` passes both.

@@ -1165,7 +1165,7 @@ specific symptom that motivated it.
    The bottleneck is page-cache fraction of `solutions.bin`, not cores
    or RAM-for-bitmaps.**
    Empirical data from the 2026-06-10/11 560T analyze cascade (three
-   attempts at three VM sizes): 32 cores (64 GB RAM, holds 19% of 336 GB
+   attempts at three VM sizes): 32 cores (64 GB RAM, holds 19% of 337 GB
    `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-14, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md's 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every
    re-pass-over-records section hits disk at ~450 MB/s SSD-backed disk
    bandwidth ≈ **12.5 min per pass** (336,808,703,936 B ÷ 450 MB/s = 748 s).
@@ -1380,7 +1380,7 @@ specific symptom that motivated it.
     nested an outer loop (over pairs / p1 values / re-orderings) around an
     inner `for (i = 0; i < n_sols; i++)`, doing K × `n_sols` record
     reads. At 100T this was unpleasant but tolerable; at 560T (10.5 B
-    records, 336 GB file) it became 100s-of-hours infeasible. The §[10]
+    records, 337 GB file) it became 100s-of-hours infeasible. The §[10]
     case was the worst: 496 × `n_sols` = 167 TB of mmap reads = 24h+ on
     a 64-core VM without finishing.
     **Rule for any new section added to --analyze:** the section must
@@ -1388,7 +1388,7 @@ specific symptom that motivated it.
     "per-X per-record" updates is done inline during the single record
     pass (per-thread tables, hash sets, etc.). Multi-pass anti-patterns
     are forbidden at canonical scale. The same anti-pattern caused the
-    §[20] OLD code to also allocate `n_sols × 32 byte` (336 GB at 560T)
+    §[20] OLD code to also allocate `n_sols × 32 byte` (337 GB at 560T)
     — same fix: stream the per-record computation against the already-
     sorted `all` via binary search; ZERO extra memory.
     Each canonical section's existing time-and-space pattern after the
@@ -1403,7 +1403,7 @@ specific symptom that motivated it.
     §[28] (each one re-reads the `n_sols` records at least once for its own
     aggregate; §[13] reads them twice, once for the palindrome test and once for the self-complement test *(2026-11-14, Codex final review F12-010#16: this read once for every section)*). These remaining sections are cheap individually (~1-3
     min each at 560T on the 128-core VM's cached file) but the cumulative effect
-    of N sections × one pass × 336 GB is what makes the 128-core VM's 76% cache
+    of N sections × one pass × 337 GB is what makes the 128-core VM's 76% cache
     fraction matter so much. A future pass to collapse multiple
     sections into one shared record-scan (with all their accumulators
     updated simultaneously) is the next-level optimization, but the
