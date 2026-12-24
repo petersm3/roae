@@ -64,9 +64,9 @@ documentation/CANONICAL_HASHES.md	66	marker	CORRECTED	1	-	reviewed:paragraph-abo
 documentation/CANONICAL_HASHES.md	71	ledger-link	CORRECTION	n/a	-	not-a-marker	b27d2543be32
 documentation/CANONICAL_HASHES.md	99	marker	CORRECTED	2	-	reviewed:the-sentences-it-withdraws-still-follow-it	60b8f7a9c810
 documentation/CANONICAL_HASHES.md	115	ledger-link	CORRECTION	n/a	-	not-a-marker	66597f7afe8b
-documentation/CANONICAL_HASHES.md	117	ledger-link	CORRECTION	n/a	-	not-a-marker	140b4c1b0b62
-documentation/CANONICAL_HASHES.md	117	marker	CORRECTED	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	140b4c1b0b62
-documentation/CANONICAL_HASHES.md	117	marker	WITHDRAWN	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	140b4c1b0b62
+documentation/CANONICAL_HASHES.md	117	ledger-link	CORRECTION	n/a	-	not-a-marker	da10c4544026
+documentation/CANONICAL_HASHES.md	117	marker	CORRECTED	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	da10c4544026
+documentation/CANONICAL_HASHES.md	117	marker	WITHDRAWN	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	da10c4544026
 documentation/CANONICAL_HASHES.md	123	marker	CORRECTED	3	GATE 3	gate-anchored	cb26064afc3d
 documentation/CANONICAL_HASHES.md	143	marker	Corrected	1	-	reviewed:row-already-gives-2026-04-20-and-edccb16	63d88d44cf05
 documentation/CANONICAL_HASHES.md	183	marker	CORRECTED	2	-	reviewed:row-still-asserts-the-1T-drift-it-withdraws	be7c553af1ad
@@ -190,7 +190,6 @@ documentation/CRITIQUE.md	341	marker	CORRECTED	1	-	reviewed:answer-already-says-
 documentation/CRITIQUE.md	345	marker	Corrected	1	-	reviewed:item-already-states-the-5-boundary-minimum-at-560T	2ba747fae63b
 documentation/CRITIQUE.md	367	ledger-link	CORRECTION	n/a	-	not-a-marker	3b812e27fe7e
 documentation/CRITIQUE.md	367	marker	Corrected	1	-	reviewed:sentence-already-gives-the-raw-estimate-and-the-slice-counts;re-read-2026-10-17-after-the-B1-B4-clause	3b812e27fe7e
-documentation/CRITIQUE.md	382	ledger-link	CORRECTION	n/a	-	not-a-marker	a309a2ce7999
 documentation/CRITIQUE.md	395	marker	Corrected	2	-	reviewed:marker-holds-the-only-statement-of-the-rerun-result-Mawangdui-9-of-11	801cfa3e6e7d
 documentation/CRITIQUE.md	490	marker	Corrected	1	-	reviewed:sentence-now-gives-the-measured-octet-pattern	3e6748823c1e
 documentation/CRITIQUE.md	544	marker	CORRECTED	1	-	reviewed:sentence-already-gives-the-3.4th-4.8th-percentile	508d410785a6
@@ -211,7 +210,6 @@ documentation/DESCRIPTION_LENGTH.md	89	marker	CORRECTED	1	-	reviewed:bare-regist
 documentation/DESCRIPTION_LENGTH.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	c61cc43645a2
 documentation/DESCRIPTION_LENGTH.md	165	ledger-link	CORRECTION	n/a	-	not-a-marker	fce14c1a1ef1
 documentation/DESCRIPTION_LENGTH.md	264	ledger-link	CORRECTION	n/a	-	not-a-marker	f272fca47fba
-documentation/DEVELOPMENT.md	44	ledger-link	CORRECTION	n/a	-	not-a-marker	ee3230398651
 documentation/DEVELOPMENT.md	62	narration	now reads	1	-	reviewed:narration-inside-a-retired-warning-note;text-reads-correctly	1b52abae68a7
 documentation/DEVELOPMENT.md	178	ledger-link	CORRECTION	n/a	-	not-a-marker	7ff63e123482
 documentation/DEVELOPMENT.md	735	narration	now reads	1	-	reviewed:ordinary-present-tense-prose;not-a-correction-note	cdb2a142c870
@@ -221,7 +219,6 @@ documentation/DEVELOPMENT.md	1093	marker	Corrected	1	-	reviewed:dated-note-CX-37
 documentation/DEVELOPMENT.md	1195	marker	Corrected	1	-	reviewed:text-already-separates-count-matching-and-set-matching-K	d4dcb7a62cd6
 documentation/DEVELOPMENT.md	1272	ledger-link	CORRECTION	n/a	-	not-a-marker	9d2b26a1da33
 documentation/DEVELOPMENT.md	1503	marker	CORRECTED	2	-	reviewed:sentence-above-still-says-proc-self-exe;the-marker-carries-the-fix-and-pre-fix-WARN-path	79ba53ed0166
-documentation/DEVELOPMENT.md	1528	ledger-link	CORRECTION	n/a	-	not-a-marker	c2dc5af37d2e
 documentation/DEVELOPMENT.md	1615	marker	CORRECTED	1	-	reviewed:row-already-reads-proc-pid-exe	50ebb2e9e5a5
 documentation/DEVELOPMENT.md	1629	marker	Corrected	1	-	reviewed:bullet-already-reads-Zen-5-family-and-gives-both-means	858136639b74
 documentation/DEVELOPMENT.md	1659	marker	CORRECTED	1	-	reviewed:row-already-reads-build-id-sha1	1ee2c8ff61f6
@@ -312,7 +309,6 @@ documentation/LARGE_SCALE_CAMPAIGNS.md	1065	marker	CORRECTED	3	GATE 53(file)	gat
 documentation/LARGE_SCALE_CAMPAIGNS.md	1365	marker	CORRECTED	3	GATE 53(file)	gate-anchored	d31db23e728f
 documentation/LARGE_SCALE_CAMPAIGNS.md	1387	marker	CORRECTED	3	GATE 53(file)	gate-anchored	9fd54805093b
 documentation/LARGE_SCALE_CAMPAIGNS.md	1455	marker	CORRECTED	3	GATE 53(file)	gate-anchored	dd7c360d83b0
-documentation/LARGE_SCALE_CAMPAIGNS.md	1462	ledger-link	CORRECTION	n/a	-	not-a-marker	3a5a0fe13885
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	8	marker	Corrected	1	-	reviewed:sentence-already-says-consistency-check-within-the-estimator-family	ba6e5b1a1a02
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	18	marker	Corrected	1	-	reviewed:attribution-already-credits-the-lineage	c428343694d9
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	44	marker	Corrected	1	-	reviewed:text-already-says-the-estimator-refuses-and-exits-1	eee2ef7d81b3
@@ -440,14 +436,12 @@ documentation/QUERY_INVENTORY.md	244	marker	Corrected	1	-	reviewed:stale-narrowi
 documentation/QUERY_INVENTORY.md	248	marker	Corrected	2	-	reviewed:cell-above-still-gives-the-unbuilt-sat-witness-and-cert-path	dacbcd2e9d4c
 documentation/QUERY_INVENTORY.md	260	marker	Corrected	1	-	reviewed:cell-already-names-the-kc-figure	9600e1a20047
 documentation/QUERY_INVENTORY.md	269	marker	Corrected	1	-	reviewed:cell-already-names-the-landed-consumer	099315cf46f4
-documentation/QUERY_INVENTORY.md	301	ledger-link	CORRECTION	n/a	-	not-a-marker	0070a34bbced
 documentation/QUERY_INVENTORY.md	382	marker	Corrected	1	-	reviewed:stale-clause-is-already-struck-through	cf2bca4dc9eb
 documentation/QUERY_INVENTORY.md	382	narration	now reads	1	-	reviewed:stale-clause-is-already-struck-through	cf2bca4dc9eb
 documentation/QUERY_INVENTORY.md	451	marker	Corrected	1	-	reviewed:item-already-reads-priced-and-declined	5153589a8057
 documentation/QUERY_INVENTORY.md	458	marker	Corrected	1	-	reviewed:stale-clause-is-already-struck-through	ebfbea5d0154
 documentation/QUERY_INVENTORY.md	549	marker	Corrected	1	-	reviewed:box-already-says-the-identity-row-runs	dd19eb8d2b73
 documentation/QUERY_INVENTORY.md	936	marker	Corrected	2	-	reviewed:cell-above-still-describes-the-witness-row-as-unbuilt	ed40b0b9fb76
-documentation/QUERY_INVENTORY.md	938	ledger-link	CORRECTION	n/a	-	not-a-marker	e0d91a964891
 documentation/README.md	19	ledger-link	CORRECTION	n/a	-	not-a-marker	5a5a9991ed3f
 documentation/README.md	31	ledger-link	CORRECTION	n/a	-	not-a-marker	b7047fbdffce
 documentation/README.md	59	ledger-link	CORRECTION	n/a	-	not-a-marker	3725148749d8
@@ -473,7 +467,7 @@ documentation/SEARCH_SPACE_SIZE.md	3	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-
 documentation/SEARCH_SPACE_SIZE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	442325e3cae4
 documentation/SEARCH_SPACE_SIZE.md	35	ledger-link	CORRECTION	n/a	-	not-a-marker	51e7f7af70c3
 documentation/SEARCH_SPACE_SIZE.md	44	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-27=ledger-anchor	564da7c8b639
-documentation/SEARCH_SPACE_SIZE.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	2fbf27e16ede
+documentation/SEARCH_SPACE_SIZE.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	6230c01f32af
 documentation/SEARCH_SPACE_SIZE.md	109	ledger-link	CORRECTION	n/a	-	not-a-marker	36ec835a5b20
 documentation/SEARCH_SPACE_SIZE.md	113	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	f69158fa29cc
 documentation/SEARCH_SPACE_SIZE.md	122	marker	Corrected	1	-	reviewed:paragraph-already-says-refuses-and-exits-1	ab1f1734ab7c
@@ -520,7 +514,6 @@ documentation/SOLVE.md	351	ledger-link	CORRECTION	n/a	-	not-a-marker	64d3e30103c
 documentation/SOLVE.md	351	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	64d3e30103cb
 documentation/SOLVE.md	365	marker	Corrected	1	-	reviewed:bullet-already-gives-the-1-in-10-tie-share	f68f5f29f9dc
 documentation/SOLVE.md	403	marker	Corrected	1	-	reviewed:sentence-already-says-a-boundary-fixes-the-pair-not-orientation	328ca31d5f05
-documentation/SOLVE.md	434	ledger-link	CORRECTION	n/a	-	not-a-marker	6720b81264e4
 documentation/SOLVE.md	442	marker	CORRECTED	1	-	reviewed:bullet-already-names-boundary-1-2-or-3	339c19d61221
 documentation/SOLVE.md	454	marker	CORRECTED	1	-	reviewed:paragraph-already-says-slice-not-C1-C5	6054d313347c
 documentation/SOLVE.md	468	marker	CORRECTED	2	-	reviewed:the-dead-branch-figures-it-withdraws-still-follow-it	5216af68c2c2
@@ -556,10 +549,8 @@ documentation/SOLVE_C_CLI.md	556	marker	CORRECTED	1	-	reviewed:following-text-al
 documentation/SOLVE_C_CLI.md	840	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-both-checkers-fail-a-duplicate-canonical-class	e0d8ba7f7138
 documentation/SOLVE_C_CLI.md	847	marker	Corrected	1	-	reviewed:section-already-compares-the-two-correctly	e7b031833ffa
 documentation/SOLVE_C_CLI.md	1165	marker	Corrected	1	-	reviewed:dated-label;bullet-already-reads-correctly	2338b84a23d6
-documentation/SOLVE_C_CLI.md	1182	ledger-link	CORRECTION	n/a	-	not-a-marker	6280a045a106
 documentation/SOLVE_C_CLI.md	1264	marker	CORRECTED	2	-	reviewed:only-warning-that-the-pipeline-reproduces-figures-withdrawn-as-evidence	146211320601
 documentation/SOLVE_C_CLI.md	1421	marker	CORRECTED	1	-	reviewed:text-already-reads-62-bit-primes	46a97e015195
-documentation/SOLVE_C_CLI.md	1568	ledger-link	CORRECTION	n/a	-	not-a-marker	a7fca3d33c8b
 documentation/SOLVE_C_CLI.md	1585	marker	Corrected	1	-	reviewed:text-already-says-unreadable-layer-is-an-error	b85869d92f61
 documentation/SOLVE_C_CLI.md	1735	marker	CORRECTED	1	-	reviewed:text-already-scopes-the-battery-to-recomputed-fields	63c0c714db2a
 documentation/SOLVE_C_CLI.md	1790	marker	CORRECTED	1	-	reviewed:cell-already-says-priced-and-declined	aa7908b7e52b
@@ -729,9 +720,7 @@ reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md	172	marker	CORRECTED	1	-	reviewed:s
 reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md	418	marker	CORRECTED	1	-	reviewed:sentence-already-says-C1-C5-constraints	2e8f4b7da1d6
 reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md	422	ledger-link	CORRECTION	n/a	-	not-a-marker	65a6b62a649b
 reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md	558	changelog	Corrected	keep	-	revision-row	f4c8c6097e6d
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	23	ledger-link	CORRECTION	n/a	-	not-a-marker	59b798da50f2
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	103	ledger-link	CORRECTION	n/a	-	not-a-marker	a3981ecd8140
-reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	192	ledger-link	CORRECTION	n/a	-	not-a-marker	b5060f7b3087
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	270	marker	CORRECTED	1	-	reviewed:text-above-already-quotes-the-corrected-selector-output	b657a7632159
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	360	marker	Corrected	1	-	reviewed:dated-label;following-sentences-carry-the-correction	a2af80174980
 reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md	417	ledger-link	CORRECTION	n/a	-	not-a-marker	ad8e3c9de24e
@@ -1003,7 +992,6 @@ runs/20260422_passA_10T_d64_laggard/README.md	34	marker	Withdrawn	2	-	reviewed:Q
 runs/20260422_passA_10T_d64_laggard/README.md	135	ledger-link	CORRECTION	n/a	-	not-a-marker	915ffbb0a62c
 runs/20260423_passB_D_10T_d64/README.md	73	ledger-link	CORRECTION	n/a	-	not-a-marker	915ffbb0a62c
 runs/20260423_passB_D_10T_d64/README.md	78	ledger-link	CORRECTION	n/a	-	not-a-marker	d80e73104d56
-runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md	40	ledger-link	CORRECTION	n/a	-	not-a-marker	16bd53052b63
 runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md	43	marker	CORRECTED	3	GATE 3b	reanchored:GATE-3b=allowlist-row	250a146d1906
 runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md	74	marker	CORRECTED	1	-	reviewed:example-above-already-reads-16384	2298a7a58936
 runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md	85	ledger-link	CORRECTION	n/a	-	not-a-marker	915ffbb0a62c
@@ -1018,7 +1006,7 @@ runs/20261003_tr8_dof_sampler_35782834/README.md	50	ledger-link	CORRECTION	n/a	-
 scripts/tr12_expected/README.md	32	marker	CORRECTED	1	-	reviewed:sentence-above-already-scopes-to-what-a-row-prints	f830b198793f
 viz/README.md	271	ledger-link	CORRECTION	n/a	-	not-a-marker	869b2339f85a
 viz/README.md	330	ledger-link	CORRECTION	n/a	-	not-a-marker	913a18257ddb
-viz/archive/viz_graphs.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	eb8fe53be161
+viz/archive/viz_graphs.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	1775eff9095a
 viz/archive/viz_narrative.md	15	marker	Corrected	1	-	reviewed:block-already-says-the-figures-exist-and-are-held	6804ad0845dd
 viz/viz_kc_field.md	4	marker	Corrected	1	-	reviewed:text-already-says-seven-plus-the-zero-row	d3c5eb82e912
 viz/viz_kc_grammar.md	108	marker	Corrected	1	-	reviewed:text-already-gives-the-3-2-2-split	496a379935f2

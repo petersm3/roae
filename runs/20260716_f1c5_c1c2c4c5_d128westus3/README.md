@@ -37,7 +37,7 @@ Out-of-core symmetry-quotient dynamic program (`solve --f1-exact-c1c2c4c5 --f1-o
 | Solver | `main` commit `14db3f5` (v2 zlib-blocked layers + intra-layer checkpointing) |
 | Hardware | one 128-core Spot VM (256 GB RAM), 4 TB scratch disk |
 | Launched / landed | 2026-07-09 / 2026-07-16 (~7 days wall) |
-| Spot evictions | 12, every one auto-recovered from the last complete layer checkpoint and the interrupted layer's intra-layer checkpoint (no completed layer was lost; whether any uncheckpointed work was lost is not measured) ⚠ *(reworded 2026-12-24, CX-37L-T: this said that no work was lost; no completed layer was lost, and whether any uncheckpointed work was lost is not measured (CX-123, CX-35X-J). [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-37L-T quotes the old wording.)* |
+| Spot evictions | 12, every one auto-recovered from the last complete layer checkpoint and the interrupted layer's intra-layer checkpoint (no completed layer was lost; whether any uncheckpointed work was lost is not measured) |
 | Peak RSS | **24,122.0 MB** (≈23.6 GiB) — the highest `rss_peak` in the run's own `[f1c5-ooc]` telemetry, at `SOLVE_F1_OOC_SCRATCH_MB` = 16384 (see the correction below) |
 
 ⚠ **[CORRECTED 2026-09-25 (Q-758, Codex V3B-02#12) — the Peak RSS row read "~13 MB (out-of-core;

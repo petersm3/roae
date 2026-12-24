@@ -49553,3 +49553,79 @@ memory it applies neighbour mutants (each must be reported) and controls (none m
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
 the replacement wording and the ruling evidence on the 60.4% sentence. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-U — the fifteen dated page notes of CX-37L-T are taken off the pages and kept here (documentation/SOLVE.md; documentation/SEARCH_SPACE_SIZE.md; viz/archive/viz_graphs.md; documentation/CANONICAL_HASHES.md; reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md; documentation/SOLVE_C_CLI.md; documentation/CRITIQUE.md; documentation/DEVELOPMENT.md; documentation/QUERY_INVENTORY.md; documentation/LARGE_SCALE_CAMPAIGNS.md; runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **What changed.** CX-37L-T reworded seventeen places in thirteen files and put a dated note at fifteen of them
+(README.md and the `solve.c` comment took none). This entry removes those fifteen notes from the pages and records
+each one below, word for word, except that each note's link to this ledger is written as it resolves from this page.
+The record of that change is kept in this ledger and not on the pages. The reworded sentences themselves are not
+touched: after this entry each page reads as CX-37L-T left it, without the note. The old wording of every place, the new
+wording and the reasons are in CX-37L-T above. Line numbers are those of the parent tree; no line is added or removed, and
+each note was the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **SOLVE.md line 434.** ⚠ *(reworded 2026-12-24, CX-37L-T: this called the result a formal proof that position 2
+  determines positions 3-19 within the shift-pattern subspace; what stands is Phase 1's 16 of 31 branches, and the
+  Phase 2 search has never eliminated a configuration (CX-217, CX-213). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T
+  quotes the old wording.)*
+- **SEARCH_SPACE_SIZE.md line 48.** ⚠ *(reworded 2026-12-24, CX-37L-T: this said that C2, C3 and C4 cut the skeleton
+  to ~10⁴⁰, the tree-node count, and gave C5 as the last cut; the chain is C1∩C2∩C4∩C5 ≈ 1.1×10³⁹, then C3, as TR-4
+  states it (CX-123). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **viz/archive/viz_graphs.md line 27.** ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the 60.4% as the result under
+  the oriented-prefix keying (written by CX-35U-B); CX-131 and CX-247 read it as unreconciled across keyings.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **CANONICAL_HASHES.md line 117.** ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the 60.4% as a measurement under
+  enumeration-cell keying; CX-247 item 7 reads it as unreconciled across keyings. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-T quotes the old wording.)*
+- **reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md line 23.** ⚠ *(reworded 2026-12-24, CX-37L-T: this said that
+  the result confirms the theorem's prediction; divisibility by 24 is a necessary condition, not a confirmation
+  (CX-271). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md line 192.** ⚠ *(reworded 2026-12-24, CX-37L-T: this line and
+  the one above said that the divisibility confirms the free-action theorem's signature; it is a necessary condition,
+  not a confirmation (CX-271). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **SOLVE_C_CLI.md line 1182.** ⚠ *(reworded 2026-12-24, CX-37L-T: the Jing Fang sentence had no palace-order
+  condition; the count holds for the attested palace order only (CX-275). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T
+  quotes the old wording.)*
+- **SOLVE_C_CLI.md line 1568.** ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the v2 layer format a gzip label; its
+  blocks are RFC-1950 zlib streams (CX-210). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **CRITIQUE.md line 382.** ⚠ *(reworded 2026-12-24, CX-37L-T: this reading had no palace-order condition; the Jing
+  Fang count holds for the attested palace order only (CX-275). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the
+  old wording.)*
+- **DEVELOPMENT.md line 44.** ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the v2 layer format a gzip label; its
+  blocks are RFC-1950 zlib streams (CX-210). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **DEVELOPMENT.md line 1528.** ⚠ *(reworded 2026-12-24, CX-37L-T: this said that the sidecar is written only after
+  the flush, with a 2026-09-26 note that `promote_orphaned_shards` writes none; since CX-171 it writes a minimal
+  `PROMOTED` sidecar. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **QUERY_INVENTORY.md line 301.** ⚠ *(reworded 2026-12-24, CX-37L-T: this called layer walk-mass / 24 the number of
+  distinct 24-orbits; it is not an orbit count (CX-232). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old
+  wording.)*
+- **QUERY_INVENTORY.md line 938.** ⚠ *(reworded 2026-12-24, CX-37L-T: this named the table's fourth column `orbits`;
+  the emitter writes `flow_div_24` (CX-176). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 1462.** ⚠ *(reworded 2026-12-24, CX-37L-T: this said that the `/3030` sites in
+  `solve.c` set the resume-skip threshold; those sites were removed on 2026-09-26 (CX-151).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+- **runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md line 40.** ⚠ *(reworded 2026-12-24, CX-37L-T: this said that no
+  work was lost; no completed layer was lost, and whether any uncheckpointed work was lost is not measured (CX-123,
+  CX-35X-J). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` is the output of the script's measured run on
+this tree: the rows of the fifteen notes' links are gone, and the lines that carried a note have new hashes. No
+reviewed key is re-keyed.
+
+**Sibling search.** This entry repairs no defect, so there is nothing to search for. It removes notes of CX-37L-T only: on
+the parent tree `git grep -n -F 'CX-37L-T' -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'
+':!documentation/HISTORY_INDEX.md' ':!tests.py' ':!*.tsv'` returns the fifteen lines listed above and no other, and on
+this tree it returns none. The files left out of that search are records, not pages, and may name the id: this
+ledger, HISTORY.md and its index, tests.py and the `.tsv` registries.
+
+**Not changed.** No sentence of any page other than by the removal of its note; no dated note of any other entry; no
+published number, count, estimate, canonical sha, verdict or theorem; no line count.
+
+**Tests.** `TestCorrSweep2StaleSentences` is changed with the pages: its place pins are retaken on the lines without
+the notes, it requires that the id CX-37L-T occur nowhere in the eleven pages, and it adds the sha256 of this entry and of
+its HISTORY.md section. The pins of CX-37L-T's own entry and section are unchanged. It fails on the parent tree.
+`TestBatchQ1049D728`'s sha256 of SEARCH_SPACE_SIZE.md line 48 is retaken on the line without the note.
+
+Developed with AI assistance (Claude, Anthropic). Built in a Claude Opus 5.5 lane (claude-opus-5-5) under the
+two-commit rule for dated notes. OpenAI Codex has not reviewed this change.

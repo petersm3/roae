@@ -14963,3 +14963,16 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. The two items Fable
   left undecided are not changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the page notes of CX-37L-T are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37L-U).** The fifteen dated notes that CX-37L-T put at its reworded places
+  (SOLVE.md, SEARCH_SPACE_SIZE.md, viz/archive/viz_graphs.md, CANONICAL_HASHES.md, TR-11, SOLVE_C_CLI.md,
+  CRITIQUE.md, DEVELOPMENT.md, QUERY_INVENTORY.md, LARGE_SCALE_CAMPAIGNS.md and the README of TR-11's run) are
+  removed from the pages; CORRECTIONS.md CX-37L-U records each one word for word. The reworded sentences are not touched,
+  and no line is added or removed.
+- **Tests.** `TestCorrSweep2StaleSentences` retakes its place pins on the lines without the notes, requires that
+  CX-37L-T be named nowhere in the eleven pages, and pins the new ledger entry and this section. It fails on the parent
+  tree. `TestBatchQ1049D728`'s digest of SEARCH_SPACE_SIZE.md line 48 is retaken on the line without the note.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

@@ -1459,7 +1459,7 @@ solve.c, just operational patterns worth knowing about:
    per first-level branch, this means setting `SOLVE_NODE_LIMIT=10T`
    actually allocates ~9.32 T per branch (7% under intent)"*, and sent
    the reader to a §3 "recipe table" that has been retracted.
-   `solve.c` has no `/3030` site since 2026-09-26 (V3A-134#8): the resume-skip threshold uses the allocator's own divisor, the run's partition; ⚠ *(reworded 2026-12-24, CX-37L-T: this said that the `/3030` sites in `solve.c` set the resume-skip threshold; those sites were removed on 2026-09-26 (CX-151). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)* the
+   `solve.c` has no `/3030` site since 2026-09-26 (V3A-134#8): the resume-skip threshold uses the allocator's own divisor, the run's partition; the
    enforced per-cell budget is `node_limit / 158,364` for a full depth-3 enumeration and `node_limit /` the branch's own cell count under `--branch` (2026-11-04, CX-36N-A, Codex F12-011#12), and the published 560T value is exactly that quotient —
    see §3a. The advice stands on a different footing: copy the value
    **verbatim** from the recipe table in

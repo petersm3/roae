@@ -72842,7 +72842,7 @@ class TestBatchQ1049D728(unittest.TestCase):
         (T4, 85): "33747bf288c4111a98b48430deffd0584a3da2d7c2a6de2c1efa694cb9747060",
         (T4, 201): "d860402a6456f32babbd6042939dfa5bf4a563a64b29921ea920ceba7ed4f642",
         (T4, 203): "dd4175ecb23fbeece18beda4cc0d9c5e611583bf61b1b331aedd7da224c669e9",
-        (SSS, 48): "90a419864e29888c4d3acd66a3e1144a1ef9633260df744a3852ab412ee1d10c",
+        (SSS, 48): "5d81e2430008b3b24a1222e6e9a21fb814666fc4c4b9a7574b69f613406a0323",
         (SSS, 109): "4bb65740d2c749639103d6be1516552f4b117db98291b0618871292657138523",
         (SUM, 214): "6234a6515eafb5bb9c32475199284f19b7a8cd650f8b000924f0b981fa76ef30",
         (LB, 25): "b3bd066d7c2e36228d7bc9cb1cc08efe6a9067462a9c6f7bc20c4bf88e8d028a",
@@ -90785,10 +90785,12 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
 #   S01  a blank line inserted above SOLVE.md line 434 (the place moves down one line)
 #   W01  one word of the line above the TR-11 line 22 place changed; W02 one word of the line below the run README
 #        line 40 place changed (each window is the place and one line each side)
-#   L01  one word of the new ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L01  one word of the commit-A ledger entry changed; L02 a second copy of its heading appended to the ledger
 #   L03  the ledger entry's date written as the literal token <DATE>
 #   H01  one word of the HISTORY.md section changed
-#   N01  the dated note at CANONICAL_HASHES.md line 117 removed (a note is part of its place until commit B)
+#   I01  the id of commit A put back on one noted page (appended to SOLVE_C_CLI.md line 1182)
+#   I02  one note put back: SOLVE.md line 434's note, word for word as commit A had it
+#   L04  one word of this commit's ledger entry changed; H02 one word of this commit's HISTORY.md section changed
 # Controls (none reported): C01 a word appended to SOLVE.md line 440 (outside every window); C02 a later "## "
 # section appended to the ledger and to HISTORY.md; C03 a later line appended to QUERY_INVENTORY.md.
 
@@ -90796,15 +90798,17 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
 class TestCorrSweep2StaleSentences(unittest.TestCase):
     """Fable's CORRECTIONS.md sweep 2 (entries CX-01..CX-29 and CX-100..CX-299): thirteen findings at seventeen places
     in thirteen files (CX below). Exact pins for that change, and nothing more. Every file is read as bytes and
-    decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the date are written as fixed
+    decoded as UTF-8 with no newline conversion. Before hashing, the entry ids and the date are written as fixed
     tokens, so a renumbering at push time needs only the constants changed. A pinned text that already holds one of
     the tokens in its literal form matches no pin.
+    CXB is the commit that took the change's fifteen dated page notes off the pages and into the ledger.
     What is asserted:
     (1) PLACES: for each changed line, the sha256 of that line together with the line above and the line below, at
         those line numbers;
     (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (2b) the id CX occurs nowhere in the eleven pages that carried a dated note of commit A;
     (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
-        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entries and the HISTORY.md sections.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
     find the text it changes) and the controls (none may be reported).
     NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from
@@ -90814,7 +90818,7 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    CX, DATE = 'CX-37L-T', '2026-12-24'   # filled at push time, here and nowhere else in this class
+    CX, CXB, DATE = 'CX-37L-T', 'CX-37L-U', '2026-12-24'   # filled at push time, here and nowhere else in this class
     SV = 'documentation/SOLVE.md'
     SSS = 'documentation/SEARCH_SPACE_SIZE.md'
     VG = 'viz/archive/viz_graphs.md'
@@ -90831,28 +90835,28 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
     LEDGER = "documentation/CORRECTIONS.md"
     HIST = "documentation/HISTORY.md"
     PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
-        (SV, 434, "8ace74855da06559c2837640d331ac725b733a6ee08b246ecabbccd7fcfbceab"),
-        (SSS, 48, "a9c8b9a366f374520f080fa281fac2be0b74ca13cc1f12448a2bc35be8e1c40c"),
-        (VG, 26, "ee5d18755ee574aa7e2e22957de0d15ff049400355d0fdc4177e0cd3f2f652b2"),
-        (VG, 27, "fe6d70168bdcc1a03d659e76b5ebd65e29a00ece9c793267faf7b26ca7949956"),
-        (CH, 117, "c736a1f538343a3771fd9d052b4faec9aa5cc2f0e8167a3396a0b5b35e985e98"),
-        (T11, 22, "4fdc4856523d5d56919e38e67e5cdc34ef86e5c04639c1ad37a3df203322c78e"),
-        (T11, 23, "af6e16e7aacbc2269659999433df1519ea01669cf95030cda4b5b69c0cdcec4b"),
-        (T11, 191, "feeaa5f03fe3ab76709e438a730479ad5bea5aec548e36c137f5184e6e153e6c"),
-        (T11, 192, "1ec1b4d969f5b2d070ee1d835f47f2d8921565748efe610b88c5b8942b83e11d"),
-        (SC, 1182, "dd67a61986886d9f91acb7e7c2ce8860f840629b07d271c94c9904b567851f71"),
-        (SC, 1568, "81b5e87e625f8f426c063b60624ae80c3af8efb1af2c5e121a0c8e00f3abc42a"),
-        (CR, 382, "a4634138b1abf7c73dc16da260322d1d7acd4a0d01751c2f264ecf9ca0bcf684"),
+        (SV, 434, "ee8d2e5c21546105e6636d5d501aa9e9d6bc3857c3eeca72e3a71477a9c4ff44"),
+        (SSS, 48, "bab1b8c482b00aedf4a1f0dc65bfe1374361e6482adc71d75a6118d0a1ba65e2"),
+        (VG, 26, "3451d6c32a812f528c53a0ca98bd9e22318a3682ae811a794f961572cd6fbd1f"),
+        (VG, 27, "dec43cad6c8a5aad54669c1c555c9057d2e1eb624d4c506d3dde2fee354b6ef5"),
+        (CH, 117, "011cdabd859697e92778e72fde2f655af7de49cf2b030a48d337369802889f70"),
+        (T11, 22, "7c6666498f0ef80407ac7a93c9b24d22d9b83d56d0b503615337af849015a7f0"),
+        (T11, 23, "ab06639b31554f5ba8dfbd49155ce254995098c30fdd5eaab18e0647ed63293d"),
+        (T11, 191, "dc3860c9bd30c0a50fc16e221136bef2b5471beccc00b1f68bcca5b6fb9e714c"),
+        (T11, 192, "aeff3089d8170cf08d69bd458ab41dc385efda5ded62dc7e209556accf818db4"),
+        (SC, 1182, "c74b16626f9606f95eaa722b8f8de1e756705f2a23739aa066753f74a70cd49d"),
+        (SC, 1568, "dc5428ead7794f6b95616cff24ddc5ad8a5f3936279bcb5700d1488483196bc9"),
+        (CR, 382, "20aad6cd698fda5e9241e5ec10b7ca2498663f0216c6859a887b4b214c4f878d"),
         (RM, 355, "fc07933372cec03c4bb28c7367e3dc412454580d7095d8a74bdd7e9be604cee3"),
-        (DV, 44, "0ff116e7e41f98122536eb3d8b452c7e6bd3822e0d7c9f10780c76d0aa6234ab"),
-        (DV, 1528, "52da7af857de8a7bdd577e6eef091a86c74c916883b6e3de298d1ba75a8c1408"),
-        (QI, 301, "16e68bc9878c4261e8afdffb29b3120609a87ee61f681973bdda27bd373a90ac"),
-        (QI, 938, "0110ca7abd8d4679747100ebd13f8674017a4ef321a4279586e17018196afd4a"),
-        (LSC, 1461, "474915d6b4cfb227463940bda798c12e2733772f5d3620376a539d5b3a8c13a1"),
-        (LSC, 1462, "d4c9da55fc97879dbeb586bf37bf2c71d33e8ebdbe56c922782439c1fb768311"),
+        (DV, 44, "40a6866cc2218ade7b9a89282981eddc7682802ee276f17032e65a5ffe5a30a7"),
+        (DV, 1528, "27fd3338db318f45d69db38515b7c120fb7e9aa149907daa967ad5700ecebc5d"),
+        (QI, 301, "3c8f5fccdb92bdc1603b324edd42ed6cae74832e11f023de3690eaf40c347755"),
+        (QI, 938, "b6a7d1588c411457e4092127d0c166e0de460917f45f118ca196f2e3f3da5268"),
+        (LSC, 1461, "64927ccadbeca5b7b75920aaaf9fbb714a9e8c97767216f012f0bd7ef9eadad1"),
+        (LSC, 1462, "484d4395c1e189d71c0c639019c15340dcd881bc2ecc66d548a4bbc34a53f8e2"),
         (SCC, 32658, "7883e2b2098bd31b228f874f8e7134ea7043f6023720c76ee8ab501a23390fbd"),
         (SCC, 32659, "1357e3b53cf596b29c7adbcb4d76600e7cc20858add03e44e88d68d5bd766403"),
-        (RR, 40, "86625c09db6b55a59b9579e0c997adfc6c42241564df2c084714fbfaf2071579"),
+        (RR, 40, "4c01d8649486c2eceb501a1852e6e3cc8a8f819c7c3de86456a5f8bc2b05fd89"),
     )
     ABSENT = (   # (file, phrase that occurs nowhere in it)
         (SV, 'formal proof remains correct'),
@@ -90873,11 +90877,16 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
         (SCC, "Q3's deliverable is"),
         (RR, '(no lost work)'),
     )
+    NOTED = (SV, SSS, VG, CH, T11, SC, CR, DV, QI, LSC, RR)   # the pages that carried commit A's dated notes
     SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
         (LEDGER, '## %CX% — seventeen places in thirteen files still said what entries CX-107 to CX-275 had',
          "a664b2c53e8500ddcebda50ab4a94c220205c63f30d8ba9d97f5618bae9349bf"),
         (HIST, '## %DATE% — seventeen places brought into line with corrections already made (ledger sweep 2',
          "38470984fd045657cbe25239c640767d029866707f6ce77435add825fa62d0aa"),
+        (LEDGER, '## %CXB% — the fifteen dated page notes of %CX% are taken off the pages and kept here',
+         "e0041ccac05d091695457335371590a67fe374859e00af4cbac58e46ec79dd26"),
+        (HIST, '## %DATE% — the page notes of %CX% are taken off the pages and kept in the ledger',
+         "82d89c3697045cede35215802c898ab9069a9e4dc91475b78bf1e7b7d5f03ea1"),
     )
     REVERSALS = (   # (file, first line, last line, the new text of the changed span, its old text)
         (SV, 434, 434, 'result remains correct but is scoped to the shift-pattern subspace only: within solutions obeying the binary shift constraint, 16 of 31 branches have a unique budget-feasible path at positions 3-19 (its Phase 1, a budget enumeration with no C3 check). It does not prove that position 2 determines positions 3-19 for the other branches: its Phase 2 search has found C3-valid completions for non-King-Wen configurations and has never eliminated one ([SOLVE_C_CLI.md](SOLVE_C_CLI.md) §--prove-cascade)',
@@ -90917,13 +90926,13 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
     )
 
     def _fill(self, s):
-        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+        return s.replace("%CXB%", self.CXB).replace("%CX%", self.CX).replace("%DATE%", self.DATE)
 
     def _norm(self, s):
-        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+        return s.replace(self.CXB, "<CXB>").replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
 
     def _sha(self, s):
-        if any(token in s for token in ("<CX>", "<DATE>")):
+        if any(token in s for token in ("<CX>", "<CXB>", "<DATE>")):
             return ""
         return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
 
@@ -90944,6 +90953,10 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
             k = tree[rel].count(phrase)
             if k:
                 P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel in self.NOTED:
+            k = tree[rel].count(self.CX)
+            if k:
+                P.append("ID %s occurs %d time(s) in %s" % (self.CX, k, rel))
         for rel, head, want in self.SECTIONS:
             head = self._fill(head)
             k = ("\n" + tree[rel]).count("\n" + head)
@@ -91030,11 +91043,25 @@ class TestCorrSweep2StaleSentences(unittest.TestCase):
             self._rep(t, rel, "it is a necessary condition", "it is a sufficient condition", i)
         M.append(("H01", h01))
 
-        def n01(t):
-            note = ' ⚠ *(reworded %DATE%, %CX%: this gave the 60.4% as a measurement under enumeration-cell keying; CX-247 item 7 reads it as unreconciled across keyings. [CORRECTIONS.md](CORRECTIONS.md) %CX% quotes the old wording.)*'
-            self.assertIn(self._fill(note), t[self.CH].split("\n")[116], "mutant precondition: the note on CANONICAL_HASHES.md line 117")
-            self._line(t, self.CH, 117, lambda l: l.replace(self._fill(note), "", 1))
-        M.append(("N01", n01))
+        def i01(t):
+            self._line(t, self.SC, 1182, lambda l: l + " (" + self.CX + ")")
+        M.append(("I01", i01))
+
+        def i02(t):
+            note = " ⚠ *(reworded %DATE%, %CX%: this called the result a formal proof that position 2 determines positions 3-19 within the shift-pattern subspace; what stands is Phase 1's 16 of 31 branches, and the Phase 2 search has never eliminated a configuration (CX-217, CX-213). [CORRECTIONS.md](CORRECTIONS.md) %CX% quotes the old wording.)*"
+            self._line(t, self.SV, 434, lambda l: l.replace('never eliminated one ([SOLVE_C_CLI.md](SOLVE_C_CLI.md) §--prove-cascade).', 'never eliminated one ([SOLVE_C_CLI.md](SOLVE_C_CLI.md) §--prove-cascade).' + self._fill(note), 1))
+            self.assertIn(self._fill(note), t[self.SV], "mutant precondition: SOLVE.md line 434 anchor")
+        M.append(("I02", i02))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 2)
+            self._rep(t, rel, "word for word", "word by word", i)
+        M.append(("L04", l04))
+
+        def h02(t):
+            rel, i = self._sec_start(t, 3)
+            self._rep(t, rel, "word for word", "word by word", i)
+        M.append(("H02", h02))
         return M
 
     def test_each_mutant_is_reported(self):
