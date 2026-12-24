@@ -16,6 +16,8 @@ README.md	424	ledger-link	CORRECTION	n/a	-	not-a-marker	7dcd6ba6acd2
 documentation/BOUNDARY_MINIMUM.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	5c2b86f94f1e
 documentation/BOUNDARY_MINIMUM.md	48	marker	CORRECTED	1	-	reviewed:table-already-separates-greedy-set-and-4-set-family	5c2b86f94f1e
 documentation/BOUNDARY_MINIMUM.md	68	marker	CORRECTED	2	-	reviewed:only-statement-on-the-page-that-the-full-space-minimum-is-at-least-7	093856263844
+documentation/BOUNDARY_MINIMUM.md	100	ledger-link	CORRECTION	n/a	-	not-a-marker	27ab000cd4e9
+documentation/BOUNDARY_MINIMUM.md	100	marker	Corrected	1	-	reviewed:dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	27ab000cd4e9
 documentation/BOUNDARY_MINIMUM.md	108	ledger-link	CORRECTION	n/a	-	not-a-marker	6c6deaf0f635
 documentation/BRANCHES_EXPLAINED.md	62	marker	CORRECTED	1	-	reviewed:clause-already-says-orientation-is-C4s-own-choice	50090bc50b64
 documentation/BRANCHES_EXPLAINED.md	326	marker	CORRECTED	1	-	reviewed:paragraph-above-already-gives-63145664-and-the-893-gap	401c7ab46c8e
@@ -383,6 +385,8 @@ documentation/PERFORMANCE_HISTORY.md	366	ledger-link	CORRECTION	n/a	-	not-a-mark
 documentation/PERFORMANCE_HISTORY.md	366	marker	Corrected	1	-	reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	8f0215edb575
 documentation/PERFORMANCE_HISTORY.md	438	ledger-link	CORRECTION	n/a	-	not-a-marker	48dca795956e
 documentation/PERFORMANCE_HISTORY.md	438	marker	Corrected	1	-	reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	48dca795956e
+documentation/PERFORMANCE_HISTORY.md	460	ledger-link	CORRECTION	n/a	-	not-a-marker	70288d76905f
+documentation/PERFORMANCE_HISTORY.md	460	marker	Correction	2	-	reviewed:marker-carries-the-rounding;the-figure-stays-as-written-under-the-append-only-contract	70288d76905f
 documentation/PERFORMANCE_HISTORY.md	656	marker	Corrected	1	-	reviewed:sentence-already-says-above-the-100M-selftest	b921feeefb72
 documentation/PERFORMANCE_HISTORY.md	863	ledger-link	CORRECTION	n/a	-	not-a-marker	f560492aad78
 documentation/PERFORMANCE_HISTORY.md	863	marker	Corrected	1	-	reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	f560492aad78
@@ -463,7 +467,7 @@ documentation/SAT_CLI.md	99	marker	SUPERSEDED	2	-	reviewed:the-stale-2026-09-01-
 documentation/SAT_CLI.md	371	marker	Corrected	1	-	reviewed:Q54-dated-correction;sentence-already-gives-the-eighteen-size-domain	d51d9aa40437
 documentation/SEARCH_SPACE_SIZE.md	3	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-27=ledger-anchor	fb1d6b009b97
 documentation/SEARCH_SPACE_SIZE.md	11	ledger-link	CORRECTION	n/a	-	not-a-marker	442325e3cae4
-documentation/SEARCH_SPACE_SIZE.md	35	ledger-link	CORRECTION	n/a	-	not-a-marker	5d0062947151
+documentation/SEARCH_SPACE_SIZE.md	35	ledger-link	CORRECTION	n/a	-	not-a-marker	51e7f7af70c3
 documentation/SEARCH_SPACE_SIZE.md	44	marker	WITHDRAWN	3	GATE 27	reanchored:GATE-27=ledger-anchor	564da7c8b639
 documentation/SEARCH_SPACE_SIZE.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	3bfa7c882faf
 documentation/SEARCH_SPACE_SIZE.md	109	ledger-link	CORRECTION	n/a	-	not-a-marker	36ec835a5b20
@@ -769,8 +773,8 @@ reports/TR12_QUERY_PROGRAM.md	2131	marker	Corrected	1	-	reviewed:following-text-
 reports/TR12_QUERY_PROGRAM.md	2153	marker	Corrected	1	-	reviewed:text-already-scopes-the-asrun-receipt	7bdc9663f67e
 reports/TR12_QUERY_PROGRAM.md	2160	ledger-link	CORRECTION	n/a	-	not-a-marker	e619af87797b
 reports/TR12_QUERY_PROGRAM.md	2160	marker	CORRECTED	1	-	reviewed:cell-already-says-exact-of-the-DP-defined-law	e619af87797b
-reports/TR12_QUERY_PROGRAM.md	2161	ledger-link	CORRECTION	n/a	-	not-a-marker	5b94d2067942
-reports/TR12_QUERY_PROGRAM.md	2161	marker	CORRECTED	1	-	reviewed:cell-already-says-the-2026-07-21-run-is-attested-and-names-its-replay-check	5b94d2067942
+reports/TR12_QUERY_PROGRAM.md	2161	ledger-link	CORRECTION	n/a	-	not-a-marker	6672bd337af1
+reports/TR12_QUERY_PROGRAM.md	2161	marker	CORRECTED	1	-	reviewed:cell-already-says-the-2026-07-21-run-is-attested-and-names-its-replay-check	6672bd337af1
 reports/TR12_QUERY_PROGRAM.md	2178	marker	Corrected	1	-	reviewed:sentence-already-scopes-12.10	787d37353231
 reports/TR12_QUERY_PROGRAM.md	2196	marker	Corrected	1	-	reviewed:text-already-says-the-file-is-distributed	655061a87291
 reports/TR12_QUERY_PROGRAM.md	2236	ledger-link	CORRECTION	n/a	-	not-a-marker	4466c46f913c

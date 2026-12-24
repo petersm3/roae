@@ -34,7 +34,7 @@ solve --selftest-resume                                 # checkpoint/resume byte
 solve --verify [solutions.bin]                          # constraint check on solutions.bin
 solve --merge                                           # combine sub_*.bin shards in CWD
 solve --merge-layers <root>                             # merge across layered enumerations
-solve --analyze [solutions.bin]                         # statistics across solution set
+solve --analyze [solutions.bin]                         # statistics across the records of the file
 solve --validate [solutions.bin] [--expect-kw]          # C1-C5 + sort + dedup enforced; KW reported (fatal under --expect-kw); VALIDATE=PASS|FAIL
 solve --show [N] [--mode M] [--format F] [--from FILE]  # visual sample of records
 solve --branch <p1> <o1> [time_limit] [threads]         # single first-level branch
@@ -121,7 +121,7 @@ following on the C1–C5 constraint specification (see
   (`--verify`).
 - Merges multiple shard files (`sub_*.bin`) into a single sorted
   deduplicated solutions.bin (`--merge`).
-- Computes statistics across the solution set (`--analyze`).
+- Computes statistics across the records of a solutions file (`--analyze`).
 - Performs symbolic proofs of theorems about the constraint system
   (`--prove-*`).
 - Compares the King Wen sequence to null-model families (`--null-*`).

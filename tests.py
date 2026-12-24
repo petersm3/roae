@@ -70353,7 +70353,7 @@ class TestBatchQ1135(unittest.TestCase):
         ("R4", RP, "", "*[Precision 2026-11-14, CX-37C-W: at N_eval = 10⁶ the bound is 18.4954 bits and the run prints it as `be=>= 18.50`", False),
         ("R5", RP, "when given explicitly (without it", "when given explicitly and spelled in full, `--trials N` or `--trials=N` — an abbreviation such as `--trial N`", True),
         ("R6a", RP, "**12** one-shot instruments under", "**27** Python files (as of 2026-11-14;", True),
-        ("R6b", RP, "also tracks `scripts/c2c3_joint_null.py`,", "also tracks twelve Python files under `scripts/`", True),
+        ("R6b", RP, "also tracks `scripts/c2c3_joint_null.py`,", "also tracks thirteen Python files under `scripts/`", True),  # Q-1348 (CX-37K-X): thirteen since cake_lpr_run.py
         ("T1", SC, "", "| `KW_CONTROL_TARGET=<target>` | printed first:", False),
         ("T2", SC, "--rigidity-cnf --run` exits non-zero", "--rigidity-cnf --run` and `--ccn4-equiv-cnf SIDE OUT.cnf --run` (a SIDE other than `fwd`/`rev` exits 1", True),
         ("T3", SC, "scripts/k37_isclause_port.py 10` gives", "scripts/k37_isclause_port.py 10 n10.cnf` gives", True),
@@ -70453,6 +70453,33 @@ class TestBatchQ1135(unittest.TestCase):
                      "len(rev_eq_partner), 56)", "KW_ROTATIONS_VIOLATING_C3=", "REV_EQUALS_PARTNER_COUNT="):
             self.assertIn(want, body)
 
+
+    NUMBER_WORDS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+                    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20}
+
+    @classmethod
+    def _scripts_count_problem(cls, page, n_tracked):
+        """None when ROAE_PY_CLI.md's 'also tracks <word> Python files under `scripts/`' equals n_tracked (Q-1348)."""
+        m = re.search(r"also tracks (\w+) Python files under `scripts/`", page)
+        if m is None:
+            return "no scripts/ count sentence"
+        if m.group(1) not in cls.NUMBER_WORDS:
+            return "scripts/ count %r is not a number word from ten to twenty" % m.group(1)
+        if cls.NUMBER_WORDS[m.group(1)] != n_tracked:
+            return "page says %s (%d), the tree tracks %d" % (m.group(1), cls.NUMBER_WORDS[m.group(1)], n_tracked)
+        return None
+
+    def _tracked_py(self, top):
+        """Tracked *.py files under top (git ls-files); the file tree where there is no git checkout."""
+        try:
+            p = subprocess.run(["git", "-C", self.ROOT, "ls-files", "-z", "--", "%s/*.py" % top],
+                               capture_output=True, timeout=120)
+            if p.returncode == 0 and p.stdout:
+                return len([x for x in p.stdout.split(b"\0") if x])
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return len([f for d, _s, fs in os.walk(os.path.join(self.ROOT, top)) for f in fs if f.endswith(".py")])
+
     def test_q1135_roae_sat_bindings(self):
         import math
         R = _load("roae")
@@ -70470,7 +70497,10 @@ class TestBatchQ1135(unittest.TestCase):
         evid = [p for d, _s, fs in os.walk(os.path.join(self.ROOT, "reports", "evidence")) for p in fs if p.endswith(".py")]
         scr = [p for d, _s, fs in os.walk(os.path.join(self.ROOT, "scripts")) for p in fs if p.endswith(".py")]
         self.assertGreaterEqual(len(evid), 27)
-        self.assertGreaterEqual(len(scr), 12)
+        # Q-1348 (CX-37K-X): the page's scripts/ count must equal the tracked count, not merely not exceed it
+        # (a >= 12 check passed when cake_lpr_run.py made it thirteen, and kept the stale word "twelve").
+        self.assertGreaterEqual(len(scr), 1, "precondition: scripts/ holds Python files")
+        self.assertIsNone(self._scripts_count_problem(self._r(self.RP), self._tracked_py("scripts")))
         ssrc = self._r("sat.py")
         k = ssrc.index("def _print_kw_control(out):")
         first = re.search(r'\n    print\("([A-Z_]+)=', ssrc[k:]).group(1)
@@ -93907,6 +93937,199 @@ class TestQ1325P2ModesRefuseMissingColumns(unittest.TestCase):
                 self.assertNotIn("lacks column(s)", both, both[-800:])
                 self.assertTrue(any(l.startswith(nxt[mode]) for l in r.stdout.splitlines()), both[-800:])
 # end class TestQ1325P2ModesRefuseMissingColumns (Q-1325)
+
+
+class TestQ1348CorrectionSiblings(unittest.TestCase):
+    """Backlog Q-1348 (CX-37K-Q to CX-37L-A): twelve findings where a statement that a CORRECTIONS.md entry had already
+    corrected was still live (Claude Fable 5.2's audit of the entries from 2026-11-01 on). Each place takes the
+    wording its entry gives elsewhere. The cured test requires each new fragment once and each old one absent, the
+    files' line counts unchanged and the ledger ids present; the red test puts each old fragment back and requires
+    the checker to name it; the count test shows that TestBatchQ1135's scripts/ check now fails for a stale word.
+    Fails on the parent tree. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    # (place, file, old fragment, new fragment)
+    PLACES = (
+        ('P0a', 'documentation/SOLVE_SUMMARY.md',
+         'that the canonical solutions.bin sha256 is byte-identical across any choice of hardware, thread count, region, merge algorithm, or enumeration path — for fixed solver + input parameters.',
+         "that the canonical solutions.bin sha256 is invariant to shard partitioning, including enumeration vs. independent-shard-merge paths, and to merge order and hierarchy (a model-level theorem) — for fixed solver + input parameters. Identity across hardware, thread count and region is measured, not proved, and so is the agreement of the shipped binary's two merge modes ([PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md) §5a)."),
+        ('P0b', 'documentation/PARTITION_STABILITY_BOUNDARIES.md',
+         'canonical SHAs reproducible across hardware/region/merge-algorithm via the partition-invariance theorem',
+         'Each was enumerated and merged by this project. Identity of a canonical sha across hardware and region, and across the shipped binary\'s two merge modes, is measured, not proved ([`PARTITION_INVARIANCE.md`](../documentation/PARTITION_INVARIANCE.md) §5a); the region variation is the 10T campaign\'s, and both 560T derivations ran in one region (TR-3 §"What is demonstrated"). The partition-invariance theorem covers shard partitioning and merge order and hierarchy, at the level of the model.'),
+        ('P11', 'documentation/BOUNDARY_MINIMUM.md',
+         '(63,146,557 → 631,456,644',
+         '(63,145,664 → 631,456,644 → 3,536,157,207'),
+        ('P12', 'documentation/PERFORMANCE_HISTORY.md',
+         '- records: **796,357,285** (vs v1 11.2T canonical `0c0fe37c…` at 759.6M — **+4.83%**)\n',
+         '- records: **796,357,285** (vs v1 11.2T canonical `0c0fe37c…` at 759.6M — **+4.83%**) ⚠ *(Correction 2026-12-24, CX-37K-S: 36,748,712 / 759,608,573 = 4.838%, which rounds to **+4.84%**. This "+4.83%" and the page\'s other "+4.83%" are the same figure truncated, not rounded; under this log\'s append-only contract they stay as written. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-S.)*\n'),
+        ('P13a', 'sat.py',
+         '# --certify-count: independently CERTIFIED model count via D4 + CPOG.\n',
+         '# --certify-count: certified model count of the CNF it emits, via D4 + CPOG (cpog-check is an unverified C prototype).\n'),
+        ('P13b', 'sat.py',
+         '# RUN-VALIDATED 2026-08-20, and independently reproduced 2026-08-26 with the\n',
+         '# RUN-VALIDATED 2026-08-20, and reproduced 2026-08-26 with the\n'),
+        ('P14a', 'documentation/QUERY_INVENTORY.md',
+         'and the 8 forced literature rules promoted to theorem class.',
+         "and the 8 forced literature rules (seven of the eight are asserted in the literature; s1 is this project's rule) promoted to theorem class."),
+        ('P14b', 'documentation/QUERY_INVENTORY.md',
+         'promotes the 8 forced literature rules to theorem class citing\n',
+         "promotes the 8 forced literature rules (seven of the eight are asserted in the literature; s1 is this project's rule) to theorem class citing\n"),
+        ('P14c', 'reports/TR12_QUERY_PROGRAM.md',
+         '(ii) The **8 forced literature rules** (Find 1 → `C1RuleConstants.lean`)',
+         "(ii) The **8 forced literature rules** (seven of the eight are asserted in the literature; s1 is this project's rule) (Find 1 → `C1RuleConstants.lean`)"),
+        ('P15', 'documentation/SEARCH_SPACE_SIZE.md',
+         'Its per-branch values were never archived; the untraced-claims audit records the claim as NOT FOUND, and the "(below)"',
+         'Its per-branch values were never archived, and the "(below)"'),
+        ('P17a', 'verify.py',
+         'This file now independently verifies BOTH kinds of published result:\n',
+         'This file re-checks BOTH kinds of published result with its own code (a second implementation by the same author):\n'),
+        ('P17b', 'verify.py',
+         '  (2) the exact COUNTS — `--recount` independently reproduces the small-n\n',
+         "  (2) the exact COUNTS — `--recount` recomputes, with this file's own code, the small-n\n"),
+        ('P17e', 'verify.py',
+         '    python3 verify.py --recount                     # independent count reproduction\n',
+         "    python3 verify.py --recount                     # recount with this file's own code\n"),
+        ('P17f', 'verify.py',
+         '    print("verify.py --recount : independent reproduction of the ROAE exact counts")\n',
+         '    print("verify.py --recount : recount of the ROAE exact counts with verify.py\'s own code")\n'),
+        ('P17c', 'verify.py',
+         '    """Independently reproduce the published ROAE exact counts (TR-11 §10vi).\n',
+         '    """Recompute the published ROAE exact counts with verify.py\'s own code (a second implementation by the same author; TR-11 §10vi).\n'),
+        ('P17d', 'verify.py',
+         "help='Independently reproduce the published exact COUNTS (small-n structural '\n",
+         "help='Recompute, with verify.py\\'s own code (a second implementation by the same author), the published exact COUNTS (small-n structural '\n"),
+        ('P18', 'documentation/ROAE_PY_CLI.md',
+         "Outside those roles the repo also tracks twelve Python files under `scripts/` (`git ls-files 'scripts/*.py'`;",
+         "Outside those roles the repo also tracks thirteen Python files under `scripts/` (as of 2026-12-24; `git ls-files 'scripts/*.py'`;"),
+        ('P110a', 'solve.c',
+         '(book-length form 1993 ch. 4; independent arrivals Yuan 1991, Cao et al. 1995, Suenaga 2012 — CITATIONS.md section "(Z/2)^6")',
+         '(book-length form 1993 ch. 4; arrivals counted as independent in CITATIONS.md (Yuan 1991 and Cao et al. 1995 on plausibility only), Suenaga 2012 — CITATIONS.md section "(Z/2)^6")'),
+        ('P110b', 'documentation/SYMMETRY_SEARCH.md',
+         'Goldenberg is the earliest of the independent arrivals at the hexagram-set-level algebra.',
+         'Goldenberg is the earliest of the arrivals counted as independent at the hexagram-set-level algebra.'),
+        ('P112', 'solve.py',
+         '\nStandalone — no external dependencies (Python 3 only).\n',
+         '\nStandalone for the modes described here (Python 3 standard library). The P2 modes, `--keystone-analysis`, `--v3-spectrum` and `--encode-solutions` need numpy, and some need pyarrow, matplotlib or scikit-learn (documentation/SOLVE_PY_CLI.md).\n'),
+        ('P113a', 'documentation/SOLVE_C_CLI.md',
+         '- Computes statistics across the solution set (`--analyze`).\n',
+         '- Computes statistics across the records of a solutions file (`--analyze`).\n'),
+        ('P113b', 'documentation/SOLVE_C_CLI.md',
+         '# statistics across solution set\n',
+         '# statistics across the records of the file\n'),
+        ('P113c', 'documentation/PROJECT_OVERVIEW.md',
+         '`analyze_output.log.gz` (statistics across the solution set)',
+         '`analyze_output.log.gz` (statistics across the records of one solutions file)'),
+        ('P113d', 'solve.py',
+         'For full-scale exhaustive enumeration (multi-trillion-node runs producing\n',
+         'For full-scale budgeted enumeration (multi-trillion-node runs producing\n'),
+        ('P113e', 'documentation/ROAE_PY_CLI.md',
+         'statistics across the solution set |',
+         'statistics across the records of one solutions file |'),
+    )
+    LINES = {
+        'documentation/BOUNDARY_MINIMUM.md': 112,
+        'documentation/PARTITION_STABILITY_BOUNDARIES.md': 98,
+        'documentation/PERFORMANCE_HISTORY.md': 1701,
+        'documentation/PROJECT_OVERVIEW.md': 208,
+        'documentation/QUERY_INVENTORY.md': 1197,
+        'documentation/ROAE_PY_CLI.md': 869,
+        'documentation/SEARCH_SPACE_SIZE.md': 302,
+        'documentation/SOLVE_C_CLI.md': 4237,
+        'documentation/SOLVE_SUMMARY.md': 486,
+        'documentation/SYMMETRY_SEARCH.md': 510,
+        'reports/TR12_QUERY_PROGRAM.md': 2872,
+        'sat.py': 2987,
+        'solve.c': 56687,
+        'solve.py': 21278,
+        'verify.py': 8436,
+    }
+    BM = "documentation/BOUNDARY_MINIMUM.md"
+    BM_NOTE_SHA = '327498167478b31ba994bfe096155ef654958b4e16c545055bcf8ef19ca9d792'  # the dated note commit A puts on line 100 (commit B takes it off)
+    BM_NOTE_STATE = "on"
+    IDS = ('CX-37K-Q', 'CX-37K-R', 'CX-37K-S', 'CX-37K-T', 'CX-37K-U', 'CX-37K-V', 'CX-37K-W', 'CX-37K-X', 'CX-37K-Y', 'CX-37K-Z', 'CX-37L-A')
+    HIST_HEAD = "\n## 2026-12-24 — corrections that had not reached every place: twelve findings of the ledger audit\n"
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _problems(self, texts):
+        probs = []
+        for key, rel, old, new in self.PLACES:
+            t = texts[rel]
+            if t.count(new) != 1:
+                probs.append("%s: new fragment present %d times" % (key, t.count(new)))
+            elif old in t:
+                probs.append("%s: old fragment still present" % key)
+        return probs
+
+    def test_q1348_cured(self):
+        texts = {rel: self._r(rel) for rel in self.LINES}
+        self.assertEqual(self._problems(texts), [])
+        for rel, n in self.LINES.items():
+            self.assertEqual(texts[rel].count("\n"), n, "%s: line count moved" % rel)
+        bm = texts[self.BM].split("\n")[99]
+        self.assertIn("(63,145,664 → 631,456,644 → 3,536,157,207", bm, "precondition: line 100 is the ladder line")
+        has_note = "*(corrected 2026-12-24, CX-37K-R: was 63,146,557;" in bm
+        self.assertEqual(has_note, self.BM_NOTE_STATE == "on")
+        if has_note:
+            i = bm.index(" *(corrected 2026-12-24, CX-37K-R:")
+            j = bm.index(".)*", i) + 3
+            self.assertEqual(hashlib.sha256(bm[i:j].encode("utf-8")).hexdigest(), self.BM_NOTE_SHA)
+        self.assertNotIn("63,146,557", bm.replace("was 63,146,557", "").replace("63,146,557 is the explicit", ""))
+
+    def test_q1348_red_on_old(self):
+        texts = {rel: self._r(rel) for rel in self.LINES}
+        for key, rel, old, new in self.PLACES:
+            self.assertEqual(texts[rel].count(new), 1, "precondition: %s new fragment present once" % key)
+            texts[rel] = texts[rel].replace(new, old)
+        probs = self._problems(texts)
+        self.assertEqual(len(probs), len(self.PLACES))
+        self.assertEqual([p.split(":")[0] for p in probs], [p[0] for p in self.PLACES])
+
+    def test_q1348_one_place_at_a_time(self):
+        # neighbour mutants: each place alone reverted, and each place with the old fragment added back beside the new
+        base = {rel: self._r(rel) for rel in self.LINES}
+        for key, rel, old, new in self.PLACES:
+            for mut in (base[rel].replace(new, old), base[rel].replace(new, new + old)):
+                texts = dict(base)
+                texts[rel] = mut
+                self.assertEqual([p.split(":")[0] for p in self._problems(texts)], [key], key)
+
+    def test_q1348_banned_forms_gone(self):
+        self.assertNotIn("independently CERTIFIED", self._r("sat.py"))
+        self.assertNotIn("independently reproduced 2026-08-26", self._r("sat.py"))
+        v = self._r("verify.py")
+        for frag in ("independently verifies BOTH", "independently reproduces the small-n",
+                     "Independently reproduce the published", "# independent count reproduction",
+                     "independent reproduction of the ROAE exact counts"):
+            self.assertNotIn(frag, v)
+        s = self._r("solve.py").split("\n")
+        self.assertNotIn("no external dependencies", "\n".join(s[:14]))
+        self.assertNotIn("exhaustive", "\n".join(s[:14]))
+        self.assertNotIn("statistics across the solution set", self._r("documentation/SOLVE_C_CLI.md"))
+        self.assertNotIn("statistics across solution set", self._r("documentation/SOLVE_C_CLI.md"))
+        ph = self._r("documentation/PERFORMANCE_HISTORY.md")
+        self.assertEqual(ph.count("+4.83%"), 21, "the older lines stay as written (append-only): 19 at the parent, 2 quoted in the marker")
+        self.assertEqual(ph.count("which rounds to **+4.84%**"), 1)
+
+    def test_q1348_scripts_count_check_can_fail(self):
+        chk = TestBatchQ1135._scripts_count_problem
+        page = self._r("documentation/ROAE_PY_CLI.md")
+        self.assertIsNone(chk(page, 13))
+        self.assertIsNotNone(chk(page, 14), "thirteen against fourteen tracked files must fail")
+        self.assertIsNotNone(chk(page, 12))
+        stale = page.replace("also tracks thirteen Python files", "also tracks twelve Python files")
+        self.assertIsNotNone(chk(stale, 13), "the old word against thirteen files must fail")
+        self.assertIsNotNone(chk(page.replace("also tracks thirteen Python files", "also tracks 13 Python files"), 13))
+        self.assertIsNotNone(chk(page.replace("also tracks thirteen Python files under", "also has thirteen Python files under"), 13))
+
+    def test_q1348_ledger(self):
+        c = self._r("documentation/CORRECTIONS.md")
+        for i in self.IDS:
+            self.assertEqual(c.count("\n## %s — " % i), 1, i)
+        self.assertEqual(self._r("documentation/HISTORY.md").count(self.HIST_HEAD), 1)
+# end class TestQ1348CorrectionSiblings (Q-1348, CX-37K-Q to CX-37L-A)
 
 
 if __name__ == "__main__":

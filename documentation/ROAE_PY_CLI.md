@@ -783,7 +783,7 @@ The two tools are complementary:
 | | `roae.py` | `solve.c` (see [SOLVE_C_CLI.md](SOLVE_C_CLI.md)) |
 |---|---|---|
 | **Analyzes** | KW as a given fixed sequence | The unconstrained ~10⁸⁹ (64!) permutation space; the C1–C5-satisfying subset is estimated ≈10³⁸ (Knuth estimate, see [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md)) |
-| **Output** | Statistics about KW (29 analyses, optional reports) | Enumeration artifacts: `solutions.bin` (millions of valid orderings), sha256 anchors, statistics across the solution set |
+| **Output** | Statistics about KW (29 analyses, optional reports) | Enumeration artifacts: `solutions.bin` (millions of valid orderings), sha256 anchors, statistics across the records of one solutions file |
 | **Scale** | Single sequence, prints instantly | Hundreds of millions of orderings; canonical runs take hours on a 128-core VM |
 | **Determinism** | 16 sections are closed-form; 12 are randomized and reproducible under `--seed`; `--trigrams` samples a null under an internally pinned seed and ignores `--seed`. See REPRODUCIBILITY | Fully — given fixed solver + inputs, the **decompressed** `solutions.bin` stream is byte-identical (partition invariance). The gzip container is not canonical: raw `sha256sum solutions.bin` hashes the framing, which varies with zlib version and compression level. Verify via the `solutions.sha256` sidecar or `gzip -dc solutions.bin \| sha256sum` (see [CANONICAL_HASHES.md](CANONICAL_HASHES.md)); the raw file is byte-identical only under `SOLVE_COMPRESS=0` |
 | **Dependencies** | `roae.py` itself: Python 3 stdlib only. The PNG/SVG side-outputs additionally invoke the external `dot` binary when present, and are silently skipped when absent. (There is no PDF side-output: the `wkhtmltopdf` step was removed 2026-09-04 — see DEPENDENCIES.) (This row covers `roae.py` only — `solve.py`'s P2 analysis modes are **not** stdlib; see [DEVELOPMENT.md](DEVELOPMENT.md).) | `gcc` with OpenMP, `zlib` (`zlib1g-dev` — `solve.c` includes `<zlib.h>` unconditionally), `libm` (`-lm`), `pthread`, `sha256sum`; canonical build line in [DEVELOPMENT.md](DEVELOPMENT.md) |
@@ -838,7 +838,7 @@ The rule's actual scope — one file per role:
 | independent verifier | `verify.py` (plus `verify.c`) |
 | regression harness | `tests.py` |
 
-Outside those roles the repo also tracks twelve Python files under `scripts/` (`git ls-files 'scripts/*.py'`; among them `c2c3_joint_null.py` and the Lean/LRAT/cover-certificate drivers), three `viz/`
+Outside those roles the repo also tracks thirteen Python files under `scripts/` (as of 2026-12-24; `git ls-files 'scripts/*.py'`; among them `c2c3_joint_null.py` and the Lean/LRAT/cover-certificate drivers), three `viz/`
 plotting scripts (`visualize.py`, `growth_curve.py`, `report_figures.py` — heavy
 dependencies, not part of any gate), and **27** Python files (as of 2026-11-14; one-shot instruments and their helpers, re-measure with `git ls-files 'reports/evidence/*.py'`) under
 `reports/evidence/` that are archived beside the results they produced. Those are

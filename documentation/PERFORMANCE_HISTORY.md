@@ -457,7 +457,7 @@ With v2 prune stack (#67 + #68 + #70 + #72) shipped and #71 reverted, re-run the
 
 ### Result
 - v2 11.2T canonical sha: `2cc966e48399841ebb0c9ca67300f15bb578cc5481ed04fca5faffcb38ad6c4d`
-- records: **796,357,285** (vs v1 11.2T canonical `0c0fe37c…` at 759.6M — **+4.83%**)
+- records: **796,357,285** (vs v1 11.2T canonical `0c0fe37c…` at 759.6M — **+4.83%**) ⚠ *(Correction 2026-12-24, CX-37K-S: 36,748,712 / 759,608,573 = 4.838%, which rounds to **+4.84%**. This "+4.83%" and the page's other "+4.83%" are the same figure truncated, not rounded; under this log's append-only contract they stay as written. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-S.)*
 - enum_wall: TBD (saga's runtime breakdown in HISTORY.md)
 - merge_wall: TBD
 

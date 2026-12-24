@@ -6148,7 +6148,7 @@ static void score_registry(const int seq[64], double W, KnuthArg *a){
      * of the two operations. Parts were reached independently by Lai Zhide c.1600
      * (both operations tabulated across all 64, never composed), Jiao Xun c.1813 and
      * Cui Shu c.1800. In the modern literature: Zhang Qingyu 1994 (the 32/28/8/4 tally) and 1998-2000 (the orbit
-     * concept, 错综不变组), within the (Z/2)^6 framing of Ouyang 1992 (book-length form 1993 ch. 4; independent arrivals Yuan 1991, Cao et al. 1995, Suenaga 2012 — CITATIONS.md section "(Z/2)^6"); Radisic 2026
+     * concept, 错综不变组), within the (Z/2)^6 framing of Ouyang 1992 (book-length form 1993 ch. 4; arrivals counted as independent in CITATIONS.md (Yuan 1991 and Cao et al. 1995 on plausibility only), Suenaga 2012 — CITATIONS.md section "(Z/2)^6"); Radisic 2026
      * names it as the Klein four-group and verifies results in Lean 4.
      * See documentation/CITATIONS.md#wucheng and #kongyingda.
      * This rule MEASURES that structure against King Wen; it does not originate it.

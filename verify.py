@@ -4,7 +4,7 @@
 """Independent constraint verifier AND independent re-counter for the ROAE
 King Wen results — a genuine second opinion answering TR-11 §10vi.
 
-This file now independently verifies BOTH kinds of published result:
+This file re-checks BOTH kinds of published result with its own code (a second implementation by the same author):
 
   (1) the RECORDS in solutions.bin — reads every record, reconstructs the
       64-hexagram sequence, and checks C1 (pair structure), C2 (no hamming-5
@@ -12,7 +12,7 @@ This file now independently verifies BOTH kinds of published result:
       hexagram 1 / hexagram 2), C5 (exact distance distribution), plus sorted
       order and duplicates.  [default mode / --enumerate-reference]
 
-  (2) the exact COUNTS — `--recount` independently reproduces the small-n
+  (2) the exact COUNTS — `--recount` recomputes, with this file's own code, the small-n
       structural facts (the 32 pairs, within-pair multiset, XOR-product set,
       C3 = 776, the 48/24 symmetry group + King Wen's 24-record orbit) and the
       reduced-rung C1∩C2∩C4 union counts (U1/U2/U3 from TR-11's Verification
@@ -38,7 +38,7 @@ Usage:
     python3 verify.py [solutions.bin] --jobs N     # parallel record verify
     python3 verify.py [solutions.bin] --expect-kw   # ... and REQUIRE King Wen to be present
     python3 verify.py --enumerate-reference N       # small-n brute-force (2<=N<=9)
-    python3 verify.py --recount                     # independent count reproduction
+    python3 verify.py --recount                     # recount with this file's own code
     python3 verify.py --recount-rung N              # C5 ladder rung n=18/19 (worker-sized)
     python3 verify.py --recount-rung-layers N       # gate published per-layer masses (n=9/13/16;
                                                     # 16 is ~90 s and ~1 GB)
@@ -5154,7 +5154,7 @@ def recount_finite():
 
 
 def recount():
-    """Independently reproduce the published ROAE exact counts (TR-11 §10vi).
+    """Recompute the published ROAE exact counts with verify.py's own code (a second implementation by the same author; TR-11 §10vi).
 
     Prints a match table. Returns 0 iff every quantity with a published target
     reproduced exactly; a mismatch is a SERIOUS finding and is reported loudly.
@@ -5172,7 +5172,7 @@ def recount():
         rows.append((name, pub, ind, matched, method))
 
     print("=" * 74)
-    print("verify.py --recount : independent reproduction of the ROAE exact counts")
+    print("verify.py --recount : recount of the ROAE exact counts with verify.py's own code")
     print("clean-room from published definitions; different method than the")
     print("symmetry-quotient DP; stdlib only; no solve.c/solve.py import.")
     print("=" * 74)
@@ -7026,7 +7026,7 @@ def main():
                              'printed alongside) two ways (exhaustive vs prune-as-you-go) and assert '
                              'identical sets. Does NOT read solutions.bin. 2<=NPAIRS<=9.')
     parser.add_argument('--recount', action='store_true',
-                        help='Independently reproduce the published exact COUNTS (small-n structural '
+                        help='Recompute, with verify.py\'s own code (a second implementation by the same author), the published exact COUNTS (small-n structural '
                              'facts + reduced-rung C1∩C2∩C4 union counts) by a counting recurrence — '
                              'a different method than solve.c\'s symmetry-quotient DP. Prints a match '
                              'table. Does NOT read solutions.bin. Answers TR-11 §10vi.')

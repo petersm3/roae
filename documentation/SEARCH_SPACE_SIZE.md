@@ -32,7 +32,7 @@ Implementation: `solve --estimate-knuth <probes> [prefix…]` (see [`SOLVE_C_CLI
 | 7 | 62,256 | 62,257 | 2,232 | 2,233 |
 | 9 | 9,422,793 | 9,424,649 | 16,504 | 16,422 |
 
-Agreement is **<1% at every depth**. *(A 56-branch cross-sum was run at the same time and is deliberately NOT restated here — scoped out 2026-08-27, TR-4 v1.22, see [CORRECTIONS.md](CORRECTIONS.md). Its per-branch values were never archived; the untraced-claims audit records the claim as NOT FOUND, and the "(below)" the sentence used to point at publishes only three order statistics (min/median/max), from which no sum is recoverable. The ladder agreement above is unaffected and stands on its own.)*
+Agreement is **<1% at every depth**. *(A 56-branch cross-sum was run at the same time and is deliberately NOT restated here — scoped out 2026-08-27, TR-4 v1.22, see [CORRECTIONS.md](CORRECTIONS.md). Its per-branch values were never archived, and the "(below)" the sentence used to point at publishes only three order statistics (min/median/max), from which no sum is recoverable. The ladder agreement above is unaffected and stands on its own.)*
 
 ## Result — the whole C1–C5 tree
 

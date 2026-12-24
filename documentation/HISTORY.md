@@ -14634,3 +14634,27 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   `tests.py` is a fingerprinted input. Both defects were reproduced by Claude Fable 5.2 (`claude-fable-5-2`) in its
   Q-1318 rulings; the first was raised by OpenAI Codex (`gpt-6.3-astra`) and the second seen first in an Opus lane.
   Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — corrections that had not reached every place: twelve findings of the ledger audit
+
+- **The audit (Q-1348).** Claude Fable 5.2 (`claude-fable-5-2`) read every CORRECTIONS.md entry dated 2026-11-01 or
+  later and re-ran its claims at the tip. Each entry fixed the places it names; in twelve findings the same statement
+  was still live elsewhere. Each place now takes the wording its entry already gives elsewhere, and each finding has a new
+  entry, CX-37K-Q to CX-37L-A, with a recorded sibling search.
+- **The theorem and the measured record (CX-37K-Q).** SOLVE_SUMMARY.md and PARTITION_STABILITY_BOUNDARIES.md said
+  that the partition-invariance theorem gives sha identity across hardware, region and merge algorithm. The theorem
+  is about shard partitioning and merge order, at the level of the model; identity across hardware and region is
+  measured (PARTITION_INVARIANCE.md §5a). Both pages now say so, as CLAUDE.md does.
+- **Figures (CX-37K-R, CX-37K-S, CX-37K-X).** BOUNDARY_MINIMUM.md's 10T per-cell budget is 63,145,664, the value
+  the analysed run's log records. PERFORMANCE_HISTORY.md's "+4.83%" is 4.838%, which rounds to +4.84%; under the
+  page's append-only contract one dated marker says so and the older lines stay. ROAE_PY_CLI.md's count of Python
+  files under `scripts/` is thirteen, and `TestBatchQ1135` now fails when that count drifts.
+- **Wording (CX-37K-T to CX-37K-W, CX-37K-Y to CX-37L-A).** `sat.py`'s `--certify-count` comment no longer says
+  "independently", and `verify.py --recount`'s help, docstrings and banner no longer call its recount an independent
+  reproduction; three lines carry the s1 qualification
+  of the eight forced rules; a pointer to an unpublished audit is dropped; Yuan and Cao are "counted as independent
+  … on plausibility only"; `solve.py`'s header no longer says it has no external dependencies, and calls the
+  multi-trillion-node runs budgeted; `--analyze` computes statistics across the records of a file.
+- **Tests.** `TestQ1348CorrectionSiblings` pins every place, old and new, and fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Every edited file keeps its line count. `_GATE_STAMP.txt` is
+  restamped. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

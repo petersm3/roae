@@ -2331,7 +2331,7 @@ def _read_model_lits(path):
     return lits
 
 # ============================================================================
-# --certify-count: independently CERTIFIED model count via D4 + CPOG.
+# --certify-count: certified model count of the CNF it emits, via D4 + CPOG (cpog-check is an unverified C prototype).
 # ----------------------------------------------------------------------------
 # EXTERNAL DEPENDENCY (OPTIONAL — this subcommand ONLY). --certify-count
 # requires the D4 d-DNNF compiler (https://github.com/crillab/d4) and the CPOG
@@ -2353,7 +2353,7 @@ def _read_model_lits(path):
 # The native C reference count (`solve --f1-exact-c1c2c4c5 --f1-pairs N`) is
 # supplied by the caller via --expect; sat.py never invokes solve.c.
 #
-# RUN-VALIDATED 2026-08-20, and independently reproduced 2026-08-26 with the
+# RUN-VALIDATED 2026-08-20, and reproduced 2026-08-26 with the
 # toolchain rebuilt from source (documentation/SAT_CLI.md §NOTES and
 # §--certify-count): the argv forms and output-parsing patterns below were
 # executed against built d4 / cpog-gen / cpog-check binaries and certified the

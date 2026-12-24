@@ -5,9 +5,9 @@
 Constraint solver for the King Wen sequence — educational / analysis tool.
 
 Attempts to reconstruct the King Wen sequence from a minimal set of rules.
-Standalone — no external dependencies (Python 3 only).
+Standalone for the modes described here (Python 3 standard library). The P2 modes, `--keystone-analysis`, `--v3-spectrum` and `--encode-solutions` need numpy, and some need pyarrow, matplotlib or scikit-learn (documentation/SOLVE_PY_CLI.md).
 
-For full-scale exhaustive enumeration (multi-trillion-node runs producing
+For full-scale budgeted enumeration (multi-trillion-node runs producing
 solutions.bin), use solve.c. This Python tool is the readable companion that
 demonstrates the rules, the narrowing analysis, the pair structure, and the
 adjacency / boundary features at a scale you can actually inspect.

@@ -239,6 +239,10 @@ REVIEWED = {
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PERFORMANCE_HISTORY.md', '8f0215edb575'):
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
+    ('documentation/BOUNDARY_MINIMUM.md', '27ab000cd4e9'):  # added 2026-12-24, Q-1348 (CX-37K-R): the dated note on the 10T ladder; commit B (CX-37L-B) takes it off
+        ('1', 'reviewed:dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
+    ('documentation/PERFORMANCE_HISTORY.md', '70288d76905f'):  # added 2026-12-24, Q-1348 (CX-37K-S): the append-only log's dated marker on +4.83%
+        ('2', 'reviewed:marker-carries-the-rounding;the-figure-stays-as-written-under-the-append-only-contract'),
     ('documentation/PERFORMANCE_HISTORY.md', '48dca795956e'):
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PERFORMANCE_HISTORY.md', 'f560492aad78'):
@@ -1039,7 +1043,9 @@ REVIEWED = {
     # re-keyed batch 35 (was 2b2404425aa0): Q-944 added the replay check to the cell; re-read, still class 1.
     # re-keyed 2026-11-10, push group Q1049R (was 15f88f5e990f): CX-37C-A scoped the equivariance-ceiling clause of
     # the same cell; the marker sentences are unchanged; re-read, still class 1.
-    ('reports/TR12_QUERY_PROGRAM.md', '5b94d2067942'):
+    # re-keyed 2026-12-24, Q-1348 (was 5b94d2067942): CX-37K-U added the s1 qualification of the eight forced rules
+    # to the same cell; the marker sentences are unchanged; re-read, still class 1.
+    ('reports/TR12_QUERY_PROGRAM.md', '6672bd337af1'):
         ('1', 'reviewed:cell-already-says-the-2026-07-21-run-is-attested-and-names-its-replay-check'),
     ('reports/TR12_QUERY_PROGRAM.md', '2e4dad3aee80'):
         ('1', 'reviewed:text-already-describes-what-the-row-delivers'),

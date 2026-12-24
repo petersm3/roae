@@ -47716,3 +47716,271 @@ and class, and its id, a hash that includes the line's text, goes from INL-22f15
 
 Found as listed above. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
 change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-Q — two pages still said that the partition-invariance theorem gives sha identity across hardware, region and merge algorithm; the theorem is about shard partitioning, and that identity is measured (documentation/SOLVE_SUMMARY.md; documentation/PARTITION_STABILITY_BOUNDARIES.md)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P0-1 of Claude Fable 5.2's audit of the ledger's post-November
+entries (2026-12-22, tip `25a09fdf`). These are S2 siblings of CX-37C-Y. That entry changed CLAUDE.md, which said
+partition invariance "proves these are reproducible across hardware, region, merge algorithm". The theorem is about
+shard partitioning (PARTITION_INVARIANCE.md lines 16-22) and is a model-level result; identity across hardware,
+region and merge mode is the measured record of its §5a (lines 170-178). CX-37C-Y edited another sentence of
+SOLVE_SUMMARY.md and did not reach these two.
+
+- **SOLVE_SUMMARY.md line 322** (item 7 of the list of contributions). Old: "that the canonical solutions.bin sha256
+  is byte-identical across any choice of hardware, thread count, region, merge algorithm, or enumeration path — for
+  fixed solver + input parameters." Now, in CLAUDE.md's wording: the sha256 "is invariant to shard partitioning,
+  including enumeration vs. independent-shard-merge paths, and to merge order and hierarchy (a model-level theorem)
+  — for fixed solver + input parameters. Identity across hardware, thread count and region is measured, not proved,
+  and so is the agreement of the shipped binary's two merge modes (PARTITION_INVARIANCE.md §5a)." Thread count is
+  placed with the measured items. The line's next sentence, the "4 corners" grid, is that measured record and is
+  not changed.
+- **PARTITION_STABILITY_BOUNDARIES.md line 28.** Old: "Each was independently enumerated and merged on [cloud
+  provider] compute; canonical SHAs reproducible across hardware/region/merge-algorithm via the partition-invariance theorem
+  (see `PARTITION_INVARIANCE.md`)." Now: "Each was enumerated and merged by this project. Identity of a canonical
+  sha across hardware and region, and across the shipped binary's two merge modes, is measured, not proved
+  (`PARTITION_INVARIANCE.md` §5a); the region variation is the 10T campaign's, and both 560T derivations ran in one
+  region (TR-3 §"What is demonstrated"). The partition-invariance theorem covers shard partitioning and merge order
+  and hierarchy, at the level of the model." The page's table holds four canonical shas, and the record does not
+  say all four were reproduced across hardware and region: the hardware, region and merge-mode rows of
+  PARTITION_INVARIANCE.md are the d3 10T sha's, and both 560T derivations ran in one region (CX-35T-J; CX-37C-Y
+  item S1). "Independently" goes too: the runs are this project's own (the B-class
+  wording CX-37C-Y corrected elsewhere). The new sentence does not name the provider.
+- **Sibling search.** `git grep -n -i -E '(partition[- ]invariance|invariance theorem).*(hardware|region)|(hardware|region).*(partition[- ]invariance|invariance theorem)' -- '*.md' '*.c' '*.py' '*.sh' '*.lean'`,
+  without this ledger, HISTORY.md and its index, the `.tsv` registries and tests.py, gives seven lines on the parent
+  tree. Two are the lines above. The other five already say it right: CITATIONS.md lines 2132-2133 (the theorem for
+  one fixed solver binary; the grid as empirical confirmation), TR-3 line 43 (scoped by CX-35T-J) and TR-3's revision
+  rows 411 and 424.
+  On this tree the same search gives those five and the two new lines, which name the theorem and the measured
+  record apart.
+- **Not changed.** No sha, count, verdict or theorem. Both pages keep their line counts.
+
+## CX-37K-R — BOUNDARY_MINIMUM.md gave the 10T per-cell budget of the replacement canonical, as PARTITION_STABILITY_BOUNDARIES.md did until CX-36J-G (documentation/BOUNDARY_MINIMUM.md)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-1 of the same audit (its PART_1 F2). A sibling of CX-36J-G.
+
+- **BOUNDARY_MINIMUM.md line 100.** Old: "(63,146,557 → 631,456,644 → 3,536,157,207, [CANONICAL_HASHES.md] …)". The
+  page analyses the 2026-04-18 d3 10T file `f7b8c4fb…` (its lines 30 and 34). That run used the auto-divided
+  per-cell budget its own `runs/20260418_10T_d3_fresh/enum_output.log.gz` records, `Per-sub-branch node limit:
+  63145664 (10000000000000 total / 158364 sub-branches)`. 63,146,557 is the explicit per-cell budget of the
+  replacement canonical `b85c8871…`, which the page did not analyse. CX-36J-G made this change on
+  PARTITION_STABILITY_BOUNDARIES.md line 26 and did not reach this line. It now reads 63,145,664.
+- **Sibling search.** `git grep -n -F '63,146,557'` (same exclusions) gives three lines on the parent tree: this
+  one, PARTITION_STABILITY_BOUNDARIES.md line 26 (inside CX-36J-G's note) and CANONICAL_HASHES.md line 532 (the
+  table that gives both values). The unformatted `63146557` is on BRANCHES_EXPLAINED.md line 323, CANONICAL_HASHES.md
+  lines 476 and 540 and DEVELOPMENT.md lines 2361-2376; all of them are about the replacement canonical
+  `b85c8871…` or its recipe, where 63146557 is right.
+- **Not changed.** No sha, count or verdict. The page keeps its line count. A dated note on the line kept the old
+  value in this commit; the next entry of this batch takes it off the page. `scripts/correction_marker_inventory.sh`
+  gains a reviewed entry for that note (class 1: the sentence states the corrected value without it).
+
+## CX-37K-S — PERFORMANCE_HISTORY.md prints the 11.2T v2 uplift as "+4.83%" on eleven live lines (twelve times); it is 4.838%, which rounds to +4.84% (documentation/PERFORMANCE_HISTORY.md)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-2 of the same audit (its PART_1 F1). A sibling of CX-36J-G,
+which changed "+4.83%" to "+4.84%" at two CANONICAL_HASHES.md sites: 36,748,712 / 759,608,573 = 4.838%.
+
+- **What the page says.** "+4.83%" is on seventeen lines of PERFORMANCE_HISTORY.md: 243, 287, 460, 465, 472 (twice),
+  740, 761, 795, 800, 1032 and 1053, and, inside dated correction blocks or the table of the 2026-08-30
+  re-evaluation, 480, 482, 806, 813, 1579 and 1581. The page had no "+4.84%".
+- **The change.** The page is append-only by its own contract (its lines 5-10): an older figure is not rewritten,
+  and the only in-place edits are dated `⚠ Correction` markers. So no "+4.83%" is changed. Line 460, the first
+  statement of the figure (the Result block of the v2 11.2T entry), gains one dated marker: "36,748,712 /
+  759,608,573 = 4.838%, which rounds to **+4.84%**. This "+4.83%" and the page's other "+4.83%" are the same figure
+  truncated, not rounded; under this log's append-only contract they stay as written." That marker is the page's
+  own record and is not removed by the next entry. `scripts/correction_marker_inventory.sh` gains a reviewed entry
+  for it (class 2: without it the line gives the truncated figure unexplained).
+- **Sibling search.** `git grep -n -F '4.83%'` (same exclusions) gives the seventeen lines above, the two dated
+  notes on CANONICAL_HASHES.md (366, 373), and one unrelated hit in a tracked analyze log (`p17=12.07%`). No other
+  page states the uplift as 4.83%.
+- **Not changed.** No sha or count. The difference is one unit in the third significant figure. The page keeps its
+  line count.
+
+## CX-37K-T — the comment that heads `sat.py --certify-count` still said "independently CERTIFIED" and "independently reproduced", the wording CX-36Z-A and CX-37A-B withdrew on the pages (sat.py)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-3 of the same audit (its PART_1 F5).
+
+- **sat.py line 2334.** Old: "# --certify-count: independently CERTIFIED model count via D4 + CPOG." Now: "#
+  --certify-count: certified model count of the CNF it emits, via D4 + CPOG (cpog-check is an unverified C
+  prototype)." This is what SAT_CLI.md has said since CX-36Z-A: the certificate covers the model count of the
+  emitted CNF, and `cpog-check` is an unverified C prototype.
+- **sat.py line 2356.** Old: "# RUN-VALIDATED 2026-08-20, and independently reproduced 2026-08-26 with the". Now
+  "and reproduced 2026-08-26". The 2026-08-26 run was a rerun on a second host (CX-37A-B).
+- **Sibling search.** `git grep -n -i -E 'independently[- ]certified|independently reproduced|independently of the compiler'`
+  (same exclusions) gives, on the parent tree, these two lines; SAT_CLI.md lines 635 and 681 (the dated notes that
+  quote the old wording); FULL31_EXACT_AGGREGATES.md lines 97 (a dated note) and 111 ("not independently
+  reproduced", a disclaimer); and the stack-limit warnings of SEARCH_SPACE_SIZE.md (122), SYMMETRY_SEARCH.md (252),
+  TR-4 (315) and TR-5 (219), whose dated note of 2026-08-21 says that a reviewer's finding about the stack limit
+  was "independently reproduced"; that is about the finding, not about a certificate, and it sits in a note dated
+  2026-08-21 and stays as that note's record. Line 2351 ("cpog-check validates the certificate against the
+  ORIGINAL CNF, independently of d4's own answer") is close to CX-37A-B's corrected sentence and is not changed.
+- **Not changed.** Comment text only: no code path, output or exit code. sat.py keeps its line count.
+
+## CX-37K-U — three lines still called all eight forced registry rules "literature rules" without the s1 qualification of CX-36X-D (documentation/QUERY_INVENTORY.md; reports/TR12_QUERY_PROGRAM.md; scripts/correction_marker_inventory.sh)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-4 of the same audit (its PART_1 F4). CX-36X-D qualified the
+phrase at the sites it named: seven of the eight are asserted in the literature; s1 is this project's rule.
+
+- **The three lines.** QUERY_INVENTORY.md line 250 ("and the 8 forced literature rules promoted to theorem class"),
+  QUERY_INVENTORY.md line 398 ("promotes the 8 forced literature rules to theorem class citing") and
+  TR12_QUERY_PROGRAM.md line 2161 ("(ii) The **8 forced literature rules** (Find 1 → `C1RuleConstants.lean`)"). Each
+  now carries "(seven of the eight are asserted in the literature; s1 is this project's rule)" after "rules". The
+  count stays eight. TR-12's v1.5 revision row (line 2828) quotes the phrase as it stood and is not changed.
+- **The marker inventory.** TR-12 line 2161 holds two reviewed markers. Their key in
+  `scripts/correction_marker_inventory.sh` is re-keyed on the changed line; the markers' own text is unchanged, and
+  the verdict was read again and stands.
+- **Sibling search.** `git grep -n -i -E '\b8 (forced |of the )?literature rules|eight literature|eight (of the |forced |literature )?(literature |registry )?rules'`
+  (same exclusions), without the lines that name CX-36X-D. Besides the three above it gives lines that say
+  "registry rules" (DEVELOPMENT.md 2801, SOLVE_PY_CLI.md 1736, lean/C1RuleConstants.lean 7, lean/README.md 62,
+  solve.py 20139-20140); SOLVE_SUMMARY.md line 256, which states the attribution as a plain sentence (CX-37H-I);
+  LITERATURE_RULES_POPULATION_TESTS.md lines 316-317 and TR-1 lines 53 and 181, whose paragraphs carry the CX-36X-D
+  qualification (LITERATURE_RULES_POPULATION_TESTS.md 319; TR-1 23, 56, 182); lean/README.md line 160, a list of
+  theorem families in the file whose line 61 carries it; and TR-1's revision row 589. None of these is changed.
+- **Not changed.** No count, rate or theorem. Each page keeps its line count.
+
+## CX-37K-V — SEARCH_SPACE_SIZE.md cited the unpublished untraced-claims audit for the withdrawn 56-branch cross-sum, the pointer CX-36J-J corrected in TR-4 (documentation/SEARCH_SPACE_SIZE.md)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-5 of the same audit (its PART_1 F3).
+
+- **SEARCH_SPACE_SIZE.md line 35.** Old: "Its per-branch values were never archived; the untraced-claims audit
+  records the claim as NOT FOUND, and the "(below)" …". The untraced-claims audit is a working document of this
+  project and is not published (CX-36J-J). The pointer is dropped: "Its per-branch values were never archived, and
+  the "(below)" …". The same note already points to CORRECTIONS.md and to TR-4 v1.22 for the withdrawal.
+- **Sibling search.** `git grep -n -i -F 'untraced-claims'` (same exclusions) gives this line and TR-4 lines 39-40
+  (the abstract marker with CX-36J-J's annotation), 443 and 468 (revision rows). The tsv row of
+  RETRACTED_PHRASES.tsv that names the audit is a register of retired phrases and is not changed.
+- **Not changed.** No figure. The page keeps its line count.
+
+## CX-37K-W — `verify.py --recount` still said in its `--help` text, docstrings and banner that it "independently" reproduces the published counts, the wording CX-37C-Y item B1 corrected on VERIFY.md (verify.py)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-7 of the same audit (its PART_2 F3). CX-37C-Y item B1 changed
+VERIFY.md's `--recount` row to say that the recount recomputes the facts "with verify.py's own code (a second
+implementation by the same author)". The tool's own text still said otherwise.
+
+- **verify.py line 7.** Old: "This file now independently verifies BOTH kinds of published result:". Now: "This file
+  re-checks BOTH kinds of published result with its own code (a second implementation by the same author):".
+- **verify.py line 15.** Old: "(2) the exact COUNTS — `--recount` independently reproduces the small-n". Now:
+  "`--recount` recomputes, with this file's own code, the small-n".
+- **verify.py line 41** (the module docstring's list of modes). Old: "# independent count reproduction". Now:
+  "# recount with this file's own code".
+- **verify.py line 5157** (the docstring of `recount`). Old: "Independently reproduce the published ROAE exact counts
+  (TR-11 §10vi)." Now: "Recompute the published ROAE exact counts with verify.py's own code (a second implementation
+  by the same author; TR-11 §10vi)."
+- **verify.py line 5175** (the banner that `--recount` prints). Old: "verify.py --recount : independent
+  reproduction of the ROAE exact counts". Now: "verify.py --recount : recount of the ROAE exact counts with
+  verify.py's own code".
+- **verify.py line 7029** (the `--recount` help). Old: "Independently reproduce the published exact COUNTS (small-n
+  structural …". Now: "Recompute, with verify.py's own code (a second implementation by the same author), the
+  published exact COUNTS (small-n structural …".
+- **Sibling search.** `git grep -n -i -E 'independent(ly)? (count )?reproduc|independently (verif|re-?count|recomput)' -- '*.py' '*.c' '*.sh'`
+  (same exclusions). The pattern takes the noun form "independent reproduction" as well as the adverb. Besides the
+  six lines above and sat.py line 2356 (CX-37K-T), it gives, on the parent tree, verify.py lines 2393, 2441, 3068,
+  3751, 4253, 4875, 4960, 5279, 7089, 7097, 7113, 7160, 7167, 7187 and 7258 and solve.c line 38517, the docstrings
+  and help texts of the other recount modes ("independently recompute …"), and solve.c line 11214
+  ("thread-count-independent reproducibility in dedup"). They are not changed.
+- **The ruling.** Claude Fable 5.2 ruled on the audit's UNDECIDED item (2026-12-22): the wording rule goes by phrase
+  and sense, not by place. "Independently reproduce(s/d)", "independent reproduction" and "independently
+  verified/verifies", said of this project's own second program or own re-run, are charged wherever a reader meets
+  them, help texts, docstrings and banners included; hence lines 41 and 5175. "Independent" or "independently" with
+  recount, recompute, instrument, method, route or DP is the second-implementation sense of METHODS.md
+  §"Authorship independence" and is not charged. So the recount lines above stay, and so do verify.py line 4
+  ("Independent constraint verifier AND independent re-counter") and verify.c line 5144 ("independent IE
+  transfer-walk recount").
+- **Not changed.** No code path, count or exit code. The output that changes is the `--help` text and the banner
+  line that `--recount` prints (line 5175). verify.py keeps its line count.
+
+## CX-37K-X — ROAE_PY_CLI.md said that `scripts/` tracks twelve Python files, and the test said to bind that count could not fail when it went stale (documentation/ROAE_PY_CLI.md; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1348, findings P1-8 and P1-9 of the same audit (its PART_2 F4). CX-37C-W
+re-measured the count with `git ls-files` and said the data checks bind the fragments to the code, "the tracked file
+counts" among them.
+
+- **ROAE_PY_CLI.md line 841.** Old: "Outside those roles the repo also tracks twelve Python files under `scripts/`
+  (`git ls-files 'scripts/*.py'`; …". `scripts/cake_lpr_run.py` was added later (CX-37G-Y), and
+  `git ls-files 'scripts/*.py'` lists thirteen. Now: "also tracks thirteen Python files under `scripts/` (as of
+  2026-12-24; `git ls-files 'scripts/*.py'`; …". The `reports/evidence/` count on line 843 is dated (2026-11-14)
+  and is not changed.
+- **The test.** `TestBatchQ1135` pinned the word "twelve", and its data check was `assertGreaterEqual(len(scr), 12)`,
+  so it passed when the count grew and required the stale word to stay. It now reads the number word the page
+  gives and requires it to equal the number of tracked `scripts/*.py` files (from `git ls-files`, or from the
+  file tree where there is no git checkout). The row's pinned fragment is now "also tracks thirteen Python files
+  under `scripts/`".
+- **Sibling search.** `git grep -n -i -E '(twelve|thirteen|eleven|[0-9]+) Python files'` (same exclusions) gives this
+  line only.
+- **Not changed.** No other count. The page keeps its line count.
+
+## CX-37K-Y — solve.c and SYMMETRY_SEARCH.md still called Yuan and Cao independent arrivals with no plausibility qualifier (solve.c; documentation/SYMMETRY_SEARCH.md)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-10 of the same audit (its PART_3 F1). CX-37H-M changed the
+"seventh independent arrival" sentences to "arrival we count as independent (for Yuan and Cao on plausibility
+only)", since neither Yuan nor Cao cites Ouyang.
+
+- **solve.c line 6151** (a comment). Old: "independent arrivals Yuan 1991, Cao et al. 1995, Suenaga 2012 —
+  CITATIONS.md section "(Z/2)^6"". Now: "arrivals counted as independent in CITATIONS.md (Yuan 1991 and Cao et al.
+  1995 on plausibility only), Suenaga 2012 — CITATIONS.md section "(Z/2)^6"".
+- **SYMMETRY_SEARCH.md line 499.** Old: "Goldenberg is the earliest of the independent arrivals at the
+  hexagram-set-level algebra." Now: "the earliest of the arrivals counted as independent".
+- **Sibling search.** `git grep -n -i -E 'independent arrival'` (same exclusions) gives, besides these two, the
+  repaired sites (CITATIONS.md 544, CAPSTONE_GUIDE.md 794); CITATIONS.md 1649 and TR-12 2036, which call Suenaga
+  alone an independent arrival (CX-37H-M's doubt is about Yuan and Cao only); and gate code that matches the phrase
+  (scripts/correction_marker_inventory.sh, scripts/doc_gates.d/95_derived_figures_scope.sh 1456-1506). None of
+  these is changed.
+- **Not changed.** Comment text only in solve.c: no code, output or line number moves. SYMMETRY_SEARCH.md keeps its
+  line count.
+
+## CX-37K-Z — solve.py's header still said "no external dependencies", which is false for the P2 modes and two others (solve.py)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-12 of the same audit (its PART_3 F3). CX-37I-B named
+`solve.py` line 8 as "the claim" and made one mode, `--branch-yield-report`, run without numpy again. The line was
+not changed, and it stays false for other modes: SOLVE_PY_CLI.md line 1677 says the P2 modes need numpy and
+pyarrow, and two more modes need numpy (`--keystone-analysis`, `--v3-spectrum`).
+
+- **solve.py line 8.** Old: "Standalone — no external dependencies (Python 3 only)." Now: "Standalone for the modes
+  described here (Python 3 standard library). The P2 modes, `--keystone-analysis`, `--v3-spectrum` and
+  `--encode-solutions` need numpy, and some need pyarrow, matplotlib or scikit-learn
+  (documentation/SOLVE_PY_CLI.md)." Checked on this build's host: with numpy blocked, `--encode-solutions` stops in
+  `_p2_kw_arrays` at `import numpy`.
+- **The other line.** SOLVE.md line 788 says the same thing ("Python 3.10+ with no external dependencies"). Its fix
+  is finding V1 of Claude Fable 5.2's second documentation sweep, built in another lane; this entry does not edit
+  that page.
+- **Sibling search.** `git grep -n -i -E 'no external dependenc|standalone — no|no third-party|stdlib only' -- solve.py '*.md'`
+  (same exclusions) gives this line, SOLVE.md 788 (above), and lines that are already scoped or are about other
+  files: CITATIONS.md 2124 (scoped 2026-09-02), DEVELOPMENT.md 47-67, PROJECT_OVERVIEW.md 40 and ROAE_PY_CLI.md 789
+  (`roae.py`), SOLVE_C_CLI.md 3609 (C), SOLVE_PY_CLI.md 1677 (the per-mode list), F1C5_LAYER_FORMAT.md 214 and lines
+  on third-party recomputation or timestamps (VERIFY.md 586, TR-11 552, TR-12 1223, 1748, 2814), and the guides'
+  setup steps (reviewer/README.md 196, CAPSTONE_GUIDE.md 44); one run README says its C code uses no third-party bignum library.
+- **Not changed.** Docstring text only. solve.py keeps its line count.
+
+## CX-37L-A — "statistics across the solution set" for `solve --analyze` at four places, and "exhaustive enumeration" for the budgeted multi-trillion-node runs in solve.py's header (documentation/SOLVE_C_CLI.md; documentation/PROJECT_OVERVIEW.md; documentation/ROAE_PY_CLI.md; solve.py)
+
+**2026-12-24.** **Source.** Backlog Q-1348, finding P1-13 of the same audit (its PART_3 F4 and F5). CX-37I-C changed
+"across the entire solution set" and the like to "the records of the solutions file", because `--analyze` reads the
+records of one file, and changed "exhaustive" for the published runs, which node budgets cut off. Its recorded
+pattern held "entire solution set" and "exhaustive depth-first", not these forms.
+
+- **SOLVE_C_CLI.md line 124.** Old: "- Computes statistics across the solution set (`--analyze`)." Now: "- Computes
+  statistics across the records of a solutions file (`--analyze`)."
+- **SOLVE_C_CLI.md line 37** (the SYNOPSIS). Old: "# statistics across solution set". Now: "# statistics across the
+  records of the file". This line is not in the audit; the wider search below found it.
+- **PROJECT_OVERVIEW.md line 37.** Old: "`analyze_output.log.gz` (statistics across the solution set)". Now:
+  "(statistics across the records of one solutions file)".
+- **ROAE_PY_CLI.md line 786** (the table that sets `roae.py` beside `solve`, its Output row). Old: "statistics
+  across the solution set". Now: "statistics across the records of one solutions file". The rest of the line is
+  not changed.
+- **solve.py line 10.** Old: "For full-scale exhaustive enumeration (multi-trillion-node runs producing". Now: "For
+  full-scale budgeted enumeration". This is the wording of the 2026-08-01 ruling (DOC_GATE_ALIAS_REACH.tsv line 133); the
+  registered string starts with an article, so the gate did not match this line.
+- **Sibling search.** Wider than CX-37I-C's: `git grep -n -i -E 'across the (entire |whole )?solution set|over the solution set|statistics .{0,20}solution set|full-scale exhaustive|exhaustive(ly)? enumerat' -- '*.md' '*.py' '*.c'`
+  (same exclusions). Of the solution-set forms it gives the four lines above. Every
+  other line with "exhaustive" next to "enumeration", besides solve.py line 10, uses the word in a sense the alias registry allows: a hypothetical ("under exhaustive enumeration"), a
+  theorem's premise (PARTITION_INVARIANCE.md), or a finite complete search (CITATIONS.md 472, CRITIQUE.md 329,
+  solve.c 12251, 48323, f11). They are not changed.
+- **Not changed.** No count, output or code. Each file keeps its line count.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`), whose audit of the ledger's entries from 2026-11-01 on measured each
+surviving site and gave its fix. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed these
+changes. Developed with AI assistance (Claude, Anthropic).
+
+**Tests (CX-37K-Q to CX-37L-A).** `TestQ1348CorrectionSiblings` is new. It pins each new fragment once and each old
+fragment absent at every place above, the marker on PERFORMANCE_HISTORY.md line 460, the line counts of the edited
+files, and this entry's ids. Its red half puts each old fragment back and requires the checker to name it, and it
+checks that `TestBatchQ1135`'s scripts/ count check fails for a stale word: "twelve" against thirteen files, and
+"thirteen" against fourteen. It fails on the parent tree.

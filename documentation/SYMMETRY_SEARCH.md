@@ -496,7 +496,7 @@ the KW5↔KW63-via-KW7 worked example, p. 170) are verified against the primary 
 since 2026-07-11.)*
 
 *(Alignment note, 2026-08-06; enumeration re-synced to the ledger 2026-09-02, prose batch P33.)*
-Goldenberg is the earliest of the independent arrivals at the hexagram-set-level algebra. The full,
+Goldenberg is the earliest of the arrivals counted as independent at the hexagram-set-level algebra. The full,
 authoritative list is the chain in [CITATIONS.md](CITATIONS.md) §"The (Z/2)⁶ hexagram algebra and
 hexagram-level group actions — priority ceded", which makes ROAE the **seventh**: Goldenberg (1975) →
 Ouyang (≤1986 framework; [1990](CITATIONS.md#ouyang1990), [1992](CITATIONS.md#ouyang1992)) →
