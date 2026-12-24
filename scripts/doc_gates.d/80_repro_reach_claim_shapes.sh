@@ -106,9 +106,15 @@ NARRATION_AT = {
 # citation. `(?!main)\S+` accepted `git checkout HEAD` (or any tag without the flag), and a later
 # `git checkout main` above the citation did not undo the waiver.
 _ORBIT_TAGS = r'(?:v4-repr-fc-legc-20260813|archive/orbit-port-188-candidate-20260824|archive/v4-canonical-20260824)'
-_CHECKOUT = re.compile(r'^\s*git\s+(?:checkout|switch)\b')
+# Q-1245 (Q-835 F80-1): THE WAIVING LINE IS THE CHECKOUT AND NOTHING ELSE, AND A CHECKOUT ANYWHERE ON A LINE
+# COUNTS. The tag had only to be followed by a space, so `git checkout <tag> && git checkout main` on one line
+# and the path checkout `git checkout <tag> -- solve.c` (HEAD does not move) both waived; and a checkout was
+# seen only at the start of a line, so `cd x && git checkout main` under the tag's line was not the last
+# checkout. Now any line that runs `git ... checkout|switch` before a `#` is a checkout line, and the last one
+# above the citation must be the tag's checkout alone on its line (a trailing `#` comment is allowed).
+_CHECKOUT = re.compile(r'^[^#\n]*\bgit\b[^#\n]*\b(?:checkout|switch)\b')
 NARRATION_BLOCK = {
-    ("solve", "--orbit-selftest"): re.compile(r'^\s*git\s+(?:checkout|switch)\s+(?:--detach\s+)?' + _ORBIT_TAGS + r'(?:\s|$)'),
+    ("solve", "--orbit-selftest"): re.compile(r'^\s*git\s+(?:checkout|switch)\s+(?:--detach\s+)?' + _ORBIT_TAGS + r'\s*(?:#.*)?$'),
 }
 def _fence_open(lines, i):
     """The index of the fence line that opens the block holding lines[i], or None: the shared

@@ -14821,3 +14821,19 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. Found by Claude Fable
   5.2 (`claude-fable-5-2`), which worded two of the three; built in an Opus lane (claude-opus-5-5). OpenAI Codex has
   not reviewed this change.
+
+## 2026-12-24 — three doc gates fail on planted defects they passed over
+
+- **Three pass-overs closed (Q-1245; CX-37L-L).** GATE 25 waived a page's `--orbit-selftest` citation when the
+  tag's checkout line went on with `&& git checkout main` or `-- solve.c`, and it missed a later checkout that did
+  not start its line. GATE 39 leg 1 knew four ways to write the CERTS map and missed the others; it now lists the
+  ways the map may be read and fails on any other use of the name. GATE 90 read only the first argument of a
+  `print()` and followed only two ways of renaming the emitter; it now reads the whole printed text, and any
+  other use of the emitter's name is unresolved. The GATE 32 bound from the same sweep lands later, with the
+  change that makes a refused factorization a failure.
+- **Tests.** `TestQ1245GateLows` plants each input in a small repository; it fails on the parent tree. On the
+  published tree the changed scripts print the same output as before.
+- No canonical sha, count, verdict or theorem changed, and no other document page. `_GATE_STAMP.txt` is
+  restamped, since `tests.py` is a fingerprinted input. Found by Claude Opus 5.5 and Claude Fable 5.2; fixes
+  specified by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has
+  not reviewed this change.

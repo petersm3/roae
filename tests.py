@@ -96342,6 +96342,190 @@ class TestOpeningAndResumeThreadWording(unittest.TestCase):
 # end class TestOpeningAndResumeThreadWording
 
 
+class TestQ1245GateLows(unittest.TestCase):
+    """Q-1245 (Q-835 lens-A low sweep): three doc gates passed over planted defects. F80-1, GATE 25
+    (80_repro_reach_claim_shapes.sh): the orbit-selftest waiver took a tag checkout followed by more on its
+    line, and missed a later checkout that did not start its line. F90-1, GATE 39 leg 1 (90_claim_artifacts.sh):
+    the CERTS write scan knew four write forms; any other use of the name is now an error. F97-1 and F97-2,
+    GATE 90 (97_atlas_probe_tokens.sh): the census read only the first argument of a print(), and followed only
+    two alias forms of the emitter. Each plant passes on the parent and fails on this tree; each control is
+    green on both. F80-2 (the factorization evaluator) is not here: it lands only with Q-1277. Found by an Opus
+    lane (claude-opus-5-5) and by Claude Fable 5.2 (claude-fable-5-2); fixes and tests specified by Claude Fable
+    5.2. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    # ------------------------------------------------------------------ helpers (one copy per class)
+    def _env(self, **kw):
+        e = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                 GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        e.update(kw)
+        return e
+
+    def _mini(self, files):
+        """A scratch git repo holding this tree's doc-gate scripts and `files` ({path: text}), committed."""
+        d = tempfile.mkdtemp(prefix="q1245_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), os.path.join(d, "scripts", "doc_gates.sh"))
+        shutil.copytree(os.path.join(self.ROOT, "scripts", "doc_gates.d"), os.path.join(d, "scripts", "doc_gates.d"))
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        env = self._env()
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"],
+                  ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=env, check=True, capture_output=True)
+        return d
+
+    def _leg(self, files, leg, **env):
+        """Run one doc-gate leg through the entry point in a scratch repo; (rc, output)."""
+        d = self._mini(files)
+        r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", leg], cwd=d, env=self._env(**env),
+                           capture_output=True, text=True, timeout=660)
+        return r.returncode, r.stdout + r.stderr
+
+    def _fn(self, files, module, func, **env):
+        """Source one module (with the shared readers) and call one gate function; (rc, output)."""
+        d = self._mini(files)
+        cmd = ("set +e; for m in md_normalise src_parse word_match; do . scripts/doc_gates.d/$m.sh; done; "
+               ". scripts/doc_gates.d/%s; %s" % (module, func))
+        r = subprocess.run(["timeout", "600", "bash", "-c", cmd], cwd=d, env=self._env(**env),
+                           capture_output=True, text=True, timeout=660)
+        return r.returncode, r.stdout + r.stderr
+
+    def _fails(self, out):
+        return [l.strip() for l in out.splitlines() if "[FAIL]" in l]
+
+    def _green(self, rc, out, what):
+        self.assertEqual(rc, 0, "control %s must stay green\n%s" % (what, out))
+
+    def _red(self, rc, out, needle, what):
+        self.assertNotEqual(rc, 0, "plant %s must fail\n%s" % (what, out))
+        self.assertTrue(any(needle in l for l in self._fails(out)), "plant %s: no [FAIL] line holds %r\n%s"
+                        % (what, needle, out))
+
+    # ------------------------------------------------------------------ F80-1: GATE 25 (module 80)
+    TAG = "git checkout v4-repr-fc-legc-20260813"
+
+    def _tools(self, checkout):
+        return {"solve.c": 'int main(){ if(!strcmp(a,"--selftest")) return 0; }\n',
+                "verify.c": 'if(!strcmp(a,"--v1"))\n', "solve.py": 'p.add_argument("--p1")\n',
+                "verify.py": 'p.add_argument("--p2")\n', "sat.py": 'p.add_argument("--p3")\n',
+                "roae.py": 'p.add_argument("--p4")\n',
+                "documentation/BRANCHES_EXPLAINED.md": "# B\n\n```\n%s\n./solve --selftest\n"
+                "SOLVE_REPR_FC=0 ./solve --orbit-selftest\n```\n" % checkout}
+
+    def test_f80_1_waiver_is_the_tag_checkout_alone(self):
+        T = self.TAG
+        for row, co in (("plain", T), ("trailing-comment", T + "   # detached HEAD"),
+                        ("switch-detach", "git switch --detach v4-repr-fc-legc-20260813"),
+                        ("later-comment-names-a-checkout", T + "\nmake   # later: git checkout main")):
+            with self.subTest(control=row):
+                rc, out = self._leg(self._tools(co), "repro-reach")
+                self._green(rc, out, row)
+        for row, co in (("and-back-to-main", T + " && git checkout main"),
+                        ("path-checkout", T + " -- solve.c"),
+                        ("cd-then-checkout-main", T + "\ncd . && git checkout main"),
+                        ("git-C-checkout-main", T + "\ngit -C . checkout main")):
+            with self.subTest(plant=row):
+                rc, out = self._leg(self._tools(co), "repro-reach")
+                self._red(rc, out, "solve --orbit-selftest", row)
+
+    # ------------------------------------------------------------------ F90-1: GATE 39 leg 1 (module 90)
+    def _g39(self, vextra=""):
+        names = ["c%02d" % i for i in range(16)]
+        f = {"reports/certificates/%s.drat.gz" % n: "x" for n in names}
+        f["reports/certificates/verify_all.sh"] = "#!/bin/bash\ndeclare -A CERTS=( %s )\n%s" % (
+            " ".join('[%s]="%s"' % (n, n) for n in names), vextra)
+        md = ["# F", ""]
+        md += ["Certified by `%s.drat.gz`." % n for n in names]
+        md += ["grand-ccn4 is the four-rule theorem (line %d)." % i for i in range(16)]
+        md += ["The masses carry SEs in `ok.out` (row %d)." % i for i in range(3)]
+        md += ["The 26,112 count is orientation-explicit (row %d)." % i for i in range(16)]
+        f["reports/evidence/ok.out"] = "se=0.1\n"
+        f["doc/F.md"] = "\n".join(md) + "\n"
+        return f
+
+    READS = ('for k in "${!CERTS[@]}"; do echo "$k ${CERTS[$k]}"; done\n'
+             'echo "${#CERTS[@]} ${CERTS[@]} ${CERTS[*]} ${CERTS[c01]}"\n'
+             '[ -n "${CERTS[c02]+x}" ] && [ -n "${CERTS[$k]+x}" ] && echo ok\n'
+             'CERTS_CHECKED=0; DRAT_CERTS=1; echo "$CERTS_CHECKED $DRAT_CERTS"\n')
+
+    def test_f90_1_certs_named_outside_its_literal(self):
+        for row, v in (("unplanted", ""), ("every-known-read-form", self.READS)):
+            with self.subTest(control=row):
+                rc, out = self._leg(self._g39(v), "p14-claims")
+                self._green(rc, out, row)
+        new = "names CERTS outside its literal in a form this leg does not know as a read"
+        for row, v in (("printf-v", "printf -v 'CERTS[zz]' '%s' v\n"),
+                       ("default-assign-colon", ': "${CERTS[zz]:=v}"\n'),
+                       ("default-assign", ': "${CERTS[zz]=v}"\n'),
+                       ("unset-operand-continued", "unset \\\n  'CERTS[c03]'\n"),
+                       ("arith-increment", "(( CERTS[zz]++ ))\n"),
+                       ("let-increment", 'let "CERTS[zz]++"\n'),
+                       ("assign-continued", "CERTS[zz]\\\n=1\n"),
+                       ("subscript-holds-bracket", "i=(a b)\nCERTS[${i[1]}]=1\n"),
+                       ("name-as-a-value", "n=CERTS\n"),
+                       ("read-with-command-subscript", 'echo "${CERTS[$(date)]}"\n')):
+            with self.subTest(plant=row):
+                rc, out = self._leg(self._g39(v), "p14-claims")
+                self._red(rc, out, new, row)
+        for row, v in (("unset", "unset 'CERTS[c03]'\n"), ("assign", "CERTS[beta]=1\n")):
+            with self.subTest(old_plant=row):
+                rc, out = self._leg(self._g39(v), "p14-claims")
+                self._red(rc, out, "writes CERTS outside its literal", row)
+
+    # ------------------------------------------------------------------ F97-1, F97-2: GATE 90 (module 97)
+    DOC90 = "x\n--atlas-probe ATLAS_JSON\n\nTokens, in print order: A_X, B_X, C_X, ATLAS_PROBE. end\n"
+
+    def _g90(self, plant):
+        src = ("def atlas_probe():\n    def tok(n, v): print(n, v)\n    tok('A_X', 1)\n    tok('B_X', 1)\n"
+               "    tok('C_X', 1)\n" + plant + "    tok('ATLAS_PROBE', 1)\n")
+        return self._fn({"solve.py": src, "documentation/SOLVE_PY_CLI.md": self.DOC90},
+                        "97_atlas_probe_tokens.sh", "gate_atlas_probe_tokens")
+
+    MISSING = "printed by atlas_probe() and missing from the list: D_X"
+    UNRESOLVED = "could not be resolved statically"
+
+    def test_f97_1_whole_printed_text_is_read(self):
+        for row, p in (("unplanted", ""), ("two-args-one-line", "    print('A_X=1', 'D_X=2')\n"),
+                       ("percent-tuple-of-names", "    v = 1\n    print('A_X=%d B_X=%d' % (v, v))\n"),
+                       ("end-empty", "    print('A_X=1', end='')\n")):
+            with self.subTest(control=row):
+                rc, out = self._g90(p)
+                self._green(rc, out, row)
+        for row, p, needle in (
+                ("sep-newline", "    print('A_X=1', 'D_X=2', sep='\\n')\n", self.MISSING),
+                ("newline-in-first-arg-sep-empty", "    print('A_X=1\\n', 'D_X=2', sep='')\n", self.MISSING),
+                ("percent-newline-literal", "    print('A_X=1%sD_X=2' % '\\n')\n", self.MISSING),
+                ("percent-newline-name", "    nl = '\\n'\n    print('A_X=1%sD_X=2' % nl)\n", self.UNRESOLVED),
+                ("fstring-newline-name", "    nl = '\\n'\n    print(f'A_X=1{nl}D_X=2')\n", self.UNRESOLVED),
+                ("sep-name", "    s = '\\n'\n    print('A_X=1', 'D_X=2', sep=s)\n", self.UNRESOLVED)):
+            with self.subTest(plant=row):
+                rc, out = self._g90(p)
+                self._red(rc, out, needle, row)
+
+    def test_f97_2_emitter_used_any_other_way_is_unresolved(self):
+        for row, p in (("plain-alias", "    e2 = tok\n    e2('C_X', 1)\n"),
+                       ("annotated-alias", "    e2: object = tok\n    e2('C_X', 1)\n")):
+            with self.subTest(control=row):
+                rc, out = self._g90(p)
+                self._green(rc, out, row)
+        for row, p in (("walrus", "    (e := tok)('D_X', 1)\n"),
+                       ("tuple", "    e, _ = tok, None\n    e('D_X', 1)\n"),
+                       ("list", "    es = [tok]\n    es[0]('D_X', 1)\n"),
+                       ("passed-to-helper", "    def h(f): f('D_X', 1)\n    h(tok)\n"),
+                       ("walrus-on-alias", "    e2 = tok\n    (e3 := e2)('D_X', 1)\n")):
+            with self.subTest(plant=row):
+                rc, out = self._g90(p)
+                self._red(rc, out, self.UNRESOLVED, row)
+
+# end class TestQ1245GateLows
+
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

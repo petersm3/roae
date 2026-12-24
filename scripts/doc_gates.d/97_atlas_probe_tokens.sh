@@ -77,37 +77,74 @@ code, unresolved = [], []
 #   * Statically DEAD code does not print: the body of `if False:` / `if 0:` / `while False:`, the else
 #     of `if True:`, and statements after a return/raise/continue/break (src_parse.sh sp_py_dead). Only a
 #     CONSTANT test is decided; `if DEBUG:` is live.
-# NOT FOLLOWED, stated: a module-level helper (outside atlas_probe) that prints, and an emitter passed
-# into a helper as an argument.
+# NOT FOLLOWED, stated: a module-level helper (outside atlas_probe) that prints.
+# Q-1245 (Q-835 F97-2): AN EMITTER NAME USED IN ANY WAY THE GATE DOES NOT FOLLOW IS UNRESOLVED. Only
+# `name = tok` and `name: T = tok` are followed, so `(e := tok)("X", 1)` and `e, _ = tok, None; e("X", 1)`
+# printed a token the census did not count. The alias forms are not listed further: every read of an emitter
+# name that is neither the function of a call nor the right side of a followed alias is a FAIL (a walrus, a
+# tuple, a list, an argument to a helper, a default value, a return).
 emit = set(EMIT)
+followed = set()
 dead = sp_py_dead(fn)
 TOKHEAD = re.compile(r"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)=")
+
+# Q-1245 (Q-835 F97-1): THE WHOLE PRINTED TEXT IS READ, NOT THE FIRST ARGUMENT. print("A=1", "B=2", sep="\n")
+# prints B at the start of a line, and only args[0] was read, so B went uncensused; a newline that arrives
+# through a value ("A=1%sB=2" % "\n", f"A=1{nl}B=2") hid B the same way. The text print() writes is now built
+# from every positional argument, `sep` and `end`: a literal is its text, a `%` format whose right side is a
+# literal is evaluated, and anything else is a HOLE. Each line of the text may begin a token. A line that
+# begins with a hole is unresolved, as it always was; and so is a token name that stands right after a hole,
+# because the hole may end in a newline. LIMIT: a hole followed by other text and then a newline inside a
+# later hole is not seen; a hole is never assumed to hold a token name of its own.
+HOLE = "\x00"
+_CONV = re.compile(r"%(?:\([^)]*\))?[#0\- +]*(?:\*|\d+)?(?:\.(?:\*|\d+))?[hlL]?([diouxXeEfFgGcrsa%])")
+
+def _text(a):
+    if isinstance(a, ast.Constant) and isinstance(a.value, str):
+        return a.value
+    if isinstance(a, ast.BinOp) and isinstance(a.op, ast.Mod) and isinstance(a.left, ast.Constant) \
+            and isinstance(a.left.value, str):
+        r = lit(a.right)
+        if r is not None:
+            try:
+                return a.left.value % r
+            except (TypeError, ValueError, KeyError):
+                pass
+        return _CONV.sub(lambda m: "%" if m.group(1) == "%" else HOLE, a.left.value)
+    if isinstance(a, ast.JoinedStr):
+        return "".join(v.value if isinstance(v, ast.Constant) and isinstance(v.value, str) else HOLE
+                       for v in a.values)
+    return HOLE
 
 def printed(call):
     if not call.args:
         return []
-    a = call.args[0]
-    if isinstance(a, ast.Constant) and isinstance(a.value, str):
-        head = a.value
-    elif isinstance(a, ast.BinOp) and isinstance(a.op, ast.Mod) and isinstance(a.left, ast.Constant) \
-            and isinstance(a.left.value, str):
-        head = a.left.value
-    elif isinstance(a, ast.JoinedStr) and a.values and isinstance(a.values[0], ast.Constant):
-        # Q-1048 (FV2-G2 D1078): the WHOLE literal text, a FormattedValue standing as "{", so a token that
-        # starts a later line of the f-string is read too.
-        head = "".join(v.value if isinstance(v, ast.Constant) else "{" for v in a.values)
-    else:
-        return None
-    # Q-1048 (FV2-G2 D1078; Codex F05-003#7): a printed string is as many output lines as it holds "\n"s,
-    # and each line may begin a token: print("A=1\nB=2") prints A AND B. Only the head was read, so B went
-    # uncensused. Every line is read now; a line that starts with a placeholder is unresolved, as the head
-    # always was.
+    is_print = isinstance(call.func, ast.Name)
+    sep, end = " ", ("\n" if is_print else "")
+    for kw in call.keywords:
+        if kw.arg is None:
+            sep = end = HOLE
+        elif is_print and kw.arg in ("sep", "end"):
+            v = kw.value
+            if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                t = v.value
+            elif isinstance(v, ast.Constant) and v.value is None:
+                continue
+            else:
+                t = HOLE
+            if kw.arg == "sep":
+                sep = t
+            else:
+                end = t
+    text = sep.join(_text(x) for x in call.args) + end
     out = []
-    for line in head.split("\n"):
+    for line in text.split("\n"):
         m = TOKHEAD.match(line)
         if m:
             out.append(m.group(1))
-        elif line.startswith("%") or line.startswith("{"):
+        elif line.startswith(HOLE):
+            return None
+        if any(ch == HOLE and TOKHEAD.match(line, i + 1) for i, ch in enumerate(line)):
             return None
     return out
 
@@ -138,12 +175,19 @@ def resolve(arg, env):
 def visit(node, env):
     if isinstance(node, (ast.ExceptHandler, ast.FunctionDef, ast.Lambda)) or id(node) in dead:
         return
-    if isinstance(node, ast.Assign) and isinstance(node.value, ast.Name) and node.value.id in emit:
-        emit.update(t.id for t in node.targets if isinstance(t, ast.Name))
+    if isinstance(node, ast.Assign) and isinstance(node.value, ast.Name) and node.value.id in emit \
+            and all(isinstance(t, ast.Name) for t in node.targets):
+        emit.update(t.id for t in node.targets)
+        followed.add(id(node.value))
     # Q-1048 (FV2-G2 D1077; Codex F05-003#8): an ANNOTATED alias (`emit2: Callable = tok`) aliases too.
     if isinstance(node, ast.AnnAssign) and isinstance(node.value, ast.Name) and node.value.id in emit \
             and isinstance(node.target, ast.Name):
         emit.add(node.target.id)
+        followed.add(id(node.value))
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in emit:
+        followed.add(id(node.func))
+    if isinstance(node, ast.Name) and node.id in emit and isinstance(node.ctx, ast.Load) and id(node) not in followed:
+        unresolved.append(node.lineno)
     if isinstance(node, ast.Call) and (
             (isinstance(node.func, ast.Name) and node.func.id == "print" and to_stdout(node))
             or (isinstance(node.func, ast.Attribute) and node.func.attr == "write"

@@ -148,6 +148,18 @@ if vsrc is not None:
         # outside the literal (comment lines skipped) is an ERROR: the map this leg read is not the map that runs.
         _cw = re.compile(r'(?<![\w$\{!#])CERTS(?:\[[^\]\n]*\])?\+?=|\bunset\b[^\n;|&]*\bCERTS\b'
                          r'|\b(?:declare|typeset|local|readonly|mapfile|readarray|read)\b[^\n;|&]*\bCERTS\b')
+        # Q-1245 (Q-835 F90-1): A LIST OF WRITE FORMS IS NEVER COMPLETE, SO THE READ FORMS ARE LISTED INSTEAD. _cw
+        # above names the writes it knows; bash has more (`printf -v 'CERTS[x]'`, `${CERTS[x]:=v}`,
+        # `${CERTS[x]=v}`, `(( CERTS[x]++ ))`, `let "CERTS[x]++"`, a subscript that holds a `]`, an operand or an
+        # `=` on a continued line), and each one added a key the leg did not see. Outside the literal the name
+        # CERTS may now stand only in a read this leg knows: `${!CERTS[@]}`, `${#CERTS[@]}`, `${CERTS[@]}` (or
+        # `[*]`), `${CERTS[name]}`, `${CERTS[$name]}`, the last two also with the set-test `+x`. The known reads
+        # are taken out of the line; if the name CERTS is still there, that is an ERROR. Longer names
+        # (CERTS_CHECKED, DRAT_CERTS) are other names. LIMITS: a harmless new read form is an ERROR until it is
+        # added here; a write that never spells CERTS on its line (eval of a built string, a sourced file) is
+        # not seen.
+        _cr = re.compile(r'\$\{[!#]?CERTS\[[@*]\]\}|\$\{CERTS\[\$?[A-Za-z_][A-Za-z0-9_]*\](?:\+x)?\}')
+        _cn = re.compile(r'(?<![A-Za-z0-9_])CERTS(?![A-Za-z0-9_])')
         _rest = vsrc[:blocks[0].start()] + "\n" * vsrc[blocks[0].start():_end].count("\n") + vsrc[_end:] \
             if len(blocks) == 1 and vmap is not None else ""
         for _ln, _l in enumerate(_rest.split("\n"), 1):
@@ -156,6 +168,10 @@ if vsrc is not None:
             if _cw.search(_l):
                 print("ERROR\tverify_all.sh:%d writes CERTS outside its literal (%s) - LEG 1's map is not the map that"
                       " runs" % (_ln, _l.strip()[:80]))
+                vmap = None
+            elif _cn.search(_cr.sub('', _l)):
+                print("ERROR\tverify_all.sh:%d names CERTS outside its literal in a form this leg does not know as a"
+                      " read (%s) - LEG 1's map may not be the map that runs" % (_ln, _l.strip()[:80]))
                 vmap = None
 if arch is not None and vmap is not None:
     ex_meta = 0

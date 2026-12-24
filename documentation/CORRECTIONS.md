@@ -48858,3 +48858,50 @@ Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`cl
 CLAIMS_DECIDED.md wording and the TR-3 line 393 sentence. The earlier charges named above are OpenAI Codex's
 (gpt-6-astra, final review). Built in a Claude Opus 5.5 lane (claude-opus-5-5), which wrote the TR-3 line 350
 comment. OpenAI Codex has not reviewed this change.
+
+## CX-37L-L — three doc gates passed over planted defects: the orbit-selftest waiver, the CERTS write scan and the atlas-probe token census (scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; scripts/doc_gates.d/90_claim_artifacts.sh; scripts/doc_gates.d/97_atlas_probe_tokens.sh; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1245, a sweep of low findings from the review of the push path (backlog
+Q-835): a read by Claude Opus 5.5 of 2026-12-10 and a read by Claude Fable 5.2 (`claude-fable-5-2`) of
+2026-12-12, both of commit `2a502730`. Fixes specified by Claude Fable 5.2 on 2026-12-23. No published claim,
+figure, count or sha changed. No gate failed on the published tree before or after.
+
+- **The orbit-selftest waiver (GATE 25).** `--orbit-selftest` is not in main's `solve.c`; a page may cite it
+  inside a block that first checks out a tag that has it. The gate took the last line that began with
+  `git checkout` and asked only that the tag be followed by a space. So `git checkout <tag> && git checkout main`
+  on one line was waived, and so was `git checkout <tag> -- solve.c`, which does not move HEAD. A checkout later
+  on a line (`cd x && git checkout main`) was not seen at all. Now a checkout anywhere on a line counts, and the
+  last one above the citation must be the tag's checkout alone on its line; a trailing `#` comment is allowed.
+- **The CERTS write scan (GATE 39, leg 1).** The leg reads the certificate map from one literal in
+  `reports/certificates/verify_all.sh` and fails if anything later writes the map. It knew four ways to write it.
+  Bash has more: `printf -v`, the default-assign expansions, arithmetic, `let`, and forms split over a continued
+  line. The leg now lists the ways the script may READ the map and fails on any other use of the name. Limit: a
+  write that never spells the name on its line, such as an `eval` of a built string, is not seen.
+- **The atlas-probe token census (GATE 90).** The census read only the first argument of a `print()`, so a token
+  that began a later line through a second argument, `sep`, or a newline held in a value was not counted. It now
+  reads the whole text a call prints; where a value is not known and a token name follows it, the call is
+  reported as unresolved. It followed two ways of giving the emitter another name; any other use of the
+  emitter's name (a walrus, a tuple, a list, an argument) is now reported as unresolved.
+- **Not fixed here.** Three findings of the same sweep. GATE 32 caps each exponent of a factorization at 512 but
+  lets a bracket carry its own exponent, so a nested product can ask its evaluator for a number too large to
+  build; the bound for it lands with the change that makes a refused factorization a failure, because alone it
+  would turn the gate's crash into a skip. GATE 18 counts an allow anchor that ends with the alias as one use
+  even when the line continues the alias into a longer expression. GATE 95 accepts a commit named only in a
+  comment that spans a blank line, in a link-reference comment or in an HTML attribute. All three are open.
+- **Sibling search.** The other modules under `scripts/doc_gates.d/` that read only the first argument of a
+  call were read: in modules 50, 70 and 95 that argument is the whole input (an `echo` flag, a `json.dumps`
+  payload, an import name), and module 97's own `tok()` reader takes the token name, which is the first
+  argument. Only module 80 reads `git checkout` lines. Only module 90 reads the name CERTS; module 99 names the
+  longer `DRAT_CERTS_CHECKED`. On the published tree the three changed gates print the same bytes before and
+  after this change.
+- **Tests.** `TestQ1245GateLows` is new (4 tests, 39 cases). Each case is a small repository run
+  through `scripts/doc_gates.sh` or the GATE 90 function. On the parent tree it fails 25 checks and passes
+  the controls. 11 neighbour mutants of the fixes were each shown to fail it.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this
+file, HISTORY.md and the regenerated index and inventory files.
+
+Found by Claude Opus 5.5 (F80-1, F90-1, F97-1) and Claude Fable 5.2 (F97-2, and the wider forms of F90-1 and
+F97-1) in reads of commit `2a502730`. Fixes and tests specified by Claude Fable 5.2 (`claude-fable-5-2`); built
+in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI
+assistance (Claude, Anthropic).
