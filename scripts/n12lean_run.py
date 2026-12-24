@@ -14,8 +14,10 @@ For every leaf of the chosen route in the n=12 run's proofs.tsv (copied from the
   5. delete piece.{cnf,nnf,cpog}; keep the small logs (d4.out, gen.out, lean.out, *.time) under pieces/<tag>/.
 Resource kills (timeout -k / prlimit / OOM, rc>=124 without a verdict) are RETRY_* and are re-run on resume
 (up to --max-attempts, then FAIL_RESOURCE).  Pre-registered: ANY FAIL_* is recorded and the run CONTINUES
-to finish the census; the final token is PASS only if every leaf of the route in proofs.tsv is ACCEPT and
-(route CPOG) the accepted counts sum to --expect-sum.
+to finish the census; the final token is PASS only if there is at least one leaf, every leaf of the route in
+proofs.tsv is ACCEPT and (route CPOG) the accepted counts sum to --expect-sum.  A full CPOG census (route CPOG,
+no --tags) is refused at start without --expect-sum (exit 2, token FAIL reason=no_expect_sum): the sum is the
+only check on the size of the census.
 
 Scheduling: a piece is admitted only if its predicted footprint
     reserve = rss_factor * proof_bytes + margin  (+ proof_bytes again when its files live in tmpfs)
@@ -35,6 +37,11 @@ are made absolute at start: every tool runs with the piece's work directory as i
 Abort rule (operator, 2026-11-08): if after >= 1 h the projected total wall exceeds
 2 x --estimate-s, log ABORT_EVALUATION_TRIGGERED, stop admitting new pieces, finish the in-flight ones,
 report; the caller also wraps the whole run in `timeout -k 60 <cap>`.
+Signal rule: on SIGTERM or SIGINT no new piece is admitted and no new tool is started; every process in the
+session of each in-flight tool chain gets SIGTERM, once per scheduler pass, until none is in flight (GNU timeout
+puts the tool in its own process group, so a kill of the chain's process group does not reach it).  The pieces
+then end as RETRY_* and the token is FAIL with signal=<n>.  The bookkeeping lock is re-entrant: the re-queue of
+a RETRY_* piece logs while holding it.
 """
 import argparse, hashlib, os, re, shutil, signal, subprocess, sys, threading, time
 
@@ -164,7 +171,12 @@ def selftest():
 class Runner:
     def __init__(self, a):
         self.a = a
-        self.lock = threading.Lock()
+        if a.route == "CPOG" and a.tags is None and a.expect_sum is None:
+            print("REFUSE: a full CPOG census (route CPOG, no --tags) needs --expect-sum: without it nothing checks "
+                  "how many leaves proofs.tsv holds", flush=True)
+            print("%s=FAIL reason=no_expect_sum" % a.token, flush=True)
+            raise SystemExit(2)
+        self.lock = threading.RLock()     # re-entrant: main() logs REQUEUE while holding it (Q-1103)
         self.t0 = time.time()
         for k in ("out", "src", "proofs", "d4", "cpog_gen", "checker", "tmpfs"):   # tools run with cwd = work dir
             if getattr(a, k):
@@ -270,6 +282,9 @@ class Runner:
 
     # ---------- tool execution ----------
     def run_tool(self, argv, cwd, timeout_s, as_bytes, stdout_path, time_path, tag):
+        if self.sig:                       # no new tool after a signal: empty output + rc 143 -> a RETRY_* verdict
+            open(stdout_path, "wb").close()
+            return 143, -1.0, -1
         cmd = ["nice", "-n", str(self.a.nice), "/usr/bin/time", "-f", "TIME wall=%e rss_kb=%M rc=%x", "-o", time_path,
                "timeout", "-k", "30", str(int(timeout_s)), "prlimit", "--as=%d" % int(as_bytes)] + argv
         # cpog-gen calls `cadical` and `drat-trim` by bare name (clausal.cpp:599,678,2206) -> pinned tools dir first on PATH
@@ -415,6 +430,27 @@ class Runner:
             tot += max(0, v["tmp_bytes"] - present)
         return tot
 
+    def kill_sessions(self):
+        """SIGTERM every process whose session is an in-flight tool chain's.  Each chain is started with
+        start_new_session=True, so its session id is the pid kept in self.inflight.  A kill of that pid's process
+        group is not enough: GNU timeout puts itself and the tool in a process group of their own."""
+        with self.lock:
+            sids = {v.get("pid") for v in self.inflight.values() if v.get("pid")}
+        n = 0
+        if not sids:
+            return n
+        for d in os.listdir("/proc"):
+            if not d.isdigit():
+                continue
+            try:
+                with open("/proc/%s/stat" % d) as f:
+                    s = f.read()
+                if int(s[s.rfind(")") + 2:].split()[3]) in sids:
+                    os.kill(int(d), signal.SIGTERM); n += 1
+            except (OSError, IndexError, ValueError):
+                pass
+        return n
+
     def predicted_wall(self, row):
         return self.a.s_fixed + self.a.s_per_gb * row["bytes"] / 1e9
 
@@ -457,14 +493,8 @@ class Runner:
             if self.sig:
                 if not self.stop_admit:
                     self.stop_admit = True
-                    self.log("SIGNAL %d received: no new admissions, killing in-flight process groups (they resume as RETRY)" % self.sig)
-                with self.lock:
-                    for v in self.inflight.values():
-                        if v.get("pid"):
-                            try:
-                                os.killpg(v["pid"], 15)
-                            except OSError:
-                                pass
+                    self.log("SIGNAL %d received: no new admissions, ending every process of the in-flight tool sessions (they resume as RETRY)" % self.sig)
+                self.kill_sessions()
                 pending = []
             # admissions
             admitted = False; wait_s = a.poll_s
@@ -528,7 +558,7 @@ class Runner:
                 fails[v] = fails.get(v, 0) + 1
         not_done = [t for t in self.rows if t not in self.done]   # includes RETRY-state and never-admitted pieces
         ssum = sum(self.rows[t]["count"] for t in acc)
-        ok = len(acc) == len(self.rows) and not fails and not not_done and (a.expect_sum is None or ssum == a.expect_sum)
+        ok = len(self.rows) > 0 and len(acc) == len(self.rows) and not fails and not not_done and (a.expect_sum is None or ssum == a.expect_sum)
         name = a.token
         tok = ("%s=%s %s_leaves=%d accepted=%d sum_count=%d fails=%s not_done=%d elapsed_s=%d abort_eval=%s cap_hit=%s signal=%d"
                % (name, "PASS" if ok else "FAIL", a.route.lower(), len(self.rows), len(acc), ssum,
@@ -547,10 +577,11 @@ def parse():
     p.add_argument("--src", default=H + "/n12/n12.cnf")
     p.add_argument("--route", default="CPOG", choices=("CPOG", "DRAT0"))
     p.add_argument("--tags", default=None, help="file of tags or comma list; default = every leaf of --route")
-    p.add_argument("--out", required=True)
+    p.add_argument("--out", default=None, help="output directory; required except with --selftest")
     p.add_argument("--token", default=None, help="summary token name; default N12_LEAN_FULL when --tags is absent "
                                                  "and route CPOG, else N12_LEAN_SUBSET")
-    p.add_argument("--expect-sum", type=int, default=None)
+    p.add_argument("--expect-sum", type=int, default=None,
+                   help="required for a full CPOG census (route CPOG, no --tags): the accepted counts must sum to it")
     p.add_argument("--jobs", type=int, default=40)
     p.add_argument("--nice", type=int, default=19)
     p.add_argument("--headroom-gb", type=float, default=20.0)
@@ -575,6 +606,8 @@ def parse():
     p.add_argument("--checker", default=H + "/k0910/VerifiedChecker/.lake/build/bin/checker")
     p.add_argument("--selftest", action="store_true")
     a = p.parse_args()
+    if a.out is None and not a.selftest:
+        p.error("the following arguments are required: --out")
     if a.token is None:
         a.token = "N12_LEAN_FULL" if (a.tags is None and a.route == "CPOG") else "N12_LEAN_SUBSET"
     if a.tmpfs == "":

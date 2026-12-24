@@ -15261,3 +15261,20 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, digest, verdict or theorem changed. A bundle built from this change has a new sha256;
   no page records one. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — the drivers and the lean runners behind the n=12 and n=10 certified counts: a resumed ledger keeps its mode, no PASS on no pieces, a retry finishes, SIGTERM reaches the tools
+
+- **Drivers (CX-37M-O).** `scripts/decomp_certify_v3.py` and `scripts/decomp_certify_v3_pipe.py` refuse to resume
+  a d4-only ledger without `--uncertified`, and a certified ledger with it; before, a d4-only ledger resumed
+  without the flag ended "certified total matches expected". The published ledgers hold no d4-only piece.
+- **Lean runners (CX-37M-O).** `scripts/n12lean_run.py` gives no PASS for a table with no pieces and refuses a full
+  CPOG census without `--expect-sum`; `scripts/n10lean_run.py` requires its 9,497 pieces and fails `--dry-cnf` on
+  no pieces. `--selftest` runs without `--out`. The n=12 runner's lock is re-entrant, so its first in-run retry
+  finishes, and on SIGTERM it signals every process of its running tools. The published passes had the sum, no
+  retry and no signal.
+- **Tests.** `TestSatScriptsSweepF1F2F7Q1103` is new (11 tests, stub tools).
+- **CLAUDE.md (CX-37M-O).** One sentence now says the copies that ran are those at `6ac67c4a` and earlier apart from
+  docstring and comment lines.
+- No canonical sha, count, verdict or theorem changed, and no published result rested on a changed path. The
+  passes over the pieces were not run again. Found by Claude Fable 5.2 (`claude-fable-5-2`) in a sweep of the
+  scripts and by a Claude Opus lane; built in a Claude Fable 5.2 lane. OpenAI Codex has not reviewed this change.

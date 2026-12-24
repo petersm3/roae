@@ -1175,7 +1175,15 @@ traceback after the build.
   199,500 pairs in F and none missing; `n12_partition_all.py` printed
   `PARTITION_ALL=PASS` for both runs, and all 5,083 and 10,454 pieces
   with no models carry count 0. The pieces themselves were not checked
-  again. The certificates are not shipped. *(Added
+  again. `n12lean_run.py` gives no `PASS` for a table with no pieces, and
+  stops with exit status 2 when a full run over the CPOG pieces is started
+  without `--expect-sum`; `n10lean_run.py` requires 9,497 pieces for its
+  default run. Both take `--selftest` without `--out`. `n12lean_run.py`
+  finishes a piece it has to retry, and on SIGTERM it ends its running
+  tools. The driver keeps a work directory in the mode it was started
+  in: a ledger with `D4ONLY` pieces is refused without `--uncertified`,
+  and a ledger with certified pieces is refused with it (CX-37M-O).
+  The certificates are not shipped. *(Added
   2026-11-10.)* ⚠ **[UPDATED 2026-11-12 (Q-1094)** — "`scripts/lratcheck/`
   is byte-identical to what ran" was true of the directory as shipped on
   2026-11-10 and is now true of `Main.lean`, `lean-toolchain` and

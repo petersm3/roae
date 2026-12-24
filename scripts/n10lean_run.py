@@ -10,12 +10,14 @@ absolute paths; the pin below is the shipped copy's sha), imported unmodified fr
   * changes the defaults to the n=10 inputs (proofs.tsv sha 3f24d001..., source n10.cnf sha 271e80a6...),
   * names the token N10_LEAN_FULL (full CPOG census) / N10_LEAN_SUBSET (--tags), and defaults --expect-sum to
     123677568 for the full census,
-  * replaces the runner's threading.Lock with an RLock (fixes a self-deadlock on the first in-run RETRY re-queue,
-    see N10Runner.__init__), and on SIGTERM also signals every process in each in-flight tool chain's session
-    (the pinned runner's killpg misses the tool, which GNU timeout moves to its own process group; see _on_sig),
+  * carries the two fixes found before the n=10 pass (a re-entrant lock for the first in-run RETRY re-queue,
+    see N10Runner.__init__; on SIGTERM a signal to every process in each in-flight tool chain's session, see
+    _on_sig).  Since CX-37M-O the runner has both fixes itself; they are kept here as they ran,
+  * for the pinned census (route CPOG, no --tags, no --expect-sum given) refuses a proofs.tsv that does not hold
+    exactly 9,497 CPOG leaves (token FAIL reason=leaf_count, exit 1), in the full mode and in --dry-cnf,
   * keeps regenerated pieces under <tmpfs>/n10lean_<route> (the `where` column then reads n10lean_cpog),
   * adds --dry-cnf: step 1 only (regenerate every piece.cnf in memory with the runner's own tag_units/piece_text,
-    compare with proofs.tsv col 4), no tools run -> N10_CNF_DRY=PASS|FAIL.
+    compare with proofs.tsv col 4), no tools run -> N10_CNF_DRY=PASS|FAIL.  Zero leaves is FAIL.
 Every other option is the n=12 runner's (`python3 n10lean_run.py --help`); options given on the command line
 override the n=10 defaults.
 
@@ -26,7 +28,7 @@ Token (last line of <out>/run.log):
 import hashlib, os, signal, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N12_RUNNER_SHA = "d3fc3f077971d09ad25ec56fe35ec70ea57e5e1d8dbdf6e5e9100952ed57d5ad"
+N12_RUNNER_SHA = "e2daea6f4d91dcdc60bd9855da1a563f21c572d595d3c1180ce1cfdcdcf3a1ed"
 N10_EXPECT_SUM = 123677568
 N10_CPOG_LEAVES = 9497
 
@@ -49,12 +51,18 @@ import n12lean_run as R  # noqa: E402
 class N10Runner(R.Runner):
     def __init__(self, a):
         super().__init__(a)
-        # FIX (found by a local dry run before the n=10 pass): in n12lean_run.py main(), the
+        if getattr(a, "expect_leaves", None) is not None and len(self.rows) != a.expect_leaves:
+            tok = "%s=FAIL reason=leaf_count leaves=%d expected=%d" % (a.token, len(self.rows), a.expect_leaves)
+            self.log("REFUSE proofs.tsv holds %d leaves of route %s; the pinned n=10 census has %d"
+                     % (len(self.rows), a.route, a.expect_leaves))
+            self.log(tok); print(tok, flush=True)
+            raise SystemExit(1)
+        # FIX (found by a local dry run before the n=10 pass): in the n12lean_run.py that ran, main()'s
         # in-run re-queue of a RETRY_* leaf calls self.log() -- which takes self.lock -- while already holding
         # self.lock (`with self.lock: ... self.log("REQUEUE ...")`).  threading.Lock is not re-entrant, so the first
-        # in-run RETRY deadlocks the main thread for good (the SIGTERM handler only sets a flag, so the outer
-        # `timeout` cannot get a token out either).  The n=12 pass never hit it (7,085/7,085 ACCEPT on attempt 1).
-        # A re-entrant lock removes the self-deadlock without touching the pinned runner's logic.
+        # in-run RETRY deadlocked the main thread for good (the SIGTERM handler only sets a flag, so the outer
+        # `timeout` could not get a token out either).  The n=12 pass never hit it (7,085/7,085 ACCEPT on attempt 1).
+        # Since CX-37M-O the runner makes this lock re-entrant itself; the line is kept as it ran.
         self.lock = threading.RLock()
         if self.tmp_root:                                   # n12lean_<route> -> n10lean_<route>
             old = self.tmp_root
@@ -66,13 +74,14 @@ class N10Runner(R.Runner):
                 pass
 
     def _on_sig(self, signum, frame):
-        # FIX 2 (same dry run): on SIGTERM the pinned runner does os.killpg(<pid of `nice`>, 15), but GNU
+        # FIX 2 (same dry run): on SIGTERM the runner that ran did os.killpg(<pid of `nice`>, 15), but GNU
         # `timeout` (third in the chain nice -> /usr/bin/time -> timeout -> prlimit -> tool) calls setpgid(0,0), so
         # the tool lives in timeout's own process group and survived the kill (observed: orphans re-parented to
         # pid 1, still running, still holding pieces/<tag>/lean.out open).  Every tool chain was started with
         # start_new_session=True, so its SESSION id is the `nice` pid: SIGTERM every process in those sessions --
         # now, and once a second afterwards (reaper thread, main()) for a chain that started during the handler;
-        # and run_tool() refuses to start a new tool once a signal has been received.
+        # and run_tool() refuses to start a new tool once a signal has been received.  Since CX-37M-O the runner
+        # does the same in its own scheduler pass; this handler and the reaper are kept as they ran.
         self.sig = signum
         self._kill_sessions()
 
@@ -118,14 +127,18 @@ def dry_cnf(a):
         if s != r["cnf_sha"]:
             bad.append(t)
     tot_b = sum(r["bytes"] for r in rows.values())
+    want = getattr(a, "expect_leaves", None)
+    ok = len(rows) > 0 and not bad and (want is None or len(rows) == want)
     tok = ("N10_CNF_DRY=%s route=%s leaves=%d mismatch=%d sum_recorded_count=%d sum_bytes=%d src_sha=%s proofs_sha=%s "
-           "elapsed_s=%.1f" % ("PASS" if not bad else "FAIL", a.route, len(rows), len(bad),
+           "elapsed_s=%.1f" % ("PASS" if ok else "FAIL", a.route, len(rows), len(bad),
                                sum(r["count"] for r in rows.values()), tot_b, _sha(a.src), _sha(a.proofs),
                                time.time() - t0))
     print(tok, flush=True)
     if bad:
         print("N10_CNF_DRY mismatched tags (first 20): %s" % ",".join(bad[:20]), flush=True)
-    return 0 if not bad else 1
+    if want is not None and len(rows) != want:
+        print("N10_CNF_DRY leaf count %d, the pinned n=10 census has %d" % (len(rows), want), flush=True)
+    return 0 if ok else 1
 
 
 def parse():
@@ -143,6 +156,8 @@ def parse():
         a.token = "N10_LEAN_FULL" if (a.tags is None and a.route == "CPOG") else "N10_LEAN_SUBSET"
     if "--expect-sum" not in given and a.tags is None and a.route == "CPOG":
         a.expect_sum = N10_EXPECT_SUM
+    # the pinned census: full CPOG route and no --expect-sum of the caller's own -> the leaf count is pinned too
+    a.expect_leaves = N10_CPOG_LEAVES if ("--expect-sum" not in given and a.tags is None and a.route == "CPOG") else None
     return a, dry
 
 

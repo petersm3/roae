@@ -69741,7 +69741,7 @@ class TestCakeLprLeavesQ1098(unittest.TestCase):
         "folded into `sat.py`.",
         "Since CX-37K-O `n12lean_run.py`, `lrat_run.py`, `cover_cert_emit.py` and `cover_cert_check.py` differ in "
         "code from the copies that ran, and `n10lean_run.py` pins the changed `n12lean_run.py`; the copies that "
-        "ran are at `6ac67c4a` and earlier.",
+        "ran are those at `6ac67c4a` and earlier, apart from docstring and comment lines (SAT_CLI.md NOTES).",
         "Since CX-37K-O `k37_isclause_port.py` also differs in code (its `--mutant` control); the earlier copy is at "
         "`6ac67c4a`.",
     )
@@ -70678,8 +70678,9 @@ class TestBatchQ1135(unittest.TestCase):
     # NOTES bullet and three dated notes on the driver); since Q-1098, + 29 (a dated paragraph, a command and a
     # paragraph on the cake_lpr build); since Q-1102 (CX-37H-J), + 13 (a blank line and a dated paragraph of 12
     # lines at the end of --certify-count); since CX-37K-O, + 23 (how the shipped runner and cover-certificate
-    # scripts differ from the copies that ran, inside the paragraph that compares them).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1265}
+    # scripts differ from the copies that ran, inside the paragraph that compares them);
+    # since CX-37M-O, + 8 (what the lean runners and the driver refuse, in the same paragraph).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1273}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -102582,6 +102583,392 @@ class TestSweepRevPkgEntryPath(unittest.TestCase):
             end = t.find("\n## ", starts[0] + 1)
             sec = t[starts[0]:] if end < 0 else t[starts[0]:end]
             self.assertEqual(hashlib.sha256(sec.encode("utf-8")).hexdigest(), want, "%s: the section changed" % rel)
+
+
+class TestSatScriptsSweepF1F2F7Q1103(unittest.TestCase):
+    """CX-37M-O (Q-1406): four defects in the scripts behind the n=12 and n=10 certified counts, found by a
+    correctness sweep of the Python scripts (2026-12-23) and by the n=10 preparation (Q-1103). (F1) Both drivers
+    took the word "certified" in the result line from this start's --uncertified flag, so a ledger of d4-only
+    leaves resumed without the flag ended "certified total matches expected"; a resume in the other mode is now
+    refused before any tool runs. (F2) scripts/n12lean_run.py printed PASS for a table with no leaves, and its
+    full census did not need --expect-sum; scripts/n10lean_run.py --dry-cnf printed PASS for no leaves, and the
+    constant for its 9,497 leaves was never read. (F7) --selftest could not run without --out. (Q-1103) the n=12
+    runner hung at its first in-run retry (it logged while holding a lock that was not re-entrant), and on SIGTERM
+    it left the running tools alive (its kill went to a process group the tools are not in).
+    The runner tests use STUB tools: they test the runners' bookkeeping, not a solver or a checker. Every test
+    fails on the parent tree. CLAUDE.md: one sentence is pinned (operator approval 2026-12-23).
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2. Not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DRIVERS = ("scripts/decomp_certify_v3.py", "scripts/decomp_certify_v3_pipe.py")
+    SRC = "p cnf 2 1\n1 2 0\n"
+    TAGS = ("p1_m2", "pm1_2")
+    CPOG_BODY = "mock cpog\n"
+    LOGGER = '#!/bin/bash\necho "$(basename "$0")" >> "$(dirname "$0")/calls.log"\n'
+
+    def _p(self, rel):
+        return os.path.join(self.ROOT, rel)
+
+    def _r(self, rel):
+        with open(self._p(rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _tmp(self, prefix):
+        d = tempfile.mkdtemp(prefix=prefix)
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _w(self, path, text, mode=None):
+        with open(path, "w") as fh:
+            fh.write(text)
+        if mode:
+            os.chmod(path, mode)
+        return path
+
+    def _calls(self, d):
+        p = os.path.join(d, "calls.log")
+        if not os.path.exists(p):
+            return 0
+        with open(p) as fh:
+            return len(fh.read().split())
+
+    def _need_wrappers(self):
+        for t in ("/usr/bin/time", "timeout", "prlimit"):
+            if not (os.path.exists(t) or shutil.which(t)):
+                self.skipTest("the runners start every tool under /usr/bin/time, timeout and prlimit; %s is absent" % t)
+        if subprocess.run(["prlimit", "--as=%d" % (8 << 30), "true"], capture_output=True).returncode != 0:
+            self.skipTest("prlimit --as=8GiB is refused on this host (hard RLIMIT_AS below 8 GiB)")
+
+    # ---- F1: the drivers ----------------------------------------------------------------------------------------
+    def _drv_fixture(self, d, ledger):
+        """f.cnf = (x1 v x2), 3 models. bin/: five tools that log their name and exit 99 (none may be called).
+        wd/ledger.tsv = the planted ledger."""
+        cnf = self._w(os.path.join(d, "f.cnf"), self.SRC)
+        b = os.path.join(d, "bin")
+        os.makedirs(b)
+        for t in ("d4", "cpog-gen", "cpog-check", "cadical", "drat-trim"):
+            self._w(os.path.join(b, t), self.LOGGER + "exit 99\n", 0o755)
+        wd = os.path.join(d, "wd")
+        os.makedirs(wd)
+        led = self._w(os.path.join(wd, "ledger.tsv"), ledger)
+        return cnf, b, wd, led
+
+    def _drv(self, rel, cnf, b, wd, *extra):
+        env = dict(os.environ)
+        for k in ("SATCERT_BIN", "SATCERT_LEAN_CPOG", "SATCERT_LEAN_LRAT", "SATCERT_PIECE_TMP"):
+            env.pop(k, None)
+        r = subprocess.run([sys.executable, self._p(rel), cnf, "--workdir", wd, "--vcap-kb", "1000000", "--bin", b,
+                            "--expect", "3"] + list(extra), capture_output=True, text=True, timeout=300, env=env)
+        return r.returncode, r.stdout.split("\n"), r.stdout + r.stderr
+
+    def test_driver_refuses_a_d4only_ledger_without_uncertified(self):
+        for rel in self.DRIVERS:
+            with self.subTest(driver=rel):
+                d = self._tmp("satfix3_f1_")
+                cnf, b, wd, led = self._drv_fixture(d, "LEAF\tproot\tD4ONLY\t3\n")
+                rc, lines, out = self._drv(rel, cnf, b, wd, "--no-lean")
+                self.assertEqual(rc, 2, out[-1500:])
+                self.assertIn("FATAL: resume: 1 of 1 recorded leaves have route D4ONLY (written with --uncertified; "
+                              "their counts are d4's, not certified). Resume with --uncertified, or start a fresh "
+                              "workdir.", lines)
+                self.assertEqual([l for l in lines if l.startswith(("DECOMP_RESULT", "DECOMP_TOTAL"))], [], out[-1500:])
+                self.assertEqual(self._calls(b), 0, "no tool ran")
+                # control: the same workdir in its own mode ends with the word UNCERTIFIED
+                rc, lines, out = self._drv(rel, cnf, b, wd, "--uncertified")
+                self.assertEqual(rc, 0, out[-1500:])
+                self.assertIn("RESUME: ledger has 1 recorded leaves, 0 recorded splits", lines)
+                self.assertIn("DECOMP_RESULT=PASS (UNCERTIFIED-d4only total matches expected 3; LEAN=SKIPPED)", lines)
+                self.assertEqual(self._calls(b), 0)
+                with open(led) as fh:
+                    self.assertEqual(fh.read(), "LEAF\tproot\tD4ONLY\t3\n")
+
+    def test_driver_refuses_before_it_runs_a_piece(self):
+        # an unfinished d4-only ledger: p1 is recorded, p2 is not. Without the refusal at startup the driver would
+        # run p2 in the certified mode and append to a ledger of the other mode.
+        ledger = "SPLIT\tproot\tclause#1\t-\nLEAF\tp1\tD4ONLY\t2\n"
+        for rel in self.DRIVERS:
+            with self.subTest(driver=rel):
+                d = self._tmp("satfix3_f1b_")
+                cnf, b, wd, led = self._drv_fixture(d, ledger)
+                rc, lines, out = self._drv(rel, cnf, b, wd, "--no-lean")
+                self.assertEqual(rc, 2, out[-1500:])
+                self.assertTrue(any(l.startswith("FATAL: resume: 1 of 1 recorded leaves have route D4ONLY") for l in lines),
+                                out[-1500:])
+                self.assertEqual(self._calls(b), 0, "refused before any tool")
+                with open(led) as fh:
+                    self.assertEqual(fh.read(), ledger, "nothing was appended")
+
+    def test_driver_refuses_uncertified_on_a_certified_ledger(self):
+        for rel in self.DRIVERS:
+            with self.subTest(driver=rel):
+                d = self._tmp("satfix3_f1c_")
+                cnf, b, wd, led = self._drv_fixture(d, "LEAF\tproot\tCPOG\t3\n")
+                rc, lines, out = self._drv(rel, cnf, b, wd, "--uncertified")
+                self.assertEqual(rc, 2, out[-1500:])
+                self.assertIn("FATAL: resume: --uncertified on a ledger with 1 certified leaves (route CPOG or DRAT0). "
+                              "Resume without --uncertified, or start a fresh workdir.", lines)
+                self.assertEqual([l for l in lines if l.startswith(("DECOMP_RESULT", "DECOMP_TOTAL"))], [], out[-1500:])
+                # control: the same workdir in its own mode keeps the word "certified"
+                rc, lines, out = self._drv(rel, cnf, b, wd, "--no-lean")
+                self.assertEqual(rc, 0, out[-1500:])
+                self.assertIn("DECOMP_RESULT=PASS (certified total matches expected 3; LEAN=SKIPPED)", lines)
+                self.assertEqual(self._calls(b), 0)
+                # the word comes from the leaves' routes (a text pin: with the two refusals in place the flag and
+                # the routes agree, so no run can tell the two spellings apart)
+                src = self._r(rel)
+                self.assertEqual(src.count('lbl = "UNCERTIFIED-d4only" if n_d4o else "certified"'), 1)
+                self.assertEqual(src.count('"UNCERTIFIED_D4ONLY" if n_d4o else "CERTIFIED"'), 1)
+
+    # ---- the lean runners, with stub tools ----------------------------------------------------------------------
+    def _rows(self, tags, route="CPOG"):
+        psha = hashlib.sha256(self.CPOG_BODY.encode()).hexdigest()
+        rows = []
+        for tag in tags:
+            units = [int(x.replace("m", "-")) for x in tag[1:].split("_")]
+            text = "p cnf 2 %d\n1 2 0\n" % (1 + len(units)) + "".join("%d 0\n" % u for u in units)
+            rows.append("\t".join([tag, route, "1", hashlib.sha256(text.encode()).hexdigest(), psha,
+                                   str(len(self.CPOG_BODY)), "-"]))
+        return "\n".join(rows) + "\n"
+
+    def _lean_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC)
+        self._w(os.path.join(d, "A.tsv"), self._rows(self.TAGS))
+        self._w(os.path.join(d, "empty.tsv"), "")
+        self._w(os.path.join(d, "junk.tsv"), "not\ta\tproofs\tfile\n")
+        self._w(os.path.join(d, "d4"), self.LOGGER + 'echo nnf > "${3#-out=}"\necho "s 1"\n', 0o755)
+        self._w(os.path.join(d, "cpog-gen"), '#!/bin/bash\nprintf "mock cpog\\n" > "$3"\n', 0o755)
+        # fails once per piece (no proof file, rc 1 -> RETRY_GEN), then works
+        self._w(os.path.join(d, "gen_once"), '#!/bin/bash\nf="$(dirname "$0")/gen_failed.$(basename "$PWD")"\n'
+                'if [ ! -e "$f" ]; then : > "$f"; exit 1; fi\nprintf "mock cpog\\n" > "$3"\n', 0o755)
+        self._w(os.path.join(d, "chk_ok"), '#!/bin/bash\necho "PROOF SUCCESSFUL"\necho "Model count: 1"\n', 0o755)
+        # records its pid, then becomes a long sleep (same pid): the tool a signal must reach
+        self._w(os.path.join(d, "chk_sleep"), '#!/bin/bash\necho $$ > "$(dirname "$0")/pid.$(basename "$PWD")"\n'
+                'exec sleep 300\n', 0o755)
+
+    def _argv(self, d, runner, proofs, *extra, out="out", gen="cpog-gen", checker="chk_ok"):
+        j = lambda f: os.path.join(d, f)
+        argv = [sys.executable, self._p(runner), "--src", j("A.cnf"), "--proofs", j(proofs), "--jobs", "2",
+                "--headroom-gb", "0", "--rss-factor", "1", "--margin-mb", "1", "--tmpfs", "", "--poll-s", "0.05",
+                "--d4", j("d4"), "--cpog-gen", j(gen), "--checker", j(checker)]
+        if out:
+            argv += ["--out", j(out)]
+        return argv + list(extra)
+
+    def _run(self, d, runner, proofs, *extra, timeout=180, **kw):
+        r = subprocess.run(self._argv(d, runner, proofs, *extra, **kw), capture_output=True, text=True,
+                           timeout=timeout, cwd=d)
+        tok = [l for l in r.stdout.split("\n") if re.match(r"N1[02]_(LEAN_[A-Z]+|CNF_DRY)=", l)]
+        return r.returncode, (tok[-1] if tok else "NONE"), r.stdout + r.stderr
+
+    # ---- F2 -------------------------------------------------------------------------------------------------------
+    def test_n12_runner_gives_no_pass_on_zero_leaves(self):
+        d = self._tmp("satfix3_f2_")
+        self._lean_fixture(d)
+        for table in ("empty.tsv", "junk.tsv"):
+            with self.subTest(table=table):
+                # the sweep's command: a full census with no --expect-sum is refused, and writes nothing
+                rc, tok, out = self._run(d, "scripts/n12lean_run.py", table, out="o_" + table)
+                self.assertEqual((rc, tok), (2, "N12_LEAN_FULL=FAIL reason=no_expect_sum"), out[-1500:])
+                self.assertIn("REFUSE: a full CPOG census (route CPOG, no --tags) needs --expect-sum", out)
+                self.assertFalse(os.path.exists(os.path.join(d, "o_" + table)), "refused before the out dir is made")
+                # with the sum given (0 is the sum of no leaves): zero leaves is still not a PASS
+                rc, tok, out = self._run(d, "scripts/n12lean_run.py", table, "--expect-sum", "0", out="z_" + table)
+                self.assertEqual(rc, 1, out[-1500:])
+                self.assertTrue(tok.startswith("N12_LEAN_FULL=FAIL cpog_leaves=0 accepted=0 sum_count=0 fails=none "
+                                               "not_done=0 "), tok)
+                # the other route has no --expect-sum rule; zero leaves is not a PASS there either
+                rc, tok, out = self._run(d, "scripts/n12lean_run.py", table, "--route", "DRAT0", out="r_" + table)
+                self.assertEqual(rc, 1, out[-1500:])
+                self.assertTrue(tok.startswith("N12_LEAN_SUBSET=FAIL drat0_leaves=0 accepted=0 "), tok)
+        self.assertEqual(self._calls(d), 0, "no tool ran in any of these")
+
+    def test_n12_runner_subset_needs_no_sum_and_a_short_table_fails_the_sum(self):
+        self._need_wrappers()
+        d = self._tmp("satfix3_f2b_")
+        self._lean_fixture(d)
+        # the full table without its sum: refused before any tool (the parent ran it and printed PASS)
+        rc, tok, out = self._run(d, "scripts/n12lean_run.py", "A.tsv", out="nosum")
+        self.assertEqual((rc, tok), (2, "N12_LEAN_FULL=FAIL reason=no_expect_sum"), out[-1500:])
+        self.assertEqual(self._calls(d), 0, "refused before any tool")
+        # control for the refusal: a --tags run is a subset, labelled so, and needs no sum
+        rc, tok, out = self._run(d, "scripts/n12lean_run.py", "A.tsv", "--tags", "p1_m2", out="sub")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_SUBSET=PASS cpog_leaves=1 accepted=1 sum_count=1 fails=none not_done=0 "), tok)
+        # control: the full table with its sum passes
+        rc, tok, out = self._run(d, "scripts/n12lean_run.py", "A.tsv", "--expect-sum", "2", out="full")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0 "), tok)
+        # a table cut to its first row: every leaf it holds is accepted, and the sum fails it
+        with open(os.path.join(d, "A.tsv")) as fh:
+            self._w(os.path.join(d, "cut.tsv"), fh.readline())
+        rc, tok, out = self._run(d, "scripts/n12lean_run.py", "cut.tsv", "--expect-sum", "2", out="cut")
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_FULL=FAIL cpog_leaves=1 accepted=1 sum_count=1 fails=none not_done=0 "), tok)
+
+    def test_n10_runner_pins_its_leaf_count_and_fails_zero_leaves(self):
+        d = self._tmp("satfix3_f2c_")
+        self._lean_fixture(d)
+        n10 = "scripts/n10lean_run.py"
+        # --dry-cnf, the sweep's command: no leaves
+        rc, tok, out = self._run(d, n10, "empty.tsv", "--dry-cnf", out=None)
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertTrue(tok.startswith("N10_CNF_DRY=FAIL route=CPOG leaves=0 mismatch=0 "), tok)
+        # no leaves is FAIL also when the caller takes the run off the pinned census
+        rc, tok, out = self._run(d, n10, "empty.tsv", "--dry-cnf", "--expect-sum", "0", out=None)
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertTrue(tok.startswith("N10_CNF_DRY=FAIL route=CPOG leaves=0 mismatch=0 "), tok)
+        self.assertNotIn("the pinned n=10 census has", out)
+        # two good leaves are not the pinned census of 9,497
+        rc, tok, out = self._run(d, n10, "A.tsv", "--dry-cnf", out=None)
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertTrue(tok.startswith("N10_CNF_DRY=FAIL route=CPOG leaves=2 mismatch=0 "), tok)
+        self.assertIn("N10_CNF_DRY leaf count 2, the pinned n=10 census has 9497", out.split("\n"))
+        # controls: the same two leaves pass as the caller's own census, and as a subset
+        rc, tok, out = self._run(d, n10, "A.tsv", "--dry-cnf", "--expect-sum", "2", out=None)
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N10_CNF_DRY=PASS route=CPOG leaves=2 mismatch=0 "), tok)
+        rc, tok, out = self._run(d, n10, "A.tsv", "--dry-cnf", "--tags", "p1_m2,pm1_2", out=None)
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N10_CNF_DRY=PASS route=CPOG leaves=2 mismatch=0 "), tok)
+        # the full mode: refused at start, before any tool, with a token in run.log
+        rc, tok, out = self._run(d, n10, "A.tsv", out="full")
+        self.assertEqual((rc, tok), (1, "N10_LEAN_FULL=FAIL reason=leaf_count leaves=2 expected=9497"), out[-1500:])
+        self.assertEqual(self._calls(d), 0, "refused before any tool")
+        with open(os.path.join(d, "full", "run.log")) as fh:
+            self.assertTrue(fh.read().rstrip("\n").endswith("N10_LEAN_FULL=FAIL reason=leaf_count leaves=2 expected=9497"))
+        src = self._r(n10)
+        self.assertEqual(src.count("N10_CPOG_LEAVES"), 2, "the constant is defined and read")
+        self.assertIn("N10_CPOG_LEAVES = 9497\n", src)
+        with open(self._p("scripts/n12lean_run.py"), "rb") as fh:
+            self.assertIn('N12_RUNNER_SHA = "%s"\n' % hashlib.sha256(fh.read()).hexdigest(), src)
+
+    # ---- F7 -------------------------------------------------------------------------------------------------------
+    def test_selftest_runs_without_out(self):
+        for runner in ("scripts/n12lean_run.py", "scripts/n10lean_run.py"):
+            with self.subTest(runner=runner):
+                r = subprocess.run([sys.executable, self._p(runner), "--selftest"], capture_output=True, text=True,
+                                   timeout=120, cwd=self._tmp("satfix3_f7_"))
+                self.assertEqual((r.returncode, r.stdout), (0, "SELFTEST=PASS\n"), r.stdout + r.stderr)
+                # --out is still required for a run
+                r = subprocess.run([sys.executable, self._p(runner), "--expect-sum", "2"], capture_output=True,
+                                   text=True, timeout=120, cwd=self._tmp("satfix3_f7_"))
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("error: the following arguments are required: --out", r.stderr)
+                self.assertEqual(r.stdout, "")
+
+    # ---- Q-1103 ---------------------------------------------------------------------------------------------------
+    def test_n12_runner_finishes_after_an_in_run_retry(self):
+        self._need_wrappers()
+        d = self._tmp("satfix3_lock_")
+        self._lean_fixture(d)
+        try:
+            rc, tok, out = self._run(d, "scripts/n12lean_run.py", "A.tsv", "--expect-sum", "2", "--jobs", "1",
+                                     gen="gen_once", timeout=120)
+        except subprocess.TimeoutExpired:
+            self.fail("the runner did not finish within 120 s of its first in-run retry (the re-queue waits on a "
+                      "lock it already holds)")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0 "), tok)
+        with open(os.path.join(d, "out", "done.tsv")) as fh:
+            done = sorted((f[0], f[1], f[2]) for f in (l.rstrip("\n").split("\t") for l in fh))
+        self.assertEqual(done, [("p1_m2", "ACCEPT", "2"), ("p1_m2", "RETRY_GEN", "1"),
+                                ("pm1_2", "ACCEPT", "2"), ("pm1_2", "RETRY_GEN", "1")])
+        with open(os.path.join(d, "out", "run.log")) as fh:
+            log = fh.read()
+        self.assertEqual(len(re.findall(r"(?m) REQUEUE (p1_m2|pm1_2)$", log)), 2, log[-1500:])
+        self.assertIn("self.lock = threading.RLock()", self._r("scripts/n12lean_run.py"))
+
+    def _alive(self, pid):
+        try:
+            with open("/proc/%d/stat" % pid) as fh:
+                s = fh.read()
+            return s[s.rfind(")") + 2:].split()[0] != "Z"
+        except OSError:
+            return False
+
+    def _reap(self, pids):
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+    def test_sigterm_reaches_the_running_tools(self):
+        self._need_wrappers()
+        for runner, name in (("scripts/n12lean_run.py", "N12_LEAN_FULL"), ("scripts/n10lean_run.py", "N10_LEAN_FULL")):
+            with self.subTest(runner=runner):
+                d = self._tmp("satfix3_sig_")
+                self._lean_fixture(d)
+                pids = []
+                self.addCleanup(self._reap, pids)
+                p = subprocess.Popen(self._argv(d, runner, "A.tsv", "--expect-sum", "2", checker="chk_sleep"),
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=d)
+                self.addCleanup(lambda p=p: p.poll() is None and p.kill())
+                files = [os.path.join(d, "pid." + t) for t in self.TAGS]
+                end = time.time() + 90
+                while time.time() < end and not all(os.path.exists(f) and os.path.getsize(f) for f in files):
+                    time.sleep(0.1)
+                for f in files:
+                    self.assertTrue(os.path.exists(f) and os.path.getsize(f), "precondition: both checkers are running")
+                    with open(f) as fh:
+                        pids.append(int(fh.read()))
+                for pid in pids:
+                    self.assertTrue(self._alive(pid), "precondition: the stub checker %d is alive" % pid)
+                p.send_signal(signal.SIGTERM)
+                try:
+                    out = p.communicate(timeout=90)[0]
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    self.fail("the runner did not end within 90 s of SIGTERM")
+                tok = [l for l in out.split("\n") if l.startswith(name + "=")]
+                self.assertEqual(p.returncode, 1, out[-1500:])
+                self.assertEqual(len(tok), 1, out[-1500:])
+                self.assertTrue(tok[0].startswith(name + "=FAIL cpog_leaves=2 accepted=0 sum_count=0 fails=none not_done=2 "), tok)
+                self.assertTrue(tok[0].endswith(" signal=15"), tok)
+                end = time.time() + 20
+                while time.time() < end and any(self._alive(pid) for pid in pids):
+                    time.sleep(0.1)
+                self.assertEqual([pid for pid in pids if self._alive(pid)], [],
+                                 "a tool was still running after the runner ended on SIGTERM")
+
+    def test_n12_runner_starts_no_tool_after_a_signal(self):
+        d = self._tmp("satfix3_sig2_")
+        self._lean_fixture(d)
+        code = ("import sys\n"
+                "sys.argv = ['n12lean_run.py'] + sys.argv[2:]\n"
+                "sys.path.insert(0, %r)\n"
+                "import n12lean_run as R\n"
+                "r = R.Runner(R.parse())\n"
+                "r.sig = 15\n"
+                "o = r.a.out\n"
+                "print('RUN_TOOL', r.run_tool([r.a.d4, '-dDNNF', 'x', '-out=' + o + '/y'], o, 5, 4 << 30, o + '/so', o + '/ti', 't'))\n"
+                % self._p("scripts"))
+        argv = self._argv(d, "scripts/n12lean_run.py", "A.tsv", "--expect-sum", "2")
+        r = subprocess.run([sys.executable, "-c", code, "-"] + argv[2:], capture_output=True, text=True, timeout=120, cwd=d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("RUN_TOOL (143, -1.0, -1)", r.stdout.split("\n"), r.stdout + r.stderr)
+        self.assertEqual(self._calls(d), 0, "the stub d4 was not started")
+        self.assertEqual(os.path.getsize(os.path.join(d, "out", "so")), 0)
+
+    # ---- the pages ------------------------------------------------------------------------------------------------
+    def test_pages(self):
+        ws = lambda s: " ".join(s.split())
+        cli = ws(self._r("documentation/SAT_CLI.md"))
+        for s in ("`n12lean_run.py` gives no `PASS` for a table with no pieces, and stops with exit status 2 when a "
+                  "full run over the CPOG pieces is started without `--expect-sum`;",
+                  "`n10lean_run.py` requires 9,497 pieces for its default run.",
+                  "a ledger with `D4ONLY` pieces is refused without `--uncertified`, and a ledger with certified "
+                  "pieces is refused with it (CX-37M-O)."):
+            self.assertEqual(cli.count(s), 1, s)
+        cl = ws(self._r("CLAUDE.md"))
+        self.assertEqual(cl.count("; the copies that ran are those at `6ac67c4a` and earlier, apart from docstring "
+                                  "and comment lines (SAT_CLI.md NOTES)."), 1)
+        self.assertNotIn("the copies that ran are at `6ac67c4a` and earlier", cl)
+        corr = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(len(re.findall(r"(?m)^## CX-37M-O — ", corr)), 1)
+        for rel in self.DRIVERS:
+            self.assertIn("A workdir stays in the mode it was started in", self._r(rel))
+# end class TestSatScriptsSweepF1F2F7Q1103 (CX-37M-O, Q-1406)
 
 
 if __name__ == "__main__":

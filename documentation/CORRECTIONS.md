@@ -50614,3 +50614,86 @@ changes.
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
 the replacement wording; the closing lines in F2 are the ones a full run printed. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37M-O — a d4-only ledger resumed without `--uncertified` was called "certified"; `n12lean_run.py` printed PASS for a table with no pieces, hung at its first retry and left its tools running on SIGTERM; `--selftest` needed `--out`; one CLAUDE.md sentence (scripts/decomp_certify_v3.py; scripts/decomp_certify_v3_pipe.py; scripts/n12lean_run.py; scripts/n10lean_run.py; documentation/SAT_CLI.md; CLAUDE.md; tests.py)
+
+**2026-12-23.** **Source.** A read-only correctness sweep of the Python scripts by Claude Fable 5.2 (findings F1,
+F2 and F7), and two defects of `n12lean_run.py` recorded when the n=10 pass was prepared (2026-11-09), which
+`n10lean_run.py` describes and works around. CX-37K-O changed these files and left all four as they were. Each
+defect was shown by a run with stub tools, and again in this build by a test that fails on the parent tree.
+**No published number changes.** No published run took any of these paths; the reasons are given with each item.
+
+- **The drivers' word "certified" (F1).** `decomp_certify_v3.py` and `decomp_certify_v3_pipe.py` have a mode,
+  `--uncertified`, that takes each piece's count from d4 alone and records the piece with route `D4ONLY`. Their
+  docstring says of it: "it is NOT a certified count and both the ledger routes and the result line say so." The
+  result line took its word from the flag of the current start, not from the ledger. Planted input: a work
+  directory whose ledger is the one line `LEAF proot D4ONLY 3`, resumed with `--no-lean` and without
+  `--uncertified`. Both drivers ran no tool and printed `DECOMP_RESULT=PASS (certified total matches expected 3;
+  LEAN=SKIPPED)`, exit status 0. Now a resume in the other mode stops at startup, before any tool runs, with
+  `FATAL: resume:` and exit status 2: a ledger with `D4ONLY` pieces without `--uncertified`, and a ledger with
+  `CPOG` or `DRAT0` pieces with it. The word in the result line is taken from the routes of the pieces. The
+  startup line says "recorded leaves" where it said "certified leaves". **Reach.** The ledgers of the published
+  n=12 and n=10 runs hold no `D4ONLY` row (0 of 12,168 and 0 of 19,951 pieces), so neither result line was
+  affected. Without `--no-lean` both drivers already stopped such a resume, because a `D4ONLY` piece has no
+  Lean verdict.
+- **PASS on no pieces (F2).** `n12lean_run.py` builds its token from the pieces of the chosen route in
+  `proofs.tsv`. An empty table, or a file with no row of the route, gave zero pieces, and "all of zero accepted"
+  was a PASS: `N12_LEAN_FULL=PASS cpog_leaves=0 accepted=0 sum_count=0`, exit status 0. `--expect-sum` was
+  optional, so nothing checked the size of a full census unless the caller added it. Now zero pieces is `FAIL`,
+  and a full run over the CPOG pieces (route CPOG, no `--tags`) without `--expect-sum` is refused at the start
+  (`N12_LEAN_FULL=FAIL reason=no_expect_sum`, exit status 2, nothing written). A `--tags` run is a subset, is
+  labelled `N12_LEAN_SUBSET`, and needs no sum. `n10lean_run.py --dry-cnf` printed `N10_CNF_DRY=PASS ...
+  leaves=0` for the same empty table; it now prints `FAIL`. Its constant for the 9,497 CPOG pieces of the n=10
+  run was defined and never read; now the default run (route CPOG, no `--tags`, no `--expect-sum` of the caller's
+  own) requires exactly that many pieces, in the full mode (`N10_LEAN_FULL=FAIL reason=leaf_count`, before any
+  tool) and in `--dry-cnf`. **Reach.** The command SAT_CLI.md prints for n=12 passes `--expect-sum 133118976`,
+  and the n=10 runner's default sum was already 123,677,568, so both published tokens were held by the sum.
+- **`--selftest` (F7).** `--out` was a required option, so `python3 scripts/n12lean_run.py --selftest` (and the
+  same through `n10lean_run.py`) ended with a usage error. `--out` is now required only for a run. No page
+  printed the bare command.
+- **The first retry never finished.** `n12lean_run.py` re-queues a piece whose tool was stopped for resources.
+  The re-queue wrote a log line while it held the runner's lock, and the log function takes the same lock; the
+  lock was not re-entrant, so the first in-run retry stopped the scheduler for good, with no token. The lock is
+  now re-entrant. Measured with a stub `cpog-gen` that fails once per piece: the parent runner was still running
+  after 120 s; the changed runner ends `N12_LEAN_FULL=PASS` with each piece accepted on its second attempt.
+  CX-37K-O reported this defect under "Relative paths" and left it unchanged. **Reach.** In the published n=12
+  pass every piece was accepted on its first attempt, so no retry happened; the n=10 pass ran through
+  `n10lean_run.py`, which already replaced the lock.
+- **SIGTERM left the tools running.** On a signal the runner sent SIGTERM to the process group of each running
+  tool chain. Every tool runs under GNU `timeout`, which puts itself and the tool in a process group of their
+  own, so the tool kept running after the runner had printed its token and ended. Now the runner signals every
+  process in the session of each running chain, on every scheduler pass until none is left, and starts no new
+  tool after a signal. Measured with a stub checker that sleeps: after the parent runner ended on SIGTERM both
+  checkers were still alive; after the changed runner ended, neither was. `n10lean_run.py` already did this for
+  n=10 and keeps its own code. **Reach.** No signal was sent in the published passes (their tokens record
+  `signal=0`). A tool left running cannot change a token: it could only use memory and time.
+- **`n10lean_run.py`.** It pins the n=12 runner by sha256, so its pin changed with this change, and its notes
+  now say that the runner carries both fixes itself.
+- **The page.** [SAT_CLI.md](SAT_CLI.md) NOTES, the paragraph that says how the shipped scripts differ from the
+  copies that ran, gained eight lines on what the two lean runners and the driver now refuse. Nothing else on the
+  page changed.
+- **CLAUDE.md.** One sentence of its list of approved separate scripts changed. **Before:** "the copies that ran
+  are at `6ac67c4a` and earlier." **After:** "the copies that ran are those at `6ac67c4a` and earlier, apart from
+  docstring and comment lines (SAT_CLI.md NOTES)." The earlier wording was exact for `cover_cert_check.py` and
+  loose for `n12lean_run.py`, `lrat_run.py` and `cover_cert_emit.py`: SAT_CLI.md says the copies of those three
+  that ran differ from the ones at `6ac67c4a` in docstring and comment lines, and in one `--help` string of
+  `lrat_run.py`. No public commit holds the exact `n12lean_run.py` that ran. Raised as a note in the second read
+  of CX-37K-O (operator approval 2026-12-23). Nothing else in CLAUDE.md changed.
+- **Tests.** `TestSatScriptsSweepF1F2F7Q1103` is new: 11 tests, each failing on the parent tree. The drivers
+  are run on planted ledgers of each mode with tools that must not be called; the two lean runners are run with
+  stub tools on an empty table, a table with no row of the route, a table cut short, a `cpog-gen` that fails
+  once per piece, and a checker that sleeps until it is signalled. The stub tools test the runners' bookkeeping,
+  not a solver or a checker. `TestBatchQ1135` pins SAT_CLI.md eight lines longer, and `TestCakeLprLeavesQ1098`
+  pins the new CLAUDE.md sentence.
+
+**Not measured, and not claimed.** The passes over the pieces were not run again, and the real `d4`, `cpog-gen`,
+`cadical` and CPOG checker were not run in this change. The two cover certificates were made again with the
+scripts of this change (they do not use the changed files) and are byte-identical to the recorded ones. That no
+published run took a changed path is read from the runs' ledgers and logs, which are not in the public tree.
+`lrat_run.py` sends its SIGTERM the same way `n12lean_run.py` did (measured with a stub tool that sleeps: 120 s
+after the signal both tools were still running and the runner had not ended); it is not changed here. The
+sweep's other findings (in evidence scripts under `reports/`) are not part of this change.
+
+F1, F2 and F7 were found and specified by Claude Fable 5.2 (`claude-fable-5-2`) in its sweep; the two runner
+defects were found by a Claude Opus lane in the n=10 preparation. Built and measured in a Claude Fable 5.2 lane.
+OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

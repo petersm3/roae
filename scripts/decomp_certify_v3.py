@@ -31,6 +31,9 @@ UNCERTIFIED mode (--uncertified, 2026-08-22, operator-authorised): leaf
 counts are taken directly from d4's `s N` line with route D4ONLY - no CPOG,
 no DRAT.  The total is an INDEPENDENT DERIVATION that still TRUSTS d4; it is
 NOT a certified count and both the ledger routes and the result line say so.
+A workdir stays in the mode it was started in: a ledger with D4ONLY leaves is refused at startup
+without --uncertified, and a ledger with CPOG or DRAT0 leaves is refused with it (`FATAL: resume:`,
+exit 2, before any tool runs).  The word in the result line is taken from the routes of the leaves.
 
 Checkpoint/resume (eviction-safety, 2026-08-21): every terminal event is
 appended to WORKDIR/ledger.tsv and fsync'd THE MOMENT it happens - LEAF lines
@@ -764,8 +767,16 @@ def main():
     ledger = os.path.join(a.workdir, "ledger.tsv")
     proofs = os.path.join(a.workdir, "proofs.tsv")
     done_leaves, done_splits = ledger_load(ledger)
+    d4o = sum(1 for r, _ in done_leaves.values() if r == "D4ONLY")
+    if d4o and not a.uncertified:
+        die("resume: %d of %d recorded leaves have route D4ONLY (written with --uncertified; their counts are "
+            "d4's, not certified). Resume with --uncertified, or start a fresh workdir."
+            % (d4o, len(done_leaves)))
+    if a.uncertified and len(done_leaves) != d4o:
+        die("resume: --uncertified on a ledger with %d certified leaves (route CPOG or DRAT0). Resume "
+            "without --uncertified, or start a fresh workdir." % (len(done_leaves) - d4o))
     if done_leaves or done_splits:
-        print("RESUME: ledger has %d certified leaves, %d recorded splits"
+        print("RESUME: ledger has %d recorded leaves, %d recorded splits"
               % (len(done_leaves), len(done_splits)))
     if lean is not None and done_leaves:
         lack = lean_census(done_leaves, proofs_lean_load(proofs))[4]
@@ -900,11 +911,11 @@ def main():
         if tot != a.expect:
             print("DECOMP_RESULT=FAIL (total %d != expected %d)" % (tot, a.expect))
             sys.exit(1)
-        lbl = "UNCERTIFIED-d4only" if a.uncertified else "certified"
+        lbl = "UNCERTIFIED-d4only" if n_d4o else "certified"      # from the leaves' routes, not the flag
         print("DECOMP_RESULT=PASS (%s total matches expected %d; %s)" % (lbl, a.expect, lean_note))
     else:
         print("DECOMP_RESULT=%s_TOTAL_NO_EXPECT (%s)"
-              % ("UNCERTIFIED_D4ONLY" if a.uncertified else "CERTIFIED", lean_note))
+              % ("UNCERTIFIED_D4ONLY" if n_d4o else "CERTIFIED", lean_note))
 
 
 if __name__ == "__main__":

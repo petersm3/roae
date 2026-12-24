@@ -323,7 +323,8 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   n=12 and n=10 are at commit `835250de` and earlier.**]**
   Since CX-37K-O `n12lean_run.py`, `lrat_run.py`, `cover_cert_emit.py` and `cover_cert_check.py` differ in
   code from the copies that ran, and `n10lean_run.py` pins the changed `n12lean_run.py`; the copies that
-  ran are at `6ac67c4a` and earlier.
+  ran are those at `6ac67c4a` and earlier, apart from docstring and comment lines (SAT_CLI.md
+  NOTES).
 - **`scripts/lratcheck/renumber_lrat.py`** (2026-11-12; operator approval 2026-11-12, Q-1094) — the
   consecutive-id renumbering between `drat-trim -L` and the Lean 4 LRAT checker in
   `reports/certificates/verify_all.sh` §3d, beside the Lake project's second executable
