@@ -499,6 +499,32 @@ root, base, base_explicit, pins_raw = (os.environ[k] for k in ("ROOT", "BASE", "
 allt, tpins_raw = os.environ["ALLT"] == "1", os.environ["TPINS"]
 cpins_raw = os.environ.get("CPINS", "")
 sys.stdout.reconfigure(line_buffering=True)   # PINROW audit lines go to stderr: keep the two in order
+# Q-1312 (found by OpenAI Codex gpt-6.3-astra, Q-1292 round 4; ruled by Fable claude-fable-5-2): this gate splits
+# each table on LF alone, so another line break inside a line (`note<CR>more text`) leaves one row here, while a
+# reader that converts newlines, or calls str.splitlines(), reads two rows or a cut note. No line of the five
+# tables this checker reads (ALL, TARGET, CONTENT, ANCHOR_TARGETS, LINECITE_BUDGET), comment and blank lines
+# included, may hold any of the nine characters other than LF that str.splitlines() ends a line on: CR, VT, FF,
+# FS, GS, RS, NEL, LS, PS. The scan is on BYTES (os.environb), for their UTF-8 encodings, so it does not depend on
+# the locale; UTF-8 is self-synchronising, so those byte strings stand only where a UTF-8 reader sees the
+# characters (a lone invalid byte such as 0x85 is no line break to any UTF-8 reader, and is not judged). A hit is
+# an ERROR, one line per table line, naming the characters, the table and the line of that table (counted from
+# 1), with the line as ascii() prints it; it is judged before anything is measured. The default document mode
+# reads no pin table, so it does not judge them.
+_BRK = ((b"\r", 0x0D), (b"\x0b", 0x0B), (b"\x0c", 0x0C), (b"\x1c", 0x1C), (b"\x1d", 0x1D), (b"\x1e", 0x1E),
+        (b"\xc2\x85", 0x85), (b"\xe2\x80\xa8", 0x2028), (b"\xe2\x80\xa9", 0x2029))
+_brk_hits = []
+for _tab, _key in (("ALL", b"PINS"), ("TARGET", b"TPINS"), ("CONTENT", b"CPINS"), ("ANCHOR_TARGETS", b"ATGT"),
+                   ("LINECITE_BUDGET", b"LCB")):
+    for _n, _r in enumerate(os.environb.get(_key, b"").split(b"\n"), 1):
+        _hit = sorted(cp for bs, cp in _BRK if bs in _r)
+        if _hit:
+            _brk_hits.append("ERROR table line holds a line break other than LF (%s; %s table, line %d of the table): %s"
+                             % ("+".join("U+%04X" % c for c in _hit), _tab, _n,
+                                ascii(_r.decode("utf-8", "backslashreplace"))))
+if _brk_hits:
+    for _s in _brk_hits:
+        print(_s)
+    sys.exit(0)
 try:
     os.chdir(root)
 except OSError as e:
@@ -1653,6 +1679,44 @@ if [ "${1:-}" = "--selftest" ]; then
 src = open(sys.argv[1], encoding="utf-8", errors="replace").read().split("\n"); lo, hi = int(sys.argv[2]), int(sys.argv[3])
 body = "\n".join(x.rstrip() for x in src[lo - 1:hi]) if 1 <= lo and hi <= len(src) else "<out-of-range>"
 print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$2" "${3:-$2}"; }
+  # One run of the --all-files checker with a table in the slot of its own: ALL in plain --all-files, TARGET with
+  # --all-targets (TARGET-plain: without it), CONTENT in plain --all-files, ANCHOR_TARGETS and LINECITE_BUDGET with
+  # --all-targets beside the anchor-rule legs' other table. $1 table  $2 repo  $3 the table text.
+  pin_run() { case $1 in ALL) verdict_all "$2" HEAD "" "$3" ;; TARGET) verdict_all "$2" HEAD "" "" 1 "$3" ;;
+                         TARGET-plain) verdict_all "$2" HEAD "" "" "" "$3" ;; CONTENT) verdict_all "$2" HEAD "" "" "" "" "$3" ;;
+                         ANCHOR_TARGETS) ANCHOR_TARGETS="$3" LINECITE_BUDGET="$B5" verdict_all "$2" HEAD "" "" 1 "" ;;
+                         LINECITE_BUDGET) ANCHOR_TARGETS="$AT5" LINECITE_BUDGET="$3" verdict_all "$2" HEAD "" "" 1 "" ;; esac; }
+  # Q-1310 (found by Fable claude-fable-5-2, Q-1292 R1 ruling; Codex gpt-6.3-astra R1-5): the note rule (Q-1287) is
+  # judged in a MATCHED row of each of the three note-bearing tables, and the FAIL line is compared as fixed text
+  # (grep -Fqx), so a gate that skips one table, or prints a FAIL line whose dots differ, turns this red. The row
+  # alone would PASS; each form is planted alone, after the note's sixtieth character, and must give exactly one
+  # VERDICT line, that FAIL. Each (table, form) judged is recorded in _np, and the report needs exactly the twelve.
+  # $1 table (ALL, TARGET, CONTENT; TARGET-plain is the TARGET table without --all-targets)  $2 repo  $3 the matched
+  # row  $4 citing file  $5 target  $6 hash  $7 the B2 plant  $8 the variable that collects failures  $9 the forms
+  note_leg() { local _f _v _o _t=${1%-plain}
+    for _f in $9; do
+      case $_f in B1) _p='line 9' ;; B2) _p=$7 ;; B3) _p='8 -> 9' ;; B4) _p='L10' ;; esac
+      _v=$(pin_run "$1" "$2" "$3, a note that runs past its sixtieth character before the number is reached, $_p"); _o=$(cat "$OUT")
+      _np="$_np $1:$_f"
+      [ "$_v" = FAIL ] && [ "$(grep -c '^VERDICT ' <<<"$_o")" = 1 ] \
+        && grep -Fqx "VERDICT FAIL pin note stores a line number ($_t row for $4 -> $5 #$6, form $_f): the hash is the check; say what the pinned text is, not where" <<<"$_o" \
+        || printf -v "$8" '%s %s' "${!8}" "$_f($_v)"
+    done; }
+  # Q-1312 (found by Codex gpt-6.3-astra, Q-1292 round 4): a line break other than LF in any table line is an ERROR
+  # naming it, judged before anything is measured (no VERDICT and no COUNT line). Each table text below would
+  # otherwise PASS; every plant is written as bytes, so the legs read the same in any locale.
+  # $1 leg  $2 table  $3 repo  $4 table text  then (line of the table, its characters) pairs, one per ERROR line.
+  # Appends to _cr_bad.
+  cr_leg() { local _leg=$1 _tab=$2 _r=$3 _txt=$4 _v _o _l _n=0 _ok=1; shift 4
+    _v=$(pin_run "$_tab" "$_r" "$_txt"); _o=$(cat "$OUT")
+    while [ $# -ge 2 ]; do
+      _l=$(printf '%s\n' "$_txt" | sed -n "${1}p"); _n=$((_n + 1))
+      grep -Fqx "ERROR table line holds a line break other than LF ($2; $_tab table, line $1 of the table): $(python3 -c 'import os, sys; print(ascii(os.fsencode(sys.argv[1]).decode("utf-8", "backslashreplace")))' "$_l")" <<<"$_o" || _ok=0
+      shift 2
+    done
+    [ "$_ok" = 1 ] && [ "$_v" = ERROR ] && [ "$(grep -c '^ERROR ' <<<"$_o")" = "$_n" ] && ! grep -q '^VERDICT \|^COUNT ' <<<"$_o" \
+      || _cr_bad="$_cr_bad $_leg($_v)"; }
+  in_bad=""; m6n_bad=""; m6p_bad=""; q4n_bad=""; _cr_bad=""; _np=""; _nl_ctl=""; _cr_ctl=""
 
   # --all-files legs, on a throwaway git repo (leg A needs a real base commit and a real diff).
   # Fixture solve.c: `alpha_beta_gamma` on line 3, `kc_widget_count` on line 8, 12 lines.
@@ -1682,6 +1746,15 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   h=$(verdict_all "$R" HEAD "" "")
   PIN1=$(printf 'doc.md\talpha_beta_gamma\t%s\tselftest pin' "$(hsh "$R/solve.c" 8)")
   i=$(verdict_all "$R" HEAD "" "$PIN1"); io=$(cat "$OUT")
+  note_leg ALL "$R" "$PIN1" doc.md solve.c "$(cut -f3 <<<"$PIN1")" "$(printf 'solve.c:%d' 8)" in_bad "B1 B2 B3 B4"   # Q-1310, leg IN: the ALL table
+  # Controls: the two helpers can report. Leg IN's B1 plant judged against a hash the row does not carry, and leg
+  # CR1's plant judged as if it held a VT: each must be recorded as a failure. Neither counts as a judged pair or leg.
+  _np0=$_np; note_leg ALL "$R" "$PIN1" doc.md solve.c 000000000000 "$(printf 'solve.c:%d' 8)" _nl_ctl "B1"; _np=$_np0
+  _cr0=$_cr_bad; _cr_bad=""; cr_leg CRX ALL "$R" "$PIN1"$'\r''a second row to a reader that converts newlines' 1 U+000B; _cr_ctl=$_cr_bad; _cr_bad=$_cr0
+  cr_leg CR1 ALL "$R" "$PIN1"$'\r''a second row to a reader that converts newlines' 1 U+000D   # Q-1312: a CR in a note
+  cr_leg CR2 ALL "$R" '# a comment'$'\r'"$PIN1"$'\n'"$PIN1" 1 U+000D   # a CR in a comment line hides a row from this gate alone
+  cr_leg CR3 ALL "$R" "$PIN1"$'\r' 1 U+000D                            # CRLF: the CR at the end of the line
+  cr_leg CR9 ALL "$R" "$PIN1"$'\x0c'$'\n''   '$'\r''  '$'\n'"$PIN1" 1 U+000C 2 U+000D   # two lines at once, one blank but for a CR: both named
   printf "$L1$L2" 8 10 >"$R/doc.md"        # repaired, but the pin was left behind -> FAIL
   j=$(verdict_all "$R" HEAD "" "$PIN1"); jo=$(cat "$OUT")
   # (Q-1315) not a NAME: with init.defaultBranch=no-such-ref-q786 that name was this fixture's own branch and leg X
@@ -1756,14 +1829,11 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   m6=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2"); m6o=$(cat "$OUT")
   # Q-1287: the same pin row whose note stores a line number, in each of the four forms -> FAIL, by the note rule alone
   # (the number stands after the note's sixtieth character: the rule reads the whole note, not the part PINLOC prints)
-  m6n_bad=""
-  for _f in "B1:line 9" "B2:$(printf 'helper.sh:%d' 9)" "B3:8 -> 9" "B4:L10"; do
-    PIN2L=$(printf 'doc2.md\thelper.sh\twidget_total\t%s\tselftest pin, a note that runs past its sixtieth character before the number is reached, %s' "$(hsh "$R2/helper.sh" 9)" "${_f#*:}")
-    m6n=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2L"); m6no=$(cat "$OUT")
-    [ "$m6n" = FAIL ] && [ "$(grep -c '^VERDICT ' <<<"$m6no")" = 1 ] \
-      && grep -qx "VERDICT FAIL pin note stores a line number (TARGET row for doc2.md -> helper.sh #$(cut -f4 <<<"$PIN2L"), form ${_f%%:*}): the hash is the check; say what the pinned text is, not where" <<<"$m6no" \
-      || m6n_bad="$m6n_bad ${_f%%:*}($m6n)"
-  done
+  # (Q-1310) through note_leg: the M6 row itself, the FAIL line compared as fixed text
+  note_leg TARGET "$R2" "$PIN2" doc2.md helper.sh "$(cut -f4 <<<"$PIN2")" "$(printf 'helper.sh:%d' 9)" m6n_bad "B1 B2 B3 B4"
+  # (Q-1310, Codex R1-5) the note rule is about the table text, not the scope: the TARGET table in plain --all-files
+  note_leg TARGET-plain "$R2" "$PIN2" doc2.md helper.sh "$(cut -f4 <<<"$PIN2")" "$(printf 'helper.sh:%d' 9)" m6p_bad "B2"
+  cr_leg CR4 TARGET "$R2" '# a comment'$'\n'"$PIN2"$'\r''a second row' 2 U+000D   # Q-1312: the TARGET table, line 2
   printf "$D2" 1 5 7 >"$R2/doc2.md"                # repaired, pin left behind -> FAIL
   m7=$(verdict_all "$R2" HEAD "" "" 1 "$PIN2")
   # Q-1287 (N7): PINLOC comes from the citation, never from the note. A stale citation of helper.sh line 8, pinned
@@ -1926,6 +1996,9 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   q4doc 4; q2=$(verdict_all "$R4" HEAD "" "" "" "" ""); q2o=$(cat "$OUT")        # off by two -> FAIL
   q4doc 3; q3=$(verdict_all "$R4" HEAD "" "" "" "" "")                           # print argument -> FAIL
   q4doc 4; q4=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4"); q4o=$(cat "$OUT")    # reviewed and pinned -> PASS
+  note_leg CONTENT "$R4" "$CP4" doc.md solve.c "$(cut -f3 <<<"$CP4")" "$(printf 'solve.c:%d' 4)" q4n_bad "B1 B2 B3 B4"   # Q-1310, leg Q4N: the CONTENT table
+  cr_leg CR5 CONTENT "$R4" "$CP4"$'\r''a second row' 1 U+000D                     # Q-1312: the CONTENT table
+  cr_leg CR6 CONTENT "$R4" "$CP4"$'\x0b'' and '$'\xe2\x80\xa8''text' 1 U+000B+U+2028   # VT and LINE SEPARATOR (UTF-8 bytes), not CR
   q4doc 6; q5=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4"); q5o=$(cat "$OUT")    # pin left behind -> FAIL
   q4doc 4; sed -i '4s/done = 0/done = 1/' "$R4/solve.c"; G4 add -A; G4 commit -q -m edit
   q6=$(verdict_all "$R4" HEAD "" "" "" "" "$CP4")                               # pinned content changed -> FAIL
@@ -1966,6 +2039,8 @@ print(hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:12])' "$1" "$
   acount() { printf 'COUNT anchor-rule targets=%d files=%d line-cites=%d budget=%d' "$@"; }
   one_v() { [ "$(grep -c '^VERDICT ' <<<"$1")" = 1 ]; }
   l0=$(av "$B5"); l0o=$(cat "$OUT")                                  # L0: one citation, row 1 -> PASS
+  cr_leg CR7 LINECITE_BUDGET "$R5" "$B5"$'\xc2\x85' 1 U+0085           # Q-1312: the budget table (NEL, as UTF-8 bytes)
+  cr_leg CR8 ANCHOR_TARGETS "$R5" '# targets'$'\n'"$AT5"$'\r' 2 U+000D   # the anchor-target table, line 2
   printf "$CA$CB" 4 6 >"$R5/doc.md"; c5 l1
   l1=$(av "$B5"); l1o=$(cat "$OUT")                                  # L1: a second pointer, same file -> FAIL
   l6=$(av "$B5" ""); l6o=$(cat "$OUT")                               # L6: the same tree, plain --all-files
@@ -2220,6 +2295,18 @@ $B5"; do
     [ "$rcu" = 0 ] && echo "  [ok] red-test caller's git configuration: U0=FAIL U2=FAIL U4=FAIL; U1, U3 and U5 NOT RUN -- this git does not read GIT_CONFIG_GLOBAL (older than 2.32), so no configuration could be planted"
   fi
   [ "$rcu" = 0 ] || rc=1
+  # Q-1310 / Q-1312: the note rule in the ALL and CONTENT tables (legs IN, Q4N; the TARGET table is leg M6N, above,
+  # and leg M6P without --all-targets), the twelve (table, form) pairs judged, and the line-break legs CR1-CR9
+  _npw="ALL:B1 ALL:B2 ALL:B3 ALL:B4 CONTENT:B1 CONTENT:B2 CONTENT:B3 CONTENT:B4 TARGET-plain:B2 TARGET:B1 TARGET:B2 TARGET:B3 TARGET:B4"
+  _npg=$(tr ' ' '\n' <<<"$_np" | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' '); _npg=${_npg% }
+  [ "$_npg" = "$_npw" ] || { echo "  [gate] the note legs judged (table:form) '$_npg', want the twelve pairs and TARGET-plain:B2 once each"; rc=1; }
+  [ -z "$in_bad" ] || { echo "  [gate] leg IN (the I pin, ALL table, with a line number in its note) did not FAIL alone, naming the row and form exactly, for:$in_bad"; rc=1; }
+  [ -z "$m6p_bad" ] || { echo "  [gate] leg M6P (the M6 pin with a line number in its note, plain --all-files) did not FAIL alone, naming the row and form exactly, for:$m6p_bad"; rc=1; }
+  [ -z "$q4n_bad" ] || { echo "  [gate] leg Q4N (the Q4 content pin, CONTENT table, with a line number in its note) did not FAIL alone, naming the row and form exactly, for:$q4n_bad"; rc=1; }
+  [ -z "$_cr_bad" ] || { echo "  [gate] the line-break legs did not give ERROR alone, naming the characters, table, line and text exactly, for:$_cr_bad"; rc=1; }
+  [ "$_nl_ctl" = " B1(FAIL)" ] || { echo "  [gate] control: note_leg, given a hash the row does not carry, recorded '$_nl_ctl', want ' B1(FAIL)' -- a failure of a note leg would not be reported as such"; rc=1; }
+  [ "$_cr_ctl" = " CRX(ERROR)" ] || { echo "  [gate] control: cr_leg, given a character the line does not hold, recorded '$_cr_ctl', want ' CRX(ERROR)' -- a failure of a line-break leg would not be reported as such"; rc=1; }
+  [ -z "$in_bad$m6n_bad$m6p_bad$q4n_bad$_cr_bad" ] && [ "$_npg" = "$_npw" ] && [ "$_nl_ctl" = " B1(FAIL)" ] && [ "$_cr_ctl" = " CRX(ERROR)" ] && echo "  [ok] red-test pin tables (Q-1310, Q-1312): IN/M6N/Q4N=FAIL(note stores a line: B1 B2 B3 B4 in ALL, TARGET, CONTENT, each alone, fixed-text compare) M6P=FAIL(the same without --all-targets) CR1-CR9=ERROR(line break in a table line: note, comment, CRLF, TARGET, CONTENT, VT+LS, LINECITE_BUDGET NEL, ANCHOR_TARGETS, two lines at once)"
   if [ "$rc" = 0 ]; then echo "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, content-pinned) N11=PASS N12=FAIL(codex-id scoped to its own citation)"
                          echo "CITATION_LINE_GATE=PASS"; exit 0
   else echo "CITATION_LINE_GATE=FAIL"; exit 40; fi

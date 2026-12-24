@@ -90512,6 +90512,10 @@ class TestQ1314Q1316SelftestFixtureIsolation(unittest.TestCase):
         "  [ok] red-test caller's git configuration: U0=FAIL(shift, two hunks) U1=FAIL(the same under a caller's "
         "colour, order file, joined hunks, attributes) U2=FAIL(map 4) U3=FAIL(the same under another diff "
         "algorithm) U4=FAIL(map 3) U5=FAIL(the same with the indent heuristic off)",
+        "  [ok] red-test pin tables (Q-1310, Q-1312): IN/M6N/Q4N=FAIL(note stores a line: B1 B2 B3 B4 in ALL, "
+        "TARGET, CONTENT, each alone, fixed-text compare) M6P=FAIL(the same without --all-targets) "
+        "CR1-CR9=ERROR(line break in a table line: note, comment, CRLF, TARGET, CONTENT, VT+LS, LINECITE_BUDGET "
+        "NEL, ANCHOR_TARGETS, two lines at once)",
         "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL "
         "N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS "
         "N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, "
@@ -91035,6 +91039,172 @@ class TestQ1316GateSelftestUnderCallerGit(_Q1316CallerGit, unittest.TestCase):
             self.skipTest("this git does not read GIT_CONFIG_COUNT (older than 2.31)")
         self._green(self._selftest(self.GATE, e), self.TOKEN)
 # end class TestQ1316GateSelftestUnderCallerGit (Q-1316)
+
+
+class TestQ1310Q1312PinTables(unittest.TestCase):
+    """Q-1310 and Q-1312 (ruled by Fable claude-fable-5-2, 2026-12-22, batch B3b): the five tables that
+    scripts/citation_line_gate.sh reads in its --all-files modes (ALL_PINS, TARGET_PINS, CONTENT_PINS,
+    ANCHOR_TARGETS, LINECITE_BUDGET) hold no line break other than LF, the gate refuses one, and its self-test
+    judges the pin-note rule (Q-1287) in each note-bearing table.
+    (a) Q-1312 (found by Codex gpt-6.3-astra, Q-1292 round 4): the gate splits a table on LF alone, so a carriage
+        return inside a line leaves one row for the gate and two rows, or a cut note, for a reader that converts
+        newlines or calls str.splitlines(). This class derives the nine characters other than LF that
+        str.splitlines() ends a line on from Python itself. No line of the real tables holds one (a named test),
+        and the gate file holds none anywhere (its own named test).
+    (b) Planted through the gate's CITGATE_* table overrides on the real tree: each of the nine on the TARGET table
+        under --all-targets; a CR on each of the five tables, in plain --all-files and with --all-targets; a line
+        that is blank but for a CR; two offending lines at once (both reported, in order); a CRLF inside the
+        table; a comment line holding a CR. Each run must print exactly the wanted `[ERROR] table line holds a
+        line break other than LF (...)` lines, naming the characters, the table, the line of that table and the
+        line as ascii() prints it, and no other bracketed line (no COUNT and no VERDICT line), end ERROR and exit
+        41. Not every character-by-table-by-mode cell is run: the check is one pattern in one loop, and the cells
+        left out guard only against a gate that special-cases one cell.
+    (c) Positive control: a distinctive word put at the start of the note of a TARGET row that the real run matches
+        must appear in that row's PINLOC line, so the override was read, and the run still passes.
+    (d) Q-1310 (found by Fable, Q-1292 R1 ruling; Codex R1-5): the self-test plants each note form B1-B4 in a
+        matched row of each of the three note-bearing tables, compares the FAIL line as fixed text, needs exactly
+        the twelve (table, form) pairs judged, and judges one TARGET note without --all-targets; the line-break
+        legs CR1-CR9 write their plants as bytes. Two control calls, one for each helper, are given a wrong
+        expectation and must be recorded as failures: a helper that cannot record one would pass every leg. The
+        self-test is run as it stands and once under LC_ALL=C with PYTHONUTF8=0 (a locale in which Python decodes
+        the environment as ASCII); each run must pass and print its report line.
+    Every child gets an environment with no GIT_* and no CITGATE_* name (the gate's self-test resets its own,
+    CX-37M-D). Limits: the default document mode of the gate reads no table and is not judged; a NUL cannot be
+    passed through the environment and is not judged; a lone invalid byte (0x85 outside UTF-8) is no line break
+    to a UTF-8 reader and is not refused, by ruling. The gate mutants are run by the lane harness."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    TABLES = (("ALL", "ALL_PINS_DEFAULT", "PINS", "CITGATE_ALL_PINS"),
+              ("TARGET", "TARGET_PINS_DEFAULT", "PINS", "CITGATE_TARGET_PINS"),
+              ("CONTENT", "CONTENT_PINS_DEFAULT", "PINS", "CITGATE_CONTENT_PINS"),
+              ("ANCHOR_TARGETS", "ANCHOR_TARGETS_DEFAULT", "BUDGET", "CITGATE_ANCHOR_TARGETS"),
+              ("LINECITE_BUDGET", "LINECITE_BUDGET_DEFAULT", "BUDGET", "CITGATE_LINECITE_BUDGET"))
+    ERR = "  [ERROR] table line holds a line break other than LF (%s; %s table, line %d of the table): %s"
+
+    @staticmethod
+    def _breaks():
+        """Every single character other than LF that str.splitlines() ends a line on (all lie below U+2100)."""
+        return sorted(chr(c) for c in range(0x2100) if chr(c) != "\n" and len(("a" + chr(c) + "b").splitlines()) == 2)
+
+    def _src(self):
+        with open(os.path.join(self.ROOT, self.GATE), "rb") as fh:
+            return fh.read().decode("utf-8")
+
+    def _tables(self):
+        """{table: its lines as bash hands them to the checker} -- split on LF only, by this class's own reading."""
+        lines, out = self._src().split("\n"), {}
+        for tab, name, end, _ in self.TABLES:
+            starts = [i for i, l in enumerate(lines) if l == "%s=$(cat <<'%s'" % (name, end)]
+            self.assertEqual(len(starts), 1, "%s table not found once -- NOTHING checked" % name)
+            ends = [i for i in range(starts[0] + 1, len(lines)) if lines[i] == end]
+            self.assertTrue(ends, "%s table has no end line -- NOTHING checked" % name)
+            out[tab] = lines[starts[0] + 1:ends[0]]
+            self.assertGreaterEqual(len([l for l in out[tab] if l.strip() and not l.startswith("#")]), 1,
+                                    "%s table has no row -- NOTHING checked" % name)
+        return out
+
+    def _env(self, extra=None):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CITGATE_"))}
+        env.update(extra or {})
+        return env
+
+    def _run(self, extra, allt=True, timeout=900):
+        args = ["bash", self.GATE, "--all-files"] + (["--all-targets"] if allt else [])
+        r = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=self.ROOT,
+                           env=self._env(extra), timeout=timeout)
+        return r.returncode, r.stdout.decode("utf-8", "replace").split("\n")
+
+    def _want(self, text, line, chars):
+        return self.ERR % ("+".join("U+%04X" % ord(c) for c in chars), self._tab, line, ascii(text.split("\n")[line - 1]))
+
+    def test_real_tables_hold_no_line_break(self):
+        brk, n = set(self._breaks()), 0
+        self.assertEqual(len(brk), 9, sorted(hex(ord(c)) for c in brk))
+        for tab, body in self._tables().items():
+            for k, l in enumerate(body, 1):
+                self.assertFalse(brk & set(l), "%s table line %d holds %r" % (tab, k, sorted(brk & set(l))))
+                n += 1
+        print("\nTABLE_LINES=%d without a line break other than LF" % n)
+
+    def test_gate_file_holds_no_line_break(self):
+        src = self._src()
+        self.assertEqual([hex(ord(c)) for c in sorted(set(self._breaks()) & set(src))], [])
+
+    def _cases(self):
+        """(table, mode --all-targets?, the planted table text, [(line, characters)]) -- the matrix of (b)."""
+        T, C = self._tables(), []
+        def rows(tab):
+            return [k for k, l in enumerate(T[tab]) if l.strip() and not l.startswith("#")]
+        def plant(tab, allt, k, ch, tail=" tail"):
+            body = list(T[tab]); body[k] = body[k] + ch + tail
+            C.append((tab, allt, "\n".join(body), [(k + 1, sorted(set(ch)))]))
+        for ch in self._breaks():                                   # all nine, TARGET table, --all-targets
+            r = rows("TARGET"); plant("TARGET", True, r[len(r) // 2], ch)
+        for tab, _, _, _ in self.TABLES:                            # CR on each table, both modes
+            for allt in (False, True):
+                r = rows(tab); plant(tab, allt, r[-1], "\r")
+        body = list(T["ALL"]); k = rows("ALL")[0]                   # a line blank but for a CR
+        body.insert(k, "   \r  ")
+        C.append(("ALL", True, "\n".join(body), [(k + 1, ["\r"])]))
+        body = list(T["CONTENT"]); r = rows("CONTENT")              # two lines at once, both reported, in order
+        body[r[0]] += "\x0c tail"; body[r[-1]] += "  tail"
+        C.append(("CONTENT", True, "\n".join(body), [(r[0] + 1, ["\x0c"]), (r[-1] + 1, [" "])]))
+        body = list(T["TARGET"]); k = rows("TARGET")[1]             # a CRLF inside the table
+        body[k] += "\r"
+        C.append(("TARGET", False, "\n".join(body), [(k + 1, ["\r"])]))
+        com = [k for k, l in enumerate(T["ALL"]) if l.startswith("#")]
+        self.assertTrue(com, "precondition: the ALL table has a comment line")
+        plant("ALL", False, com[0], "\r")                           # a comment line holding a CR
+        self.assertEqual(len(C), 9 + 10 + 4)
+        return C
+
+    def test_gate_refuses_each_planted_line_break(self):
+        envname = {t: e for t, _, _, e in self.TABLES}
+        for tab, allt, text, hits in self._cases():
+            self._tab = tab
+            with self.subTest(table=tab, all_targets=allt, hits=[(l, [hex(ord(c)) for c in cs]) for l, cs in hits]):
+                rc, out = self._run({envname[tab]: text}, allt=allt, timeout=300)
+                want = [self._want(text, l, cs) for l, cs in hits]
+                self.assertEqual([l for l in out if l.startswith("  [")], want, "\n".join(out[-8:]))
+                self.assertEqual([l for l in out if l.startswith("CITATION_LINE_GATE=")], ["CITATION_LINE_GATE=ERROR"])
+                self.assertEqual(rc, 41)
+
+    def test_positive_control_marker_reaches_pinloc(self):
+        rc, out = self._run({})
+        self.assertEqual((rc, [l for l in out if l.startswith("CITATION_LINE_GATE=")]), (0, ["CITATION_LINE_GATE=PASS"]),
+                         "precondition: the real tree passes")
+        T = self._tables()
+        rows = [(k, l.split("\t")) for k, l in enumerate(T["TARGET"]) if l.strip() and not l.startswith("#")]
+        hit = None
+        for l in out:
+            m = re.match(r"PINLOC TARGET (\S+):\d+ -> (\S+):\d+ #(\w+) ", l)
+            if m:
+                cand = [k for k, f in rows if len(f) >= 5 and (f[0], f[1], f[3]) == m.groups()]
+                if len(cand) == 1:
+                    hit = cand[0]; break
+        self.assertIsNotNone(hit, "precondition: a TARGET row the real run matches, with its PINLOC line")
+        body = list(T["TARGET"]); f = body[hit].split("\t"); f[4] = "Q1312MARKERWORD " + f[4]; body[hit] = "\t".join(f)
+        rc, out = self._run({"CITGATE_TARGET_PINS": "\n".join(body)})
+        self.assertEqual((rc, [l for l in out if l.startswith("CITATION_LINE_GATE=")]), (0, ["CITATION_LINE_GATE=PASS"]))
+        self.assertEqual(len([l for l in out if l.startswith("PINLOC TARGET ") and "#%s Q1312MARKERWORD " % f[3] in l]), 1,
+                         "the planted word did not reach its PINLOC line: the override was not read")
+
+    def test_selftest_judges_note_rule_and_line_breaks(self):
+        ok = ("  [ok] red-test pin tables (Q-1310, Q-1312): IN/M6N/Q4N=FAIL(note stores a line: B1 B2 B3 B4 in ALL, "
+              "TARGET, CONTENT, each alone, fixed-text compare) M6P=FAIL(the same without --all-targets) "
+              "CR1-CR9=ERROR(line break in a table line: note, comment, CRLF, TARGET, CONTENT, VT+LS, LINECITE_BUDGET "
+              "NEL, ANCHOR_TARGETS, two lines at once)")
+        for extra in ({}, {"LC_ALL": "C", "PYTHONUTF8": "0"}):
+            with self.subTest(env=extra):
+                r = subprocess.run(["bash", self.GATE, "--selftest"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   cwd=self.ROOT, env=self._env(extra), timeout=1500)
+                out = r.stdout.decode("utf-8", "replace").split("\n")
+                self.assertEqual(r.returncode, 0, "\n".join(out[-8:]))
+                self.assertEqual(out[-2:], ["CITATION_LINE_GATE=PASS", ""])
+                self.assertEqual(out.count(ok), 1)
+                self.assertEqual([l for l in out if l.startswith("  [gate] ")], [])
+# end class TestQ1310Q1312PinTables (Q-1310, Q-1312)
 
 
 # Neighbour mutants for TestBatchQ1341D919LadderRightsPointer, listed before the class.

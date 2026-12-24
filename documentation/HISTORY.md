@@ -15161,3 +15161,18 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** Known answers `Q-1298 a` to `q` in the script's self-test; 20 neighbour mutants each fail one.
 - No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
   built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-22 — the citation gate refuses a line break other than LF in its tables, and its self-test judges the pin-note rule in all three note-bearing tables
+
+- **Line breaks (Q-1312).** A line of any of the five tables that `scripts/citation_line_gate.sh` reads
+  may hold none of the nine characters other than LF that `str.splitlines()` ends a line on; one is an ERROR
+  before anything is measured, naming the table and the line. The check reads bytes, so the locale does not
+  matter.
+- **The note rule in every table (Q-1310).** The self-test plants each note form in a matched row of the
+  ALL, TARGET and CONTENT tables, compares the FAIL line as fixed text, needs all twelve pairs judged, and judges
+  one note without `--all-targets`. One control call per helper is given a wrong expectation and must be recorded
+  as a failure, so a helper that cannot report one turns the self-test red.
+- **Tests.** `TestQ1310Q1312PinTables` is new. No real table line held such a character.
+- No canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`); built in
+  Claude Opus 5.5 lanes (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) found Q-1312 and reviewed the first
+  draft; it has not reviewed this change as built.
