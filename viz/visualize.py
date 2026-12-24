@@ -9,7 +9,7 @@ using PCA, with multiple color schemes highlighting different properties.
 
 Handles millions of solutions efficiently:
   - Feature computation is vectorized with numpy
-  - PCA runs on full dataset (32x32 covariance — always fast)
+  - PCA runs on the records loaded, at most MAX_RECORDS (a 32x32 covariance, always fast)
   - Plots subsample to MAX_PLOT_POINTS for readability
 
 Requires: matplotlib, numpy (external dependencies — not required by roae.py or solve.py)
@@ -28,7 +28,7 @@ import numpy as np
 
 MAX_PLOT_POINTS = 200_000      # subsample for plotting; PCA uses MAX_RECORDS
 MAX_RECORDS = 1_000_000        # cap records loaded+analyzed — keeps RAM bounded at 100T+ scale
-                                # (at N=1M, PCA is <2 sec and shows all structural clusters;
+                                # (at N=1M, PCA is <2 sec; structure rarer than the sample can be missing;
                                 # raising above 10M requires >64 GB RAM)
 
 # King Wen sequence
@@ -412,9 +412,9 @@ def find_king_wen(features):
 
 def project_pca(features, n_components=2):
     """PCA projection to 2D. Covariance matrix is 32x32 regardless of how many
-    solutions exist, so this runs in seconds even on 100M+ solutions. The projection
-    (matrix multiply) is O(n) but numpy-vectorized. PCA uses ALL data to capture the
-    true variance structure; only plotting subsamples afterward (see MAX_PLOT_POINTS)."""
+    solutions are loaded, so this runs in seconds. The projection (matrix multiply) is
+    O(n) but numpy-vectorized. PCA uses every record LOADED (at most MAX_RECORDS, a
+    reservoir sample of a larger file); plotting subsamples again afterward (see MAX_PLOT_POINTS)."""
     mean = np.mean(features.astype(np.float64), axis=0)
     centered = features.astype(np.float64) - mean
     cov = np.cov(centered.T)
@@ -534,7 +534,7 @@ def generate_plots(solutions, features, projected, kw_idx, var_explained=None):
                   edgecolors='none', rasterized=True)
         legend_handles.append(Line2D([0], [0], marker='o', linestyle='none',
                                      markerfacecolor=color, markeredgecolor='none',
-                                     markersize=10, label=f'{label} ({mask.sum():,})'))
+                                     markersize=10, label=f'{label} ({mask.sum():,} of {n_plotted:,} plotted)'))
     if sub_kw_idx >= 0:
         ax.scatter([x[sub_kw_idx]], [y[sub_kw_idx]], c='gold', s=100,
                   edgecolors='black', linewidths=2, zorder=10, marker='*')
@@ -542,7 +542,13 @@ def generate_plots(solutions, features, projected, kw_idx, var_explained=None):
                                      markerfacecolor='gold', markeredgecolor='black',
                                      markeredgewidth=1, markersize=14, label='King Wen'))
     ax.legend(handles=legend_handles, fontsize=10, loc='upper right')
-    subtitle = f"({n:,} solutions" + (f", {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "") + ")"
+    if TOTAL_RECORDS_IN_FILE is not None and TOTAL_RECORDS_IN_FILE > n:
+        subtitle = (f"({n:,} solutions subsampled from {TOTAL_RECORDS_IN_FILE:,} "
+                    f"canonical records, seed=42"
+                    + (f"; {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "")
+                    + ")")
+    else:
+        subtitle = f"({n:,} solutions" + (f", {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "") + ")"
     ax.set_title(f'King Wen Solution Space — Adjacency Constraint Satisfaction\n{subtitle}', fontsize=14)
     ax.set_xlabel(pc1lab, fontsize=12)
     ax.set_ylabel(pc2lab, fontsize=12)
@@ -1129,12 +1135,12 @@ def plot_telemetry(csv_path, outdir='.'):
         f'<section><h2>{t}</h2><p>{d}</p><img src="{f}" alt="{_alt(t, d)}"></section>'
         for f, t, d in manifest)
     html = f"""<!doctype html><html><head><meta charset="utf-8">
-<title>560T re-run telemetry — {host0}</title><style>
+<title>Campaign telemetry — {host0}</title><style>
 body{{font-family:system-ui,sans-serif;max-width:1200px;margin:24px auto;padding:0 16px;color:#222}}
 img{{max-width:100%;border:1px solid #ccc;border-radius:4px}}
 section{{margin:28px 0}} h1{{margin-bottom:4px}} .meta{{color:#666;font-size:14px}}
 code{{background:#f4f4f4;padding:1px 4px;border-radius:3px}}</style></head><body>
-<h1>560T re-run telemetry</h1>
+<h1>Campaign telemetry{(" — %.0fT" % target_T) if target_T else ""}</h1>
 <p class="meta">host {host0} &middot; {len(rows)} samples &middot; {len(segs)} resume segment(s) &middot;
 {len(bnds)} eviction(s) &middot; latest: compute_T={last.get('compute_T','?')} pct={last.get('pct_complete','?')}%
 throughput={last.get('throughput_M_s','?')}M/s cpu_freq={last.get('cpu_freq_avg_mhz','?')}MHz

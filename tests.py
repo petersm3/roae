@@ -50649,7 +50649,7 @@ class TestBatchG5a(unittest.TestCase):
     def test_wording_fixes(self):  # FT3e/FT3g document rows
         must = {
             "viz/archive/viz_graphs.md": ["Keyed by pair identity (orientation masked", "Read the 60.4% as unreconciled across keyings, not as a measurement under one keying",
-                                          "a gap in telemetry alone would also be drawn as downtime"],
+                                          "a gap in telemetry alone would also have been drawn as downtime"],
             "viz/archive/viz_pca.md": ["Archived page, scoped to its 2026-06 state", "392\n> is the full dataset's minimum",
                                        "not in raw 32-dimensional pair-placement space"],
             "viz/viz_kc_grammar.md": ["Independence of d and w.", "a measured (small) dependence; its size is not tested against a null",
@@ -99237,6 +99237,313 @@ class TestQ1372ContentKeyTiesTheGate3Marker(unittest.TestCase):
         self.assertIn('UNATTRIBUTED\t' + E.HEAD3.strip() + '\tfinding: [FAIL] retracted phrasing still present: "an old phrase"',
                       r.stderr.split("\n"))
 # end class TestQ1372ContentKeyTiesTheGate3Marker (Q-1372)
+
+# Neighbour mutants for TestVizPySweepF1ToF11, listed before the class (state A of the build).
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R18  each change put back (the old text in place of the new), one at a time
+#   D01-D17  a second copy of each new text appended at the end of its file (each must occur exactly once)
+#   O01-O14  each withdrawn text appended at the end of its file
+#   S01  a blank line inserted above TR-4 line 284 (the pinned window moves)
+#   W01  one word of the line above the TR-4 place changed; W02 one word of the line below it changed
+#   L01  one word of each ledger entry changed; L02 a second copy of each ledger heading appended
+#   L03  a ledger entry's date written as the literal token <DATE>
+#   H01  one word of each HISTORY.md section changed
+# Controls (none reported): C01 a word appended to TR-4 line 287 (outside the window); C02 a later "## " section
+# appended to the ledger and to HISTORY.md; C03 a comment line appended to viz/visualize.py and viz/report_figures.py.
+class TestVizPySweepF1ToF11(unittest.TestCase):
+    """Fable's sweep of the figure generator code (viz/visualize.py, viz/report_figures.py and the pages that show
+    their figures), findings F1 to F11 (IDS below: the entry of the fixes): exact pins for that change, and
+    nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
+    entry ids and the date (IDS, DATE) are written as fixed tokens, so a renumbering at push time needs only the
+    constants changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PRESENT: each new text occurs exactly once in its file;
+    (2) ABSENT: each withdrawn text occurs zero times in its file;
+    (3) PLACE: the sha256 of TR-4 line 284 (the figure's alt text) with the line above and the line below;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entries and the HISTORY.md sections;
+    (5) both generators still parse as Python.
+    The gate comment in scripts/doc_gates.d/90_claim_artifacts.sh is reversed in two parts, its two old line
+    numbers (806, 807) each put back alone, and never as the whole old sentence. On purpose: the whole old sentence
+    quotes a name beside a line citation, and in this file the citation line gate would judge it as a new, stale
+    citation. Each part sits on its own line with no quoted name, as the line-number mutants of other classes do.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a figure or page renders; that a figure would draw the new titles
+    (no figure is drawn); any text outside the pins; any other file.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    IDS = (('%CXA%', 'CX-37M-A'),)   # filled at push time, here and nowhere else in this class
+    DATE = '2026-12-24'
+    VZ = "viz/visualize.py"
+    RF = "viz/report_figures.py"
+    TR4 = "reports/TR4_SIZE_OF_THE_SPACE.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PRESENT = (   # (file, new text that occurs exactly once)
+        ('viz/visualize.py',
+         "label=f'{label} ({mask.sum():,} of {n_plotted:,} plotted)'"),
+        ('viz/visualize.py',
+         '    if TOTAL_RECORDS_IN_FILE is not None and TOTAL_RECORDS_IN_FILE > n:\n        subtitle = (f"({n:,} solutions subsampled from {TOTAL_RECORDS_IN_FILE:,} "\n                    f"canonical records, seed=42"\n                    + (f"; {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "")\n                    + ")")\n    else:\n        subtitle = f"({n:,} solutions" + (f", {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "") + ")"\n    ax.set_title(f\'King Wen Solution Space — Adjacency Constraint Satisfaction\\n{subtitle}\', fontsize=14)\n'),
+        ('viz/visualize.py',
+         '  - PCA runs on the records loaded, at most MAX_RECORDS (a 32x32 covariance, always fast)\n'),
+        ('viz/visualize.py',
+         '# (at N=1M, PCA is <2 sec; structure rarer than the sample can be missing;\n'),
+        ('viz/visualize.py',
+         '    solutions are loaded, so this runs in seconds. The projection (matrix multiply) is\n    O(n) but numpy-vectorized. PCA uses every record LOADED (at most MAX_RECORDS, a\n    reservoir sample of a larger file); plotting subsamples again afterward (see MAX_PLOT_POINTS)."""\n'),
+        ('viz/visualize.py',
+         '<title>Campaign telemetry — {host0}</title><style>\n'),
+        ('viz/visualize.py',
+         '<h1>Campaign telemetry{(" — %.0fT" % target_T) if target_T else ""}</h1>\n'),
+        ('viz/report_figures.py',
+         '    # The scale figure (viz/viz_scale.md) reads viz/viz_scale_inputs.tsv, checked against the registry.\n'),
+        ('viz/report_figures.py',
+         '  fig_tr12_kc_grammar           — V5 transition grammar          (viz/viz_kc_grammar.md)\n  viz_scale                     — the scale figure: three canonical counts against exact N (viz/viz_scale.md)\n'),
+        ('viz/report_figures.py',
+         '`0c0fe37c` crossed the 10^9 tick'),
+        ('viz/report_figures.py',
+         '# TR-4 §5 — boundary-information curve S(k), with the k = 14 scale marker and the reachable floor of\n# one surviving pair-ordering class (NOT one ordering — see NOTE 2026-09-19 in the function)\n'),
+        ('viz/report_figures.py',
+         'The `_require` on `decades` below'),
+        ('viz/report_figures.py',
+         '    _require(28.5 < decades < 29.5, "viz_scale.md: the line sits ~29 decades up")\n    _require((f"{N:.3e}", f"{SCALES[-1][1]:.3e}", f"{N / SCALES[-1][1]:.2e}") == ("1.097e+39", "1.053e+10", "1.04e+29"), "gap label: \'1.097×10³⁹ / 1.053×10¹⁰ ≈ 1.04×10²⁹\'")\n'),
+        ('viz/report_figures.py',
+         '    S_oriented = 1.0 / N_total # 7.53e-39: one ORIENTED ordering — NOT reachable at any k\n    _require((f"{S_class:.2e}", f"{S_oriented:.2e}", f"{math.log2(FIBER):.2f}") == ("1.29e-32", "7.53e-39", "20.71"), "floor and oriented-level labels")\n'),
+        ('viz/archive/viz_graphs.md',
+         "the renderer of these archived panels treated as VM-off: it drew every gap of more than 15 minutes between samples as an eviction, so a gap in telemetry alone would also have been drawn as downtime (today's `visualize.py` needs a resume boundary across the gap);"),
+        ('scripts/doc_gates.d/90_claim_artifacts.sh',
+         'report_figures.py:808 is the bracket\n# comment and :809 the "ILLUSTRATIVE, not measured" one.'),
+        ('reports/TR4_SIZE_OF_THE_SPACE.md',
+         '(a scale marker, not a bound; for this prefix the pins reach the floor by k = 23).](figures/fig_tr4_boundary_information.png)'),
+    )
+    ABSENT = (   # (file, withdrawn text that occurs nowhere in it)
+        ('viz/visualize.py', "label=f'{label} ({mask.sum():,})'"),
+        ('viz/visualize.py', 'PCA runs on full dataset'),
+        ('viz/visualize.py', 'shows all structural clusters'),
+        ('viz/visualize.py', 'even on 100M+ solutions'),
+        ('viz/visualize.py', 'PCA uses ALL data'),
+        ('viz/visualize.py', '560T re-run telemetry'),
+        ('viz/report_figures.py', 'needs no data file at all'),
+        ('viz/report_figures.py', '0c0f687c'),
+        ('viz/report_figures.py', 'with the band extrapolating'),
+        ('viz/report_figures.py', 'The `assert` on `decades`'),
+        ('viz/archive/viz_graphs.md', 'the renderer treats as VM-off'),
+        ('viz/archive/viz_graphs.md', 'it draws every gap'),
+        ('reports/TR4_SIZE_OF_THE_SPACE.md', '(a scale marker, not a bound; no far end set by the data)'),
+        ('scripts/doc_gates.d/90_claim_artifacts.sh', 'report_figures.py:806 is the bracket'),
+    )
+    PLACE = (TR4, 284, '940ecfa6245e5301db2669c47effad262c8a3c3543dba38fb4cf4c08007af9a2')   # (file, line, sha256 of lines n-1 .. n+1)
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        ('documentation/CORRECTIONS.md',
+         "## %CXA% — the figure generators' titles, comments and checks brought into line with what they draw",
+         'fc7ef7d7a19a96aee36eb9d1c9193089b39b2bd53757171b800eef60daa6f3fa'),
+        ('documentation/HISTORY.md',
+         "## %DATE% — the figure generators' titles, comments and checks brought into line with what they draw",
+         '0cd9f3b35bee951a4a7b35e7ccb9e37a311eb75c86dbee907c04809a0068ddf9'),
+    )
+    REVERSALS = (   # (file, the new text, the old text it replaced)
+        ('viz/visualize.py',
+         "label=f'{label} ({mask.sum():,} of {n_plotted:,} plotted)'",
+         "label=f'{label} ({mask.sum():,})'"),
+        ('viz/visualize.py',
+         '    if TOTAL_RECORDS_IN_FILE is not None and TOTAL_RECORDS_IN_FILE > n:\n        subtitle = (f"({n:,} solutions subsampled from {TOTAL_RECORDS_IN_FILE:,} "\n                    f"canonical records, seed=42"\n                    + (f"; {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "")\n                    + ")")\n    else:\n        subtitle = f"({n:,} solutions" + (f", {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "") + ")"\n    ax.set_title(f\'King Wen Solution Space — Adjacency Constraint Satisfaction\\n{subtitle}\', fontsize=14)\n',
+         '    subtitle = f"({n:,} solutions" + (f", {n_plotted:,} plotted" if n > MAX_PLOT_POINTS else "") + ")"\n    ax.set_title(f\'King Wen Solution Space — Adjacency Constraint Satisfaction\\n{subtitle}\', fontsize=14)\n'),
+        ('viz/visualize.py',
+         '  - PCA runs on the records loaded, at most MAX_RECORDS (a 32x32 covariance, always fast)\n',
+         '  - PCA runs on full dataset (32x32 covariance — always fast)\n'),
+        ('viz/visualize.py',
+         '# (at N=1M, PCA is <2 sec; structure rarer than the sample can be missing;\n',
+         '# (at N=1M, PCA is <2 sec and shows all structural clusters;\n'),
+        ('viz/visualize.py',
+         '    solutions are loaded, so this runs in seconds. The projection (matrix multiply) is\n    O(n) but numpy-vectorized. PCA uses every record LOADED (at most MAX_RECORDS, a\n    reservoir sample of a larger file); plotting subsamples again afterward (see MAX_PLOT_POINTS)."""\n',
+         '    solutions exist, so this runs in seconds even on 100M+ solutions. The projection\n    (matrix multiply) is O(n) but numpy-vectorized. PCA uses ALL data to capture the\n    true variance structure; only plotting subsamples afterward (see MAX_PLOT_POINTS)."""\n'),
+        ('viz/visualize.py',
+         '<title>Campaign telemetry — {host0}</title><style>\n',
+         '<title>560T re-run telemetry — {host0}</title><style>\n'),
+        ('viz/visualize.py',
+         '<h1>Campaign telemetry{(" — %.0fT" % target_T) if target_T else ""}</h1>\n',
+         '<h1>560T re-run telemetry</h1>\n'),
+        ('viz/report_figures.py',
+         '    # The scale figure (viz/viz_scale.md) reads viz/viz_scale_inputs.tsv, checked against the registry.\n',
+         '    # The scale figure (viz/viz_scale.md) needs no data file at all.\n'),
+        ('viz/report_figures.py',
+         '  fig_tr12_kc_grammar           — V5 transition grammar          (viz/viz_kc_grammar.md)\n  viz_scale                     — the scale figure: three canonical counts against exact N (viz/viz_scale.md)\n',
+         '  fig_tr12_kc_grammar           — V5 transition grammar          (viz/viz_kc_grammar.md)\n'),
+        ('viz/report_figures.py',
+         '`0c0fe37c` crossed the 10^9 tick',
+         '`0c0f687c` crossed the 10^9 tick'),
+        ('viz/report_figures.py',
+         '# TR-4 §5 — boundary-information curve S(k), with the k = 14 scale marker and the reachable floor of\n# one surviving pair-ordering class (NOT one ordering — see NOTE 2026-09-19 in the function)\n',
+         '# TR-4 §5 — boundary-information curve S(k) with the band extrapolating to one surviving\n# pair-ordering class (NOT to one ordering — see NOTE 2026-09-19 in the function)\n'),
+        ('viz/report_figures.py',
+         'The `_require` on `decades` below',
+         'The `assert` on `decades` below'),
+        ('viz/report_figures.py',
+         '    _require(28.5 < decades < 29.5, "viz_scale.md: the line sits ~29 decades up")\n    _require((f"{N:.3e}", f"{SCALES[-1][1]:.3e}", f"{N / SCALES[-1][1]:.2e}") == ("1.097e+39", "1.053e+10", "1.04e+29"), "gap label: \'1.097×10³⁹ / 1.053×10¹⁰ ≈ 1.04×10²⁹\'")\n',
+         '    _require(28.5 < decades < 29.5, "viz_scale.md: the line sits ~29 decades up")\n'),
+        ('viz/report_figures.py',
+         '    S_oriented = 1.0 / N_total # 7.53e-39: one ORIENTED ordering — NOT reachable at any k\n    _require((f"{S_class:.2e}", f"{S_oriented:.2e}", f"{math.log2(FIBER):.2f}") == ("1.29e-32", "7.53e-39", "20.71"), "floor and oriented-level labels")\n',
+         '    S_oriented = 1.0 / N_total # 7.53e-39: one ORIENTED ordering — NOT reachable at any k\n'),
+        ('viz/archive/viz_graphs.md',
+         "the renderer of these archived panels treated as VM-off: it drew every gap of more than 15 minutes between samples as an eviction, so a gap in telemetry alone would also have been drawn as downtime (today's `visualize.py` needs a resume boundary across the gap);",
+         'the renderer treats as VM-off: it draws every gap of more than 15 minutes between samples as an eviction, so a gap in telemetry alone would also be drawn as downtime;'),
+        ('scripts/doc_gates.d/90_claim_artifacts.sh',
+         'report_figures.py:808 is the bracket',
+         'report_figures.py:806 is the bracket'),
+        ('scripts/doc_gates.d/90_claim_artifacts.sh',
+         '# comment and :809 the',
+         '# comment and :807 the'),
+        ('reports/TR4_SIZE_OF_THE_SPACE.md',
+         '(a scale marker, not a bound; for this prefix the pins reach the floor by k = 23).](figures/fig_tr4_boundary_information.png)',
+         '(a scale marker, not a bound; no far end set by the data).](figures/fig_tr4_boundary_information.png)'),
+    )
+
+    def _fill(self, s):
+        for tok, cx in self.IDS:
+            s = s.replace(tok, cx)
+        return s.replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        toks = [tok.replace("%", "") for tok, _ in self.IDS] + ["DATE"]
+        if any("<%s>" % tok in s for tok in toks):
+            return ""
+        for tok, cx in self.IDS:
+            s = s.replace(cx, "<%s>" % tok.replace("%", ""))
+        s = s.replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PRESENT} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}
+                          | {self.PLACE[0]}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, txt in self.PRESENT:
+            k = tree[rel].count(txt)
+            if k != 1:
+                P.append("PRESENT %r occurs %d time(s) in %s" % (txt[:60], k, rel))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        rel, n, want = self.PLACE
+        lines = tree[rel].split("\n")
+        if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+            P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:80]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_generators_parse(self):
+        import ast
+        for rel in (self.VZ, self.RF):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                ast.parse(fh.read().decode("utf-8"), filename=rel)
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        for k, (rel, txt) in enumerate(self.PRESENT, 1):
+            M.append(("D%02d" % k, lambda t, rel=rel, txt=txt: t.__setitem__(rel, t[rel] + "\n" + txt + "\n")))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("O%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+        rel, n, _ = self.PLACE
+
+        def s01(t):
+            lines = t[rel].split("\n")
+            lines.insert(n - 1, "")
+            t[rel] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[rel].split("\n")
+            lines[n - 2] = lines[n - 2] + " x"
+            t[rel] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[rel].split("\n")
+            lines[n] = "x " + lines[n]
+            t[rel] = "\n".join(lines)
+        M.append(("W02", w02))
+        for k in range(len(self.SECTIONS)):
+            def word(t, k=k):
+                rel, i = self._sec_start(t, k)
+                self._rep(t, rel, "Claude Fable 5.2", "Claude Fable 5.3", i)
+            M.append(("L01_%d" % k if self.SECTIONS[k][0] == self.LEDGER else "H01_%d" % k, word))
+            if self.SECTIONS[k][0] == self.LEDGER:
+                M.append(("L02_%d" % k, lambda t, k=k: t.__setitem__(
+                    self.LEDGER, t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[k][1]) + "\n")))
+                M.append(("L03_%d" % k, lambda t, k=k: self._rep(
+                    t, self.LEDGER, "**%s.**" % self.DATE, "**<DATE>.**", self._sec_start(t, k)[1])))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nVIZPYFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        rel, n, _ = self.PLACE
+        t = dict(base)
+        self._line(t, rel, n + 3, lambda l: l + " later")                          # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## CX-LATER — a later entry\n"          # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.VZ] = t[self.VZ] + "# a later comment\n"                            # C03
+        t[self.RF] = t[self.RF] + "# a later comment\n"
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestVizPySweepF1ToF11 (CX-37M-A)
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

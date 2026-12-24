@@ -49908,3 +49908,72 @@ and `tests.py` change, besides this entry, its HISTORY.md section and the derive
 
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
 fix. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37M-A — the figure generators' titles, comments and checks brought into line with what they draw, and TR-4's figure alt text with its label (viz/visualize.py; viz/report_figures.py; viz/archive/viz_graphs.md; reports/TR4_SIZE_OF_THE_SPACE.md)
+
+**2026-12-24.** **Source.** Claude Fable 5.2's claim sweep of the figure generator code (`viz/report_figures.py`,
+`viz/visualize.py`, `viz/growth_curve.py`) and the pages that show their figures, at commit `97c1aa71`. It made
+eleven findings and recomputed every number a committed report figure states; all of those numbers match. Ten
+findings are fixed here with Fable's wording. The eleventh, F2, is fixed in two steps: its alt text here, and the
+removal of the dated note beside it in the next entry. No figure is redrawn and no image file changes.
+
+**What changed.**
+- **F1, `viz/visualize.py`, the adjacency figure's title and legend.** The fourth plot built its own subtitle,
+  `({n:,} solutions, {n_plotted:,} plotted)`, without the subsampled branch of the shared `save_plot` helper. For a
+  file larger than the sample it showed the reservoir sample as the number of solutions, where the other three plots
+  say "subsampled from ... canonical records, seed=42". It now takes the same two branches as `save_plot`. Its legend
+  counts were counts of the plotted points with no label; each now reads "(k of n plotted)". Whether the committed
+  `viz_adjacency` images of the 100T and 560T runs carry the short title is not checked here (no image was opened),
+  and the archived page `viz/archive/viz_pca.md` is not changed.
+- **F2, TR-4, the alt text of the boundary-information figure (§Figure).** It ended "(a scale marker, not a bound; no
+  far end set by the data)". Since the redraw of 2026-11-15 (CX-37G-C) the label reads "A scale marker, not a bound.
+  For this prefix the pins reach the floor by k = 23." The alt text now ends "(a scale marker, not a bound; for this
+  prefix the pins reach the floor by k = 23)".
+- **F3, `viz/visualize.py`, the module docstring, the `MAX_RECORDS` comment and `project_pca`'s docstring.** They said
+  PCA runs on the full dataset, on 100M+ solutions, uses ALL data, and at 1M "shows all structural clusters". At most
+  `MAX_RECORDS` (1,000,000) records are loaded: a larger format-v1 file is reservoir-sampled and a larger legacy file
+  is refused, and the loader warns that rare outliers may be missing from the sample. They now say PCA runs on the
+  records loaded, at most `MAX_RECORDS`, and that structure rarer than the sample can be missing.
+- **F4, `viz/visualize.py`, the telemetry viewer's title and heading.** Every viewer was titled "560T re-run
+  telemetry", whatever CSV it was given. They now read "Campaign telemetry", and the heading adds the node budget
+  derived from the CSV when there is one (for example "— 560T"). The committed `index.html` of the 560T re-run is that
+  run's own and is not changed.
+- **F5, `viz/report_figures.py`, `main`.** "The scale figure ... needs no data file at all" now reads "reads
+  viz/viz_scale_inputs.tsv, checked against the registry" (so it has since Q-890).
+- **F6, `viz/report_figures.py`, the module docstring.** "Figures produced" listed eleven figures; the default run draws
+  twelve. The list gains `viz_scale`.
+- **F7, `viz/report_figures.py`, a layout comment.** The 11.2T canonical's prefix was typed `0c0f687c`; it is
+  `0c0fe37c`, as the data literal beside it has always read.
+- **F8, `viz/report_figures.py`, the section comment of the TR-4 figure.** It said the figure draws "the band"; the
+  k = 15-20 band was withdrawn on 2026-09-26 and replaced by one line at k = 14. It now names the k = 14 scale marker
+  and the reachable floor.
+- **F9, `viz/report_figures.py`, a comment.** "The `assert` on `decades` below" now reads "The `_require` on `decades`
+  below": the check is a `_require`, because `assert` is stripped under `python -O`.
+- **F10, `viz/archive/viz_graphs.md` line 38.** It said in the present tense that "the renderer" draws every gap of
+  more than 15 minutes as an eviction. That was true of the renderer that drew the archived panels; today's
+  `visualize.py` counts a gap as downtime only when a resume boundary falls across it. The sentence now speaks of the
+  renderer of these archived panels, in the past tense, and says what today's `visualize.py` needs.
+- **F11, `viz/report_figures.py`, typed numbers that no check read (hardening; all were right).** Two `_require`
+  lines are added. One ties the scale figure's gap label (1.097×10³⁹ / 1.053×10¹⁰ ≈ 1.04×10²⁹) to `N` and the deepest
+  slice; the other ties the TR-4 figure's floor (1.29×10⁻³²), oriented level (7.53×10⁻³⁹) and 20.71 bits to
+  `S_class`, `S_oriented` and the fibre. A changed constant now stops the figure instead of leaving its label behind.
+
+**Lines that move.** `viz/visualize.py` gains six lines (F1) and `viz/report_figures.py` three (F6, F11). No page
+cites a line of either file that moves. One comment in `scripts/doc_gates.d/90_claim_artifacts.sh` named
+`report_figures.py:806` and `:807` (the bracket comment and the "ILLUSTRATIVE, not measured" comment of the TR-4
+figure); it now names `:808` and `:809`, where those two comments now stand. Older entries of this ledger that cite
+lines of these files are records of their day and are not changed.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No figure is redrawn and
+no committed image or page is regenerated: the text the generators draw changes only in F1's subtitle and legend and
+F4's title and heading. No line is added to or removed from any page. No dated note is put on any page; this entry
+is the record.
+
+**Tests.** `TestVizPySweepF1ToF11` is new. It pins each new text once in its file and requires each withdrawn text to
+occur nowhere in it, pins the TR-4 alt-text line with the line above and below, and pins this entry and its HISTORY.md
+section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the
+parent tree. `TestBatchG5a` pinned F10's old clause on viz_graphs.md ("a gap in telemetry alone would also be drawn as
+downtime"); its needle now reads "would also have been drawn as downtime".
+
+Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`). Built in a
+Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

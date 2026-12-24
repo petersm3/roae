@@ -15049,3 +15049,18 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
   fingerprinted input. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
   OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the figure generators' titles, comments and checks brought into line with what they draw (viz/visualize.py, viz/report_figures.py, TR-4, viz_graphs.md)
+
+- **Figure generator sweep (CX-37M-A).** Claude Fable 5.2 read the three figure generators word for word and
+  recomputed every number a committed report figure states; all match. The adjacency figure's title in
+  `viz/visualize.py` showed a reservoir sample as the number of solutions; it now says "subsampled from" as the other
+  three titles do, and its legend counts say they count plotted points. The docstrings no longer say PCA uses all
+  records of a file larger than the 1,000,000-record sample. The telemetry viewer is titled "Campaign telemetry", not
+  "560T re-run telemetry". In `viz/report_figures.py`, four comments and the docstring's figure list were corrected,
+  and two checks now tie typed label numbers to the constants that make them. TR-4's figure alt text now quotes the
+  label the image carries, and an archived telemetry page speaks of its old renderer in the past tense.
+- **Tests.** `TestVizPySweepF1ToF11` pins the changed texts, the absence of each withdrawn text, the ledger entry and
+  this section. It fails on the parent tree. `TestBatchG5a`'s viz_graphs.md needle follows F10's new wording.
+- No figure is redrawn. No canonical sha, count, verdict or theorem changed. Found and worded by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

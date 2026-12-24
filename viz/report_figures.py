@@ -26,6 +26,7 @@ Figures produced (PNG + SVG, written to CWD — run from reports/figures/):
   fig_tr12_kc_spectrum          — V3 rank spectrum               (viz/viz_kc_spectrum.md)
   fig_tr12_kc_shells            — V4 King Wen's shells           (viz/viz_kc_shells.md)
   fig_tr12_kc_grammar           — V5 transition grammar          (viz/viz_kc_grammar.md)
+  viz_scale                     — the scale figure: three canonical counts against exact N (viz/viz_scale.md)
 
 The five TR-12 figures are TSV-in/figure-out, no analysis logic here: V1/V2/V5 read what `solve.py --atlas-queries ATLAS.json --atlas-out DIR` writes,
 V4 needs `--atlas-q3-trace TRACE` added to that call, V3 needs the separate `solve.py --v3-spectrum GRID OUT` join (Q-699, V3A-140#3,
@@ -716,8 +717,8 @@ def fig_tr5_orbit_collapse():
 
 
 # ---------------------------------------------------------------------------
-# TR-4 §5 — boundary-information curve S(k) with the band extrapolating to one surviving
-# pair-ordering class (NOT to one ordering — see NOTE 2026-09-19 in the function)
+# TR-4 §5 — boundary-information curve S(k), with the k = 14 scale marker and the reachable floor of
+# one surviving pair-ordering class (NOT one ordering — see NOTE 2026-09-19 in the function)
 # ---------------------------------------------------------------------------
 def fig_tr4_boundary_information():
     # Data: TR4_SIZE_OF_THE_SPACE.md §5 (pinned Knuth walks, 2e9 probes/prefix, rel. err <= 10%):
@@ -775,6 +776,7 @@ def fig_tr4_boundary_information():
     FIBER = 1720320            # KW's C4-oriented orientation fibre — survives ALL 31 pair pins
     S_class = FIBER / N_total  # 1.29e-32: the floor pair-level boundaries can actually reach
     S_oriented = 1.0 / N_total # 7.53e-39: one ORIENTED ordering — NOT reachable at any k
+    _require((f"{S_class:.2e}", f"{S_oriented:.2e}", f"{math.log2(FIBER):.2f}") == ("1.29e-32", "7.53e-39", "20.71"), "floor and oriented-level labels")
 
     # Q-889 (2026-09-28): 8.2 in tall, not 7. The legend moved below the axes and the y range grew by
     # two decades; at 7 in each decade shrank from ~21 px to ~18 px and the fixed-height ORIENTED
@@ -1055,7 +1057,7 @@ def fig_tr3_campaign_timeline():
 # that choice is NOT repeated here — it belongs to the spec page, which asked
 # that the drafter state it "in the page, not in the image", and this comment
 # was the one place it had been left instead. See viz_scale.md §"Decided at
-# drafting — axis treatment". The `assert` on `decades` below is that decision
+# drafting — axis treatment". The `_require` on `decades` below is that decision
 # made enforceable; keep the two in sync via the page, not by editing this line.
 # ---------------------------------------------------------------------------
 SCALE_INPUTS = os.path.join(_REPO_ROOT, "viz", "viz_scale_inputs.tsv")
@@ -1139,6 +1141,7 @@ def fig_viz_scale():
     # The gap, from the published constants alone: N / (deepest measured slice).
     decades = math.log10(N) - math.log10(SCALES[-1][1])
     _require(28.5 < decades < 29.5, "viz_scale.md: the line sits ~29 decades up")
+    _require((f"{N:.3e}", f"{SCALES[-1][1]:.3e}", f"{N / SCALES[-1][1]:.2e}") == ("1.097e+39", "1.053e+10", "1.04e+29"), "gap label: '1.097×10³⁹ / 1.053×10¹⁰ ≈ 1.04×10²⁹'")
     # VIZ1 F11/F12 (2026-09-26): the embedded caption now names the two COUNTING UNITS and states
     # the extrapolation's premise. Its numbers are static text, so they are recomputed here from
     # the constants above and asserted, and a changed constant cannot leave the caption behind.
@@ -1171,7 +1174,7 @@ def fig_viz_scale():
             label=f"three-run power-law fit (α ≈ {alpha:.2f})")
     for b, r, lab, sh in zip(budgets, records, [s[2] for s in SCALES], [s[3] for s in SCALES]):
         # ABOVE-right, not below. At (13, -30) the label is thrown downward into the x-axis
-        # tick labels: measured on the first render, `0c0f687c` crossed the 10^9 tick and
+        # tick labels: measured on the first render, `0c0fe37c` crossed the 10^9 tick and
         # `915abf30` was struck through by the axis line. The band between the points and the
         # N line is empty, so upward is free.
         ax.annotate(f"{lab}\n{r:,.0f}\nsha {sh}…", (b, r), textcoords="offset points",
@@ -3267,7 +3270,7 @@ def main(argv):
     fig_tr4_boundary_information()
     fig_tr1_rules_tradeoff()
     fig_tr3_campaign_timeline()
-    # The scale figure (viz/viz_scale.md) needs no data file at all.
+    # The scale figure (viz/viz_scale.md) reads viz/viz_scale_inputs.tsv, checked against the registry.
     fig_viz_scale()
     # The narrative document's two figures (viz/archive/viz_narrative.md) are HELD and not
     # committed, so they are opt-in (Q-862). N-1 needs no data file; N-2 reads the published

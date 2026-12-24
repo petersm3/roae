@@ -35,7 +35,7 @@ trajectory" for the full analysis, and [`../../documentation/CANONICAL_HASHES.md
 
 Sampled at a 5-minute cadence across the from-scratch 560T re-run (1,254 samples, **7 real Spot
 evictions / 8 resume segments**). These are *how the run executed* — archived outputs of `telemetry.csv`, which is **not distributed**
-(neither are its `telemetry_meta.txt` / `VIZ_*` settings), so these panels cannot be regenerated from this repository (Q-897, 2026-09-28; this read "reproduced from the preserved `telemetry.csv`"). Grey bands mark intervals the renderer treats as VM-off: it draws every gap of more than 15 minutes between samples as an eviction, so a gap in telemetry alone would also be drawn as downtime; boot-id keys each resume segment.
+(neither are its `telemetry_meta.txt` / `VIZ_*` settings), so these panels cannot be regenerated from this repository (Q-897, 2026-09-28; this read "reproduced from the preserved `telemetry.csv`"). Grey bands mark intervals the renderer of these archived panels treated as VM-off: it drew every gap of more than 15 minutes between samples as an eviction, so a gap in telemetry alone would also have been drawn as downtime (today's `visualize.py` needs a resume boundary across the gap); boot-id keys each resume segment.
 The archived titles include the historical host label (a VM size name, not a cloud identifier); axes report the physical quantities described below.
 
 ### Compute & progress
