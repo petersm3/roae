@@ -1,4 +1,4 @@
 # Recorded by scripts/tr12_repro_gate.sh --stamp. Proves the committed tree REPRODUCED,
 # not merely that it was committed. Re-stamp in the SAME commit as any solve.c,
 # tr12_repro.sh or expected-block change, or --check will correctly report NO.
-fingerprint=d3cc78475c48d4ce611a4f2d9ad82687203672732ef5543310fa448fc253c1e2
+fingerprint=86c59b788c0e96195a7937ee4f0fda8f6290ea73da91ecf2dc8752f6be775fe9

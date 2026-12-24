@@ -15013,3 +15013,14 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No page, number, count, canonical sha, verdict, theorem or gate changed. Raised by Claude Fable 5.2
   (`claude-fable-5-2`); measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-24 — `solve.py --tr8-dof-merge` refuses a shard field that is not an integer
+
+- **Shard id type-checked (Q-1378, CX-37L-X).** A shard file whose `shard` field was a JSON object or array stopped
+  `--tr8-dof-merge` with a `TypeError` traceback; `3.0` was taken as shard 3 and `true` as shard 1. Each is now
+  refused in the mode's existing words, rc 1. A valid shard file merges as before.
+- **Tests.** `TestQ1378Tr8MergeShardFieldIsAnInteger` tries the four shapes and a control. It fails on the parent
+  tree. No line of `solve.py` moves.
+- No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `solve.py` and
+  `tests.py` are fingerprinted inputs. Found by Claude Fable 5.2 (`claude-fable-5-2`), after OpenAI Codex's final
+  review (F12-005#4); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

@@ -998,8 +998,8 @@ def tr8_dof_merge(out_dir, quiet=False, replicate=None):
             hits = {int(k): [0] * len(v) for k, v in d_hits.items()}
         elif d_header != header:
             raise SystemExit("%s carries a different run header — refusing to merge" % name)
-        if d_shard in seen:
-            raise SystemExit("shard %d appears twice — refusing to merge" % d_shard)
+        if type(d_shard) is not int or d_shard in seen:   # Q-1378 (Fable, Q-1341 D449; Codex F12-005#4): the id must be exactly a JSON integer; an object or array traced back here, 3.0 and true passed as 3 and 1
+            raise SystemExit(("shard %d appears twice — refusing to merge" % d_shard) if type(d_shard) is int else "%s is not a --tr8-dof-shard file (its shard field is %s, not an integer shard id) — refusing to merge" % (spath, repr(d_shard)[:60]))
         seen.add(d_shard); _tr8_shard_shape_check(spath, header, d_hits, d_draws, d_hb)   # G5b
         for k, row in d_hits.items():
             tgt = hits[int(k)]

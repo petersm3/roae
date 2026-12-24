@@ -98972,6 +98972,43 @@ class TestQ1361PerformanceHistoryEditCensus(unittest.TestCase):
 # end class TestQ1361PerformanceHistoryEditCensus
 
 
+
+
+# Neighbour mutants for TestQ1378Tr8MergeShardFieldIsAnInteger, listed before the class (solve.py tr8_dof_merge):
+#   M1 the type test removed (the parent's line): every refusal case fails (two tracebacks, two other refusals).
+#   M2 isinstance(d_shard, int), which lets true through: the true case fails.
+#   M3 integers or floats accepted: the 1.0 and true cases fail.
+#   M4 only objects and arrays refused: the 1.0 and true cases fail.
+#   M5 the duplicate test made first (`d_shard in seen or ...`): the object and array cases fail (traceback).
+#   M6 shard 0 refused as well: the control fails.
+class TestQ1378Tr8MergeShardFieldIsAnInteger(unittest.TestCase):
+    """Q-1378 (Claude Fable 5.2, Q-1341 final read, D449; Codex F12-005#4): `solve.py --tr8-dof-merge` stopped with a
+    TypeError traceback at `d_shard in seen` when a shard file's `shard` field was a JSON object or array, and took
+    3.0 as shard 3 and true as shard 1. Each shape is now refused in the mode's own words, rc 1, as
+    TestMissingInputIsRefusedNotCrashed requires of the mode's other faults (that class's `_check` is used). One shard
+    file of a two-shard run, well formed except for the shard field; the control (shard 0) passes the check and is
+    refused as a partial pool, so a valid id never reaches the new refusal."""
+
+    HEAD = {"n_shards": 2, "k_ladder": [8], "n_pred": 1, "n_pool": 2}
+
+    def _merge(self, value, line_re):
+        import json
+        d = tempfile.mkdtemp(prefix="q1378_")
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "shard_A_0.json"), "w") as fh:
+            json.dump({"header": self.HEAD, "hits": {"8": [0]}, "shard": value, "hb_hits": 0, "draws": 1}, fh)
+        TestMissingInputIsRefusedNotCrashed._check(self, "solve.py", ["--tr8-dof-merge", d], 1, line_re)
+
+    def test_each_shape_is_refused_in_the_modes_words(self):
+        for value, shown in (({"a": [1]}, "{'a': [1]}"), ([3], "[3]"), (1.0, "1.0"), (True, "True")):
+            with self.subTest(shard=value):
+                self._merge(value, r".*shard_A_0\.json is not a --tr8-dof-shard file \(its shard field is %s, not an "
+                                   r"integer shard id\) — refusing to merge" % re.escape(shown))
+
+    def test_an_integer_id_passes_the_check(self):
+        self._merge(0, r"shard\(s\) \[1\] missing from .* — refusing to merge a partial pool")
+# end class TestQ1378Tr8MergeShardFieldIsAnInteger (Q-1378)
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

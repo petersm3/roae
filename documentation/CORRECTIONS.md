@@ -49792,3 +49792,48 @@ changed, a sentence reworded) are each reported, and the controls are not. The c
 
 Raised by Claude Fable 5.2 (`claude-fable-5-2`); measured and worded in a Claude Opus 5.5 lane (claude-opus-5-5).
 OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-X — `solve.py --tr8-dof-merge` stopped with a `TypeError` traceback when a shard file's `shard` field was a JSON object or array, and took `3.0` as shard 3 and `true` as shard 1; each is now refused in the mode's own words (solve.py; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1378. Claude Fable 5.2 (`claude-fable-5-2`), in its final read of the
+Q-1341 build (item D449), ran the mode at commit `97c1aa71` on a copy of the TR-8 sampler's pool A
+(`runs/20261003_tr8_dof_sampler_35782834/poolA`) with the `shard` field of one shard file changed. With
+`{"a":[1]}` or `[3]` it stopped with rc 1 and a Python traceback (`TypeError: unhashable type`, at the line
+`if d_shard in seen:`, solve.py line 1001). With `3.0` it merged with rc 0, and with `true` it said "shard 1
+appears twice". 34 other faults in the same shard file were refused in the mode's own words. This was the
+remaining leg of OpenAI Codex (gpt-6-astra), final review, finding F12-005#4.
+
+- **The claim.** SOLVE_PY_CLI.md lines 1520-1521 say that each of the modes it lists, `--tr8-dof-merge` among them,
+  "now refuses in its own existing vocabulary", and solve.py's comment on this mode says its refusals are one
+  `SystemExit` message on stderr with rc 1. For these four values of the `shard` field that was not true: two
+  were a traceback, and two were taken as the integer Python finds them equal to.
+- **The fix.** The line that tests for a duplicate id now first refuses a `shard` value whose type is not `int`: an
+  object, an array, a number with a fraction or exponent, a string, `null`, and `true` or `false` (Python's `bool`
+  is a kind of `int`; the check is on the exact type, so it is refused too). The type is tested before the duplicate
+  test, so an unhashable value never reaches it. The refusal is the mode's existing one: `PATH is not a
+  --tr8-dof-shard file (its shard field is VALUE, not an integer shard id) — refusing to merge`, rc 1, where VALUE
+  is the value as Python prints it (`repr`), cut at 60 characters. An integer outside 0..n_shards-1 was already
+  refused after the loop, by the existing checks for a missing shard and for a shard outside the declared range;
+  they are unchanged. The change rewrites two lines and adds none, so no line citation into solve.py moves.
+- **The pages.** None changes. The `--tr8-dof-merge` row of SOLVE_PY_CLI.md's table (line 1534) gives the
+  refusals as examples of one shape, `PATH is not a --tr8-dof-shard file (…) — refusing to merge` among them, and
+  the new refusal has that shape. With this fix the sentence at lines 1520-1521 is true of this mode again.
+- **Tests.** `TestQ1378Tr8MergeShardFieldIsAnInteger` is new (2 tests), and uses the check of
+  `TestMissingInputIsRefusedNotCrashed`: no traceback, the exit code, and one whole line of output. It writes one
+  shard file of a two-shard run, well formed except for the `shard` field, and requires the refusal above and rc 1
+  for `{"a": [1]}`, `[3]`, `1.0` and `true`. As a control, the same file with `shard` 0 must pass the check and be
+  refused as a partial pool (shard 1 missing). On the parent tree all four refusal cases fail and the control
+  passes. Six neighbour mutants of the changed line were each shown to fail the class: the type test removed;
+  `isinstance(d_shard, int)`, which lets `true` through; integers or floats accepted; only objects and arrays
+  refused; the duplicate test made first; and a test that also refuses shard 0.
+
+**Not checked here.** Fable's read also asked that other modes be swept for nested faults of the same kind
+(`--compute-stats`, the `--branch-yield-*` modes, `--keystone-analysis`, `--compare-depth-profile`,
+`--h2-verify`, `--h2-mass`). That sweep is not part of this change.
+
+**Not changed.** No published number, count, canonical sha, verdict or theorem. A valid shard file merges
+exactly as before.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
+fix; the first charge is OpenAI Codex's (gpt-6-astra, final review, F12-005#4). Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change.
