@@ -3078,3 +3078,12 @@ record that `check` refuses. `check` does not compare `PYDEPS` with the pushing 
 |---|---|---|
 | `ROAE_TESTS_PYDEPS` | `tests.py`, stderr, before the first test (Q-1157) | `matplotlib=<v>,numpy=<v>,pyarrow=<v>,sklearn=<v>`, each `<v>` the installed version (characters outside `[A-Za-z0-9.]` mapped to `_`; `unknown` if there is none, or if the metadata gives the word `MISSING`) or `MISSING` |
 | `PREPUSH_RECORD_WHY=pydeps-missing` | `prepush_verdict_record.sh check` (Q-1157) | the record's `PYDEPS` names a module as `MISSING` |
+
+## Verdict tokens added 2026-12-23 (Q-1173)
+
+These rows extend the verdict-token table above. They sit at the end of the page so that no existing line moves.
+
+| token | emitter | values, and what the verdict rests on |
+|---|---|---|
+| `ENTRY_EXIT_KERNEL` | `scripts/entry_exit_kernel_run.sh [workdir]` (run by hand; not part of `verify_all.sh`, the hooks or the test suite) | `PASS` \| `FAIL` \| `SKIP`; exit 0 / 1 / 2. The last line starts with the token and carries fields after it, so match the prefix: `ENTRY_EXIT_KERNEL=PASS entry=200064 exit=191616 blind=26112 …`, `ENTRY_EXIT_KERNEL=FAIL leg=<leg> …` with the leg one of `USAGE`, `LAYOUT`, `WORKDIR`, `TOOLCHAIN`, `MEMORY`, `BASE`, `MODULE`, `STATEMENTS`, `CENSUS`, or `ENTRY_EXIT_KERNEL=SKIP reason=no_lean` \| `reason=memory …`. A skip is not a pass. Q-1173: the opt-in Lean kernel check of `lean/RungEntryExit.lean.optin`; [lean/README.md](../lean/README.md), section "RungEntryExit.lean.optin", says what PASS rests on |
+| `Q1173_PUBLIC_KILL` | `scripts/q1173_entry_exit_kill_check.sh CLONE COMMIT WORKDIR [identity]` (run by hand; not a test in the suite) | `PASS` \| `FAIL(<the failed checks>)`, the last line; rc 0 only on `PASS`. Q-1173: builds `solve.c` and a scratch copy with the two class reads of `f1c5_gather_entries` exchanged, and requires the totals 200,064 and 191,616 for rung 9 with budget (2,3,2,1,1), a failing transition oracle on the edited copy and two tests that fail on it, with the exit status of every run. It records a measurement on a modified build that is not shipped. With the fourth argument `identity` it is its own negative control and must end `FAIL`; any other fourth argument, or a wrong number of arguments, ends `FAIL(...)` with rc 2 |

@@ -4015,6 +4015,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-37eaeb7e	2026-12-24	C3	corrections	git	1a7796f8	-	Q-1222: _q918_build returns compiler output that is not UTF-8 instead of raising; the HISTORY.md section, the regenerated files and the TR-12 stamp
 GIT-6094d9e	2026-12-24	C3	corrections	git	bd29e05b	-	Q-1157: a record host missing numpy, pyarrow, scikit-learn or matplotlib gets one named refusal, not unlisted skips
 GIT-be76d88	2026-12-24	C3	corrections	git	94d07ed2	-	Q-1139: tests that could not fail now fail on their audit mutants; the solutions.bin fiber test always runs
 GIT-a706d2	2026-12-24	C3	corrections	git	4c119d6c	-	Certified-count scripts: a resumed ledger keeps its mode, no PASS on no pieces, the n=12 lean runner finishes a retry and ends its tools on SIGTERM (CX-37M-O)

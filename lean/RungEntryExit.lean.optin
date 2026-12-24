@@ -1,0 +1,1265 @@
+-- https://github.com/petersm3/roae
+-- Developed with AI assistance (Claude, Anthropic)
+/-
+  RungEntryExit — entry or exit: which hexagram of the next pair a boundary distance is
+  read to, and when a count can tell the two rules apart.
+
+  OPT-IN. This file imports `RungAnchors.lean`. The modules of this directory import
+  nothing and `reports/certificates/verify_all.sh` checks each one alone, so this file is
+  not one of them and that script does not read it. Its name does not end in `.lean`, so
+  no `lean/*.lean` loop picks it up. Run it with `bash scripts/entry_exit_kernel_run.sh`,
+  which copies it beside `RungAnchors.lean` under the name `RungEntryExit.lean`, compiles
+  both and checks the output.
+
+  THE TWO RULES. In a sequence 63, 0, e1, x1, e2, x2, … each pair is placed entry first,
+  exit second. The boundary distance that C2 and C5 test runs from the exit of one pair to
+  the ENTRY of the next (`boundaries`, `validSeq` of `RungAnchors.lean`; this is the rule
+  of `solve.c`, `f1c5_gather_entries`). The WRONG rule studied here reads it to the EXIT
+  of the next pair instead (`boundariesX`, `validSeqX`). Everything else is the same.
+
+  REVERSAL PAIRS. A reversal pair is two different hexagrams that are each other's bit
+  reversal. Four King Wen pairs are not reversal pairs: in pairs 0, 13, 14 and 30 a
+  hexagram that is its own reversal is paired with its complement.
+
+  WHAT IS PROVED.
+  (1) BLIND ON REVERSAL PAIRS, FOR EVERY SIZE AND EVERY BUDGET. If every hexagram of a pair
+      list differs from its own bit reversal, the two rules accept the same number of
+      orderings. This is stated in two forms. As a transfer: a count N proved for one rule
+      holds for the other (`exit_blind_card`, `entry_blind_card`). Outright, for a pair
+      list whose hexagrams are distinct: there is a duplicate-free list of exactly the
+      orderings the entry rule accepts and one of exactly those the exit rule accepts,
+      and the two have the same length (`exit_blind_equal`). For completions from any last
+      hexagram, under any test of the distance list, one direction is stated: a count
+      proved for the entry rule holds for the exit rule (`exit_blind_completions`; see
+      its note on whole pairs). The proof is a bijection: swap the two hexagrams of every
+      other pair (`flipP`). No ordering is enumerated and no count is evaluated; the proof
+      rests on two finite facts about six-bit numbers that the kernel evaluates
+      (`rev6_rev6`, `ham_rev6`; `exit_blind_equal` also checks by `decide` that 63 ≠ 0 and
+      that 63 and 0 are their own reversals). So neither number, taken on
+      such a pair list, can show that the wrong rule is in use. Consequences stated for
+      rungs 3, 4, 6 and 7 with their derived budgets: `rung3_exit_card` …
+      `rung7_exit_card`; at rung 6 the kernel also evaluates the wrong rule's counter and
+      gets the same 1,920 (`rung6_exit_cnt`).
+  (2) WHICH PAIRS ARE NOT REVERSAL PAIRS: of the 32 King Wen pairs, pairs 0, 13, 14 and 30
+      and no others (`kw_pair_kinds`: in those four the first hexagram is its own reversal
+      and the second is its complement; in every other pair the first is not its own
+      reversal and the second is its reversal. `non_reversal_pairs` lists the four). So (1)
+      holds for every list of pair indices below 32 without those four
+      (`reversal_only_of_pairs`, `exit_blind_pairs`), the lists of rungs 10 and 12 among
+      them (`rung10_reversal_only`, `rung12_reversal_only`). Rung 9 holds 13, 14 and 30
+      (`rung9_non_reversal_hex`).
+  (3) THE RULES CAN DIFFER WHEN SUCH A PAIR IS PRESENT. Two examples:
+      * Pairs 1, 2, 13 with budget (0,0,0,3,0): exactly 8 orderings under the entry rule
+        and exactly 4 under the exit rule (`small_entry_card`, `small_exit_card`), and one
+        written-out ordering of those hexagrams that the entry rule accepts and the exit
+        rule refuses (`small_witness`).
+      * Rung 9 with budget (2,3,2,1,1): exactly 200,064 orderings under the entry rule and
+        exactly 191,616 under the exit rule (`rung9_alt_card`, `rung9_alt_exit_card`).
+  (4) AND THEY NEED NOT. Two examples:
+      * Rung 9 with its own budget (2,5,0,2,0): the totals agree, the accepted orderings
+        do not (`rung9_witness`). The exit rule also gives exactly 26,112
+        (`rung9_exit_card`), the number `rung9_card` of `RungAnchors.lean` proves for the
+        entry rule.
+      * Pairs 13, 14 with budget (0,1,0,1,0): the accepted orderings themselves agree.
+        The entry rule accepts exactly 4 (`pairs13_14_entry_card`), and on every ordering
+        of the six hexagrams the two rules give the same answer
+        (`pairs13_14_same_orderings`).
+  Counts are stated as in `RungAnchors.lean`: a duplicate-free list whose members are
+  exactly the orderings that pass, and its length.
+
+  HOW. (1) is structural apart from those finite facts. For (3) and (4) the entry-rule
+  counts use `cntValid` and `valid_card` of `RungAnchors.lean`. The exit-rule counts use
+  a second state machine, `stepX`, run by the same proved counter (`cntH`, `cntH_eq`,
+  `cntZ_eq`, `mem_sel_fold` are imported, not copied). `finX_foldl` says what its fold
+  accepts: C1, and the boundary machine accepts the wrong rule's distances.
+  `validSeqX_open` and `bacc_c5` identify that with `validSeqX`, and `card_of_cntX`
+  (`validX_card`) turns the counter's value into a cardinality. At rung 9 those
+  hexagram-by-hexagram counters would need about 16 GB for budget (2,3,2,1,1), so §B2
+  defines a counter that places a whole pair per step, for either rule (`cntT`), and
+  proves it equal to them (`cntZ_pairsT`, `cntValid_eq_cntT`, `cntValidX_eq_cntT`:
+  structural). The kernel evaluates the counters by `decide +kernel`. No `native_decide`,
+  no `sorry`, no `axiom`.
+
+  SCOPE — READ BEFORE CITING.
+  * This is a statement about SEQUENCES AND THEIR COUNTS, from the constraint predicates.
+    It is not a statement about `solve.c`. Nothing here proves that a `solve.c` whose
+    kernel reads the class to the exit computes the exit-rule count. Outside Lean, and
+    not checked by this file: `solve --f1-exact-c1c2c4c5 --f1-pairs 9 --f1-b0 2,3,2,1,1`
+    prints the total 200,064. The number 191,616 was measured on a modified build, not
+    shipped: `solve.c` with the two class reads of `f1c5_gather_entries` exchanged prints
+    it for the same command. `scripts/q1173_entry_exit_kill_check.sh` makes that edit in a
+    scratch copy, builds both programs and requires both numbers, so the measurement can
+    be repeated.
+  * The counts are totals over whole sequences. The enumerator's per-state tables (its
+    f values) are not modelled in this directory. `exit_blind_completions` is the nearest
+    statement: completions of a given set of hexagrams from a given last hexagram, with
+    no symmetry quotient.
+  * Every count evaluated here is of the f-type system (C1 ∩ C2 ∩ C4 ∩ C5). Some general
+    statements are wider, and are proved, not evaluated: `exit_blind_completions` (any
+    test of the distance list) and the counter bridges `finX_foldl`, `card_of_cntX` and
+    `cntZ_pairsT` (any boundary machine; `cntZ_pairsT` for any choice of the measured
+    hexagram). No count is evaluated for any other system.
+  * (1) needs every pair of the list to be a reversal pair. It says nothing about a list
+    that holds pair 13, 14 or 30; (3) and (4) show by example that the two rules may
+    differ or agree there.
+  * Everything in the SCOPE section of `RungAnchors.lean` applies: `c2ok` is between-pair
+    only; which orbits make a rung is typed in; the King Wen sequence is typed in. The
+    pair lists 1, 2, 13 of (3) and 13, 14 of (4) are not orbit unions and not rungs.
+  * Same author as the enumerator: not an independent party.
+  * The proofs do not rely on how the kernel evaluates, but the cost does: the counters
+    are affordable because this kernel evaluates a repeated subterm once.
+
+  COST (measured 2026-12-23, Lean 4.31.0, x86-64, 32 cores, 125 GB): about 55 seconds
+  and 4.6 GB resident for this file, after `RungAnchors.lean` itself (about 2 minutes,
+  5.7 GB).
+-/
+import RungAnchors
+
+namespace RungAnchors
+
+/- ------------------ §A the exit rule ------------------ -/
+
+/-- the n distances of the WRONG rule: from the exit of slot i to the EXIT of slot i+1
+    (`boundaries` reads to the entry, position 2i+2). -/
+def boundariesX (n : Nat) (l : List Nat) : List Nat :=
+  (List.range n).map fun i => ham (l.getD (2*i+1) 99) (l.getD (2*i+3) 99)
+
+/-- validity under the wrong rule: `validSeq` with `boundariesX` in place of `boundaries`
+    in C2 and in C5. -/
+def validSeqX (n : Nat) (b0 : List Nat) (l : List Nat) : Bool :=
+  c1ok n l && c4ok l && (boundariesX n l).all (· != 5) && classCounts (boundariesX n l) == b0
+
+/-- the wrong rule's distances of a list of whole pairs entered from exit `e`
+    (`bdFrom` takes `ham e c`). -/
+def bdFromX : Nat → List Nat → List Nat
+  | e, _ :: d :: t => ham e d :: bdFromX d t
+  | _, _ => []
+
+/-- C2 and C5 as one test of a distance list. -/
+def acc5 (b0 : List Nat) (t : List Nat) : Bool := t.all (· != 5) && classCounts t == b0
+
+theorem boundariesX_cons2 (n a b c d : Nat) (t : List Nat) :
+    boundariesX (n+1) (a :: b :: c :: d :: t) = ham b d :: boundariesX n (c :: d :: t) := by
+  unfold boundariesX
+  rw [map_range_succ] <;> rfl
+
+/-- the wrong rule's distances by positions are its distances by pairs. -/
+theorem boundariesX_eq_bdFromX : ∀ (n a b : Nat) (w : List Nat), w.length = 2*n →
+    boundariesX n (a :: b :: w) = bdFromX b w
+  | 0, a, b, w, h => by
+      have hw : w = [] := List.eq_nil_of_length_eq_zero h
+      subst hw
+      rfl
+  | n+1, a, b, w, h => by
+      match w, h with
+      | [], h => simp at h <;> omega
+      | [_], h => simp at h <;> omega
+      | c :: d :: t, h =>
+        have ht : t.length = 2*n := by simp at h; omega
+        rw [boundariesX_cons2, boundariesX_eq_bdFromX n c d t ht] <;> rfl
+
+/-- the entry rule on the opening pair followed by n pairs, for any budget list. -/
+theorem validSeq_open_acc (n : Nat) (b0 w : List Nat) (h : w.length = 2*n) :
+    validSeq n b0 (63 :: 0 :: w) = (c1l w && acc5 b0 (bdFrom 0 w)) := by
+  unfold validSeq acc5
+  rw [c1ok_open n w h, c4ok_open, c2ok_open n w h, c5ok_open n _ w h, Bool.and_true,
+    Bool.and_assoc]
+
+/-- the exit rule on the opening pair followed by n pairs, for any budget list. -/
+theorem validSeqX_open_acc (n : Nat) (b0 w : List Nat) (h : w.length = 2*n) :
+    validSeqX n b0 (63 :: 0 :: w) = (c1l w && acc5 b0 (bdFromX 0 w)) := by
+  unfold validSeqX acc5
+  rw [c1ok_open n w h, c4ok_open, boundariesX_eq_bdFromX n 63 0 w h, Bool.and_true,
+    Bool.and_assoc]
+
+theorem validSeqX_c4 (n : Nat) (b0 l : List Nat) (h : validSeqX n b0 l = true) :
+    c4ok l = true := by
+  simp only [validSeqX, Bool.and_eq_true] at h
+  exact h.1.1.2
+
+theorem validSeqX_c1_c4 (n : Nat) (b0 l : List Nat) (h : validSeqX n b0 l = true) :
+    c1ok n l = true ∧ c4ok l = true := by
+  simp only [validSeqX, Bool.and_eq_true] at h
+  exact ⟨h.1.1.1, h.1.1.2⟩
+
+/- ------------------ §B the exit rule as a state machine ------------------
+
+   `stepW` of `RungAnchors.lean` §8 passes a distance to the boundary machine when a
+   hexagram x ENTERS a pair: the distance from the last exit to x. `stepX` passes, at the
+   same moment, the distance from the last exit to the PARTNER of x, which is the hexagram
+   C1 forces into the exit position. That is the only difference. State type, final test,
+   alive test and hint are those of §8, the state normaliser `normW` is §9's, and the
+   counter is the same `cntH`. -/
+
+def stepX {β : Type} (bstep : Nat → β → Option β) (s : WSt β) (x : Nat) : WSt β :=
+  match s with
+  | none => none
+  | some (none, last, b) =>
+      match bstep (ham last (partner x)) b with
+      | some b' => some (some x, last, b')
+      | none => none
+  | some (some a, _, b) => if x == partner a then some (none, x, b) else none
+
+theorem hintX_sound {β : Type} (bstep : Nat → β → Option β) (s : WSt β) (p x : Nat)
+    (h : hintW s = some p) (hx : x ≠ p) : aliveW (stepX bstep s x) = false := by
+  match s, h with
+  | none, h => simp [hintW] at h
+  | some (none, _, _), h => simp [hintW] at h
+  | some (some a, l, b), h =>
+      have hp : partner a = p := by simpa [hintW] using h
+      subst hp
+      simp [stepX, aliveW, hx]
+
+theorem stepX_alive {β : Type} (bstep : Nat → β → Option β) (s : WSt β) (x : Nat)
+    (h : aliveW (stepX bstep s x) = true) : aliveW s = true := by
+  cases s with
+  | none => simp [stepX, aliveW] at h
+  | some v => rfl
+
+theorem foldl_stepX_none {β : Type} (bstep : Nat → β → Option β) :
+    ∀ l : List Nat, l.foldl (stepX bstep) none = none
+  | [] => rfl
+  | _ :: l => foldl_stepX_none bstep l
+
+/-- **what the exit-rule fold accepts.** On a list of 2m hexagrams it ends in an accepting
+    state exactly when the list satisfies C1 and the wrong rule's distances are accepted
+    by the boundary machine. -/
+theorem finX_foldl {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool) :
+    ∀ (m : Nat) (w : List Nat) (last : Nat) (b : β), w.length = 2*m →
+      finW bfin (w.foldl (stepX bstep) (some (none, last, b)))
+        = (c1l w && bacc bstep bfin b (bdFromX last w))
+  | 0, w, last, b, h => by
+      have hw : w = [] := List.eq_nil_of_length_eq_zero h
+      subst hw
+      rfl
+  | m+1, w, last, b, h => by
+      match w, h with
+      | [], h => simp at h <;> omega
+      | [_], h => simp at h <;> omega
+      | x :: y :: t, h =>
+        have ht : t.length = 2*m := by simp at h; omega
+        have ih := fun (b' : β) => finX_foldl bstep bfin m t y b' ht
+        show finW bfin
+              (t.foldl (stepX bstep) (stepX bstep (stepX bstep (some (none, last, b)) x) y))
+            = ((y == partner x && c1l t) &&
+                match bstep (ham last y) b with
+                | some b' => bacc bstep bfin b' (bdFromX y t)
+                | none => false)
+        cases hy : (y == partner x) with
+        | false =>
+            have e : stepX bstep (stepX bstep (some (none, last, b)) x) y = none := by
+              cases hb : bstep (ham last (partner x)) b with
+              | none => simp [stepX, hb]
+              | some b' => simp [stepX, hb, hy]
+            rw [e, foldl_stepX_none]
+            simp [finW]
+        | true =>
+            have hyx : y = partner x := eq_of_beq hy
+            subst hyx
+            cases hb : bstep (ham last (partner x)) b with
+            | none =>
+                have e : stepX bstep (stepX bstep (some (none, last, b)) x) (partner x)
+                    = none := by
+                  simp [stepX, hb]
+                rw [e, foldl_stepX_none]
+                simp [finW]
+            | some b' =>
+                have e : stepX bstep (stepX bstep (some (none, last, b)) x) (partner x)
+                    = some (none, partner x, b') := by
+                  simp [stepX, hb]
+                rw [e, ih b']
+                simp
+
+/-- the sequences the exit-rule machine accepts: the opening pair, then an ordering of
+    `xs` that the fold accepts. -/
+def walkSeqsX {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool) (b : β)
+    (xs : List Nat) : List (List Nat) :=
+  ((sel (fun p => aliveW (p.foldl (stepX bstep) (some (none, 0, b)))) xs.length [] xs).filter
+      fun p => finW bfin (p.foldl (stepX bstep) (some (none, 0, b)))).map fun w => 63 :: 0 :: w
+
+/-- their number, computed without building them, when `norm` is an identity wrapper
+    (`∀ s f, norm s f = f s`) and `xs` has no repeated hexagram. No theorem of this file
+    states that equality on its own. `card_of_cntX` uses it for the lists it is about,
+    `rungHex pl` with no repeat, under `hnorm`: the list it exhibits is `walkSeqsX`, and
+    the last step of its proof is this equality. For another `norm`, or a list with a
+    repeat, the value need not be that number. -/
+def cntX {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (b : β) (xs : List Nat) : Nat :=
+  cntH (stepX bstep) (finW bfin) aliveW norm hintW xs.length (some (none, 0, b)) xs
+
+/-- **from an exit-rule count to a cardinality** (`card_of_cntW` for `stepX`). -/
+theorem card_of_cntX {β : Type} (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s) (b : β)
+    (n : Nat) (pl : List Nat) (P : List Nat → Bool)
+    (hP : ∀ w, w.length = 2*n → P (63 :: 0 :: w) = (c1l w && bacc bstep bfin b (bdFromX 0 w)))
+    (hP4 : ∀ l, P l = true → c4ok l = true)
+    (hlen : (rungHex pl).length = 2*n) (hnd : (rungHex pl).Nodup)
+    (N : Nat) (hc : cntX bstep bfin norm b (rungHex pl) = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ P l = true)) ∧ L.length = N := by
+  refine ⟨walkSeqsX bstep bfin b (rungHex pl), ?_, ?_, ?_⟩
+  · exact nodup_map_open _
+      (List.Pairwise.sublist List.filter_sublist (sel_nodup _ _ [] (rungHex pl) hnd))
+  · intro l
+    unfold walkSeqsX
+    rw [List.mem_map]
+    constructor
+    · rintro ⟨w, hw, rfl⟩
+      obtain ⟨hp, hf⟩ := (mem_sel_fold (stepX bstep) (finW bfin) aliveW (stepX_alive bstep)
+        (finW_alive bfin) (some (none, 0, b)) (rungHex pl) w).mp hw
+      have hwl : w.length = 2*n := hp.length_eq.trans hlen
+      refine ⟨(hp.cons 0).cons 63, ?_⟩
+      rw [hP w hwl, ← finX_foldl bstep bfin n w 0 b hwl]
+      exact hf
+    · rintro ⟨hp, hPl⟩
+      obtain ⟨w, rfl⟩ := c4ok_shape l (hP4 l hPl)
+      have hp0 : (63 :: 0 :: w).Perm (63 :: 0 :: rungHex pl) := hp
+      have hp' : w.Perm (rungHex pl) := List.Perm.cons_inv (List.Perm.cons_inv hp0)
+      have hwl : w.length = 2*n := hp'.length_eq.trans hlen
+      refine ⟨w, ?_, rfl⟩
+      refine (mem_sel_fold (stepX bstep) (finW bfin) aliveW (stepX_alive bstep)
+        (finW_alive bfin) (some (none, 0, b)) (rungHex pl) w).mpr ⟨hp', ?_⟩
+      rw [finX_foldl bstep bfin n w 0 b hwl, ← hP w hwl]
+      exact hPl
+  · have h1 := cntH_eq (stepX bstep) (finW bfin) aliveW norm hintW hnorm (hintX_sound bstep)
+      (rungHex pl).length (some (none, 0, b)) (rungHex pl) hnd
+    have h2 := cntZ_eq (stepX bstep) (finW bfin) aliveW norm hnorm (some (none, 0, b))
+      (rungHex pl).length [] (rungHex pl) hnd
+    unfold walkSeqsX
+    rw [List.length_map, ← hc]
+    exact (h1.trans h2).symm
+
+/-- the exit rule, on the opening pair followed by n pairs, is "C1 and the budget machine
+    accepts the wrong rule's distances". -/
+theorem validSeqX_open (n : Nat) (b1 b2 b3 b4 b6 : Nat) (w : List Nat) (h : w.length = 2*n) :
+    validSeqX n [b1, b2, b3, b4, b6] (63 :: 0 :: w)
+      = (c1l w && bacc bC5 bZero (b1, b2, b3, b4, b6) (bdFromX 0 w)) := by
+  rw [validSeqX_open_acc n _ w h, bacc_c5]
+  rfl
+
+/-- the exit-rule counter with the budget machine of `RungAnchors.lean`. -/
+def cntValidX (b : B5) (xs : List Nat) : Nat := cntX bC5 bZero (normW norm5) b xs
+
+/-- **the sequences the exit rule accepts, from the counter** (`valid_card` for `validSeqX`). -/
+theorem validX_card (n : Nat) (pl : List Nat) (b1 b2 b3 b4 b6 N : Nat)
+    (hlen : (rungHex pl).length = 2*n) (hnd : (rungHex pl).Nodup)
+    (hc : cntValidX (b1, b2, b3, b4, b6) (rungHex pl) = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeqX n [b1, b2, b3, b4, b6] l = true)) ∧
+      L.length = N :=
+  card_of_cntX bC5 bZero (normW norm5) (normW_eq norm5 norm5_eq) (b1, b2, b3, b4, b6) n pl
+    (validSeqX n [b1, b2, b3, b4, b6]) (validSeqX_open n b1 b2 b3 b4 b6)
+    (fun l h => validSeqX_c4 n _ l h) hlen hnd N hc
+
+/- ------------------ §B2 a counter that places whole pairs, for either rule ------------------
+
+   The counters above place one hexagram per step, and at rung 9 with budget (2,3,2,1,1)
+   that costs about 16 GB per count. Under C1 the hexagram after an entry is forced, so the
+   walk can be taken a pair at a time. `stepT τ` is the step of §8 with the measured
+   hexagram a parameter: at an entry x the distance runs from the last exit to `τ x`. With
+   τ the identity it is `stepW` (the entry rule); with τ = `partner` it is `stepX` (the
+   exit rule). `cntT τ` chooses one of the remaining pairs and one of its two orientations
+   per step. `cntZ_pairsT` proves, for every τ and every boundary machine, that it equals
+   the hexagram counter on any list of pair codes whose hexagrams are distinct and whose
+   pairs are partner pairs. So one proof serves both rules. -/
+
+def stepT {β : Type} (τ : Nat → Nat) (bstep : Nat → β → Option β) (s : WSt β) (x : Nat) :
+    WSt β :=
+  match s with
+  | none => none
+  | some (none, last, b) =>
+      match bstep (ham last (τ x)) b with
+      | some b' => some (some x, last, b')
+      | none => none
+  | some (some a, _, b) => if x == partner a then some (none, x, b) else none
+
+/-- measured to the entering hexagram itself: the entry rule's step. -/
+theorem stepT_id {β : Type} (bstep : Nat → β → Option β) :
+    stepT (fun x => x) bstep = stepW bstep := by
+  funext s x
+  match s with
+  | none => rfl
+  | some (none, _, _) => rfl
+  | some (some _, _, _) => rfl
+
+/-- measured to the partner of the entering hexagram: the exit rule's step. -/
+theorem stepT_partner {β : Type} (bstep : Nat → β → Option β) :
+    stepT partner bstep = stepX bstep := by
+  funext s x
+  match s with
+  | none => rfl
+  | some (none, _, _) => rfl
+  | some (some _, _, _) => rfl
+
+/-- the hexagrams of a list of pair codes, in order. A pair code is e·64 + x for a pair (e, x). -/
+def hexOfC (cs : List Nat) : List Nat := cs.flatMap fun q => [q / 64, q % 64]
+
+/-- the codes of the King Wen pairs at the listed pair indices. -/
+def codesOf (pl : List Nat) : List Nat := (kwPairs pl).map fun q => q.1 * 64 + q.2
+
+/-- each code holds two different hexagrams that are each other's `partner`. -/
+def goodC (cs : List Nat) : Bool :=
+  cs.all fun q => partner (q / 64) == q % 64 && partner (q % 64) == q / 64 && q / 64 != q % 64
+
+/-- one orientation of one pair: the boundary distance is d, the pair is left by x; `r` is
+    the other pairs. `force` and `forceL` are identities. `normB` is a parameter, and is an
+    identity wrapper only when it satisfies `∀ b f, normB b f = f b`, the hypothesis of
+    `tryT_eq` and `cntZ_pairsT` (`norm5_eq` proves it for `norm5`, the one used below). The
+    wrappers fix the form in which the arguments are written, as in §7 of
+    `RungAnchors.lean`. -/
+def tryT {β : Type} (bstep : Nat → β → Option β) (normB : β → (β → Nat) → Nat)
+    (rec : Nat → β → List Nat → Nat) (d x : Nat) (b : β) (r : List Nat) : Nat :=
+  match bstep d b with
+  | some b' => force x fun x' => normB b' fun b'' => forceL r fun r' => rec x' b'' r'
+  | none => 0
+
+/-- **the pair counter.** For a `normB` that is an identity wrapper (see `tryT`): the number
+    of ways to place the remaining pairs `rem`, each in one of its two orientations, from
+    last exit `last` and boundary state `b`, such that the boundary machine accepts the
+    distances measured to `τ` of each entering hexagram. `k` is the number of pairs still
+    to place. -/
+def cntT {β : Type} (τ : Nat → Nat) (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (normB : β → (β → Nat) → Nat) : Nat → Nat → β → List Nat → Nat
+  | 0, _, b, _ => if bfin b then 1 else 0
+  | k+1, last, b, rem =>
+      goZ (fun q r =>
+            tryT bstep normB (cntT τ bstep bfin normB k) (ham last (τ (q / 64))) (q % 64) b r
+          + tryT bstep normB (cntT τ bstep bfin normB k) (ham last (τ (q % 64))) (q / 64) b r)
+        [] rem
+
+/-- the wrappers of `tryT` change nothing when `normB` is an identity wrapper. -/
+theorem tryT_eq {β : Type} (bstep : Nat → β → Option β) (normB : β → (β → Nat) → Nat)
+    (hB : ∀ b f, normB b f = f b) (rec : Nat → β → List Nat → Nat) (d x : Nat) (b : β)
+    (r : List Nat) :
+    tryT bstep normB rec d x b r =
+      match bstep d b with
+      | some b' => rec x b' r
+      | none => 0 := by
+  unfold tryT
+  cases bstep d b with
+  | none => rfl
+  | some b' => simp only [force_eq, hB, forceL_eq]
+
+theorem hexOfC_cons (c : Nat) (t : List Nat) :
+    hexOfC (c :: t) = c / 64 :: c % 64 :: hexOfC t := rfl
+
+theorem mem_hexOfC (cs : List Nat) (q : Nat) (h : q ∈ cs) :
+    q / 64 ∈ hexOfC cs ∧ q % 64 ∈ hexOfC cs :=
+  ⟨List.mem_flatMap.mpr ⟨q, h, by simp⟩, List.mem_flatMap.mpr ⟨q, h, by simp⟩⟩
+
+/-- a sum over the hexagrams is a sum over the pairs of both members. -/
+theorem sum_hexOfC (G : Nat → Nat) : ∀ cs : List Nat,
+    ((hexOfC cs).map G).sum = (cs.map fun q => G (q / 64) + G (q % 64)).sum
+  | [] => rfl
+  | c :: t => by
+      rw [hexOfC_cons, List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, List.map_cons,
+        List.sum_cons, sum_hexOfC G t, Nat.add_assoc]
+
+/-- removing both hexagrams of a pair, in either order, from the hexagrams of a list of codes
+    removes that pair's code. -/
+theorem hexOfC_erase : ∀ (cs : List Nat) (q : Nat), q ∈ cs → (hexOfC cs).Nodup →
+    q / 64 ≠ q % 64 →
+    ((hexOfC cs).erase (q / 64)).erase (q % 64) = hexOfC (cs.erase q) ∧
+    ((hexOfC cs).erase (q % 64)).erase (q / 64) = hexOfC (cs.erase q)
+  | [], q, h, _, _ => by simp at h
+  | c :: t, q, h, hnd, hne => by
+      rw [hexOfC_cons] at hnd ⊢
+      have h1 := List.nodup_cons.mp hnd
+      have h2 := List.nodup_cons.mp h1.2
+      by_cases hq : c = q
+      · subst hq
+        simp [hne]
+      · have hq' : ¬ q = c := fun e => hq e.symm
+        have hqt : q ∈ t := by
+          cases List.mem_cons.mp h with
+          | inl e => exact absurd e hq'
+          | inr m => exact m
+        obtain ⟨m1, m2⟩ := mem_hexOfC t q hqt
+        have a1 : ¬ c / 64 = q / 64 := fun e => h1.1 (by rw [e]; simp [m1])
+        have a2 : ¬ c % 64 = q / 64 := fun e => h2.1 (by rw [e]; exact m1)
+        have a3 : ¬ c / 64 = q % 64 := fun e => h1.1 (by rw [e]; simp [m2])
+        have a4 : ¬ c % 64 = q % 64 := fun e => h2.1 (by rw [e]; exact m2)
+        obtain ⟨i1, i2⟩ := hexOfC_erase t q hqt h2.2 hne
+        simp [hq, a1, a2, a3, a4, i1, i2, hexOfC_cons]
+
+/-- one step of the counter of §7 of `RungAnchors.lean`, written as a sum. -/
+theorem cntZ_step {σ : Type} (step : σ → Nat → σ) (fin alive : σ → Bool)
+    (norm : σ → (σ → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s) (k : Nat) (s : σ)
+    (rem : List Nat) (hnd : rem.Nodup) :
+    cntZ step fin alive norm (k+1) s rem =
+      (rem.map fun x => if alive (step s x) = true
+          then cntZ step fin alive norm k (step s x) (rem.erase x) else 0).sum := by
+  rw [cntZ, goZ_eq _ rem [] hnd]
+  congr 1
+  apply List.map_congr_left
+  intro x _
+  simp only [hnorm, List.reverseAux_nil]
+
+/-- after an entry hexagram a, the counter continues with its partner only. -/
+theorem cntT_close {β : Type} (τ : Nat → Nat) (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (j a last : Nat) (b : β) (rem : List Nat) (hnd : rem.Nodup) (hp : partner a ∈ rem) :
+    cntZ (stepT τ bstep) (finW bfin) aliveW norm (j+1) (some (some a, last, b)) rem =
+      cntZ (stepT τ bstep) (finW bfin) aliveW norm j (some (none, partner a, b))
+        (rem.erase (partner a)) := by
+  rw [cntZ_step _ _ _ _ hnorm j _ rem hnd,
+    sum_map_single _ (partner a) rem hnd hp (fun x _ hx => by simp [stepT, aliveW, hx])]
+  simp [stepT, aliveW]
+
+/-- one orientation of one pair: enter by e, leave by x. -/
+theorem cntT_enter {β : Type} (τ : Nat → Nat) (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (j e x last : Nat) (b : β) (H : List Nat) (hnd : H.Nodup) (hx : x ∈ H) (hex : x ≠ e)
+    (hp : partner e = x) :
+    (if aliveW (stepT τ bstep (some (none, last, b)) e) = true
+      then cntZ (stepT τ bstep) (finW bfin) aliveW norm (j+1)
+            (stepT τ bstep (some (none, last, b)) e) (H.erase e) else 0) =
+      match bstep (ham last (τ e)) b with
+      | some b' => cntZ (stepT τ bstep) (finW bfin) aliveW norm j (some (none, x, b'))
+                      ((H.erase e).erase x)
+      | none => 0 := by
+  cases hb : bstep (ham last (τ e)) b with
+  | none => simp [stepT, aliveW, hb]
+  | some b' =>
+      have hs : stepT τ bstep (some (none, last, b)) e = some (some e, last, b') := by
+        simp [stepT, hb]
+      have hm : partner e ∈ H.erase e := by
+        rw [hp]; exact (List.mem_erase_of_ne hex).mpr hx
+      rw [hs, cntT_close τ bstep bfin norm hnorm j e last b' (H.erase e) (hnd.erase e) hm, hp]
+      simp [aliveW]
+
+/-- **the pair counter is the counter of §7** on the hexagrams of a list of pair codes,
+    for every choice τ of the measured hexagram. -/
+theorem cntZ_pairsT {β : Type} (τ : Nat → Nat) (bstep : Nat → β → Option β) (bfin : β → Bool)
+    (norm : WSt β → (WSt β → Nat) → Nat) (hnorm : ∀ s f, norm s f = f s)
+    (normB : β → (β → Nat) → Nat) (hB : ∀ b f, normB b f = f b) :
+    ∀ (k last : Nat) (b : β) (cs : List Nat), cs.Nodup → (hexOfC cs).Nodup →
+      goodC cs = true →
+      cntZ (stepT τ bstep) (finW bfin) aliveW norm (2*k) (some (none, last, b)) (hexOfC cs)
+        = cntT τ bstep bfin normB k last b cs
+  | 0, last, b, cs, _, _, _ => rfl
+  | k+1, last, b, cs, hnd, hh, hg => by
+      show cntZ (stepT τ bstep) (finW bfin) aliveW norm (2*k+1+1) (some (none, last, b))
+          (hexOfC cs) = cntT τ bstep bfin normB (k+1) last b cs
+      rw [cntZ_step _ _ _ _ hnorm (2*k+1) _ (hexOfC cs) hh, sum_hexOfC, cntT, goZ_eq _ cs [] hnd]
+      congr 1
+      apply List.map_congr_left
+      intro q hq
+      have hgq := List.all_eq_true.mp hg q hq
+      simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hgq
+      obtain ⟨⟨hp1, hp2⟩, hne⟩ := hgq
+      obtain ⟨m1, m2⟩ := mem_hexOfC cs q hq
+      obtain ⟨e1, e2⟩ := hexOfC_erase cs q hq hh hne
+      have hg' : goodC (cs.erase q) = true :=
+        List.all_eq_true.mpr fun q' hq' => List.all_eq_true.mp hg q' (List.mem_of_mem_erase hq')
+      have hh' : (hexOfC (cs.erase q)).Nodup := by
+        rw [← e1]; exact (hh.erase _).erase _
+      have ih := fun (l : Nat) (b' : β) =>
+        cntZ_pairsT τ bstep bfin norm hnorm normB hB k l b' (cs.erase q) (hnd.erase q) hh' hg'
+      rw [cntT_enter τ bstep bfin norm hnorm (2*k) (q / 64) (q % 64) last b (hexOfC cs) hh m2
+            (fun e => hne e.symm) hp1,
+          cntT_enter τ bstep bfin norm hnorm (2*k) (q % 64) (q / 64) last b (hexOfC cs) hh m1
+            hne hp2,
+          e1, e2, tryT_eq bstep normB hB, tryT_eq bstep normB hB, List.reverseAux_nil]
+      cases bstep (ham last (τ (q / 64))) b <;> cases bstep (ham last (τ (q % 64))) b <;>
+        simp [ih]
+
+/-- **the entry-rule count, by the pair counter.** -/
+theorem cntValid_eq_cntT (b : B5) (n : Nat) (cs : List Nat) (hnd : cs.Nodup)
+    (hh : (hexOfC cs).Nodup) (hg : goodC cs = true) (hlen : (hexOfC cs).length = 2*n) :
+    cntValid b (hexOfC cs) = cntT (fun x => x) bC5 bZero norm5 n 0 b cs := by
+  unfold cntValid cntW
+  rw [cntH_eq (stepW bC5) (finW bZero) aliveW (normW norm5) hintW (normW_eq norm5 norm5_eq)
+    (hintW_sound bC5) (hexOfC cs).length (some (none, 0, b)) (hexOfC cs) hh, hlen,
+    ← stepT_id]
+  exact cntZ_pairsT (fun x => x) bC5 bZero (normW norm5) (normW_eq norm5 norm5_eq) norm5
+    norm5_eq n 0 b cs hnd hh hg
+
+/-- **the exit-rule count, by the pair counter.** -/
+theorem cntValidX_eq_cntT (b : B5) (n : Nat) (cs : List Nat) (hnd : cs.Nodup)
+    (hh : (hexOfC cs).Nodup) (hg : goodC cs = true) (hlen : (hexOfC cs).length = 2*n) :
+    cntValidX b (hexOfC cs) = cntT partner bC5 bZero norm5 n 0 b cs := by
+  unfold cntValidX cntX
+  rw [cntH_eq (stepX bC5) (finW bZero) aliveW (normW norm5) hintW (normW_eq norm5 norm5_eq)
+    (hintX_sound bC5) (hexOfC cs).length (some (none, 0, b)) (hexOfC cs) hh, hlen,
+    ← stepT_partner]
+  exact cntZ_pairsT partner bC5 bZero (normW norm5) (normW_eq norm5 norm5_eq) norm5
+    norm5_eq n 0 b cs hnd hh hg
+
+/- ------------------ §C blind on reversal pairs ------------------
+
+   Let every hexagram of a list of whole pairs differ from its bit reversal; then the
+   partner of each is its reversal. Swap the two hexagrams of the 1st, 3rd, 5th, … pair
+   (`flipP true`). The distances the ENTRY rule reads on the swapped list are the distances
+   the EXIT rule reads on the original (`flipP_bd`): at a swapped pair the entry is the old
+   exit; at a pair left alone the last exit and the entry are the reversals of the old last
+   exit and the old exit, and reversing both hexagrams keeps their distance (`ham_rev6`).
+   The swap is its own inverse, keeps C1 and keeps the set of hexagrams, so it carries the
+   sequences one rule accepts onto the sequences the other accepts. No ordering is
+   enumerated. `decide` is used five times in this section: for the two facts about
+   six-bit numbers below (`rev6_rev6`, 64 cases; `ham_rev6`, 64 × 64 cases) and three
+   times in `exit_blind_equal` (63 ≠ 0; 63 and 0 are their own reversals). -/
+
+/-- reversal is its own inverse on hexagrams. -/
+theorem rev6_rev6 : ∀ a, a < 64 → rev6 (rev6 a) = a := by decide +kernel
+
+/-- reversing both hexagrams keeps their distance. -/
+theorem ham_rev6 : ∀ a, a < 64 → ∀ b, b < 64 → ham (rev6 a) (rev6 b) = ham a b := by
+  decide +kernel
+
+/-- the partner of a hexagram that is not its own reversal is its reversal. -/
+theorem partner_rev (a : Nat) (h : rev6 a ≠ a) : partner a = rev6 a := by
+  unfold partner
+  rw [if_neg h]
+
+/-- swap the two hexagrams of every other pair: of the 1st, 3rd, … pair when the flag is
+    true, of the 2nd, 4th, … when it is false. -/
+def flipP : Bool → List Nat → List Nat
+  | true, a :: b :: t => b :: a :: flipP false t
+  | false, a :: b :: t => a :: b :: flipP true t
+  | _, l => l
+
+theorem flipP_flipP : ∀ (w : List Nat) (f : Bool), flipP f (flipP f w) = w
+  | [], f => by cases f <;> rfl
+  | [_], f => by cases f <;> rfl
+  | a :: b :: t, f => by
+      cases f
+      · show a :: b :: flipP true (flipP true t) = a :: b :: t
+        rw [flipP_flipP t true]
+      · show a :: b :: flipP false (flipP false t) = a :: b :: t
+        rw [flipP_flipP t false]
+
+theorem flipP_perm : ∀ (w : List Nat) (f : Bool), (flipP f w).Perm w
+  | [], f => by cases f <;> exact List.Perm.refl _
+  | [_], f => by cases f <;> exact List.Perm.refl _
+  | a :: b :: t, f => by
+      cases f
+      · show (a :: b :: flipP true t).Perm (a :: b :: t)
+        exact ((flipP_perm t true).cons b).cons a
+      · show (b :: a :: flipP false t).Perm (a :: b :: t)
+        exact (List.Perm.swap a b _).trans (((flipP_perm t false).cons b).cons a)
+
+/-- the swap keeps C1 (on hexagrams that are not their own reversals). -/
+theorem flipP_c1l : ∀ (w : List Nat) (f : Bool), (∀ x, x ∈ w → x < 64 ∧ rev6 x ≠ x) →
+    c1l (flipP f w) = c1l w
+  | [], f, _ => by cases f <;> rfl
+  | [_], f, _ => by cases f <;> rfl
+  | a :: b :: t, f, h => by
+      have ha := h a (by simp)
+      have hb := h b (by simp)
+      have ht : ∀ x, x ∈ t → x < 64 ∧ rev6 x ≠ x := fun x hx => h x (by simp [hx])
+      cases f
+      · show (b == partner a && c1l (flipP true t)) = (b == partner a && c1l t)
+        rw [flipP_c1l t true ht]
+      · show (a == partner b && c1l (flipP false t)) = (b == partner a && c1l t)
+        have e : (a == rev6 b) = (b == rev6 a) := by
+          rw [Bool.eq_iff_iff]
+          simp only [beq_iff_eq]
+          constructor
+          · intro e
+            rw [e, rev6_rev6 b hb.1]
+          · intro e
+            rw [e, rev6_rev6 a ha.1]
+        rw [flipP_c1l t false ht, partner_rev a ha.2, partner_rev b hb.2, e]
+
+/-- **the entry rule on the swapped list reads the exit rule's distances of the original.**
+    Second part: the same for the swap that starts at the second pair, entered from a
+    hexagram c on one side and from its reversal on the other. -/
+theorem flipP_bd : ∀ (w : List Nat), (∀ x, x ∈ w → x < 64 ∧ rev6 x ≠ x) → c1l w = true →
+    (∀ e, bdFrom e (flipP true w) = bdFromX e w) ∧
+    (∀ c, c < 64 → bdFrom c (flipP false w) = bdFromX (rev6 c) w)
+  | [], _, _ => ⟨fun _ => rfl, fun _ _ => rfl⟩
+  | [_], _, _ => ⟨fun _ => rfl, fun _ _ => rfl⟩
+  | a :: b :: t, h, hc => by
+      have ha := h a (by simp)
+      have ht : ∀ x, x ∈ t → x < 64 ∧ rev6 x ≠ x := fun x hx => h x (by simp [hx])
+      have hc' : (b == partner a && c1l t) = true := hc
+      simp only [Bool.and_eq_true, beq_iff_eq] at hc'
+      obtain ⟨hb, hct⟩ := hc'
+      rw [partner_rev a ha.2] at hb
+      have ih := flipP_bd t ht hct
+      constructor
+      · intro e
+        show ham e b :: bdFrom a (flipP false t) = ham e b :: bdFromX b t
+        rw [ih.2 a ha.1, hb]
+      · intro c hc64
+        show ham c a :: bdFrom b (flipP true t) = ham (rev6 c) b :: bdFromX b t
+        rw [ih.1 b, hb, ham_rev6 c hc64 a ha.1]
+
+/-- from the entry rule to the exit rule: if w passes C1, so does the swapped list, and the
+    exit rule's distances of the swapped list are the entry rule's distances of w. -/
+theorem flip_fwd (w : List Nat) (hx : ∀ x, x ∈ w → x < 64 ∧ rev6 x ≠ x) (hc : c1l w = true)
+    (e : Nat) : c1l (flipP true w) = true ∧ bdFromX e (flipP true w) = bdFrom e w := by
+  have hpw : (flipP true w).Perm w := flipP_perm w true
+  have hxw : ∀ x, x ∈ flipP true w → x < 64 ∧ rev6 x ≠ x :=
+    fun x h => hx x (hpw.mem_iff.mp h)
+  have hcw : c1l (flipP true w) = true := by
+    rw [flipP_c1l w true hx]
+    exact hc
+  have hb := (flipP_bd (flipP true w) hxw hcw).1 e
+  rw [flipP_flipP] at hb
+  exact ⟨hcw, hb.symm⟩
+
+/-- from the exit rule to the entry rule. -/
+theorem flip_bwd (w : List Nat) (hx : ∀ x, x ∈ w → x < 64 ∧ rev6 x ≠ x) (hc : c1l w = true)
+    (e : Nat) : c1l (flipP true w) = true ∧ bdFrom e (flipP true w) = bdFromX e w := by
+  refine ⟨?_, (flipP_bd w hx hc).1 e⟩
+  rw [flipP_c1l w true hx]
+  exact hc
+
+/-- a map that is its own inverse keeps a list of lists duplicate-free. -/
+theorem nodup_map_inv (φ : List Nat → List Nat) (hinv : ∀ l, φ (φ l) = l) :
+    ∀ (L : List (List Nat)), L.Nodup → (L.map φ).Nodup
+  | [], _ => by simp
+  | a :: L, h => by
+      rw [List.nodup_cons] at h
+      rw [List.map_cons, List.nodup_cons]
+      refine ⟨fun hm => ?_, nodup_map_inv φ hinv L h.2⟩
+      obtain ⟨w, hw, he⟩ := List.mem_map.mp hm
+      have hwa : w = a :=
+        calc w = φ (φ w) := (hinv w).symm
+          _ = φ (φ a) := by rw [he]
+          _ = a := hinv a
+      exact h.1 (hwa ▸ hw)
+
+/-- **two tests exchanged by a self-inverse map are passed by the same number of lists.** -/
+theorem card_transfer (φ : List Nat → List Nat) (P Q : List Nat → Prop)
+    (hinv : ∀ l, φ (φ l) = l) (hPQ : ∀ l, P l → Q (φ l)) (hQP : ∀ l, Q l → P (φ l)) (N : Nat)
+    (h : ∃ L : List (List Nat), L.Nodup ∧ (∀ l, l ∈ L ↔ P l) ∧ L.length = N) :
+    ∃ L : List (List Nat), L.Nodup ∧ (∀ l, l ∈ L ↔ Q l) ∧ L.length = N := by
+  obtain ⟨L, hnd, hmem, hlen⟩ := h
+  refine ⟨L.map φ, nodup_map_inv φ hinv L hnd, ?_, by rw [List.length_map, hlen]⟩
+  intro l
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    exact hPQ v ((hmem v).mp hv)
+  · intro hq
+    exact ⟨φ l, (hmem _).mpr (hQP l hq), hinv l⟩
+
+/-- **blind on reversal pairs, completions** (a transfer: a count N proved for the entry
+    rule holds for the exit rule). Let no hexagram of `xs` be its own reversal. From any
+    last hexagram `e`, and for any test `acc` of the distance list (any budget, with or
+    without C2), the orderings of `xs` that satisfy C1 and pass `acc` on the entry rule's
+    distances are as many as those that pass it on the exit rule's distances.
+    WHOLE PAIRS. This is a statement about completions when `xs` is a list of whole pairs.
+    There is no even-length hypothesis: on a list of odd length `c1l` and both distance
+    functions ignore the last hexagram, and the statement, still true, is then not a
+    count of completions. -/
+theorem exit_blind_completions (xs : List Nat) (hrev : ∀ x, x ∈ xs → x < 64 ∧ rev6 x ≠ x)
+    (e : Nat) (acc : List Nat → Bool) (N : Nat)
+    (h : ∃ L : List (List Nat), L.Nodup ∧
+      (∀ w, w ∈ L ↔ (w.Perm xs ∧ c1l w = true ∧ acc (bdFrom e w) = true)) ∧ L.length = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ w, w ∈ L ↔ (w.Perm xs ∧ c1l w = true ∧ acc (bdFromX e w) = true)) ∧ L.length = N := by
+  refine card_transfer (flipP true)
+    (fun w => w.Perm xs ∧ c1l w = true ∧ acc (bdFrom e w) = true)
+    (fun w => w.Perm xs ∧ c1l w = true ∧ acc (bdFromX e w) = true)
+    (fun w => flipP_flipP w true) ?_ ?_ N h
+  · rintro w ⟨hp, hc, ha⟩
+    have hf := flip_fwd w (fun x hx => hrev x (hp.mem_iff.mp hx)) hc e
+    refine ⟨(flipP_perm w true).trans hp, hf.1, ?_⟩
+    rw [hf.2]
+    exact ha
+  · rintro w ⟨hp, hc, ha⟩
+    have hf := flip_bwd w (fun x hx => hrev x (hp.mem_iff.mp hx)) hc e
+    refine ⟨(flipP_perm w true).trans hp, hf.1, ?_⟩
+    rw [hf.2]
+    exact ha
+
+/-- the swap on a full sequence: the opening pair stays, the rung's pairs are swapped. -/
+def flipS : List Nat → List Nat
+  | a :: b :: w => a :: b :: flipP true w
+  | l => l
+
+theorem flipS_flipS : ∀ l : List Nat, flipS (flipS l) = l
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: w => by
+      show a :: b :: flipP true (flipP true w) = a :: b :: w
+      rw [flipP_flipP]
+
+/-- an ordering the entry rule accepts is swapped to one the exit rule accepts. -/
+theorem flipS_entry_to_exit (n : Nat) (pl b0 : List Nat) (hlen : (rungHex pl).length = 2*n)
+    (hrev : ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x) (l : List Nat)
+    (h : l.Perm (seqHex pl) ∧ validSeq n b0 l = true) :
+    (flipS l).Perm (seqHex pl) ∧ validSeqX n b0 (flipS l) = true := by
+  obtain ⟨hp, hv⟩ := h
+  obtain ⟨w, rfl⟩ := c4ok_shape l (validSeq_c1_c4 n b0 l hv).2
+  have hp0 : (63 :: 0 :: w).Perm (63 :: 0 :: rungHex pl) := hp
+  have hp' : w.Perm (rungHex pl) := List.Perm.cons_inv (List.Perm.cons_inv hp0)
+  have hwl : w.length = 2*n := hp'.length_eq.trans hlen
+  rw [validSeq_open_acc n b0 w hwl, Bool.and_eq_true] at hv
+  have hf := flip_fwd w (fun x hx => hrev x (hp'.mem_iff.mp hx)) hv.1 0
+  have hpf : (flipP true w).Perm w := flipP_perm w true
+  constructor
+  · show (63 :: 0 :: flipP true w).Perm (63 :: 0 :: rungHex pl)
+    exact ((hpf.trans hp').cons 0).cons 63
+  · show validSeqX n b0 (63 :: 0 :: flipP true w) = true
+    rw [validSeqX_open_acc n b0 _ (hpf.length_eq.trans hwl), Bool.and_eq_true, hf.2]
+    exact ⟨hf.1, hv.2⟩
+
+/-- an ordering the exit rule accepts is swapped to one the entry rule accepts. -/
+theorem flipS_exit_to_entry (n : Nat) (pl b0 : List Nat) (hlen : (rungHex pl).length = 2*n)
+    (hrev : ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x) (l : List Nat)
+    (h : l.Perm (seqHex pl) ∧ validSeqX n b0 l = true) :
+    (flipS l).Perm (seqHex pl) ∧ validSeq n b0 (flipS l) = true := by
+  obtain ⟨hp, hv⟩ := h
+  obtain ⟨w, rfl⟩ := c4ok_shape l (validSeqX_c4 n b0 l hv)
+  have hp0 : (63 :: 0 :: w).Perm (63 :: 0 :: rungHex pl) := hp
+  have hp' : w.Perm (rungHex pl) := List.Perm.cons_inv (List.Perm.cons_inv hp0)
+  have hwl : w.length = 2*n := hp'.length_eq.trans hlen
+  rw [validSeqX_open_acc n b0 w hwl, Bool.and_eq_true] at hv
+  have hf := flip_bwd w (fun x hx => hrev x (hp'.mem_iff.mp hx)) hv.1 0
+  have hpf : (flipP true w).Perm w := flipP_perm w true
+  constructor
+  · show (63 :: 0 :: flipP true w).Perm (63 :: 0 :: rungHex pl)
+    exact ((hpf.trans hp').cons 0).cons 63
+  · show validSeq n b0 (63 :: 0 :: flipP true w) = true
+    rw [validSeq_open_acc n b0 _ (hpf.length_eq.trans hwl), Bool.and_eq_true, hf.2]
+    exact ⟨hf.1, hv.2⟩
+
+/-- **blind on reversal pairs, whole sequences** (a transfer). If no hexagram of the pair
+    list is its own reversal, then for every budget list a count N of the orderings the
+    entry rule accepts is also the count of the orderings the exit rule accepts.
+    `exit_blind_equal` below states the equality without assuming a count. -/
+theorem exit_blind_card (n : Nat) (pl b0 : List Nat) (N : Nat)
+    (hlen : (rungHex pl).length = 2*n)
+    (hrev : ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x)
+    (h : ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeq n b0 l = true)) ∧ L.length = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)) ∧ L.length = N :=
+  card_transfer flipS
+    (fun l => l.Perm (seqHex pl) ∧ validSeq n b0 l = true)
+    (fun l => l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)
+    flipS_flipS (flipS_entry_to_exit n pl b0 hlen hrev) (flipS_exit_to_entry n pl b0 hlen hrev)
+    N h
+
+/-- the converse: a count under the exit rule is the count under the entry rule. -/
+theorem entry_blind_card (n : Nat) (pl b0 : List Nat) (N : Nat)
+    (hlen : (rungHex pl).length = 2*n)
+    (hrev : ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x)
+    (h : ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)) ∧ L.length = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeq n b0 l = true)) ∧ L.length = N :=
+  card_transfer flipS
+    (fun l => l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)
+    (fun l => l.Perm (seqHex pl) ∧ validSeq n b0 l = true)
+    flipS_flipS (flipS_exit_to_entry n pl b0 hlen hrev) (flipS_entry_to_exit n pl b0 hlen hrev)
+    N h
+
+/-- **blind on reversal pairs, with no count assumed.** For a pair list whose hexagrams
+    are distinct and none its own reversal, and for every budget list: a duplicate-free
+    list `L` of exactly the orderings the entry rule accepts, a duplicate-free list `LX`
+    of exactly the orderings the exit rule accepts, and `L.length = LX.length`. The entry
+    list is `rungSeqs` of `RungAnchors.lean`. (63 and 0 are their own reversals, so they
+    are not among the pair list's hexagrams and the full sequence has no repeat either.) -/
+theorem exit_blind_equal (n : Nat) (pl b0 : List Nat)
+    (hlen : (rungHex pl).length = 2*n) (hnd : (rungHex pl).Nodup)
+    (hrev : ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x) :
+    ∃ L LX : List (List Nat),
+      (L.Nodup ∧ ∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeq n b0 l = true)) ∧
+      (LX.Nodup ∧ ∀ l, l ∈ LX ↔ (l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)) ∧
+      L.length = LX.length := by
+  have hn : (seqHex pl).length = 2*n+2 := by
+    show (63 :: 0 :: rungHex pl).length = 2*n+2
+    rw [List.length_cons, List.length_cons, hlen]
+  have hns : (seqHex pl).Nodup := by
+    show (63 :: 0 :: rungHex pl).Nodup
+    refine List.nodup_cons.mpr ⟨fun h => ?_, List.nodup_cons.mpr ⟨fun h => ?_, hnd⟩⟩
+    · rcases List.mem_cons.mp h with e | h'
+      · exact absurd e (by decide)
+      · exact (hrev 63 h').2 (by decide)
+    · exact (hrev 0 h).2 (by decide)
+  obtain ⟨LX, hx1, hx2, hx3⟩ := exit_blind_card n pl b0 (rungSeqs n pl b0).length hlen hrev
+    ⟨rungSeqs n pl b0, rungSeqs_nodup n pl b0 hns, mem_rungSeqs n pl b0 hn, rfl⟩
+  exact ⟨rungSeqs n pl b0, LX, ⟨rungSeqs_nodup n pl b0 hns, mem_rungSeqs n pl b0 hn⟩,
+    ⟨hx1, hx2⟩, hx3.symm⟩
+
+/- ------------------ §D which pairs, and the rungs that hold only reversal pairs ------------------ -/
+
+/-- **the two kinds of King Wen pair.** For every pair index p below 32: if p is 0, 13, 14
+    or 30, the pair's first hexagram is its own reversal and its second is the complement
+    of the first; otherwise the first is not its own reversal and the second is the
+    reversal of the first (a reversal pair). -/
+theorem kw_pair_kinds : ∀ p, p < 32 →
+    ((p = 0 ∨ p = 13 ∨ p = 14 ∨ p = 30) →
+      rev6 (KW.getD (2*p) 99) = KW.getD (2*p) 99 ∧
+      KW.getD (2*p+1) 99 = KW.getD (2*p) 99 ^^^ 63) ∧
+    (¬ (p = 0 ∨ p = 13 ∨ p = 14 ∨ p = 30) →
+      rev6 (KW.getD (2*p) 99) ≠ KW.getD (2*p) 99 ∧
+      KW.getD (2*p+1) 99 = rev6 (KW.getD (2*p) 99)) := by
+  decide +kernel
+
+/-- the pair indices below 32 whose first hexagram is its own reversal are 0, 13, 14 and
+    30. With `kw_pair_kinds` these are the King Wen pairs that are not reversal pairs. -/
+theorem non_reversal_pairs :
+    ((List.range 32).filter fun p => rev6 (KW.getD (2*p) 99) == KW.getD (2*p) 99)
+      = [0, 13, 14, 30] := by decide +kernel
+
+/-- both hexagrams of every King Wen pair other than 0, 13, 14 and 30 are hexagrams that
+    differ from their own reversals. -/
+theorem reversal_pair_facts : ∀ p, p < 32 → (p = 0 ∨ p = 13 ∨ p = 14 ∨ p = 30) ∨
+    ((KW.getD (2*p) 99 < 64 ∧ rev6 (KW.getD (2*p) 99) ≠ KW.getD (2*p) 99) ∧
+     (KW.getD (2*p+1) 99 < 64 ∧ rev6 (KW.getD (2*p+1) 99) ≠ KW.getD (2*p+1) 99)) := by
+  decide +kernel
+
+/-- a hexagram of a pair list is a member of one of its pairs. -/
+theorem mem_rungHex (pl : List Nat) (x : Nat) (h : x ∈ rungHex pl) :
+    ∃ p, p ∈ pl ∧ (x = KW.getD (2*p) 99 ∨ x = KW.getD (2*p+1) 99) := by
+  unfold rungHex kwPairs at h
+  obtain ⟨q, hq, hx⟩ := List.mem_flatMap.mp h
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+  refine ⟨p, hp, ?_⟩
+  simpa using hx
+
+/-- **a list of pair indices below 32 without 0, 13, 14 and 30 holds only reversal pairs.** -/
+theorem reversal_only_of_pairs (pl : List Nat)
+    (h : ∀ p, p ∈ pl → p < 32 ∧ p ≠ 0 ∧ p ≠ 13 ∧ p ≠ 14 ∧ p ≠ 30) :
+    ∀ x, x ∈ rungHex pl → x < 64 ∧ rev6 x ≠ x := by
+  intro x hx
+  obtain ⟨p, hp, hxp⟩ := mem_rungHex pl x hx
+  obtain ⟨h32, h0, h13, h14, h30⟩ := h p hp
+  rcases reversal_pair_facts p h32 with (e | e | e | e) | f
+  · exact absurd e h0
+  · exact absurd e h13
+  · exact absurd e h14
+  · exact absurd e h30
+  · rcases hxp with e | e
+    · rw [e]; exact f.1
+    · rw [e]; exact f.2
+
+/-- **blind on every list of pair indices below 32 without 0, 13, 14 and 30**:
+    `exit_blind_card` with the condition stated on the pair indices. -/
+theorem exit_blind_pairs (n : Nat) (pl b0 : List Nat) (N : Nat)
+    (hlen : (rungHex pl).length = 2*n)
+    (hp : ∀ p, p ∈ pl → p < 32 ∧ p ≠ 0 ∧ p ≠ 13 ∧ p ≠ 14 ∧ p ≠ 30)
+    (h : ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeq n b0 l = true)) ∧ L.length = N) :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl) ∧ validSeqX n b0 l = true)) ∧ L.length = N :=
+  exit_blind_card n pl b0 N hlen (reversal_only_of_pairs pl hp) h
+
+/-- the pair lists of rungs 10 and 12 (`pl10`, `pl12` of `RungAnchors.lean`) also hold only
+    reversal pairs, so a count of valid orderings there is blind as well, for every budget. -/
+theorem rung10_reversal_only : ∀ x, x ∈ rungHex pl10 → x < 64 ∧ rev6 x ≠ x :=
+  reversal_only_of_pairs pl10 (by rw [pl10_eq]; decide +kernel)
+theorem rung12_reversal_only : ∀ x, x ∈ rungHex pl12 → x < 64 ∧ rev6 x ≠ x :=
+  reversal_only_of_pairs pl12 (by rw [pl12_eq]; decide +kernel)
+
+/-- rungs 3, 4, 6 and 7 hold only reversal pairs. -/
+theorem rung3_reversal_only : ∀ x, x ∈ rungHex pl3 → x < 64 ∧ rev6 x ≠ x := by
+  rw [rung3_hex]; decide +kernel
+theorem rung4_reversal_only : ∀ x, x ∈ rungHex pl4 → x < 64 ∧ rev6 x ≠ x := by
+  rw [rung4_hex]; decide +kernel
+theorem rung6_reversal_only : ∀ x, x ∈ rungHex pl6 → x < 64 ∧ rev6 x ≠ x := by
+  rw [rung6_hex]; decide +kernel
+theorem rung7_reversal_only : ∀ x, x ∈ rungHex pl7 → x < 64 ∧ rev6 x ≠ x := by
+  rw [rung7_hex]; decide +kernel
+
+/-- rung 9 does not: six of its hexagrams (pairs 13, 14, 30) are their own reversals. -/
+theorem rung9_non_reversal_hex :
+    (rungHex pl9).filter (fun x => rev6 x == x) = [33, 30, 18, 45, 51, 12] := by
+  rw [rung9_hex]; decide +kernel
+
+/-- **on rungs 3, 4, 6 and 7 the exit rule gives the published counts**, by §C from the
+    theorems of `RungAnchors.lean`. No exit-rule count is evaluated; the kernel evaluates
+    only the side conditions (the length and the reversal-only fact of each rung). The
+    number of valid orderings of these rungs cannot tell the two rules apart. -/
+theorem rung3_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl3) ∧ validSeqX 3 b03 l = true)) ∧ L.length = 48 :=
+  exit_blind_card 3 pl3 b03 48 (by rw [rung3_hex]; decide) rung3_reversal_only rung3_card
+theorem rung4_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl4) ∧ validSeqX 4 b04 l = true)) ∧ L.length = 144 :=
+  exit_blind_card 4 pl4 b04 144 (by rw [rung4_hex]; decide) rung4_reversal_only rung4_card
+theorem rung6_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl6) ∧ validSeqX 6 b06 l = true)) ∧ L.length = 1920 :=
+  exit_blind_card 6 pl6 b06 1920 (by rw [rung6_hex]; decide) rung6_reversal_only rung6_card
+theorem rung7_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl7) ∧ validSeqX 7 b07 l = true)) ∧ L.length = 38016 :=
+  exit_blind_card 7 pl7 b07 38016 (by rw [rung7_hex]; decide) rung7_reversal_only rung7_card
+
+/-- the same number at rung 6 by the other route: the kernel evaluates the exit-rule
+    counter (two routes, one number). -/
+theorem rung6_exit_cnt : cntValidX (1, 4, 0, 1, 0) (rungHex pl6) = 1920 := by
+  rw [rung6_hex]; decide +kernel
+
+/- ------------------ §E two examples where the rules differ ------------------ -/
+
+/-- pairs 1, 2 and 13: two reversal pairs and one that is not. Not an orbit union. -/
+def plSmall : List Nat := [1, 2, 13]
+
+theorem small_hex : rungHex plSmall = [17, 34, 23, 58, 33, 30] := by decide +kernel
+
+theorem small_entry_cnt : cntValid (0, 0, 0, 3, 0) (rungHex plSmall) = 8 := by
+  rw [small_hex]; decide +kernel
+theorem small_exit_cnt : cntValidX (0, 0, 0, 3, 0) (rungHex plSmall) = 4 := by
+  rw [small_hex]; decide +kernel
+
+/-- **pairs 1, 2, 13 with budget (0,0,0,3,0): exactly 8 orderings under the entry rule.** -/
+theorem small_entry_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex plSmall) ∧ validSeq 3 [0, 0, 0, 3, 0] l = true)) ∧
+      L.length = 8 :=
+  valid_card 3 plSmall 0 0 0 3 0 8 (by rw [small_hex]; decide) (by rw [small_hex]; decide)
+    small_entry_cnt
+
+/-- **the same pairs and budget: exactly 4 orderings under the exit rule.** -/
+theorem small_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex plSmall) ∧ validSeqX 3 [0, 0, 0, 3, 0] l = true)) ∧
+      L.length = 4 :=
+  validX_card 3 plSmall 0 0 0 3 0 4 (by rw [small_hex]; decide) (by rw [small_hex]; decide)
+    small_exit_cnt
+
+/-- one ordering of the hexagrams of pairs 1, 2, 13 (after the opening pair), written out,
+    that the entry rule accepts and the exit rule refuses. -/
+theorem small_witness :
+    [63, 0, 23, 58, 17, 34, 30, 33].Perm (seqHex plSmall) ∧
+    validSeq 3 [0, 0, 0, 3, 0] [63, 0, 23, 58, 17, 34, 30, 33] = true ∧
+    validSeqX 3 [0, 0, 0, 3, 0] [63, 0, 23, 58, 17, 34, 30, 33] = false := by
+  rw [show seqHex plSmall = 63 :: 0 :: rungHex plSmall from rfl, small_hex]
+  decide +kernel
+
+/-- a second budget for rung 9 (not the derived one, which is `b09` = (2,5,0,2,0)). -/
+def b09alt : List Nat := [2, 3, 2, 1, 1]
+
+theorem b09alt_total : b09alt.sum = 9 := by decide
+
+/-- rung 9's nine pair codes (2·64 + 16 = 144, …). -/
+theorem rung9_codes :
+    codesOf pl9 = [144, 264, 2049, 3579, 3951, 2046, 2142, 1197, 3276] := by
+  rw [pl9_eq]; decide +kernel
+
+/-- the hexagrams of the codes are the rung's hexagrams, in the same order. -/
+theorem rung9_hexOfC : hexOfC (codesOf pl9) = rungHex pl9 := by
+  rw [rung9_codes, rung9_hex]; decide +kernel
+
+/-- the three side conditions of `cntZ_pairsT` and the length, for rung 9. -/
+theorem rung9_codes_ok :
+    (codesOf pl9).Nodup ∧ (hexOfC (codesOf pl9)).Nodup ∧ goodC (codesOf pl9) = true ∧
+      (hexOfC (codesOf pl9)).length = 2*9 := by
+  rw [rung9_codes]; decide +kernel
+
+/-- the pair counter at rung 9, budget (2,3,2,1,1), entry rule and exit rule (the kernel's
+    part of the two theorems below). -/
+theorem rung9_alt_cntT :
+    cntT (fun x => x) bC5 bZero norm5 9 0 (2, 3, 2, 1, 1) (codesOf pl9) = 200064 := by
+  rw [rung9_codes]; decide +kernel
+theorem rung9_alt_exit_cntT :
+    cntT partner bC5 bZero norm5 9 0 (2, 3, 2, 1, 1) (codesOf pl9) = 191616 := by
+  rw [rung9_codes]; decide +kernel
+
+theorem rung9_alt_cnt : cntValid (2, 3, 2, 1, 1) (rungHex pl9) = 200064 := by
+  rw [← rung9_hexOfC, cntValid_eq_cntT (2, 3, 2, 1, 1) 9 (codesOf pl9) rung9_codes_ok.1
+    rung9_codes_ok.2.1 rung9_codes_ok.2.2.1 rung9_codes_ok.2.2.2]
+  exact rung9_alt_cntT
+theorem rung9_alt_exit_cnt : cntValidX (2, 3, 2, 1, 1) (rungHex pl9) = 191616 := by
+  rw [← rung9_hexOfC, cntValidX_eq_cntT (2, 3, 2, 1, 1) 9 (codesOf pl9) rung9_codes_ok.1
+    rung9_codes_ok.2.1 rung9_codes_ok.2.2.1 rung9_codes_ok.2.2.2]
+  exact rung9_alt_exit_cntT
+
+/-- **rung 9 with budget (2,3,2,1,1): exactly 200,064 orderings under the entry rule.** -/
+theorem rung9_alt_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeq 9 b09alt l = true)) ∧
+      L.length = 200064 :=
+  valid_card 9 pl9 2 3 2 1 1 200064 (by rw [rung9_hex]; decide +kernel)
+    (by rw [rung9_hex]; decide +kernel) rung9_alt_cnt
+
+/-- **the same rung and budget: exactly 191,616 orderings under the exit rule.** -/
+theorem rung9_alt_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeqX 9 b09alt l = true)) ∧
+      L.length = 191616 :=
+  validX_card 9 pl9 2 3 2 1 1 191616 (by rw [rung9_hex]; decide +kernel)
+    (by rw [rung9_hex]; decide +kernel) rung9_alt_exit_cnt
+
+/- ------------------ §F where the totals agree although such pairs are present (rung 9),
+   and where the accepted orderings agree (pairs 13, 14) ------------------ -/
+
+theorem rung9_exit_cntT :
+    cntT partner bC5 bZero norm5 9 0 (2, 5, 0, 2, 0) (codesOf pl9) = 26112 := by
+  rw [rung9_codes]; decide +kernel
+theorem rung9_exit_cnt : cntValidX (2, 5, 0, 2, 0) (rungHex pl9) = 26112 := by
+  rw [← rung9_hexOfC, cntValidX_eq_cntT (2, 5, 0, 2, 0) 9 (codesOf pl9) rung9_codes_ok.1
+    rung9_codes_ok.2.1 rung9_codes_ok.2.2.1 rung9_codes_ok.2.2.2]
+  exact rung9_exit_cntT
+
+/-- the pair counter with the entry rule gives the count of `RungAnchors.lean` at rung 9
+    (two counters, one number). -/
+theorem rung9_entry_cntT :
+    cntT (fun x => x) bC5 bZero norm5 9 0 (2, 5, 0, 2, 0) (codesOf pl9) = 26112 := by
+  rw [rung9_codes]; decide +kernel
+
+/-- **rung 9 with its derived budget (2,5,0,2,0): the exit rule also gives exactly 26,112**,
+    the count `rung9_card` proves for the entry rule. Rung 9 holds pairs 13, 14 and 30, so
+    §C does not apply; the two totals agree all the same. A matching total at rung 9 with
+    this budget does not show that the entry rule is in use. -/
+theorem rung9_exit_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeqX 9 b09 l = true)) ∧ L.length = 26112 :=
+  validX_card 9 pl9 2 5 0 2 0 26112 (by rw [rung9_hex]; decide +kernel)
+    (by rw [rung9_hex]; decide +kernel) rung9_exit_cnt
+
+/-- at rung 9 with its derived budget the totals agree and the accepted orderings do not:
+    one ordering that the entry rule accepts and the exit rule refuses (found by OpenAI Codex
+    in review). -/
+theorem rung9_witness :
+    [63, 0, 2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 30, 33, 18, 45, 12, 51].Perm (seqHex pl9) ∧
+    validSeq 9 b09 [63, 0, 2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 30, 33, 18, 45, 12, 51] = true ∧
+    validSeqX 9 b09 [63, 0, 2, 16, 4, 8, 32, 1, 55, 59, 61, 47, 31, 62, 30, 33, 18, 45, 12, 51] = false := by
+  rw [show seqHex pl9 = 63 :: 0 :: rungHex pl9 from rfl, rung9_hex]
+  decide +kernel
+
+/-- pairs 13 and 14: neither is a reversal pair. Not an orbit union and not a rung. -/
+def pl1314 : List Nat := [13, 14]
+
+theorem pairs13_14_hex : rungHex pl1314 = [33, 30, 18, 45] := by decide +kernel
+
+theorem pairs13_14_len : (seqHex pl1314).length = 2*2+2 := by
+  unfold seqHex; rw [pairs13_14_hex]; decide
+
+theorem pairs13_14_entry_cnt : cntValid (0, 1, 0, 1, 0) (rungHex pl1314) = 4 := by
+  rw [pairs13_14_hex]; decide +kernel
+
+/-- **pairs 13, 14 with budget (0,1,0,1,0): exactly 4 orderings under the entry rule.** -/
+theorem pairs13_14_entry_card :
+    ∃ L : List (List Nat), L.Nodup ∧
+      (∀ l, l ∈ L ↔ (l.Perm (seqHex pl1314) ∧ validSeq 2 [0, 1, 0, 1, 0] l = true)) ∧
+      L.length = 4 :=
+  valid_card 2 pl1314 0 1 0 1 0 4 (by rw [pairs13_14_hex]; decide)
+    (by rw [pairs13_14_hex]; decide) pairs13_14_entry_cnt
+
+/-- on every candidate ordering (those that pass C4 and C1 on each prefix) the two rules
+    give the same answer: the kernel's part of the theorem below. -/
+theorem pairs13_14_cands_agree :
+    (cands pl1314).all
+      (fun l => validSeq 2 [0, 1, 0, 1, 0] l == validSeqX 2 [0, 1, 0, 1, 0] l) = true := by
+  decide +kernel
+
+/-- **the same pairs and budget: the two rules accept the same orderings.** On every
+    ordering of the six hexagrams 63, 0, 33, 30, 18, 45 the entry rule and the exit rule
+    give the same answer. Both pairs are not reversal pairs, so §C does not apply; the
+    rules agree here all the same, ordering by ordering. -/
+theorem pairs13_14_same_orderings (l : List Nat) (hp : l.Perm (seqHex pl1314)) :
+    validSeq 2 [0, 1, 0, 1, 0] l = validSeqX 2 [0, 1, 0, 1, 0] l := by
+  have key : ∀ m, m ∈ cands pl1314 →
+      validSeq 2 [0, 1, 0, 1, 0] m = validSeqX 2 [0, 1, 0, 1, 0] m := fun m hm =>
+    eq_of_beq (List.all_eq_true.mp pairs13_14_cands_agree m hm)
+  cases h1 : validSeq 2 [0, 1, 0, 1, 0] l with
+  | true =>
+      have hm := (mem_cands_filter 2 pl1314 (validSeq 2 [0, 1, 0, 1, 0]) pairs13_14_len
+        (validSeq_c1_c4 2 [0, 1, 0, 1, 0]) l).mpr ⟨hp, h1⟩
+      have k := key l (List.mem_filter.mp hm).1
+      rw [h1] at k
+      exact k
+  | false =>
+      cases h2 : validSeqX 2 [0, 1, 0, 1, 0] l with
+      | false => rfl
+      | true =>
+          have hm := (mem_cands_filter 2 pl1314 (validSeqX 2 [0, 1, 0, 1, 0]) pairs13_14_len
+            (validSeqX_c1_c4 2 [0, 1, 0, 1, 0]) l).mpr ⟨hp, h2⟩
+          have k := key l (List.mem_filter.mp hm).1
+          rw [h1, h2] at k
+          exact k
+
+/- ------------------ trust-base audit ------------------ -/
+
+#print axioms boundariesX_cons2
+#print axioms boundariesX_eq_bdFromX
+#print axioms validSeq_open_acc
+#print axioms validSeqX_open_acc
+#print axioms validSeqX_c4
+#print axioms validSeqX_c1_c4
+#print axioms hintX_sound
+#print axioms stepX_alive
+#print axioms foldl_stepX_none
+#print axioms finX_foldl
+#print axioms card_of_cntX
+#print axioms validSeqX_open
+#print axioms validX_card
+#print axioms stepT_id
+#print axioms stepT_partner
+#print axioms tryT_eq
+#print axioms hexOfC_cons
+#print axioms mem_hexOfC
+#print axioms sum_hexOfC
+#print axioms hexOfC_erase
+#print axioms cntZ_step
+#print axioms cntT_close
+#print axioms cntT_enter
+#print axioms cntZ_pairsT
+#print axioms cntValid_eq_cntT
+#print axioms cntValidX_eq_cntT
+#print axioms rev6_rev6
+#print axioms ham_rev6
+#print axioms partner_rev
+#print axioms flipP_flipP
+#print axioms flipP_perm
+#print axioms flipP_c1l
+#print axioms flipP_bd
+#print axioms flip_fwd
+#print axioms flip_bwd
+#print axioms nodup_map_inv
+#print axioms card_transfer
+#print axioms exit_blind_completions
+#print axioms flipS_flipS
+#print axioms flipS_entry_to_exit
+#print axioms flipS_exit_to_entry
+#print axioms exit_blind_card
+#print axioms entry_blind_card
+#print axioms exit_blind_equal
+#print axioms kw_pair_kinds
+#print axioms non_reversal_pairs
+#print axioms reversal_pair_facts
+#print axioms mem_rungHex
+#print axioms reversal_only_of_pairs
+#print axioms exit_blind_pairs
+#print axioms rung10_reversal_only
+#print axioms rung12_reversal_only
+#print axioms rung3_reversal_only
+#print axioms rung4_reversal_only
+#print axioms rung6_reversal_only
+#print axioms rung7_reversal_only
+#print axioms rung9_non_reversal_hex
+#print axioms rung3_exit_card
+#print axioms rung4_exit_card
+#print axioms rung6_exit_card
+#print axioms rung7_exit_card
+#print axioms rung6_exit_cnt
+#print axioms small_hex
+#print axioms small_entry_cnt
+#print axioms small_exit_cnt
+#print axioms small_entry_card
+#print axioms small_exit_card
+#print axioms small_witness
+#print axioms b09alt_total
+#print axioms rung9_codes
+#print axioms rung9_hexOfC
+#print axioms rung9_codes_ok
+#print axioms rung9_alt_cntT
+#print axioms rung9_alt_exit_cntT
+#print axioms rung9_alt_cnt
+#print axioms rung9_alt_exit_cnt
+#print axioms rung9_alt_card
+#print axioms rung9_alt_exit_card
+#print axioms rung9_exit_cntT
+#print axioms rung9_exit_cnt
+#print axioms rung9_exit_card
+#print axioms rung9_witness
+#print axioms rung9_entry_cntT
+#print axioms pairs13_14_hex
+#print axioms pairs13_14_len
+#print axioms pairs13_14_entry_cnt
+#print axioms pairs13_14_entry_card
+#print axioms pairs13_14_cands_agree
+#print axioms pairs13_14_same_orderings
+
+end RungAnchors

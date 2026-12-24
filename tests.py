@@ -71033,7 +71033,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3080,  # 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3089,  # 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -93983,7 +93983,7 @@ class TestQ1350ReproAuditFixes(unittest.TestCase):
         dev = self._r("documentation/DEVELOPMENT.md")
         self.assertIn("| `TR12_REPRO_GATE_CURRENT` · `TR12_REPRO_GATE_ENV_SKIP` | `tr12_repro_gate.sh --check` · `tr12_repro_gate.sh` |", dev)
         self.assertIn("which is fingerprinted. `TR12_REPRO_GATE_ENV_SKIP` (`tr12_repro_gate.sh`, plain and `--stamp`): `matplotlib-absent` \\| `NONE`, whole line,", dev)
-        self.assertEqual(dev.count("\n"), 3080, "line-neutral (TestBatchFT3fDocs)")
+        self.assertEqual(dev.count("\n"), 3089, "line-neutral (TestBatchFT3fDocs)")  # 3080 until Q-1173 (+9, appended at the end of the page)
         self.assertIn("· `ERROR-NO-LOCK` (Q-544) · `ENV-SKIP` (a box without matplotlib or numpy did not run the five figure rows,", dev)
         tr12 = self._r("reports/TR12_QUERY_PROGRAM.md")
         self.assertIn("#   battery.  About 7 minutes on two cores; no ladder data, no\n", tr12)
@@ -97462,8 +97462,8 @@ class TestQwaQuickWins(unittest.TestCase):
     def _q1258_problems(self, dev, ref, container):
         p = []
         lines = dev.split("\n")
-        if len(lines) != 3081:
-            return ["DEVELOPMENT.md is not 3080 lines"]
+        if len(lines) != 3090:
+            return ["DEVELOPMENT.md is not 3089 lines"]
         l941, l975 = lines[940], lines[974]
         if not l941.startswith("sha `%s`, and `--selftest-resume-d3` is blind" % container) or not l941.endswith(self.L941):
             p.append("line 941 does not label the container digest and the reference")
@@ -103397,6 +103397,387 @@ class TestSatScriptsSweepF1F2F7Q1103(unittest.TestCase):
         for rel in self.DRIVERS:
             self.assertIn("A workdir stays in the mode it was started in", self._r(rel))
 # end class TestSatScriptsSweepF1F2F7Q1103 (CX-37M-O, Q-1406)
+
+
+class TestQ1173EntryExitOptin(unittest.TestCase):
+    """Q-1173: the opt-in file lean/RungEntryExit.lean.optin, its runner scripts/entry_exit_kernel_run.sh and the
+    solve.c check scripts/q1173_entry_exit_kill_check.sh. These tests pin text and the legs that run before Lean.
+    They cannot show that a Lean leg works: that is shown only by a run of the runner and by the recorded mutant
+    runs. Pinned text: the runner's base pin is the sha256 of lean/RungAnchors.lean and its census pin is the sha256
+    of lean/AxiomCensus.lean.in, so an edit to either turns this red until the opt-in proofs are re-checked and the
+    pin moved; the runner's expected report list is the file's `#print axioms` directives in order, each with the
+    axiom list written here, their number is the pinned number, and every theorem has a directive; every theorem
+    of the file has one pinned statement and every definition one pin (its value, or its unfolding equation
+    `<name>.eq_def`), and no name is pinned twice; the Lean text that compares statements has the sha256 written
+    here; each number of the verdict line is one whole-line assignment and is the number in the pinned statement
+    of the theorem that proves it; the file stays outside the `lean/*.lean` glob; the kill check's pin is the
+    sha256 of f1c5_gather_entries in solve.c, on a line that is not a comment. Run, with a stub in place of `lean`
+    that only answers `--version`: the legs before the first compile (base pin, census pin, work directory, memory
+    setting, toolchain). Each check has mutants that must fail. Every test fails on the parent tree (the three
+    files are absent).
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2; not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    BASE = "lean/RungAnchors.lean"
+    CENSUS = "lean/AxiomCensus.lean.in"
+    TOOLCHAIN = "lean/lean-toolchain"
+    OPT = "lean/RungEntryExit.lean.optin"
+    RUN = "scripts/entry_exit_kernel_run.sh"
+    KILL = "scripts/q1173_entry_exit_kill_check.sh"
+    MOD = "RungEntryExit"
+    TOKEN = "ENTRY_EXIT_KERNEL"
+    ENVP = "ENTRY_EXIT"
+    REPORTS, STATEMENTS, CONSTANTS, MODULE_CONSTANTS = 89, 108, 141, 214
+    # the axiom list of each `#print axioms` report, in the file's order: 0 none, 1 [propext],
+    # 2 [propext, Quot.sound], 3 [propext, Classical.choice, Quot.sound]
+    AXIOMS = ("22331121133332220202333333011112222222133333111223221111133331111333011111333313331111313")
+    AXIOM_TEXT = {"0": "does not depend on any axioms", "1": "depends on axioms: [propext]",
+                  "2": "depends on axioms: [propext, Quot.sound]",
+                  "3": "depends on axioms: [propext, Classical.choice, Quot.sound]"}
+    PRELUDE_SHA256 = "238fb8ab4b2f6aabd4f77b540db306eedc558548823091a86cd23b7855fc92d5"
+    # (assignment line, the pinned statement that proves the number), then the PASS line
+    VERDICT = (("EXPECT_ENTRY=200064",
+                "#stmt rung9_alt_card :\n    ∃ L : List (List Nat), L.Nodup ∧\n"
+                "    (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeq 9 b09alt l = true)) ∧\n    L.length = 200064\n"),
+               ("EXPECT_EXIT=191616",
+                "#stmt rung9_alt_exit_card :\n    ∃ L : List (List Nat), L.Nodup ∧\n"
+                "    (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeqX 9 b09alt l = true)) ∧\n    L.length = 191616\n"),
+               ("EXPECT_BLIND=26112",
+                "#stmt rung9_exit_card :\n    ∃ L : List (List Nat), L.Nodup ∧\n"
+                "    (∀ l, l ∈ L ↔ (l.Perm (seqHex pl9) ∧ validSeqX 9 b09 l = true)) ∧ L.length = 26112\n"))
+    PASS_LINE = ('verdict "$T=PASS entry=$EXPECT_ENTRY exit=$EXPECT_EXIT blind=$EXPECT_BLIND base_axiom_lines=$base_lines '
+                 'module_axiom_lines=$EXPECT_MODULE_LINES statements=$EXPECT_STATEMENT_LINES constants=$EXPECT_CONSTANTS '
+                 'peak_kb=${peak_kb:-unmeasured} wall=${wall:-unmeasured}" 0')
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _rb(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read()
+
+    def _part(self):
+        """the runner's text that the text pins read"""
+        return self._r(self.RUN)
+
+    @staticmethod
+    def _pin_problems(runner, key, pinned_bytes):
+        pins = re.findall(r"(?m)^%s=([0-9a-f]{64})$" % key, runner)
+        return [] if pins == [hashlib.sha256(pinned_bytes).hexdigest()] else ["%s %r" % (key, pins)]
+
+    @staticmethod
+    def _report_problems(runner, lean, mod, reports, constants, axioms, axiom_text, sfx=""):
+        prob = []
+        directives = re.findall(r"(?m)^#print axioms (\S+)$", lean)
+        theorems = re.findall(r"(?m)^theorem ([^\s:]+)", lean)
+        expected = re.findall(r"(?m)^'RungAnchors\.([^']+)' (depends on axioms: \[[A-Za-z., ]+\]|"
+                              r"does not depend on any axioms)$", runner)
+        if len(directives) != reports or len(axioms) != reports:
+            prob.append("directives %d" % len(directives))
+        if sorted(directives) != sorted(theorems):
+            prob.append("a theorem without its directive, or a directive without its theorem")
+        if [n for n, _ in expected] != directives:
+            prob.append("the runner's expected list is not the file's directives in order")
+        if [a for _, a in expected] != [axiom_text[c] for c in axioms]:
+            prob.append("an expected axiom list is not the one written in the test")
+        if re.findall(r"(?m)^EXPECT_MODULE_LINES%s=(\d+)$" % sfx, runner) != [str(reports)]:
+            prob.append("EXPECT_MODULE_LINES")
+        if re.findall(r"(?m)^EXPECT_CONSTANTS%s=(\d+)$" % sfx, runner) != [str(constants)]:
+            prob.append("EXPECT_CONSTANTS")
+        if runner.count('cp lean/%s.lean.optin "$W/%s.lean"' % (mod, mod)) != 1:
+            prob.append("the copy line")
+        return prob
+
+    @staticmethod
+    def _statement_problems(runner, lean, statements, sfx=""):
+        """one pin for every theorem and every definition of the file, none twice, none for another name"""
+        prob = []
+        stmts = re.findall(r"(?m)^#stmt (\S+) :$", runner)
+        defns = re.findall(r"(?m)^#defn (\S+) :=$", runner)
+        theorems = set(re.findall(r"(?m)^theorem ([^\s:]+)", lean))
+        defs = set(re.findall(r"(?m)^def ([^\s:]+)", lean))
+        eqdefs = [n[:-len(".eq_def")] for n in stmts if n.endswith(".eq_def")]
+        thms = [n for n in stmts if not n.endswith(".eq_def")]
+        if len(stmts) + len(defns) != statements or len(set(stmts)) != len(stmts) or len(set(defns)) != len(defns):
+            prob.append("pinned statements %d + %d" % (len(stmts), len(defns)))
+        if re.findall(r"(?m)^EXPECT_STATEMENT_LINES%s=(\d+)$" % sfx, runner) != [str(statements)]:
+            prob.append("EXPECT_STATEMENT_LINES")
+        prob += ["#stmt %s names no theorem of the file" % n for n in thms if n not in theorems]
+        prob += ["#stmt %s.eq_def names no definition of the file" % n for n in eqdefs if n not in defs]
+        prob += ["#defn %s names no definition of the file" % n for n in defns if n not in defs]
+        if theorems - set(thms):
+            prob.append("theorems with no pinned statement: %r" % (sorted(theorems - set(thms)),))
+        prob += ["definition %s has %d pins" % (d, defns.count(d) + eqdefs.count(d)) for d in sorted(defs)
+                 if defns.count(d) + eqdefs.count(d) != 1]
+        return prob
+
+    @staticmethod
+    def _prelude_problems(runner, mod, module_constants, sha):
+        """the Lean text around the pins: the lines before them (the comparison) and the module scan after them"""
+        prob = []
+        files = re.findall(r"(?ms)^cat > \"\$W/Statements_%s\.lean\" <<'STATEMENTS' .*?\n(.*?)^STATEMENTS$" % mod, runner)
+        if len(files) != 1:
+            return ["statements file of %s: %d" % (mod, len(files))]
+        head = ("import Lean\nimport %s\nopen Lean Elab Command Term Meta\nset_option linter.unusedVariables false\n"
+                "namespace RungAnchors\n" % mod)
+        tail = ("\n/- every constant of the module, internal names included: how many, and how many are axioms -/\n"
+                "run_cmd liftTermElabM do\n  let env ← getEnv\n"
+                "  let some i := env.header.moduleNames.findIdx? (· == `%s) | throwError \"MODSCAN_ERROR module not found\"\n"
+                "  let data := env.header.moduleData[i]!\n"
+                "  let ax := data.constants.filter (fun c => c matches .axiomInfo _)\n"
+                "  logInfo m!\"MODSCAN %s constants={data.constants.size} axioms={ax.size}\"\n\nend RungAnchors\n" % (mod, mod))
+        text = files[0]
+        first = re.search(r"(?m)^#(?:defn|stmt) ", text)
+        if not text.startswith(head) or first is None:
+            return ["the statements file does not start with the expected lines"]
+        if hashlib.sha256(text[text.index("namespace RungAnchors\n"):first.start()].encode()).hexdigest() != sha:
+            prob.append("the comparison text is not the text this test is pinned to")
+        if not text.endswith(tail) or text.count("run_cmd") != 1 or text.count("end RungAnchors") != 1:
+            prob.append("the module scan is not the expected text")
+        sfx = "12" if mod.endswith("12") else ""
+        if re.findall(r"(?m)^EXPECT_MODULE_CONSTANTS%s=(\d+)$" % sfx, runner) != [str(module_constants)]:
+            prob.append("EXPECT_MODULE_CONSTANTS")
+        want = ('echo "MODSCAN %s constants=$EXPECT_MODULE_CONSTANTS%s axioms=0" >> "$W/statements%s.expect"' % (mod, sfx, sfx))
+        if len(re.findall(r"(?m)^%s " % re.escape(want), runner)) != 1:
+            prob.append("the expected module-scan line")
+        want = ('[ -z "$(sort "$W/statements%s.expect" | uniq -d)" ] || verdict "$T=FAIL leg=STATEMENTS a statement is pinned twice' % sfx)
+        if len(re.findall(r"(?m)^%s " % re.escape(want), runner)) != 1:
+            prob.append("the pinned-twice check")
+        return prob
+
+    @staticmethod
+    def _verdict_problems(runner, verdict, pass_line):
+        prob = []
+        for assign, stmt in verdict:
+            key = assign.split("=")[0]
+            if (re.findall(r"(?m)^%s=.*$" % key, runner) != [assign]
+                    or len(re.findall(r"(?<![A-Za-z0-9_])%s=" % key, runner)) != 1):   # indented, exported, prefixed
+                prob.append("%s is not assigned once, as %s" % (key, assign))
+            if runner.count(stmt) != 1 or not stmt.rstrip("\n").endswith(" " + assign.split("=")[1]):
+                prob.append("the pinned statement for %s" % key)
+        if re.findall(r"(?m)^[^#\n].*=PASS .*$", runner) != [pass_line]:
+            prob.append("the PASS line")
+        return prob
+
+    @staticmethod
+    def _inside_glob(names, bytes_of, mod, opt_bytes):
+        """the names a `lean/*.lean` loop would pick up that are this module: by name, or a copy under any name"""
+        return sorted(n for n in names if n.endswith(".lean") and (n[:-len(".lean")] == mod or bytes_of(n) == opt_bytes))
+
+    def _stub_run(self, args=(), base_extra=b"", census_extra=b"", env=None, version_lines=1, runner=None,
+                  optins=None, lean_env=True, toolchain_extra=b""):
+        """Copy the runner and its inputs into a scratch root, put a stub in place of `lean` (it answers
+        `--version` with the pinned version and exits 97 for anything else), run the runner there and return
+        (last output line, exit status, listing of the scratch lean/, bytes of the scratch lean/RungAnchors.lean or
+        None, listing of the scratch root)."""
+        runner = self._r(self.RUN) if runner is None else runner
+        pin = self._r(self.TOOLCHAIN).strip().split(":v")[-1]
+        with tempfile.TemporaryDirectory(prefix="roae_optin_") as root:
+            os.makedirs(os.path.join(root, "lean")); os.makedirs(os.path.join(root, "scripts")); os.makedirs(os.path.join(root, "stub"))
+            for rel, data in ((self.BASE, self._rb(self.BASE) + base_extra), (self.CENSUS, self._rb(self.CENSUS) + census_extra),
+                              (self.TOOLCHAIN, self._rb(self.TOOLCHAIN) + toolchain_extra)) + tuple(
+                                  (rel, self._rb(rel)) for rel in ((self.OPT,) if optins is None else optins)):
+                with open(os.path.join(root, rel), "wb") as fh:
+                    fh.write(data)
+            with open(os.path.join(root, self.RUN), "w", encoding="utf-8") as fh:
+                fh.write(runner)
+            stub = os.path.join(root, "stub", "lean")
+            with open(stub, "w", encoding="utf-8") as fh:
+                fh.write('#!/bin/sh\nif [ "$1" = --version ]; then %sexit 0; fi\nexit 97\n'
+                         % ('echo "Lean (version %s, stub)"; ' % pin * version_lines))
+            os.chmod(stub, 0o755)
+            e = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), self.ENVP + "_FORCE": "1", "TMPDIR": root}
+            if lean_env:
+                e["LEAN"] = stub
+            e.update(env or {})
+            p = subprocess.run([shutil.which("bash") or "/bin/bash", self.RUN] + list(args), cwd=root, env=e,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
+            lines = p.stdout.rstrip("\n").split("\n")
+            base = None
+            if os.path.isfile(os.path.join(root, self.BASE)):
+                with open(os.path.join(root, self.BASE), "rb") as fh:
+                    base = fh.read()
+            return (lines[-1], p.returncode, sorted(os.listdir(os.path.join(root, "lean"))), base, sorted(os.listdir(root)))
+
+    def test_runner_pins_are_the_module_and_the_census_template(self):
+        runner, base, census = self._part(), self._rb(self.BASE), self._rb(self.CENSUS)
+        for key, data in (("EXPECT_BASE_SHA256", base), ("EXPECT_CENSUS_SHA256", census)):
+            self.assertEqual(self._pin_problems(runner, key, data), [])
+            self.assertNotEqual(self._pin_problems(runner, key, data + b"\n"), [], "mutant: the pinned file gains one byte")
+            self.assertNotEqual(self._pin_problems(runner.replace(key + "=", key + "=0", 1), key, data), [],
+                                "mutant: the pin gains one digit")
+            self.assertNotEqual(self._pin_problems(runner.replace(key + "=", "#" + key + "=", 1), key, data), [],
+                                "mutant: the pin is commented out")
+
+    def test_runner_report_list_is_the_files_directives(self):
+        runner, lean = self._part(), self._r(self.OPT)
+        args = (self.MOD, self.REPORTS, self.CONSTANTS, self.AXIOMS, self.AXIOM_TEXT)
+        self.assertEqual(self._report_problems(runner, lean, *args), [])
+        last = re.findall(r"(?m)^#print axioms (\S+)$", lean)[-1]
+        self.assertNotEqual(self._report_problems(runner, lean.replace("#print axioms %s\n" % last, "", 1), *args), [],
+                            "mutant: one directive removed from the file")
+        both = runner.replace(re.search(r"(?m)^'RungAnchors\.%s' .*\n" % re.escape(last), runner).group(0), "", 1)
+        self.assertNotEqual(self._report_problems(both, lean.replace("#print axioms %s\n" % last, "", 1), *args), [],
+                            "mutant: the directive and its expected line removed together")
+        self.assertNotEqual(self._report_problems(runner, lean + "\ntheorem extra : True := trivial\n", *args), [],
+                            "mutant: a theorem with no directive")
+        self.assertNotEqual(self._report_problems(runner.replace("EXPECT_MODULE_LINES=%d" % self.REPORTS,
+                                                                 "EXPECT_MODULE_LINES=%d" % (self.REPORTS - 1), 1),
+                                                  lean, *args), [], "mutant: the pinned number lowered")
+        self.assertIn(", Quot.sound]\n", runner)
+        self.assertNotEqual(self._report_problems(runner.replace(", Quot.sound]\n", "]\n", 1), lean, *args), [],
+                            "mutant: `, Quot.sound` removed from one expected line")
+
+    def test_runner_pins_statements_of_the_file(self):
+        runner, lean = self._part(), self._r(self.OPT)
+        self.assertEqual(self._statement_problems(runner, lean, self.STATEMENTS), [])
+        stmts = re.findall(r"(?m)^#stmt (\S+) :$", runner)
+        first = [n for n in stmts if not n.endswith(".eq_def")][0]
+        eqd = [n for n in stmts if n.endswith(".eq_def")][0]
+        dfn = re.findall(r"(?m)^#defn (\S+) :=$", runner)[0]
+        for mutant, why in ((runner.replace("#stmt %s :\n" % first, "", 1), "one pinned statement removed"),
+                            (runner.replace("#stmt %s :\n" % eqd, "", 1), "one unfolding equation removed"),
+                            (runner.replace("#defn %s :=\n" % dfn, "", 1), "one pinned definition removed"),
+                            (runner.replace("#stmt %s :\n" % first, "#defn %s :=\n" % dfn, 1),
+                             "a statement replaced by a second pin of a definition"),
+                            (runner.replace("#stmt %s :\n" % first, "#stmt %s :\n" % eqd, 1),
+                             "a statement replaced by a second copy of an unfolding equation")):
+            self.assertNotEqual(self._statement_problems(mutant, lean, self.STATEMENTS), [], "mutant: " + why)
+        self.assertNotEqual(self._statement_problems(runner, lean + "\ntheorem extra : True := trivial\n", self.STATEMENTS), [],
+                            "mutant: a theorem with no pinned statement")
+        self.assertNotEqual(self._statement_problems(runner, lean + "\ndef extra : Nat := 0\n", self.STATEMENTS), [],
+                            "mutant: a definition with no pin")
+        self.assertNotEqual(self._statement_problems(runner, lean.replace("theorem %s" % first, "theorem %s_x" % first, 1),
+                                                     self.STATEMENTS), [], "mutant: the pinned theorem renamed in the file")
+        self.assertEqual(runner.count("#defn b09alt :=\n    [2, 3, 2, 1, 1]\n"), 1)
+
+    def test_comparison_text_and_module_scan_are_pinned(self):
+        runner = self._part()
+        args = (self.MOD, self.MODULE_CONSTANTS, self.PRELUDE_SHA256)
+        self.assertEqual(self._prelude_problems(runner, *args), [])
+        eq = "if (← expandMatchers info.type) == (← expandMatchers e) then"
+        self.assertEqual(runner.count(eq), 1)
+        for mutant, why in ((runner.replace(eq, eq.replace("==", "!="), 1), "`==` replaced by `!=` in the comparison"),
+                            (runner.replace(eq, "if true then", 1), "a comparison that always succeeds"),
+                            (runner.replace("axioms={ax.size}", "axioms=0", 1), "a module scan that does not count axioms"),
+                            (runner.replace("EXPECT_MODULE_CONSTANTS=%d" % self.MODULE_CONSTANTS,
+                                            "EXPECT_MODULE_CONSTANTS=%d" % (self.MODULE_CONSTANTS + 1), 1), "the constant count raised"),
+                            (runner.replace('[ -z "$(sort "$W/statements.expect"', '# [ -z "$(sort "$W/statements.expect"', 1),
+                             "the pinned-twice check commented out"),
+                            (runner.replace('echo "MODSCAN ', '# echo "MODSCAN ', 1), "the expected module-scan line commented out")):
+            self.assertNotEqual(mutant, runner, why)
+            self.assertNotEqual(self._prelude_problems(mutant, *args), [], "mutant: " + why)
+
+    def test_verdict_numbers_are_the_pinned_statements_numbers(self):
+        runner = self._part()
+        self.assertEqual(self._verdict_problems(runner, self.VERDICT, self.PASS_LINE), [])
+        for old, new, why in (("EXPECT_EXIT=191616", "EXPECT_EXIT=191617", "one digit of the exit number changed"),
+                              ("EXPECT_ENTRY=200064", "EXPECT_ENTRY=200065", "one digit of the entry number changed"),
+                              ("EXPECT_BLIND=26112", "EXPECT_BLIND=26113", "one digit of the third number changed"),
+                              ("EXPECT_EXIT=191616", "EXPECT_EXIT=191616\nEXPECT_EXIT=191617", "a second assignment"),
+                              ("EXPECT_EXIT=191616", "EXPECT_EXIT=191616\n  EXPECT_EXIT=191617", "an indented second assignment"),
+                              ("EXPECT_EXIT=191616", "EXPECT_EXIT=191616\nexport EXPECT_EXIT=191617", "an exported second assignment"),
+                              ("exit=$EXPECT_EXIT ", "exit=$EXPECT_ENTRY ", "the PASS line prints another variable"),
+                              ("    L.length = 191616\n", "    L.length = 191617\n", "the pinned statement's number changed")):
+            self.assertEqual(runner.count(old), 1, old)
+            self.assertNotEqual(self._verdict_problems(runner.replace(old, new, 1), self.VERDICT, self.PASS_LINE), [],
+                                "mutant: " + why)
+
+    def test_legs_before_lean_with_a_stub(self):
+        tok = self.TOKEN
+        last, rc, _, _, _ = self._stub_run(["w"])
+        self.assertTrue(last.startswith(tok + "=FAIL leg=BASE rc=97 "), last)   # the run reaches the first compile
+        self.assertEqual(rc, 1)
+        last, rc, _, _, _ = self._stub_run(["w"], base_extra=b"\n")
+        self.assertTrue(last.startswith(tok + "=FAIL leg=BASE lean/RungAnchors.lean is not the text"), last)
+        last, rc, _, _, _ = self._stub_run(["w"], census_extra=b"\n")
+        self.assertTrue(last.startswith(tok + "=FAIL leg=CENSUS lean/AxiomCensus.lean.in is not the text"), last)
+        last, rc, _, _, top = self._stub_run(["a:b"])
+        self.assertTrue(last.startswith(tok + "=FAIL leg=WORKDIR "), last)
+        self.assertNotIn("a:b", top, "a refused work directory is not made")
+        last, rc, listing, base, _ = self._stub_run(["lean"])
+        self.assertTrue(last.startswith(tok + "=FAIL leg=WORKDIR "), last)
+        self.assertIn("nothing was removed", last)
+        self.assertEqual(listing, sorted(["AxiomCensus.lean.in", "RungAnchors.lean", "lean-toolchain", self.MOD + ".lean.optin"]))
+        self.assertEqual(base, self._rb(self.BASE), "a work directory that is the source directory: nothing is removed")
+        last, rc, _, _, _ = self._stub_run(["w"], env={self.ENVP + "_MIN_GB": "9" * 20})
+        self.assertTrue(last.startswith(tok + "=FAIL leg=MEMORY "), last)
+        last, rc, _, _, _ = self._stub_run(["w"], version_lines=2)
+        self.assertTrue(last.startswith(tok + "=FAIL leg=TOOLCHAIN "), last)
+        self.assertIn(" lines=2 ", last)
+        last, rc, _, _, _ = self._stub_run(["w"], toolchain_extra=b"leanprover/lean4:v4.0.0\n")
+        self.assertTrue(last.startswith(tok + "=FAIL leg=TOOLCHAIN "), last)
+        self.assertTrue(last.endswith(" toolchain_file_lines=2"), last)
+        last, rc, _, _, _ = self._stub_run(["w"], env={"PATH": "/nonexistent-roae-test"}, lean_env=False)
+        self.assertEqual((last, rc), (tok + "=SKIP reason=no_lean", 2))   # HOME is not set in that environment
+        # mutants of the runner's text: each must change what the stub run prints
+        runner = self._r(self.RUN)
+        cmp_line = '[ "$base_sha" = "$EXPECT_BASE_SHA256" ] \\\n'
+        self.assertEqual(runner.count(cmp_line), 1)
+        i = runner.index(cmp_line); j = runner.index("\n", i + len(cmp_line)) + 1
+        last, rc, _, _, _ = self._stub_run(["w"], base_extra=b"\n", runner=runner[:i] + runner[j:])
+        self.assertFalse(last.startswith(tok + "=FAIL leg=BASE lean/RungAnchors.lean is not the text"),
+                         "mutant: the sha256 comparison deleted; the stub run must show it")
+        marker = 'if [ ! -f "$W/$MARK" ]; then\n'
+        self.assertEqual(runner.count(marker), 1)
+        last, rc, listing, base, _ = self._stub_run(["lean"], runner=runner.replace(marker, 'if false; then\n', 1))
+        self.assertNotEqual(base, self._rb(self.BASE), "mutant: without the marker test the source directory is cleared")
+        # a directory that cannot be listed is refused (found by OpenAI Codex in review): a stub `ls` that fails
+        with tempfile.TemporaryDirectory(prefix="roae_optin_ls_") as lsdir:
+            with open(os.path.join(lsdir, "ls"), "w", encoding="utf-8") as fh:
+                fh.write("#!/bin/sh\nexit 2\n")
+            os.chmod(os.path.join(lsdir, "ls"), 0o755)
+            no_ls = {"PATH": lsdir + os.pathsep + os.environ.get("PATH", "/usr/bin:/bin")}
+            last, rc, listing, base, _ = self._stub_run(["lean"], env=no_ls)
+            self.assertTrue(last.startswith(tok + "=FAIL leg=WORKDIR "), last)
+            self.assertIn("nothing was removed", last)
+            self.assertEqual(base, self._rb(self.BASE), "a work directory that cannot be listed: nothing is removed")
+            guard = '  listing=$(ls -A "$W" 2>/dev/null) && [ -z "$listing" ] \\\n'
+            self.assertEqual(runner.count(guard), 1)
+            last, rc, listing, base, _ = self._stub_run(["lean"], env=no_ls, runner=runner.replace(
+                guard, '  [ -z "$(ls -A "$W" 2>/dev/null)" ] \\\n', 1))
+            self.assertNotEqual(base, self._rb(self.BASE), "mutant: the exit status of the listing ignored")
+
+    def test_file_is_outside_the_module_glob(self):
+        self.assertTrue(os.path.isfile(os.path.join(self.ROOT, self.OPT)))
+        opt = self._rb(self.OPT)
+        names = sorted(os.listdir(os.path.join(self.ROOT, "lean")))
+        real = lambda n: self._rb("lean/" + n)
+        self.assertEqual(self._inside_glob(names, real, self.MOD, opt), [])
+        self.assertEqual(self._inside_glob(names + [self.MOD + ".lean"], lambda n: b"" if n == self.MOD + ".lean" else real(n),
+                                           self.MOD, opt), [self.MOD + ".lean"], "mutant: the file under its module name")
+        self.assertEqual(self._inside_glob(names + ["Copy.lean"], lambda n: opt if n == "Copy.lean" else real(n),
+                                           self.MOD, opt), ["Copy.lean"], "mutant: a byte-identical copy under another name")
+
+    def test_kill_check_is_pinned_to_the_kernel_text(self):
+        kill, solve = self._r(self.KILL), self._r("solve.c")
+        head = "static inline void f1c5_gather_entries("
+        self.assertEqual(solve.count(head), 1)
+        i = solve.index(head)
+        fn = solve[i:solve.index("\n}\n", i) + 3]
+
+        def problems(kill_text, fn_text):
+            """whole lines, so a commented-out line does not count"""
+            prob = []
+            pin = r'(?m)^need\(hashlib\.sha256\(fn\.encode\(\)\)\.hexdigest\(\) == "%s", "FN_SHA' % hashlib.sha256(fn_text.encode()).hexdigest()
+            if len(re.findall(pin, kill_text)) != 1:
+                prob.append("the kill check is not pinned to this text of f1c5_gather_entries")
+            for line in (r'(?m)^tot "live\.total\.clean\(9;2,3,2,1,1\)" clean 200064$',
+                         r'(?m)^tot "live\.total\.M7\(9;2,3,2,1,1\)" M7 191616$',
+                         r'(?m)^  req "\$1\.rc" "\$\?" 0$',
+                         r"(?m)^  req \"\$1\" \"\$\(sed -n 's/\^  orbit-quotient C5-DP total = \\\(\[0-9\]\[0-9\]\*\\\)\$/\\1/p' \"\$W/tot_\$2\.out\"\)\" \"\$3\"; \}$"):
+                if len(re.findall(line, kill_text)) != 1:
+                    prob.append("line not found once: " + line)
+            return prob
+        self.assertEqual(problems(kill, fn), [])
+        self.assertNotEqual(problems(kill, fn.replace("lp ^ fa", "lp ^ fb", 1)), [], "mutant: one class read changed")
+        for line in ('need(hashlib.sha256(fn.encode()).hexdigest() == ', 'tot "live.total.clean(9;2,3,2,1,1)" clean 200064\n',
+                     'tot "live.total.M7(9;2,3,2,1,1)" M7 191616\n', '  req "$1.rc" "$?" 0\n'):
+            self.assertEqual(kill.count("\n" + line), 1, line)
+            self.assertNotEqual(problems(kill.replace("\n" + line, "\n# " + line, 1), fn), [], "mutant: commented out: " + line)
+
+# end class TestQ1173EntryExitOptin
 
 
 # Q-1157 (2026-11-18): a pre-push verdict record host needs numpy, pyarrow, scikit-learn and matplotlib.
