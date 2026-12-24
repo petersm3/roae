@@ -47984,3 +47984,37 @@ fragment absent at every place above, the marker on PERFORMANCE_HISTORY.md line 
 files, and this entry's ids. Its red half puts each old fragment back and requires the checker to name it, and it
 checks that `TestBatchQ1135`'s scripts/ count check fails for a stale word: "twelve" against thirteen files, and
 "thirteen" against fourteen. It fails on the parent tree.
+
+## CX-37L-B — the page note of CX-37K-R is taken off BOUNDARY_MINIMUM.md and kept here (documentation/BOUNDARY_MINIMUM.md; tests.py)
+
+**2026-12-24.** **What changed.** Under the operator's two-commit rule for dated notes, this entry removes from
+BOUNDARY_MINIMUM.md line 100 the one note that the previous commit (CX-37K-R) put there, and records it below, word
+for word. The corrected value stays: the line reads 63,145,664, as CX-37K-R left it, without the note. The old
+wording and the reason are in CX-37K-R above. No line is added or removed; the note was the only text taken from the
+line, together with the one space before it.
+
+**The note, as it stood.**
+- **BOUNDARY_MINIMUM.md line 100.** *(corrected 2026-12-24, CX-37K-R: was 63,146,557; the 10T dataset analysed here,
+  `f7b8c4fb…`, ran with the auto-divided 63,145,664 its own `enum_output.log.gz` records; 63,146,557 is the explicit
+  per-cell budget of the replacement canonical `b85c8871…`, which this page did not analyse — 893 nodes per cell
+  more. [CORRECTIONS.md](CORRECTIONS.md) CX-37K-R quotes the old wording.)*
+
+**The marker inventory.** The reviewed entry that CX-37K-R added to `scripts/correction_marker_inventory.sh` for the
+note is removed with it, and `documentation/CORRECTION_MARKER_INVENTORY.tsv` loses the note's rows.
+
+**Not removed.** The dated `⚠ Correction` marker that CX-37K-S put on PERFORMANCE_HISTORY.md line 460 stays. It is
+that page's own record under its append-only contract, not a change note.
+
+**Sibling search.** This entry repairs no defect. It removes CX-37K-R's note only: on the parent tree
+`git grep -n -F 'CX-37K-R' -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'
+':!documentation/HISTORY_INDEX.md' ':!tests.py' ':!*.tsv' ':!scripts/correction_marker_inventory.sh'` returns
+BOUNDARY_MINIMUM.md line 100 and no other line, and on this tree it returns none.
+
+**Not changed.** No sentence of any page other than by the removal of the note; no published number, count, sha,
+verdict or theorem; no line count.
+
+**Tests.** `TestQ1348CorrectionSiblings` now requires line 100 without the note and this entry's heading. It fails on
+the parent tree.
+
+Built in an Opus lane (claude-opus-5-5) from the findings of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has
+not reviewed this change. Developed with AI assistance (Claude, Anthropic).

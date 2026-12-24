@@ -94045,7 +94045,7 @@ class TestQ1348CorrectionSiblings(unittest.TestCase):
     }
     BM = "documentation/BOUNDARY_MINIMUM.md"
     BM_NOTE_SHA = '327498167478b31ba994bfe096155ef654958b4e16c545055bcf8ef19ca9d792'  # the dated note commit A puts on line 100 (commit B takes it off)
-    BM_NOTE_STATE = "on"
+    BM_NOTE_STATE = "off"  # CX-37L-B (commit B) took the note off; CORRECTIONS.md keeps it
     IDS = ('CX-37K-Q', 'CX-37K-R', 'CX-37K-S', 'CX-37K-T', 'CX-37K-U', 'CX-37K-V', 'CX-37K-W', 'CX-37K-X', 'CX-37K-Y', 'CX-37K-Z', 'CX-37L-A')
     HIST_HEAD = "\n## 2026-12-24 — corrections that had not reached every place: twelve findings of the ledger audit\n"
 
@@ -94126,6 +94126,10 @@ class TestQ1348CorrectionSiblings(unittest.TestCase):
 
     def test_q1348_ledger(self):
         c = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## CX-37L-B — the page note of CX-37K-R is taken off BOUNDARY_MINIMUM.md "), 1)
+        self.assertEqual(self._r("documentation/HISTORY.md").count(
+            "\n## 2026-12-24 — the page note of CX-37K-R is taken off the page and kept in the ledger\n"), 1)
+        self.assertNotIn("CX-37K-R", self._r(self.BM), "the page names the entry nowhere after commit B")
         for i in self.IDS:
             self.assertEqual(c.count("\n## %s — " % i), 1, i)
         self.assertEqual(self._r("documentation/HISTORY.md").count(self.HIST_HEAD), 1)

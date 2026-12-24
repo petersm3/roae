@@ -239,8 +239,6 @@ REVIEWED = {
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PERFORMANCE_HISTORY.md', '8f0215edb575'):
         ('1', 'reviewed:FV2-H-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
-    ('documentation/BOUNDARY_MINIMUM.md', '27ab000cd4e9'):  # added 2026-12-24, Q-1348 (CX-37K-R): the dated note on the 10T ladder; commit B (CX-37L-B) takes it off
-        ('1', 'reviewed:dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value'),
     ('documentation/PERFORMANCE_HISTORY.md', '70288d76905f'):  # added 2026-12-24, Q-1348 (CX-37K-S): the append-only log's dated marker on +4.83%
         ('2', 'reviewed:marker-carries-the-rounding;the-figure-stays-as-written-under-the-append-only-contract'),
     ('documentation/PERFORMANCE_HISTORY.md', '48dca795956e'):

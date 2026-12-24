@@ -14658,3 +14658,13 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestQ1348CorrectionSiblings` pins every place, old and new, and fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Every edited file keeps its line count. `_GATE_STAMP.txt` is
   restamped. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the page note of CX-37K-R is taken off the page and kept in the ledger
+
+- **Under the two-commit rule (Q-1348, CX-37L-B).** The dated note that CX-37K-R put on BOUNDARY_MINIMUM.md line 100
+  is removed from the page; CORRECTIONS.md CX-37L-B records it word for word. The line keeps the corrected value,
+  63,145,664, and no line is added or removed. The dated marker on PERFORMANCE_HISTORY.md line 460 stays: it is that
+  page's own record under its append-only contract.
+- **Tests.** `TestQ1348CorrectionSiblings` requires the line without the note and pins the new entry.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.
