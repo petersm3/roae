@@ -14688,3 +14688,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - One line is added (a list item on the 560T page); no other line is added or removed. No canonical sha, count,
   verdict or theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-22 — GATE 52 (`unrepeatable-cite`) is retired: its one subject has an archived copy
+
+- **A gate with nothing to judge (CX-37L-D).** GATE 52 required a hedge wherever a page cites a source that
+  CITATIONS.md records as gone with no archived copy. Its one subject was the Meyer 1998 entry. That page was read in
+  an Internet Archive capture of 1999-01-28, and the capture still resolves, so the class has no member. The gate is
+  removed from scripts/doc_gates.sh and scripts/doc_gates.d/90_claim_artifacts.sh, with a note where it stood; the
+  number 52 is not reused.
+- **What it leaves open.** No gate now requires a hedge for a source that cannot be read again; no entry records one
+  today. No page is changed by this commit: the Meyer 1998 entry is corrected by the next one.
+- **Tests.** `TestGate52Retired` pins the removal, the two notes, the ledger entry and this section. It fails on the
+  parent tree.
+- No canonical sha, count, verdict or theorem changed. Ruled and worded by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

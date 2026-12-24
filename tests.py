@@ -94545,6 +94545,225 @@ class TestRunsSweepFixes(unittest.TestCase):
 # end class TestRunsSweepFixes
 
 
+# Neighbour mutants for TestGate52Retired, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   M01  the dispatcher arm put back above the branch-list arm
+#   M02  the call in `all` put back above the branch-list call
+#   M03  the name put back in the usage banner
+#   M04  the id 52 put back in the PASS banner's hard list
+#   M05  the function defined again at the end of 90_claim_artifacts.sh
+#   M06  a `== GATE 52:` header printed by another module (95_derived_figures_scope.sh)
+#   M07  the gate's name written in another module (a comment at the end of 80_repro_reach_claim_shapes.sh)
+#   M08  one word of the note in 90_claim_artifacts.sh changed; M09 one word of the header note changed
+#   M10  the header note deleted (both lines)
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+# Controls (none reported): C01 a comment line that holds the number 52 appended to scripts/doc_gates.sh; C02 a
+# later "## " section appended to the ledger and to HISTORY.md; C03 a new gate's arm, call and banner name added.
+
+
+class TestGate52Retired(unittest.TestCase):
+    """GATE 52 (`unrepeatable-cite`) is retired (CX below): exact pins for that change, and nothing more. Every
+    file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the
+    date (CX, DATE) are written as fixed tokens, so a renumbering of the id at push time needs only the constants
+    changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
+    What is asserted, on scripts/doc_gates.sh and every *.sh module of scripts/doc_gates.d:
+    (1) the function name occurs nowhere in them;
+    (2) the gate's name occurs once in scripts/doc_gates.sh and once in 90_claim_artifacts.sh (the two notes) and
+        nowhere else in them;
+    (3) the PASS banner line is found once, holds " 51, 53," and holds no 52;
+    (4) no gate file holds "== GATE 52";
+    (5) NOTES: the header note (two lines) and the note where the function stood have the pinned sha256;
+    (6) SECTIONS: the ledger entry and the HISTORY.md section, as in the classes above.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any other gate is defined, dispatched or run (GATE 83 checks the dispatcher, in doc_gates
+    all); that the dispatcher refuses the name when run (this class reads text and starts no process); that any
+    page is right about Meyer 1998.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): worded by claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37L-D", "2026-12-22"   # filled at push time, here and nowhere else in this class
+    DG = "scripts/doc_gates.sh"
+    MODDIR = "scripts/doc_gates.d"
+    MOD = "scripts/doc_gates.d/90_claim_artifacts.sh"
+    M80 = "scripts/doc_gates.d/80_repro_reach_claim_shapes.sh"
+    M95 = "scripts/doc_gates.d/95_derived_figures_scope.sh"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    NAME = "unrepeatable" + "-cite"
+    FN = "gate_unrepeatable" + "_cite"
+    PASS_LINE = 'echo "DOC GATES: PASS  — hard gates only:'
+    NOTES = (   # (file, start of the note, number of lines, sha256)
+        (DG, "#   GATE 52 (`%NAME%`) IS RETIRED, %DATE% (%CX%).", 2, "4918380320fb31d864f8ad28b3bf7f8f29c1de5aa8d61c2225215fdd413064df"),
+        (MOD, "# GATE 52 (`%NAME%`) — RETIRED %DATE% (%CX%).", 24, "e6f01afa7178733b321d6e6dc822f5bac3aa092aaa3aa1e2497ea51c948435c6"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — GATE 52 (`%NAME%`) is retired: the one source it called unrepeatable, Meyer 1998,",
+         "b12e784bb5e9229334761e657dd1f5927cdebf29c3eac6060b2c230030a1460f"),
+        (HIST, "## %DATE% — GATE 52 (`%NAME%`) is retired: its one subject has an archived copy",
+         "f67f0fab647e4eded65d43b7f0e9360136e21345555dd5518b0071c5ba3f225c"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE).replace("%NAME%", self.NAME)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _gate_files(self):
+        mods = sorted(f for f in os.listdir(os.path.join(self.ROOT, self.MODDIR)) if f.endswith(".sh"))
+        return [self.DG] + [self.MODDIR + "/" + f for f in mods]
+
+    def _tree(self):
+        tree = {}
+        for rel in self._gate_files() + [self.LEDGER, self.HIST]:
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        gate_files = [rel for rel in tree if rel == self.DG or rel.startswith(self.MODDIR + "/")]
+        if self.DG not in gate_files or self.MOD not in gate_files or len(gate_files) < 10:
+            return ["GATE FILES: %d read; the dispatcher and its modules were not all found" % len(gate_files)]
+        for rel in gate_files:
+            k = tree[rel].count(self.FN)
+            if k:
+                P.append("FUNCTION name occurs %d time(s) in %s" % (k, rel))
+            k, want = tree[rel].count(self.NAME), (1 if rel in (self.DG, self.MOD) else 0)
+            if k != want:
+                P.append("NAME occurs %d time(s) in %s, expected %d" % (k, rel, want))
+            if "== GATE 52" in tree[rel]:
+                P.append("HEADER '== GATE 52' is printed in %s" % rel)
+        banner = [l for l in tree[self.DG].split("\n") if self.PASS_LINE in l]
+        if len(banner) != 1:
+            P.append("PASS banner line found %d time(s)" % len(banner))
+        else:
+            if " 51, 53," not in banner[0]:
+                P.append("PASS banner does not hold ' 51, 53,'")
+            if re.search(r"(?<![0-9])52(?![0-9])", banner[0]):
+                P.append("PASS banner holds a 52")
+        for rel, head, n, want in self.NOTES:
+            head = self._fill(head)
+            lines = tree[rel].split("\n")
+            at = [i for i, l in enumerate(lines) if l.startswith(head)]
+            if len(at) != 1:
+                P.append("NOTE start occurs %d time(s) in %s" % (len(at), rel))
+            elif self._sha("\n".join(lines[at[0]:at[0] + n])) != want:
+                P.append("NOTE text differs from the pin in %s" % rel)
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _start(self, tree, rel, head):
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: start not found in %s" % rel)
+        return i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        DG, MOD, N, F = self.DG, self.MOD, self.NAME, self.FN
+        arm = "  branch-list) gate_branch_list || RC=1 ;;\n"
+        call = "           echo; gate_branch_list || RC=1\n"
+        M = []
+        M.append(("M01", lambda t: self._rep(t, DG, arm, "  %s) %s || RC=1 ;;\n" % (N, F) + arm)))
+        M.append(("M02", lambda t: self._rep(t, DG, call, "           echo; %s || RC=1\n" % F + call)))
+        M.append(("M03", lambda t: self._rep(t, DG, "|branch-list|", "|%s|branch-list|" % N)))
+        M.append(("M04", lambda t: self._rep(t, DG, " 51, 53,", " 51, 52, 53,")))
+        M.append(("M05", lambda t: t.__setitem__(MOD, t[MOD] + "%s() {\n  return 0\n}\n" % F)))
+        M.append(("M06", lambda t: t.__setitem__(self.M95, t[self.M95] + 'echo "== GATE 52: a gate =="\n')))
+        M.append(("M07", lambda t: t.__setitem__(self.M80, t[self.M80] + "# see %s\n" % N)))
+
+        def m08(t):
+            self._rep(t, MOD, "has no member", "has one member", self._start(t, MOD, self.NOTES[1][1]))
+        M.append(("M08", m08))
+
+        def m09(t):
+            self._rep(t, DG, "has an", "had an", self._start(t, DG, self.NOTES[0][1]))
+        M.append(("M09", m09))
+
+        def m10(t):
+            i = self._start(t, DG, self.NOTES[0][1])
+            j = t[DG].index("\n", t[DG].index("\n", i) + 1) + 1
+            t[DG] = t[DG][:i] + t[DG][j:]
+        M.append(("M10", m10))
+
+        def l01(t):
+            self._rep(t, self.LEDGER, "has an archived copy. This", "had an archived copy. This",
+                      self._start(t, self.LEDGER, self.SECTIONS[0][1]))
+        M.append(("L01", l01))
+        M.append(("L02", lambda t: t.__setitem__(
+            self.LEDGER, t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n")))
+
+        def l03(t):
+            self._rep(t, self.LEDGER, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**",
+                      self._start(t, self.LEDGER, self.SECTIONS[0][1]))
+        M.append(("L03", l03))
+
+        def h01(t):
+            self._rep(t, self.HIST, "has no member", "has one member", self._start(t, self.HIST, self.SECTIONS[1][1]))
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nGATE52_RETIRED_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t[self.DG] = t[self.DG] + "# a later comment line, with the number 52 in it\n"          # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"                          # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)                                                                           # C03
+        self._rep(t, self.DG, "  branch-list) gate_branch_list || RC=1 ;;\n",
+                  "  branch-list) gate_branch_list || RC=1 ;;\n  later-gate) gate_later_gate || RC=1 ;;\n")
+        self._rep(t, self.DG, "           echo; gate_branch_list || RC=1\n",
+                  "           echo; gate_branch_list || RC=1\n           echo; gate_later_gate || RC=1\n")
+        self._rep(t, self.DG, "|branch-list|", "|branch-list|later-gate|")
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestGate52Retired
+
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

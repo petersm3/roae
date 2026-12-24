@@ -1694,72 +1694,30 @@ PY
 }
 
 # ---------------------------------------------------------------------------
-# GATE 52 — a citation the ledger records as unrepeatable is hedged wherever it is used (`unrepeatable-cite`).
+# GATE 52 (`unrepeatable-cite`) — RETIRED 2026-12-22 (CX-37L-D). THE NUMBER 52 IS NOT REUSED.
 #
-# QUEUED AS: PROSE_LANE_FOLLOWUPS.md, V2-F09 #4 gate half (dangling evidence): fail when a report
-# states the specific content of a source whose CITATIONS.md entry records that the content cannot
-# be re-verified, unless the report carries the hedge. Red-test = TR-7's pre-P36 §"Prior work
-# note". THE ROW'S OWN CAVEAT, honoured: the ledger does NOT say the content was never verified —
-# it was read first-hand 2026-07-04 and can no longer be RE-verified — so this gate keys on the
-# hedge's ABSENCE in the citing paragraph, never on the citation entry describing content.
-# MECHANICS: an anchor in CITATIONS.md is UNREPEATABLE when its entry carries `404` and "zero
-# captures" / "no snapshot" (the ledger's own vocabulary for the Meyer page). Every paragraph in
-# reports/*.md or documentation/*.md (CITATIONS.md itself excluded) that links `#<anchor>` must
-# carry a hedge: unrepeatable / 404 / zero captures / no snapshot / cannot|can no longer be
-# re-verified / no reader can retrieve / not retrievable.
-# POPULATION, printed and floored: >= 1 unrepeatable anchor, else ERROR with the instruction to
-# retire this gate if the class is genuinely gone (1 today: meyer1998).
-# MEASURED BEFORE LANDING (2026-09-02): pre-P36 TR-7 (`git show 59027647^`) -> HIT on the "Prior
-# work note" paragraph (asserts Meyer's content, no hedge), rc 1; live tree -> rc 0 (the paragraph
-# now says "This attribution rests on an unrepeatable read ... returned 404 ... zero captures");
-# mutation (hedge sentence deleted from the live paragraph) -> HIT rc 1.
-gate_unrepeatable_cite() {
-  echo "== GATE 52: a citation CITATIONS.md records as unrepeatable is hedged wherever it is used =="
-  local C=documentation/CITATIONS.md out
-  require_tracked "$C" || { [ $? -eq 2 ] && return 1; echo "  [skip] $C absent and untracked"; return 0; }
-  out=$(python3 - "$C" <<'PY'
-import re, io, subprocess, sys
-C=sys.argv[1]
-t=io.open(C,encoding="utf-8").read()
-blocks=re.split(r'(?=<a id="[^"]+"></a>)',t)
-unrep=[]
-for b in blocks:
-    m=re.match(r'<a id="([^"]+)"></a>',b)
-    if not m: continue
-    body=b.split("\n<a id=")[0]
-    if re.search(r"\b404\b",body) and re.search(r"zero captures|no snapshot|no captures?\b",body,re.I): unrep.append(m.group(1))
-if not unrep: print("ERROR\tno CITATIONS.md entry carries both '404' and 'zero captures/no snapshot' — if the class is gone, retire this gate explicitly rather than let it pass on nothing"); sys.exit(0)
-HEDGE=re.compile(r"unrepeatable|\b404\b|zero captures|no snapshot|cannot be re-?verified|can no longer be re-?verified|no longer be re-?verified|no reader can retrieve|not retrievable",re.I)
-files=[f for f in subprocess.run(["git","ls-files","reports/*.md","documentation/*.md"],capture_output=True,text=True, check=True).stdout.split() if f!=C and not f.startswith("reports/evidence/")]
-n=0
-for f in files:
-    try: d=io.open(f,encoding="utf-8").read()
-    except OSError as e: print("ERROR\t%s unreadable: %s"%(f,e)); sys.exit(0)
-    for p in re.split(r"\n\s*\n",d):
-        for a in unrep:
-            if "#"+a not in p: continue
-            n+=1
-            if HEDGE.search(p): continue
-            print("HIT\t%s\t%s\t%s"%(f,a," ".join(p.split())[:200]))
-print("POP\t%d\t%d\t%s"%(n,len(files),",".join(unrep)))
-PY
-) || { echo "  [FAIL] GATE 52 scanner failed — NOTHING was checked."; return 1; }
-  local err; err=$(printf '%s\n' "$out" | awk -F'\t' '$1=="ERROR"{print $2}')
-  if [ -n "$err" ]; then echo "  [FAIL] GATE 52 could not judge its subject: $err"; return 1; fi
-  local pn pf anchors
-  IFS=$'\t' read -r pn pf anchors < <(printf '%s\n' "$out" | awk -F'\t' '$1=="POP"{print $2"\t"$3"\t"$4; exit}')
-  if ! grep -qxE '[0-9]+' <<<"${pn:-}"; then echo "  [FAIL] GATE 52 printed no population census."; return 1; fi
-  local rc=0 tag f a p
-  while IFS=$'\t' read -r tag f a p; do
-    [ "$tag" = HIT ] || continue
-    echo "  [FAIL] $f cites #$a — a source CITATIONS.md records as no longer re-verifiable — with no hedge in the paragraph:"
-    echo "         \"$p\""
-    rc=1
-  done < <(printf '%s\n' "$out")
-  [ "$rc" -eq 0 ] || return 1
-  echo "  [ok] unrepeatable anchor(s) {$anchors}: $pn citing paragraph(s) across $pf files, each carrying the hedge"
-  return 0
-}
+# WHAT IT WAS. Landed 2026-09-02 (Codex V2-F09 #4, the gate half). It called a CITATIONS.md entry unrepeatable
+# when the entry's own text held `404` together with "zero captures" or "no snapshot". It then required a hedge
+# (unrepeatable, 404, zero captures, cannot be re-verified, ...) in every paragraph of reports/ or documentation/
+# that links that entry. It had one subject from the day it landed: the Meyer 1998 entry, cited by one paragraph
+# of TR-7.
+#
+# WHY IT IS RETIRED. The Meyer page has an archived copy. This project read it on 2026-07-04 in an Internet Archive
+# capture of 1999-01-28 at the site's old mirror address. The check of 2026-08-01 that found "zero captures" tested
+# a different address. On 2026-12-22 the capture was fetched again and it resolves (CORRECTIONS.md CX-37L-D). So the
+# class this gate judged has no member, and the gate's own message said what to do then: retire it explicitly, and
+# do not let it pass on nothing.
+#
+# WHAT WAS WRONG WITH IT, stated because it bears on any successor. The gate took the page's words as the fact. It
+# could not tell a source that is gone from a source the page wrongly called gone. Once the wrong words were on the
+# page, it required every citing paragraph to repeat them, so it kept a false statement in place.
+#
+# WHAT THE RETIREMENT COSTS. No gate now requires a hedge where a page cites a source that cannot be read again.
+# No entry of CITATIONS.md records such a source today. If one is added, a successor should key on an explicit,
+# reviewed marker in the entry and not on the entry's vocabulary.
+#
+# Removed with it, in scripts/doc_gates.sh: the dispatcher arm, the call in `all`, the name in the usage banner and
+# the id in the PASS banner's hard list. GATE 83 checks that those agree.
 
 # ---------------------------------------------------------------------------
 # GATE 53 — the published (pair, orient) branch split enumerates the 56 live branches (`branch-list`).

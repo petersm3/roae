@@ -124,8 +124,8 @@
 #                                   # observable ledger cites METHODS §The file drawer
 #   scripts/doc_gates.sh seed-provenance # GATE 51: a positive "independent draws/seeds" claim in a
 #                                   # report cites evidence whose SEED OVERRIDE bases differ
-#   scripts/doc_gates.sh unrepeatable-cite # GATE 52: a CITATIONS entry recorded as 404 + zero
-#                                   # captures is hedged in every paragraph that cites it
+#   GATE 52 (`unrepeatable-cite`) IS RETIRED, 2026-12-22 (CX-37L-D). Its one subject, the Meyer 1998 entry, has an
+#   archived copy. THE NUMBER 52 IS NOT REUSED. The full note is in 90_claim_artifacts.sh, where the gate stood.
 #   scripts/doc_gates.sh branch-list # GATE 53: LARGE_SCALE_CAMPAIGNS.md's (pair, orient) split sums
 #                                   # to 56 and names no dead pair (0, 4, 6, 21)
 #   scripts/doc_gates.sh index-fidelity # GATE 54: every tracked documentation/*.md is an index-row
@@ -6229,7 +6229,6 @@ case "$MODE" in
   parity-figures) gate_parity_figures || RC=1 ;;
   file-drawer) gate_file_drawer || RC=1 ;;
   seed-provenance) gate_seed_provenance || RC=1 ;;
-  unrepeatable-cite) gate_unrepeatable_cite || RC=1 ;;
   branch-list) gate_branch_list || RC=1 ;;
   index-fidelity) gate_index_fidelity || RC=1 ;;
   sha-tuple) gate_sha_tuple || RC=1 ;;
@@ -6390,7 +6389,6 @@ case "$MODE" in
            echo; gate_parity_figures || RC=1
            echo; gate_file_drawer || RC=1
            echo; gate_seed_provenance || RC=1
-           echo; gate_unrepeatable_cite || RC=1
            echo; gate_branch_list || RC=1
            echo; gate_index_fidelity || RC=1
            echo; gate_sha_tuple || RC=1
@@ -6432,7 +6430,7 @@ case "$MODE" in
            # that outlives its reason is the defect this repo spent 2026-09-08 removing.
            # Cost measured: ~2.5 s against a suite that already runs ~35 min.
            echo; gate_emitted_surface || RC=1 ;;
-  *) echo "usage: $0 {numbers|cli|citation-lines|retract|retract-figures|links|links-internal|secrefs|status|figures|liveness|banner|appendonly|appendonly-head|appendonly-history|ledger|ledger-figures|ledger-phrases|revhist|revrows|regdupes|instruments|collisions|scoreboard|alias-reach|branch-registry|publication-state|script-paths|hex-prefix|tracked-ignored|generated|value-domains|repro-reach|canonical-ceiling|withdrawn-markers|framing-era|author-directives|rotation-c3|sk-gains|fiber-anchor|superlative|printed-quotient|stale-status|npath|se-vs-ci|dvd24-scope|p14-claims|mi-disambig|cell-space|band-status|anchor-coverage|report-verdict|net-brackets|history-scope|code-needles|sha-prediction|parity-figures|file-drawer|seed-provenance|unrepeatable-cite|branch-list|index-fidelity|sha-tuple|log-derived-figures|nontrivial-display|witness-count|baseline-arithmetic|derived-coefficient|cpu-vendor|az-name-closure|glossary-consistency|identifying-set-arity|stdlib-claims|lean-header-verbatim|evidence-type-vocabulary|theorem-vs-slice|chronology-access|layer-profile|arrivals-sync|scorecard-repro|scorecard-attribution|summary-scope|boundary-scope|merge-semantics|rec-scope|cert-inventory|scratch-examples|tree-invariants|quotient-frame-isolation|dispatch-alignment|env-surface|emitted-surface|completion-semantics|prereg-escrow|viz-shape|separates-census|atlas-probe-tokens|history-index|claim-ledger|lsd-text|retract-derived|transcripts|family-constants|all}"; exit 2 ;;
+  *) echo "usage: $0 {numbers|cli|citation-lines|retract|retract-figures|links|links-internal|secrefs|status|figures|liveness|banner|appendonly|appendonly-head|appendonly-history|ledger|ledger-figures|ledger-phrases|revhist|revrows|regdupes|instruments|collisions|scoreboard|alias-reach|branch-registry|publication-state|script-paths|hex-prefix|tracked-ignored|generated|value-domains|repro-reach|canonical-ceiling|withdrawn-markers|framing-era|author-directives|rotation-c3|sk-gains|fiber-anchor|superlative|printed-quotient|stale-status|npath|se-vs-ci|dvd24-scope|p14-claims|mi-disambig|cell-space|band-status|anchor-coverage|report-verdict|net-brackets|history-scope|code-needles|sha-prediction|parity-figures|file-drawer|seed-provenance|branch-list|index-fidelity|sha-tuple|log-derived-figures|nontrivial-display|witness-count|baseline-arithmetic|derived-coefficient|cpu-vendor|az-name-closure|glossary-consistency|identifying-set-arity|stdlib-claims|lean-header-verbatim|evidence-type-vocabulary|theorem-vs-slice|chronology-access|layer-profile|arrivals-sync|scorecard-repro|scorecard-attribution|summary-scope|boundary-scope|merge-semantics|rec-scope|cert-inventory|scratch-examples|tree-invariants|quotient-frame-isolation|dispatch-alignment|env-surface|emitted-surface|completion-semantics|prereg-escrow|viz-shape|separates-census|atlas-probe-tokens|history-index|claim-ledger|lsd-text|retract-derived|transcripts|family-constants|all}"; exit 2 ;;
 esac
 
 echo
@@ -6479,7 +6477,7 @@ echo
 if [ -n "${_DG_SUP_FLAG:-}" ] && [ -e "$_DG_SUP_FLAG" ]; then exit 143; fi; if [ "$RC" -ne 0 ]; then   # Q-997: no verdict once the supervisor was signalled
   echo "DOC GATES: FINDINGS (see above)"
 elif [ "$MODE" = all ]; then
-  echo "DOC GATES: PASS  — hard gates only: 2, 2c, 3, 3b, 4 (incl. 4b), 6, 7, 9, 10 (a+b), 11, 12, 14, 15, 16, 17 (LEG A only), 18 (see the carve-out below), 19, 20, 21, 22 (both legs), 23, 24, 25 (LEG 1 ONLY), 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39 (all four legs), 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59 (see the carve-out below), 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 95, 96. Gates 1, 5 (incl. 5b), 13, 94"
+  echo "DOC GATES: PASS  — hard gates only: 2, 2c, 3, 3b, 4 (incl. 4b), 6, 7, 9, 10 (a+b), 11, 12, 14, 15, 16, 17 (LEG A only), 18 (see the carve-out below), 19, 20, 21, 22 (both legs), 23, 24, 25 (LEG 1 ONLY), 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39 (all four legs), 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59 (see the carve-out below), 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 95, 96. Gates 1, 5 (incl. 5b), 13, 94"
   echo "                   and GATE 17's LEG B (the verdict ledger) are REPORT-ONLY,"
   echo "                   so any [WARN]/[note] above is NOT covered by this verdict."
   # GATE 18's CARVE-OUT, made explicit 2026-09-02 (Codex v2 charge 4). Naming 18 as hard

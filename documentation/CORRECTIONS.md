@@ -48133,3 +48133,46 @@ its lane, whose sweep gave the replacement wording. The A8 wording for the v1 pa
 CANONICAL_HASHES.md, the A11 cell (it keeps the VM name), the SOLUTIONS_FORMAT.md pointer, and the knuth_ladder
 re-run with the page's build line, are from a Claude Opus 5.5 lane (claude-opus-5-5).
 OpenAI Codex has not reviewed this change.
+
+## CX-37L-D — GATE 52 (`unrepeatable-cite`) is retired: the one source it called unrepeatable, Meyer 1998, has an archived copy (scripts/doc_gates.sh; scripts/doc_gates.d/90_claim_artifacts.sh; tests.py)
+
+**2026-12-22.** **Source.** Claude Fable 5.2's third audit of documentation/CITATIONS.md (finding H2), and the build of
+its fixes, which found that the corrected Meyer 1998 entry leaves this gate with nothing to judge. Fable ruled that
+the gate is retired and gave the wording.
+
+**What the gate did.** GATE 52 landed on 2026-09-02 with that day's corrections of TR-7. It called an entry of
+CITATIONS.md unrepeatable when the entry's own text held "404" together with "zero captures" or "no snapshot". It
+then required a hedge in every paragraph of reports/ or documentation/ that links that entry. It had one subject from
+the day it landed, the Meyer 1998 entry, and one citing paragraph, TR-7's prior work note.
+
+**Why it is retired.** The Meyer page has an archived copy. This project's note of the 2026-07-04 read records that
+the page was read in an Internet Archive capture of 1999-01-28 at the site's old mirror address,
+`www.cia.com.au/serendipity/ft/twz/kws.html`. The check of 2026-08-01 tested a different address and found nothing.
+On 2026-12-22 the capture was fetched again: HTTP 200, 5,371 bytes, with the title "The King Wen Sequence and the
+First Order of Differences". So no source in CITATIONS.md is one that cannot be read again. The gate's own message
+says what to do in that case: retire it explicitly, and do not let it pass on nothing.
+
+**What was wrong with it.** The gate took the page's words as the fact. It could not tell a source that is gone from
+a source the page wrongly called gone. Once the wrong words were on the page, it required every citing paragraph to
+repeat them, so it kept a false statement in place.
+
+**What this entry does not change.** No page is changed here. At this commit the Meyer 1998 entry and TR-7's prior
+work note still say that the Internet Archive holds no capture. The next entry of this ledger corrects CITATIONS.md.
+TR-7's paragraph is left to its own change.
+
+**What the retirement costs.** No gate now requires a hedge where a page cites a source that cannot be read again.
+No entry of CITATIONS.md records such a source today. If one is added, a new gate should key on an explicit, reviewed
+marker in the entry and not on the entry's vocabulary. The number 52 is not reused.
+
+**What was removed.** The function `gate_unrepeatable_cite`, its dispatcher arm, its call in `all`, its name in the
+usage banner, and the id 52 in the PASS banner's list of hard gates. A note stands where the function stood, and a
+shorter one in the header of scripts/doc_gates.sh. GATE 83 (`dispatch-alignment`), which checks that the dispatcher,
+the banner and the gate functions agree, passes after the removal.
+
+**Tests.** `TestGate52Retired` is new. It requires that no function, dispatcher arm, call or banner item for the gate
+is left, and that no module prints a GATE 52 header; it pins the two notes, this entry and its HISTORY.md section.
+In memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent
+tree. It reads the gate files as text and does not run the dispatcher; GATE 83 does that.
+
+Developed with AI assistance (Claude, Anthropic). Ruled and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in
+a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
