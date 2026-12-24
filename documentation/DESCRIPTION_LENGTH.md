@@ -263,4 +263,4 @@ Both this file's sites are corrected (the residual sentence to **±0.02 bits**, 
 to **±0.0006 bits**), completing on this page the 2026-08-28 ruling recorded in
 [CORRECTIONS.md](CORRECTIONS.md) and matching TR-9 §1. **Known sibling left uncorrected:** the same
 1-SE-as-±-band conversion is still published on `README.md`'s residual bullet; it is out of this
-batch's file scope and is registered in the prose lane's backlog rather than swept here.*
+batch's file scope and is registered in the prose lane's backlog rather than swept here. (README.md's bullet was corrected on 2026-10-18 and now gives ±0.022 and ±0.00049 bits at 95%.)*

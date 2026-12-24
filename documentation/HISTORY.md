@@ -15346,3 +15346,25 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   document line, canonical sha, count of solutions, verdict or measured result changed. Finding by OpenAI Codex
   (gpt-6.2-astra), review Q1173-R1-20261205, finding 5. The change was written by Claude Fable 5.2 and built in
   an Opus lane.
+
+## 2026-12-24 — forty-two findings of three Fable sweeps: gate-token rows, method and campaign pages, solve.py and roae.py text
+
+- **Pages (CX-37M-P).** On DEVELOPMENT.md, 19 rows of the gate-token table and two sentences of its introduction now
+  say what the scripts do (causes of `ERROR`, numbers of selftest fixtures and of printed counts, which values fail),
+  the `doc_gates.sh all` time is the measured 7 to 8 minutes, and four pointers to a coding assistant's memory notes
+  are gone. CAMPAIGN_METHODOLOGY.md drops a wrong phrase count and qualifies a source commit and a tag count.
+  LARGE_SCALE_CAMPAIGNS.md describes the merge's memory by its real 1.4 TB input, calls 560T a completed canonical,
+  and fixes two arithmetic wordings; DESCRIPTION_LENGTH.md and CANONICAL_HASHES.md fix a stale status and a drifted
+  line count.
+- **Programs (CX-37M-P).** `roae.py --parity` no longer offers a budgeted-slice share as what the strict wrap rule
+  filters; `--entropy` no longer calls 13.5% and 5.8% similar; the 1975 book is credited to both McKennas. In
+  `solve.py`, `--differential` no longer calls its population the published 3.9th-percentile scope, `--enumerate` no
+  longer says solve.c enumerates completely, the rules banner gives the real sizes, four P2 report titles no longer
+  name the 100T canonical for any input, the keystone set is the greedy 5-set, and log₂(8!·8!) is 30.6 bits.
+  `example/` is regenerated under `--seed 20260904`.
+- **Script (CX-37M-P).** `tmp_leak_guard.sh` prints the cause of a set-up failure on its own line and then a bare
+  `TMP_LEAK_GUARD=ERROR`, so its verdict is the whole line DEVELOPMENT.md says it is.
+- **Tests.** `TestDocapySweepFixes` is new; it fails on the parent tree, and neighbour mutants of each check fail it.
+- No line is added or removed in any edited file. No canonical sha, count, verdict or theorem changed. Found and
+  worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

@@ -272,7 +272,7 @@ those runs are not canonical and are not entered into `CANONICAL_HASHES.md`.
 > rewriting history, and that was costed rather than assumed. **Measured at `9dae6beb` (2026-09-13):**
 > the rewrite touches the introducing commit and every descendant of it —
 > `git rev-list --count 5405c953^..HEAD` → **1,455** of `git rev-list --count HEAD` → **1,675**
-> commits, **86.9 %** — and **all 36** tags descend from it, `reports-v1.0` included
+> commits, **86.9 %** — and **all 36** tags of the clone it was measured in descend from it, `reports-v1.0` included (a tag set is not fixed by a commit: the public repository holds 34 tags as of 2026-12-23, and all 34 descend from it)
 > (`git tag | while read t; do git merge-base --is-ancestor 5405c953 "$(git rev-list -n1 "refs/tags/$t")" && echo x; done | wc -l`).
 > Every rewritten commit takes a new sha, and **a commit sha is this project's citation mechanism**:
 > [reports/METHODS.md](../reports/METHODS.md) pins the repository by sha precisely because a sha is
@@ -887,7 +887,7 @@ Completed 2026-06-08; this section now records actuals. The campaign launched 20
 | Field | Value |
 |---|---|
 | Campaign | #49 — 560 T full-depth-3 canonical |
-| Source commit | git `2b01b15` (current main lineage) |
+| Source commit | git `2b01b15` (current main lineage). That commit is dated 2026-06-06, after the launch, so the enumeration was not built from it; `solve.c` is byte-identical from `88c6fd8f` (2026-05-29) through `2b01b15`, so it names the same source ⚠ *(reworded 2026-12-24, CX-37M-P: this row named `2b01b15` as the source commit and did not say that it is dated five days after the launch. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)* |
 | Compute (enum) | 128-core Spot VM, 256 GB RAM (AMD EPYC 9V74 / Bergamo Zen 4c) |
 | Compute (merge) | 16-core VM on regular (non-Spot) capacity, same region |
 | Per-cell budget | 3,536,157,207 nodes (= 560 T / 158,364 cells) |
@@ -1503,7 +1503,7 @@ on 2026-08-08 found no such subsumption. The two documents are **complementary**
 | **[LARGE_SCALE_CAMPAIGNS.md](LARGE_SCALE_CAMPAIGNS.md)** | *Operations* — sizing and per-thread rates, campaign architecture pseudocode, branch distribution, disk-based external merge, common gotchas |
 
 Material that exists **only** in `LARGE_SCALE_CAMPAIGNS.md`, with no counterpart here: §2 sizing
-(the phrase "per-thread rate" occurs 8× there and 0× here), §6 runner/orchestrator pseudocode (its orchestrator half, §6c, retired 2026-11-04 in favour of §8 here; CX-36N-A),
+(per-thread rates are worked out there; this page only points to them) ⚠ *(reworded 2026-12-24, CX-37M-P: this said that the phrase "per-thread rate" occurs 8× in LARGE_SCALE_CAMPAIGNS.md and 0× here; neither count was right when written or is right now. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*, §6 runner/orchestrator pseudocode (its orchestrator half, §6c, retired 2026-11-04 in favour of §8 here; CX-36N-A),
 §9b/9c external and tiered merge, §13a gotchas, and — the one that mattered most in deciding not to
 delete — **§13.0 "Scale honesty," the disclosure that `solve.c` was not then empirically validated above
 the 100T pilot** (that file now also records the 560T canonical of 2026-06-08 as validated, and §6 above is its record; Q-763). Deleting the file per the old plan would have removed a candid limitation

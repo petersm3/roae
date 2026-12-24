@@ -104478,6 +104478,188 @@ class TestQ1157RecordHostPyDeps(unittest.TestCase):
             self.assertNotIn("tests.py: NOTICE missing", lines["control"][1], "a complete host prints no NOTICE")
 
 
+class TestDocapySweepFixes(unittest.TestCase):
+    """DOCAPY (CX-37M-P, 2026-12-24): Claude Fable 5.2's sweeps docA, docB and solve.py/roae.py at 97c1aa71 (42 findings).
+    Pins each new text (exactly once) and the absence of each old one, the dated notes (state A), the regenerated
+    example/ lines, the ledger entry and HISTORY section, and the bare whole-line TMP_LEAK_GUARD=ERROR (DB6). Every
+    check is shown to fail on neighbour mutants and to pass its controls. Fails on the parent tree."""
+    STATE = 'A'
+    CXA = 'CX-37M-P'
+    FIXES = [('MA1', 'documentation/CAMPAIGN_METHODOLOGY.md', '(the phrase "per-thread rate" occurs 8× there and 0× here)', '(per-thread rates are worked out there; this page only points to them)'), ('MA2', 'documentation/DEVELOPMENT.md', "the pushed tree's own `doc_gates.sh all` (~12–20 s; `CITGATE_BASE`", 'the pushed tree\'s own `doc_gates.sh all` (about 7 to 8 minutes on the two machines measured under "Setup on a fresh machine" below; `CITGATE_BASE`'), ('MA3', 'documentation/DEVELOPMENT.md', 'See the structured `validation_history` block in `CANONICAL_HASHES.md` and the `feedback_canonical_sha_drift_management` memory for the operational discipline.', 'See the witness tables and §"Validation status" in [CANONICAL_HASHES.md](CANONICAL_HASHES.md).'), ('MA4', 'documentation/CAMPAIGN_METHODOLOGY.md', '| Source commit | git `2b01b15` (current main lineage) |', '| Source commit | git `2b01b15` (current main lineage). That commit is dated 2026-06-06, after the launch, so the enumeration was not built from it; `solve.c` is byte-identical from `88c6fd8f` (2026-05-29) through `2b01b15`, so it names the same source'), ('MA5', 'documentation/CAMPAIGN_METHODOLOGY.md', 'and **all 36** tags descend from it, `reports-v1.0` included', 'and **all 36** tags of the clone it was measured in descend from it, `reports-v1.0` included (a tag set is not fixed by a commit: the public repository holds 34 tags as of 2026-12-23, and all 34 descend from it)'), ('MA6a', 'documentation/DEVELOPMENT.md', '(Tier 2.1 per `project_tier1_shipped_2026_05_28`)', '(Tier 2.1)'), ('MA6b', 'documentation/DEVELOPMENT.md', 'the convention is "preserve shards" per `project_v2_100T_precedes_560T` memory.)', 'the convention is "preserve shards".)'), ('MA6c', 'documentation/DEVELOPMENT.md', 'For the 560T campaign specifically (per `project_560T_review_gate`):', 'For the 560T campaign specifically:'), ('DA1', 'documentation/DEVELOPMENT.md', 'Failing to build, or producing an empty atlas on either side, is also `FAIL`, stated as "measured NOTHING". `ERROR` is the third value, and the only one that is not a statement about the artifact: handed a `SOLVE` binary that does not correspond to `solve.c`, the gate cannot establish its own subject and says so instead of grading.', 'Producing an empty atlas on either side is also `FAIL`, stated as "measured NOTHING". `ERROR` is the third value, and the only one that is not a statement about the artifact: the gate could not establish its own subject and says so instead of grading. Its causes are a `solve.c` that does not build, a ladder build or scan that exits nonzero or times out (`ATLAS_PORTABILITY_TIMEOUT`, default 900 s), an atlas that cannot be hashed, and a handed-in `SOLVE` binary that is not executable or does not correspond to `solve.c`.'), ('DA2', 'documentation/DEVELOPMENT.md', 'registered here because it is a `grep -qx` contract, not because a hook reads it yet — wiring it into pre-push is Q-720 |', 'registered here because it is a `grep -qx` contract. The advisory pre-push leg (Q-720, 2026-09-24) reads it, once per push: exactly one emission, whole line. That leg never blocks'), ('DA3', 'documentation/DEVELOPMENT.md', 'Wired into `scripts/pre_push_gate.sh` as ADVISORY: four driver-built rows are known-unasserted today and a blocking leg would stop every push on work nobody has scheduled |', 'Wired into `scripts/pre_push_gate.sh` as ADVISORY, run with `--strict`. When it landed, four driver-built rows were known-unasserted and a blocking leg would have stopped every push. The exemption table is empty now and the gate passes under `--strict`'), ('DA4', 'documentation/DEVELOPMENT.md', '`--selftest` plants one fixture per verdict class — an asserting row, an unasserted row, an rc-only row, a stale exemption, an unbalanced battery, an empty battery — and checks the gate grades each correctly.', "`--selftest` plants ten fixtures — an emitter that asserts nothing, the same emitter with a check that reaches `rc`, a check that is written but never exited, an rc-propagation-only row, a checking subshell whose status is discarded, a value raised inside a command substitution and the same guard in the row's own shell, a missing battery, an empty battery, an unbalanced battery — and checks the gate grades each correctly. They are graded under `--strict`, which ignores the exemption table, so a stale exemption is not among them."), ('DA5', 'documentation/DEVELOPMENT.md', '`ERROR` covers a collapsed population (fewer than five runnable scripts), a population filter returning under half its own independent upper bound, an ungradable timeout, or a stale allowlist row.', '`ERROR` covers a collapsed population (fewer than five runnable scripts), a population filter returning under half its own independent upper bound, an ungradable timeout, an unreadable script or a harness failure. A stale allowlist row is a `FAIL`.'), ('DA9', 'documentation/DEVELOPMENT.md', 'emitted only alongside `=ERROR`, naming the cause: the battery is unreadable, or its `row_begin`/`row_end` blocks do not balance |', 'emitted only alongside `=ERROR`, naming the cause: `bad-args`, `battery-missing`, `battery-unreadable`, `battery-unparseable`, `unbalanced-block` (its `row_begin`/`row_end` blocks do not balance), `no-rows-parsed`, `analyzer-failed`, `population-mismatch`, `remap-failed`, `remap-lost-rows`, `exemption-malformed`, `exemption-unknown-row` or `red-list-incomplete` (which carries the three counts after it in brackets)'), ('DA10', 'documentation/DEVELOPMENT.md', 'THREE causes, and the third was added 2026-09-10 minutes after this gate misled its own author: no binary; the binary at the given path does not embed `sha256(solve.c)`, i.e. it was built from DIFFERENT SOURCE; or the drill hook produced no marker.', 'Three main causes, and the second was added 2026-09-10 minutes after this gate misled its own author: no binary; the binary at the given path does not embed `sha256(solve.c)`, i.e. it was built from DIFFERENT SOURCE; or the drill hook produced no marker or a marker with no digest. A `solve.c` that cannot be hashed and a scratch file that cannot be made are `ERROR` too.'), ('DB1', 'documentation/DEVELOPMENT.md', 'Builds once and grades six pages: the real one (must `PASS`), and five planted copies that must not.', 'Builds once and makes nine gradings: the real page (must `PASS`); the real page with a hashing command that exits nonzero, and with two wrapped binaries that print a second total or a decimal total (each must `FAIL`); and five planted copies that must not pass.'), ('DB2b', 'documentation/DEVELOPMENT.md', 'a no-producer name that gained a producer and a dead no-producer row must `FAIL`', 'a no-producer name that gained a producer, a dead no-producer row and an untracked path in a list item that follows an item with a lone backtick (Q-1156) must `FAIL`'), ('DB3', 'documentation/DEVELOPMENT.md', '`battery-unreadable`, `battery-has-no-ARTDIR-literal`,', '`battery-unreadable`, `battery-unlexable` (the shell lexer could not read the battery), `battery-has-no-ARTDIR-literal`, `solve.py-untokenizable`,'), ('DB4', 'documentation/DEVELOPMENT.md', 'present only on one specific refusal — `no-expected-block-set-for-n<N>`, i.e. `--expect` names no directory for this universe. A battery with nothing to diff against cannot pass, so the run stops before Group A0 rather than reporting rows it never compared', 'present only on two refusals. `no-expected-block-set-for-n<N>` (beside `TR12_REPRO=FAIL`, exit 1): `--expect` names no directory for this universe. A battery with nothing to diff against cannot pass, so the run stops before Group A0 rather than reporting rows it never compared. `unsupported-pairs-n<N>` (beside `TR12_REPRO=ERROR`, exit 2, printed to stdout as well): `--n9 --pairs N` with N outside the measured set {7, 9, 10}, refused before the build unless `TR12_ALLOW_UNSUPPORTED_PAIRS=1` is set'), ('DB5a', 'documentation/DEVELOPMENT.md', 'count of rows whose expected block did **not** exist and was **written** by this run under `--mint-missing`, into', 'count of rows whose expected block was **written** by this run and so diffed against nothing (a missing block under `--mint-missing`, or every reproduced row under `--regen`, since Q-683, 2026-09-22), into'), ('DB5b', 'documentation/DEVELOPMENT.md', 'Without `--mint-missing` the count is always 0 and a missing block is a failure', 'Without `--mint-missing` or `--regen` the count is always 0 and a missing block is a failure'), ('DB5c', 'documentation/DEVELOPMENT.md', 'means at least one was **written by this run** under `--mint-missing` and therefore diffed against nothing', 'means at least one was **written by this run** under `--mint-missing` or `--regen` and therefore diffed against nothing'), ('DB7', 'documentation/DEVELOPMENT.md', 'whole-line matchable is flagged **[suffixed]**; there are none left in', "whole-line matchable is flagged **[suffixed]**; no row is flagged, but six emitters (`manifest_zero_entry_gate.sh`, `q314_mod48_gate.sh`, `q326_kc_query_surface_gate.sh`, `q326_kc_unrank_m0_gate.sh`, `q433_xa_cert_gate.sh`, `disk_precheck_marker_gate.sh`) still add a cause after `=ERROR` when they cannot reach the repository root, cannot make a scratch directory or, for the first, find `solve.c`'s call order changed; otherwise there are none left in"), ('DB8', 'documentation/DEVELOPMENT.md', 'because 22 tracked files already exceed the threshold and a gate that fires on every commit is removed within a day', 'because 22 tracked files were already at or over 1 MiB when the gate was written (2026-09-04) and a gate that fires on every commit is removed within a day'), ('DB9', 'documentation/DEVELOPMENT.md', "— `tr12_repro.sh` already refuses both cases, and this gate's header says so. What it buys:", "— `tr12_repro.sh` already refused an absent set and a set of placeholder stubs when the gate was written (measured 2026-09-07; the gate's first header recorded it). What it buys:"), ('DB10', 'documentation/DEVELOPMENT.md', '`ERROR` is reserved for an unestablished subject — a missing binary, or a `./solve` older than `solve.c` (`RESUME_BUDGET_ALLOW_STALE=1` overrides).', '`ERROR` is reserved for an unestablished subject — a missing binary, a `./solve` older than `solve.c` (`RESUME_BUDGET_ALLOW_STALE=1` overrides), or a leg whose run did not exit 0 (a crash or the 180 s timeout; Q-951, 2026-10-03).'), ('DB11a', 'documentation/DEVELOPMENT.md', '`ERROR` (rc 2) covers not being in a git repo, an unlistable index, or an unparseable approval table', '`ERROR` (rc 2) covers not being in a git repo, a `LIMIT` that is not a plain positive number of bytes, an unlistable index, or an unparseable approval table'), ('DB11b', 'documentation/DEVELOPMENT.md', '`-1` when the run ended before reading it', '`-1` when the run ended before reading it, or when `LIMIT` was not a plain positive number of bytes (nothing was applied)'), ('DA7', 'documentation/DEVELOPMENT.md', 'First of eight counts printed together;', 'First of nine counts printed together;'), ('DA8', 'documentation/DEVELOPMENT.md', '`ROW_ASSERTION_NEW` is what makes the gate FAIL |', 'A nonzero `ROW_ASSERTION_NEW` makes the gate FAIL, and so does a stale exemption; an exemption that names a row no longer in the battery is `ERROR`'), ('DB2a', 'documentation/DEVELOPMENT.md', 'Grades fourteen planted repositories:', 'Grades fifteen planted repositories:'), ('DA6', 'documentation/DEVELOPMENT.md', 'of these in a log has to be able to look it up, so every one of them is named\nhere with what it actually asserts and what its values mean.', 'of these in a log has to be able to look it up, so they are named\nhere with what each asserts and what its values mean. Three have no row yet: `xa_exact_verdict_gate.sh` (`XA_EXACT_VERDICT`), `q3_reader_exactness_gate.sh` (`Q3_READER_EXACT_GATE`, described in VERIFY.md) and `n12_postcheck.sh` (`N12_POSTCHECK`, described in SAT_CLI.md).'), ('D1', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 'At 32 bytes/record an in-memory hash table over 10.5 B records is far\npast any of these VM sizes, and the campaign never attempted it.', 'At 32 bytes/record an in-memory merge would have had to hold all 43.88 B pre-merge shard records, about 1.4 TB, which is far\npast any of these VM sizes, and the campaign never attempted it.'), ('D2a', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 'campaign substantially larger than the 100T pilot should treat', 'campaign substantially larger than the 560T canonical should treat'), ('D2b', 'documentation/LARGE_SCALE_CAMPAIGNS.md', '- 5.6 PT (10× the 560T plan, 56× the 100T pilot)', '- 5.6 PT (10× the 560T canonical, 56× the 100T canonical)'), ('D2c', 'documentation/LARGE_SCALE_CAMPAIGNS.md', '- 56 PT (100× the 560T plan, 560× the 100T pilot)', '- 56 PT (100× the 560T canonical, 560× the 100T canonical)'), ('D2d', 'documentation/LARGE_SCALE_CAMPAIGNS.md', "treat the 100T pilot's success as proof that solve.c handles 5.6", "treat the 100T and 560T runs' success as proof that solve.c handles 5.6"), ('D3', 'documentation/DESCRIPTION_LENGTH.md', "registered in the prose lane's backlog rather than swept here.*", "registered in the prose lane's backlog rather than swept here. (README.md's bullet was corrected on 2026-10-18 and now gives ±0.022 and ±0.00049 bits at 95%.)*"), ('D4', 'documentation/LARGE_SCALE_CAMPAIGNS.md', 'which is exactly\n`560 × 10¹² ÷ 158,364`;', 'which is\n`560 × 10¹² ÷ 158,364` rounded down;'), ('D5', 'documentation/LARGE_SCALE_CAMPAIGNS.md', '(10,525,271,997 records × 32)', '(10,525,271,997 records × 32, plus the 32-byte header)'), ('D6', 'documentation/CANONICAL_HASHES.md', 'now lands 30 lines above the heading', 'now lands above the heading'), ('F1', 'roae.py', '    print(f"the STRICT form carries information: constraining the wrap to d = 3 filters")\n    print(f"~8.2% of canonical orderings (measured at the 560T canonical), not ~80%.")', '    print(f"the STRICT form carries information. At the 560T run 8.17% of records have wrap d = 1 and none d = 5, but that is a budgeted slice;")\n    print(f"the full-space estimate is d=1 17.5%, d=3 65.2%, d=5 17.4% (TR-7 section 5), so wrap = 3 would exclude about 35%, not ~80%.")'), ('F2a', 'solve.py', "'C1+C2+C4+C5 (C3 NOT applied — the published 3.9th-percentile scope)'", "'C1+C2+C4+C5 (C3 NOT applied). A node- and time-budgeted slice, not a sample of that population; the 3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md, Rule 3)'"), ('F2b', 'solve.py', '"Population is C1+C2+C4+C5 (C3 NOT applied) — the scope of the published "\n                             "3.9th-percentile figure. Add --differential-apply-c3 for the C3-filtered variant.")', '"Population is a node- and time-budgeted slice of C1+C2+C4+C5 (C3 NOT applied); the rank printed depends on the budget and the host, and the "\n                             "3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md). Add --differential-apply-c3 for the C3-filtered variant.")'), ('F2c', 'solve.py', 'only — C3 is NOT applied**. This is the scope the published "King Wen\'s', 'only — C3 is NOT applied**. This is the scope the since-withdrawn "King Wen\'s'), ('F2d', 'solve.py', '    published 3.9th-percentile figure — a published number its own generating tool', '    then-published 3.9th-percentile figure (withdrawn from citation 2026-08-01) — a published number its own generating tool'), ('F3', 'solve.py', '    print("Attempts to count ALL sequences satisfying all known constraints.")\n    print("Note: for complete enumeration, use solve.c (~60x faster).")', '    print("Counts the sequences this search reaches within its budget; that is a lower bound, not the total.")\n    print("Note: solve.c is ~60x faster, and its runs are budgeted too (the C1-C5 space is ~10^38).")'), ('F4a', 'solve.py', 'print("determine the sequence: millions of orderings satisfy the pair constraints")', 'print("determine the sequence: about 1.1 x 10^45 orderings satisfy the pair constraint")'), ('F4b', 'solve.py', 'print("sequence — millions of orderings satisfy the pair constraints alone")', 'print("sequence — an estimated 1.33 x 10^38 orderings satisfy C1-C5, and about 1.1 x 10^45 the pair constraint alone")'), ('F4c', 'documentation/SOLVE_PY_CLI.md', '(millions of orderings satisfy them;', '(about 1.1 x 10^45 orderings satisfy the pair constraint;'), ('F5a', 'solve.py', '"# P2 Marginal Analysis — 100T d3 canonical\\n"', '"# P2 Marginal Analysis — the supplied records (not verified canonical)\\n"'), ('F5b', 'solve.py', 'f"{x} vs {y}\\n(100T d3 canonical, "', 'f"{x} vs {y}\\n(supplied chunks, "'), ('F5c', 'solve.py', '"# P2 Joint Density — 100T d3 canonical\\n\\n",', '"# P2 Joint Density — the supplied records (not verified canonical)\\n\\n",'), ('F5d', 'solve.py', '"# P2 Joint Density v2 — 100T d3 canonical (sampled)\\n\\n"', '"# P2 Joint Density v2 — the supplied records (sampled; not verified canonical)\\n\\n"'), ('F6a', 'solve.py', '"Counterfactual analysis of the {1,4,21,25,27} "\n                             "minimum boundary set: per-record 5-bit match-mask "', '"Counterfactual analysis of the greedy 5-boundary identifying set {1,4,21,25,27} "\n                             "(minimum size 5 at 100T and 560T; four suffice at 10T): per-record 5-bit match-mask "'), ('F6b', 'solve.py', '# Counterfactual study of the partition-stable boundary minimum-set\n# {1, 4, 21, 25, 27} (1-indexed) at the 100T-d3 canonical. For each canonical', '# Counterfactual study of the greedy 5-boundary identifying set\n# {1, 4, 21, 25, 27} (1-indexed) of the 100T and 560T d3 canonicals. For each canonical'), ('F6c', 'solve.py', 'print(f"[keystone] minimum 5-set (1-idx)', 'print(f"[keystone] greedy 5-set (1-idx)'), ('F6d', 'solve.py', 'fmd.write(f"- Minimum 5-set (1-indexed): "', 'fmd.write(f"- Greedy 5-set (1-indexed): "'), ('F7', 'solve.py', '<= log2(8!*8!) ~ 30.7 bits)', '<= log2(8!*8!) ~ 30.6 bits)'), ('F8', 'roae.py', '        print(f"(Similar to unconstrained percentile of {percentile:.1f}%.)")', '        print(f"(Unconstrained percentile for comparison: {percentile:.1f}%.)")'), ('F9a', 'roae.py', 'Key observation (McKenna, The Invisible Landscape, 1975)', 'Key observation (McKenna & McKenna, The Invisible Landscape, 1975)'), ('F9b', 'roae.py', "McKenna's observation (The Invisible Landscape, 1975)", "McKenna's observation (McKenna & McKenna, The Invisible Landscape, 1975)"), ('F9c', 'roae.py', 'print("McKenna (The Invisible Landscape, 1975) noted', 'print("McKenna & McKenna (The Invisible Landscape, 1975) noted')]
+    NOTES = [('MA1', 'documentation/CAMPAIGN_METHODOLOGY.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that the phrase "per-thread rate" occurs 8× in LARGE_SCALE_CAMPAIGNS.md and 0× here; neither count was right when written or is right now. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('MA2', 'documentation/DEVELOPMENT.md', " ⚠ *(reworded 2026-12-24, CX-37M-P: this gave the pushed tree's `doc_gates.sh all` as taking about 12 to 20 s; the two runs this page records took 427 s and 484 s. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*"), ('MA3', 'documentation/DEVELOPMENT.md', " ⚠ *(reworded 2026-12-24, CX-37M-P: this pointed to a `validation_history` block in CANONICAL_HASHES.md, which has no such block, and to a coding assistant's memory note. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*"), ('MA4', 'documentation/CAMPAIGN_METHODOLOGY.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this row named `2b01b15` as the source commit and did not say that it is dated five days after the launch. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA1', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that a failed build is `FAIL` and gave `ERROR` one cause; the script makes a failed build, a failed ladder step and an atlas that cannot be hashed `ERROR`. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA2', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that no hook reads the token yet; the advisory pre-push leg of Q-720 reads it. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA3', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that four driver-built rows are known-unasserted today; the exemption table is empty. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA4', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that the selftest plants a stale exemption; none of its ten fixtures does. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA5', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this listed a stale allowlist row under `ERROR`; the script makes it a `FAIL`. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DA6', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that every one of these gates is named here; three have no row. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DB4', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that `TR12_REPRO_REASON` is printed on one refusal; the script prints it on two. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DB5', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that only `--mint-missing` writes the rows this count holds; `--regen` writes them too, since Q-683. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('DB7', 'documentation/DEVELOPMENT.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this said that no emitter in this table prints a suffixed line; six still add a cause after `=ERROR` on set-up failures. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('D1', 'documentation/LARGE_SCALE_CAMPAIGNS.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this described the merge as an in-memory hash table over 10.5 B records; the merge holds all 43.88 B pre-merge records in one buffer. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*'), ('D2', 'documentation/LARGE_SCALE_CAMPAIGNS.md', ' ⚠ *(reworded 2026-12-24, CX-37M-P: this section called 560T a plan and the 100T pilot the largest validated run; 560T is a completed canonical. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*')]
+    NOTE_PAGES = ['documentation/CAMPAIGN_METHODOLOGY.md', 'documentation/DEVELOPMENT.md', 'documentation/LARGE_SCALE_CAMPAIGNS.md']
+    EX_NEW = ['the STRICT form carries information. At the 560T run 8.17% of records have wrap d = 1 and none d = 5, but that is a budgeted slice;', 'the full-space estimate is d=1 17.5%, d=3 65.2%, d=5 17.4% (TR-7 section 5), so wrap = 3 would exclude about 35%, not ~80%.', 'Key observation (McKenna & McKenna, The Invisible Landscape, 1975)', 'McKenna & McKenna (The Invisible Landscape, 1975) noted']
+    EX_OLD = ['constraining the wrap to d = 3 filters', '~8.2% of canonical orderings', '(Similar to unconstrained percentile', 'Key observation (McKenna, The Invisible Landscape, 1975)', 'McKenna (The Invisible Landscape, 1975) noted']
+    EX_FILES = ['example/report.txt', 'example/report.md', 'example/README.md', 'example/report.html']
+    HEADS = [('documentation/CORRECTIONS.md', '## CX-37M-P — forty-two findings of three Fable sweeps'), ('documentation/HISTORY.md', '## 2026-12-24 — forty-two findings of three Fable sweeps')]
+    GUARD = "scripts/tmp_leak_guard.sh"
+
+    def _root(self):
+        return os.path.dirname(os.path.abspath(__file__))
+
+    def _tree(self):
+        names = sorted({f for _, f, _, _ in self.FIXES} | set(self.NOTE_PAGES) | set(self.EX_FILES)
+                       | {f for f, _ in self.HEADS})
+        t = {}
+        for f in names:
+            with open(os.path.join(self._root(), f), "rb") as fh:
+                t[f] = fh.read().decode("utf-8")
+        return t
+
+    def _problems(self, t):
+        p = []
+        for fid, f, old, new in self.FIXES:
+            if t[f].count(new) != 1:
+                p.append("%s: new text occurs %d times in %s" % (fid, t[f].count(new), f))
+            if old not in new and old in t[f]:
+                p.append("%s: old text still in %s" % (fid, f))
+        for fid, f, nt in self.NOTES:
+            n = t[f].count(nt)
+            if (self.STATE == "A" and n != 1) or (self.STATE == "B" and n != 0):
+                p.append("%s: dated note occurs %d times in %s (state %s)" % (fid, n, f, self.STATE))
+        if self.STATE == "B":
+            for f in self.NOTE_PAGES:
+                if self.CXA in t[f]:
+                    p.append("%s still names %s" % (f, self.CXA))
+        for f in self.EX_FILES:
+            for s in self.EX_NEW:
+                if s not in t[f]:
+                    p.append("%s lacks %r" % (f, s[:50]))
+            for s in self.EX_OLD:      # an old line that is a substring of a new one counts only beyond it
+                if t[f].count(s) > sum(t[f].count(n) for n in self.EX_NEW if s in n):
+                    p.append("%s still has %r" % (f, s[:50]))
+        for f, h in self.HEADS:
+            if ("\n" + t[f]).count("\n" + h) != 1:
+                p.append("%s: heading %r is not there exactly once" % (f, h[:60]))
+        return p
+
+    def _mutants(self):
+        m = []
+        def sub(f, a, b):
+            def fn(t):
+                t[f] = t[f].replace(a, b, 1)
+            return fn
+        for fid, f, old, new in self.FIXES:
+            mid = len(new) // 2
+            while not new[mid].isalnum():
+                mid += 1
+            flip = new[:mid] + ("X" if new[mid] != "X" else "Y") + new[mid + 1:]
+            cut = new.rsplit(" ", 1)[0] if " " in new.strip() else new[:-1]
+            m.append(("%s-revert" % fid, sub(f, new, old)))
+            m.append(("%s-onechar" % fid, sub(f, new, flip)))
+            m.append(("%s-lastword" % fid, sub(f, new, cut)))
+            m.append(("%s-twice" % fid, (lambda f, new: lambda t: t.__setitem__(f, t[f] + "\n" + new + "\n"))(f, new)))
+        for fid, f, nt in self.NOTES:
+            if self.STATE == "A":
+                m.append(("%s-note-gone" % fid, sub(f, nt, "")))
+                m.append(("%s-note-redated" % fid, sub(f, nt, nt.replace("reworded 2", "reworded 1"))))
+            else:
+                m.append(("%s-note-back" % fid, (lambda f, nt: lambda t: t.__setitem__(f, t[f] + nt + "\n"))(f, nt)))
+        for f in self.EX_FILES:
+            for i, s in enumerate(self.EX_NEW):
+                m.append(("%s-ex%d-gone" % (f, i), sub(f, s, s[:-3])))
+            for i, s in enumerate(self.EX_OLD):
+                m.append(("%s-old%d-back" % (f, i), (lambda f, s: lambda t: t.__setitem__(f, t[f] + s + "\n"))(f, s)))
+            m.append(("%s-similar-back" % f, (lambda f: lambda t: t.__setitem__(f, t[f] + "(Similar to unconstrained percentile of 13.5%.)\n"))(f)))
+        for f, h in self.HEADS:
+            m.append(("head-gone-%s" % h[:12], sub(f, "\n" + h, "\n## renamed")))
+        return m
+
+    def test_tree(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nDOCAPY_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t["documentation/CORRECTIONS.md"] += "\n## A later entry\n\ntext\n"            # C01: a later ledger entry
+        t["documentation/HISTORY.md"] += "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t["documentation/DEVELOPMENT.md"] += "A later line.\n"                         # C02: unrelated page edit
+        t["solve.py"] = "# a later comment\n" + t["solve.py"]
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+
+    # DB6 -- the guard's verdict on a set-up failure must be the bare whole line DEVELOPMENT.md promises.
+    @staticmethod
+    def _guard_static(src):
+        p = []
+        if re.search(r'TMP_LEAK_GUARD=ERROR [^"]', src):
+            p.append("a suffixed TMP_LEAK_GUARD=ERROR line is printed")
+        for key in ("cannot reach repo root", "mktemp", "pid file"):
+            arm = [l for l in src.split("\n") if "|| {" in l and key in l and "[ERROR]" in l]
+            if len(arm) != 1 or 'echo "TMP_LEAK_GUARD=ERROR"' not in arm[0] or "exit 2" not in arm[0]:
+                p.append("set-up arm %r does not print its cause then a bare ERROR and exit 2" % key)
+            elif arm[0].index("[ERROR]") > arm[0].index('echo "TMP_LEAK_GUARD=ERROR"'):
+                p.append("set-up arm %r prints the verdict before the cause" % key)
+        return p
+
+    def _guard_run(self, script):
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run(["bash", script, "--", "true"], capture_output=True, text=True, timeout=60,
+                               env=dict(os.environ, TMPDIR=os.path.join(d, "absent", "dir")))
+        p = []
+        lines = [l for l in r.stdout.split("\n") if l.strip()]
+        if not lines or lines[-1] != "TMP_LEAK_GUARD=ERROR":
+            p.append("last line is not the bare verdict: %r" % (lines[-1:] or [""]))
+        if "TMP_LEAK_GUARD=ERROR" not in r.stdout.split("\n"):
+            p.append("no whole-line TMP_LEAK_GUARD=ERROR")
+        if not any(re.match(r"\s*\[ERROR\] .*mktemp", l) for l in lines):
+            p.append("no cause line naming mktemp")
+        if r.returncode != 2:
+            p.append("exit %d, not 2" % r.returncode)
+        return p
+
+    def _guard_problems(self, src):
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, "scripts"))
+            s = os.path.join(d, "scripts", "tmp_leak_guard.sh")
+            with open(s, "w", encoding="utf-8") as fh:
+                fh.write(src)
+            return self._guard_static(src) + self._guard_run(s)
+
+    def test_guard_bare_error_line(self):
+        with open(os.path.join(self._root(), self.GUARD), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(self._guard_static(src), [])
+        self.assertEqual(self._guard_run(os.path.join(self._root(), self.GUARD)), [])
+
+    def test_guard_mutants_and_controls(self):
+        with open(os.path.join(self._root(), self.GUARD), encoding="utf-8") as fh:
+            src = fh.read()
+        mk = 'echo "  [ERROR] mktemp -d failed under $BASE"; echo "TMP_LEAK_GUARD=ERROR"; exit 2;'
+        rr = 'echo "  [ERROR] cannot reach repo root"; echo "TMP_LEAK_GUARD=ERROR"; exit 2;'
+        pf = 'echo "  [ERROR] could not write the pid file"; echo "TMP_LEAK_GUARD=ERROR";'
+        for a in (mk, rr, pf):
+            self.assertEqual(src.count(a), 1, a)
+        muts = [("parent-mktemp-arm", mk, 'echo "TMP_LEAK_GUARD=ERROR mktemp"; exit 2;'),
+                ("exit-0", mk, 'echo "  [ERROR] mktemp -d failed under $BASE"; echo "TMP_LEAK_GUARD=ERROR"; exit 0;'),
+                ("no-cause-line", mk, 'echo "TMP_LEAK_GUARD=ERROR"; exit 2;'),
+                ("verdict-fail", mk, 'echo "  [ERROR] mktemp -d failed under $BASE"; echo "TMP_LEAK_GUARD=FAIL"; exit 2;'),
+                ("verdict-first", mk, 'echo "TMP_LEAK_GUARD=ERROR"; echo "  [ERROR] mktemp -d failed under $BASE"; exit 2;'),
+                ("root-arm-suffixed", rr, 'echo "TMP_LEAK_GUARD=ERROR cannot reach repo root"; exit 2;'),
+                ("pid-arm-suffixed", pf, 'echo "TMP_LEAK_GUARD=ERROR pid file";')]
+        for name, a, b in muts:
+            self.assertNotEqual(self._guard_problems(src.replace(a, b)), [], "guard mutant %s is not reported" % name)
+        # controls: reworded cause text, and an extra comment line, are not reported
+        self.assertEqual(self._guard_problems(src.replace("mktemp -d failed under $BASE", "mktemp failed in $BASE")), [])
+        self.assertEqual(self._guard_problems(src + "# a later comment\n"), [])
+        print("\nDOCAPY_GUARD_MUTANTS_REPORTED=%d" % len(muts))
+
+# end class TestDocapySweepFixes
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

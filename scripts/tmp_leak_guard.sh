@@ -22,17 +22,17 @@
 # guard and reports LEG_TMP_LEAK=FAIL beside the test verdict without turning the leg red, until
 # the audit's section A fixes have landed.
 set -uo pipefail
-cd "$(dirname "$0")/.." || { echo "TMP_LEAK_GUARD=ERROR cannot reach repo root"; exit 2; }
+cd "$(dirname "$0")/.." || { echo "  [ERROR] cannot reach repo root"; echo "TMP_LEAK_GUARD=ERROR"; exit 2; }
 ROOT=$(pwd)
 ALLOW=${TMP_LEAK_GUARD_ALLOW:-$ROOT/scripts/tmp_leak_guard.allow}   # "<ERE><TAB><reason>" per row; '#' comments
 BASE=${TMPDIR:-/tmp}
-G=$(mktemp -d "$BASE/roae_tmpguard.XXXXXX") || { echo "TMP_LEAK_GUARD=ERROR mktemp"; exit 2; }
+G=$(mktemp -d "$BASE/roae_tmpguard.XXXXXX") || { echo "  [ERROR] mktemp -d failed under $BASE"; echo "TMP_LEAK_GUARD=ERROR"; exit 2; }
 # Round 2 (Codex Q1158 #2): .pid is written whole (temp file, then rename), so another guard never reads an
 # empty or partial one.
 # Round 3 (Codex Q1158 R2 #2): the .pid row is "<pid> <pid-namespace id>"; the namespace id is empty where
 # /proc/<pid>/ns/pid cannot be read, and such a root is then never reaped by anyone.
 MYNS=$(readlink "/proc/$$/ns/pid" 2>/dev/null) || MYNS=
-echo "$$ $MYNS" > "$G/.pid.w" && mv -f -- "$G/.pid.w" "$G/.pid" || { echo "TMP_LEAK_GUARD=ERROR pid file"; rm -rf -- "${G:?}"; exit 2; }
+echo "$$ $MYNS" > "$G/.pid.w" && mv -f -- "$G/.pid.w" "$G/.pid" || { echo "  [ERROR] could not write the pid file"; echo "TMP_LEAK_GUARD=ERROR"; rm -rf -- "${G:?}"; exit 2; }
 trap 'chmod -R u+rwX -- "${G:?}" 2>/dev/null; rm -rf -- "${G:?}"' EXIT
 # Reap OUR OWN stale roots from killed runs: a root whose .pid names a dead process. Never any
 # other prefix, never a root without a .pid.

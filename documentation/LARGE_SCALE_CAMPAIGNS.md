@@ -231,8 +231,8 @@ depth-3 enumeration, and the selected branch's own partition in `--branch` mode
 (2,824 cells for branch (2,0), so a 10 T `SOLVE_NODE_LIMIT` gives `3541076487` per cell there) — and overwritten outright by `SOLVE_PER_SUB_BRANCH_LIMIT` when that is set. So there was never a wrong divisor to override. ⚠ **[2026-11-04, CX-36N-A (Codex F12-011#12).]** The paragraph above said the divisor is 158,364 in every mode; in `--branch` mode it is the branch's partition. Its `/3030` sites are also gone: since 2026-09-26 (V3A-134#8) the resume-skip threshold uses the allocator's own divisor, the run's partition, so the quoted "approximation error is irrelevant" comment describes older code. The published PSB values are unaffected: they are set explicitly.
 
 **And the prescribed number produces a different sha.** The published 560 T
-recipe uses `SOLVE_PER_SUB_BRANCH_LIMIT=3536157207`, which is exactly
-`560 × 10¹² ÷ 158,364`; the retracted table said 3,541,500,000, larger by
+recipe uses `SOLVE_PER_SUB_BRANCH_LIMIT=3536157207`, which is
+`560 × 10¹² ÷ 158,364` rounded down; the retracted table said 3,541,500,000, larger by
 5,342,793. A campaign run from the old table walks a different frontier and
 lands on a different `solutions.bin` — the one failure mode a canonical recipe
 exists to prevent.
@@ -839,8 +839,8 @@ orientation-dedup ratio. Established by [CORRECTIONS.md](CORRECTIONS.md)
 marked, this file was not reached by that sweep or by the follow-up that closed
 those two.]**
 
-At 32 bytes/record an in-memory hash table over 10.5 B records is far
-past any of these VM sizes, and the campaign never attempted it. Read that as the
+At 32 bytes/record an in-memory merge would have had to hold all 43.88 B pre-merge shard records, about 1.4 TB, which is far
+past any of these VM sizes, and the campaign never attempted it. ⚠ *(reworded 2026-12-24, CX-37M-P: this described the merge as an in-memory hash table over 10.5 B records; the merge holds all 43.88 B pre-merge records in one buffer. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)* Read that as the
 practical lesson: past ~1 B records, plan the external path (§9b) and size the
 **scratch disk**, not the RAM.
 
@@ -1259,7 +1259,7 @@ For any campaign producing a sha you intend to publish:
    copy.** Size it from your own campaign, not from a fixed figure. Measure it
    with `du` before you copy: shards and the merged file are gzip-framed by
    default and take less than their raw size. For scale, the 560 T canonical's
-   raw output is 336,808,703,936 bytes (10,525,271,997 records × 32), and its
+   raw output is 336,808,703,936 bytes (10,525,271,997 records × 32, plus the 32-byte header), and its
    43,876,464,466 pre-merge shard records are 1,404,046,862,912 bytes raw,
    about 1.74 TB together before checkpoints and metadata.
 7. **Write up the campaign** afterwards: what went wrong, what surprised you,
@@ -1291,9 +1291,9 @@ contributing a follow-up to this doc is welcome.
 This guide references PT-scale campaigns (5.6 PT, 56 PT) as part
 of the planning vocabulary, but **the implementation has not been
 empirically validated at those scales**. Anyone planning a
-campaign substantially larger than the 100T pilot should treat
+campaign substantially larger than the 560T canonical should treat
 solve.c as a system that may need audit, hardening, or partial
-retooling before it can run reliably at the new scale.
+retooling before it can run reliably at the new scale. ⚠ *(reworded 2026-12-24, CX-37M-P: this section called 560T a plan and the 100T pilot the largest validated run; 560T is a completed canonical. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
 
 **Empirically validated:**
 - 11.2T canonical full enum (Tier 1, byte-identical sha
@@ -1325,8 +1325,8 @@ chunked-sort on SSD scratch, 18 h 42 m. Full record in
 - Nothing at present. The scales below are speculative, not planned.
 
 **Speculative — would require investigation/retooling first:**
-- 5.6 PT (10× the 560T plan, 56× the 100T pilot)
-- 56 PT (100× the 560T plan, 560× the 100T pilot)
+- 5.6 PT (10× the 560T canonical, 56× the 100T canonical)
+- 56 PT (100× the 560T canonical, 560× the 100T canonical)
 - Depth-4 attempts (orders of magnitude beyond current scales)
 
 **Specific concerns that have NOT been validated at PT-scale:**
@@ -1423,7 +1423,7 @@ chunked-sort on SSD scratch, 18 h 42 m. Full record in
 Before launching, do an explicit pre-flight audit of the items
 above relevant to your scale. Budget engineering time for
 retooling solve.c if any audit item surfaces a real issue. Don't
-treat the 100T pilot's success as proof that solve.c handles 5.6
+treat the 100T and 560T runs' success as proof that solve.c handles 5.6
 PT or 56 PT — those are extrapolations, not validated patterns.
 
 If you run a sub-PT-scale-and-up campaign that surfaces new

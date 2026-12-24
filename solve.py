@@ -1660,7 +1660,7 @@ def print_rules():
     print("=" * 70)
     print()
     print("King Wen satisfies all of the rules below simultaneously. They do NOT")
-    print("determine the sequence: millions of orderings satisfy the pair constraints")
+    print("determine the sequence: about 1.1 x 10^45 orderings satisfy the pair constraint")
     print("(the 'generative recipe' framing was retracted 2026-04-11, CX-02).")
     print()
     print("Rule 1: PAIR STRUCTURE")
@@ -1701,7 +1701,7 @@ def print_rules():
     # This closing paragraph was the banner's second retracted framing: it posed "are these
     # rules sufficient to uniquely determine King Wen?" as OPEN after CX-02 had answered it.
     print("ANSWERED (not open): these rules do NOT uniquely determine the King Wen")
-    print("sequence — millions of orderings satisfy the pair constraints alone")
+    print("sequence — an estimated 1.33 x 10^38 orderings satisfy C1-C5, and about 1.1 x 10^45 the pair constraint alone")
     print("(CX-02, 2026-04-11). What remains open is which further structure, if any,")
     print("the sequence carries beyond these constraints; --narrow measures that.")
 
@@ -2071,8 +2071,8 @@ def print_enumerate(max_nodes=10_000_000, time_limit=60):
     print("=" * 70)
     print()
     print(f"Backtracking search with Rules 1-6. Budget: {max_nodes:,} nodes, {time_limit}s.")
-    print("Attempts to count ALL sequences satisfying all known constraints.")
-    print("Note: for complete enumeration, use solve.c (~60x faster).")
+    print("Counts the sequences this search reaches within its budget; that is a lower bound, not the total.")
+    print("Note: solve.c is ~60x faster, and its runs are budgeted too (the C1-C5 space is ~10^38).")
     print()
 
     kw_pairs = king_wen_pairs()
@@ -2800,7 +2800,7 @@ def print_differential_analysis(max_nodes=10_000_000, time_limit=300, apply_c3=F
     SCOPE SWITCH (added 2026-07-22 — reproducibility fix, see below).
 
     ``apply_c3=False`` (DEFAULT): the collected population satisfies **C1+C2+C4+C5
-    only — C3 is NOT applied**. This is the scope the published "King Wen's
+    only — C3 is NOT applied**. This is the scope the since-withdrawn "King Wen's
     complement distance is at the 3.9th percentile" figure was measured on, and it
     is the scope every doc now labels (documentation/SPECIFICATION.md and
     siblings, corrected 2026-07-22).
@@ -2813,7 +2813,7 @@ def print_differential_analysis(max_nodes=10_000_000, time_limit=300, apply_c3=F
 
     WHY THIS EXISTS: the leaf filter had been applying C3 unconditionally, so
     re-running ``--differential`` reproduced the ceiling artifact rather than the
-    published 3.9th-percentile figure — a published number its own generating tool
+    then-published 3.9th-percentile figure (withdrawn from citation 2026-08-01) — a published number its own generating tool
     could no longer reproduce. Found 2026-07-22 during the C3 scope-consistency
     sweep. The default restores the documented scope.
     """
@@ -2821,7 +2821,7 @@ def print_differential_analysis(max_nodes=10_000_000, time_limit=300, apply_c3=F
     print("DIFFERENTIAL ANALYSIS")
     print("=" * 70)
     print()
-    print(f"SCOPE: population = {'C1+C2+C3+C4+C5 (C3 APPLIED — KW is at the ceiling BY CONSTRUCTION; extremality in complement distance is a tautology here)' if apply_c3 else 'C1+C2+C4+C5 (C3 NOT applied — the published 3.9th-percentile scope)'}")
+    print(f"SCOPE: population = {'C1+C2+C3+C4+C5 (C3 APPLIED — KW is at the ceiling BY CONSTRUCTION; extremality in complement distance is a tautology here)' if apply_c3 else 'C1+C2+C4+C5 (C3 NOT applied). A node- and time-budgeted slice, not a sample of that population; the 3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md, Rule 3)'}")
     print()
     print("Step 1: Generate solutions satisfying %s." % ("C1-C5 (C3 applied)" if apply_c3 else "C1, C2, C4, C5 (C3 not applied)"))   # FV2-P D1496, Codex F04-010#11
     print("Step 2: De-duplicate by pair ordering.")
@@ -4798,7 +4798,7 @@ def p2_marginals(chunks_dir, out_md):
     print(f"[marginals] TOTAL {total_rows:,} rows, KW sig rows = {kw_row_count}", flush=True)
 
     L = []
-    L.append("# P2 Marginal Analysis — 100T d3 canonical\n")
+    L.append("# P2 Marginal Analysis — the supplied records (not verified canonical)\n")
     L.append(f"**Dataset:** {total_rows:,} records\n")
     L.append(f"**KW-signature rows:** {kw_row_count}\n\n")
     L.append("## Marginals\n")
@@ -5103,7 +5103,7 @@ def p2_bivariate(chunks_dir, out_dir, samples_per_chunk=500, seed=42):
         ax.legend(loc="best", fontsize=11)
         ax.set_xlabel(x, fontsize=12)
         ax.set_ylabel(y, fontsize=12)
-        ax.set_title(f"{x} vs {y}\n(100T d3 canonical, "
+        ax.set_title(f"{x} vs {y}\n(supplied chunks, "
                      f"{len(data[x]):,} sampled)", fontsize=13)
         ax.set_facecolor("#f8f8f8")
         fig.tight_layout()
@@ -5178,7 +5178,7 @@ def p2_joint_density(chunks_dir, out_md, samples_per_chunk=30,
     ci_high = np.percentile(boot, 97.5)
     with open(out_md, "w") as f:
         f.writelines([
-            "# P2 Joint Density — 100T d3 canonical\n\n",
+            "# P2 Joint Density — the supplied records (not verified canonical)\n\n",
             f"**Sample size:** {len(data):,} rows\n",
             f"**Scoring sample:** {len(sample_scores):,} rows\n",
             f"**Dimensions:** {', '.join(f'`{c}`' for c in _P2_JD_DIMS)}\n",
@@ -5538,7 +5538,7 @@ def p2_joint_density_v2(chunks_dir, out_md, samples_per_chunk=30,
     ci_low = float(np.percentile(boot, 2.5))
     ci_high = float(np.percentile(boot, 97.5))
     with open(out_md, "w") as f:
-        f.write("# P2 Joint Density v2 — 100T d3 canonical (sampled)\n\n")
+        f.write("# P2 Joint Density v2 — the supplied records (sampled; not verified canonical)\n\n")
         f.write(f"**Sample size for fitting:** {len(fit_data):,} rows ({n_chunks} chunks)\n")
         f.write(f"**Sample size for scoring:** {len(sample_scores):,} rows\n")
         f.write(f"**Final dimensions ({len(cols)}):** {', '.join(f'`{c}`' for c in cols)}\n")
@@ -6239,8 +6239,8 @@ def p3_sat_encode(out_path, include_c3="none", include_c4=False, include_c5=Fals
 # ============================================================================
 # Keystone analysis (`--keystone-analysis`)
 # ----------------------------------------------------------------------------
-# Counterfactual study of the partition-stable boundary minimum-set
-# {1, 4, 21, 25, 27} (1-indexed) at the 100T-d3 canonical. For each canonical
+# Counterfactual study of the greedy 5-boundary identifying set
+# {1, 4, 21, 25, 27} (1-indexed) of the 100T and 560T d3 canonicals. For each canonical
 # record, determine which subset of those 5 boundaries it matches against KW.
 # Output the full 32-entry mask histogram plus drop-one analysis: how many
 # records satisfy a 4-subset (drop one boundary) but fail the dropped one?
@@ -6723,7 +6723,7 @@ def _keystone_analysis_impl(solutions_bin, out_md, dump_dir, dump_limit,
 
     print(f"[keystone] solutions.bin v{version}, {total_records:,} records "
           f"({os.path.getsize(solutions_bin) / 1e9:.2f} GB)", flush=True)
-    print(f"[keystone] minimum 5-set (1-idx): {bdrys_1idx}  "
+    print(f"[keystone] greedy 5-set (1-idx): {bdrys_1idx}  "
           f"(0-idx: {bdrys_0idx})", flush=True)
     print(f"[keystone] mask convention: bit i set iff boundary "
           f"bdrys_1idx[i] matches KW", flush=True)
@@ -6840,7 +6840,7 @@ def _keystone_analysis_impl(solutions_bin, out_md, dump_dir, dump_limit,
         fmd.write("# Keystone analysis — boundary minimum-set "
                   f"{{1,4,21,25,27}} on `{os.path.basename(source_path or solutions_bin)}`\n\n")
         fmd.write(f"- Total records: **{total_records:,}**\n")
-        fmd.write(f"- Minimum 5-set (1-indexed): "
+        fmd.write(f"- Greedy 5-set (1-indexed): "
                   f"{_KEYSTONE_BDRYS_1IDX}\n")
         fmd.write(f"- Mask bit i ⇔ boundary `_KEYSTONE_BDRYS_1IDX[i]` "
                   "matches KW\n")
@@ -12265,7 +12265,7 @@ def r7_corpus(n=1_000_000, seed=42, jf_exact=True):
     print("|---|---|---|")
     print("| King Wen | C1-C5 | ~126.6 (published) |")
     print("| Jing Fang | J1-J3 | 0 |")
-    print("| Mawangdui | M1^M3^M4 | 0 (conventions priced separately, <= log2(8!*8!) ~ 30.7 bits) |")
+    print("| Mawangdui | M1^M3^M4 | 0 (conventions priced separately, <= log2(8!*8!) ~ 30.6 bits) |")
     print("| Fu Xi | B1 | 0 |")
     print("\nThesis: applied symmetrically, the methodology assigns each ordering "
           "its ACTUAL compression -- total for the algorithmic recensions, "
@@ -18728,8 +18728,8 @@ def main():
                         help="Run all deep analyses (enumerate + trigram + lines + neighborhoods + residuals + info)")
     parser.add_argument("--differential", action="store_true",
                         help="Differential analysis: find features where King Wen is extremal among solutions. "
-                             "Population is C1+C2+C4+C5 (C3 NOT applied) — the scope of the published "
-                             "3.9th-percentile figure. Add --differential-apply-c3 for the C3-filtered variant.")
+                             "Population is a node- and time-budgeted slice of C1+C2+C4+C5 (C3 NOT applied); the rank printed depends on the budget and the host, and the "
+                             "3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md). Add --differential-apply-c3 for the C3-filtered variant.")
     parser.add_argument("--differential-apply-c3", action="store_true",
                         help="Apply C3 to the --differential population as well. NOTE: King Wen is at the C3 "
                              "ceiling by construction in that population, so complement-distance extremality "
@@ -19062,8 +19062,8 @@ def main():
                         help="--branch-yield-report: also write JSON")
     parser.add_argument("--keystone-analysis", nargs=2,
                         metavar=("SOLUTIONS_BIN", "OUT_MD"),
-                        help="Counterfactual analysis of the {1,4,21,25,27} "
-                             "minimum boundary set: per-record 5-bit match-mask "
+                        help="Counterfactual analysis of the greedy 5-boundary identifying set {1,4,21,25,27} "
+                             "(minimum size 5 at 100T and 560T; four suffice at 10T): per-record 5-bit match-mask "
                              "histogram + drop-one analysis. Identifies the "
                              "specific record families each keystone boundary "
                              "uniquely eliminates.")

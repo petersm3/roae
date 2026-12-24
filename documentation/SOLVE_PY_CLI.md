@@ -102,7 +102,7 @@ constraint structure.
 | Flag | Description |
 |---|---|
 | `--pairs` | Show the 32 canonical pairs with their XOR products. |
-| `--rules` | Print the discovered rule-set — the constraints King Wen satisfies. **Not** a generative recipe: the rules do **not** determine the sequence (millions of orderings satisfy them; see [CORRECTIONS.md](CORRECTIONS.md) §CX-02). *Part of the default run.* |
+| `--rules` | Print the discovered rule-set — the constraints King Wen satisfies. **Not** a generative recipe: the rules do **not** determine the sequence (about 1.1 x 10^45 orderings satisfy the pair constraint; see [CORRECTIONS.md](CORRECTIONS.md) §CX-02). *Part of the default run.* |
 | `--narrow` | Run constraint-narrowing analysis — progressively adds constraints and reports the surviving-ordering count (Monte Carlo; honors `--trials`/`--seed`/`--verbose`). *Part of the default run.* |
 
 ### Local ordering

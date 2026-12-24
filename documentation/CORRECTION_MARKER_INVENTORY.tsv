@@ -50,6 +50,7 @@ documentation/CAMPAIGN_METHODOLOGY.md	807	marker	CORRECTED	3	CITATION LINE GATE,
 documentation/CAMPAIGN_METHODOLOGY.md	825	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-byte-identical	37af802a0fa3
 documentation/CAMPAIGN_METHODOLOGY.md	848	ledger-link	CORRECTION	n/a	-	not-a-marker	09f5aa8fee9f
 documentation/CAMPAIGN_METHODOLOGY.md	872	marker	CORRECTED	1	-	reviewed:bullets-above-already-require-byte-identical-sha	a8e935dda624
+documentation/CAMPAIGN_METHODOLOGY.md	890	ledger-link	CORRECTION	n/a	-	not-a-marker	ab1f77fdd5c7
 documentation/CAMPAIGN_METHODOLOGY.md	899	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	65ba44cefdc5
 documentation/CAMPAIGN_METHODOLOGY.md	905	marker	CORRECTED	1	-	reviewed:row-already-separates-the-King-Wen-observation-from-the-verdict	cde0bab1ab96
 documentation/CAMPAIGN_METHODOLOGY.md	907	marker	CORRECTED	1	-	reviewed:row-already-says-not-published	8b9916da816c
@@ -60,6 +61,7 @@ documentation/CAMPAIGN_METHODOLOGY.md	1224	marker	CORRECTED	3	CITATION LINE GATE
 documentation/CAMPAIGN_METHODOLOGY.md	1277	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	9d5096244eb0
 documentation/CAMPAIGN_METHODOLOGY.md	1295	marker	CORRECTED	1	-	reviewed:rule-already-reads-about-one-source-enum-wall	09e80e1e9cde
 documentation/CAMPAIGN_METHODOLOGY.md	1459	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	9e88e64a830c
+documentation/CAMPAIGN_METHODOLOGY.md	1506	ledger-link	CORRECTION	n/a	-	not-a-marker	8a81580ba348
 documentation/CANONICAL_HASHES.md	66	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-two-per-cell-budgets	2663ae1a7c79
 documentation/CANONICAL_HASHES.md	71	ledger-link	CORRECTION	n/a	-	not-a-marker	b27d2543be32
 documentation/CANONICAL_HASHES.md	99	marker	CORRECTED	2	-	reviewed:the-sentences-it-withdraws-still-follow-it	60b8f7a9c810
@@ -87,7 +89,7 @@ documentation/CANONICAL_HASHES.md	375	ledger-link	CORRECTION	n/a	-	not-a-marker	
 documentation/CANONICAL_HASHES.md	375	ledger-link	RETRACTED	n/a	-	not-a-marker	3f351eef3978
 documentation/CANONICAL_HASHES.md	375	marker	CORRECTED	1	-	reviewed:text-already-uses-the-corrected-ratio;span-unclosed	3f351eef3978
 documentation/CANONICAL_HASHES.md	383	marker	Corrected	1	-	reviewed:dated-label-on-a-heading;notes-are-the-corrected-version	c7837a45af23
-documentation/CANONICAL_HASHES.md	393	marker	CORRECTED	1	-	reviewed:text-already-reads-4909e18-and-4900000-T	dcb1fc46614d
+documentation/CANONICAL_HASHES.md	393	marker	CORRECTED	1	-	reviewed:text-already-reads-4909e18-and-4900000-T	e59c2efb1378
 documentation/CANONICAL_HASHES.md	395	ledger-link	CORRECTION	n/a	-	not-a-marker	5d280f8b6727
 documentation/CANONICAL_HASHES.md	422	ledger-link	CORRECTION	n/a	-	not-a-marker	14ca9b4e60d2
 documentation/CANONICAL_HASHES.md	445	ledger-link	CORRECTION	n/a	-	not-a-marker	111a9a1c9f61
@@ -212,8 +214,18 @@ documentation/DESCRIPTION_LENGTH.md	165	ledger-link	CORRECTION	n/a	-	not-a-marke
 documentation/DESCRIPTION_LENGTH.md	264	ledger-link	CORRECTION	n/a	-	not-a-marker	f272fca47fba
 documentation/DEVELOPMENT.md	62	narration	now reads	1	-	reviewed:narration-inside-a-retired-warning-note;text-reads-correctly	1b52abae68a7
 documentation/DEVELOPMENT.md	178	ledger-link	CORRECTION	n/a	-	not-a-marker	7ff63e123482
+documentation/DEVELOPMENT.md	270	ledger-link	CORRECTION	n/a	-	not-a-marker	e0b3099ded7b
+documentation/DEVELOPMENT.md	708	ledger-link	CORRECTION	n/a	-	not-a-marker	9d83855e51e5
+documentation/DEVELOPMENT.md	721	ledger-link	CORRECTION	n/a	-	not-a-marker	5b0297f90bf8
+documentation/DEVELOPMENT.md	727	ledger-link	CORRECTION	n/a	-	not-a-marker	00bde71c5a71
+documentation/DEVELOPMENT.md	730	ledger-link	CORRECTION	n/a	-	not-a-marker	b8ff7b7afdb4
 documentation/DEVELOPMENT.md	735	narration	now reads	1	-	reviewed:ordinary-present-tense-prose;not-a-correction-note	cdb2a142c870
+documentation/DEVELOPMENT.md	737	ledger-link	CORRECTION	n/a	-	not-a-marker	f6662952d237
+documentation/DEVELOPMENT.md	744	ledger-link	CORRECTION	n/a	-	not-a-marker	93c27f234dc2
+documentation/DEVELOPMENT.md	745	ledger-link	CORRECTION	n/a	-	not-a-marker	cb51d5431294
 documentation/DEVELOPMENT.md	755	narration	now reads	2	-	reviewed:the-dated-note-is-what-says-the-rest-of-the-row-predates-the-Q-317-change	ad03ebd98448
+documentation/DEVELOPMENT.md	788	ledger-link	CORRECTION	n/a	-	not-a-marker	ba696544de86
+documentation/DEVELOPMENT.md	789	ledger-link	CORRECTION	n/a	-	not-a-marker	3b9c057d175b
 documentation/DEVELOPMENT.md	1043	marker	CORRECTED	1	-	reviewed:text-already-says-size-equals-stored-size	8c79421519c1
 documentation/DEVELOPMENT.md	1093	marker	Corrected	1	-	reviewed:dated-note-CX-37G-N;the-row-already-gives-the-two-commands	6c62fe5e11b1
 documentation/DEVELOPMENT.md	1195	marker	Corrected	1	-	reviewed:text-already-separates-count-matching-and-set-matching-K	d4dcb7a62cd6
@@ -222,8 +234,8 @@ documentation/DEVELOPMENT.md	1503	marker	CORRECTED	2	-	reviewed:sentence-above-s
 documentation/DEVELOPMENT.md	1615	marker	CORRECTED	1	-	reviewed:row-already-reads-proc-pid-exe	50ebb2e9e5a5
 documentation/DEVELOPMENT.md	1629	marker	Corrected	1	-	reviewed:bullet-already-reads-Zen-5-family-and-gives-both-means	858136639b74
 documentation/DEVELOPMENT.md	1659	marker	CORRECTED	1	-	reviewed:row-already-reads-build-id-sha1	1ee2c8ff61f6
-documentation/DEVELOPMENT.md	1665	ledger-link	CORRECTION	n/a	-	not-a-marker	fdde236ba43a
-documentation/DEVELOPMENT.md	1665	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	fdde236ba43a
+documentation/DEVELOPMENT.md	1665	ledger-link	CORRECTION	n/a	-	not-a-marker	2c2091e58488
+documentation/DEVELOPMENT.md	1665	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	2c2091e58488
 documentation/DEVELOPMENT.md	1667	marker	Corrected	1	-	reviewed:sentence-already-scoped-to-observed-reproduction	9fe08b854333
 documentation/DEVELOPMENT.md	1696	marker	CORRECTED	1	-	reviewed:passage-above-already-gives-10-h-single-threaded	ab81fe2c391b
 documentation/DEVELOPMENT.md	1715	ledger-link	RETRACTED	n/a	-	not-a-marker	d830622362f8
@@ -303,9 +315,11 @@ documentation/LARGE_SCALE_CAMPAIGNS.md	515	marker	CORRECTED	3	GATE 53(file)	gate
 documentation/LARGE_SCALE_CAMPAIGNS.md	724	marker	CORRECTED	3	GATE 53(file)	gate-anchored	20bb97674e99
 documentation/LARGE_SCALE_CAMPAIGNS.md	805	marker	Corrected	3	GATE 53(file)	gate-anchored	a720f996ef53
 documentation/LARGE_SCALE_CAMPAIGNS.md	837	ledger-link	CORRECTION	n/a	-	not-a-marker	b80665c26ba3
+documentation/LARGE_SCALE_CAMPAIGNS.md	843	ledger-link	CORRECTION	n/a	-	not-a-marker	515261948b3f
 documentation/LARGE_SCALE_CAMPAIGNS.md	869	marker	CORRECTED	3	GATE 53(file)	gate-anchored	148cc8a55891
 documentation/LARGE_SCALE_CAMPAIGNS.md	1027	marker	CORRECTED	3	GATE 53(file)	gate-anchored	c92433da4245
 documentation/LARGE_SCALE_CAMPAIGNS.md	1065	marker	CORRECTED	3	GATE 53(file)	gate-anchored	5a13513dfdcc
+documentation/LARGE_SCALE_CAMPAIGNS.md	1296	ledger-link	CORRECTION	n/a	-	not-a-marker	6b60bad1f6c9
 documentation/LARGE_SCALE_CAMPAIGNS.md	1365	marker	CORRECTED	3	GATE 53(file)	gate-anchored	d31db23e728f
 documentation/LARGE_SCALE_CAMPAIGNS.md	1387	marker	CORRECTED	3	GATE 53(file)	gate-anchored	9fd54805093b
 documentation/LARGE_SCALE_CAMPAIGNS.md	1455	marker	CORRECTED	3	GATE 53(file)	gate-anchored	dd7c360d83b0
@@ -586,7 +600,7 @@ documentation/SOLVE_C_CLI.md	3533	ledger-link	CORRECTION	n/a	-	not-a-marker	60af
 documentation/SOLVE_C_CLI.md	3574	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	9aad30facd2c
 documentation/SOLVE_C_CLI.md	3602	marker	Corrected	1	-	reviewed:paragraph-already-reads-256-GB	cecef1272b2a
 documentation/SOLVE_C_CLI.md	3611	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	f27afff66d20
-documentation/SOLVE_PY_CLI.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	76e7c2e90141
+documentation/SOLVE_PY_CLI.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	a58aaf62825f
 documentation/SOLVE_PY_CLI.md	156	marker	CORRECTED	3	CITATION LINE GATE(solo)	gate-anchored;solo:holds-the-content-pinned-solve.c-citation;removed-alone-the-citation-gate-fails	e7c1a21b83f7
 documentation/SOLVE_PY_CLI.md	174	marker	CORRECTED	2	-	reviewed:paragraph-above-still-says-the-sampler-is-not-on-main	871c547dbacd
 documentation/SOLVE_PY_CLI.md	241	marker	Corrected	1	-	reviewed:row-already-pins-hexagram-63-first	a9311de1c5bb

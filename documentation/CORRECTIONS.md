@@ -50697,3 +50697,335 @@ sweep's other findings (in evidence scripts under `reports/`) are not part of th
 F1, F2 and F7 were found and specified by Claude Fable 5.2 (`claude-fable-5-2`) in its sweep; the two runner
 defects were found by a Claude Opus lane in the n=10 preparation. Built and measured in a Claude Fable 5.2 lane.
 OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-P — forty-two findings of three Fable sweeps: gate-token rows of DEVELOPMENT.md, method and campaign pages, and the printed text of solve.py and roae.py (documentation/DEVELOPMENT.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/LARGE_SCALE_CAMPAIGNS.md; documentation/DESCRIPTION_LENGTH.md; documentation/CANONICAL_HASHES.md; documentation/SOLVE_PY_CLI.md; solve.py; roae.py; scripts/tmp_leak_guard.sh; scripts/correction_marker_inventory.sh; scripts/citation_line_gate.sh; example/; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **Source.** Three read-only sweeps by Claude Fable 5.2 (`claude-fable-5-2`) at public commit
+`97c1aa71`: docA (CAMPAIGN_METHODOLOGY.md, DEVELOPMENT.md and CITATIONS.md; 27 findings, MA1-MA6, DA1-DA10, DB1-DB11),
+docB (documentation pages set B; 6 findings, D1-D6) and the sweep of solve.py and roae.py text (9 findings, F1-F9).
+Fable gave the old and new text of each, and the new text here is Fable's, word for word, except where a finding below
+says otherwise. Where an old text ran over a line break, the new text keeps the same breaks, so no line is added to or
+removed from any file and no line citation moves. Line numbers are those of the parent tree. Fifteen finding sites
+carry a dated note that points to this entry; CX-37M-Q takes them off the pages. No count of solutions, canonical sha,
+estimate, verdict or theorem changes.
+
+**What was published, and what it says now.**
+- **MA1.** CAMPAIGN_METHODOLOGY.md line 1506. Was: "(the phrase "per-thread rate" occurs 8× there and 0× here)" Now:
+  "(per-thread rates are worked out there; this page only points to them)" At the tip the exact phrase occurs 6 times
+  in LARGE_SCALE_CAMPAIGNS.md (10 ignoring case) and 3 times on this page, the sentence itself among them; when the
+  sentence was written (aff4f648) the counts were 5 (10) and 2. What the sentence is for stands: the sizing material
+  is in the other file, and this page points to it. A dated note pointed to this entry; CX-37M-Q takes it off the
+  page.
+- **MA2.** DEVELOPMENT.md line 270. Was: "the pushed tree's own `doc_gates.sh all` (~12–20 s; `CITGATE_BASE`" Now:
+  "the pushed tree's own `doc_gates.sh all` (about 7 to 8 minutes on the two machines measured under "Setup on a fresh
+  machine" below; `CITGATE_BASE`" The same page records two measured runs of `bash scripts/doc_gates.sh all`: 484 s on
+  a machine with 4 cores of 2 threads (the fresh-machine bullets) and 427 s on 8 vCPUs. The row's other times were not
+  re-measured and are unchanged. A dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **MA3.** DEVELOPMENT.md line 1665. Was: "See the structured `validation_history` block in `CANONICAL_HASHES.md` and
+  the `feedback_canonical_sha_drift_management` memory for the operational discipline." Now: "See the witness tables
+  and §"Validation status" in [CANONICAL_HASHES.md](CANONICAL_HASHES.md)." `grep -c validation_history
+  documentation/CANONICAL_HASHES.md` gives 0, and the name occurs nowhere else in the tree. The registry has witness
+  tables under each canonical and a "Validation status" section. The second pointer was the file name of a coding
+  assistant's memory note (see MA6). A dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **MA4.** CAMPAIGN_METHODOLOGY.md line 890. Was: "| Source commit | git `2b01b15` (current main lineage) |" Now: "|
+  Source commit | git `2b01b15` (current main lineage). That commit is dated 2026-06-06, after the launch, so the
+  enumeration was not built from it; `solve.c` is byte-identical from `88c6fd8f` (2026-05-29) through `2b01b15`, so it
+  names the same source |" `2b01b15` is dated 2026-06-06T20:33:52Z, five days after the launch (2026-06-01 00:03 UTC)
+  and after the last relaunch. `git diff --stat 88c6fd8f 2b01b15 -- solve.c` is empty, so it names the same `solve.c`;
+  it is not the commit the run was launched from. Sibling, not changed here: CANONICAL_HASHES.md line 111. A dated
+  note pointed to this entry; CX-37M-Q takes it off the page.
+- **MA5.** CAMPAIGN_METHODOLOGY.md line 275. Was: "and **all 36** tags descend from it, `reports-v1.0` included" Now:
+  "and **all 36** tags of the clone it was measured in descend from it, `reports-v1.0` included (a tag set is not
+  fixed by a commit: the public repository holds 34 tags as of 2026-12-23, and all 34 descend from it)" A commit does
+  not fix a tag set: the printed command counts the tags of the clone it runs in. The public repository holds 34 tags
+  (`git ls-remote --tags`), and all 34 descend from `5405c953`. The other figures of the paragraph (1,455, 1,675, 86.9
+  %, 1,269, 1,187) reproduce.
+- **MA6.** DEVELOPMENT.md line 890. Was: "(Tier 2.1 per `project_tier1_shipped_2026_05_28`)" Now: "(Tier 2.1)"
+  DEVELOPMENT.md line 1461. Was: "the convention is "preserve shards" per `project_v2_100T_precedes_560T` memory.)"
+  Now: "the convention is "preserve shards".)" DEVELOPMENT.md line 1473. Was: "For the 560T campaign specifically (per
+  `project_560T_review_gate`):" Now: "For the 560T campaign specifically:" These are file names of the coding
+  assistant's session memory. They are in neither repository, and the page's access-boundary note does not cover them.
+  Each sentence stands without the pointer. Siblings, not changed here: HISTORY.md (13 lines), PERFORMANCE_HISTORY.md
+  (9) and CANONICAL_HASHES.md (1) carry the same kind of pointer.
+- **DA1.** DEVELOPMENT.md line 727. Was: "Failing to build, or producing an empty atlas on either side, is also
+  `FAIL`, stated as "measured NOTHING". `ERROR` is the third value, and the only one that is not a statement about the
+  artifact: handed a `SOLVE` binary that does not correspond to `solve.c`, the gate cannot establish its own subject
+  and says so instead of grading." Now: "Producing an empty atlas on either side is also `FAIL`, stated as "measured
+  NOTHING". `ERROR` is the third value, and the only one that is not a statement about the artifact: the gate could
+  not establish its own subject and says so instead of grading. Its causes are a `solve.c` that does not build, a
+  ladder build or scan that exits nonzero or times out (`ATLAS_PORTABILITY_TIMEOUT`, default 900 s), an atlas that
+  cannot be hashed, and a handed-in `SOLVE` binary that is not executable or does not correspond to `solve.c`."
+  `scripts/atlas_path_portability_gate.sh` prints `ATLAS_PATH_PORTABLE=ERROR` for a `solve.c` that does not build, for
+  a ladder build or scan that exits nonzero or times out (Q-951), for an atlas that cannot be hashed (Q-963) and for a
+  `SOLVE` that is not executable. Only the empty atlas is still `FAIL`. A dated note pointed to this entry; CX-37M-Q
+  takes it off the page.
+- **DA2.** DEVELOPMENT.md line 730. Was: "registered here because it is a `grep -qx` contract, not because a hook
+  reads it yet — wiring it into pre-push is Q-720 |" Now: "registered here because it is a `grep -qx` contract. The
+  advisory pre-push leg (Q-720, 2026-09-24) reads it, once per push: exactly one emission, whole line. That leg never
+  blocks |" `scripts/pre_push_gate.sh` has had an advisory leg since 2026-09-24 (Q-720) that runs `doc_gates.sh
+  --selftest` once per push and reads only `DOC_GATES_SELFTEST`, as one emission and a whole line. It never blocks. A
+  dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **DA3.** DEVELOPMENT.md line 737. Was: "Wired into `scripts/pre_push_gate.sh` as ADVISORY: four driver-built rows
+  are known-unasserted today and a blocking leg would stop every push on work nobody has scheduled |" Now: "Wired into
+  `scripts/pre_push_gate.sh` as ADVISORY, run with `--strict`. When it landed, four driver-built rows were
+  known-unasserted and a blocking leg would have stopped every push. The exemption table is empty now and the gate
+  passes under `--strict` |" Run at the tip, `scripts/row_assertion_gate.sh` prints `KNOWN=0 NEW=0 STALE=0` and
+  `ROW_ASSERTION=PASS`, and under `--strict` (the form the pre-push leg runs) it passes with no unasserted row. The
+  leg is still advisory; only the reason given was stale. The same stale sentence is in a comment of
+  `pre_push_gate.sh` (lines 1666-1667), not changed here. A dated note pointed to this entry; CX-37M-Q takes it off
+  the page.
+- **DA4.** DEVELOPMENT.md line 744. Was: "`--selftest` plants one fixture per verdict class — an asserting row, an
+  unasserted row, an rc-only row, a stale exemption, an unbalanced battery, an empty battery — and checks the gate
+  grades each correctly." Now: "`--selftest` plants ten fixtures — an emitter that asserts nothing, the same emitter
+  with a check that reaches `rc`, a check that is written but never exited, an rc-propagation-only row, a checking
+  subshell whose status is discarded, a value raised inside a command substitution and the same guard in the row's own
+  shell, a missing battery, an empty battery, an unbalanced battery — and checks the gate grades each correctly. They
+  are graded under `--strict`, which ignores the exemption table, so a stale exemption is not among them."
+  `--selftest` prints ten legs, and none plants an exemption: every fixture is graded under `--strict`, which ignores
+  the exemption table. The stale-exemption case was a mutant used when the gate landed. A dated note pointed to this
+  entry; CX-37M-Q takes it off the page.
+- **DA5.** DEVELOPMENT.md line 745. Was: "`ERROR` covers a collapsed population (fewer than five runnable scripts), a
+  population filter returning under half its own independent upper bound, an ungradable timeout, or a stale allowlist
+  row." Now: "`ERROR` covers a collapsed population (fewer than five runnable scripts), a population filter returning
+  under half its own independent upper bound, an ungradable timeout, an unreadable script or a harness failure. A
+  stale allowlist row is a `FAIL`." `scripts/failopen_closure_gate.sh` prints `[FAIL  ] allowlist row exempts ...` for
+  a stale row and ends `FAILOPEN_CLOSURE=FAIL`. Its `ERROR` path is set by the collapsed population, the filter
+  tripwire, an ungradable timeout, an unreadable script and a harness failure. The next row of the page already agreed
+  with the code. A dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **DA6.** DEVELOPMENT.md line 707-708. Was: "of these in a log has to be able to look it up, so every one of them is
+  named here with what it actually asserts and what its values mean." Now: "of these in a log has to be able to look
+  it up, so they are named here with what each asserts and what its values mean. Three have no row yet:
+  `xa_exact_verdict_gate.sh` (`XA_EXACT_VERDICT`), `q3_reader_exactness_gate.sh` (`Q3_READER_EXACT_GATE`, described in
+  VERIFY.md) and `n12_postcheck.sh` (`N12_POSTCHECK`, described in SAT_CLI.md)." Three standalone gates print a
+  whole-line verdict and have no row on the page: `xa_exact_verdict_gate.sh`, `q3_reader_exactness_gate.sh` and
+  `n12_postcheck.sh`. Fable's search keyed on four value words, so three is a floor, not a census. Fable's five new
+  lines are laid on the two old lines, so no line moves; the paragraph renders the same. A dated note pointed to this
+  entry; CX-37M-Q takes it off the page.
+- **DA7.** DEVELOPMENT.md line 738. Was: "First of eight counts printed together;" Now: "First of nine counts printed
+  together;" Eight names follow `ROW_ASSERTION_POP`; the script prints nine counts.
+- **DA8.** DEVELOPMENT.md line 742. Was: "`ROW_ASSERTION_NEW` is what makes the gate FAIL |" Now: "A nonzero
+  `ROW_ASSERTION_NEW` makes the gate FAIL, and so does a stale exemption; an exemption that names a row no longer in
+  the battery is `ERROR` |" The script fails on a nonzero new count or a nonzero stale count, and an exemption that
+  names a row no longer in the battery is `ERROR` (`exemption-unknown-row`).
+- **DA9.** DEVELOPMENT.md line 743. Was: "emitted only alongside `=ERROR`, naming the cause: the battery is
+  unreadable, or its `row_begin`/`row_end` blocks do not balance |" Now: "emitted only alongside `=ERROR`, naming the
+  cause: `bad-args`, `battery-missing`, `battery-unreadable`, `battery-unparseable`, `unbalanced-block` (its
+  `row_begin`/`row_end` blocks do not balance), `no-rows-parsed`, `analyzer-failed`, `population-mismatch`,
+  `remap-failed`, `remap-lost-rows`, `exemption-malformed`, `exemption-unknown-row` or `red-list-incomplete` (which
+  carries the three counts after it in brackets) |" `grep -o 'ROW_ASSERTION_ERROR=[a-z-]*'
+  scripts/row_assertion_gate.sh | sort -u` gives thirteen causes. The script's own header lists ten (not changed
+  here).
+- **DA10.** DEVELOPMENT.md line 734. Was: "THREE causes, and the third was added 2026-09-10 minutes after this gate
+  misled its own author: no binary; the binary at the given path does not embed `sha256(solve.c)`, i.e. it was built
+  from DIFFERENT SOURCE; or the drill hook produced no marker." Now: "Three main causes, and the second was added
+  2026-09-10 minutes after this gate misled its own author: no binary; the binary at the given path does not embed
+  `sha256(solve.c)`, i.e. it was built from DIFFERENT SOURCE; or the drill hook produced no marker or a marker with no
+  digest. A `solve.c` that cannot be hashed and a scratch file that cannot be made are `ERROR` too."
+  `scripts/f1c5_adopt_digest_gate.sh` has nine `ERROR` exits. The three named are the main ones. By the page's own
+  list the stale-binary cause, which the script dates 2026-09-10, is the second.
+- **DB1.** DEVELOPMENT.md line 753. Was: "Builds once and grades six pages: the real one (must `PASS`), and five
+  planted copies that must not." Now: "Builds once and makes nine gradings: the real page (must `PASS`); the real page
+  with a hashing command that exits nonzero, and with two wrapped binaries that print a second total or a decimal
+  total (each must `FAIL`); and five planted copies that must not pass." `scripts/reproduce_digests_gate.sh` makes
+  nine gradings (its header and nine `expect` calls); the row's five planted copies were right, and the three extra
+  gradings of the real page were missing.
+- **DB2.** DEVELOPMENT.md line 766. Was: "a no-producer name that gained a producer and a dead no-producer row must
+  `FAIL`" Now: "a no-producer name that gained a producer, a dead no-producer row and an untracked path in a list item
+  that follows an item with a lone backtick (Q-1156) must `FAIL`" DEVELOPMENT.md line 766. Was: "Grades fourteen
+  planted repositories:" Now: "Grades fifteen planted repositories:" Run at the tip, `tr12_output_paths_gate.sh
+  --selftest` prints fifteen `[ok]` lines. The case the row lacked is c14 (Q-1156).
+- **DB3.** DEVELOPMENT.md line 765. Was: "`battery-unreadable`, `battery-has-no-ARTDIR-literal`," Now:
+  "`battery-unreadable`, `battery-unlexable` (the shell lexer could not read the battery),
+  `battery-has-no-ARTDIR-literal`, `solve.py-untokenizable`," The script also stops with `battery-unlexable` and
+  `solve.py-untokenizable`. Two further causes, `normaliser-unreadable` and `matcher-unreadable`, belong to candidate
+  D209 (credit OpenAI Codex, F12-008#10) and are not added here.
+- **DB4.** DEVELOPMENT.md line 788. Was: "present only on one specific refusal — `no-expected-block-set-for-n<N>`,
+  i.e. `--expect` names no directory for this universe. A battery with nothing to diff against cannot pass, so the run
+  stops before Group A0 rather than reporting rows it never compared" Now: "present only on two refusals.
+  `no-expected-block-set-for-n<N>` (beside `TR12_REPRO=FAIL`, exit 1): `--expect` names no directory for this
+  universe. A battery with nothing to diff against cannot pass, so the run stops before Group A0 rather than reporting
+  rows it never compared. `unsupported-pairs-n<N>` (beside `TR12_REPRO=ERROR`, exit 2, printed to stdout as well):
+  `--n9 --pairs N` with N outside the measured set {7, 9, 10}, refused before the build unless
+  `TR12_ALLOW_UNSUPPORTED_PAIRS=1` is set" `scripts/tr12_repro.sh` writes the token at two sites:
+  `no-expected-block-set-for-n<N>` beside `TR12_REPRO=FAIL` (exit 1), and `unsupported-pairs-n<N>` beside
+  `TR12_REPRO=ERROR` (exit 2), which its own option text documents. A dated note pointed to this entry; CX-37M-Q takes
+  it off the page.
+- **DB5.** DEVELOPMENT.md line 789. Was: "count of rows whose expected block did **not** exist and was **written** by
+  this run under `--mint-missing`, into" Now: "count of rows whose expected block was **written** by this run and so
+  diffed against nothing (a missing block under `--mint-missing`, or every reproduced row under `--regen`, since
+  Q-683, 2026-09-22), into" DEVELOPMENT.md line 789. Was: "Without `--mint-missing` the count is always 0 and a
+  missing block is a failure" Now: "Without `--mint-missing` or `--regen` the count is always 0 and a missing block is
+  a failure" DEVELOPMENT.md line 790. Was: "means at least one was **written by this run** under `--mint-missing` and
+  therefore diffed against nothing" Now: "means at least one was **written by this run** under `--mint-missing` or
+  `--regen` and therefore diffed against nothing" Since Q-683 (2026-09-22; the code change is credited to OpenAI
+  Codex, KCR1-6) the `--regen` arm of `tr12_repro.sh` writes every reproduced row's block and adds the row to the
+  minted list, so a `--regen` run has a nonzero count and ends `MINTED-UNVERIFIED`. The two rows still described the
+  tree before that change. A dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **DB6. DEVELOPMENT.md line 2852, `TMP_LEAK_GUARD` (fixed in the script).** The row says the verdict is a whole line.
+  Run with a `TMPDIR` that does not exist, `scripts/tmp_leak_guard.sh` printed `TMP_LEAK_GUARD=ERROR mktemp` (exit 2),
+  which `grep -qx 'TMP_LEAK_GUARD=ERROR'` does not match; its other two set-up failures were suffixed the same way.
+  Fable preferred the code fix, and it is the one made: each of the three set-up failures now prints its cause on its
+  own line (`  [ERROR] ...`, the script's own form) and then a bare `TMP_LEAK_GUARD=ERROR`, exit 2, so the row is now
+  true as written. Each edit keeps its line, so no line of the script moves.
+- **DB7.** DEVELOPMENT.md line 720. Was: "whole-line matchable is flagged **[suffixed]**; there are none left in" Now:
+  "whole-line matchable is flagged **[suffixed]**; no row is flagged, but six emitters (`manifest_zero_entry_gate.sh`,
+  `q314_mod48_gate.sh`, `q326_kc_query_surface_gate.sh`, `q326_kc_unrank_m0_gate.sh`, `q433_xa_cert_gate.sh`,
+  `disk_precheck_marker_gate.sh`) still add a cause after `=ERROR` when they cannot reach the repository root, cannot
+  make a scratch directory or, for the first, find `solve.c`'s call order changed; otherwise there are none left in"
+  Six emitters named in the table still print a cause after `=ERROR` on a set-up failure
+  (`manifest_zero_entry_gate.sh`, `q314_mod48_gate.sh`, `q326_kc_query_surface_gate.sh`, `q326_kc_unrank_m0_gate.sh`,
+  `q433_xa_cert_gate.sh`, `disk_precheck_marker_gate.sh`). Fable preferred a code fix for these; this entry makes the
+  page fix Fable gave, and the scripts are unchanged. A dated note pointed to this entry; CX-37M-Q takes it off the
+  page.
+- **DB8.** DEVELOPMENT.md line 779. Was: "because 22 tracked files already exceed the threshold and a gate that fires
+  on every commit is removed within a day" Now: "because 22 tracked files were already at or over 1 MiB when the gate
+  was written (2026-09-04) and a gate that fires on every commit is removed within a day" At the tip 13 tracked files
+  are at or over the 1.25 MiB threshold and 28 at or over 1 MiB. The 22 is the script header's count of 2026-09-04,
+  taken at 1 MiB.
+- **DB9.** DEVELOPMENT.md line 784. Was: "— `tr12_repro.sh` already refuses both cases, and this gate's header says
+  so. What it buys:" Now: "— `tr12_repro.sh` already refused an absent set and a set of placeholder stubs when the
+  gate was written (measured 2026-09-07; the gate's first header recorded it). What it buys:" The gate's current
+  header does not say it. Its first header (commit `ce477ad3`, 2026-09-07) did, and the 2026-09-11 rewrite replaced
+  it.
+- **DB10.** DEVELOPMENT.md line 773. Was: "`ERROR` is reserved for an unestablished subject — a missing binary, or a
+  `./solve` older than `solve.c` (`RESUME_BUDGET_ALLOW_STALE=1` overrides)." Now: "`ERROR` is reserved for an
+  unestablished subject — a missing binary, a `./solve` older than `solve.c` (`RESUME_BUDGET_ALLOW_STALE=1`
+  overrides), or a leg whose run did not exit 0 (a crash or the 180 s timeout; Q-951, 2026-10-03)."
+  `scripts/resume_budget_infinity_gate.sh` also prints `ERROR` (exit 2) when either leg's run exits nonzero, a crash
+  or the 180 s timeout (Q-951, 2026-10-03).
+- **DB11.** DEVELOPMENT.md line 779. Was: "`ERROR` (rc 2) covers not being in a git repo, an unlistable index, or an
+  unparseable approval table" Now: "`ERROR` (rc 2) covers not being in a git repo, a `LIMIT` that is not a plain
+  positive number of bytes, an unlistable index, or an unparseable approval table" DEVELOPMENT.md line 781. Was: "`-1`
+  when the run ended before reading it" Now: "`-1` when the run ended before reading it, or when `LIMIT` was not a
+  plain positive number of bytes (nothing was applied)" A `LIMIT` that is not a plain positive integer makes
+  `scripts/pre_commit_size_gate.sh` print `SIZE_GATE_LIMIT=-1`, `SIZE_GATE_ERROR=limit-invalid` and `SIZE_GATE=ERROR`.
+  Candidate D209 (credit OpenAI Codex, F12-008#10) adds the cause to the next row only; these are the two places it
+  does not name.
+- **D1.** LARGE_SCALE_CAMPAIGNS.md line 842-843. Was: "At 32 bytes/record an in-memory hash table over 10.5 B records
+  is far past any of these VM sizes, and the campaign never attempted it." Now: "At 32 bytes/record an in-memory merge
+  would have had to hold all 43.88 B pre-merge shard records, about 1.4 TB, which is far past any of these VM sizes,
+  and the campaign never attempted it." The merge has no hash table: it reads every shard record into one buffer and
+  sorts it, so its memory follows the pre-merge input, as the same page says in two places (and solve.c lines
+  182-183). At 560T that input is 43,876,464,466 records, 43,876,464,466 × 32 = 1,404,046,862,912 bytes, about 1.4 TB.
+  The conclusion stands. A dated note pointed to this entry; CX-37M-Q takes it off the page.
+- **D2.** LARGE_SCALE_CAMPAIGNS.md line 1294. Was: "campaign substantially larger than the 100T pilot should treat"
+  Now: "campaign substantially larger than the 560T canonical should treat" LARGE_SCALE_CAMPAIGNS.md line 1328. Was:
+  "- 5.6 PT (10× the 560T plan, 56× the 100T pilot)" Now: "- 5.6 PT (10× the 560T canonical, 56× the 100T canonical)"
+  LARGE_SCALE_CAMPAIGNS.md line 1329. Was: "- 56 PT (100× the 560T plan, 560× the 100T pilot)" Now: "- 56 PT (100× the
+  560T canonical, 560× the 100T canonical)" LARGE_SCALE_CAMPAIGNS.md line 1426. Was: "treat the 100T pilot's success
+  as proof that solve.c handles 5.6" Now: "treat the 100T and 560T runs' success as proof that solve.c handles 5.6"
+  The same section lists 560T under "Also empirically validated" (completed 2026-06-08) and says nothing larger is
+  planned. The 2026-09-01 correction moved that entry and left these four phrases. A dated note pointed to this entry;
+  CX-37M-Q takes it off the page.
+- **D3.** DESCRIPTION_LENGTH.md line 266. Was: "registered in the prose lane's backlog rather than swept here.*" Now:
+  "registered in the prose lane's backlog rather than swept here. (README.md's bullet was corrected on 2026-10-18 and
+  now gives ±0.022 and ±0.00049 bits at 95%.)*" README.md's residual bullet now reads "±0.022 bits at 95%" and
+  "±0.00049 bits at 95%" (the G4 batch, 2026-10-18). The new sentence sits inside the 2026-09-02 note it updates.
+  Fable's text was set in italics; the note is already in italics, so the sentence is added without its own asterisks.
+- **D4.** LARGE_SCALE_CAMPAIGNS.md line 234-235. Was: "which is exactly `560 × 10¹² ÷ 158,364`;" Now: "which is `560 ×
+  10¹² ÷ 158,364` rounded down;" `divmod(560 × 10¹², 158,364)` = (3,536,157,207, 70,652): the value is the quotient
+  rounded down, as CANONICAL_HASHES.md computes it by integer division.
+- **D5.** LARGE_SCALE_CAMPAIGNS.md line 1262. Was: "(10,525,271,997 records × 32)" Now: "(10,525,271,997 records × 32,
+  plus the 32-byte header)" 10,525,271,997 × 32 = 336,808,703,904. The printed byte count adds the 32-byte header
+  (SOLUTIONS_FORMAT.md). The count was right; the parenthesis left the header out.
+- **D6.** CANONICAL_HASHES.md line 393. Was: "now lands 30 lines above the heading" Now: "now lands above the heading"
+  `PARTITION-INVARIANCE UNDER EXHAUSTIVE RUNS` is at `solve.c` line 279 at the tip, so line 246 is 33 lines above it.
+  The sentence explains that line numbers drift and then pinned one that had drifted again.
+- **F1.** roae.py line 2951-2952. Was: "print(f"the STRICT form carries information: constraining the wrap to d = 3
+  filters") / print(f"~8.2% of canonical orderings (measured at the 560T canonical), not ~80%.")" Now: "print(f"the
+  STRICT form carries information. At the 560T run 8.17% of records have wrap d = 1 and none d = 5, but that is a
+  budgeted slice;") / print(f"the full-space estimate is d=1 17.5%, d=3 65.2%, d=5 17.4% (TR-7 section 5), so wrap = 3
+  would exclude about 35%, not ~80%.")" TR-7 section 5 gives the wrap at the 560T run as d=3 in 91.83% and d=1 in
+  8.17% of records, d=5 in none, and says that budgeted-slice absence does not measure full-space rarity; the measured
+  full-space masses are d=1 17.5%, d=3 65.2%, d=5 17.4%. Checked before the change, as Fable asked: TR-7 says those
+  masses weight every oriented ordering, and METHODS.md defines population fractions as weighted canonical-leaf
+  masses, orientation-resolved, over the C1-C5 space. So wrap = 3 would exclude about 35% of that space, not 8.2%, and
+  8.2% left out the whole d=5 class. The text is program output, so `example/` is regenerated (below). Sibling, not
+  changed here: SPECIFICATION.md line 188.
+- **F2.** solve.py line 2824. Was: "'C1+C2+C4+C5 (C3 NOT applied — the published 3.9th-percentile scope)'" Now:
+  "'C1+C2+C4+C5 (C3 NOT applied). A node- and time-budgeted slice, not a sample of that population; the
+  3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md, Rule 3)'" solve.py line
+  18731-18732. Was: ""Population is C1+C2+C4+C5 (C3 NOT applied) — the scope of the published " / "3.9th-percentile
+  figure. Add --differential-apply-c3 for the C3-filtered variant.")" Now: ""Population is a node- and time-budgeted
+  slice of C1+C2+C4+C5 (C3 NOT applied); the rank printed depends on the budget and the host, and the " /
+  "3.9th-percentile figure once reported at this scope is withdrawn from citation (SOLVE.md). Add
+  --differential-apply-c3 for the C3-filtered variant.")" solve.py line 2803. Was: "only — C3 is NOT applied**. This
+  is the scope the published "King Wen's" Now: "only — C3 is NOT applied**. This is the scope the since-withdrawn
+  "King Wen's" solve.py line 2816. Was: "published 3.9th-percentile figure — a published number its own generating
+  tool" Now: "then-published 3.9th-percentile figure (withdrawn from citation 2026-08-01) — a published number its own
+  generating tool" SOLVE.md withdrew the 3.9th-percentile figure from citation on 2026-08-01. The mode walks a node-
+  and time-budgeted prefix of C1+C2+C4+C5, not a sample of it: run with its defaults it stops at 60 wall seconds or
+  10,000,000 nodes, whichever comes first, and Fable's two runs on two hosts gave 3.37% (stopped by the clock) and
+  2.81% (stopped by the node count).
+- **F3.** solve.py line 2074-2075. Was: "print("Attempts to count ALL sequences satisfying all known constraints.") /
+  print("Note: for complete enumeration, use solve.c (~60x faster).")" Now: "print("Counts the sequences this search
+  reaches within its budget; that is a lower bound, not the total.") / print("Note: solve.c is ~60x faster, and its
+  runs are budgeted too (the C1-C5 space is ~10^38).")" `solve.c`'s own header (Q-353) says that no run has done a
+  complete enumeration and that every published enumeration is budgeted; the space is about 10³⁸. The "~60x" figure is
+  SOLVE.md's and was not re-measured.
+- **F4.** solve.py line 1663. Was: "print("determine the sequence: millions of orderings satisfy the pair
+  constraints")" Now: "print("determine the sequence: about 1.1 x 10^45 orderings satisfy the pair constraint")"
+  solve.py line 1704. Was: "print("sequence — millions of orderings satisfy the pair constraints alone")" Now:
+  "print("sequence — an estimated 1.33 x 10^38 orderings satisfy C1-C5, and about 1.1 x 10^45 the pair constraint
+  alone")" SOLVE_PY_CLI.md line 105. Was: "(millions of orderings satisfy them;" Now: "(about 1.1 x 10^45 orderings
+  satisfy the pair constraint;" The same program's `--narrow` prints 32! × 2³² ≈ 1.1 × 10⁴⁵ pair-constrained
+  sequences, and the C1-C5 estimate is 1.3287 × 10³⁸. "Millions" is a lower bound (CX-02's own wording), but "alone"
+  made it a size. SOLVE_PY_CLI.md's `--rules` row copies the banner and takes the same wording.
+- **F5.** solve.py line 4801. Was: ""# P2 Marginal Analysis — 100T d3 canonical\n"" Now: ""# P2 Marginal Analysis —
+  the supplied records (not verified canonical)\n"" solve.py line 5106. Was: "f"{x} vs {y}\n(100T d3 canonical, ""
+  Now: "f"{x} vs {y}\n(supplied chunks, "" solve.py line 5181. Was: ""# P2 Joint Density — 100T d3 canonical\n\n","
+  Now: ""# P2 Joint Density — the supplied records (not verified canonical)\n\n"," solve.py line 5541. Was: ""# P2
+  Joint Density v2 — 100T d3 canonical (sampled)\n\n"" Now: ""# P2 Joint Density v2 — the supplied records (sampled;
+  not verified canonical)\n\n"" Each title was unconditional, whatever records were supplied. A count check already
+  labels the exhaustive v2 report (D1501, credit OpenAI Codex F12-004#2), and these four siblings were not swept with
+  it; they now name no dataset. Not executed (the reports need numpy and record chunks); the claim rests on reading
+  the four literals.
+- **F6.** solve.py line 19065-19066. Was: ""Counterfactual analysis of the {1,4,21,25,27} " / "minimum boundary set:
+  per-record 5-bit match-mask "" Now: ""Counterfactual analysis of the greedy 5-boundary identifying set
+  {1,4,21,25,27} " / "(minimum size 5 at 100T and 560T; four suffice at 10T): per-record 5-bit match-mask "" solve.py
+  line 6242-6243. Was: "# Counterfactual study of the partition-stable boundary minimum-set / # {1, 4, 21, 25, 27}
+  (1-indexed) at the 100T-d3 canonical. For each canonical" Now: "# Counterfactual study of the greedy 5-boundary
+  identifying set / # {1, 4, 21, 25, 27} (1-indexed) of the 100T and 560T d3 canonicals. For each canonical" solve.py
+  line 6726. Was: "print(f"[keystone] minimum 5-set (1-idx)" Now: "print(f"[keystone] greedy 5-set (1-idx)" solve.py
+  line 6843. Was: "fmd.write(f"- Minimum 5-set (1-indexed): "" Now: "fmd.write(f"- Greedy 5-set (1-indexed): ""
+  RETRACTED_PHRASES.tsv line 187 records that the minimum size is 5 at 100T and 560T but that only the greedy 5-set
+  was ever scored. SOLVE.md gives four boundaries at either 10T dataset. Line 6840's "boundary minimum-set" heading
+  text is not among Fable's replacements and is unchanged.
+- **F7.** solve.py line 12268. Was: "<= log2(8!*8!) ~ 30.7 bits)" Now: "<= log2(8!*8!) ~ 30.6 bits)" log₂(8!·8!) = 2 ×
+  log₂ 40320 = 30.598…, which rounds to 30.6. The archived log `reports/evidence/r7/r7_run_20260712.log` stays as
+  recorded.
+- **F8.** roae.py line 1259. Was: "print(f"(Similar to unconstrained percentile of {percentile:.1f}%.)")" Now:
+  "print(f"(Unconstrained percentile for comparison: {percentile:.1f}%.)")" The branch printed "Similar" for any gap
+  of 10 points or less, so 13.5% and 5.8% (seed 1) were called similar. The other branch, for a gap over 10 points, is
+  unchanged; the four lines are kept, since lines after them are cited elsewhere.
+- **F9.** roae.py line 352. Was: "Key observation (McKenna, The Invisible Landscape, 1975)" Now: "Key observation
+  (McKenna & McKenna, The Invisible Landscape, 1975)" roae.py line 373. Was: "McKenna's observation (The Invisible
+  Landscape, 1975)" Now: "McKenna's observation (McKenna & McKenna, The Invisible Landscape, 1975)" roae.py line 2874.
+  Was: "print("McKenna (The Invisible Landscape, 1975) noted" Now: "print("McKenna & McKenna (The Invisible Landscape,
+  1975) noted" The 1975 book is by Terence and Dennis McKenna (CITATIONS.md); solve.py already credits both. The
+  header's "observations by Terence McKenna" is the project's title and is unchanged.
+
+**`example/`.** F1, F8 and F9 change printed text of `roae.py`, so the eleven tracked artifacts under `example/` were
+regenerated by the recipe in ROAE_PY_CLI.md (`--seed 20260904`); `doc_gates.sh generated` compares them byte for byte.
+Only the report artifacts change, and only on those lines.
+
+**Gate tables.** Two lines reworded here are pinned by their content in gate tables: the D6 line of
+CANONICAL_HASHES.md in the reviewed-marker table of `correction_marker_inventory.sh`, and DEVELOPMENT.md's cross-host
+caveat in an attested pin of `citation_line_gate.sh` (MA3: only its closing pointer sentence changes). Each pin is
+re-hashed; the pinned text was re-checked, and its verdict stands.
+
+**Not done here, and why.** Fable's siblings outside these findings are left as Fable left them: SPECIFICATION.md line
+188 (the strict-wrap figure, F1), CANONICAL_HASHES.md line 111 (`2b01b15`, MA4), the memory-note pointers in
+HISTORY.md, PERFORMANCE_HISTORY.md and CANONICAL_HASHES.md (MA6), the comments of `pre_push_gate.sh` (lines 1666-1667,
+DA3) and the header of `row_assertion_gate.sh` (DA9), the six emitters of DB7 (code), DA6's fuller fix (three new
+rows), the two D209 causes (DB3, DB11), and `SOLVE_PY_CLI.md`'s note that the budgeted modes are host-dependent (F2).
+DB7's page fix was made, and DB6's code fix.
+
+**Tests.** `TestDocapySweepFixes` is new. It pins every new text and the absence of every old one, checks that each
+check fails on neighbour mutants (the old text back, the new text with one character changed, with its last word cut,
+and doubled), runs `tmp_leak_guard.sh` with an unusable `TMPDIR` and needs a bare whole-line `TMP_LEAK_GUARD=ERROR` as
+the last line with exit 2 (and fails seven mutants of the guard), pins the regenerated `example/` lines, the line
+count of every edited file, the notes, this entry and its HISTORY.md section. It fails on the parent tree.
+
+Found, run and worded by Claude Fable 5.2 (`claude-fable-5-2`); built and tested in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

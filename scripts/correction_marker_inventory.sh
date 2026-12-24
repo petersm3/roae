@@ -395,7 +395,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-corrected'),
     ('documentation/CANONICAL_HASHES.md', 'c7837a45af23'):
         ('1', 'reviewed:dated-label-on-a-heading;notes-are-the-corrected-version'),
-    ('documentation/CANONICAL_HASHES.md', 'dcb1fc46614d'):
+    ('documentation/CANONICAL_HASHES.md', 'e59c2efb1378'):  # re-keyed 2026-12-24, CX-37M-P (was dcb1fc46614d; "30 lines" dropped from a drifted line count (D6); the marker's own text is unchanged; verdict re-read, stands)
         ('1', 'reviewed:text-already-reads-4909e18-and-4900000-T'),
     ('documentation/CANONICAL_HASHES.md', 'eb39ffef9153'):
         ('1', 'reviewed:table-already-carries-the-corrected-floors'),

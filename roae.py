@@ -349,7 +349,7 @@ def print_wave(order=1, wrap=False):
     print("For each consecutive pair of hexagrams, count how many of the 6 lines change.")
     print("This produces a sequence of values from 0 (identical) to 6 (every line flipped).")
     print("The resulting 'wave' is central to analysis of the King Wen sequence.")
-    print("Key observation (McKenna, The Invisible Landscape, 1975): the value 5 never appears — no consecutive hexagrams")
+    print("Key observation (McKenna & McKenna, The Invisible Landscape, 1975): the value 5 never appears — no consecutive hexagrams")
     print("differ by exactly 5 lines. The value 0 also never appears (no duplicates).")
     if wrap:
         print("(Including the 64->1 wrap-around transition to complete the cycle.)")
@@ -370,7 +370,7 @@ def print_wave(order=1, wrap=False):
     # Summary: how often each difference count (0–6 line changes) occurs.
     # Notable findings:
     #   0 changes: 0 — no consecutive hexagrams are identical (expected)
-    #   5 changes: 0 — McKenna's observation (The Invisible Landscape, 1975); this never occurs in the sequence,
+    #   5 changes: 0 — McKenna's observation (McKenna & McKenna, The Invisible Landscape, 1975); this never occurs in the sequence,
     #                   which is statistically unlikely for a random ordering
     for n in range(7):
         print(f"{n} line changes total {diff_array[n]}")
@@ -1256,7 +1256,7 @@ def print_entropy():
         print(f"(Differs from unconstrained percentile of {percentile:.1f}% — the pair structure")
         print(f" accounts for some of the entropy reduction.)")
     else:
-        print(f"(Similar to unconstrained percentile of {percentile:.1f}%.)")
+        print(f"(Unconstrained percentile for comparison: {percentile:.1f}%.)")
 
     # Distribution of difference values vs. random expectation
     print(f"\n--- Distribution comparison ---")
@@ -2871,7 +2871,7 @@ def print_parity():
     print("so all 32 within-pair transitions are forced even by C1. The 31")
     print("between-pair transitions can be any non-5 value.")
     print()
-    print("McKenna (The Invisible Landscape, 1975) noted that ~25% of King Wen's")
+    print("McKenna & McKenna (The Invisible Landscape, 1975) noted that ~25% of King Wen's")
     print("transitions are odd-distance and ~75% are even-distance. We report both")
     print("the LINEAR reading (the standard 63-transition difference wave) and the")
     print("CIRCULAR reading (64 transitions, including the wrap-around s_63 -> s_0).")
@@ -2948,8 +2948,8 @@ def print_parity():
     print(f"sequence. P(odd) = 1, not the 0.40 previously printed here.")
     print()
     print(f"So the question is deductive, not empirical, and no Monte Carlo is needed. Only")
-    print(f"the STRICT form carries information: constraining the wrap to d = 3 filters")
-    print(f"~8.2% of canonical orderings (measured at the 560T canonical), not ~80%.")
+    print(f"the STRICT form carries information. At the 560T run 8.17% of records have wrap d = 1 and none d = 5, but that is a budgeted slice;")
+    print(f"the full-space estimate is d=1 17.5%, d=3 65.2%, d=5 17.4% (TR-7 section 5), so wrap = 3 would exclude about 35%, not ~80%.")
     print(f"Neither form is in the formal spec: the weak one is a theorem and adds nothing,")
     print(f"and the strict one is King Wen's own value, hence data-like by construction.")
 
