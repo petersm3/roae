@@ -840,7 +840,7 @@ marked, this file was not reached by that sweep or by the follow-up that closed
 those two.]**
 
 At 32 bytes/record an in-memory merge would have had to hold all 43.88 B pre-merge shard records, about 1.4 TB, which is far
-past any of these VM sizes, and the campaign never attempted it. ⚠ *(reworded 2026-12-24, CX-37M-P: this described the merge as an in-memory hash table over 10.5 B records; the merge holds all 43.88 B pre-merge records in one buffer. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)* Read that as the
+past any of these VM sizes, and the campaign never attempted it. Read that as the
 practical lesson: past ~1 B records, plan the external path (§9b) and size the
 **scratch disk**, not the RAM.
 
@@ -1293,7 +1293,7 @@ of the planning vocabulary, but **the implementation has not been
 empirically validated at those scales**. Anyone planning a
 campaign substantially larger than the 560T canonical should treat
 solve.c as a system that may need audit, hardening, or partial
-retooling before it can run reliably at the new scale. ⚠ *(reworded 2026-12-24, CX-37M-P: this section called 560T a plan and the 100T pilot the largest validated run; 560T is a completed canonical. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+retooling before it can run reliably at the new scale.
 
 **Empirically validated:**
 - 11.2T canonical full enum (Tier 1, byte-identical sha

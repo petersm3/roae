@@ -15368,3 +15368,12 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed in any edited file. No canonical sha, count, verdict or theorem changed. Found and
   worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-24 — the page notes of CX-37M-P are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37M-Q).** The fifteen dated notes that CX-37M-P put on DEVELOPMENT.md,
+  CAMPAIGN_METHODOLOGY.md and LARGE_SCALE_CAMPAIGNS.md are removed from the pages; CORRECTIONS.md CX-37M-Q records
+  each one word for word. The changed sentences are not touched, and no line is added or removed.
+- **Tests.** `TestDocapySweepFixes` retakes its pins on the lines without the notes, requires that CX-37M-P be named
+  nowhere on the three pages, and pins the new ledger entry and this section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

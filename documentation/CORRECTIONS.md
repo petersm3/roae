@@ -51029,3 +51029,67 @@ count of every edited file, the notes, this entry and its HISTORY.md section. It
 
 Found, run and worded by Claude Fable 5.2 (`claude-fable-5-2`); built and tested in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-Q — the fifteen page notes of CX-37M-P are taken off the pages and kept here (documentation/DEVELOPMENT.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/LARGE_SCALE_CAMPAIGNS.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; scripts/citation_line_gate.sh; tests.py)
+
+**2026-12-24.** **What changed.** CX-37M-P changed text on six pages and in three programs and put a dated note at
+fifteen of its finding sites. This entry removes those fifteen notes from the pages and records each one below, word
+for word. The record of that change is kept in this ledger and not on the pages. The changed sentences themselves are
+not touched. Line numbers are those of the parent tree; no line is added or removed, and each note was the only text
+taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **CAMPAIGN_METHODOLOGY.md line 1506 (MA1).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that the phrase
+  "per-thread rate" occurs 8× in LARGE_SCALE_CAMPAIGNS.md and 0× here; neither count was right when written or is
+  right now. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 270 (MA2).** ⚠ *(reworded 2026-12-24, CX-37M-P: this gave the pushed tree's `doc_gates.sh all`
+  as taking about 12 to 20 s; the two runs this page records took 427 s and 484 s. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 1665 (MA3).** ⚠ *(reworded 2026-12-24, CX-37M-P: this pointed to a `validation_history` block
+  in CANONICAL_HASHES.md, which has no such block, and to a coding assistant's memory note.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 890 (MA4).** ⚠ *(reworded 2026-12-24, CX-37M-P: this row named `2b01b15` as the
+  source commit and did not say that it is dated five days after the launch. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P
+  quotes the old wording.)*
+- **DEVELOPMENT.md line 727 (DA1).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that a failed build is `FAIL` and
+  gave `ERROR` one cause; the script makes a failed build, a failed ladder step and an atlas that cannot be hashed
+  `ERROR`. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 730 (DA2).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that no hook reads the token yet;
+  the advisory pre-push leg of Q-720 reads it. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 737 (DA3).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that four driver-built rows are
+  known-unasserted today; the exemption table is empty. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old
+  wording.)*
+- **DEVELOPMENT.md line 744 (DA4).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that the selftest plants a stale
+  exemption; none of its ten fixtures does. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 745 (DA5).** ⚠ *(reworded 2026-12-24, CX-37M-P: this listed a stale allowlist row under
+  `ERROR`; the script makes it a `FAIL`. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 708 (DA6).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that every one of these gates is
+  named here; three have no row. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 788 (DB4).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that `TR12_REPRO_REASON` is printed
+  on one refusal; the script prints it on two. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **DEVELOPMENT.md line 789 (DB5).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that only `--mint-missing` writes
+  the rows this count holds; `--regen` writes them too, since Q-683. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes
+  the old wording.)*
+- **DEVELOPMENT.md line 721 (DB7).** ⚠ *(reworded 2026-12-24, CX-37M-P: this said that no emitter in this table prints
+  a suffixed line; six still add a cause after `=ERROR` on set-up failures. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P
+  quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 843 (D1).** ⚠ *(reworded 2026-12-24, CX-37M-P: this described the merge as an
+  in-memory hash table over 10.5 B records; the merge holds all 43.88 B pre-merge records in one buffer.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P quotes the old wording.)*
+- **LARGE_SCALE_CAMPAIGNS.md line 1296 (D2).** ⚠ *(reworded 2026-12-24, CX-37M-P: this section called 560T a plan and
+  the 100T pilot the largest validated run; 560T is a completed canonical. [CORRECTIONS.md](CORRECTIONS.md) CX-37M-P
+  quotes the old wording.)*
+
+**Sibling search.** This entry repairs no defect. It removes notes of CX-37M-P only: on the parent tree `git grep -n
+-F 'CX-37M-P' -- documentation/DEVELOPMENT.md documentation/CAMPAIGN_METHODOLOGY.md
+documentation/LARGE_SCALE_CAMPAIGNS.md` returns the fifteen lines listed above and no other, and on this tree it
+returns none.
+
+**Gate table.** DEVELOPMENT.md's cross-host caveat is pinned by its content in `citation_line_gate.sh`; with its note
+taken off, the pin is re-hashed. The caveat itself is unchanged.
+
+**Tests.** `TestDocapySweepFixes` retakes its pins on the lines without the notes, requires that CX-37M-P be named
+nowhere on the three pages, and pins this entry and its HISTORY.md section. It fails on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
