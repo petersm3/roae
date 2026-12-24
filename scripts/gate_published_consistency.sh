@@ -136,12 +136,36 @@ if [ "$_g2rc" -eq 0 ]; then
   G2=$(printf '%s\n' "$_g2raw" | grep -v 'SOLVE_THREADS' | grep -vE '^documentation/CORRECTIONS(_INVENTORY)?\.(md|tsv):')
 fi
 G2_N=$( [ -n "$G2" ] && echo "$G2" | grep -c . || echo 0 )
+# Q-1411 (Fable sweep_gate2 F2): the known-open hits are pinned BY NAME, as G4's are, not by a count.
+# A count pin let a NEW unpinned command hide behind a pinned one cured in the same change (measured:
+# one cure plus one new command gave `G2 at its pinned 4` and PASS-AT-PIN). A row is
+# `G2_EXEMPT=<file>|<key>|<reason>`; the key is the first 12 hex of sha256 over the line's unpinned
+# command spans, so it is stable under line drift. Each row pins ONE hit: a second hit with the same
+# key (the pinned command copied to another line of the same file) is new. A row that pins nothing is
+# reported for removal. G2_N is recounted below over the hits that are NOT pinned.
+_g2ex=$(sed -n 's/^G2_EXEMPT=//p' "$PIN"); _g2new=""; _g2pin=0; _g2seen=""
+while IFS= read -r _h; do
+  [ -n "$_h" ] || continue
+  _hf=${_h%%:*}
+  _hk=$(printf '%s\n' "$_h" | grep -oE '`[^`]*\./solve --estimate-knuth +[1-9][0-9]*[^`]*`' | grep -v SOLVE_THREADS | sha256sum | cut -c1-12)
+  if [[ "$_hk" =~ ^[0-9a-f]{12}$ ]] && ! grep -qxF -- "${_hf}|${_hk}|" <<<"$_g2seen" \
+     && awk -v k="${_hf}|${_hk}|" 'index($0, k) == 1 { f = 1 } END { exit f ? 0 : 1 }' <<<"$_g2ex"; then
+    printf '   [pinned] %s\n' "$(printf '%s' "$_h" | cut -c1-120)"; _g2pin=$((_g2pin+1)); _g2seen="${_g2seen}${_hf}|${_hk}|"$'\n'
+  else _g2new="${_g2new}[key ${_hf}|${_hk}] ${_h}"$'\n'; fi
+done <<<"$G2"
+G2_EXEMPT_STALE=0
+while IFS='|' read -r _ef _ek _er; do
+  [ -n "$_ef" ] || continue
+  grep -qxF -- "${_ef}|${_ek}|" <<<"$_g2seen" || { echo "   [ok]   G2 exemption ${_ef}|${_ek} no longer hits -- REMOVE THAT ROW from the pin in this same commit"; G2_EXEMPT_STALE=$((G2_EXEMPT_STALE+1)); }
+done <<<"$_g2ex"
+G2=$(printf '%s' "$_g2new")
+G2_N=$( [ -n "$G2" ] && echo "$G2" | grep -c . || echo 0 )
 if [ -n "$G2" ]; then
   echo "$G2" | cut -c1-140 | sed 's/^/   [FAIL] /'
-  echo "   $G2_N sampled-figure command(s) with no thread pin"
+  echo "   $G2_N sampled-figure command(s) with no thread pin (plus $_g2pin pinned by name in $PIN)"
   fail=1
 else
-  [ "$G2_ERR" -eq 0 ] && echo "   [ok]   every published --estimate-knuth command carries a thread pin"
+  [ "$G2_ERR" -eq 0 ] && echo "   [ok]   every published --estimate-knuth command carries a thread pin, bar $_g2pin known-open hit(s) pinned by name in $PIN"
 fi
 
 # ---- G3: disclosures that have become FALSE ----------------------------------------------------
@@ -235,16 +259,25 @@ echo
 # not mechanically decidable (it needs "does this file repeat the withdrawn result", a semantic
 # question). Fixing the checkable half is not the same as fixing the class, and pretending otherwise
 # would be the exact defect this gate is named after.
+#
+# 🔴 Q-1411 (Fable sweep_gate2 F1): WHAT IT READS IS THE `- **Documents:**` FIELD, AND ONLY THAT. An entry
+# with no such bullet names its files in prose, and this leg reads none of them. Measured 2026-12-23 on
+# 97c1aa71: 669 ledger entries, 34 with the field (CX-01 to CX-35; the field was last used at CX-35).
+# So this is a check on the entries that carry a target list, not on the whole ledger, and it now says
+# so: it prints G4_ENTRIES_WITH_DOCUMENTS=<n>, and fewer than G4_FLOOR such entries is a FAIL (a
+# re-spelled or deleted field used to give `[ok]` over nothing). The floor sits below the measurement.
+# The id is read whole (`CX-36W-A`, not `CX-36`), so a suffixed entry that gains the field is checked
+# against its own id.
 echo "== G4: corrections that name a propagation target which lacks the correction id =="
-G4_N=0
+G4_N=0; G4_FLOOR=30
 if [ -r documentation/CORRECTIONS.md ]; then
   G4_OUT=$( { _wm_prelude; cat <<'PYG4'
 import re, os
 try: s = open("documentation/CORRECTIONS.md", errors="replace").read()
 except Exception as _e: raise SystemExit('G4: cannot read documentation/CORRECTIONS.md: %s' % _e)   # F05-005#3: was SystemExit(0), an empty [ok]
-bad = []
+bad = []; npop = 0
 for e in re.split(r'\n(?=#{2,4} *CX-\d+)', s):
-    m = re.match(r'#{2,4} *(CX-\d+)', e)
+    m = re.match(r'#{2,4} *(CX-\d+(?:[A-Z0-9]*(?:-[A-Z0-9]+)*)?)', e)   # Q-1411 F1: the whole id, CX-36W-A not CX-36
     if not m: continue
     cx = m.group(1)
     # Q-969 (A02#22): the field ends at the next `- **Field:**` bullet, a blank line, or the END of the
@@ -259,6 +292,7 @@ for e in re.split(r'\n(?=#{2,4} *CX-\d+)', s):
     el = [l.expandtabs(4) for l in e.split('\n')]
     dk = next((k for k, l in enumerate(el) if re.match(r'[ \t]*[-*+][ \t]+\*\*Documents:\*\*', l)), None)
     if dk is None: continue
+    npop += 1
     _ind = len(el[dk]) - len(el[dk].lstrip(' '))
     _col = _ind + 2
     field, blank = [el[dk].split('**Documents:**', 1)[1]], False
@@ -298,8 +332,13 @@ for e in re.split(r'\n(?=#{2,4} *CX-\d+)', s):
             if not wm_tok(open(q, errors='replace').read(), cx):
                 bad.append(f"{cx} names {q}, which does not carry {cx}")
 for b in bad: print(b)
+print('G4POP %d' % npop)
 PYG4
 } | python3 - ); _g4rc=$?
+  # Q-1411 (Fable sweep_gate2 F1): the population is printed, and a floor makes a vanished field loud.
+  _g4pop=$(sed -n 's/^G4POP //p' <<<"$G4_OUT"); G4_OUT=$(grep -v '^G4POP ' <<<"$G4_OUT"); echo "G4_ENTRIES_WITH_DOCUMENTS=${_g4pop:-none}"
+  if [ "$_g4rc" -eq 0 ] && { ! [[ "${_g4pop:-}" =~ ^[0-9]+$ ]] || [ "$_g4pop" -lt "$G4_FLOOR" ]; }; then
+    echo "   [FAIL] G4: ${_g4pop:-no} ledger entries carry a Documents field, below the floor $G4_FLOOR -- the propagation check measured (almost) NOTHING"; _g4rc=97; fi
   # FV2-G3a (Codex gpt-6-astra F06-012#8): the known-open misses are pinned PER (correction, target),
   # with a reason each, in `G4_EXEMPT=<CX>|<path>|<reason>` rows of the pin file -- not as a count. A
   # count pin let a NEW miss hide behind a pinned one that was cured in the same change; a named row
@@ -332,7 +371,7 @@ PYG4
       echo "   $G4_N correction(s) naming a target that lacks the id (plus $_g4pin pinned by name in $PIN)"
       fail=1
     else
-      echo "   [ok]   every file a correction names carries that correction's id ($_g4pin known-open miss(es) pinned by name in $PIN)"
+      echo "   [ok]   every file a correction names carries that correction's id (read from the Documents field, which $_g4pop of the ledger's entries carry; $_g4pin known-open miss(es) pinned by name in $PIN)"
     fi
   fi
 else
@@ -506,7 +545,8 @@ else
 fi
 
 # ---- G10: a TR revision row that RE-SCOPES must reach the corrections ledger --------------------
-# 🔴 CD-A1, 2026-09-07. G4 walks the 35 "## CX-" entries, so a correction recorded ONLY in a TR's
+# 🔴 CD-A1, 2026-09-07. G4 walks only the ledger entries that carry a Documents field (it prints
+# G4_ENTRIES_WITH_DOCUMENTS), so a correction recorded ONLY in a TR's
 # revision table is outside its universe and G4 reports PASS by construction. Measured: TR-8 v1.16
 # (2026-08-30) re-scoped its Gray-code theorem -- "It does not refute their construction, and
 # versions v1.0-v1.15 of this report said that it did" -- and CLAIMS_DECIDED still graded the claim
@@ -515,8 +555,14 @@ fi
 G10=0
 _ledger=documentation/CORRECTIONS.md
 if [ -r "$_ledger" ]; then
+  # Q-1411 (Fable sweep_gate2 F7): an unmatched glob or an unreadable report was skipped in silence, and
+  # the leg printed [ok] over no reports at all. Each report read is counted; an unreadable one is a
+  # finding, and fewer than G10_FLOOR reports read is a leg that measured (almost) NOTHING. Measured
+  # 2026-12-23 on 97c1aa71: 12 reports match reports/TR*.md. The floor sits below the measurement.
+  _g10n=0; G10_FLOOR=10
   for _tr in reports/TR*.md; do
-    [ -r "$_tr" ] || continue
+    [ -r "$_tr" ] || { echo "  [FAIL] G10: cannot read $_tr -- that report was NOT checked"; G10=$((G10+1)); continue; }
+    _g10n=$((_g10n+1))
     _id=$(basename "$_tr" | grep -oE '^TR[0-9]+')
     _n=$(printf '%s' "$_id" | grep -oE '[0-9]+')
     _rows10=$(grep -E '^\|.*20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$_tr" 2>/dev/null); _r10=$?
@@ -542,7 +588,8 @@ if [ -r "$_ledger" ]; then
       fi
     done <<<"$_rs10"
   done
-  [ "$G10" -eq 0 ] && echo "  [ok]   G10: every re-scoping TR revision row is named in the corrections ledger"
+  [ "$_g10n" -ge "$G10_FLOOR" ] || { echo "  [FAIL] G10: $_g10n report(s) read from reports/TR*.md, below the floor $G10_FLOOR -- this leg measured (almost) NOTHING"; G10=$((G10+1)); }
+  [ "$G10" -eq 0 ] && echo "  [ok]   G10: every re-scoping revision row of the $_g10n reports/TR*.md reports is named in the corrections ledger"
 else
   echo "  [FAIL] G10: cannot read $_ledger -- this leg measured NOTHING"; G10=1
 fi
@@ -704,7 +751,11 @@ if [ -r "$_CA16" ]; then
   if ! grep -q 'computed to the last digit' "$_CA16" 2>/dev/null; then
     echo "  [FAIL] G16: $_CA16 no longer defines EXACT -- this leg measured NOTHING"; G16=1
   else
-    _hits=$(grep -cE '= [0-9]+\.[0-9]+×10' "$_CA16" 2>/dev/null); _g16rc=$?   # Q-963 (batch 48): rc 2 is not zero rows
+    # Q-1411 (Fable sweep_gate2 F5): every spelling of an abbreviated magnitude after "=", not one. The
+    # pattern was `= d.ddd×10`; `=7.5706×10⁴¹`, `= 7.5706 × 10⁴¹`, `= 7.5706e41`, `= ~7.5706×10⁴¹`,
+    # `= 7.5706·10⁴¹`, `= **7.5706×10⁴¹**` and `= 757×10³⁹` all printed [ok], and the page writes `≈` both
+    # with and without a space. `≈ 7.5706×10⁴¹` and a full integer after "=" still count 0.
+    _hits=$(grep -cE '=[ ~*]*[0-9]+(\.[0-9]+)?[ ]*(×|x|·|\*)[ ]*10|=[ ~*]*[0-9]+\.[0-9]+[eE][+-]?[0-9]' "$_CA16" 2>/dev/null); _g16rc=$?   # Q-963 (batch 48): rc 2 is not zero rows
     if [ "$_g16rc" -gt 1 ] || ! [[ "$_hits" =~ ^[0-9]+$ ]]; then
       echo "  [FAIL] G16: could not count over $_CA16 (grep rc $_g16rc) -- this leg measured NOTHING"; G16=1
     elif [ "${_hits:-0}" -gt 0 ]; then
@@ -932,6 +983,8 @@ done
 # FV2-G3a: a G4 miss pinned BY NAME is still a known-open defect. It keeps the verdict at PASS-AT-PIN
 # and is named on the OUTSTANDING line, so the named pin never reads as a stronger claim than the count did.
 if [ "${_g4pin:-0}" -gt 0 ]; then outstanding=$((outstanding+1)); open_legs="${open_legs}${open_legs:+ }G4:${_g4pin}-pinned-by-name"; fi
+# Q-1411 (Fable sweep_gate2 F2): G2's named pins, the same way.
+if [ "${_g2pin:-0}" -gt 0 ]; then outstanding=$((outstanding+1)); open_legs="${open_legs}${open_legs:+ }G2:${_g2pin}-pinned-by-name"; fi
 for pair in $_PAIRS; do
   g=${pair%%:*}; rest=${pair#*:}; now=${rest%%:*}; pin=${rest##*:}
   if [ "$now" -gt 0 ]; then
@@ -946,7 +999,8 @@ for pair in $_PAIRS; do
   fi
 done
 [ "${G4_EXEMPT_STALE:-0}" -gt 0 ] && tighten=1
-[ "$tighten" -eq 1 ] && echo "  A count fell (or a G4 exemption no longer misses). Leaving the pin loose lets the defect come back unseen."
+[ "$G2_EXEMPT_STALE" -gt 0 ] && tighten=1
+[ "$tighten" -eq 1 ] && echo "  A count fell (or a G2/G4 exemption no longer hits). Leaving the pin loose lets the defect come back unseen."
 
 # ---- WIRING SELF-CHECK: the defect class this file has now produced twice ------------------------
 # 🔴 `fail` is raised by a G1–G4 leg that PRINTS a finding; `outstanding` counts the legs whose

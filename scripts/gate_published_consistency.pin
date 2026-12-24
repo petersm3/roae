@@ -33,7 +33,16 @@ G1=0
 #      2026-11-02 (FV2-G3a rebased onto push group FV2-A): measured 4 -- FV2-A's TR-7 edits give the two
 #      TR-7 commands their SOLVE_THREADS; the four left are r11/README.md:164, TR1:526 and LRPT:39/:151.
 #      Re-pinned in the same commit.
-G2=4
+#      2026-12-23 (Q-1411; Fable sweep_gate2 F2): the four are pinned BY NAME below, not as a count, the way
+#      G4's are: G2_EXEMPT=<file>|<key>|<reason>, where <key> is the first 12 hex of sha256 over the hit
+#      line's unpinned command spans (the gate prints the key of every new hit). A count pin let a NEW
+#      unpinned command hide behind a pinned one cured in the same change. G2 counts the hits NOT named
+#      here; a named row that no longer hits is reported for removal. Keys measured on 97c1aa71.
+G2=0
+G2_EXEMPT=reports/evidence/r11/README.md|be3ddba6a696|known-open: the thread count of the run behind this published figure is not recorded; adding one would fabricate provenance
+G2_EXEMPT=reports/TR1_EIGHT_CENTURIES_MEASURED.md|2218bcbc7db4|known-open: the thread count of the run behind this published figure is not recorded; adding one would fabricate provenance
+G2_EXEMPT=documentation/LITERATURE_RULES_POPULATION_TESTS.md|4865974bbbea|known-open: the thread count of the run behind this published figure is not recorded; adding one would fabricate provenance
+G2_EXEMPT=documentation/LITERATURE_RULES_POPULATION_TESTS.md|7f7e54868b91|known-open: the thread count of the run behind this published figure is not recorded; adding one would fabricate provenance
 # G3 — published disclosures that have gone stale. Shaped to fire when the artifact EXISTS.
 G3=0
 # G4 — corrections that name a propagation target which does not carry the correction id.

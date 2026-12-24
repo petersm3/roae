@@ -30377,7 +30377,8 @@ class TestQ887G2PopulationAndGrepRc(unittest.TestCase):
     def test_shim_base_form_is_not_fail_red(self):
         out, v = self._run(self.base_gate, shim=True)
         self.assertNotEqual(v, "FAIL", "the BASE form was expected to fail OPEN under the shim:\n" + out[-1500:])
-        self.assertIn("G2 fell to 0", out)
+        # Q-1411: G2 is pinned by name, so the BASE form reads the shim's zero hits as cures of every named row
+        self.assertIn("G2 exemption", out); self.assertIn("no longer hits", out)
 
     def test_shim_fix_is_fail_naming_g2(self):
         out, v = self._run(shim=True)
@@ -32446,7 +32447,7 @@ class TestQ410CliDeclMetadataGate(unittest.TestCase):
     def test_green_on_the_tree(self):
         rc, v, out = self._run(self.ROOT)
         self.assertEqual((rc, v), (0, "CLI_DECL_METADATA=PASS"), out[-2000:])
-        self.assertEqual(out.count("positive control:"), 3, out[-2000:])
+        self.assertEqual(out.count("positive control:"), 5, out[-2000:])   # Q-1411: default, choices, and one arity control per document
 
     def test_red_on_each_kind_of_planted_drift(self):
         d = self._copy()
@@ -49578,7 +49579,9 @@ class TestBatchG3(unittest.TestCase):
         return d, "\n".join(l for l in sec.splitlines() if "G4" in l or "every file a correction names" in l)
 
     def test_gpc_g4_failed_scan_is_not_ok(self):  # F05-005#3
-        led = "# C\n\n## CX-1 — x\n\n- **Documents:** [t](T.md)\n"
+        # Q-1411: G4 now fails below its floor of entries with a Documents field, so the fixture carries that many
+        floor = int(re.search(r"G4_FLOOR=(\d+)", self._r("scripts/gate_published_consistency.sh")).group(1))
+        led = "# C\n\n" + "".join("## CX-1 — x%d\n\n- **Documents:** [t](T.md)\n\n" % i for i in range(floor))
         d, g4 = self._gpc_fixture(led, 0o644)
         self.assertIn("[ok]   every file a correction names carries that correction's id", g4, "precondition: positive control:\n" + g4)
         # D1533: in the positive control G4 reaches the ratchet at its pin (the other legs fail in this bare
@@ -59498,13 +59501,15 @@ class TestBatchFV2G3a(unittest.TestCase):
         """F06-012#6 (G2 8 -> 6), F06-012#5 (G1 4 -> 0), F06-012#8 (G4 by name): the pin file and the real
         tree agree, the eight G4 misses are pinned by name, and the verdict is still PASS-AT-PIN."""
         pin = self._r("scripts/gate_published_consistency.pin")
-        self.assertIn("\nG2=4\n", pin); self.assertIn("\nG1=0\n", pin); self.assertIn("\nG4=0\n", pin)
+        self.assertIn("\nG2=0\n", pin); self.assertIn("\nG1=0\n", pin); self.assertIn("\nG4=0\n", pin)
         self.assertEqual(len(re.findall(r"^G4_EXEMPT=CX-\d+\|[^|]+\|.{10,}$", pin, re.M)), 8)
+        self.assertEqual(len(re.findall(r"^G2_EXEMPT=[^|\n]+\|[0-9a-f]{12}\|.{10,}$", pin, re.M)), 4)   # Q-1411: the four known-open commands, by name
         out = self._gpc()
-        self.assertIn("G2 at its pinned 4", out); self.assertIn("G1 at its pinned 0", out)
+        self.assertIn("G2 at its pinned 0", out); self.assertIn("G1 at its pinned 0", out)   # Q-1411: G2 is pinned by name
         self.assertIn("G4 at its pinned 0", out)
         self.assertEqual(out.count("[pinned] CX-"), 8, out[-2500:])
         self.assertIn("G4:8-pinned-by-name", out)
+        self.assertIn("G2:4-pinned-by-name", out)
         self.assertIn("PUBLISHED_CONSISTENCY=PASS-AT-PIN", out)
         # F05-005#16 positive control on the real tree: the absent-is-pass legs read clean
         for g in ("G8", "G9", "G12", "G13", "G14", "G15"):
@@ -100835,6 +100840,513 @@ class TestLeanSweepProseAgainstStatements(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestLeanSweepProseAgainstStatements
+
+
+class TestQ1411GateBodySweep2(unittest.TestCase):
+    """Q-1411 (Fable sweep_gate2 F1-F7, CX-37M-J): seven gate-body weak spots, all p2, none showing the
+    tip wrong. F1: G4 of gate_published_consistency.sh read only the ledger entries with a Documents field,
+    printed no population, passed with none, and cut `CX-36W-A` to `CX-36`. F2: G2 was pinned by a bare
+    count, so a new unpinned command could hide behind a cured one. F3: cli_decl_metadata_gate.sh's arity
+    leg let a doc give a required operand to any flag whose parser has a positional. F4:
+    row_assertion_gate.sh credited a flag named in the row_end rc argument although it was set inside the
+    subshell whose status overwrites it. F5: G16 knew one spelling of an abbreviated magnitude. F6:
+    tr12_n31_golden_gate.sh took the first of a repeated key. F7: G10 printed [ok] when reports/TR*.md
+    matched nothing.
+
+    Each plant is checked to have reached its site. Each fix is shown to discriminate: a copy of the gate
+    with that fix taken back out (the hole restored) passes the same plant, and the live gate does not.
+    The real tree keeps its verdicts (PUBLISHED_CONSISTENCY=PASS-AT-PIN, CLI_DECL_METADATA=PASS, the row
+    gate's --list report unchanged)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GPC = "scripts/gate_published_consistency.sh"
+    PIN = "scripts/gate_published_consistency.pin"
+    CLI = "scripts/cli_decl_metadata_gate.sh"
+    ROWS = "scripts/row_assertion_gate.sh"
+    N31G = "scripts/tr12_n31_golden_gate.sh"
+    VERDICT = re.compile(r"^PUBLISHED_CONSISTENCY=(PASS|PASS-AT-PIN|FAIL)$", re.M)
+
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1411_")
+        cls.n = 0
+        cls.real = cls._gpc_at(cls.ROOT)
+
+    setUpClass = classmethod(setUpClass)
+
+    def tearDownClass(cls):
+        subprocess.run(["chmod", "-R", "u+rwX", cls.tmp], capture_output=True)
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+    tearDownClass = classmethod(tearDownClass)
+
+    # ---- helpers ------------------------------------------------------------------------------------
+    def _env(**env):
+        e = dict(os.environ)
+        for k in list(e):
+            if k.startswith("GIT_") or k.startswith("DOC_GATE") or re.match(r"G\d+_", k) or k.startswith("TR12_") \
+                    or k.startswith("CLIDECL_"):
+                e.pop(k)
+        e.update(env)
+        return e
+    _env = staticmethod(_env)
+
+    def _gpc_at(cls, cwd, **env):
+        # a symlink overlay starves G1/G2's `find -type f`, so both roots default to the real tree
+        env.setdefault("G1_ROOT", cls.ROOT); env.setdefault("G2_ROOT", cls.ROOT)
+        r = subprocess.run(["bash", cls.GPC], cwd=cwd, capture_output=True, text=True,
+                           env=cls._env(**env), timeout=900)
+        return r.stdout
+    _gpc_at = classmethod(_gpc_at)
+
+    def _verdict(self, out):
+        v = self.VERDICT.findall(out)
+        self.assertEqual(len(v), 1, "exactly one verdict token expected:\n" + out[-2500:])
+        return v[0]
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _d(self):
+        type(self).n += 1
+        d = os.path.join(self.tmp, "c%d" % self.n)
+        os.makedirs(d)
+        return d
+
+    def _wr(self, path, text, mode=0o644):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(path, mode)
+
+    def _overlay(self, changes):
+        """A tree that reads as ROOT (symlinks to every entry) except at the paths in `changes`
+        ({rel: text}), which are real files; their parent directories are real directories."""
+        d = self._d()
+        done = set()
+
+        def mirror(rel_dir):
+            src, dst = os.path.join(self.ROOT, rel_dir), os.path.join(d, rel_dir)
+            if rel_dir in done:
+                return
+            done.add(rel_dir)
+            if os.path.islink(dst):
+                os.remove(dst)
+            os.makedirs(dst, exist_ok=True)
+            for e in os.listdir(src):
+                if e == ".git":
+                    continue
+                os.symlink(os.path.join(src, e), os.path.join(dst, e))
+        mirror("")
+        for rel, text in changes.items():
+            parts = rel.split("/")
+            for i in range(1, len(parts)):
+                mirror("/".join(parts[:i]))
+            p = os.path.join(d, rel)
+            if os.path.lexists(p):
+                os.remove(p)
+            self._wr(p, text)
+        return d
+
+    def _trs(self, root):
+        """reports/TR*.md under root, as the gate's glob sees them."""
+        r = os.path.join(root, "reports")
+        return sorted(os.path.join(r, f) for f in os.listdir(r) if f.startswith("TR") and f.endswith(".md"))
+
+    def _mut(self, rel, *pairs):
+        """The live text of `rel` with each (old, new) replaced; each old must occur exactly once."""
+        t = self._r(rel)
+        for old, new in pairs:
+            self.assertEqual(t.count(old), 1, "precondition: the mutant site %r occurs once in %s" % (old[:70], rel))
+            t = t.replace(old, new)
+        return t
+
+    # ================================================================================================
+    # the real tree
+    # ================================================================================================
+    def test_real_tree_verdicts_unchanged(self):
+        out = self.real
+        self.assertEqual(self._verdict(out), "PASS-AT-PIN", out[-2500:])
+        self.assertIn("G4:8-pinned-by-name", out)
+        self.assertNotIn("no longer hits", out, "every G2 exemption row pins a live hit on the real tree")
+        self.assertNotIn("no longer misses", out)
+        self.assertRegex(out, r"\[ok\]\s+G16:")
+
+    # ================================================================================================
+    # F1: G4 population, floor, whole id
+    # ================================================================================================
+    def test_f1_population_is_printed_and_measured(self):
+        s = self._r("documentation/CORRECTIONS.md")
+        ents = [e for e in re.split(r"\n(?=#{2,4} *CX-\d+)", s) if re.match(r"#{2,4} *CX-\d+", e)]
+        npop = sum(1 for e in ents if any(re.match(r"[ \t]*[-*+][ \t]+\*\*Documents:\*\*", l.expandtabs(4))
+                                          for l in e.split("\n")))
+        m = re.findall(r"^G4_ENTRIES_WITH_DOCUMENTS=(\d+)$", self.real, re.M)
+        self.assertEqual(m, [str(npop)], "the gate prints the population this test measures")
+        self.assertGreaterEqual(npop, 30, "the real ledger is at or above G4's floor")
+        self.assertLess(npop, len(ents), "precondition: some entries carry no Documents field")
+        self.assertIn("[ok]   every file a correction names carries that correction's id (read from the Documents"
+                      " field, which %d of the ledger's entries carry" % npop, self.real)
+
+    def test_f1_no_documents_field_is_fail(self):
+        s = self._r("documentation/CORRECTIONS.md")
+        self.assertGreaterEqual(s.count("**Documents:**"), 30, "precondition")
+        plant = s.replace("**Documents:**", "**Docs:**")
+        self.assertEqual(plant.count("**Documents:**"), 0, "precondition: the plant removed every field")
+        d = self._overlay({"documentation/CORRECTIONS.md": plant})
+        out = self._gpc_at(d)
+        self.assertIn("G4_ENTRIES_WITH_DOCUMENTS=0", out.splitlines())
+        self.assertIn("[FAIL] G4: 0 ledger entries carry a Documents field, below the floor 30", out)
+        self.assertNotIn("every file a correction names carries", out)
+        self.assertIn("G4 rose to 999 from a pinned 0", out)
+        # the hole restored (no floor): the same plant prints [ok] over nothing
+        mut = self._mut(self.GPC, ('G4_N=0; G4_FLOOR=30', 'G4_N=0; G4_FLOOR=0'))
+        d2 = self._overlay({"documentation/CORRECTIONS.md": plant, self.GPC: mut})
+        out2 = self._gpc_at(d2)
+        self.assertIn("[ok]   every file a correction names carries", out2, "red: the floorless gate passes G4")
+        self.assertIn("G4 at its pinned 0", out2)
+
+    def _suffixed(self, page_text):
+        s = self._r("documentation/CORRECTIONS.md")
+        self.assertNotIn("CX-36W-Z", s, "precondition: the probe id is unused")
+        self.assertFalse(os.path.exists(os.path.join(self.ROOT, "documentation", "PROBE_Q1411.md")))
+        led = s.rstrip("\n") + "\n\n## CX-36W-Z: probe entry\n\n- **Documents:** [probe](PROBE_Q1411.md)\n"
+        return {"documentation/CORRECTIONS.md": led, "documentation/PROBE_Q1411.md": page_text}
+
+    def test_f1_suffixed_id_is_read_whole(self):
+        line = "[FAIL] CX-36W-Z names documentation/PROBE_Q1411.md, which does not carry CX-36W-Z"
+        ch = self._suffixed("A probe page. It carries CX-36 and nothing longer.\n")
+        out = self._gpc_at(self._overlay(ch))
+        self.assertIn(line, out)
+        self.assertIn("G4 rose to 1 from a pinned 0", out)
+        # control: the page carries the whole id
+        ok = self._gpc_at(self._overlay(self._suffixed("A probe page. It carries CX-36W-Z.\n")))
+        self.assertNotIn("CX-36W-Z names", ok)
+        self.assertIn("G4 at its pinned 0", ok)
+        # the hole restored (the id cut at its digits): the entry is checked as CX-36, which the page has
+        mut = self._mut(self.GPC, (r"m = re.match(r'#{2,4} *(CX-\d+(?:[A-Z0-9]*(?:-[A-Z0-9]+)*)?)', e)",
+                                   r"m = re.match(r'#{2,4} *(CX-\d+)', e)"))
+        ch[self.GPC] = mut
+        out2 = self._gpc_at(self._overlay(ch))
+        self.assertNotIn("CX-36W-Z names", out2, "red: the cut id hides the miss")
+        self.assertIn("G4 at its pinned 0", out2)
+
+    # ================================================================================================
+    # F2: G2 pinned by name
+    # ================================================================================================
+    def _g2_rows(self):
+        return re.findall(r"^G2_EXEMPT=([^|\n]+)\|([0-9a-f]{12})\|(.{10,})$", self._r(self.PIN), re.M)
+
+    def test_f2_pin_is_by_name_on_the_real_tree(self):
+        pin = self._r(self.PIN)
+        self.assertIn("\nG2=0\n", pin)
+        rows = self._g2_rows()
+        self.assertGreaterEqual(len(rows), 1)
+        self.assertEqual(len(rows), len(re.findall(r"^G2_EXEMPT=", pin, re.M)), "every G2_EXEMPT row is well formed")
+        pinned = re.findall(r"^   \[pinned\] ((?:reports|documentation)/[^:]+):", self.real, re.M)
+        self.assertEqual(sorted(pinned), sorted(f for f, _, _ in rows))
+        self.assertIn("G2:%d-pinned-by-name" % len(rows), self.real)
+        self.assertIn("G2 at its pinned 0", self.real)
+
+    def _g2_tree(self):
+        d = self._d()
+        for sub in ("reports", "documentation"):
+            shutil.copytree(os.path.join(self.ROOT, sub), os.path.join(d, sub), symlinks=True)
+        return d
+
+    def test_f2_new_command_behind_a_cure_is_fail(self):
+        r11 = [r for r in self._g2_rows() if r[0] == "reports/evidence/r11/README.md"]
+        self.assertEqual(len(r11), 1, "precondition: the r11 command is pinned by name")
+        d = self._g2_tree()
+        p = os.path.join(d, "reports/evidence/r11/README.md")
+        with open(p, encoding="utf-8") as fh:
+            t = fh.read()
+        old = "`SOLVE_KNUTH_SCORE=1 SOLVE_KNUTH_R11_HIST=1 ./solve --estimate-knuth 20000000000`"
+        self.assertEqual(t.count(old), 1, "precondition")
+        self._wr(p, t.replace(old, old.replace("`SOLVE_KNUTH_SCORE=1", "`SOLVE_THREADS=8 SOLVE_KNUTH_SCORE=1")))
+        new_cmd = "`./solve --estimate-knuth 5000000`"
+        with open(os.path.join(d, "documentation/VERIFY.md"), "a", encoding="utf-8") as fh:
+            fh.write("\nProbe: %s gives the sampled figure.\n" % new_cmd)
+        key = hashlib.sha256((new_cmd + "\n").encode()).hexdigest()[:12]
+        out = self._gpc_at(self.ROOT, G2_ROOT=d)
+        self.assertIn("G2: G2_ROOT overrides the scanned root to %s" % d, out, "precondition: the override took")
+        self.assertIn("[FAIL] [key documentation/VERIFY.md|%s]" % key, out)
+        self.assertIn("[ok]   G2 exemption reports/evidence/r11/README.md|%s no longer hits" % r11[0][1], out)
+        self.assertIn("G2 rose to 1 from a pinned 0", out)
+        self.assertEqual(self._verdict(out), "FAIL")
+        # the hole restored (a count pin of 4, nothing named): the swap reads as the pinned 4
+        ov = self._overlay({self.GPC: self._mut(self.GPC, ("""_g2ex=$(sed -n 's/^G2_EXEMPT=//p' "$PIN")""", '_g2ex=""')),
+                            self.PIN: self._mut(self.PIN, ("\nG2=0\n", "\nG2=4\n"))})
+        out2 = self._gpc_at(ov, G2_ROOT=d)
+        self.assertIn("G2 at its pinned 4", out2, "red: the count pin admits the swap")
+
+    def test_f2_copied_pinned_command_is_fail(self):
+        d = self._g2_tree()
+        p = os.path.join(d, "reports/evidence/r11/README.md")
+        cmd = "`SOLVE_KNUTH_SCORE=1 SOLVE_KNUTH_R11_HIST=1 ./solve --estimate-knuth 20000000000`"
+        with open(p, encoding="utf-8") as fh:
+            self.assertEqual(fh.read().count(cmd), 1, "precondition")
+        with open(p, "a", encoding="utf-8") as fh:
+            fh.write("\nAgain: %s.\n" % cmd)
+        out = self._gpc_at(self.ROOT, G2_ROOT=d)
+        self.assertIn("G2 rose to 1 from a pinned 0", out, "one row pins one hit, not every copy")
+        self.assertEqual(self._verdict(out), "FAIL")
+        mut = self._mut(self.GPC, ('''! grep -qxF -- "${_hf}|${_hk}|" <<<"$_g2seen" \\\n     && ''', ""))
+        out2 = self._gpc_at(self._overlay({self.GPC: mut}), G2_ROOT=d)
+        self.assertNotIn("G2 rose to", out2, "red: without the one-hit rule the copy hides")
+        self.assertIn("G2 at its pinned 0", out2)
+
+    # ================================================================================================
+    # F3: arity of a required operand; one arity control per file
+    # ================================================================================================
+    def _cli_tree(self, verify_row=None):
+        d = self._d()
+        for rel in ("solve.py", "roae.py", "verify.py", "documentation/SOLVE_PY_CLI.md",
+                    "documentation/ROAE_PY_CLI.md", "documentation/VERIFY.md"):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)) or d, exist_ok=True)
+            shutil.copyfile(os.path.join(self.ROOT, rel), os.path.join(d, rel))
+        if verify_row is not None:
+            p = os.path.join(d, "documentation/VERIFY.md")
+            with open(p, encoding="utf-8") as fh:
+                t = fh.read()
+            self.assertEqual(t.count("| `--nuclear-selftest` |"), 1, "precondition: one definition row")
+            self._wr(p, t.replace("| `--nuclear-selftest` |", "| `%s` |" % verify_row))
+        return d
+
+    def _cli(self, cwd, gate_text=None):
+        g = os.path.join(self.ROOT, self.CLI)
+        if gate_text is not None:
+            g = os.path.join(self._d(), "cli_gate.sh")
+            self._wr(g, gate_text, 0o755)
+        r = subprocess.run(["bash", g], cwd=cwd, capture_output=True, text=True, env=self._env(), timeout=900)
+        v = re.findall(r"^CLI_DECL_METADATA=(PASS|FAIL|ERROR)$", r.stdout, re.M)
+        self.assertEqual(len(v), 1, r.stdout[-2000:])
+        return r.returncode, r.stdout, v[0]
+
+    OLD_ARITY = 'if not any(d["lo"] <= lo and hi <= d["hi"] + d["pos_hi"] for d in ds):'
+    NEW_ARITY = 'if not any(d["lo"] <= lo <= d["hi"] and hi <= d["hi"] + d["pos_hi"] for d in ds):'
+
+    def test_f3_required_operand_on_a_positional_parser_is_fail(self):
+        rc, out, v = self._cli(self._cli_tree("--nuclear-selftest N"))
+        self.assertEqual((rc, v), (1, "FAIL"), out[-2000:])
+        self.assertRegex(out, r"\[FAIL\] documentation/VERIFY\.md: ARITY L\d+ --nuclear-selftest: the doc shows 1 argument")
+        # control: an OPTIONAL operand may still be the parser's positional
+        rc, out, v = self._cli(self._cli_tree("--nuclear-selftest [solutions.bin]"))
+        self.assertEqual((rc, v), (0, "PASS"), out[-2000:])
+        # the hole restored: the required operand passes
+        rc, out, v = self._cli(self._cli_tree("--nuclear-selftest N"), self._mut(self.CLI, (self.NEW_ARITY, self.OLD_ARITY)))
+        self.assertEqual(v, "ERROR", "red: the old leg is blind, and the per-file control says so:\n" + out[-1500:])
+        self.assertIn("(documentation/VERIFY.md) was NOT reported", out)
+
+    def test_f3_arity_control_takes_one_mutant_per_file(self):
+        rc, out, v = self._cli(self.ROOT)
+        self.assertEqual((rc, v), (0, "PASS"), out[-2000:])
+        for doc in ("documentation/SOLVE_PY_CLI.md", "documentation/ROAE_PY_CLI.md", "documentation/VERIFY.md"):
+            self.assertRegex(out, r"\[ok\]   positive control: arity mutant of --[a-z0-9-]+ \(%s\) reported" % re.escape(doc))
+        # the old leg on the real docs: the per-file control catches it ...
+        old = self._mut(self.CLI, (self.NEW_ARITY, self.OLD_ARITY))
+        rc, out, v = self._cli(self.ROOT, old)
+        self.assertEqual((rc, v), (2, "ERROR"), out[-2000:])
+        self.assertIn("(documentation/VERIFY.md) was NOT reported", out)
+        # ... and a control that takes the first file only does not (the hole the control had)
+        first = old.replace('[("arity", pr) for pr in pairs]', '[("arity", pr) for pr in pairs[:1]]')
+        self.assertNotEqual(first, old, "precondition: the control site was found")
+        rc, out, v = self._cli(self.ROOT, first)
+        self.assertEqual((rc, v), (0, "PASS"), "red: a one-file control passes the blind leg:\n" + out[-1500:])
+
+    # ================================================================================================
+    # F4: a flag that never leaves its subshell
+    # ================================================================================================
+    SUBRC = ("row_begin c_x\n(\n  echo \"k\tv\"\n"
+             "  while read -r line; do echo \"$line\"; done < <(grep -o '\"x\": {[^}]*}' \"$A\") | tee \"$W/x.tsv\"\n"
+             "  rc=0\n  n=$(grep -c . \"$W/x.tsv\")\n"
+             "  [ \"$n\" -eq \"$N_PAIRS\" ] || { echo \"X_FAIL\temitted $n rows\"; rc=1; }\n  true\n"
+             ") >>\"$RAW\" 2>&1; rc=$?\nrow_end TR12_X $rc\n")
+    ONELINE = ("row_begin c_x\n"
+               "while read -r line; do echo \"$line\"; done < <(grep -o '\"x\": {[^}]*}' \"$A\") | tee \"$W/x.tsv\" >>\"$RAW\"\n"
+               "n=$(grep -c . \"$W/x.tsv\")\n( [ \"$n\" -eq \"$N_PAIRS\" ] || rc=1 ); rc=$?\nrow_end TR12_X $rc\n")
+    SHELLRC = ("row_begin c_x\n(\n  echo \"k\tv\"\n"
+               "  while read -r line; do echo \"$line\"; done < <(grep -o '\"x\": {[^}]*}' \"$A\") | tee \"$W/x.tsv\"\n"
+               ") >>\"$RAW\" 2>&1; rc=$?\nn=$(grep -c . \"$W/x.tsv\")\n"
+               "[ \"$n\" -eq \"$N_PAIRS\" ] || { echo \"X_FAIL\temitted $n rows\" >>\"$RAW\"; rc=1; }\nrow_end TR12_X $rc\n")
+    DEPTH_OLD = 'if (v != "" && index(rcarg, v) > 0) {'
+    DEPTH_NEW = 'if (v != "" && index(rcarg, v) > 0 && failsd[i] <= sdepth) {'
+    SAMELINE_NEW = "pbal(substr(_fl, 1, RSTART-1)) > 0) failsd[nfail]++ }"
+    SAMELINE_OLD = "pbal(substr(_fl, 1, RSTART-1)) > 0) failsd[nfail]+=0 }"
+
+    def _rows(self, args, gate_text=None):
+        g = os.path.join(self.ROOT, self.ROWS)
+        if gate_text is not None:
+            g = os.path.join(self._d(), "row_gate.sh")
+            self._wr(g, gate_text, 0o755)
+        r = subprocess.run(["bash", g] + args, cwd=self.ROOT, capture_output=True, text=True, env=self._env(), timeout=900)
+        v = re.findall(r"^ROW_ASSERTION=(PASS|FAIL|ERROR)$", r.stdout, re.M)
+        return r.stdout, (v[-1] if v else None)
+
+    def _battery(self, text):
+        p = os.path.join(self._d(), "battery.sh")
+        self._wr(p, text)
+        return p
+
+    def test_f4_flag_set_in_the_subshell_is_unasserted(self):
+        out, v = self._rows(["--battery", self._battery(self.SUBRC), "--strict"])
+        self.assertEqual(v, "FAIL", out)
+        self.assertRegex(out, r"UNASSERTED\tc_x\tTR12_X\t.*a check is written but nothing exits its flag")
+        out2, v2 = self._rows(["--battery", self._battery(self.SUBRC), "--strict"],
+                              self._mut(self.ROWS, (self.DEPTH_NEW, self.DEPTH_OLD)))
+        self.assertEqual(v2, "PASS", "red: the depth-blind rule credits the flag:\n" + out2)
+        self.assertIn("ROW_ASSERTION_ASSERT=1", out2)
+
+    def test_f4_one_line_subshell_flag_is_unasserted(self):
+        out, v = self._rows(["--battery", self._battery(self.ONELINE), "--strict"])
+        self.assertEqual(v, "FAIL", out)
+        out2, v2 = self._rows(["--battery", self._battery(self.ONELINE), "--strict"],
+                              self._mut(self.ROWS, (self.SAMELINE_NEW, self.SAMELINE_OLD)))
+        self.assertEqual(v2, "PASS", "red: without the same-line depth the flag is credited:\n" + out2)
+
+    def test_f4_flag_in_the_row_shell_still_asserts(self):
+        out, v = self._rows(["--battery", self._battery(self.SHELLRC), "--strict"])
+        self.assertEqual(v, "PASS", out)
+        self.assertIn("ROW_ASSERTION_ASSERT=1", out)
+
+    def test_f4_real_battery_report_unchanged_and_selftest(self):
+        bat = ["--battery", os.path.join(self.ROOT, "scripts", "tr12_repro.sh"), "--list"]
+        live, v = self._rows(bat)
+        self.assertEqual(v, "PASS", live[-2000:])
+        hole = self._mut(self.ROWS, (self.DEPTH_NEW, self.DEPTH_OLD), (self.SAMELINE_NEW, self.SAMELINE_OLD))
+        base, vb = self._rows(bat, hole)
+        self.assertEqual(vb, "PASS")
+        keep = lambda o: [l for l in o.splitlines() if l.startswith(("ROW\t", "RC-ONLY\t", "ROW_ASSERTION_"))]
+        self.assertGreater(len(keep(live)), 10, "precondition: the report has rows")
+        self.assertEqual(keep(live), keep(base), "the fix changes no row of the real battery")
+        st, vs = self._rows(["--selftest"])
+        self.assertIn("ROW_ASSERTION_SELFTEST=PASS", st, st)
+        for n, want in (("subrc", "FAIL"), ("onelinerc", "FAIL"), ("shellrc", "PASS")):
+            self.assertIn("SELFTEST\t%s\tok (%s)" % (n, want), st)
+
+    # ================================================================================================
+    # F5: G16 spellings
+    # ================================================================================================
+    FORMS = ["= 7.5706×10⁴¹", "=7.5706×10⁴¹", "= 7.5706 × 10⁴¹", "= 7.5706e41", "= ~7.5706×10⁴¹",
+             "= 7.5706·10⁴¹", "= **7.5706×10⁴¹**", "= 757×10³⁹"]
+    G16_OLD = "_hits=$(grep -cE '= [0-9]+\\.[0-9]+×10' \"$_CA16\" 2>/dev/null)"
+
+    def _g16(self, rows, gate_text=None):
+        p = os.path.join(self._d(), "cta.md")
+        self._wr(p, "EXACT: computed to the last digit; a disagreement is a defect.\n\n" +
+                 "".join("| r%d | EXACT | |C| %s |\n" % (i, r) for i, r in enumerate(rows)))
+        if gate_text is None:
+            return self._gpc_at(self.ROOT, G16_DOC=p)
+        return self._gpc_at(self._overlay({self.GPC: gate_text}), G16_DOC=p)
+
+    def test_f5_every_spelling_counts(self):
+        out = self._g16(self.FORMS)
+        self.assertIn("[FAIL] G16: %d row(s) assert '=' against an abbreviated magnitude" % len(self.FORMS), out)
+        line = re.search(r"^.*_hits=\$\(grep -cE .*$", self._r(self.GPC), re.M).group(0)
+        mut = self._mut(self.GPC, (line.strip().split("; _g16rc=$?")[0], self.G16_OLD))
+        out2 = self._g16(self.FORMS, mut)
+        self.assertIn("[FAIL] G16: 1 row(s) assert", out2, "red: the old pattern sees one spelling")
+
+    def test_f5_approximations_and_full_integers_pass(self):
+        out = self._g16(["≈ 7.5706×10⁴¹", "≈7.5706×10⁴¹",
+                         "= 757,058,601,340,255,440,651,419,713,405,330,315,358,208", "n = 10 pairs"])
+        self.assertRegex(out, r"\[ok\]\s+G16:")
+        self.assertNotIn("[FAIL] G16", out)
+
+    # ================================================================================================
+    # F6: a repeated golden key
+    # ================================================================================================
+    def _n31_fixture(self, n_lines, chi_lines):
+        g = self._r(self.N31G)
+        n31 = re.search(r"^N31=(\d+)$", g, re.M).group(1)
+        chi = re.search(r"^Q8_CHI2=([0-9.]+)$", g, re.M).group(1)
+        d = self._d()
+        self._wr(os.path.join(d, "a0_anchor.txt"), "".join("N_total=%s\n" % x for x in [n31] + n_lines) + "N_mod_24=0\n")
+        self._wr(os.path.join(d, "a1_q8_chi2.txt"), "".join("chi2\t%s\n" % x for x in [chi] + chi_lines))
+        man = ""
+        for f in ("a0_anchor.txt", "a1_q8_chi2.txt"):
+            with open(os.path.join(d, f), "rb") as fh:
+                man += "%s  %s\n" % (hashlib.sha256(fh.read()).hexdigest(), f)
+        self._wr(os.path.join(d, "_MANIFEST.txt"), man)
+        return d
+
+    def _n31(self, d, gate_text=None):
+        cwd = self.ROOT if gate_text is None else self._overlay({self.N31G: gate_text})
+        r = subprocess.run(["bash", self.N31G], cwd=cwd, capture_output=True, text=True,
+                           env=self._env(TR12_N31_DIR=d), timeout=900)
+        return r.stdout
+
+    def test_f6_repeated_key_is_wrong(self):
+        d = self._n31_fixture(["12345"], ["999"])
+        out = self._n31(d)
+        self.assertIn("[WRONG] a0_anchor: N is the pinned full-31 count -- N_total = <2-lines-carry-N_total>", out)
+        self.assertIn("[WRONG] a1_q8_chi2: the 2026-08-07 T4 gallery chi2 -- chi2 = <2-lines-carry-chi2>", out)
+        self.assertIn("[ok   ] a0_anchor: N mod 24 == 0 (N_mod_24 = 0)", out, "a key on one line still reads")
+        self.assertNotIn("[ok   ] a0_anchor: N is the pinned full-31 count", out)
+        g = self._r(self.N31G)
+        a = g.index("field(){ awk -v k=\"$2\" '$1==k {n++;")
+        b = g.index("\n", g.index("kvfield(){", a))
+        old = ("field(){ awk -v k=\"$2\" '$1==k {for(i=2;i<=NF;i++) if($i!=\"\"){print $i; exit}}' \"$1\"; }\n"
+               "kvfield(){ sed -n \"s/^$2=//p\" \"$1\" | head -1; }")
+        out2 = self._n31(d, g[:a] + old + g[b:])
+        self.assertIn("[ok   ] a0_anchor: N is the pinned full-31 count", out2, "red: first line wins")
+        self.assertIn("[ok   ] a1_q8_chi2: the 2026-08-07 T4 gallery chi2", out2)
+
+    def test_f6_single_keys_read(self):
+        out = self._n31(self._n31_fixture([], []))
+        self.assertIn("[ok   ] a0_anchor: N is the pinned full-31 count", out)
+        self.assertIn("[ok   ] a1_q8_chi2: the 2026-08-07 T4 gallery chi2", out)
+
+    # ================================================================================================
+    # F7: G10's population
+    # ================================================================================================
+    def test_f7_real_tree_counts_the_reports(self):
+        n = len(self._trs(self.ROOT))
+        self.assertGreaterEqual(n, 10)
+        self.assertIn("[ok]   G10: every re-scoping revision row of the %d reports/TR*.md reports is named" % n, self.real)
+
+    G10_SKIP = ('''[ -r "$_tr" ] || { echo "  [FAIL] G10: cannot read $_tr -- that report was NOT checked"; G10=$((G10+1)); continue; }''',
+                '''[ -r "$_tr" ] || continue''')
+
+    def _no_trs(self, gate_text=None):
+        ch = {"reports/.q1411_probe": "probe\n"}
+        if gate_text is not None:
+            ch[self.GPC] = gate_text
+        d = self._overlay(ch)
+        trs = self._trs(d)
+        self.assertGreaterEqual(len(trs), 10, "precondition: the overlay mirrors the reports")
+        for p in trs:
+            os.remove(p)
+        self.assertEqual(self._trs(d), [])
+        return self._gpc_at(d)
+
+    def test_f7_no_report_is_fail(self):
+        out = self._no_trs()
+        self.assertIn("[FAIL] G10: 0 report(s) read from reports/TR*.md, below the floor 10", out)
+        self.assertNotRegex(out, r"\[ok\]\s+G10:")
+        self.assertRegex(out, r"G10 rose to [1-9]")
+        # the hole restored (no floor, and the unmatched glob skipped as unreadable): [ok] over no reports
+        out2 = self._no_trs(self._mut(self.GPC, ("_g10n=0; G10_FLOOR=10", "_g10n=0; G10_FLOOR=0"), self.G10_SKIP))
+        self.assertRegex(out2, r"\[ok\]\s+G10:", "red: without the floor G10 passes over no reports")
+        self.assertIn("G10 at its pinned 0", out2)
+
+    def test_f7_unreadable_report_is_a_finding(self):
+        trs = self._trs(self.ROOT)
+        rel = os.path.relpath(trs[0], self.ROOT)
+        d = self._overlay({rel: self._r(rel)})
+        os.chmod(os.path.join(d, rel), 0)
+        try:
+            if os.access(os.path.join(d, rel), os.R_OK):
+                self.skipTest("running as a user who can read a mode-000 file")
+            out = self._gpc_at(d)
+            self.assertIn("[FAIL] G10: cannot read %s -- that report was NOT checked" % rel, out)
+            self.assertIn("G10 rose to", out)
+            mut = self._mut(self.GPC, self.G10_SKIP)
+            d2 = self._overlay({rel: self._r(rel), self.GPC: mut})
+            os.chmod(os.path.join(d2, rel), 0)
+            out2 = self._gpc_at(d2)
+            self.assertNotIn("cannot read %s" % rel, out2, "red: the old loop skips it in silence")
+            self.assertRegex(out2, r"\[ok\]\s+G10:")
+        finally:
+            subprocess.run(["chmod", "-R", "u+rwX", self.tmp], capture_output=True)
 
 
 if __name__ == "__main__":

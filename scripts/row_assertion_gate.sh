@@ -52,7 +52,9 @@
 #                           distinction is the whole finding — `a2_q7_ranks` "took the solver's
 #                           EXIT STATUS and nothing else, so a stub printing rank3=5 passed it".
 #         reaches rc      — the failure is a literal `exit <nonzero>`, or it sets a variable the
-#                           subshell later `exit`s, or one named in the `row_end` rc argument.
+#                           subshell later `exit`s, or one named in the `row_end` rc argument and
+#                           set in the row's own shell (Q-1411: an `rc=1` inside `( ... ); rc=$?`
+#                           is overwritten by the subshell's status and reaches nothing).
 #                           A `fails=1` that nothing ever exits is not an assertion; the gate
 #                           kills that mutant (M4 below) as readily as a deleted check.
 #       A `row_end_val` row may instead be VALUE-CARRIED: its verdict variable is assigned an
@@ -164,7 +166,7 @@ BEGIN { SQ=sprintf("%c", 39)
         DISCARD="^" REDIRS "[ \t]*[|][|][ \t]*(true|:)([ \t;)]|$)" }
 function reset(   i){
     drv=0; pub=0; loop=0; nfail=0; nrcprop=0; valguard=0; emitted=0
-    delete failvar; delete failkind; delete exited; delete guard; delete valvars; delete isbr
+    delete failvar; delete failkind; delete failsd; delete exited; delete guard; delete valvars; delete isbr
     depth=0; sdepth=0; delete sopen; delete rcg; delete valsd; closeline=0
 }
 # FV2-G3b (CX-36G-D; Codex F05-008#7; FV2 D1228): close the subshell levels a line ends, innermost first, AFTER the
@@ -251,7 +253,10 @@ inb && L ~ /^[ \t]*row_end(_val)?([ \t;]|$)/ {
         if (failkind[i] == "direct") { asserted=1; why="direct-exit"; break }
         v = failvar[i]
         if (v != "" && (v in exited)) { asserted=1; why="exit $" v; break }
-        if (v != "" && index(rcarg, v) > 0) { asserted=1; why="row_end rc " rcarg; break }
+        # Q-1411 (Fable sweep_gate2 F4): a flag named in the rc argument reaches it only if it was set
+        # in the shell of the row itself (subshell depth <= that of this call), as for row_end_val values
+        # below: an `rc=1` inside `( ... ); rc=$?` is overwritten by the subshell status and reaches nothing.
+        if (v != "" && index(rcarg, v) > 0 && failsd[i] <= sdepth) { asserted=1; why="row_end rc " rcarg; break }
     }
     # FV2-G3b (CX-36G-D; Codex F05-008#8; FV2 D1226): a value raised inside a subshell does not reach a row_end_val
     # in the shell around it -- only assignments at a subshell depth <= this call'"'"'s count.
@@ -322,6 +327,11 @@ inb {
                 nfail++
                 failkind[nfail] = directexit(l) ? "direct" : "flag"
                 failvar[nfail]  = directexit(l) ? "" : failflag(l)
+                # Q-1411 F4: the subshell depth of this failure -- the enclosing levels, plus one when the
+                # flag sits inside a `( ... )` opened earlier on this same line (as valsd is measured).
+                failsd[nfail]   = sdepth
+                if (failvar[nfail] != "" && !(b > 0)) { _fl=lo; gsub(SQ "[^" SQ "]*" SQ, "", _fl)
+                    if (match(_fl, failvar[nfail] "(\\+\\+|=)") && pbal(substr(_fl, 1, RSTART-1)) > 0) failsd[nfail]++ }
                 if (failkind[nfail]=="flag" && failvar[nfail]=="") nfail--
             }
         } else nrcprop++
@@ -532,7 +542,29 @@ fi
 row_end_val TR12_V 0 "$v"
 EOS
     sed -e '/^  ignored=\$($/d' -e '/^    echo probe$/d' -e '/^  )$/d' "$T/cmdsubval.sh" > "$T/shellval.sh"
-    for f in bad:FAIL good:PASS noexit:FAIL rcprop:FAIL redirdiscard:FAIL cmdsubval:FAIL shellval:PASS; do
+    # F9 (Q-1411, Fable sweep_gate2 F4) -- F3's row with its flag named `rc`, the row_end argument: the
+    # flag is set inside the subshell and `rc=$?` overwrites it. Must FAIL.
+    sed 's/fails/rc/g' "$T/noexit.sh" > "$T/subrc.sh"
+    # F10 -- a one-line subshell `( [ ... ] || rc=1 ); rc=$?` in the row's shell. Must FAIL.
+    cat > "$T/onelinerc.sh" <<'EOS'
+row_begin c_x
+while read -r line; do echo "$line"; done < <(grep -o '"x": {[^}]*}' "$A") | tee "$W/x.tsv" >>"$RAW"
+n=$(grep -c . "$W/x.tsv")
+( [ "$n" -eq "$N_PAIRS" ] || rc=1 ); rc=$?
+row_end TR12_X $rc
+EOS
+    # F11 -- the same check in the row's own shell after the subshell (the a0_build / c_v3_join shape). Must PASS.
+    cat > "$T/shellrc.sh" <<'EOS'
+row_begin c_x
+(
+  echo "k	v"
+  while read -r line; do echo "$line"; done < <(grep -o '"x": {[^}]*}' "$A") | tee "$W/x.tsv"
+) >>"$RAW" 2>&1; rc=$?
+n=$(grep -c . "$W/x.tsv")
+[ "$n" -eq "$N_PAIRS" ] || { echo "X_FAIL	emitted $n rows" >>"$RAW"; rc=1; }
+row_end TR12_X $rc
+EOS
+    for f in bad:FAIL good:PASS noexit:FAIL rcprop:FAIL redirdiscard:FAIL cmdsubval:FAIL shellval:PASS subrc:FAIL onelinerc:FAIL shellrc:PASS; do
         n=${f%%:*}; want=${f##*:}
         got=$("$0" --battery "$T/$n.sh" --strict 2>&1 | grep -E '^ROW_ASSERTION=' | tail -1)
         if [ "$got" = "ROW_ASSERTION=$want" ]; then echo "SELFTEST	$n	ok ($want)"

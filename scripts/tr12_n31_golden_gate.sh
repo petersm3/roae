@@ -191,9 +191,13 @@ gfile(){
 }
 
 # field FILE KEY -> first whitespace-separated value after KEY at line start (tab-separated rows)
-field(){ awk -v k="$2" '$1==k {for(i=2;i<=NF;i++) if($i!=""){print $i; exit}}' "$1"; }
 # kvfield FILE KEY -> value of a `key=value` line (a0_anchor.txt is written in that shape)
-kvfield(){ sed -n "s/^$2=//p" "$1" | head -1; }
+# Q-1411 (Fable sweep_gate2 F6): a key on MORE THAN ONE line is a contradiction, never "the first one
+# wins" (the project rule at tr12_repro_gate.sh and a2_slot_verdict_gate.sh, and this file's own KW
+# record). Both took the first line: `N_total=<right>` then `N_total=12345` read `[ok]`. A repeated key
+# now yields `<n-lines-carry-KEY>`, which equals no pinned value, so the check reads WRONG.
+field(){ awk -v k="$2" '$1==k {n++; if (n==1) for(i=2;i<=NF;i++) if($i!=""){v=$i; break}} END{ if (n==1) print v; else if (n>1) print "<" n "-lines-carry-" k ">" }' "$1"; }
+kvfield(){ awk -v k="$2" 'index($0, k "=")==1 {n++; if (n==1) v=substr($0, length(k)+2)} END{ if (n==1) print v; else if (n>1) print "<" n "-lines-carry-" k ">" }' "$1"; }
 
 # want_field ROW FILE KEY EXPECTED LABEL
 want_field(){

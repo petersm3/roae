@@ -15176,3 +15176,19 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`); built in
   Claude Opus 5.5 lanes (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) found Q-1312 and reviewed the first
   draft; it has not reviewed this change as built.
+
+## 2026-12-24 — seven gate weak spots fixed (published consistency, CLI metadata, row assertion, n=31 golden)
+
+- **Published consistency (CX-37M-J).** G4 prints how many ledger entries carry a Documents field (34 of 669) and
+  fails below 30; it reads a suffixed id whole. G2's four known commands are pinned by name, so a new one cannot hide
+  behind a cured one. G16 counts every spelling of an abbreviated magnitude after `=`. G10 fails when it reads fewer
+  than 10 reports or cannot read one.
+- **CLI metadata (CX-37M-J).** A required operand must be the flag's own; only an optional one may be the parser's
+  positional. The arity control runs once per document.
+- **Row assertion and n=31 golden (CX-37M-J).** A failure flag set inside a subshell no longer counts as reaching the
+  row's status. A golden key written on two lines reads WRONG, not the first value.
+- **Tests.** `TestQ1411GateBodySweep2` is new; it fails on the parent tree. Two tests that pinned G2's count move
+  with it.
+- No line cited elsewhere moves. No canonical sha, count, verdict or theorem changed. Found and given fixes by
+  Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

@@ -21,7 +21,8 @@
 #       optional, `X...` / `[X ...]` / `…` unbounded. Its (min, max) must lie inside the
 #       declaration's: store_true/store_false/store_const/count 0..0, plain 1..1, nargs=k k..k,
 #       `?` 0..1, `+` 1..inf, `*` 0..inf — plus the parser's positionals, since a grammar may
-#       render one after the flag (`--fiber-sweep [solutions.bin]`). A BARE `--flag` with no operand is a name reference
+#       render one after the flag (`--fiber-sweep [solutions.bin]`); only as an OPTIONAL operand: the
+#       required count must fit the flag's own maximum (Q-1411). A BARE `--flag` with no operand is a name reference
 #       (error tables, memory tables) and is not an arity claim.
 #   CHOICES. An operand written `a|b|c` is a choice list. At a definition site it must EQUAL the
 #       declared `choices=`; in a synopsis or example command line (`python3 <file> …` inside a
@@ -42,10 +43,11 @@
 #       compared. A literal equal to the default of a POSITIONAL of the same parser is accepted
 #       (VERIFY.md states verify.py's `path` default inside flag rows).
 #
-# POSITIVE CONTROL, EVERY RUN. After judging the real docs the checker is re-run on three in-memory
+# POSITIVE CONTROL, EVERY RUN. After judging the real docs the checker is re-run on in-memory
 # mutants of them — one compared default changed, one compared choice list with an alternative
-# renamed, one store_true definition given an operand — and each must be reported naming its flag.
-# A checker that cannot see those three edits would print [ok] over any doc; that is an ERROR.
+# renamed, and, in EACH doc of the pairs, one store_true definition given an operand (Q-1411) — and
+# each must be reported naming its flag. A checker that cannot see those edits would print [ok]
+# over any doc; that is an ERROR.
 #
 # FLOORS (measured 2026-10-02, set below the measurement so a broken extractor ERRORs rather than
 # passing on less): declarations, definition sites, and the defaults, choice lists and grammars
@@ -418,7 +420,11 @@ def check_pair(code_path, doc_text, decls, stats, findings, records):
             ds = decls[f]
             if definition and (hi > 0 or lo > 0):
                 stats["arity"] += 1
-                if not any(d["lo"] <= lo and hi <= d["hi"] + d["pos_hi"] for d in ds):
+                # Q-1411 (Fable sweep_gate2 F3): the operands the doc shows as REQUIRED must all be the
+                # flag's own (lo <= the flag's max); only an optional one may be the parser's positional.
+                # `lo` was left unbounded above, so on verify.py (49 of 52 flags share a parser with the
+                # `path` positional) `--nuclear-selftest N` passed for a store_true flag.
+                if not any(d["lo"] <= lo <= d["hi"] and hi <= d["hi"] + d["pos_hi"] for d in ds):
                     d = ds[0]
                     findings.append("ARITY %s %s: the doc shows %s argument(s); the declaration (%s) takes %s (declared %s:%d)"
                                     % (where, f, fmt_range(lo, hi), descr_nargs(d), fmt_range(d["lo"], d["hi"]),
@@ -625,7 +631,7 @@ if os.environ.get("CLIDECL_DEBUG"):
         for r in records[k]: out("DEBUG", k, *r)
 
 # ---- positive control: three in-memory mutants must each be reported -------------------------
-def mutate_and_check(kind):
+def mutate_and_check(kind, only=None):
     docs = {d: open(d, encoding="utf-8").read() for _, d in pairs}
     if kind == "default":
         cands = [r for r in records["default"] if to_num(r[4]) is not None]
@@ -654,31 +660,51 @@ def mutate_and_check(kind):
     else:
         L = None
         for code, doc in pairs:
+            if only is not None and (code, doc) != only:
+                continue
             decls = extract_decls(code)
             LL = docs[doc].split("\n")
-            for k, ln in enumerate(LL):
-                m = re.match(r"\|\s*`(--[a-z0-9][a-z0-9-]*)`\s*\|", ln)
-                if m and m.group(1) in decls and decls[m.group(1)][0]["action"] == "store_true":
-                    LL[k] = ln.replace("`%s`" % m.group(1), "`%s N`" % m.group(1), 1)
+            # Q-1411: a store_true definition is given one operand. A doc with no bare store_true row
+            # (VERIFY.md has one) falls back to the first bare row of a flag with a finite maximum, given
+            # one REQUIRED operand more than that maximum -- the same hole, so the control never lapses
+            # because the one store_true row was edited.
+            for want_st in (True, False):
+                for k, ln in enumerate(LL):
+                    m = re.match(r"\|\s*`(--[a-z0-9][a-z0-9-]*)`\s*\|", ln)
+                    if not (m and m.group(1) in decls):
+                        continue
+                    ds_ = decls[m.group(1)]
+                    if want_st and ds_[0]["action"] != "store_true":
+                        continue
+                    top = max(x["hi"] for x in ds_)
+                    if top == INF:
+                        continue
+                    LL[k] = ln.replace("`%s`" % m.group(1), "`%s%s`" % (m.group(1), " N" * (top + 1)), 1)
                     flag, L = m.group(1), LL
                     break
+                if L: break
             if L: break
-        if not L: return None, "no store_true table definition found"
+        if not L: return None, "no bare table definition of a flag with a finite arity found"
     docs[doc] = "\n".join(L)
     _, f2, _, e2 = run(pairs, docs)
     hit = [x for x in f2 if (" %s:" % flag) in x and x.split(": ", 1)[1].startswith(kind.upper())]
     return (flag, hit), None
 
 ctrl_bad = []
-for kind in ("default", "choices", "arity"):
-    res, why = mutate_and_check(kind)
+# Q-1411 (Fable sweep_gate2 F3): the arity control takes ONE MUTANT PER FILE. A single mutant picked
+# from the first file with a store_true table row (solve.py's `--pairs`, a parser with no positional)
+# passed while the same edit on verify.py, whose flags share a parser with `path`, was invisible.
+# Each pair's own store_true definition must now be reported, so a file out of the leg's reach is an ERROR.
+for kind, only in [("default", None), ("choices", None)] + [("arity", pr) for pr in pairs]:
+    res, why = mutate_and_check(kind, only)
+    where = "" if only is None else " (%s)" % only[1]
     if res is None:
-        ctrl_bad.append("%s control could not be built: %s" % (kind, why)); continue
+        ctrl_bad.append("%s control%s could not be built: %s" % (kind, where, why)); continue
     flag, hit = res
     if not hit:
-        ctrl_bad.append("the %s mutant of %s was NOT reported" % (kind, flag))
+        ctrl_bad.append("the %s mutant of %s%s was NOT reported" % (kind, flag, where))
     else:
-        out("CONTROL %s mutant of %s reported" % (kind, flag))
+        out("CONTROL %s mutant of %s%s reported" % (kind, flag, where))
 if ctrl_bad:
     for x in ctrl_bad: out("ERROR positive control:", x)
     sys.exit(0)

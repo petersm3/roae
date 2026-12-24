@@ -50324,3 +50324,57 @@ mutants, listed before any was run, each fail at least one.
 
 Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5).
 OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-J — seven weak spots in four gates, fixed: G4 read 34 of 669 ledger entries and passed with none, G2 was pinned by a count, the CLI arity leg admitted a required operand, the row gate credited a flag that never left its subshell, G16 knew one spelling, the n=31 golden gate took the first of a repeated key, and G10 passed over no reports
+
+**2026-12-24.** **Source.** Claude Fable 5.2 read the parts of the gate scripts its first gate sweep had not read, at
+commit `97c1aa71`, and ran each finding beside a control (sweep_gate2, F1-F7, all graded p2). None of them shows the
+tree wrong: every verdict at the tip is unchanged. This entry fixes all seven with Fable's fixes. No published
+number, count, canonical sha, verdict or theorem changes.
+
+- **F1. G4 read only the entries with a Documents field, said "every file", and passed with none.**
+  `scripts/gate_published_consistency.sh` G4 checks that each file named in a correction's `- **Documents:**` field
+  carries the correction's id. It skips an entry with no such field. Measured at `97c1aa71`: 669 entries, 34 with the
+  field (CX-01 to CX-35). It printed no count, so with the field re-spelled in every entry it printed `[ok]` over
+  nothing. It also read the id only to its digits, so a suffixed entry such as `CX-36W-A` would be checked as `CX-36`. G4 now prints
+  `G4_ENTRIES_WITH_DOCUMENTS=<n>` and fails below a floor of 30. It reads the whole id. Its `[ok]` line says the
+  check reads the Documents field and how many entries carry it.
+- **F2. G2 was pinned by a count.** G2 lists published `--estimate-knuth` commands with no `SOLVE_THREADS`. Its pin
+  was `G2=4`, so curing one command and adding a new one in the same change gave `G2 at its pinned 4` and
+  `PASS-AT-PIN`. The four known commands are now pinned by name, as G4's misses are: `G2=0` and one
+  `G2_EXEMPT=<file>|<key>|<reason>` row each, where the key is the first 12 hex digits of sha256 over the line's
+  unpinned commands. Each row pins one hit, so a copy of a pinned command is new. A row that pins nothing is
+  reported for removal. The gate prints the key of each new hit.
+- **F3. The CLI arity leg admitted a required operand on a flag whose parser has a positional.**
+  `scripts/cli_decl_metadata_gate.sh` let a documented grammar take the flag's operands plus the parser's
+  positionals. On `verify.py`, where 49 of 52 flags share a parser with the `path` positional, `--nuclear-selftest N`
+  passed for a `store_true` flag. The operands a grammar shows as required must now fit the flag's own maximum; only
+  an optional one may be the positional (`--nuclear-selftest [solutions.bin]` still passes). The arity control, which
+  took one mutant from the first document only, now takes one in each document; a document with no bare
+  `store_true` row uses a flag of finite arity given one operand too many. DEVELOPMENT.md's row for
+  `CLI_DECL_METADATA` says so.
+- **F4. The row gate credited a flag that never left its subshell.** `scripts/row_assertion_gate.sh` counted a
+  failure flag as reaching the row's status when its name was in the `row_end` rc argument. An `rc=1` set inside
+  `( ... ); rc=$?` is overwritten by the subshell's status, and the row still read ASSERTED. A flag now counts only
+  if it was set at the row's own subshell depth, as row_end_val values already did; a flag inside a one-line
+  `( ... )` counts one level deeper. Three `--selftest` fixtures are new (`subrc` and `onelinerc` must fail,
+  `shellrc` must pass). The real battery's report is unchanged, row for row.
+- **F5. G16 knew one spelling of an abbreviated magnitude.** It counted `= d.ddd×10` only. `=7.5706×10⁴¹`,
+  `= 7.5706 × 10⁴¹`, `= 7.5706e41`, `= ~7.5706×10⁴¹`, `= 7.5706·10⁴¹`, `= **7.5706×10⁴¹**` and `= 757×10³⁹` all
+  passed. The pattern now counts all eight. `≈ 7.5706×10⁴¹` and a full integer after `=` still count zero.
+- **F6. The n=31 golden gate took the first of a repeated key.** `scripts/tr12_n31_golden_gate.sh` read a golden's
+  key from its first line, so `N_total=<right>` followed by `N_total=12345` read `[ok]`. A key on more than one
+  line now reads `<n-lines-carry-KEY>`, which matches no pinned value, so the check reads WRONG. The gate is dormant
+  at the tip (no n=31 golden exists).
+- **F7. G10 passed over no reports.** G10 looped over `reports/TR*.md` and skipped what it could not read, so with no
+  match it printed `[ok]`. An unreadable report is now a finding, and fewer than 10 reports read is a FAIL (12 match
+  today). Its `[ok]` line names how many reports it read.
+- **Tests.** `TestQ1411GateBodySweep2` is new (20 tests). Each plants the input the parent gets wrong, checks the
+  plant reached its site, and runs a copy of the gate with the fix taken out, which must pass the plant. Two tests
+  that pinned the count move with F2: `TestBatchFV2G3a` (`G2=0`, `G2 at its pinned 0`) and
+  `TestQ887G2PopulationAndGrepRc` (the BASE form reports the named rows as no longer hit).
+
+Not done here: Fable's note that G8's range pattern misses an en dash (not probed), and the two neighbours of F4 it
+noted and did not count (the rc argument is matched as a substring; a flag set in the row's shell before a later
+`rc=$?` is overwritten too). The editorial question of whether entries after CX-35 should carry a Documents field is
+not settled here.
