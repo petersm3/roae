@@ -1057,3 +1057,60 @@ reversal.
   typed in); the pair lists 1, 2, 13 and 13, 14 are not orbit unions and not rungs. Same author as the
   enumerator: not an independent party. The proofs do not rely on how the kernel evaluates, but the cost
   does.
+
+## RungAnchors10.lean.optin (2026-12-22): the n = 10 rung count, opt-in
+
+`RungAnchors10.lean.optin` proves the n = 10 rung count with the kernel: `rung10_card` says there is a
+duplicate-free list of length 123,677,568 whose members are exactly the orderings of the 22 hexagrams 63, 0
+and those of pairs 3, 7, 11, 4, 6, 21, 5, 8, 26, 31 that satisfy C1, C4, C2 and C5 with budget (1,6,0,3,0).
+The statement has the form of `rung9_card` in `RungAnchors.lean`.
+
+- **It is opt-in and is not one of the seventeen modules.** It imports `RungAnchors.lean`; the modules import
+  nothing and `verify_all.sh` checks each one alone. Its name does not end in `.lean`, so no `lean/*.lean`
+  loop reads it; the Lean phase of `verify_all.sh`, `LEAN_FILES=17` and the census totals above are
+  unchanged.
+- **The statement is written with the definitions of `RungAnchors.lean` and one local constant; nothing is
+  copied.** The pair list `pl10` and the predicates are that module's. The budget is the constant `b010` of
+  the new file, the list [1, 6, 0, 3, 0]; `deriveB0_rung10_b010` restates `deriveB0_rung10`, so it is the
+  budget the first-completion search gives. The proof uses that module's counter `cntValid` and its
+  `valid_card`, which turns a value of the counter into a cardinality.
+- **A second counter makes it affordable, and it is proved equal to the first.** The counter of
+  `RungAnchors.lean` places one hexagram per step and needs about 31 GB at this rung. The new file defines
+  `cntQ`, which places one whole pair per step in either orientation, and proves `cntZ_pairs` and
+  `cntValid_eq_cntQ`: on any list of pairs with no repeated hexagram whose members are each other's
+  `partner`, the two counters give the same number. These are structural proofs, not computations. The
+  kernel then evaluates `cntQ` at n = 10 (`rung10_cntQ`, `decide +kernel`). `rung6_cntQ`, `rung7_cntQ` and
+  `rung9_cntQ` evaluate it at the smaller rungs, with the counts of `RungAnchors.lean`.
+- **Run it with `bash scripts/rung10_kernel_run.sh`** from the repository root. The script checks the
+  toolchain pin and the free memory, checks that `RungAnchors.lean` and `AxiomCensus.lean.in` are the texts
+  the file was checked against (pinned sha256s) and compiles the first, compiles the opt-in file against it
+  with warnings as errors, and compares the output with the 22 expected `#print axioms` lines. It then has
+  Lean compare 28 pinned statements and definitions with the compiled ones, expression against expression,
+  so a changed budget, pair list or hypothesis fails even if the file still compiles. Pinned are every
+  theorem of the file (22) and every definition (6: 4 by value, and the 2 made by pattern matching by their
+  unfolding equations). Two expressions are equal here if they are the same up to bound-variable names once
+  the auxiliary constants of each `match` are replaced by their definitions, annotations are dropped and
+  beta-redexes are reduced; no other constant is unfolded. The
+  same leg counts every constant of the compiled module, internal names included (60), and requires that
+  none is an axiom. Last it runs `AxiomCensus.lean.in` over the file's 36 non-internal constants. The last
+  line is `RUNG10_KERNEL=PASS count=123677568 …` (exit 0), `RUNG10_KERNEL=FAIL leg=…` (exit 1) or
+  `RUNG10_KERNEL=SKIP reason=…` (exit 2: no `lean` found, or under 8 GB available). A skip is not a pass.
+  A work directory given on the command line must be new, empty, or one an earlier run of these scripts
+  made, and its path must not hold a colon; nothing is removed from any other directory.
+- **Trust base.** No `native_decide`, no `sorry`, no `axiom`. The 22 reports: 3 with no axioms, 9
+  `[propext]`, 3 `[propext, Quot.sound]` and 7 `[propext, Classical.choice, Quot.sound]`. `rung10_cntQ`, the
+  kernel's evaluation, reports `[propext]`; `rung10_card` reports all three. Census: 36 non-internal
+  constants, 0 outside the three standard axioms. Compiler-generated internal names are not census roots;
+  they are covered only as dependencies of the roots. The STATEMENTS leg also counts every constant of the
+  module, internal names included, and requires that none is an axiom.
+- **Cost (measured 2026-12-22, Lean 4.31.0, x86-64, 8 cores, 62 GB).** The opt-in file: about 35 seconds and
+  4.9 GB resident. `RungAnchors.lean` before it: about 2 minutes and 5.8 GB. The counter of `RungAnchors.lean`
+  evaluated directly at n = 10 gives the same number in about 3 minutes and 31.2 GB on the same host.
+- **Scope.** The SCOPE section of `RungAnchors.lean` applies (between-pair `c2ok`; which orbits make the rung
+  and the King Wen sequence are typed in). C5 with a budget that totals n implies C2, so this count does not
+  test C2 on its own. Nothing here is about `solve.c` or the SAT encoding: no theorem in this directory
+  connects these predicates to either program. The CNF that `sat.py` emits for this rung already had a
+  certified model count of 123,677,568 (`CLAIM_TO_ARTIFACT.md` row 20; row 18 says what the step from the
+  CNF to these orderings rests on). This is a further route to the same number by the same author, with no
+  SAT encoding and no symmetry quotient involved. The proofs do not rely on how the kernel evaluates, but
+  the cost does.
