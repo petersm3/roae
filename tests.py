@@ -35467,6 +35467,295 @@ class TestTr8PreregConformanceQ932(unittest.TestCase):
 # end class TestTr8PreregConformanceQ932 (batch 36, Q-932, CX-279)
 
 
+class TestSourceStringsAndCLI2SweepFixes(unittest.TestCase):
+    """Fable's sweep of solve.c's comments and printed strings (items 1-3 and 5-11 of twelve) and of the --kc-*,
+    --f1-*, --merge and --estimate-knuth sections of SOLVE_C_CLI.md (P1-1, P2-1 to P2-7), CX below: exact pins for
+    that change, and nothing more. Files are read as bytes and decoded as UTF-8 with no newline conversion. The
+    tests.py anchor is read as the class attribute it is (TestQ317CascadeSequenceSets.P1_START), so this class's own
+    text cannot match it. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so a
+    renumbering of the id at push time needs only the constants changed.
+    What is asserted:
+    (1) LINES: each new line occurs exactly once in its file as a whole line, and solve.c and SOLVE_C_CLI.md have
+        the line counts of the parent (no line was added or removed, so no solve.c:N citation moved);
+    (2) SPANS: each new span inside a longer line occurs exactly once;
+    (3) ABSENT: each old phrase occurs zero times in its file;
+    (4) ANCHOR: TestQ317CascadeSequenceSets.P1_START is the new banner line, and that line is in solve.c once;
+    (5) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
+        to the next "\\n## " (or the end of the file) with the pinned sha256.
+    In memory it applies neighbour mutants (each must be reported, and each must first find the text it changes) and
+    controls (none may be reported).
+    NOT asserted: that any sentence is true (the lane measured every exit code on a build of the parent); what the
+    binary prints at run time; how a page renders; any other line or file.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37L-V", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    SC = "solve.c"
+    CLI = "documentation/SOLVE_C_CLI.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    NLINES = {SC: 56688, CLI: 4238}   # "\n"-split lengths at the parent (56,687 and 4,237 lines + the final newline)
+    LINES = (   # (file, finding, whole line that occurs once)
+        (SC, "3", " * STATUS is EXHAUSTED (DFS finished), BUDGETED (hit the per-sub-branch node budget) or"),
+        (SC, "3", " * INTERRUPTED (signal or time limit). On restart EXHAUSTED cells are skipped, BUDGETED cells"),
+        (SC, "3", " * are skipped only if their stored budget is at least the current one, and INTERRUPTED cells"),
+        (SC, "3", " * are re-executed (a legacy COMPLETE line counts as BUDGETED at an unknown budget)."),
+        (SC, "9", " * commit 585880f). Current reference shas: CANONICAL_HASHES.md. See HISTORY.md Day 8."),
+        (SC, "8", " *       Reproducible source for the --analyze figures quoted in HISTORY.md and"),
+        (SC, "8", " *       SOLVE_SUMMARY.md (other figures there come from other modes and tools)."),
+        (SC, "2", " * Graceful shutdown: SIGTERM/SIGINT handled via sigaction. Each thread stops at its next"),
+        (SC, "2", " * node, writes its partial sub_*.bin as INTERRUPTED, and main reports and exits WITHOUT the"),
+        (SC, "2", " * final merge (Q-881; SOLVE_MERGE_ALLOW_INCOMPLETE=1 merges the partial set). Spot eviction takes "
+                  "this path."),
+        (SC, "3", " * Resume: reads checkpoint.txt on startup; see CHECKPOINTING AND RESUME above for which cells are "
+                  "skipped."),
+        (SC, "10", " * Companion docs (in documentation/ unless a path is given):"),
+        (SC, "3", ' * Format: "Sub-branch <EXHAUSTED|BUDGETED|INTERRUPTED> (thread T, pair1 P1 orient1 O1 pair2 P2 '
+                  'orient2 O2): ..."'),
+        (SC, "1", " *       unresumable pass far longer than a Spot MTBE of ~15 h; chunking turns"),
+        (SC, "1", " * WHY. The full-31 --kc-scan is a single unresumable pass, far longer than a"),
+        (SC, "6", '        printf("  --estimate-knuth <probes>  Knuth tree-size estimate (whole tree or one branch)\\n");'),
+        (SC, "7", '        printf("  --list-branches            list the valid first-level branches and their status\\n");'),
+        (SC, "5", '        printf("PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19\\n");'),
+        (SC, "5", '            printf("\\nTHEOREM PROVED: within the shift-pattern subspace, for every valid branch, '
+                  'exactly one pair sequence\\n");'),
+        (SC, "11", '        printf("Locked positions (in this run\'s C3-valid solutions only; not a property of the '
+                   'space): %d/32\\n\\n", locked_count);'),
+        (SC, "11", '    printf("Locked positions (in this run\'s C3-valid solutions only; not a property of the '
+                   'space): %d/32\\n\\n", locked_count);'),
+        (CLI, "P2-6", "solve --f1c5-sidecar-retrofit DIR [DIR ...] [K]         # regenerate catalog layer-stats sidecars"),
+        (CLI, "P2-6", "solve --f1c5-sidecar-retrofit DIR [DIR ...] [K]"),
+        (CLI, "P2-1", "`solve --kc-scan F G /dev/null --kc-raw --kc-layers $k $((k+1))` per k (above n=13 the scan is"),
+        (CLI, "P2-1", "refused without `--kc-raw`). Chunks are a Spot workload; the merge is short, uncheckpointable "
+                      "and reads both ladders, so"),
+        (CLI, "P2-5", "externally in `SOLVE_TEMP_DIR` (the current directory when unset). External sort writes"),
+        (CLI, "P1-1", "> relative to `_merged_/` and is therefore dangling. The merge that follows does not skip a"),
+        (CLI, "P1-1", "> dangling link: its shard scan refuses a `sub_*.bin` it cannot size or read (`ERROR: merge"),
+        (CLI, "P1-1", "> input … exists but cannot be read or sized`,"),
+        (CLI, "P1-1", "> `MERGE_SHARD=UNREADABLE`, exit **20**, solve.c:47545), and no `solutions.bin` is written. When two"),
+        (CLI, "P1-1", "> layers hold the same shard name the run stops earlier, at the second link (`ERROR: symlink …`, exit 20)."),
+        (CLI, "P1-1", "> The identical tree under an absolute root merges normally and writes `solutions.bin`. `realpath()`-ing"),
+        (CLI, "P1-1", "> the root inside `solve.c` is an open code change."),
+        (CLI, "5", "Cascade determinism. The binary's own banner (`PROOF ATTEMPT`, solve.c:48166) is"),
+        (CLI, "5", "`PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19`: for each valid branch it"),
+        (CLI, "P2-7", "**Exit 0 PASS / 1 FAIL**. `KC_ORACLE=ERROR` exits **2** when nothing was streamed (a usage "
+                      "error, no input file, or an f ladder that does not open) and **1** when a stream was opened "
+                      "and could not be read through."),
+    )
+    SPANS = (   # (file, finding, a span inside a longer line that occurs once)
+        (SC, "1", "atlas. Makes the multi-day full-31 scan"),
+        (CLI, "P2-6", "was not built with.)* The header's `n`, `k`, `start_exit` and `pl_hash` must equal the "
+                      "manifest's too; a difference is `F1C5_SIDECAR_RETROFIT_LAYER=IDENTITY-MISMATCH`, the layer is "
+                      "not counted and the exit is 2. A directory whose name is an integer 0..31 must be written "
+                      "`./NAME`; given bare it is refused with exit 2. *(2026-10-03, Q-418:"),
+        (CLI, "P2-3", "\nExits 0 on a completed estimate. Exits **1**, with a stderr message and no "
+                      "`ESTIMATE_KNUTH_ARGS` line, when `<N_probes>` is missing, when the prefix is not a whole number "
+                      "of `<p> <o>` pairs or has more than 28, and when the stack limit is finite and under 16 MB "
+                      "(`ulimit -s 16384` is enough; the default 8 MB is refused). The thread count is capped at 256 "
+                      "and is 1 when `<N_probes>` is smaller than it. Reuses the same C1–C5 constraints"),
+        (CLI, "P2-4", "never touches `--selftest` or the enum. Exits 0. A missing `<depth>` or `<seed>` prints the "
+                      "usage line and exits **1**, with no token. A `<seed>` of 0 runs as `0x9E3779B97F4A7C15`. "
+                      "*(2026-09-27, Q-852:"),
+        (CLI, "P2-2", "(`\"not-emitted\"` only in an atlas written before `--kc-raw` became mandatory above n=13; see "
+                      "`marginals_raw` under the `frames` object) |"),
+        (CLI, "P2-2", "`kernel_marginals_eq_cls_raw` is `\"not-emitted\"` in an atlas that has no raw frame, which "
+                      "`--kc-scan` and `--kc-scan-merge` no longer write |"),
+        (CLI, "P2-2", "(`\"not-emitted\"` in an atlas that has no raw frame, which `--kc-scan` and `--kc-scan-merge` "
+                      "no longer write), all refusing,"),
+        (CLI, "P2-5", "\nIt takes no arguments: any argument is refused with exit **2** and a `MERGE_ARGS=REFUSED` "
+                      "line, and nothing is read. A directory with no non-empty `sub_*.bin` prints "
+                      "`No sub_*.bin files found.` and exits **1**. By default uses in-memory merge when the records "
+                      "need at most 80 % of physical RAM; otherwise it sorts\n"),
+    )
+    ABSENT = (   # (file, old phrase that occurs nowhere in it)
+        (SC, "48-85 h"),
+        (SC, "STATUS is COMPLETE"),
+        (SC, "skips COMPLETE sub-branches"),
+        (SC, 'Format: "Sub-branch COMPLETE'),
+        (SC, "New reference shas pending"),
+        (SC, "every numerical claim in HISTORY.md"),
+        (SC, "main proceeds to the"),
+        (SC, "one directory up, in roae/"),
+        (SC, "--estimate-knuth <nodes>"),
+        (SC, "enumerate the depth-2 branch list"),
+        (SC, 'printf("PROOF: Position 2 determines'),
+        (SC, "THEOREM PROVED: For every valid branch"),
+        (SC, 'printf("Locked positions: %d/32'),
+        (CLI, "still **exited 0**"),
+        (CLI, "/dev/null --kc-layers"),
+        (CLI, "and 2 on a usage error"),
+        (CLI, "if records fit in RAM"),
+        (CLI, "without `--kc-raw`) |"),
+        (CLI, "is `\"not-emitted\"` without the raw frame"),
+        (CLI, "(`\"not-emitted\"` without the raw frame), all refusing"),
+        (CLI, "`PROOF: Position 2 determines positions 3-19`"),
+        (CLI, "solve --f1c5-sidecar-retrofit DIR [DIR ...]  "),
+        (CLI, "\nExits 0. Reuses the same"),
+    )
+    ANCHOR = 'printf("PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19\\n");'
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — solve.c's comments and printed strings stated a withdrawn scan wall,",
+         "ebc7cfc7124de98dee0b001e18cfab62c8b266151addb350b0f0543a6bb0a59c"),
+        (HIST, "## %DATE% — solve.c's comments and printed strings, and eight SOLVE_C_CLI.md passages,",
+         "fc6db09446d915f6572759a289150efc47bab99d49bea111b603cf5011831a94"),
+    )
+    OLD = (   # neighbour mutants that put a fix back: (file, a span of the new text, the old text of that span)
+        (SC, "atlas. Makes the multi-day full-31 scan", "atlas. Makes the 48-85 h full-31 scan"),
+        (SC, " *       unresumable pass far longer than a Spot MTBE", " *       48-85 h unresumable pass against a Spot MTBE"),
+        (SC, " * final merge (Q-881; SOLVE_MERGE_ALLOW_INCOMPLETE=1 merges the partial set). Spot eviction takes this path.",
+         " * final merge before exiting. Spot eviction signals trigger this path."),
+        (SC, " * Resume: reads checkpoint.txt on startup; see CHECKPOINTING AND RESUME above for which cells are skipped.",
+         " * Resume: reads checkpoint.txt on startup and skips COMPLETE sub-branches."),
+        (SC, "--estimate-knuth <probes>  Knuth", "--estimate-knuth <nodes>   Knuth"),
+        (SC, "list the valid first-level branches and their status", "enumerate the depth-2 branch list"),
+        (SC, 'printf("PROOF ATTEMPT (shift-pattern subspace only): position 2 determines', 'printf("PROOF: Position 2 determines'),
+        (SC, "THEOREM PROVED: within the shift-pattern subspace, for every", "THEOREM PROVED: For every"),
+        (SC, 'printf("Locked positions (in this run\'s C3-valid solutions only; not a property of the space): %d/32',
+         'printf("Locked positions: %d/32'),
+        (SC, " * Companion docs (in documentation/ unless a path is given):", " * Companion docs (one directory up, in roae/):"),
+        (CLI, "/dev/null --kc-raw --kc-layers", "/dev/null --kc-layers"),
+        (CLI, "**Exit 0 PASS / 1 FAIL**. `KC_ORACLE=ERROR` exits **2**", "**Exit 0 PASS / 1 FAIL**, and 2 on a usage error. `KC_ORACLE=ERROR` exits **2**"),
+        (CLI, "\nExits 0 on a completed estimate. Exits **1**,", "\nExits 0. Exits **1**,"),
+        (CLI, "exit **20**, solve.c:47545)", "exit **0**, solve.c:47545)"),
+        (CLI, "DIR [DIR ...] [K]         # regenerate", "DIR [DIR ...]             # regenerate"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.SC, self.CLI, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        tree["P1_START"] = getattr(globals()["TestQ317CascadeSequenceSets"], "P1_START", "")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, n in sorted(self.NLINES.items()):
+            if len(tree[rel].split("\n")) != n:
+                P.append("NLINES %s has %d lines, not %d" % (rel, len(tree[rel].split("\n")), n))
+        for rel, tag, line in self.LINES:
+            k = ("\n" + tree[rel] + "\n").count("\n" + line + "\n")
+            if k != 1:
+                P.append("LINE %s %s occurs %d time(s): %r" % (tag, rel, k, line[:60]))
+        for rel, tag, span in self.SPANS:
+            k = tree[rel].count(span)
+            if k != 1:
+                P.append("SPAN %s %s occurs %d time(s): %r" % (tag, rel, k, span[:60]))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        if tree["P1_START"] != self.ANCHOR:
+            P.append("ANCHOR TestQ317CascadeSequenceSets.P1_START is %r" % tree["P1_START"][:80])
+        if tree[self.SC].count("\n        " + self.ANCHOR + "\n") != 1:
+            P.append("ANCHOR the banner line is not in solve.c once")
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.OLD, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        for k, (rel, tag, line) in enumerate(self.LINES, 1):     # each pinned line changed at its end
+            M.append(("L%02d" % k, lambda t, rel=rel, line=line: self._rep(t, rel, "\n" + line + "\n", "\n" + line + " x\n")))
+        for k, (rel, tag, span) in enumerate(self.SPANS, 1):
+            M.append(("S%02d" % k, lambda t, rel=rel, span=span: self._rep(t, rel, span, span[:len(span) // 2] + "X" + span[len(span) // 2:])))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("A%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+        M.append(("N01", lambda t: self._rep(t, self.SC, "\n * Companion docs (in documentation/ unless a path is given):\n",
+                                             "\n * Companion docs (in documentation/ unless a path is given):\n *\n")))
+        M.append(("N02", lambda t: self._rep(t, self.CLI, "\n> the root inside `solve.c` is an open code change.\n", "\n")))
+        M.append(("P01", lambda t: t.__setitem__("P1_START", 'printf("PROOF: Position 2 determines positions 3-19\\n");')))
+        M.append(("P02", lambda t: self._rep(t, self.SC, "\n        " + self.ANCHOR + "\n", "\n    " + self.ANCHOR + "\n")))
+
+        def x01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "(`MERGE_SHARD=UNREADABLE`, exit 20)", "(`MERGE_SHARD=UNREADABLE`, exit 2)", i)
+        M.append(("X01", x01))
+
+        def x02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("X02", x02))
+
+        def x03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("X03", x03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "fails with exit 20, not silently", "fails with exit 2, not silently", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCCLI2_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        for name, fn in (
+                ("C01", lambda t: self._rep(t, self.SC, "Chunking is a LOOP-BOUND restriction",
+                                            "Chunking  is a LOOP-BOUND restriction")),
+                ("C02", lambda t: self._rep(t, self.CLI, "> *(Added 2026-09-01.)*", "> *(Added  2026-09-01.)*")),
+                ("C03", lambda t: t.__setitem__(self.LEDGER, "x" + t[self.LEDGER])),
+                ("C04", lambda t: self._rep(t, self.CLI, "chunks named `temp_sorted_*.bin`",
+                                            "chunks  named `temp_sorted_*.bin`")),
+                ("C05", lambda t: t.__setitem__(self.HIST, "x" + t[self.HIST]))):
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "control %s changed nothing" % name)
+            self.assertEqual(self._problems(t), [], "control %s is reported" % name)
+
+# end class TestSourceStringsAndCLI2SweepFixes
+
+
 class TestQ317CascadeSequenceSets(unittest.TestCase):
     """Batch 36, Q-317 (Codex A04): --prove-cascade's two unique-sequence sets are sized to their domain.
 
@@ -35490,7 +35779,7 @@ class TestQ317CascadeSequenceSets(unittest.TestCase):
     ROAE_TESTS_SOLVE_SRC names another source for the pre-fix runs; nothing in the harness sets it.
     """
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    P1_START = 'printf("PROOF: Position 2 determines positions 3-19\\n");'
+    P1_START = 'printf("PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19\\n");'
     P1_END = "/* Print Phase 1 results in branch order"
     P2_START = "/* Re-run the binary path enumeration to collect the multiple sequences */"
     P2_END = "if (n_multi <= 1) continue;"

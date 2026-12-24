@@ -49629,3 +49629,100 @@ its HISTORY.md section. The pins of CX-37L-T's own entry and section are unchang
 
 Developed with AI assistance (Claude, Anthropic). Built in a Claude Opus 5.5 lane (claude-opus-5-5) under the
 two-commit rule for dated notes. OpenAI Codex has not reviewed this change.
+
+## CX-37L-V — solve.c's comments and printed strings stated a withdrawn scan wall, a merge after a signal that no longer happens and a checkpoint status no writer emits, and printed an unscoped cascade banner and an unscoped locked-position count; eight SOLVE_C_CLI.md passages gave wrong exit codes, a refused command or a mode that no longer exists (solve.c; documentation/SOLVE_C_CLI.md; tests.py)
+
+**2026-12-24.** **Source.** Two read-only sweeps by Claude Fable 5.2 at commit `97c1aa71`. The first read the comments
+and printed strings of solve.c and verify.c against the code and the ledger and listed twelve findings (1-12). It was
+a partial sweep: most block comments of solve.c between lines 430 and 40300 were not read. verify.c gave no finding.
+The second read the `--kc-*`, `--f1-*`, `--merge` and `--estimate-knuth` sections of SOLVE_C_CLI.md against solve.c
+and listed eight (P1-1 and P2-1 to P2-7). Fable gave the new wording for each. It is used here as given, with the
+exceptions said below. No backlog row named these places. Line numbers are those of commit `97c1aa71`. No line is
+added to or removed from solve.c or SOLVE_C_CLI.md.
+
+**What was published, and what it says now (solve.c).**
+- **Item 1. Lines 19687, 25283 and 29987.** Three comments gave the full-31 scan a wall of "48-85 h".
+  WITHDRAWN_FIGURES.tsv registers that figure as withdrawn with no replacement, and the 2026-09-05 entry corrected
+  seven other places, not these. They now say "multi-day" (19687) and "far longer than a Spot MTBE of ~15 h" (25283,
+  29987).
+- **Item 2. Lines 298-300.** The header said that after SIGTERM or SIGINT "main proceeds to the final merge before
+  exiting". Since Q-881 a stopped run is not merged (line 50417 prints that the merge is skipped; lines 50449 and
+  50530 guard both merge paths), as the same header says at lines 146-147. The lines now say that each thread stops at
+  its next node, writes its partial `sub_*.bin` as INTERRUPTED, and main exits without the final merge unless
+  `SOLVE_MERGE_ALLOW_INCOMPLETE=1`.
+- **Item 3. Lines 125-128, 302 and 1838.** The header described checkpoint lines as COMPLETE or INTERRUPTED and said
+  only COMPLETE cells are skipped on restart. The writers print EXHAUSTED, BUDGETED or INTERRUPTED; the loader's own
+  comment says no writer emits COMPLETE and treats a legacy COMPLETE line as BUDGETED at an unknown budget, which is
+  re-walked. The lines now give the three statuses and the skip rule for each.
+- **Item 5. Line 48166 and line 48320.** `--prove-cascade` printed `PROOF: Position 2 determines positions 3-19`. The
+  result is scoped to the shift-pattern subspace (SOLVE.md; SOLVE_SUMMARY.md), as the closing verdict already says.
+  The banner is now `PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19`, and the
+  unreachable all-proved line reads `THEOREM PROVED: within the shift-pattern subspace, for every valid branch, …`.
+  Fable asked for the words to be inserted after `THEOREM PROVED: `; the next word is lower-cased so the sentence
+  reads on. SOLVE_C_CLI.md line 3011 quotes the banner and now quotes the new one; because the citation gate reads at
+  most 80 characters of one code span, the citation of `solve.c` line 48166 (at `97c1aa71`) moves to line 3010,
+  beside `PROOF ATTEMPT`. The tests.py anchor that finds the block by its banner
+  (`TestQ317CascadeSequenceSets.P1_START`) names the new banner.
+- **Items 6 and 7. Lines 40372-40373 (`--help`).** `--estimate-knuth <nodes>` is now `<probes>`: the argument is a
+  probe count. `--list-branches` "enumerate the depth-2 branch list" now reads "list the valid first-level branches
+  and their status".
+- **Item 8. Lines 219-220.** `--analyze` was "Reproducible source for every numerical claim in HISTORY.md and
+  SOLVE_SUMMARY.md". It is now the source "for the --analyze figures quoted" there; other figures come from other
+  modes and tools.
+- **Item 9. Line 140.** "New reference shas pending" now reads "Current reference shas: CANONICAL_HASHES.md".
+- **Item 10. Line 310.** "Companion docs (one directory up, in roae/)" now reads "(in documentation/ unless a path is
+  given)".
+- **Item 11. Lines 49812 and 50967.** The end-of-run summaries printed `Locked positions: N/32`, the count behind the
+  withdrawn "23 of 32 pair positions are locked" (CX-02). Both now print `Locked positions (in this run's C3-valid
+  solutions only; not a property of the space): N/32`. The per-row `LOCKED` token is unchanged.
+
+**What was published, and what it says now (SOLVE_C_CLI.md).** Each exit code below was measured on a build of commit
+`97c1aa71` before the page was changed.
+- **P1-1. Lines 2793-2799.** The `--merge-layers` warning said a relative root makes the merge print `No sub_*.bin
+  files found` and exit 0. Measured: with one layer the merge refuses the first dangling link
+  (`MERGE_SHARD=UNREADABLE`, exit 20) and writes no `solutions.bin`; with two layers holding the same shard name the
+  run stops at the second link (`ERROR: symlink …`, exit 20); under an absolute root the same tree merges and writes
+  `solutions.bin`. The lines now say so. The requirement of an absolute root stands. Fable's seven lines are wrapped
+  over the old seven so that the citation of `solve.c` line 47545 (at `97c1aa71`) and `MERGE_SHARD=UNREADABLE` share
+  a line: the citation gate checks a citation against the names on its own line.
+- **P2-1. Lines 2210-2211.** The chunk-timing probe `solve --kc-scan F G /dev/null --kc-layers $k $((k+1))` is refused
+  above n=13 (measured at n=15: `KC_SCAN_RAW=REFUSED`, exit 2). It now carries `--kc-raw`, and the page says why.
+  Fable's two lines are wrapped over the old two, so no later line moves.
+- **P2-2. Lines 2023, 2029 and 2290.** Three places described `"not-emitted"` values "without `--kc-raw`" or "without
+  the raw frame" as a mode a user can choose. At n <= 13 the raw frame is forced on and above n=13 a scan without
+  `--kc-raw` is refused, so no atlas written by `--kc-scan` or `--kc-scan-merge` carries the value (measured: 0 in an
+  n=9 atlas and chunk made without the flag, and in an n=15 atlas). Line 2023 now says the value occurs only in an
+  atlas written before `--kc-raw` became mandatory above n=13; lines 2029 and 2290 say "in an atlas that has no raw
+  frame, which `--kc-scan` and `--kc-scan-merge` no longer write". Fable's fourth place, line 2046, is not changed
+  here: another change in progress edits lines 2044 and 2047.
+- **P2-3. Line 619.** `--estimate-knuth` "Exits 0." It exits 1 with no `ESTIMATE_KNUTH_ARGS` line when `<N_probes>` is
+  missing, when the prefix has an odd number of tokens or more than 28 pairs, and under a finite stack limit below 16
+  MB (all measured; the default 8 MB is refused, 16 MB runs). The line now says so and gives the thread cap.
+- **P2-4. Line 635.** `--knuth-dump-prefix` with fewer than two arguments prints the usage line and exits 1, not 2
+  (measured), and a seed of 0 runs as `0x9E3779B97F4A7C15` (measured: the same prefix). Fable asked for the sentence
+  after "before the descent runs.", which is inside the dated Q-852 note; it is placed after the undated "Exits 0." on
+  the same line, so the dated note is not changed.
+- **P2-5. Lines 2759-2760.** `--merge` refuses any argument (`MERGE_ARGS=REFUSED`, exit 2) and exits 1 in a directory
+  with no non-empty `sub_*.bin` (both measured); the in-memory merge is chosen when the records need at most 80 % of
+  physical RAM, and `SOLVE_TEMP_DIR` defaults to the current directory. The sentences open the paragraph after the
+  first one, so no line is added.
+- **P2-6. Lines 106, 1619 and 1632.** The `--f1c5-sidecar-retrofit` synopsis now shows `[K]`, as the usage line does.
+  The layer header's `n`, `k`, `start_exit` and `pl_hash` must equal the manifest's
+  (`F1C5_SIDECAR_RETROFIT_LAYER=IDENTITY-MISMATCH`, exit 2, measured with one header byte changed), and a bare integer
+  directory name is refused (`F1C5_SIDECAR_RETROFIT_ARGS=REFUSED`, exit 2, measured). Fable asked for this after the
+  BUDGET-MISMATCH sentence, which is inside the dated CX-241 note; it is placed right after that note, so the note is
+  not changed.
+- **P2-7. Line 3852.** `--kc-oracle` said "2 on a usage error". `KC_ORACLE=ERROR` exits 2 when nothing was streamed
+  (an unknown option, no input file, an f ladder that does not open) and 1 when a stream could not be read through
+  (measured on a stream with a bad header and on an empty one). The line now says so.
+
+**Not changed here.** Item 4 (`--prove-shift` prints "PROOF: Positions 3-19 have exactly 2 budget-feasible
+candidates"; the run finds 13 to 30): its page co-edit is SOLVE_C_CLI.md lines 3038-3041, which another change in
+progress edits. Item 12 (`--verify` "independently of the search code"): Fable did not rule on it. Item 5's comment at
+line 47958 and item 11's super-pair twin (line 50978) were given no new wording. Archived outputs that print the old
+`Locked positions` line (enumeration/solve_output.txt, reports/evidence/kw_first_leaf/) are records of past runs and
+are not changed.
+
+No published number, count, estimate, canonical sha, verdict or theorem changed. Found and worded by Claude Fable 5.2
+(`claude-fable-5-2`). Built and measured in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
+this change.

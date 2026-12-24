@@ -122,10 +122,10 @@
  * ========================
  * After each sub-branch, a line is appended to checkpoint.txt:
  *   "Sub-branch <STATUS> (thread T, pair1 P1 orient1 O1 pair2 P2 orient2 O2): ..."
- * STATUS is COMPLETE (DFS exhausted naturally within budget) or INTERRUPTED (hit
- * per-sub-branch node budget OR external signal). On restart, only COMPLETE
- * sub-branches are skipped — INTERRUPTED ones are re-executed (their sub_*.bin
- * file is overwritten with the re-derived solutions, which is deterministic).
+ * STATUS is EXHAUSTED (DFS finished), BUDGETED (hit the per-sub-branch node budget) or
+ * INTERRUPTED (signal or time limit). On restart EXHAUSTED cells are skipped, BUDGETED cells
+ * are skipped only if their stored budget is at least the current one, and INTERRUPTED cells
+ * are re-executed (a legacy COMPLETE line counts as BUDGETED at an unknown budget).
  *
  * Earlier versions keyed `sub_*.bin` files on (pair2, orient2) only. Since
  * 3030 sub-branches share only 64 unique (p2, o2) values, later sub-branches
@@ -137,7 +137,7 @@
  * lookup. The 31.6M figure published before that date was a ~23x undercount;
  * the 742M figure from the next run was ALSO an undercount — 241M additional
  * solutions were silently dropped by the 64-probe hash table cap (fixed in
- * commit 585880f). New reference shas pending. See HISTORY.md Day 8.
+ * commit 585880f). Current reference shas: CANONICAL_HASHES.md. See HISTORY.md Day 8.
  *
  * SIGNAL HANDLING
  * ===============
@@ -216,8 +216,8 @@
  *         entropy, per-boundary, KW variants, shift-pattern, greedy minimum,
  *         3-subset disproof, all 4-subsets, redundancy, mutual information,
  *         per-branch cascade configs, null-model, orbits.
- *       Reproducible source for every numerical claim in HISTORY.md and
- *       SOLVE_SUMMARY.md.
+ *       Reproducible source for the --analyze figures quoted in HISTORY.md and
+ *       SOLVE_SUMMARY.md (other figures there come from other modes and tools).
  *
  *   ./solve --merge
  *       Combine sub_*.bin files into solutions.bin (used after enumeration
@@ -295,11 +295,11 @@
  *   3. The merge is a total-order qsort + canonical-dedup → deterministic.
  * The same invariance holds across depths (d2 vs d3) only under exhaustion.
  *
- * Graceful shutdown: SIGTERM/SIGINT handled via sigaction. Threads finish their
- * current sub-branch (which writes its sub_*.bin), then main proceeds to the
- * final merge before exiting. Spot eviction signals trigger this path.
+ * Graceful shutdown: SIGTERM/SIGINT handled via sigaction. Each thread stops at its next
+ * node, writes its partial sub_*.bin as INTERRUPTED, and main reports and exits WITHOUT the
+ * final merge (Q-881; SOLVE_MERGE_ALLOW_INCOMPLETE=1 merges the partial set). Spot eviction takes this path.
  *
- * Resume: reads checkpoint.txt on startup and skips COMPLETE sub-branches.
+ * Resume: reads checkpoint.txt on startup; see CHECKPOINTING AND RESUME above for which cells are skipped.
  *
  * DEPLOYMENT (Azure / cloud-VM specifics)
  * =======================================
@@ -307,7 +307,7 @@
  * monitor architecture, eviction recovery, sanity preflights, lessons from
  * past failures, and pre-launch checklist.
  *
- * Companion docs (one directory up, in roae/):
+ * Companion docs (in documentation/ unless a path is given):
  *   HISTORY.md         project narrative, missteps, "what advanced understanding"
  *   SOLVE_SUMMARY.md   plain-language explanation of the constraints + findings
  *   SPECIFICATION.md   formal definitions of C1-C5
@@ -1835,7 +1835,7 @@ static int is_branch_completed(int pair, int orient) {
 }
 
 /* Sub-branch checkpoint for single-branch mode.
- * Format: "Sub-branch COMPLETE (thread T, pair1 P1 orient1 O1 pair2 P2 orient2 O2): ..."
+ * Format: "Sub-branch <EXHAUSTED|BUDGETED|INTERRUPTED> (thread T, pair1 P1 orient1 O1 pair2 P2 orient2 O2): ..."
  *
  * Bug history: earlier versions keyed sub-branches on (pair2, orient2) only.
  * Since 3030 sub-branches share only 64 unique (p2, o2) values, later
@@ -19684,7 +19684,7 @@ static int f1c5_exact_main(const char *layers_dir, int npairs, const char *ooc_d
  *                                       layers in the HALF-OPEN range [A, B)
  *                                       and write a partial
  *                                       "roae-kc-scan-chunk" instead of an
- *                                       atlas. Makes the 48-85 h full-31 scan
+ *                                       atlas. Makes the multi-day full-31 scan
  *                                       eviction-survivable on Spot: chunks
  *                                       are independent processes, an evicted
  *                                       one is simply re-run, completed ones
@@ -25280,7 +25280,7 @@ static int kc_o3_selftest(void) {
  *   --kc-scan-merge FDIR GDIR OUT.json CHUNK.json [CHUNK.json ...]
  *                    [--kc-tdir TDIR] [--kc-raw] [--kc-ooc] [--kc-cache-mb MB]
  *       Chunked, eviction-survivable --kc-scan. The full-31 scan is a single
- *       48-85 h unresumable pass against a Spot MTBE of ~15 h; chunking turns
+ *       unresumable pass far longer than a Spot MTBE of ~15 h; chunking turns
  *       it into restartable per-layer-range units.
  *         WHY IT IS SOUND. Chunking is a LOOP-BOUND restriction, not a data
  *       restriction. The scan streams the f layers directly BY PATH and serves
@@ -29984,7 +29984,7 @@ static int kc_h_scan_core(const KC *fkc, const KC *gkc, KC *tkc, const char *fdi
 
 /* ---------- --kc-layers A B: chunked partial atlas (KC-H chunking, 2026-08-22) ----------
  *
- * WHY. The full-31 --kc-scan is a single 48-85 h unresumable pass against a
+ * WHY. The full-31 --kc-scan is a single unresumable pass, far longer than a
  * Spot MTBE of ~15 h. Chunking is a LOOP-BOUND restriction, not a data
  * restriction: kc_h_scan_layers streams the f layers directly by path and
  * serves the g side by random kc_glookup against the WHOLE untrimmed g
@@ -40369,8 +40369,8 @@ int main(int argc, char *argv[]) {
         printf("  --selftest                 canonical self-test; prints and checks the sha\n");
         printf("  --verify <file>            verify a solutions artifact\n");
         printf("  --validate <file>          validate an artifact's header and records\n");
-        printf("  --estimate-knuth <nodes>   Knuth tree-size estimate (whole tree or one branch)\n");
-        printf("  --list-branches            enumerate the depth-2 branch list\n");
+        printf("  --estimate-knuth <probes>  Knuth tree-size estimate (whole tree or one branch)\n");
+        printf("  --list-branches            list the valid first-level branches and their status\n");
         printf("  --branch <p> <o> ...       run a single branch\n");
         printf("  --merge                    (no arguments) merge sub_*.bin in the CURRENT\n");
         printf("                             directory; writes solutions.bin + solutions.sha256\n");
@@ -48163,7 +48163,7 @@ int main(int argc, char *argv[]) {
         int start_pair_idx = pair_index_of(63, 0);
 
         printf("\n======================================================================\n");
-        printf("PROOF: Position 2 determines positions 3-19\n");
+        printf("PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19\n");
         printf("======================================================================\n\n");
         printf("Method: For each valid branch (pair at position 2), enumerate all\n");
         printf("2^17 = 131,072 binary paths at positions 3-19. At each position i,\n");
@@ -48317,7 +48317,7 @@ int main(int argc, char *argv[]) {
         printf("\n======================================================================\n");
         printf("Results: %d proved, %d dead, %d multiple\n", proved_count, dead_count, multi_count);
         if (all_proved && multi_count == 0) {
-            printf("\nTHEOREM PROVED: For every valid branch, exactly one pair sequence\n");
+            printf("\nTHEOREM PROVED: within the shift-pattern subspace, for every valid branch, exactly one pair sequence\n");
             printf("at positions 3-19 is budget-feasible. The choice at position 2\n");
             printf("deterministically locks positions 3-19 via budget propagation.\n\n");
             printf("This is a MATHEMATICAL PROOF by exhaustive enumeration of all\n");
@@ -49809,7 +49809,7 @@ sub_enum_done:
             if (pos_match[i] == total_c3 && total_c3 > 0) locked_count++;
             printf("  Position %2d: %lld/%lld (%.4f%%) %s\n", i + 1, pos_match[i], total_c3, r, lk);
         }
-        printf("Locked positions: %d/32\n\n", locked_count);
+        printf("Locked positions (in this run's C3-valid solutions only; not a property of the space): %d/32\n\n", locked_count);
 
         /* Super-pair match rates */
         printf("--- Super-pair match rates ---\n");
@@ -50964,7 +50964,7 @@ sub_enum_done:
         printf("  Position %2d: %lld/%lld (%.4f%%) %s\n",
                i + 1, pos_match[i], total_c3, rate, lk);
     }
-    printf("Locked positions: %d/32\n\n", locked_count);
+    printf("Locked positions (in this run's C3-valid solutions only; not a property of the space): %d/32\n\n", locked_count);
 
     printf("--- Super-pair match rates ---\n");
     int sp_locked = 0;

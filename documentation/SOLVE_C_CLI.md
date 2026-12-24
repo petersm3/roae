@@ -103,7 +103,7 @@ solve --f1c5-gzip-selftest | --f1c5-verify-layer <v1> <v2>
                                                         # f1c5 layer-codec self-test / cross-check
 solve --f1c5-layer-sha FILE|DIR [FILE|DIR ...]          # sha256 of a layer's DECOMPRESSED stream (f/g/t ladders)
 solve --f1c5-layer-cmp FILE_A FILE_B                    # decompressed-stream layer byte-compare (f/g/t ladders)
-solve --f1c5-sidecar-retrofit DIR [DIR ...]             # regenerate catalog layer-stats sidecars
+solve --f1c5-sidecar-retrofit DIR [DIR ...] [K]         # regenerate catalog layer-stats sidecars
 solve --cpu-features | --cpu-freq [MHZ]                 # ISA / throttle diagnostics
 ```
 ## DESCRIPTION
@@ -616,7 +616,7 @@ disjoint substreams, which this is not.
 
 Sha-neutral: argv-dispatched, reuses (copies) the `backtrack()` prune predicates,
 never touches the enumeration/merge path (`--selftest` unchanged). No shard data. *(2026-09-27, Q-865: `<N_probes>` must be an unsigned decimal number (0 is the exact mode), each `<pN>` a pair index in 0..31 and each `<oN>` 0 or 1, read whole; anything else is refused with exit 2 and `ESTIMATE_KNUTH_ARGS=REFUSED`, before the stack check. `atoi` read a non-numeric pair as pair 0.)*
-Exits 0. Reuses the same C1–C5 constraints as the enumerator so it walks the
+Exits 0 on a completed estimate. Exits **1**, with a stderr message and no `ESTIMATE_KNUTH_ARGS` line, when `<N_probes>` is missing, when the prefix is not a whole number of `<p> <o>` pairs or has more than 28, and when the stack limit is finite and under 16 MB (`ulimit -s 16384` is enough; the default 8 MB is refused). The thread count is capped at 256 and is 1 when `<N_probes>` is smaller than it. Reuses the same C1–C5 constraints as the enumerator so it walks the
 identical tree. See `petersm3/roae-private:SEARCH_SPACE_CHARACTERIZATION_PLAN.md`
 and `ANALYSIS_195_*` for method + results.
 
@@ -632,7 +632,7 @@ list on stdout — the input format the `--estimate-knuth` prefix argument consu
 Used to generate the deep prefixes for the exact-count calibration audit that
 validates the Knuth random-probe estimator against ground truth. `<seed>` seeds the
 walk so a prefix is reproducible. Sha-neutral: argv-dispatched, off the
-enumeration/estimator hot path — never touches `--selftest` or the enum. Exits 0. *(2026-09-27, Q-852: it takes exactly two arguments; any further argument is refused with exit 2 and a `KNUTH_DUMP_PREFIX_ARGS=REFUSED` line naming the first one, before the descent runs. Before that it was accepted and silently ignored.)* *(2026-09-27, Q-865: `<depth>` must be a whole number in 1..30, where `atoi` read garbage as 0 and a value outside 1..30 was clamped silently; `<seed>` must be an unsigned integer, decimal or `0x` hex, as `strtoull` base 0 reads it, with no sign. Anything else is refused with exit 2 and `KNUTH_DUMP_PREFIX_ARGS=REFUSED`.)* *(2026-11-03, FV2-E2, from Codex's fix-verification round: D1405 (F12-001#5): `<depth>` is 1..28, the most prefix levels `--estimate-knuth` reads, so every prefix it emits round-trips; 29 and 30 are refused with exit 2. D1404 (F12-001#4): a greedy descent that dead-ends short of `<depth>` still prints the prefix and `PREFIX_DEPTH_REACHED <n>`, and now exits **1**)*
+enumeration/estimator hot path — never touches `--selftest` or the enum. Exits 0. A missing `<depth>` or `<seed>` prints the usage line and exits **1**, with no token. A `<seed>` of 0 runs as `0x9E3779B97F4A7C15`. *(2026-09-27, Q-852: it takes exactly two arguments; any further argument is refused with exit 2 and a `KNUTH_DUMP_PREFIX_ARGS=REFUSED` line naming the first one, before the descent runs. Before that it was accepted and silently ignored.)* *(2026-09-27, Q-865: `<depth>` must be a whole number in 1..30, where `atoi` read garbage as 0 and a value outside 1..30 was clamped silently; `<seed>` must be an unsigned integer, decimal or `0x` hex, as `strtoull` base 0 reads it, with no sign. Anything else is refused with exit 2 and `KNUTH_DUMP_PREFIX_ARGS=REFUSED`.)* *(2026-11-03, FV2-E2, from Codex's fix-verification round: D1405 (F12-001#5): `<depth>` is 1..28, the most prefix levels `--estimate-knuth` reads, so every prefix it emits round-trips; 29 and 30 are refused with exit 2. D1404 (F12-001#4): a greedy descent that dead-ends short of `<depth>` still prints the prefix and `PREFIX_DEPTH_REACHED <n>`, and now exits **1**)*
 
 ### --validate-launcher-config
 
@@ -1616,7 +1616,7 @@ Sha-neutral.
 ### --f1c5-sidecar-retrofit
 
 ```
-solve --f1c5-sidecar-retrofit DIR [DIR ...]
+solve --f1c5-sidecar-retrofit DIR [DIR ...] [K]
 ```
 
 Regenerates the **catalog future-proofing layer-stats sidecars**
@@ -1629,7 +1629,7 @@ canonical-quotient frame, the top-16 heaviest/lightest states with
 identities, numerical-headroom telemetry (peak u192 magnitude vs the 192-bit
 overflow guard), and a **decompressed-stream sha256 hash chain** (own layer +
 input layer, same digest as `--f1c5-layer-sha`) making the ladder
-self-authenticating. *(2026-09-27, Q-864: the optional layer index K, a bare integer 0..31 among the DIRs, may be given once; a second one is refused with exit 2 and `F1C5_SIDECAR_RETROFIT_ARGS=REFUSED`. Before that the last one won and the first was never retrofitted.)* *(2026-09-27, Q-874: a layer file that is absent is not retained and is skipped, as before; one that exists but cannot be read is an error, `ERROR: [sidecar] cannot open` plus `F1C5_SIDECAR_RETROFIT_LAYER=UNREADABLE`, and the exit is 2; a `<pfx>_manifest.txt` that exists but cannot be read is the same error with `F1C5_SIDECAR_RETROFIT_MANIFEST=UNREADABLE`. Before that both were skipped silently with exit 0, and only the regenerated-sidecar count showed the layer case.)* *(2026-09-27, Q-875: a layer whose sidecar could not be regenerated (the digest or stats pass failed, or the sidecar could not be written) was still counted as regenerated and the run exited 0. It is now `ERROR: [sidecar] …: sidecar not regenerated cleanly` plus `F1C5_SIDECAR_RETROFIT_LAYER=FAILED`, left out of the per-ladder `N layer sidecar(s) regenerated` count, and exit 2. The same applies when a chain input layer (k−1 for f, k+1 for g and t) EXISTS but neither its sidecar nor the layer can be digested: the sidecar is still written with `input_sha256_decompressed: "unavailable"`, and the run exits 2. An ABSENT input with no sidecar (a pruned layer) is still recorded as `"unavailable"` with exit 0, as designed. The builders' automatic sidecar pass stays non-fatal.)* *(2026-09-29, Codex KCV R13, CX-241: before a layer's sidecar is regenerated, the layer header's `b0` must equal the manifest's; a mismatch is `ERROR: [sidecar] <path>: layer header b0 != manifest b0` plus `F1C5_SIDECAR_RETROFIT_LAYER=BUDGET-MISMATCH`, the layer is not counted and the exit is 2, and a header shorter than 72 bytes is `F1C5_SIDECAR_RETROFIT_LAYER=UNREADABLE`. Before that the budget came from the manifest alone, so a sidecar's branching statistics could be computed under a budget the layer was not built with.)* *(2026-10-03, Q-418: the builders' automatic pass stays non-fatal but is no longer silent: a sidecar that is enabled and was not written prints `ERROR: [sidecar] … was committed WITHOUT its stats sidecar` and `F1C5_LAYER_SIDECAR=MISSING`. Retrofit also covers the `--f1-c3-hist` layers (`F1C3LAY1`/`F1C3LAY2`) of an `f1c5_*` directory.)*
+self-authenticating. *(2026-09-27, Q-864: the optional layer index K, a bare integer 0..31 among the DIRs, may be given once; a second one is refused with exit 2 and `F1C5_SIDECAR_RETROFIT_ARGS=REFUSED`. Before that the last one won and the first was never retrofitted.)* *(2026-09-27, Q-874: a layer file that is absent is not retained and is skipped, as before; one that exists but cannot be read is an error, `ERROR: [sidecar] cannot open` plus `F1C5_SIDECAR_RETROFIT_LAYER=UNREADABLE`, and the exit is 2; a `<pfx>_manifest.txt` that exists but cannot be read is the same error with `F1C5_SIDECAR_RETROFIT_MANIFEST=UNREADABLE`. Before that both were skipped silently with exit 0, and only the regenerated-sidecar count showed the layer case.)* *(2026-09-27, Q-875: a layer whose sidecar could not be regenerated (the digest or stats pass failed, or the sidecar could not be written) was still counted as regenerated and the run exited 0. It is now `ERROR: [sidecar] …: sidecar not regenerated cleanly` plus `F1C5_SIDECAR_RETROFIT_LAYER=FAILED`, left out of the per-ladder `N layer sidecar(s) regenerated` count, and exit 2. The same applies when a chain input layer (k−1 for f, k+1 for g and t) EXISTS but neither its sidecar nor the layer can be digested: the sidecar is still written with `input_sha256_decompressed: "unavailable"`, and the run exits 2. An ABSENT input with no sidecar (a pruned layer) is still recorded as `"unavailable"` with exit 0, as designed. The builders' automatic sidecar pass stays non-fatal.)* *(2026-09-29, Codex KCV R13, CX-241: before a layer's sidecar is regenerated, the layer header's `b0` must equal the manifest's; a mismatch is `ERROR: [sidecar] <path>: layer header b0 != manifest b0` plus `F1C5_SIDECAR_RETROFIT_LAYER=BUDGET-MISMATCH`, the layer is not counted and the exit is 2, and a header shorter than 72 bytes is `F1C5_SIDECAR_RETROFIT_LAYER=UNREADABLE`. Before that the budget came from the manifest alone, so a sidecar's branching statistics could be computed under a budget the layer was not built with.)* The header's `n`, `k`, `start_exit` and `pl_hash` must equal the manifest's too; a difference is `F1C5_SIDECAR_RETROFIT_LAYER=IDENTITY-MISMATCH`, the layer is not counted and the exit is 2. A directory whose name is an integer 0..31 must be written `./NAME`; given bare it is refused with exit 2. *(2026-10-03, Q-418: the builders' automatic pass stays non-fatal but is no longer silent: a sidecar that is enabled and was not written prints `ERROR: [sidecar] … was committed WITHOUT its stats sidecar` and `F1C5_LAYER_SIDECAR=MISSING`. Retrofit also covers the `--f1-c3-hist` layers (`F1C3LAY1`/`F1C3LAY2`) of an `f1c5_*` directory.)*
 
 **Schema v2 (2026-07-18, future-proofing for the full-31 t-ladder)** adds:
 a `channels` self-description array (channel name + unit string — the format
@@ -2020,13 +2020,13 @@ The fourteen, in emission order (the last seven share one table row), with the i
 | key | invariant asserted |
 |---|---|
 | `per_layer_flow_eq_N` | `flow[k] == N` at every layer `k` in `[0, n)` |
-| `raw_marginal_sums_eq_N` | `sum over pairs of rawmarg[k][pair] == N` at every layer (`"not-emitted"` without `--kc-raw`) |
+| `raw_marginal_sums_eq_N` | `sum over pairs of rawmarg[k][pair] == N` at every layer (`"not-emitted"` only in an atlas written before `--kc-raw` became mandatory above n=13; see `marginals_raw` under the `frames` object) |
 | `class_row_sums_eq_N` | **(2026-09-08)** `sum over the five distance classes of cls[k][d] == N` at every layer — the class row closes |
 | `quotient_marginal_sums_eq_N` | **(2026-09-08)** `sum over quotient-frame slots of qmarg[k][q] == N` at every layer — the quotient row closes |
 | `class_column_sums_eq_b0_N` | **(2026-09-08)** `sum over layers of cls[k][d] == b0[d] * N` for each distance class `d` — the class COLUMN closes |
 | `branch_masses_sum_eq_N` | the branch atlas' per-branch masses sum to `N` |
 | `t_root_eq_f_layer_sum` | `t(root) == sum_k fmass[k]` — the cross-chunk identity; `"not-run (requires --kc-tdir)"` when there is no t ladder |
-| `entries_eq_header_ne`, `count_identities`, `outdeg_identities`, `hist_bounds_and_sums`, `digit_row_sums_eq_N`, `extrema_relookup`, `kernel_marginals_eq_cls_raw` | the logging tables' chunk-local gates (2026-09-11; see "The logging tables" under `--kc-layers`), re-run in the tail; `kernel_marginals_eq_cls_raw` is `"not-emitted"` without the raw frame |
+| `entries_eq_header_ne`, `count_identities`, `outdeg_identities`, `hist_bounds_and_sums`, `digit_row_sums_eq_N`, `extrema_relookup`, `kernel_marginals_eq_cls_raw` | the logging tables' chunk-local gates (2026-09-11; see "The logging tables" under `--kc-layers`), re-run in the tail; `kernel_marginals_eq_cls_raw` is `"not-emitted"` in an atlas that has no raw frame, which `--kc-scan` and `--kc-scan-merge` no longer write |
 | `tail_checks` (a sibling object, not a `gates` key) | `vertical_raw_eq_N`, `digit_cross_table_eq_cls_prefix`, `kernel_cross_layer_eq`, `kernel_rev_column_eq`, `kernel_g_invariance`: `"PASS"` / `"FAIL"` / `"n/a"` / `"not-run"`, and `fails`. Report-only unless `SOLVE_KC_SCAN_TAIL_STRICT=1` (the F3 rule) |
 
 Each of the three new keys is gated against `fkc->total`, **not** against `flow[k]`, so it stays
@@ -2207,8 +2207,8 @@ malformed) never matches on either axis — before 2026-09-04 the comparison was
 layer entry counts run 1, 4, 19, 58, 139, 244, 271, 160, 48, 6 — a ~270×
 spread), so choose chunk boundaries by *measured* per-layer cost, not by layer
 index. Time a probe with
-`solve --kc-scan F G /dev/null --kc-layers $k $((k+1))` per k. Chunks are a
-Spot workload; the merge is short, uncheckpointable and reads both ladders, so
+`solve --kc-scan F G /dev/null --kc-raw --kc-layers $k $((k+1))` per k (above n=13 the scan is
+refused without `--kc-raw`). Chunks are a Spot workload; the merge is short, uncheckpointable and reads both ladders, so
 it belongs on a right-sized Standard VM.
 
 `--kc-layers-selftest` is the reduced-n gate (n=9, well under a minute,
@@ -2287,7 +2287,7 @@ count; every key is unique at every nesting level and none is spelled like `flow
 
 The atlas's `gates` object gains `entries_eq_header_ne`, `count_identities`, `outdeg_identities`,
 `hist_bounds_and_sums`, `digit_row_sums_eq_N`, `extrema_relookup` and `kernel_marginals_eq_cls_raw`
-(`"not-emitted"` without the raw frame), all refusing, and a `tail_checks` object recording the
+(`"not-emitted"` in an atlas that has no raw frame, which `--kc-scan` and `--kc-scan-merge` no longer write), all refusing, and a `tail_checks` object recording the
 five report-only checks (`"not-run"` where the raw frame is absent — it read `"n/a"` until 2026-09-12, a third vocabulary nothing refused, Q-547 — or `"not-run"` on a table the tail
 never reached) with their own `fails` count.
 
@@ -2756,8 +2756,8 @@ Scans CWD for `sub_*.bin` shard files (depth-2 or depth-3 naming
 deduplicates by canonical form, and writes
 `solutions.bin` + `solutions.sha256` + `solutions.meta.json`. *(2026-11-03, FV2-E2, from Codex's fix-verification round: D1447 (F04-003#3, F04-008#23): with no checkpoint file the merge still cross-checks `shard_manifest.txt`, so a listed shard that is absent is refused (`MERGE_SHARD=MISSING`, exit 20). D1449 (F04-008#25): a manifest line that is not `sub_*.bin<TAB>…` is refused (`MERGE_MANIFEST=MALFORMED`, exit 20), and a manifest listing no shard in a directory holding `sub_*` files is refused (`MERGE_MANIFEST=EMPTY`). D1448 (F04-008#24): a `BUDGETED` line without a budget field no longer finishes an `INTERRUPTED` cell in the merge gate (the resume loader's rule). D1440 (F04-008#8): a shard name of 64 bytes or more is refused by name (`MERGE_SHARD=NAME-TOO-LONG`, exit 20). D1441 (F12-007#14): the in-memory disk preflight compares bytes, so free space under 1 GiB no longer skips it. D1429 (F04-003#18): the optional post-merge `--analyze` writes `solutions.analytics.txt.tmp` and renames it only on success)*
 
-By default uses in-memory merge if records fit in RAM; falls back
-to external sort to `SOLVE_TEMP_DIR` if not. External sort writes
+It takes no arguments: any argument is refused with exit **2** and a `MERGE_ARGS=REFUSED` line, and nothing is read. A directory with no non-empty `sub_*.bin` prints `No sub_*.bin files found.` and exits **1**. By default uses in-memory merge when the records need at most 80 % of physical RAM; otherwise it sorts
+externally in `SOLVE_TEMP_DIR` (the current directory when unset). External sort writes
 chunks named `temp_sorted_*.bin` to the temp dir and merges them
 into the final solutions.bin.
 
@@ -2790,13 +2790,13 @@ provenance, then runs the standard merge in that directory. *(2026-09-26, Q-839 
 > `<run_root>/<layer>/<shard>` with `<run_root>` taken verbatim from `argv[2]`
 > into `layer_root` (solve.c:40561; the target is assembled at solve.c:40621-40622),
 > and the link is created inside `<run_root>/_merged_/`, so a relative root resolves
-> relative to `_merged_/` and is therefore dangling. Measured on this tree:
-> `solve --merge-layers runs` produced
-> `runs/_merged_/sub_10_0_5_1.bin -> runs/layer1/sub_10_0_5_1.bin`, which
-> fails `test -e`; the merge that followed printed `No sub_*.bin files found`
-> and still **exited 0**, i.e. it silently produced nothing. The identical
-> tree under an absolute root merged normally and wrote `solutions.bin`.
-> `realpath()`-ing the root inside `solve.c` is an open code change.
+> relative to `_merged_/` and is therefore dangling. The merge that follows does not skip a
+> dangling link: its shard scan refuses a `sub_*.bin` it cannot size or read (`ERROR: merge
+> input … exists but cannot be read or sized`,
+> `MERGE_SHARD=UNREADABLE`, exit **20**, solve.c:47545), and no `solutions.bin` is written. When two
+> layers hold the same shard name the run stops earlier, at the second link (`ERROR: symlink …`, exit 20).
+> The identical tree under an absolute root merges normally and writes `solutions.bin`. `realpath()`-ing
+> the root inside `solve.c` is an open code change.
 > *(Added 2026-09-01.)*
 
 Used when extending an enumeration with deeper-budget runs on a
@@ -3007,8 +3007,8 @@ refusal to let this null be quoted as the Gray-code null.
 solve --prove-cascade
 ```
 
-Cascade determinism. The binary's own banner is
-`PROOF: Position 2 determines positions 3-19` (solve.c:48166): for each valid branch it
+Cascade determinism. The binary's own banner (`PROOF ATTEMPT`, solve.c:48166) is
+`PROOF ATTEMPT (shift-pattern subspace only): position 2 determines positions 3-19`: for each valid branch it
 enumerates all 2^17 = 131,072 binary paths across positions 3-19 — at each
 position the two candidates being pair *i* (KW) and pair *i-1* (shifted) —
 and checks budget feasibility of every path; the cascade is deterministic
@@ -3849,7 +3849,7 @@ H1 merge oracle: streams `solutions.bin` files (plain or gzip) against the f
 ladder in `FDIR` and checks membership (f-ladder), adjacent dedup + O3 order, and
 count conservation. The first `K` counterexamples are dumped; `--kc-cert-out`
 writes an optional JSON certificate, re-verifiable via `--verify-certificate`.
-**Exit 0 PASS / 1 FAIL**, and 2 on a usage error.
+**Exit 0 PASS / 1 FAIL**. `KC_ORACLE=ERROR` exits **2** when nothing was streamed (a usage error, no input file, or an f ladder that does not open) and **1** when a stream was opened and could not be read through.
 *Grammar and description reproduced from `solve.c:26424`.*
 
 **Verdict token, added 2026-09-11 (F-5 round 3 §5 F).** The last line of stdout is a whole-line

@@ -14976,3 +14976,26 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   tree. `TestBatchQ1049D728`'s digest of SEARCH_SPACE_SIZE.md line 48 is retaken on the line without the note.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-24 — solve.c's comments and printed strings, and eight SOLVE_C_CLI.md passages, brought into line with the code (solve.c, SOLVE_C_CLI.md)
+
+- **solve.c comments and strings (CX-37L-V).** Claude Fable 5.2 read solve.c's comments and printed strings against
+  the code and the ledger (a partial sweep). Three comments still gave the withdrawn wall-clock figure for the full-31
+  scan. The header said a signalled run goes on to the final merge, which it has not done since Q-881, and described a
+  COMPLETE checkpoint status that no writer emits. `--prove-cascade` printed `PROOF:` with no scope; its banner now
+  says "PROOF ATTEMPT (shift-pattern subspace only)". The two end-of-run `Locked positions` lines now say the count is
+  about this run's solutions only. Two `--help` lines, three header pointers and the claim about `--analyze` now match
+  the code.
+- **SOLVE_C_CLI.md (CX-37L-V).** Fable's second sweep read the `--kc-*`, `--f1-*`, `--merge` and `--estimate-knuth`
+  sections against solve.c. Every exit code it named was measured on a build of the parent commit before the page
+  was changed. A relative `--merge-layers` root fails with exit 20, not silently with exit 0. The chunk-timing probe
+  needs `--kc-raw` above n=13. No current scan writes an atlas without the raw frame. Exits 1 of `--estimate-knuth`,
+  `--knuth-dump-prefix` and `--merge`, the `--kc-oracle` exit split and the sidecar retrofit's identity check are
+  now stated.
+- **Not built.** Fable's item 4 (`--prove-shift` banner) and one line of P2-2 wait on changes in progress that edit
+  the same lines. Item 12 (`--verify` "independently") was not ruled on.
+- **Tests.** `TestSourceStringsAndCLI2SweepFixes` pins the changed lines, the absence of the old text, the ledger
+  entry and this section. It fails on the parent tree.
+- No line is added to or removed from solve.c or SOLVE_C_CLI.md. No canonical sha, count, verdict or theorem
+  changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built and measured in a Claude Opus 5.5 lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.
