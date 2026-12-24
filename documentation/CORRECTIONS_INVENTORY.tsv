@@ -1642,7 +1642,7 @@ INL-10f10a51	2026-12-24	C3	corrections	inline	documentation/HISTORY_INDEX.md	419
 INL-2b30c2b3	2026-12-24	C3	correction	inline	documentation/HISTORY_INDEX.md	425	| 389 | 2026-12-24 | iso | 15039 | [open](HISTORY.md#2026-12-24--the-correction-marker-inventory-no-longer-reads-line-numbers-from-gate-3s-echoed-registry-notes) 2026-12-24 — the correction-marker inventory no longer reads line numbers from GATE 3's echoed registry notes |
 INL-691a6b	2026-12-24	C3	consistency	inline	documentation/HISTORY_INDEX.md	429	| 393 | 2026-12-24 | iso | 15180 | [open](HISTORY.md#2026-12-24--seven-gate-weak-spots-fixed-published-consistency-cli-metadata-row-assertion-n31-golden) 2026-12-24 — seven gate weak spots fixed (published consistency, CLI metadata, row assertion, n=31 golden) |
 INL-161c507e	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	432	| 396 | 2026-12-24 | iso | 15236 | [open](HISTORY.md#2026-12-24--three-small-number-disagreements-between-pages-corrected-developmentmd-campaign_methodologymd-verifymd-the-100t-run-page) 2026-12-24 — three small number disagreements between pages corrected (DEVELOPMENT.md, CAMPAIGN_METHODOLOGY.md, VERIFY.md, the 100T run page) |
-INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	439	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
+INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	440	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
 INL-50dd000	2026-09-01	C3	corrected	inline	documentation/KING_WEN_PROVENANCE.md	32	arrangement (Shaughnessy 2022, ch. 11). *(Corrected 2026-09-01: this previously described Xiping as
 INL-154b7ffc	-	C4	hedges	inline	documentation/KING_WEN_PROVENANCE.md	43	why this repository hedges whenever it refers to the sequence's age.
 INL-1b430e04	-	C3	typo	inline	documentation/KING_WEN_PROVENANCE.md	52	| **西仁村 pottery paddles** (長安, Shaanxi) | late Western Zhou at the latest — the excavator's typological date for surface finds; the numerals were incised before firing (曹瑋 2002) | Six numeral hexagrams on two paddles, surface-collected in 2001 from a kiln site since destroyed, which — read odd = yang / even = yin, with one numeral restored — give #7·8·9·10 and #63·64: two runs consecutive in the r [...truncated]
@@ -3859,16 +3859,16 @@ INL-39c03449	2026-09-26	C3	corrected	inline	reports/evidence/w0d_lower_bound/REA
 INL-20b7704b	-	C4	hedge	inline	reports/tr12/xa_verdict.md	29	Anchors (operator-supplied, echoed for the certificate): nodes/sec = 1.5e+09, hedge = x2, work factor = x1, wall-clock ceiling = 1e+12 h. Effective rate band = 7.5e+08 .. 3e+09 nodes/sec (slow end = nodes/sec / (work factor x hedge), fast end = nodes/sec x hedge / work factor). Note: rate rounded up from the d3 11.2T canonical run (11.2e12 nodes in 7,810 s on one 128-core VM; documentation/CANONIC [...truncated]
 INL-311c7fd5	-	C4	hedge	inline	reports/tr12/xa_verdict.md	31	Branches ascending by node cost. The hedge is a band on the rate: a row reads
 INL-19da53f4	-	C4	hedge	inline	reports/tr12/xa_verdict.md	33	INFEASIBLE only if its cost at the FAST end exceeds it, and UNDECIDED:hedge
-INL-3ad60ecf	-	C3	corrections	inline	reviewer/README.md	41	Corrections to this page are recorded in the full repository's
-INL-287eae95	-	C3	corrections	inline	reviewer/README.md	42	[CORRECTIONS.md](https://github.com/petersm3/roae/blob/main/documentation/CORRECTIONS.md)
-INL-1ecd20aa	-	C3	transcription	inline	reviewer/README.md	89	| **transcription check** | two published documents are compared with each other; nothing is recomputed |
-INL-2d1b17fc	-	C3	consistency	inline	reviewer/README.md	90	| **consistency check** | a property the published value must have; it does not show the value is right |
-INL-149a5cf4	-	C3	transcription	inline	reviewer/README.md	100	| the full problem, layers 7 to 31 of the `mass` column, and the headline count | reported upstream (exact); step 13 is a transcription check |
-INL-2296fcb1	-	C3	consistency	inline	reviewer/README.md	102	| the headline count is divisible by 24 | consistency check |
-INL-8a15c36	-	C3	transcription	inline	reviewer/README.md	126	transcription against the bundled log; it does not verify the full-31 arithmetic.** Layers 7 to
-INL-29ad677a	-	C3	transcription	inline	reviewer/README.md	387	13. **The aggregate table is the log** (*transcription check*, with one *consistency check* and one
-INL-1aac35c4	-	C3	consistency	inline	reviewer/README.md	394	headline count. That count is divisible by 24, as the theory requires; this is a consistency
-INL-36a401b2	-	C3	corrections	inline	reviewer/README.md	485	`CITATION.cff`; please send corrections to him. The package was prepared by Claude (Opus 5.5),
+INL-3ad60ecf	-	C3	corrections	inline	reviewer/README.md	44	Corrections to this page are recorded in the full repository's
+INL-287eae95	-	C3	corrections	inline	reviewer/README.md	45	[CORRECTIONS.md](https://github.com/petersm3/roae/blob/main/documentation/CORRECTIONS.md)
+INL-1ecd20aa	-	C3	transcription	inline	reviewer/README.md	92	| **transcription check** | two published documents are compared with each other; nothing is recomputed |
+INL-2d1b17fc	-	C3	consistency	inline	reviewer/README.md	93	| **consistency check** | a property the published value must have; it does not show the value is right |
+INL-149a5cf4	-	C3	transcription	inline	reviewer/README.md	103	| the full problem, layers 7 to 31 of the `mass` column, and the headline count | reported upstream (exact); step 13 is a transcription check |
+INL-2296fcb1	-	C3	consistency	inline	reviewer/README.md	105	| the headline count is divisible by 24 | consistency check |
+INL-8a15c36	-	C3	transcription	inline	reviewer/README.md	129	transcription against the bundled log; it does not verify the full-31 arithmetic.** Layers 7 to
+INL-29ad677a	-	C3	transcription	inline	reviewer/README.md	391	13. **The aggregate table is the log** (*transcription check*, with one *consistency check* and one
+INL-1aac35c4	-	C3	consistency	inline	reviewer/README.md	398	headline count. That count is divisible by 24, as the theory requires; this is a consistency
+INL-36a401b2	-	C3	corrections	inline	reviewer/README.md	490	`CITATION.cff`; please send corrections to him. The package was prepared by Claude (Opus 5.5),
 INL-6153adf	-	C3	corrections	inline	runs/20260418_10T_d3_fresh/README.md	26	Added from Codex's final review (gpt-6-astra); the record above is kept as written. [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-35X-K.
 INL-210df169	-	C3	corrections	inline	runs/20260418_10T_d3_v1/README.md	26	Added from Codex's final review (gpt-6-astra); the record above is kept as written. [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-35X-K.
 INL-3ed298f	2026-04-20	C3	superseded	inline	runs/20260419_100T_d3_d128westus3/README.md	3	*Completed run 2026-04-20 00:45 UTC. **Superseded as deepest 2026-06-08 by 560T canonical `9a968fa21f74e36ad1d57b53453c867e1324ef9494856bd2a5d5f94ae3b5ee0e`** (10,525,271,997 orderings). 100T canonical remains the standing partition-invariance witness + sha anchor; see [`../../../documentation/CANONICAL_HASHES.md`](../../documentation/CANONICAL_HASHES.md) for the registry and [`../../../documentat [...truncated]
@@ -4014,6 +4014,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-32e93776	2026-12-24	C3	corrections	git	8ad774c9	-	Q-1417: three small number disagreements between pages: the resume gate's excess is 1,933 x 16,501 + 1,097, the 560T file is 337 GB on five more lines, and the 100T merge time is 5h 25m 38s on all three lines (CX-37M-M)
 GIT-245815d9	2026-12-24	C3	corrections	git	131daf65	-	Q-1428, Q-1429: the overview no longer promises bivariate tables, three TestBatchQ1163 checks now fail on the defect each names, and three solve.c comments match the code (CX-37M-L)
 GIT-15864148	2026-12-24	C3	corrections	git	ae09f391	-	Q-1414, Q-1416: twenty-two block comments in solve.c brought into line with the code beside them; comments only, the binary is byte-identical (CX-37M-K)
 GIT-3aef2005	2026-12-24	C3	consistency	git	d40eb533	-	Gate sweep 2: seven gate weak spots fixed; G4 population and floor, G2 pinned by name, required operands, subshell flags (CX-37M-J)

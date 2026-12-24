@@ -15245,3 +15245,19 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page. No measured value, canonical sha, count, verdict or theorem changed.
   Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex
   has not reviewed this change.
+
+## 2026-12-24 — the reviewer package's entry path
+
+- **Starting the package (CX-37M-N).** The reviewer page and the front page now say that a clone runs the
+  self-check with `--source-checkout`, or builds the bundle with `make_package.sh` and unpacks it. Without the
+  flag, a clone gets a FAIL verdict about a package that is fine. The page now names the four lines a passing run
+  ends with, as a full 13-step run printed them, and says `PACKAGE_MANIFEST=OK` comes before step 1.
+- **Stated needs (CX-37M-N).** The page says `make_package.sh` runs only in a git checkout, and that peak memory in
+  `--times` needs GNU time.
+- **`--help` (CX-37M-N).** `selfcheck.sh --help` and `-h` print the usage line and exit 0, where they printed
+  `REVIEWER_PACKAGE=ERROR` and exited 2. An unknown argument still does that.
+- **Tests.** `TestSweepRevPkgEntryPath` is new. It fails on the parent tree, and 23 neighbour mutants of the
+  change each fail it.
+- No canonical sha, count, digest, verdict or theorem changed. A bundle built from this change has a new sha256;
+  no page records one. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.

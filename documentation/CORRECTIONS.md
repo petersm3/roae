@@ -50574,3 +50574,43 @@ fails on the parent tree.
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
 the replacement wording. Built and checked in a Claude Opus 5.5 lane (claude-opus-5-5), which also checked the reading
 of the 1,097 against the run's node totals. OpenAI Codex has not reviewed this change.
+
+## CX-37M-N — the reviewer package's entry path: the start command failed in a clone, the page named the wrong closing lines, the bundling script's checkout need and the GNU time need went unstated, and `--help` printed an error verdict (reviewer/README.md; README.md; reviewer/selfcheck.sh; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2 walked the reviewer package at commit `97c1aa71`. It ran the cheap steps,
+built the package twice and probed its manifest check. The package held up; this entry fixes the five findings
+(F1-F5), all about how a reader starts it. No published number, count, digest, canonical sha, verdict or theorem
+changes.
+
+- **F1. The first command the pages gave failed in a clone.** `reviewer/README.md` said to run
+  `bash reviewer/selfcheck.sh` from an unpacked package, and the front page called the package one bundle. A
+  reader who has a clone has no bundle; there the command prints `PACKAGE_MANIFEST=FAIL` and
+  `REVIEWER_PACKAGE=FAIL`. The flag that works, `--source-checkout`, was named once, in the file-list section.
+  The reviewer page's opening instruction now names it and says how to build the bundle with
+  `bash reviewer/make_package.sh`; its run-everything line and the front page's pointer name it too.
+- **F2. The page named a start line as a closing line.** It said a passing run "ends with"
+  `PACKAGE_MANIFEST=OK`, which is printed before step 1, and it left out `SELFCHECK_UNFINISHED=0`. A full run
+  of all 13 steps in an unpacked bundle at `97c1aa71` printed `PACKAGE_MANIFEST=OK` first and ended with
+  `SELFCHECK_STEPS=13`, `SELFCHECK_FAILED=0`, `SELFCHECK_UNFINISHED=0` and `REVIEWER_PACKAGE=PASS`. The page now
+  says exactly that.
+- **F3. The bundling script's need for a git checkout was not stated.** `make_package.sh` ships in the package,
+  and the page says the package needs no git. Run from an unpacked package, the script stops with
+  `PACKAGE=ERROR` unless `ROAE_PKG_DRAFT=1` is set. The page and its file table now say so.
+- **F4. Peak memory needs GNU time, and the page did not say so.** `--times FILE` reads peak memory from
+  `/usr/bin/time`; without it that column is empty. The measured-times section now says so.
+- **F5. `--help` printed an error verdict.** `bash reviewer/selfcheck.sh --help` (and `-h`) fell into the
+  unknown-argument branch: the usage line, then `REVIEWER_PACKAGE=ERROR`, exit 2. Both now print the usage line
+  and exit 0, with no verdict line. An unknown argument still ends with `REVIEWER_PACKAGE=ERROR` and exit 2.
+- **The bundle changes.** Two bundled files changed (`reviewer/README.md`, `reviewer/selfcheck.sh`), so a bundle
+  built from this commit has a different sha256 from one built from `97c1aa71`. No page records a bundle's
+  sha256. A full self-check run in the bundle built from this change passed all 13 steps, with the same closing
+  lines.
+- **Tests.** `TestSweepRevPkgEntryPath` is new (6 tests). It runs `--help`, `-h` and six unknown arguments next
+  to them; runs `make_package.sh` outside any checkout, with a draft run as the control; pins the new texts and
+  the absence of the old ones; ties the page's closing-line list to the order the run mode prints them; and pins
+  this entry and its HISTORY.md section. It fails on the parent tree, and 23 neighbour mutants of the change
+  each fail it.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
+the replacement wording; the closing lines in F2 are the ones a full run printed. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change.

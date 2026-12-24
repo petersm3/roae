@@ -406,10 +406,10 @@ Full CLI references: [SOLVE_C_CLI](documentation/SOLVE_C_CLI.md) · [ROAE_PY_CLI
 
 **Checking our numbers on a laptop?** The [reviewer package](reviewer/README.md) is one
 self-contained bundle of 13 steps, each with the output it must print, and nothing downloaded from
-us. It recomputes the small exact rungs and the first six layers of the full count and compares them
-with published digests and integers. It does not recompute the headline full-31 figures: for those it
-checks only that the published table matches the published run log, and it labels every figure by
-its evidence.
+us; from a clone, run `bash reviewer/selfcheck.sh --source-checkout`. It recomputes the small exact
+rungs and the first six layers of the full count and compares them with published digests and
+integers. It does not recompute the headline full-31 figures: for those it checks only that the
+published table matches the published run log, and it labels every figure by its evidence.
 
 ## Going deeper
 **If you read one thing**: [TR-1](reports/TR1_EIGHT_CENTURIES_MEASURED.md) — the literature's rules, measured and decided.

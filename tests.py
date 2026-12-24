@@ -102435,6 +102435,155 @@ class TestXnumSweepF1ToF3(unittest.TestCase):
 # end class TestXnumSweepF1ToF3
 
 
+class TestSweepRevPkgEntryPath(unittest.TestCase):
+    """Fable's reviewer-package sweep, findings F1-F5 (CX below): how a reader starts the reviewer package.
+    Files are read as bytes and decoded as UTF-8 with no newline conversion.
+    What is asserted:
+    (1) F5: `bash reviewer/selfcheck.sh --help` and `-h` exit 0 and print exactly the usage line, with no
+        REVIEWER_PACKAGE= line; an unknown argument (six spellings next to the help flags) still prints the
+        same usage line and then exactly one REVIEWER_PACKAGE=ERROR line, last, and exits 2.
+    (2) F3: make_package.sh, run from a copy of the package files outside any git checkout, ends PACKAGE=ERROR
+        with exit 2 and writes no bundle; with ROAE_PKG_DRAFT=1 the same copy gives PACKAGE=OK (control).
+    (3) F1-F4: each new text occurs once in its file and each withdrawn one nowhere; "There are **13 steps**"
+        occurs once; the page's "ends with" list names, in order, the four verdict lines the run mode echoes
+        last, and the run mode checks the manifest before it runs the steps ("before step 1").
+    (4) the ledger entry and the HISTORY.md section have the pinned sha256, with the entry id and the date
+        written as the tokens %CX% and %DATE% first, so a renumbering at push time changes only the constants.
+    NOT asserted: a full 13-step self-check (recorded in the build's log, too slow here); peak memory without
+    GNU time (/usr/bin/time is a fixed path the test cannot hide); any line not named here.
+    Red: the parent tree fails every test (the help flags exit 2; the page texts are the old ones).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-N", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    PAGE = "reviewer/README.md"
+    SC = "reviewer/selfcheck.sh"
+    MK = "reviewer/make_package.sh"
+    FRONT = "README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PRESENT = (   # (file, text that occurs exactly once)
+        (PAGE, "**To run everything:** from the unpacked package's top directory, run `bash reviewer/selfcheck.sh`.\n"
+               "In a clone of the repository, which has no manifest, run `bash reviewer/selfcheck.sh --source-checkout`\n"
+               "instead, or build the bundle with `bash reviewer/make_package.sh` and unpack it. A passing run prints\n"
+               "`PACKAGE_MANIFEST=OK` before step 1 (`PACKAGE_MANIFEST=SKIPPED` with `--source-checkout`) and ends\n"
+               "with `SELFCHECK_STEPS=13`, `SELFCHECK_FAILED=0`, `SELFCHECK_UNFINISHED=0` and `REVIEWER_PACKAGE=PASS`.\n"),
+        (PAGE, "bash reviewer/selfcheck.sh          # ends with REVIEWER_PACKAGE=PASS (in a clone: add --source-checkout)\n"),
+        (PAGE, "source commit); it refuses to build a release from files that differ from that commit. It runs only\n"
+               "in a git checkout of the repository; in an unpacked package it stops with `PACKAGE=ERROR` unless\n"
+               "`ROAE_PKG_DRAFT=1` is set, which marks the result a draft. The self-check requires the manifest,\n"),
+        (PAGE, "| `reviewer/make_package.sh` | bundles the package into one file (from a git checkout of the repository) |\n"),
+        (PAGE, "`FILE`; run it to measure your own machine. Peak memory needs GNU time (`/usr/bin/time`, the `time`\n"
+               "package on Debian and Ubuntu); without it that column is empty. Wall time and memory depend on the\n"),
+        (PAGE, "There are **13 steps**"),
+        (FRONT, "self-contained bundle of 13 steps, each with the output it must print, and nothing downloaded from\n"
+                "us; from a clone, run `bash reviewer/selfcheck.sh --source-checkout`. It recomputes the small exact\n"),
+        (SC, '    -h|--help) echo "usage: $0 [--readme FILE] [--times FILE] [--keep] [--source-checkout] | --list | '
+             '--files | --aggregates [RUN13LOG] | --selftest"; exit 0 ;;\n'),
+    )
+    ABSENT = (   # (file, withdrawn text that occurs nowhere in it)
+        (PAGE, "A passing run ends with `PACKAGE_MANIFEST=OK`"),
+        (PAGE, "# ends with REVIEWER_PACKAGE=PASS\n"),
+        (PAGE, "| bundles the package into one file |"),
+        (PAGE, "run it to measure your own machine. Wall time"),
+        (FRONT, "nothing downloaded from\nus. It recomputes"),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% / %DATE%, sha256 of the section)
+        (LEDGER, "## %CX% — the reviewer package's entry path:", "86ecc4cc9a3d2400e54bc5754067424e2e5581111a7510b575be6eedac0f2261"),
+        (HIST, "## %DATE% — the reviewer package's entry path", "d85caeaafd73e0d038779aab6cde0e89a68f11a83c117f0ec8972ff4f2704677"),
+    )
+    UNKNOWN = ("--bogus", "--helpx", "--hel", "-hh", "-x", "help")
+
+    def _t(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read().decode("utf-8")
+
+    def _sc(self, *args, cwd=None):
+        return subprocess.run(["bash", self.SC] + list(args), cwd=cwd or self.ROOT, capture_output=True,
+                              text=True, timeout=60)
+
+    def test_help_exits_0_with_no_verdict(self):
+        for flag in ("--help", "-h"):
+            r = self._sc(flag)
+            self.assertEqual(r.returncode, 0, "%s exited %d: %r" % (flag, r.returncode, r.stdout[-400:]))
+            lines = r.stdout.splitlines()
+            self.assertEqual(len(lines), 1, "%s must print exactly the usage line: %r" % (flag, lines))
+            self.assertTrue(lines[0].startswith("usage: ") and lines[0].endswith("| --selftest"), lines[0])
+            self.assertFalse([l for l in lines if l.startswith("REVIEWER_PACKAGE=")], "%s printed a verdict" % flag)
+            self.assertEqual(r.stderr, "", "%s wrote to stderr: %r" % (flag, r.stderr[-300:]))
+
+    def test_unknown_argument_still_exits_2(self):
+        h = self._sc("--help")
+        self.assertEqual(h.returncode, 0, "precondition: --help exits 0, so the two arms differ")
+        usage = h.stdout.splitlines()[0]
+        for flag in self.UNKNOWN:
+            r = self._sc(flag)
+            lines = r.stdout.splitlines()
+            self.assertEqual(r.returncode, 2, "%s exited %d: %r" % (flag, r.returncode, lines))
+            self.assertEqual(lines[:1], [usage], "%s: the usage line differs from --help's" % flag)
+            self.assertEqual(lines[-1:], ["REVIEWER_PACKAGE=ERROR"], "%s: no closing verdict: %r" % (flag, lines))
+            self.assertEqual(sum(l.startswith("REVIEWER_PACKAGE=") for l in lines), 1, lines)
+
+    def test_make_package_needs_a_checkout(self):
+        self.assertEqual(self._t(self.PAGE).count("in an unpacked package it stops with `PACKAGE=ERROR` unless\n"
+                                                  "`ROAE_PKG_DRAFT=1` is set"), 1, "the page states the refusal")
+        files = self._sc("--files").stdout.split()
+        self.assertEqual(len(files), 15, "precondition: the 15 package files: %r" % files)
+        tmp = tempfile.mkdtemp(prefix="revpkg_")
+        try:
+            pkg = os.path.join(tmp, "pkg")
+            for f in files:
+                os.makedirs(os.path.dirname(os.path.join(pkg, f)), exist_ok=True)
+                shutil.copy2(os.path.join(self.ROOT, f), os.path.join(pkg, f))
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "ROAE_PKG_DRAFT"}
+            env["GIT_CEILING_DIRECTORIES"] = tmp
+            g = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=pkg, env=env,
+                               capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(g.returncode, 0, "precondition: the copy is outside any git checkout")
+            out = os.path.join(tmp, "out")
+            os.makedirs(out)
+            r = subprocess.run(["bash", self.MK, out], cwd=pkg, env=env, capture_output=True, text=True, timeout=300)
+            lines = r.stdout.splitlines()
+            self.assertEqual((r.returncode, lines[-1:]), (2, ["PACKAGE=ERROR"]), r.stdout[-600:])
+            self.assertIn("not a git checkout", r.stdout)
+            self.assertEqual(os.listdir(out), [], "a refused run wrote a bundle")
+            env["ROAE_PKG_DRAFT"] = "1"
+            c = subprocess.run(["bash", self.MK, out], cwd=pkg, env=env, capture_output=True, text=True, timeout=300)
+            self.assertEqual((c.returncode, c.stdout.splitlines()[-1:]), (0, ["PACKAGE=OK"]),
+                             "control: the draft run builds: " + c.stdout[-600:])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_page_texts(self):
+        for rel, s in self.PRESENT:
+            self.assertEqual(self._t(rel).count(s), 1, "%s: expected once: %r" % (rel, s[:90]))
+        for rel, s in self.ABSENT:
+            self.assertEqual(self._t(rel).count(s), 0, "%s: withdrawn text present: %r" % (rel, s[:90]))
+
+    def test_ends_with_list_follows_the_run_mode(self):
+        src = self._t(self.SC)
+        run = src[src.index("\nrun)\n"):]
+        run = run[:run.index("\nesac\n")]
+        keys = re.findall(r'echo "(SELFCHECK_[A-Z]+|REVIEWER_PACKAGE)=(?:\$[A-Z]+|PASS)"', run)
+        self.assertEqual(keys, ["SELFCHECK_STEPS", "SELFCHECK_FAILED", "SELFCHECK_UNFINISHED", "REVIEWER_PACKAGE"],
+                         "precondition: the run mode's closing verdict lines")
+        self.assertLess(run.index("check_manifest "), run.index("run_steps "), "the manifest is checked before step 1")
+        m = re.search(r"A passing run prints\n`PACKAGE_MANIFEST=OK` before step 1 .*? and ends\nwith (.*?)\.\n",
+                      self._t(self.PAGE), re.S)
+        self.assertTrue(m, "the page's passing-run sentence")
+        listed = re.findall(r"`([A-Z_]+)=[^`]*`", m.group(1))
+        self.assertEqual(listed, keys, "the page's 'ends with' list differs from the run mode's last lines")
+
+    def test_ledger_entry_and_history_section(self):
+        for rel, head, want in self.SECTIONS:
+            t = self._t(rel).replace(self.CX, "%CX%").replace(self.DATE, "%DATE%")
+            starts = [mm.start() for mm in re.finditer("^" + re.escape(head), t, re.M)]
+            self.assertEqual(len(starts), 1, "%s: heading %r found %d times" % (rel, head, len(starts)))
+            end = t.find("\n## ", starts[0] + 1)
+            sec = t[starts[0]:] if end < 0 else t[starts[0]:end]
+            self.assertEqual(hashlib.sha256(sec.encode("utf-8")).hexdigest(), want, "%s: the section changed" % rel)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

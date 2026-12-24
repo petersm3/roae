@@ -49,6 +49,7 @@
 #   bash reviewer/selfcheck.sh --selftest       show that each check can fail, one planted defect
 #                                               at a time (no compiler; a few seconds)
 #   --readme FILE                               grade another copy of the page (any run mode)
+#   bash reviewer/selfcheck.sh --help (or -h)   print the usage line and exit 0; no verdict token
 #
 # VERDICT TOKENS, each a whole line:
 #   REVIEWER_PACKAGE=PASS|FAIL|ERROR      exit 0 | 1 | 2
@@ -105,6 +106,7 @@ while [ $# -gt 0 ]; do
                     RUN13=$1; shift
                     case "$RUN13" in /*) ;; *) RUN13="$ORIG_PWD/$RUN13" ;; esac
                   fi ;;
+    -h|--help) echo "usage: $0 [--readme FILE] [--times FILE] [--keep] [--source-checkout] | --list | --files | --aggregates [RUN13LOG] | --selftest"; exit 0 ;;
     *) echo "usage: $0 [--readme FILE] [--times FILE] [--keep] [--source-checkout] | --list | --files | --aggregates [RUN13LOG] | --selftest"
        echo "REVIEWER_PACKAGE=ERROR"; exit 2 ;;
   esac

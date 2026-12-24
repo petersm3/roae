@@ -21,7 +21,10 @@ These checks are evidence about the cases they test. They do not recompute or pr
 correctly, not that the run's arithmetic was right. Proofs and data are not included.
 
 **To run everything:** from the unpacked package's top directory, run `bash reviewer/selfcheck.sh`.
-A passing run ends with `PACKAGE_MANIFEST=OK`, `SELFCHECK_FAILED=0` and `REVIEWER_PACKAGE=PASS`.
+In a clone of the repository, which has no manifest, run `bash reviewer/selfcheck.sh --source-checkout`
+instead, or build the bundle with `bash reviewer/make_package.sh` and unpack it. A passing run prints
+`PACKAGE_MANIFEST=OK` before step 1 (`PACKAGE_MANIFEST=SKIPPED` with `--source-checkout`) and ends
+with `SELFCHECK_STEPS=13`, `SELFCHECK_FAILED=0`, `SELFCHECK_UNFINISHED=0` and `REVIEWER_PACKAGE=PASS`.
 
 **What is recounted, and by what.** The engine runs five smaller problems. Python recounts two of
 them (n = 9 and n = 13) layer by layer. C counts the first six layers of the full problem one start
@@ -159,18 +162,19 @@ ships the method and the exact aggregates, never a sample of the data.
 
 The package is these 15 files. `bash reviewer/make_package.sh` bundles exactly these into one
 `.tar.gz` and adds `reviewer/MANIFEST.sha256` and `reviewer/PACKAGE_VERSION` (the version and the
-source commit); it refuses to build a release from files that differ from that commit. The
-self-check requires the manifest, requires it to list exactly these 15 files and
-`PACKAGE_VERSION`, each once, and checks every file against it before step 1; it then prints
-`PACKAGE_MANIFEST=OK`. A directory with no manifest fails. The one exception is a repository
-checkout, which has none: there, run `bash reviewer/selfcheck.sh --source-checkout`, which prints
-`PACKAGE_MANIFEST=SKIPPED`.
+source commit); it refuses to build a release from files that differ from that commit. It runs only
+in a git checkout of the repository; in an unpacked package it stops with `PACKAGE=ERROR` unless
+`ROAE_PKG_DRAFT=1` is set, which marks the result a draft. The self-check requires the manifest,
+requires it to list exactly these 15 files and `PACKAGE_VERSION`, each once, and checks every file
+against it before step 1; it then prints `PACKAGE_MANIFEST=OK`. A directory with no manifest fails.
+The one exception is a repository checkout, which has none: there, run
+`bash reviewer/selfcheck.sh --source-checkout`, which prints `PACKAGE_MANIFEST=SKIPPED`.
 
 | file | role |
 |---|---|
 | `reviewer/README.md` | this page |
 | `reviewer/selfcheck.sh` | runs every step below and checks its output; `--files` prints this list |
-| `reviewer/make_package.sh` | bundles the package into one file |
+| `reviewer/make_package.sh` | bundles the package into one file (from a git checkout of the repository) |
 | `solve.c` | the counting engine (one C file) |
 | `verify.c` | an independent verifier in C; shares no code with `solve.c` |
 | `verify.py` | an independent verifier in Python; shares no code with either |
@@ -245,7 +249,7 @@ says what the step shows; the `expect:` lines below it are the output to compare
 input. Or run them all at once:
 
 ```
-bash reviewer/selfcheck.sh          # ends with REVIEWER_PACKAGE=PASS
+bash reviewer/selfcheck.sh          # ends with REVIEWER_PACKAGE=PASS (in a clone: add --source-checkout)
 ```
 
 The self-check copies the 15 package files, and nothing else, into a fresh scratch directory, runs
@@ -446,9 +450,10 @@ All 13 steps together, including the self-check's own work: **138 s** on one cor
 
 These times were measured by the project on the one machine named above, with
 `bash reviewer/selfcheck.sh --times FILE`, which writes each step's wall time and peak memory to
-`FILE`; run it to measure your own machine. Wall time and memory depend on the machine. The
-digests, counts and tokens should not. If one of them differs, that is a finding, and we want to
-hear about it.
+`FILE`; run it to measure your own machine. Peak memory needs GNU time (`/usr/bin/time`, the `time`
+package on Debian and Ubuntu); without it that column is empty. Wall time and memory depend on the
+machine. The digests, counts and tokens should not. If one of them differs, that is a finding, and
+we want to hear about it.
 
 ## If a step fails
 
