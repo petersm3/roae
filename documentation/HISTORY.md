@@ -14939,3 +14939,27 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed on any page, and no dated note is put on a page. No canonical sha, count, verdict or
   theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — seventeen places brought into line with corrections already made (ledger sweep 2: CX-107 to CX-275)
+
+- **Stale sentences reworded (CX-37L-T).** Claude Fable 5.2's second sweep of the corrections ledger found thirteen
+  findings at seventeen places that an earlier entry had withdrawn and not reached, or that a later edit had left or
+  written again. SOLVE.md called `--prove-cascade` a formal proof that position 2 determines positions 3-19; what
+  stands is Phase 1's 16 of 31 branches. SEARCH_SPACE_SIZE.md gave the funnel's third stage as ~10⁴⁰, the tree-node
+  count. viz/archive/viz_graphs.md and CANONICAL_HASHES.md gave the 60.4% share as a measurement under one keying; it
+  is unreconciled across keyings (CX-131, CX-247), and the viz sentence, written later by CX-35U-B, is superseded.
+  TR-11 called the divisibility by 24 a confirmation; it is a necessary condition. Three pages stated the Jing Fang
+  positive control without its palace-order condition (CX-275). SOLVE_C_CLI.md and DEVELOPMENT.md called the v2 layer
+  format per-block gzip; it is zlib-blocked. QUERY_INVENTORY.md named a column `orbits` and called layer walk-mass / 24
+  an orbit count. LARGE_SCALE_CAMPAIGNS.md spoke of `/3030` sites in `solve.c` that were removed. DEVELOPMENT.md said
+  only the flush writes a provenance sidecar. A `solve.c` comment quoted TR-12's withdrawn Q3 deliverable. The
+  README of TR-11's exact-count run said no work was lost.
+- **Notes.** Each documentation place but README.md carries a dated note for now; a second commit moves the fifteen
+  notes to the ledger.
+- **Tests.** `TestCorrSweep2StaleSentences` pins the changed lines, the absence of each withdrawn phrase, the ledger
+  entry and this section. It fails on the parent tree. The `test_wording_fixes` needle of the old viz sentence moves
+  to the new one. `TestBatchQ1049D728`'s digest of SEARCH_SPACE_SIZE.md line 48 is retaken on the new line. The TR-12
+  stamp is re-stamped (`solve.c` and `tests.py` are inputs).
+- No line is added or removed on any page. No canonical sha, count, verdict or theorem changed. The two items Fable
+  left undecided are not changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.

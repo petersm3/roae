@@ -379,7 +379,7 @@ null, with a provably algorithmic ordering as **positive control**:
 
 | Ordering | Extreme axes (≤1st or ≥99th percentile) | Reading |
 |---|---|---|
-| Jing Fang Eight Palaces (fully algorithmic) | **9 of 11** | positive control PASSES — the battery detects provably algorithmic construction |
+| Jing Fang Eight Palaces (fully algorithmic) | **9 of 11** | positive control PASSES for the attested palace order — the battery flags this provably algorithmic construction (the count depends on the palace order, 5 to 9 of 11: item 1 of "Detection and calibration" below) ⚠ *(reworded 2026-12-24, CX-37L-T: this reading had no palace-order condition; the Jing Fang count holds for the attested palace order only (CX-275). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)* |
 | Mawangdui (trigram-block sorted) | 9 of 11 | correctly flagged as structured |
 | **King Wen** | **3 of 11 — exactly the C1/C2/C3 axes** | and **0 of 11** against the pair-preserving null |
 

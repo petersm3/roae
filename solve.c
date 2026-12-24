@@ -32655,8 +32655,8 @@ static int kc_scan_par_selftest(void) {
  *            = g(s_i) / g(s_{i-1})            [the DP recurrence, exact]
  *   self-check:  PRODUCT p_i = 1/N  exactly  (telescoping: g(s_0)=N, g(s_n)=1).
  *
- * Q3's deliverable is "31 rows: choice, #alternatives, g of each alternative,
- * p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3, Output). V4
+ * Q3 was first specified as "31 rows: choice, #alternatives, g of each alternative,
+ * p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3 until 2026-09-25, CX-107). V4
  * (`viz_kc_shells.md`) reads the g column and the optional min/max-g band over
  * the alternatives; EW-1 reads the -log2 p_i column as the 31-bar surprise
  * spectrum decomposing log2 N. All three are served from ONE table here.

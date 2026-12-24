@@ -23,8 +23,8 @@ across the three canonical depths (11.2T → 100T → 560T), with a power-law fi
   enumeration is **strictly nested** (11.2T ⊆ 100T ⊆ 560T, 0 monotonicity violations) and **deepening,
   not broadening**: cells newly yielding at 560T hold about 0.5% of its records, though their count
   still grows from 9,799 to 10,618. Keyed by oriented enumeration prefix, the cell this page defines
-  below, the picture inverts: 60.4% of the 560T records come from cells that yielded nothing at 11.2T
-  (HISTORY §"3-point per-cell scaling trajectory"; the two keyings measure different cells). None of the sampled sub-branches are exhausted at 560T, so the curve is the growth of a
+  below, the two runs are not reconciled. HISTORY §"3-point per-cell scaling trajectory" reports 60.4% of the 560T records in cells that yielded nothing at 11.2T, but it counts the 11.2T side as 24,152 cells from the deduplicated output, keyed by the orientation each record retained, against 65,281 cells from the 560T pre-dedup shards;
+  the 11.2T merge itself had 56,874 non-empty shards. Read the 60.4% as unreconciled across keyings, not as a measurement under one keying ([CORRECTIONS](../../documentation/CORRECTIONS.md) CX-131, CX-247). ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the 60.4% as the result under the oriented-prefix keying (written by CX-35U-B); CX-131 and CX-247 read it as unreconciled across keyings. [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-37L-T quotes the old wording.)* None of the sampled sub-branches are exhausted at 560T, so the curve is the growth of a
   fixed-budget *slice*, not an approach to a total. This reframed what a 1120T extension would have shown (that extension is **not planned**, 2026-08-01) as a
   **discriminating test of the growth asymptote**, not merely more data.
 

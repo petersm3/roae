@@ -49396,3 +49396,160 @@ Q-901 test of the field page's membership sentence.
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave the
 replacement wording. Built and checked in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
 this change.
+
+## CX-37L-T — seventeen places in thirteen files still said what entries CX-107 to CX-275 had withdrawn: a proof scope, a funnel stage, the 60.4% share under one keying, divisibility as confirmation, the Jing Fang control without its palace order, the v2 layer's gzip label, a column name, removed `/3030` sites, a sidecar writer, an orbit count, a Q3 deliverable, and "no lost work" (documentation/SOLVE.md; documentation/SEARCH_SPACE_SIZE.md; viz/archive/viz_graphs.md; documentation/CANONICAL_HASHES.md; reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md; documentation/SOLVE_C_CLI.md; documentation/CRITIQUE.md; README.md; documentation/DEVELOPMENT.md; documentation/QUERY_INVENTORY.md; documentation/LARGE_SCALE_CAMPAIGNS.md; solve.c; runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2's second sweep of this ledger for withdrawn claims still live in the tree
+(entries CX-01 to CX-29 and CX-100 to CX-299, at commit `97c1aa71`). It found thirteen findings at seventeen places.
+Each is a sentence that an earlier entry withdrew, at a place that entry did not reach or that a later edit left or
+wrote again. CX-01 to CX-29 were clean. No backlog row named these places. Fable gave the new wording, and it is used
+here as given. The two items Fable left undecided (CAMPAIGN_METHODOLOGY.md line 915 and a comment in
+`scripts/tr12_repro.sh`) are not changed.
+
+**What was published, and what it says now.** Line numbers are those of the parent tree. A link inside a quoted
+sentence is written here as it resolves from this page.
+- **SOLVE.md line 434 (CX-217, CX-213).** "The `--prove-cascade` formal proof remains correct but is scoped to the
+  shift-pattern subspace only — it proves that within solutions obeying the binary shift constraint, position 2
+  determines positions 3-19." CX-217 withdrew the tool's closing "THEOREM FULLY PROVED: For ALL branches, exactly one
+  pair sequence at positions 3-19 leads to any C3-valid completion", because no run has ever eliminated a
+  configuration. CX-213 counted 408 searches: 151 found a witness, 257 reached the cap, and none exhausted. What stands
+  is Phase 1's result, 16 of 31 branches, within the shift-pattern subspace. The sentence dropped the "16 of 31" and
+  called the result a formal proof. CX-217 §4 lists SOLVE.md as checked. It now reads: "The `--prove-cascade` result
+  remains correct but is scoped to the shift-pattern subspace only: within solutions obeying the binary shift
+  constraint, 16 of 31 branches have a unique budget-feasible path at positions 3-19 (its Phase 1, a budget
+  enumeration with no C3 check). It does not prove that position 2 determines positions 3-19 for the other branches:
+  its Phase 2 search has found C3-valid completions for non-King-Wen configurations and has never eliminated one
+  ([SOLVE_C_CLI.md](SOLVE_C_CLI.md) §--prove-cascade). It does not constrain the 97% of solutions that violate the
+  shift pattern."
+- **SEARCH_SPACE_SIZE.md line 48 (CX-123 §4, the TR-4 bullet).** "C2/C3/C4 successively cut that to ~10⁴⁰; and **C5
+  brings the true (un-budgeted) C1–C5 total to ≈1.3×10³⁸**". CX-123 changed TR-4's funnel: its third stage became
+  C1∩C2∩C4∩C5 ≈ 1.1×10³⁹, where it had been the tree-node count. This page is TR-4's source page and prints the
+  2.0875×10⁴⁰ tree-node row two lines above. CX-37H-K edited the line on 2026-12-12 and left this clause. It now
+  reads, in TR-4's words: "C2, C4 and C5 cut that to C1∩C2∩C4∩C5 ≈ 1.1×10³⁹; and **C3 brings the true (un-budgeted)
+  C1–C5 total to ≈1.3×10³⁸** (this estimate)." 1.3287×10³⁸ / 1.0971×10³⁹ = 12.1 %, the ratio SOLVE.md states.
+- **viz/archive/viz_graphs.md lines 25-27 (CX-131, CX-247 item 7).** "Keyed by oriented enumeration prefix, the cell
+  this page defines below, the picture inverts: 60.4% of the 560T records come from cells that yielded nothing at
+  11.2T (HISTORY §"3-point per-cell scaling trajectory"; the two keyings measure different cells)." CX-131 found that
+  the two sides of that share use different keyings and that at the 11.2T run's own shard keying the run had 56,874
+  non-empty shards; the share of records those cells carry was not measured. CX-247 asked that the 60.4% be read as
+  unreconciled across keyings, not as a measurement under one keying. The sentence gave it as the result under one
+  keying. **It was written after both entries, by CX-35U-B, which cites no new measurement and does not mention
+  CX-131 or CX-247. That sentence of CX-35U-B is superseded here.** The ledger's last word on the page and its last
+  word on the figure disagreed, and the evidence is with CX-131 and CX-247: the shard count is on record, and
+  HISTORY.md line 1373 reads "the preserved 56,874 shards". It now reads: "Keyed by oriented enumeration prefix, the
+  cell this page defines below, the two runs are not reconciled. HISTORY §"3-point per-cell scaling trajectory"
+  reports 60.4% of the 560T records in cells that yielded nothing at 11.2T, but it counts the 11.2T side as 24,152
+  cells from the deduplicated output, keyed by the orientation each record retained, against 65,281 cells from the
+  560T pre-dedup shards; the 11.2T merge itself had 56,874 non-empty shards. Read the 60.4% as unreconciled across
+  keyings, not as a measurement under one keying ([CORRECTIONS](CORRECTIONS.md) CX-131,
+  CX-247)." The 60.4% is not re-derived here: that needs the 11.2T per-shard table, which is not in the tree.
+- **CANONICAL_HASHES.md line 117 (CX-247 item 7, CX-131).** "under enumeration-cell keying the picture inverts, with
+  60.4% of 560T's records from cells empty at 11.2T — see [HISTORY.md](HISTORY.md)'s June-11 #126 entry; both
+  keyings are stated there". The same figure, under one named keying. The note on line 115 (CX-35X-H) already says
+  the share is taken over two populations. It now reads: "the 60.4% that HISTORY.md's June-11 #126 entry gives for
+  560T records from cells empty at 11.2T compares two cell notions (24,152 yielding cells of the deduplicated 11.2T
+  output, keyed by retained orientation, against 65,281 pre-dedup 560T shard cells; 56,874 shards stood behind the
+  11.2T merge) and is unreconciled across keyings, not a measurement under one keying
+  ([CORRECTIONS.md](CORRECTIONS.md) CX-247 item 7)".
+- **TR-11 lines 22-23 and 191-192 (CX-271 part 2).** The abstract: "and the theorem then predicts, and the result
+  confirms, that the integer is divisible by 24 exactly." §8: "the result is divisible exactly — remainder zero on a
+  42-digit integer — confirming the free-action theorem's signature on ground truth". CX-271 withdrew the README's
+  "divisible by 24 exactly as that theorem predicts": 24 | N is a necessary condition with 1-in-24 power against an
+  arbitrary wrong integer, not a confirmation. TR-11 was not in that entry's file list. The integer is divisible
+  (remainder 0 mod 24 and mod 48); only "confirms" is wrong. They now read: "and the theorem then requires the integer
+  to be divisible by 24, which it is, exactly: a necessary-condition gate, not a confirmation (§2)." and "the result
+  is divisible exactly — remainder zero on a 42-digit integer — as the free-action theorem requires: a necessary
+  condition, not a confirmation (the integer N/24 = ...", the parenthesis unchanged.
+- **SOLVE_C_CLI.md line 1182, CRITIQUE.md line 382, README.md line 355 (CX-275).** "A battery that fails to flag the
+  provably-algorithmic Jing Fang is declared broken, published as such — no threshold tuning."; "positive control
+  PASSES — the battery detects provably algorithmic construction"; "the battery does detect algorithmic construction
+  where it exists." CX-275 measured the palace order: over all 40,320 palace orders the Jing Fang count is 5 to 9 of
+  11, and the broken-instrument sentence holds for the attested order only. It put that condition at CRITIQUE.md's
+  "Detection and calibration" item 1 only. Now:
+  - SOLVE_C_CLI.md line 1182 gains, after "no threshold tuning.": "The Jing Fang leg is a positive control for the
+    attested palace order only: over all 8! = 40,320 palace orders the count is 5 to 9 of 11 at this pilot null, and
+    21,506 orders fall below the gate of 8 (`python3 solve.py --r7-palace-sweep`). The Mawangdui leg does not depend
+    on it."
+  - CRITIQUE.md line 382's reading cell: "positive control PASSES for the attested palace order — the battery flags
+    this provably algorithmic construction (the count depends on the palace order, 5 to 9 of 11: item 1 of "Detection
+    and calibration" below)".
+  - README.md line 355: "the battery flags both algorithmic controls. The Jing Fang count holds for the attested
+    palace order only (5 to 9 of 11 over all 40,320 palace orders; [CRITIQUE.md](CRITIQUE.md),
+    "Detection and calibration", item 1); the Mawangdui leg does not depend on it." The sentence that follows is
+    kept.
+- **SOLVE_C_CLI.md line 1568, DEVELOPMENT.md line 44 (CX-210, CX-144).** "a **v1** raw (`F1C5LAY1`) and **v2**
+  per-block-gzip (`F1C5LAY2`) layer"; "`solve.c` uses zlib natively for the per-block-gzip layer format;". CX-210:
+  the v2 layer format is no longer called gzip; its blocks are RFC-1950 zlib streams. Its sweep was of `solve.c` only.
+  They now read "**v2** zlib-blocked (`F1C5LAY2`)" and "for the zlib-blocked (v2) layer format;". The 2026-07-09
+  entry of PERFORMANCE_HISTORY.md keeps the old label: it is a dated record with its own 2026-09-26 note.
+- **QUERY_INVENTORY.md line 938 (CX-176 item 7).** "`atlas_emit_q10a` still emits the mod-24 table with
+  `orbits = flow/24`". CX-176 renamed that column `flow_div_24`, because under G48 the sequence orbits have size 48 and
+  `orbits` invited the wrong reading; `solve.py` writes `flow_div_24`. It now reads: "`atlas_emit_q10a` still emits
+  the mod-24 table, whose fourth column is `flow_div_24` = `flow // 24` (an integrality check, not an orbit count)".
+  The next cell, the row's history, is not changed.
+- **LARGE_SCALE_CAMPAIGNS.md lines 1461-1462 (CX-151 item 2).** "The `/3030` sites in `solve.c` set only the
+  resume-skip threshold;". CX-151 removed those sites; `solve.c` has `/ 3030` only in a comment that describes the old
+  gate, and the same page's line 231 says the sites are gone. CX-36N-A edited this sentence on 2026-11-04 and kept the
+  present tense. It now reads: "`solve.c` has no `/3030` site since 2026-09-26 (V3A-134#8): the resume-skip threshold
+  uses the allocator's own divisor, the run's partition; the enforced per-cell budget is ..." (the rest unchanged).
+- **DEVELOPMENT.md line 1528 (CX-165 item 3, overtaken by CX-171 item 2).** "(written automatically after
+  `flush_sub_solutions[_d3]`, and only there ⚠ *[2026-09-26: this said "and the orphan-promotion path";
+  `append_shard_provenance` has one call site, the per-sub-branch flush path, and `promote_orphaned_shards` writes no
+  sidecar — see §A below]*)". CX-171 added `write_promoted_shard_provenance`, which `promote_orphaned_shards` calls,
+  the same day. The page's §A carries that update; this line did not. It now reads: "(written automatically after
+  `flush_sub_solutions[_d3]`; `promote_orphaned_shards` also writes a minimal `PROMOTED` sidecar for an adopted shard
+  that has none (§A below))". The 2026-09-26 note went with the clause it qualified; it is quoted above.
+- **QUERY_INVENTORY.md line 301 (CX-232, the N/24 item).** "per g-ladder layer, the number of distinct 24-orbits =
+  layer walk-mass / 24;". CX-232: N/24 is the integer that 24 ∣ N guarantees and not an orbit count at either level.
+  The row's 2026-09-04 RE-SPEC note did not withdraw the orbit reading. It now reads: "per g-ladder layer,
+  `layer walk-mass / 24` (first specified as "the number of distinct 24-orbits"; it is the integer that 24 ∣ N
+  guarantees and not an orbit count at either level, TR-12 §Q10);".
+- **solve.c lines 32658-32659, a comment (CX-107 item 1).** "Q3's deliverable is "31 rows: choice, #alternatives, g of
+  each alternative, p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3, Output)." CX-107: the emitter was
+  right and the report was wrong; TR-12 §Q3 now lists 14 columns. The comment now reads: "Q3 was first specified as
+  "31 rows: choice, #alternatives, g of each alternative, p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3
+  until 2026-09-25, CX-107)." on the same two lines. `solve.c` is an input of the TR-12 stamp, which is re-stamped.
+- **runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md line 40 (CX-123 §4, the TR-11 bullet; CX-35X-J).** "12, every
+  one auto-recovered from the last complete-layer checkpoint (no lost work)". CX-123 changed TR-11's "no lost work"
+  to "no completed layer lost"; CX-35X-J: whether any uncheckpointed work was lost is not measured. This README is the
+  record TR-11 §9 cites. It now reads, in TR-11's words: "12, every one auto-recovered from the last complete layer
+  checkpoint and the interrupted layer's intra-layer checkpoint (no completed layer was lost; whether any
+  uncheckpointed work was lost is not measured)". The run's data file `count_result.json` keeps the old words as
+  written by the run.
+
+Each documentation place but README.md gains a dated note that points to this entry (README.md takes none, under
+CX-389's front-page rule; the `solve.c` comment takes none). A second commit takes the fifteen notes off the pages and
+records them in this ledger.
+
+**The test pin of the old sentence.** `tests.py` pinned the old viz_graphs.md sentence as a required needle
+(`test_wording_fixes`, the FT3e/FT3g rows). The needle now names the new sentence: "Read the 60.4% as unreconciled
+across keyings, not as a measurement under one keying". SEARCH_SPACE_SIZE.md line 48 is also one of the nine places
+that `TestBatchQ1049D728` (CX-37H-K) pins by the sha256 of its raw line; that digest is retaken on the new line, note
+included. The CX-37H-K sentence that class requires on the line is unchanged.
+
+**The marker inventory.** No reviewed key of `scripts/correction_marker_inventory.sh` is on a changed line, so none
+is re-keyed. `documentation/CORRECTION_MARKER_INVENTORY.tsv` is the output of the script's measured run on this tree;
+it lists the links of the fifteen notes and the new line hashes of the changed lines.
+
+**Sibling search.** `git grep -n -F -e 'formal proof remains correct' -e 'successively cut that to' -e 'the picture
+inverts: 60.4%' -e 'keying the picture inverts' -e 'predicts, and the result confirms' -e 'confirming the free-action
+theorem' -e 'detects provably algorithmic construction' -e 'does detect algorithmic construction' -e 'per-block-gzip'
+-e 'orbits = flow/24' -e 'set only the resume-skip threshold' -e 'and only there' -e 'the number of distinct
+24-orbits =' -e "Q3's deliverable is" -e '(no lost work)' -- . ':!documentation/CORRECTIONS.md'
+':!documentation/HISTORY.md' ':!tests.py' ':!*.tsv'`. On the parent tree it prints one line for each place above but
+SOLVE_C_CLI.md line 1182 (its sentence is kept and gains one), sixteen lines, and one more: the heading of
+PERFORMANCE_HISTORY.md's 2026-07-09 entry, a dated record that is left as it stands. On
+this tree it prints only that heading. The files left out of the search are records, not pages: this ledger,
+HISTORY.md, tests.py and the `.tsv` registries.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No line is added to or
+removed from any page, so no line citation moves. CAMPAIGN_METHODOLOGY.md line 915 and the comment at
+`scripts/tr12_repro.sh` lines 3302-3303 are left: Fable found that the evidence does not decide them.
+
+**Tests.** `TestCorrSweep2StaleSentences` is new. It pins each changed line with the line above and the line below,
+requires that each withdrawn phrase occur nowhere in its file, and pins this entry and its HISTORY.md section. In
+memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
+the replacement wording and the ruling evidence on the 60.4% sentence. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change.

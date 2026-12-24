@@ -41,7 +41,7 @@ sudo apt-get install -y build-essential zlib1g-dev
 ```
 
 - **`build-essential`** — `gcc` and the C toolchain (verified with gcc 13.3.0).
-- **`zlib1g-dev`** — `zlib.h`. `solve.c` uses zlib natively for the per-block-gzip layer format;
+- **`zlib1g-dev`** — `zlib.h`. `solve.c` uses zlib natively for the zlib-blocked (v2) layer format; ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the v2 layer format a gzip label; its blocks are RFC-1950 zlib streams (CX-210). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
   without the headers the compile fails at the first `#include <zlib.h>`.
 - **OpenMP** — ships with gcc as `libgomp` on Debian/Ubuntu; no separate package.
 - **`python3` ≥ 3.10** — for `tests.py`, `solve.py`, `roae.py`, `verify.py` (`roae.py` and `solve.py` use `int.bit_count`, new in 3.10; Codex final review, F09-A02#3). Stdlib only for the core
@@ -1525,7 +1525,7 @@ The guard's comparison branch is entered only when the on-disk `build.sha` parse
 
 ### Metadata equivalence across enumeration paths (task #102, 2026-05-26)
 
-Every canonical-scale run now ships with **`solutions.provenance.json`** alongside `solutions.bin` + `solutions.sha256` + `solutions.meta.json`. The provenance file aggregates per-shard `.provenance.json` sidecars (written automatically after `flush_sub_solutions[_d3]`, and only there ⚠ *[2026-09-26: this said "and the orphan-promotion path"; `append_shard_provenance` has one call site, the per-sub-branch flush path, and `promote_orphaned_shards` writes no sidecar — see §A below]*) into a campaign-level rollup: shard count by status (EXHAUSTED / BUDGETED / INTERRUPTED), final budget distribution, extensions observed, binary / git / host fingerprint sets, cumulative node + record counts, earliest + latest write UTCs.
+Every canonical-scale run now ships with **`solutions.provenance.json`** alongside `solutions.bin` + `solutions.sha256` + `solutions.meta.json`. The provenance file aggregates per-shard `.provenance.json` sidecars (written automatically after `flush_sub_solutions[_d3]`; `promote_orphaned_shards` also writes a minimal `PROMOTED` sidecar for an adopted shard that has none (§A below) ⚠ *(reworded 2026-12-24, CX-37L-T: this said that the sidecar is written only after the flush, with a 2026-09-26 note that `promote_orphaned_shards` writes none; since CX-171 it writes a minimal `PROMOTED` sidecar. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*) into a campaign-level rollup: shard count by status (EXHAUSTED / BUDGETED / INTERRUPTED), final budget distribution, extensions observed, binary / git / host fingerprint sets, cumulative node + record counts, earliest + latest write UTCs.
 
 **Equivalence guarantee.** A single-shot 11.2T enum and a (56 × 100B + 56 × 100B-extension)-merged 11.2T composition produce byte-identical `solutions.bin` (partition invariance) AND structurally-equivalent `solutions.provenance.json`. ⚠ *(Scoped 2026-09-25, Q-763: this said the provenance half was "verified via `solve --compare-provenance`" for this composition. The recorded `--compare-provenance` PASS is a standalone depth-2 test — single-shot vs 52 first-level branches unioned (HISTORY.md, task #102) — not an extension composition; for the 56 × 100B + extension shape only the `solutions.bin` half is witnessed, and whether the provenance counters survive a resume unchanged is untested.)* The `solutions.bin` half scales to 560T.
 

@@ -1179,7 +1179,7 @@ much. `--r7-verify` asserts the frozen anchors without running the N=10⁶ measu
 - **FC-1 positive-control expectation** reproduced at the pilot N=10⁴ (already-observed
   ledger): Jing Fang and Mawangdui each flag ≥8/11 EXTREME (both 9/11), KW extremes ==
   {a,b,f} (the C1/C2/C3 axes). A battery that fails to flag the provably-algorithmic Jing
-  Fang is declared broken, published as such — no threshold tuning.
+  Fang is declared broken, published as such — no threshold tuning. The Jing Fang leg is a positive control for the attested palace order only: over all 8! = 40,320 palace orders the count is 5 to 9 of 11 at this pilot null, and 21,506 orders fall below the gate of 8 (`python3 solve.py --r7-palace-sweep`). The Mawangdui leg does not depend on it. ⚠ *(reworded 2026-12-24, CX-37L-T: the Jing Fang sentence had no palace-order condition; the count holds for the attested palace order only (CX-275). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
 
 Prints one PASS/FAIL line per anchor; exit 0 iff all pass. Report-only (nothing promotes to
 a solver constraint). Sha-neutral (solve.py-only; no `solve.c` change; off every
@@ -1565,7 +1565,7 @@ codec the engine uses (CR-3b, 2026-07-16). Because the digest is defined on
 decompressed bytes, it is **immune to zlib version/level byte differences** in
 the compressed file: the same layer written at `SOLVE_F1_OOC_GZIP_LEVEL=1` and
 `=9` (raw-byte shas differ) produces the same `--f1c5-layer-sha`. Both formats
-are accepted — a **v1** raw (`F1C5LAY1`) and **v2** per-block-gzip (`F1C5LAY2`)
+are accepted — a **v1** raw (`F1C5LAY1`) and **v2** zlib-blocked (`F1C5LAY2`) ⚠ *(reworded 2026-12-24, CX-37L-T: this gave the v2 layer format a gzip label; its blocks are RFC-1950 zlib streams (CX-210). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-T quotes the old wording.)*
 layer of the same build digest identically (for v1 the logical stream *is* the
 file body after the 72-byte header, so `tail -c +73 file | sha256sum`
 reproduces the digest independently). **Stage-G g-ladder layers** (`F1C5GLY1`/

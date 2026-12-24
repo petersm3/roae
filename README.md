@@ -352,7 +352,7 @@ the same methodology flags **both** non-KW controls — a provably algorithmic o
 ([Jing Fang](documentation/CITATIONS.md#jingfang)) on 9 of 11 axes **and the trigram-block-sorted
 Mawangdui order on 9 of 11** — while King Wen comes out on exactly its three documented constraints
 (3 of 11; 0 of 11 against the pair-preserving null). Read honestly, that is a **positive** control:
-the battery does detect algorithmic construction where it exists. It is *not* a specificity test —
+the battery flags both algorithmic controls. The Jing Fang count holds for the attested palace order only (5 to 9 of 11 over all 40,320 palace orders; [CRITIQUE.md](documentation/CRITIQUE.md), "Detection and calibration", item 1); the Mawangdui leg does not depend on it. It is *not* a specificity test —
 both available controls lit up, so the only quiet case in the corpus is the object of study itself.
 CRITIQUE now labels the test a positive control too; its constraint-family sequel counts three
 alternative orderings, Fu Xi included, and the reading on this page is the narrower one.

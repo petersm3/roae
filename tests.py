@@ -50359,7 +50359,7 @@ class TestBatchG5a(unittest.TestCase):
 
     def test_wording_fixes(self):  # FT3e/FT3g document rows
         must = {
-            "viz/archive/viz_graphs.md": ["Keyed by pair identity (orientation masked", "60.4% of the 560T records come from cells that yielded nothing at 11.2T",
+            "viz/archive/viz_graphs.md": ["Keyed by pair identity (orientation masked", "Read the 60.4% as unreconciled across keyings, not as a measurement under one keying",
                                           "a gap in telemetry alone would also be drawn as downtime"],
             "viz/archive/viz_pca.md": ["Archived page, scoped to its 2026-06 state", "392\n> is the full dataset's minimum",
                                        "not in raw 32-dimensional pair-placement space"],
@@ -72842,7 +72842,7 @@ class TestBatchQ1049D728(unittest.TestCase):
         (T4, 85): "33747bf288c4111a98b48430deffd0584a3da2d7c2a6de2c1efa694cb9747060",
         (T4, 201): "d860402a6456f32babbd6042939dfa5bf4a563a64b29921ea920ceba7ed4f642",
         (T4, 203): "dd4175ecb23fbeece18beda4cc0d9c5e611583bf61b1b331aedd7da224c669e9",
-        (SSS, 48): "37a52f7c2bdaabf38c9a65379457d3b9db3b1c202e77420a5124085c33fc8d54",
+        (SSS, 48): "90a419864e29888c4d3acd66a3e1144a1ef9633260df744a3852ab412ee1d10c",
         (SSS, 109): "4bb65740d2c749639103d6be1516552f4b117db98291b0618871292657138523",
         (SUM, 214): "6234a6515eafb5bb9c32475199284f19b7a8cd650f8b000924f0b981fa76ef30",
         (LB, 25): "b3bd066d7c2e36228d7bc9cb1cc08efe6a9067462a9c6f7bc20c4bf88e8d028a",
@@ -90775,6 +90775,296 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRSweepF1ToF3StaleSentences
+
+
+# Neighbour mutants for TestCorrSweep2StaleSentences, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R17  each of the seventeen rewordings put back (the old text of the changed span in place of the new,
+#            inside the fix's own lines), one at a time
+#   O01-O17  each withdrawn phrase appended at the end of its file, outside every place
+#   S01  a blank line inserted above SOLVE.md line 434 (the place moves down one line)
+#   W01  one word of the line above the TR-11 line 22 place changed; W02 one word of the line below the run README
+#        line 40 place changed (each window is the place and one line each side)
+#   L01  one word of the new ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+#   N01  the dated note at CANONICAL_HASHES.md line 117 removed (a note is part of its place until commit B)
+# Controls (none reported): C01 a word appended to SOLVE.md line 440 (outside every window); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to QUERY_INVENTORY.md.
+
+
+class TestCorrSweep2StaleSentences(unittest.TestCase):
+    """Fable's CORRECTIONS.md sweep 2 (entries CX-01..CX-29 and CX-100..CX-299): thirteen findings at seventeen places
+    in thirteen files (CX below). Exact pins for that change, and nothing more. Every file is read as bytes and
+    decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the date are written as fixed
+    tokens, so a renumbering at push time needs only the constants changed. A pinned text that already holds one of
+    the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each changed line, the sha256 of that line together with the line above and the line below, at
+        those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from
+    the ABSENT phrases; any other file. PERFORMANCE_HISTORY.md's 2026-07-09 entry keeps "per-block-gzip" as a dated
+    record and is not read. tests.py's test_wording_fixes needle for viz/archive/viz_graphs.md is not read here.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = 'CX-37L-T', '2026-12-24'   # filled at push time, here and nowhere else in this class
+    SV = 'documentation/SOLVE.md'
+    SSS = 'documentation/SEARCH_SPACE_SIZE.md'
+    VG = 'viz/archive/viz_graphs.md'
+    CH = 'documentation/CANONICAL_HASHES.md'
+    T11 = 'reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md'
+    SC = 'documentation/SOLVE_C_CLI.md'
+    CR = 'documentation/CRITIQUE.md'
+    RM = 'README.md'
+    DV = 'documentation/DEVELOPMENT.md'
+    QI = 'documentation/QUERY_INVENTORY.md'
+    LSC = 'documentation/LARGE_SCALE_CAMPAIGNS.md'
+    SCC = 'solve.c'
+    RR = 'runs/20260716_f1c5_c1c2c4c5_d128westus3/README.md'
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
+        (SV, 434, "8ace74855da06559c2837640d331ac725b733a6ee08b246ecabbccd7fcfbceab"),
+        (SSS, 48, "a9c8b9a366f374520f080fa281fac2be0b74ca13cc1f12448a2bc35be8e1c40c"),
+        (VG, 26, "ee5d18755ee574aa7e2e22957de0d15ff049400355d0fdc4177e0cd3f2f652b2"),
+        (VG, 27, "fe6d70168bdcc1a03d659e76b5ebd65e29a00ece9c793267faf7b26ca7949956"),
+        (CH, 117, "c736a1f538343a3771fd9d052b4faec9aa5cc2f0e8167a3396a0b5b35e985e98"),
+        (T11, 22, "4fdc4856523d5d56919e38e67e5cdc34ef86e5c04639c1ad37a3df203322c78e"),
+        (T11, 23, "af6e16e7aacbc2269659999433df1519ea01669cf95030cda4b5b69c0cdcec4b"),
+        (T11, 191, "feeaa5f03fe3ab76709e438a730479ad5bea5aec548e36c137f5184e6e153e6c"),
+        (T11, 192, "1ec1b4d969f5b2d070ee1d835f47f2d8921565748efe610b88c5b8942b83e11d"),
+        (SC, 1182, "dd67a61986886d9f91acb7e7c2ce8860f840629b07d271c94c9904b567851f71"),
+        (SC, 1568, "81b5e87e625f8f426c063b60624ae80c3af8efb1af2c5e121a0c8e00f3abc42a"),
+        (CR, 382, "a4634138b1abf7c73dc16da260322d1d7acd4a0d01751c2f264ecf9ca0bcf684"),
+        (RM, 355, "fc07933372cec03c4bb28c7367e3dc412454580d7095d8a74bdd7e9be604cee3"),
+        (DV, 44, "0ff116e7e41f98122536eb3d8b452c7e6bd3822e0d7c9f10780c76d0aa6234ab"),
+        (DV, 1528, "52da7af857de8a7bdd577e6eef091a86c74c916883b6e3de298d1ba75a8c1408"),
+        (QI, 301, "16e68bc9878c4261e8afdffb29b3120609a87ee61f681973bdda27bd373a90ac"),
+        (QI, 938, "0110ca7abd8d4679747100ebd13f8674017a4ef321a4279586e17018196afd4a"),
+        (LSC, 1461, "474915d6b4cfb227463940bda798c12e2733772f5d3620376a539d5b3a8c13a1"),
+        (LSC, 1462, "d4c9da55fc97879dbeb586bf37bf2c71d33e8ebdbe56c922782439c1fb768311"),
+        (SCC, 32658, "7883e2b2098bd31b228f874f8e7134ea7043f6023720c76ee8ab501a23390fbd"),
+        (SCC, 32659, "1357e3b53cf596b29c7adbcb4d76600e7cc20858add03e44e88d68d5bd766403"),
+        (RR, 40, "86625c09db6b55a59b9579e0c997adfc6c42241564df2c084714fbfaf2071579"),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (SV, 'formal proof remains correct'),
+        (SSS, 'successively cut that to ~10⁴⁰'),
+        (VG, 'the picture inverts'),
+        (VG, 'come from cells that yielded nothing at 11.2T'),
+        (CH, 'keying the picture inverts'),
+        (T11, 'predicts, and the result confirms'),
+        (T11, 'confirming the free-action theorem'),
+        (SC, 'per-block-gzip'),
+        (CR, 'the battery detects provably algorithmic construction'),
+        (RM, 'does detect algorithmic construction'),
+        (DV, 'per-block-gzip'),
+        (DV, 'and only there'),
+        (QI, 'orbits = flow/24'),
+        (QI, 'the number of distinct 24-orbits ='),
+        (LSC, 'set only the resume-skip threshold'),
+        (SCC, "Q3's deliverable is"),
+        (RR, '(no lost work)'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, '## %CX% — seventeen places in thirteen files still said what entries CX-107 to CX-275 had',
+         "a664b2c53e8500ddcebda50ab4a94c220205c63f30d8ba9d97f5618bae9349bf"),
+        (HIST, '## %DATE% — seventeen places brought into line with corrections already made (ledger sweep 2',
+         "38470984fd045657cbe25239c640767d029866707f6ce77435add825fa62d0aa"),
+    )
+    REVERSALS = (   # (file, first line, last line, the new text of the changed span, its old text)
+        (SV, 434, 434, 'result remains correct but is scoped to the shift-pattern subspace only: within solutions obeying the binary shift constraint, 16 of 31 branches have a unique budget-feasible path at positions 3-19 (its Phase 1, a budget enumeration with no C3 check). It does not prove that position 2 determines positions 3-19 for the other branches: its Phase 2 search has found C3-valid completions for non-King-Wen configurations and has never eliminated one ([SOLVE_C_CLI.md](SOLVE_C_CLI.md) §--prove-cascade)',
+         'formal proof remains correct but is scoped to the shift-pattern subspace only — it proves that within solutions obeying the binary shift constraint, position 2 determines positions 3-19'),
+        (SSS, 48, 48, ', C4 and C5 cut that to C1∩C2∩C4∩C5 ≈ 1.1×10³⁹; and **C3',
+         '/C3/C4 successively cut that to ~10⁴⁰; and **C5'),
+        (VG, 26, 27, 'two runs are not reconciled. HISTORY §"3-point per-cell scaling trajectory" reports 60.4% of the 560T records in cells that yielded nothing at 11.2T, but it counts the 11.2T side as 24,152 cells from the deduplicated output, keyed by the orientation each record retained, against 65,281 cells from the 560T pre-dedup shards;\n  the 11.2T merge itself had 56,874 non-empty shards. Read the 60.4% as unreconciled across keyings, not as a measurement under one keying ([CORRECTIONS](../../documentation/CORRECTIONS.md) CX-131, CX-247',
+         'picture inverts: 60.4% of the 560T records come from cells that yielded nothing at 11.2T\n  (HISTORY §"3-point per-cell scaling trajectory"; the two keyings measure different cells'),
+        (CH, 117, 117, "the 60.4% that HISTORY.md's June-11 #126 entry gives for 560T records from cells empty at 11.2T compares two cell notions (24,152 yielding cells of the deduplicated 11.2T output, keyed by retained orientation, against 65,281 pre-dedup 560T shard cells; 56,874 shards stood behind the 11.2T merge) and is unreconciled across keyings, not a measurement under one keying ([CORRECTIONS.md](CORRECTIONS.md) CX-247 item 7)",
+         "under enumeration-cell keying the picture inverts, with 60.4% of 560T's records from cells empty at 11.2T — see [HISTORY.md](HISTORY.md)'s June-11 #126 entry; both keyings are stated there"),
+        (T11, 22, 23, 'requires the integer to be divisible by 24, which it is,\nexactly: a necessary-condition gate, not a confirmation (§2)',
+         'predicts, and the result confirms, that the integer is divisible by 24\nexactly'),
+        (T11, 191, 192, 'as the free-action theorem requires:\n     a necessary condition, not a confirmation',
+         "confirming the free-action theorem's\n     signature on ground truth"),
+        (SC, 1182, 1182, ' The Jing Fang leg is a positive control for the attested palace order only: over all 8! = 40,320 palace orders the count is 5 to 9 of 11 at this pilot null, and 21,506 orders fall below the gate of 8 (`python3 solve.py --r7-palace-sweep`). The Mawangdui leg does not depend on it.',
+         ''),
+        (CR, 382, 382, 'for the attested palace order — the battery flags this provably algorithmic construction (the count depends on the palace order, 5 to 9 of 11: item 1 of "Detection and calibration" below)',
+         '— the battery detects provably algorithmic construction'),
+        (RM, 355, 355, 'flags both algorithmic controls. The Jing Fang count holds for the attested palace order only (5 to 9 of 11 over all 40,320 palace orders; [CRITIQUE.md](documentation/CRITIQUE.md), "Detection and calibration", item 1); the Mawangdui leg does not depend on it',
+         'does detect algorithmic construction where it exists'),
+        (SC, 1568, 1568, 'zlib-blocked',
+         'per-block-gzip'),
+        (DV, 44, 44, 'zlib-blocked (v2)',
+         'per-block-gzip'),
+        (QI, 938, 938, ', whose fourth column is `flow_div_24` = `flow // 24` (an integrality check, not an orbit count)',
+         ' with `orbits = flow/24`'),
+        (LSC, 1461, 1462, "\n   `solve.c` has no `/3030` site since 2026-09-26 (V3A-134#8): the resume-skip threshold uses the allocator's own divisor, the run's partition",
+         ' The\n   `/3030` sites in `solve.c` set only the resume-skip threshold'),
+        (DV, 1528, 1528, '; `promote_orphaned_shards` also writes a minimal `PROMOTED` sidecar for an adopted shard that has none (§A below)',
+         ', and only there ⚠ *[2026-09-26: this said "and the orphan-promotion path"; `append_shard_provenance` has one call site, the per-sub-branch flush path, and `promote_orphaned_shards` writes no sidecar — see §A below]*'),
+        (QI, 301, 301, '`layer walk-mass / 24` (first specified as "the number of distinct 24-orbits"; it is the integer that 24 ∣ N guarantees and not an orbit count at either level, TR-12 §Q10)',
+         'the number of distinct 24-orbits = layer walk-mass / 24'),
+        (SCC, 32658, 32659, ' was first specified as "31 rows: choice, #alternatives, g of each alternative,\n * p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3 until 2026-09-25, CX-107',
+         '\'s deliverable is "31 rows: choice, #alternatives, g of each alternative,\n * p_i, -log2 p_i + the product self-check line" (TR-12 §1 Q3, Output'),
+        (RR, 40, 40, " layer checkpoint and the interrupted layer's intra-layer checkpoint (no completed layer was lost; whether any uncheckpointed work was lost is not measured",
+         '-layer checkpoint (no lost work'),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, n, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _span(self, tree, rel, a, b, new, old):
+        """Replace `new` by `old` inside lines a..b only; `new` must occur there exactly once (precondition)."""
+        lines = tree[rel].split("\n")
+        win = "\n".join(lines[a - 1:b])
+        self.assertEqual(win.count(new), 1, "mutant precondition: span not found once in %s lines %d-%d" % (rel, a, b))
+        tree[rel] = "\n".join(lines[:a - 1] + win.replace(new, old).split("\n") + lines[b:])
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, a, b, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, a=a, b=b, new=new, old=old: self._span(t, rel, a, b, new, old)))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("O%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+
+        def s01(t):
+            lines = t[self.SV].split("\n")
+            lines.insert(433, "")
+            t[self.SV] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.T11].split("\n")
+            self.assertIn('computation', lines[20], "mutant precondition: TR-11 line 21")
+            lines[20] = lines[20].replace('computation', 'computations', 1)
+            t[self.T11] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.RR].split("\n")
+            self.assertIn('Peak', lines[40], "mutant precondition: run README line 41")
+            lines[40] = lines[40].replace('Peak', 'Top', 1)
+            t[self.RR] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "is superseded here", "is replaced here", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "it is a necessary condition", "it is a sufficient condition", i)
+        M.append(("H01", h01))
+
+        def n01(t):
+            note = ' ⚠ *(reworded %DATE%, %CX%: this gave the 60.4% as a measurement under enumeration-cell keying; CX-247 item 7 reads it as unreconciled across keyings. [CORRECTIONS.md](CORRECTIONS.md) %CX% quotes the old wording.)*'
+            self.assertIn(self._fill(note), t[self.CH].split("\n")[116], "mutant precondition: the note on CANONICAL_HASHES.md line 117")
+            self._line(t, self.CH, 117, lambda l: l.replace(self._fill(note), "", 1))
+        M.append(("N01", n01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCORR2FIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SV, 440, lambda l: l + " later")                         # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"              # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.QI] = t[self.QI] + "A later line.\n"                                 # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestCorrSweep2StaleSentences
 
 
 # Neighbour mutants for TestVizSweepReadmeFindings, listed before the class.
