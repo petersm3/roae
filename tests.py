@@ -101349,6 +101349,288 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
             subprocess.run(["chmod", "-R", "u+rwX", self.tmp], capture_output=True)
 
 
+# Fable sweeps 4a and 4b of solve.c block comments (backlog Q-1416, Q-1414), CX below. One new line from each of
+# the twenty-two findings is pinned, with the line above it; the other 26 replaced lines are not pinned here.
+# Neighbour mutants (each must be reported, and each must first find the text it changes):
+#   Rnn  the pinned line put back to its old text (the parent's line)
+#   Lnn  " x" appended to the pinned line
+#   Inn  a " *" line inserted between the line above and the pinned line
+#   Dnn  a second copy of the pinned line appended to solve.c
+#   Ann  an old phrase appended to solve.c
+#   X01  one word of the ledger entry changed; X02 a second copy of its heading appended; X03 its date written as
+#        the literal token <DATE>; H01 one word of the HISTORY.md section changed
+# Controls (none reported): C01 a doubled space in a code line far from every pin; C02 a later "## " section
+# appended to the ledger and to HISTORY.md; C03 a line inserted near the top of solve.c (other changes may add
+# lines above the pins); C04 " x" appended to an unpinned replaced line (line 18026 of the parent).
+
+
+class TestSolveCommentSweep4Fixes(unittest.TestCase):
+    """Fable's sweeps 4a and 4b of the block comments of solve.c (Q-1416: fifteen findings; Q-1414: seven), CX
+    below: exact pins for a sample of that change, and nothing more. Files are read as bytes and decoded as UTF-8
+    with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so
+    a renumbering of the id at push time needs only the constants changed.
+    What is asserted:
+    (1) PINS: for one replaced line of each finding, that line occurs exactly once in solve.c as a whole line, and
+        exactly once directly below the line that is above it in this commit;
+    (2) ABSENT: each old phrase occurs zero times in solve.c;
+    (3) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
+        to the next "\n## " (or the end of the file) with the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class and the controls.
+    NOT asserted: that any comment is true; the other 26 replaced lines; absolute line numbers or the line count of
+    solve.c (other changes may add lines above these; that this change adds none, and that the binary is
+    byte-identical to the parent's, was checked when it was built, not here); any other line or file.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-K", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    SC = "solve.c"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PINS = (   # (finding, the line above, the pinned new line, the old text of the pinned line)
+        ('Q-1416 1',
+         ' * as `<cmd> <layer_path> <k>`; its exit status is logged and is NON-FATAL to the DP (it',
+         ' * continues), but since G6 F04-005#6 a nonzero exit KEEPS the layer: the local delete is skipped. Purely off the arithmetic',
+         ' * continues and the local delete proceeds either way). Purely off the arithmetic'),
+        ('Q-1416 2',
+         ' * endian native, matching f1c5_build_ckpt_read): magic[8], nxt_k, pl_hash,',
+         ' * chunk_cap, BLK, gzip level, t0_next, off[0..t0_next], nblk, kidx[0..nblk], vidx[0..nblk],',
+         ' * chunk_cap, BLK, t0_next, off[0..t0_next], nblk, kidx[0..nblk], vidx[0..nblk],'),
+        ('Q-1416 3',
+         ' * stay on disk and are streamed by the gather. A v1 FINAL layer (lk == n) is',
+         ' * loaded in full; a v2 one is loaded index-only like the rest (see the NB in the',
+         ' * always loaded in full — the total needs its entries, and it is tiny (one'),
+        ('Q-1416 4',
+         ' * sets *out to an internal buffer valid until the next call. Hard-fails (F1_CHECK) on short reads /',
+         ' * inflate errors, except under f1c5_lstream_soft: then it sets f1c5_lstream_failed and returns 0. */',
+         ' * (F1_CHECK) on short reads / inflate errors. */'),
+        ('Q-1416 5',
+         '                                     * the 8-axis R11 bundle (g1..g6 T1 principled rules + g7,g8 T2',
+         '                                     * data-like) per canonical leaf, sparse-hashed. Does NOT need',
+         '                                     * data-like) per canonical leaf, sparse-hashed. Requires'),
+        ('Q-1416 6',
+         '     * at this depth WOULD start at a saved (p, orient) instead of (0, 0). No reader stores one now:',
+         '     * dfs_state_read leaves every frame at -1 (see its policy note), so p_start/o_start stay (0, 0) and this',
+         '     * saved state is consumed once (cleared after use) so deeper recursion'),
+        ('Q-1416 7',
+         '         * what got dropped). dfs_resume_partition_prefix_len must be set by',
+         '         * dfs_state_read (its only writer, one line before it sets dfs_resume_active) before resume is active. A zero value would',
+         '         * load_sub_checkpoint before resume is active. A zero value would'),
+        ('Q-1416 8',
+         '         * ORIENTED leaves, not deduped classes. LEAVES_CANONICAL_GLOSS=present marks that',
+         '         * the gloss is printed; no test in tests.py reads the token (only three knuth_ladder .out files carry it); do not drop it. */',
+         '         * this gloss survives refactors (tests.py); do not drop it. */'),
+        ('Q-1416 9',
+         ' * Validated two-language against the exact-validated Python prototype',
+         ' * (reports/evidence/f1/f1_orbit_dp.py in this repository, 3/3 subsets) — this port',
+         ' * (roae-private scripts/f1_evidence/f1_orbit_dp.py, 3/3 subsets) — this port'),
+        ('Q-1416 10',
+         ' * vals are BYTE-IDENTICAL. Proves the v2 format preserves exact content, not just',
+         ' * the aggregate count. Returns 0 on identical, 1 on mismatch, 2 when a file cannot be opened or read or its header, index or a block is unusable. */',
+         ' * the aggregate count. Returns 0 on identical, 1 on mismatch. */'),
+        ('Q-1416 11',
+         '    /* Build lookup: hash (p1,o1,p2,o2,p3,o3) → yield.',
+         '     * Encode key as an 18-bit integer: p1(5) o1(1) p2(5) o2(1) p3(5) o3(1), no padding.',
+         '     * Encode key as 24-bit integer: p1(5) o1(1) p2(5) o2(1) p3(5) o3(1) padding to 24.'),
+        ('Q-1416 12',
+         ' * orderings: Fu Xi (natural binary), King Wen (sanity check), Mawangdui',
+         ' * (silk-text ordering), Jing Fang (8 Palaces). These are point tests, not enumerations.',
+         ' * (silk-text ordering). These are point tests, not enumerations.'),
+        ('Q-1416 13',
+         ' * `./solve --f1-exact-c1c2c4c5 [--f1-pairs N] [--layers-dir DIR |',
+         ' *  --f1-out-of-core DIR] [--resume-from-layers] [--f1-b0 a,b,c,d,e]`',
+         ' *  --f1-out-of-core DIR] [--resume-from-layers]`'),
+        ('Q-1416 14',
+         ' * the column order is globally consistent across rows. (Letting each',
+         ' * row have its own column order gives (8!)^9 ≈ 2.8 × 10^41 — combinatorially',
+         ' * row have its own column order gives (8!)^9 ≈ 10^45 — combinatorially'),
+        ('Q-1416 15',
+         '             * insertion order depends on thread scheduling.',
+         '             * See P1_IMPLEMENTATION_PLAN.md §Determinism (roae-private, not in this repository). */',
+         '             * See P1_IMPLEMENTATION_PLAN.md §Determinism. */'),
+        ('Q-1414 1',
+         " * Emit the BASENAME in the ATLAS. The merge never reads the atlas's field. It DOES bind every CHUNK's fdir and gdir:",
+         ' * a chunk records the path string given to --kc-scan, and --kc-scan-merge refuses a chunk whose string differs from',
+         ' * with pl_hash, N_total, b0, engine_git AND the per-layer decompressed-stream digests --'),
+        ('Q-1414 2',
+         ' *   KC_EXTREMAL_INVARIANT=yes|no',
+         ' *   extreme_value=<int>  constant_on_space=yes|no  opposite_extreme=<int>   (one tab-separated line)',
+         ' *   extreme_value=<int>          constant=yes|no'),
+        ('Q-1414 3',
+         ' * never stores 0), and it is asserted on each child read in the backward gather (kc_x_gather_pair): l1 == 0, l2 == 0 and',
+         ' * |l0 - BIAS| < KC_X_MAXABS (1,000,000). A violation is a DEFECT, not a data condition. The bias',
+         ' * 0 < l0 < 2*BIAS. A violation is a DEFECT, not a data condition. The bias'),
+        ('Q-1414 4',
+         '/* ---------- the g-side query boundary (domain-guarded) ----------',
+         ' * The g ladder\'s stored domain is f\'s KEY FORMAT, not f\'s reachable set (GT_LADDER_FORMAT.md, "Stored domains"; the two key sets are incomparable): keys whose `last` is',
+         ' * The g ladder is stored on a superset of the f-reachable domain (GT_LADDER_FORMAT:150-162); the f-reachable keys are those whose `last` is'),
+        ('Q-1414 5',
+         '',
+         '/* kc_g_identity (defined below, after kc_g_identity_layer): the f*g cut identity (module header) at every layer; expect = the f total.',
+         '/* The f*g cut identity (module header) at every layer; expect = the f total.'),
+        ('Q-1414 6',
+         '    /* A third value, on the SAME token, because every consumer greps a whole line',
+         "     * (the project's own run drivers, which are not in this tree, all use grep -qx",
+         '     * (query_program_run.sh:477 and three sites in kcpar_vm_tests.sh all use grep -qx'),
+        ('Q-1414 7',
+         '             * cls[k*5+cls] is the SAME `worb` added to flow[k] on the adjacent',
+         '             * statement with no intervening branch (in kc_h_scan_range, which kc_h_scan_layers calls per work unit), so this',
+         '             * statement with no intervening branch (kc_h_scan_layers), so this'),
+    )
+    ABSENT = (   # old phrases that occur nowhere in solve.c
+        'the local delete proceeds either way',
+        'chunk_cap, BLK, t0_next,',
+        'always loaded in full — the total needs',
+        'Returns the chunk length (0 = EOF) and',
+        'sparse-hashed. Requires',
+        'at this depth starts at the saved (p, orient)',
+        'load_sub_checkpoint before resume is active',
+        '~15 archived evidence .out files',
+        'LEAVES_CANONICAL_GLOSS=present asserts',
+        'roae-private scripts/f1_evidence',
+        'Returns 0 on identical, 1 on mismatch. */',
+        'Encode key as 24-bit integer',
+        '(silk-text ordering). These are point tests',
+        '(8!)^9 ≈ 10^45',
+        'See P1_IMPLEMENTATION_PLAN.md §Determinism. */',
+        'Chunk identity does not rest on this',
+        'constant=yes|no',
+        '0 < l0 < 2*BIAS',
+        '~7 orders of magnitude',
+        'stored on a superset of the f-reachable domain',
+        '/* The f*g cut identity (module header)',
+        'query_program_run.sh:477',
+        'statement with no intervening branch (kc_h_scan_layers)',
+        'and kc_h_scan_layers refuses one once',
+        '(kc_glookup(gkc, k + 1, ...) in kc_h_scan_layers)',
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — twenty-two block comments in solve.c said what the code beside them no longer does:",
+         "2ba2b1bc71cdcb8d91194a94779397749c808ab5b7fb605755d8f87603ef531e"),
+        (HIST, "## %DATE% — twenty-two block comments in solve.c brought into line with the code beside them",
+         "20409152f284725ef6b2aefeab5f81c5e85f23a56c2034d28ae73cce72a4df2e"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.SC, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        src = "\n" + tree[self.SC] + "\n"
+        for tag, above, line, old in self.PINS:
+            k = src.count("\n" + line + "\n")
+            if k != 1:
+                P.append("PIN %s: the line occurs %d time(s): %r" % (tag, k, line[:60]))
+            k = src.count("\n" + above + "\n" + line + "\n")
+            if k != 1:
+                P.append("PIN %s: the line is below its line above %d time(s)" % (tag, k))
+        for phrase in self.ABSENT:
+            k = tree[self.SC].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in solve.c" % (phrase, k))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head[:60]))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head[:60]))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (tag, above, line, old) in enumerate(self.PINS, 1):
+            pair = "\n" + above + "\n" + line + "\n"
+            M.append(("R%02d" % k, lambda t, p=pair, a=above, o=old: self._rep(t, self.SC, p, "\n" + a + "\n" + o + "\n")))
+            M.append(("L%02d" % k, lambda t, p=pair, a=above, l=line: self._rep(t, self.SC, p, "\n" + a + "\n" + l + " x\n")))
+            M.append(("I%02d" % k, lambda t, p=pair, a=above, l=line: self._rep(t, self.SC, p, "\n" + a + "\n *\n" + l + "\n")))
+            M.append(("D%02d" % k, lambda t, l=line: t.__setitem__(self.SC, t[self.SC] + l + "\n")))
+        for k, phrase in enumerate(self.ABSENT, 1):
+            M.append(("A%02d" % k, lambda t, p=phrase: t.__setitem__(self.SC, t[self.SC] + "/* " + p + " */\n")))
+
+        def x01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "nearly 4 orders of magnitude of", "nearly 5 orders of magnitude of", i)
+        M.append(("X01", x01))
+
+        def x02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("X02", x02))
+
+        def x03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("X03", x03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "the code keeps it.", "the code deletes it.", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCCMT4FIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        for name, fn in (
+                ("C01", lambda t: self._rep(t, self.SC, "#define SOURCE_SHA \"unknown\"", "#define SOURCE_SHA  \"unknown\"")),
+                ("C02", lambda t: (t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n## A later entry\n\ntext\n"),
+                                   t.__setitem__(self.HIST, t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"))),
+                ("C03", lambda t: self._rep(t, self.SC, "\n", "\n/* a later line */\n")),
+                ("C04", lambda t: self._rep(t, self.SC, '\n * fill, bk[0..fill], bv[0..fill], mass{l0,l1,l2}, states, io{read,written,windows}, then a u32 CRC32 of all of it. */\n', '\n * fill, bk[0..fill], bv[0..fill], mass{l0,l1,l2}, states, io{read,written,windows}, then a u32 CRC32 of all of it. */ x\n'))):
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "control %s changed nothing" % name)
+            self.assertEqual(self._problems(t), [], "control %s is reported" % name)
+
+# end class TestSolveCommentSweep4Fixes
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

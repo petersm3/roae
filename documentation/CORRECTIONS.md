@@ -50378,3 +50378,74 @@ Not done here: Fable's note that G8's range pattern misses an en dash (not probe
 noted and did not count (the rc argument is matched as a substring; a flag set in the row's shell before a later
 `rc=$?` is overwritten too). The editorial question of whether entries after CX-35 should carry a Documents field is
 not settled here.
+
+## CX-37M-K — twenty-two block comments in solve.c said what the code beside them no longer does: a failed stream-to-cold hook was said to let the only copy of a layer be deleted, and other comments gave a wrong field order, return codes, bit widths, counts, option lists, function names or file locations (solve.c; tests.py)
+
+**2026-12-24.** **Source.** Two read-only sweeps by Claude Fable 5.2 at commit `97c1aa71` read the block comments of
+solve.c against the code beside them: one read lines 4700-9535 and 12017-19580 (fifteen findings, Q-1416), the other
+the KC half of the file from line 19913 on and the file tail (seven findings, Q-1414). Fable gave the new wording for
+each line, and it is used here as given. Line numbers are those of commit `97c1aa71`. Every change replaces one
+comment line with one comment line: 48 lines change, no line is added or removed, so no citation of a solve.c line
+moves. Built with the documented line (`gcc -O2 -pthread -fopenmp -o solve solve.c -lm -lz`), the binary of this
+commit is byte-identical to the binary of its parent. No behaviour changed.
+
+**What was published, and what it says now (Q-1416).**
+- **Line 18906-18907 (the stream-to-cold hook).** The comment said a failing hook is non-fatal "and the local delete
+  proceeds either way". The function returns nonzero when the hook fails, and both callers delete the local layer
+  only when it returned 0, so a failed copy keeps the layer, as the warning it prints and SOLVE_C_CLI.md say. The
+  comment now says so.
+- **Lines 18010 and 18025-18026 (the intra-layer checkpoint).** The field list, given as the byte order, left out the
+  gzip level (written after the block size) and the trailing CRC32, both of which the reader checks. They are now
+  listed.
+- **Lines 15914-15916 (the resume loader).** "The FINAL layer is always loaded in full" is true of a v1 layer only; a
+  v2 final layer is loaded index-only and the driver inflates its entries at the end.
+- **Lines 16660-16662 (`f1c5_lstream_next`).** In soft mode a short read or inflate error also returns 0 and sets
+  `f1c5_lstream_failed`; the comment said 0 means end of file and that errors always hard-fail.
+- **Lines 5751-5752 (`SOLVE_KNUTH_R11_HIST`).** The comment said it requires `SOLVE_KNUTH_SCORE=1`. The per-leaf add
+  sits beside the score block, not inside it, and nothing checks the flag. The printed banner still says "requires";
+  it is a string, not a comment, and is not changed here.
+- **Lines 5398-5400 and 5407 (the recursive backtrack's resume frames).** No reader stores a saved frame
+  (`dfs_state_read` leaves every frame at -1), so the hook is dormant; and the prefix length is set by
+  `dfs_state_read`, not by `load_sub_checkpoint`.
+- **Lines 8665 and 8668-8669 (`LEAVES_CANONICAL_GLOSS=present`).** No test in tests.py reads the token, and over 100
+  archived evidence files cite the line, not about 15.
+- **Lines 13912 and 14996.** Two comments placed the Python references `f1_orbit_dp.py` and
+  `fh1_residual_instrument.py` in a private folder; files of those names are in this repository under
+  `reports/evidence/f1/`.
+- **Line 16425 (`f1c5_verify_layer`).** It also returns 2 when a file cannot be opened or read or its header, index
+  or a block is unusable.
+- **Lines 13585-13587.** The phase-3 key is 18 bits with no padding, not 24 bits.
+- **Line 12717.** The historical-ordering test checks four orderings; Jing Fang (8 Palaces) was missing from the list.
+- **Line 14977.** The `--f1-exact-c1c2c4c5` usage in the module header now ends with `[--f1-b0 a,b,c,d,e]`, as the
+  printed usage does.
+- **Line 12474.** (8!)^9 is about 2.8 × 10^41, not 10^45.
+- **Lines 4946 and 4981.** Two design files named without a path are now marked as private files (roae-private) that
+  the public tree does not hold.
+
+**What was published, and what it says now (Q-1414).**
+- **Lines 30028-30031.** The comment said chunk identity rests only on content-bound fields. The merge also compares
+  each chunk's `fdir` and `gdir` path strings with its own arguments and refuses a mismatch, so chunks and the merge
+  must name the ladders by the same path string.
+- **Line 37614 (`--kc-extremal` output list).** The field is `constant_on_space=`, and the line also carries
+  `opposite_extreme=`, as the program prints and the selftest pins.
+- **Lines 37487-37488 and 37490.** The range check is |l0 - BIAS| < 1,000,000 (`KC_X_MAXABS`), on the child reads of
+  the backward gather only, which leaves nearly 4 orders of magnitude of headroom, not about 7.
+- **Line 21057 (`kc_glookup`).** The g ladder's stored domain is f's key format, not f's reachable set; the two key
+  sets are incomparable, as the Stage-G header and GT_LADDER_FORMAT.md say. The two printed check messages below it
+  keep the old wording; they are strings, not comments.
+- **Lines 22700, 22704, 22816 and 28276.** Three function comments sit above other code since later code was put
+  between them and their functions. Each now names the function it describes and where it is.
+- **Line 29763.** The two scripts it named are not in this tree; the comment now says the project's own run drivers.
+- **Lines 29834, 29876 and 30389.** The per-entry statements are in `kc_h_scan_range`, which `kc_h_scan_layers`
+  calls per work unit since the parallel split.
+
+**Not changed.** Fable's open K7 question (whether the `--kc-extremal-selftest` run prints AGREE or DISAGREE) needs a
+run and is left open. The two printed strings named above are left as they are.
+
+**Tests.** `TestSolveCommentSweep4Fixes` pins one new line from each of the twenty-two findings with the line above
+it, the absence of the old phrases, this entry and the HISTORY.md section, with in-memory
+neighbour mutants and controls. It fails on the parent tree.
+
+No published number, count, estimate, canonical sha, verdict or theorem changed. Found and worded by Claude Fable 5.2
+(`claude-fable-5-2`); built and checked in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has not reviewed
+this change.

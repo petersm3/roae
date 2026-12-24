@@ -15192,3 +15192,22 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line cited elsewhere moves. No canonical sha, count, verdict or theorem changed. Found and given fixes by
   Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-24 — twenty-two block comments in solve.c brought into line with the code beside them (solve.c)
+
+- **solve.c comments (CX-37M-K).** Two read-only sweeps by Claude Fable 5.2 read block comments of solve.c in ranges from
+  line 4700 on against the code beside them (Q-1414, Q-1416). The one that matters most: the comment
+  on the stream-to-cold hook said the local copy of a layer is deleted even when the hook fails; the code keeps it.
+  The others gave a checkpoint field order without the gzip level and CRC32, return codes that left out a value, an
+  18-bit key called 24-bit, three orderings where the code tests four, a usage line without `--f1-b0`, (8!)^9 as
+  10^45 instead of about 2.8 × 10^41, a stored-domain claim the format page withdrew, a range check looser than the
+  one that runs, function names from before the parallel split, comments that sit above the wrong function, and
+  file locations that were wrong.
+- **Comments only.** 48 comment lines are each replaced by one comment line; no line is added or removed. Built with
+  the documented build line, the binary is byte-identical to the parent's.
+- **Not changed.** Fable's open K7 question needs a `--kc-extremal-selftest` run and stays open. Two printed strings
+  with the old wording are not changed here.
+- **Tests.** `TestSolveCommentSweep4Fixes` pins one new line from each finding with the line above it, the absence of
+  the old phrases, the ledger entry and this section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`);
+  built and checked in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

@@ -4943,7 +4943,7 @@ static void analyze_solution(ThreadState *ts, const int seq[64]) {
              * execution where multiple workers may find canonical-
              * duplicate solutions in different orient variants and
              * insertion order depends on thread scheduling.
-             * See P1_IMPLEMENTATION_PLAN.md §Determinism. */
+             * See P1_IMPLEMENTATION_PLAN.md §Determinism (roae-private, not in this repository). */
             if (memcmp(record, existing, SOL_RECORD_SIZE) < 0)
                 memcpy(existing, record, SOL_RECORD_SIZE);
             ts->hash_collisions++;
@@ -4978,7 +4978,7 @@ static void analyze_solution(ThreadState *ts, const int seq[64]) {
  * path active; canonical reproducibility is preserved.
  *
  * Why iterative? Mid-walk DFS-state checkpoint (SOLVE_DFS_CHECKPOINT, see
- * INCREMENTAL_EXTENSION_DESIGN.md) is much cleaner with explicit stack:
+ * INCREMENTAL_EXTENSION_DESIGN.md, roae-private, not in this repository) is much cleaner with explicit stack:
  * the entire DFS state at budget exhaustion is capturable as a snapshot of
  * stack[0..sp], with each frame's iter (p, orient) directly readable.
  *
@@ -5395,16 +5395,16 @@ static void backtrack(ThreadState *ts, int seq[64], pair_mask_t *used_mask, int 
 
     /* DFS-state checkpoint resume: if the operator enabled SOLVE_DFS_CHECKPOINT
      * and a .dfs_state sidecar was loaded for this sub-branch, the for loop
-     * at this depth starts at the saved (p, orient) instead of (0, 0). The
-     * saved state is consumed once (cleared after use) so deeper recursion
-     * back into this depth (different parent iteration paths) starts fresh. */
+     * at this depth WOULD start at a saved (p, orient) instead of (0, 0). No reader stores one now:
+     * dfs_state_read leaves every frame at -1 (see its policy note), so p_start/o_start stay (0, 0) and this
+     * is a dormant hook. A stored frame would be consumed once (cleared after use). */
     int p_start = 0, o_start = 0;
     if (ts->dfs_resume_active) {
         /* Phase E.2 resume-state invariant (re-landed 2026-05-25; originally
          * shipped in d683794 May 15, lost in the 2026-05-25 main reset to
          * v3 BRANCH, re-added because resume-path defense was specifically
          * what got dropped). dfs_resume_partition_prefix_len must be set by
-         * load_sub_checkpoint before resume is active. A zero value would
+         * dfs_state_read (its only writer, one line before it sets dfs_resume_active) before resume is active. A zero value would
          * silently mis-index dfs_resume_frames — exactly the failure class
          * behind the deprecated c34390c0/f7b8c4fb canonicals (silent data
          * loss on resume). */
@@ -5748,8 +5748,8 @@ static uint64_t knuth_seed_base = 0; /* SOLVE_KNUTH_SEED=<u64>: overrides the fi
                                       * and the knuth estimator is unbiased for any seed. */
 static int knuth_r11_hist = 0;      /* SOLVE_KNUTH_R11_HIST=1 (R11 §9.1): joint violation histogram over
                                      * the 8-axis R11 bundle (g1..g6 T1 principled rules + g7,g8 T2
-                                     * data-like) per canonical leaf, sparse-hashed. Requires
-                                     * SOLVE_KNUTH_SCORE=1 (shares the canonical-leaf loop). Ground truth
+                                     * data-like) per canonical leaf, sparse-hashed. Does NOT need
+                                     * SOLVE_KNUTH_SCORE=1 (the add sits beside the score block, not inside it; unlike F11_HIST). Ground truth
                                      * solve.c/solve.py --r11-verify (KW vector = 2,2,2,0,0,0,0,0).
                                      * Estimator-only, sha-neutral. */
 static int knuth_depth_profile = 0; /* SOLVE_KNUTH_DEPTH_PROFILE=1 (R5 §8 Stage B1): per-DFS-depth live-
@@ -8662,11 +8662,11 @@ static void estimate_tree_knuth(uint64_t n_total, int nthreads,
         printf("  tree_nodes            : %.0f\n", nodes);
         printf("  leaves_C1C2C4C5       : %.0f\n", leaves);
         /* 🔴 GLOSS REQUIRED (Codex v2 `solve.c:8339`, 2026-09-04). The token name is NOT
-         * renamed on purpose: ~15 archived evidence .out files cite it verbatim and a
+         * renamed on purpose: over 100 archived evidence .out files cite it verbatim and a
          * rename would orphan them. "canonical" here means "passed the C1-C5 filter",
          * NOT "canonical representative of an orientation class" — these are RAW
-         * ORIENTED leaves, not deduped classes. LEAVES_CANONICAL_GLOSS=present asserts
-         * this gloss survives refactors (tests.py); do not drop it. */
+         * ORIENTED leaves, not deduped classes. LEAVES_CANONICAL_GLOSS=present marks that
+         * the gloss is printed; no test in tests.py reads the token (only three knuth_ladder .out files carry it); do not drop it. */
         printf("  leaves_canonical_C1C5 : %.0f\n", c3);
         printf("  LEAVES_CANONICAL_GLOSS=present\n");
         printf("    (raw ORIENTED leaves passing the C1-C5 filter; NOT deduped orientation\n");
@@ -12471,7 +12471,7 @@ static void run_null_gray(void) {
  *
  * This is the "definitive" scope for Latin-square row-traversals where
  * the column order is globally consistent across rows. (Letting each
- * row have its own column order gives (8!)^9 ≈ 10^45 — combinatorially
+ * row have its own column order gives (8!)^9 ≈ 2.8 × 10^41 — combinatorially
  * well beyond a "structured" permutation family.)
  */
 
@@ -12714,7 +12714,7 @@ static void run_null_lex(void) {
  *
  * Checks C1/C2/C3 against documented historical / structural hexagram
  * orderings: Fu Xi (natural binary), King Wen (sanity check), Mawangdui
- * (silk-text ordering). These are point tests, not enumerations.
+ * (silk-text ordering), Jing Fang (8 Palaces). These are point tests, not enumerations.
  */
 
 static void run_null_historical(void) {
@@ -13582,9 +13582,9 @@ static int g_sym_phase3_rc = 0;   /* R12b #12 (2026-10-01): the --symmetry-searc
     fprintf(stderr, "[sym-phase3] parsed %d sub-branch yields from stdin\n", n); if (n == 0) { fprintf(stderr, "ERROR: --validate-counts: no 'Wrote N solutions to sub_*.bin' lines on stdin; nothing was compared, so no sigma can be called a candidate\nSYMMETRY_PHASE3=NO_INPUT\n"); free(entries); g_sym_phase3_rc = 1; return; }   /* R12b #12: an empty log used to print every sigma as **CANDIDATE SYMMETRY**, exit 0 */
 
     /* Build lookup: hash (p1,o1,p2,o2,p3,o3) → yield.
-     * Encode key as 24-bit integer: p1(5) o1(1) p2(5) o2(1) p3(5) o3(1) padding to 24.
-     * 32 pairs need 5 bits, orient 1. Total 6 fields × 6 bits each (pair < 32,
-     * orient < 2 → both fit in 5 bits / 1 bit). Pack into 18 bits. */
+     * Encode key as an 18-bit integer: p1(5) o1(1) p2(5) o2(1) p3(5) o3(1), no padding.
+     * 32 pairs need 5 bits, orient 1. Total 3 (pair, orient) fields × 6 bits each (pair < 32,
+     * orient < 2 → they fit in 5 bits / 1 bit) = 18 bits; the table has 1 << 18 slots. */
     #define SYM_KEY(p1, o1, p2, o2, p3, o3) \
         (((p1) << 13) | ((o1) << 12) | ((p2) << 7) | ((o2) << 6) | ((p3) << 1) | (o3))
     long long *yield_by_key = calloc(1 << 18, sizeof(long long));
@@ -13909,7 +13909,7 @@ static void run_c3_min(const char *filename) {
  * no-third-party-deps rule excludes GMP. Single pass (no CRT).
  *
  * Validated two-language against the exact-validated Python prototype
- * (roae-private scripts/f1_evidence/f1_orbit_dp.py, 3/3 subsets) — this port
+ * (reports/evidence/f1/f1_orbit_dp.py in this repository, 3/3 subsets) — this port
  * mirrors its group construction, canonicalization (first strict min in
  * sorted-pair-perm order), gather formulation, and stabilizer handling
  * EXACTLY. `--f1-subset` accepts the same group-closed orbit-union specs
@@ -14974,7 +14974,7 @@ static int f1_exact_main(const char *layers_dir, const char *subset_spec) {
 /* ===================== #217 F1C5 exact |C1 & C2 & C4 & C5| — orbit DP + capped C5-residual =====================
  *
  * `./solve --f1-exact-c1c2c4c5 [--f1-pairs N] [--layers-dir DIR |
- *  --f1-out-of-core DIR] [--resume-from-layers]`
+ *  --f1-out-of-core DIR] [--resume-from-layers] [--f1-b0 a,b,c,d,e]`
  *
  * Extends the #215 orbit-quotient layered DP (above) with the C5-residual
  * dimension: state = (canonical-mask, last, capped-C5-residual). C5 fixes the
@@ -14993,7 +14993,7 @@ static int f1_exact_main(const char *layers_dir, const char *subset_spec) {
  * commutes with the group action — only `last` maps under canonicalization.
  *
  * Semantics mirror the exact-validated Python reference
- * fh1_residual_instrument.py (roae-private scripts/f1_evidence; gates: V1
+ * fh1_residual_instrument.py (reports/evidence/f1/ in this repository; gates: V1
  * brute-force DFS, V2 orbit-invariance, V3 achievability) EXACTLY: same
  * group + canonicalization + gather formulation (inherited verbatim from the
  * #215 machinery above), same budget-kill predicate (p_d < B0_d), same
@@ -15911,9 +15911,9 @@ static int f1c5_finalized_try_adopt(const char *dir, const char *pfx, int kind,
 /* Returns last_complete_k and fills *L on successful resume; -1 if no
  * manifest. Mismatch or corrupt layer file is a hard error (wrong dir).
  * index_only (#221 out-of-core): load only masks+off (the index); entries
- * stay on disk and are streamed by the gather. The FINAL layer (lk == n) is
- * always loaded in full — the total needs its entries, and it is tiny (one
- * canonical mask). */
+ * stay on disk and are streamed by the gather. A v1 FINAL layer (lk == n) is
+ * loaded in full; a v2 one is loaded index-only like the rest (see the NB in the
+ * body) and the driver's final readback inflates its entries (one canonical mask). */
 static uint64_t f1c5_v2_kblk_base(uint64_t nm, uint64_t ne);   /* fwd decl (defined w/ the v2 codec) */
 
 /* Load a v2 layer's in-RAM index (masks, off, kidx, vidx; entries stay
@@ -16422,7 +16422,7 @@ static int f1c5_gzip_selftest(void) {
 /* --f1c5-verify-layer <v1_raw> <v2_zlib>: read a v1 raw layer and a v2 zlib-blocked layer
  * (same k of the same run), decompress the v2 blocks, and assert masks/off/keys/
  * vals are BYTE-IDENTICAL. Proves the v2 format preserves exact content, not just
- * the aggregate count. Returns 0 on identical, 1 on mismatch. */
+ * the aggregate count. Returns 0 on identical, 1 on mismatch, 2 when a file cannot be opened or read or its header, index or a block is unusable. */
 static int f1c5_verify_layer(const char *v1path, const char *v2path) {
     FILE *f1 = fopen(v1path, "rb");
     if (!f1) { fprintf(stderr, "cannot open v1 %s\n", v1path); return 2; }
@@ -16657,9 +16657,9 @@ static void f1c5_lstream_advance(F1c5LayerStream *S) {
 }
 
 /* Yield the next chunk of the logical stream (raw for masks/off/v1 body,
- * inflated block for v2 keys/vals). Returns the chunk length (0 = EOF) and
- * sets *out to an internal buffer valid until the next call. Hard-fails
- * (F1_CHECK) on short reads / inflate errors. */
+ * inflated block for v2 keys/vals). Returns the chunk length (0 = EOF, or a failure in soft mode) and
+ * sets *out to an internal buffer valid until the next call. Hard-fails (F1_CHECK) on short reads /
+ * inflate errors, except under f1c5_lstream_soft: then it sets f1c5_lstream_failed and returns 0. */
 static uint64_t f1c5_lstream_next(F1c5LayerStream *S, const uint8_t **out) {
     while (S->section < 4) {
         int raw = (S->section <= 1) || !S->is_v2;
@@ -18007,7 +18007,7 @@ static void f1c5_v2out_finalize(F1C5V2Out *o, const char *otmp, const char *ofin
  *       (atomic). A kill can only APPEND to the sidecars past the marker, never
  *       shorten them, so on resume the recorded byte offsets are always durable.
  *   (b) validated before ANY bytes are reinterpreted: magic + nxt->k + pl_hash +
- *       chunk_cap + F1C5_OOC_BLK must all match, the sidecars must exist and be at
+ *       chunk_cap + F1C5_OOC_BLK + gzip level must all match and the trailing CRC32 must verify, the sidecars must exist and be at
  *       least the marker's recorded size, and the entry-conservation invariant
  *       off[t0_next] == nblk*BLK + fill must hold. Any mismatch => discard the
  *       marker and rebuild the layer fresh (always correct; overwrites the file).
@@ -18022,8 +18022,8 @@ static void f1c5_v2out_finalize(F1C5V2Out *o, const char *otmp, const char *ofin
 
 /* Serialize a chunk-boundary snapshot to <dir>/f1c5_build.ckpt. Order (all little-
  * endian native, matching f1c5_build_ckpt_read): magic[8], nxt_k, pl_hash,
- * chunk_cap, BLK, t0_next, off[0..t0_next], nblk, kidx[0..nblk], vidx[0..nblk],
- * fill, bk[0..fill], bv[0..fill], mass{l0,l1,l2}, states, io{read,written,windows}. */
+ * chunk_cap, BLK, gzip level, t0_next, off[0..t0_next], nblk, kidx[0..nblk], vidx[0..nblk],
+ * fill, bk[0..fill], bv[0..fill], mass{l0,l1,l2}, states, io{read,written,windows}, then a u32 CRC32 of all of it. */
 /* pfx (Stage G, 2026-07-16): the marker file is "<pfx>_build.ckpt" — the g
  * (backward) ladder builder reuses this exact machinery with pfx="g", so an
  * f and a g build can never read each other's marker even in a shared dir.
@@ -18903,8 +18903,8 @@ static void f1c5_fprint_unsupported_npairs(FILE *out, const char *tag, int npair
  * layer file BEFORE the rolling-window unlink — so a layer can be streamed to
  * other storage as the DP advances without keeping the whole ladder on local disk
  * (contrast SOLVE_F1_KEEP_LAYERS, which keeps ALL layers). The command is invoked
- * as `<cmd> <layer_path> <k>`; its exit status is logged but NON-FATAL (the DP
- * continues and the local delete proceeds either way). Purely off the arithmetic
+ * as `<cmd> <layer_path> <k>`; its exit status is logged and is NON-FATAL to the DP (it
+ * continues), but since G6 F04-005#6 a nonzero exit KEEPS the layer: the local delete is skipped. Purely off the arithmetic
  * path — it neither reads nor writes the count or the canonical layer bytes, so
  * it is sha-neutral. Fires only when the rolling window would delete the layer
  * (i.e. default behavior, not under KEEP_LAYERS). Note: the final two layers of
@@ -21054,7 +21054,7 @@ static F1U192 kc_flookup(const KC *kc, int k, uint32_t m, int last, uint32_t rid
 }
 
 /* ---------- the g-side query boundary (domain-guarded) ----------
- * The g ladder is stored on a superset of the f-reachable domain (GT_LADDER_FORMAT:150-162); the f-reachable keys are those whose `last` is
+ * The g ladder's stored domain is f's KEY FORMAT, not f's reachable set (GT_LADDER_FORMAT.md, "Stored domains"; the two key sets are incomparable): keys whose `last` is
  * an element of one of m's pairs (the anchor at the empty mask) — see the
  * Stage-G module header, "STORED DOMAIN". g is mathematically well-defined at
  * other `last` values too, but those states are never stored, so a raw
@@ -22697,11 +22697,11 @@ static inline F1U192 kc_any_val(KC *kc, int k, uint64_t e) {
     return kc->ooc ? kc_ooc_val_at(kc->ooc, k, e) : kc->L[k].vals[e];
 }
 
-/* The f*g cut identity (module header) at every layer; expect = the f total.
+/* kc_g_identity (defined below, after kc_g_identity_layer): the f*g cut identity (module header) at every layer; expect = the f total.
  * Streams both ladders' entry lists per mask (two-pointer merge over the
  * key-sorted spans; sequential => OOC-cache-friendly). Returns the number of
  * FAILING layers; prints one line per layer (always on mismatch, all layers
- * when verbose). */
+ * when verbose). The function right under this comment, kc_g_ctx_check, is only the f/g context binding that kc_g_identity calls first. */
 static void kc_g_ctx_check(const KC *fkc, const KC *gkc) {
     F1_CHECK(fkc->n == gkc->n && fkc->start_exit == gkc->start_exit &&
              f1_pl_hash(&fkc->c) == f1_pl_hash(&gkc->c),
@@ -22813,7 +22813,7 @@ static void kc_t_seed_from_f(KC *fdom, F1C5Layer *T) {
     }
 }
 
-/* #119 gather-sweep heartbeat (time-gated; see kc_g_heartbeat_sec). One line
+/* kc_g_hb_maybe (defined below, after the segment counters): #119 gather-sweep heartbeat (time-gated; see kc_g_heartbeat_sec). One line
  * with a UTC stamp so an unstamped supervisor log still carries absolute
  * time. masks_done is the committed-chunk base (the in-flight chunk is not
  * counted — an honest lower bound); entries_out likewise. */
@@ -28273,7 +28273,7 @@ static void kc_h_prefix_rec(const KC *kc, int depth, uint32_t m, int last,
     }
 }
 
-/* the scan core: one pass over f layers 0..n-1 with g lookups at k+1.
+/* kc_h_scan_core (defined far below, after kc_h_scan_tail): the scan core, one pass over f layers 0..n-1 with g lookups at k+1.
  * tkc (optional, --kc-tdir): a matching t ladder — the branch table's
  * prefixes(b) column is then served EXACTLY at any n (t-units per branch +
  * t(root)), replacing PENDING_T_LADDER; cross-gated against the f-ladder
@@ -29760,7 +29760,7 @@ static void kc_h_scan_tail_checks(const KC *fkc, KcScanTab *T, int want_raw) {
         }
     }
     /* A third value, on the SAME token, because every consumer greps a whole line
-     * (query_program_run.sh:477 and three sites in kcpar_vm_tests.sh all use grep -qx
+     * (the project's own run drivers, which are not in this tree, all use grep -qx
      * KC_SCAN_TAILCHECK=PASS). NOT-RUN therefore closes the banking gate with no consumer
      * edit at all. A separate _RAN counter would be a token nothing greps -- the KCP5 #1
      * defect reproduced one line over. Matches the house grammar of KC_SCAN_TIDENTITY. */
@@ -29831,7 +29831,7 @@ static int kc_h_scan_tail(const KC *fkc, const KC *gkc, KC *tkc, const char *fdi
         }
         {   /* ROW: sum over distance classes == flow[k] == N. Every f1_add into
              * cls[k*5+cls] is the SAME `worb` added to flow[k] on the adjacent
-             * statement with no intervening branch (kc_h_scan_layers), so this
+             * statement with no intervening branch (in kc_h_scan_range, which kc_h_scan_layers calls per work unit), so this
              * holds by construction -- which is exactly what makes it a tamper
              * detector: it can fail ONLY if a cls cell was altered after
              * accumulation (a hand-edited chunk row, a bad merge parse). Gated
@@ -29873,7 +29873,7 @@ static int kc_h_scan_tail(const KC *fkc, const KC *gkc, KC *tkc, const char *fdi
          * PROOF. kc_finish_init asserts sum_d b0[d] == n on EVERY ladder-open
          * path (solve.c:19692-19694) -- derived by f1c5_derive_b0 or parsed from
          * the manifest, the assertion runs either way. A walk makes exactly n
-         * transitions, and kc_h_scan_layers refuses one once dig[cls] >= b0[cls],
+         * transitions, and the layer pass (kc_h_scan_range) refuses one once dig[cls] >= b0[cls],
          * so each walk uses AT MOST b0[d] of class d and n in total. Caps summing
          * to n, with a total of n, force every cap to saturate: every walk uses
          * EXACTLY b0[d] of class d. Under the same orbit-weighted counting that
@@ -30025,10 +30025,10 @@ static void kc_h_scan_b0_str(const KC *kc, char *out, size_t cap) {
  * byte-comparable across hosts, and tr12_repro.sh's normaliser hid it from the battery,
  * which is exactly why it persisted.
  *
- * Emit the BASENAME. Chunk identity does not rest on this: --kc-scan-merge binds chunks
- * with pl_hash, N_total, b0, engine_git AND the per-layer decompressed-stream digests --
- * all CONTENT-bound. fdir/gdir were the only LOCATION-bound fields, and location is not
- * provenance. */
+ * Emit the BASENAME in the ATLAS. The merge never reads the atlas's field. It DOES bind every CHUNK's fdir and gdir:
+ * a chunk records the path string given to --kc-scan, and --kc-scan-merge refuses a chunk whose string differs from
+ * its own FDIR / GDIR argument (KC_MERGE_ID "fdir" / "gdir"), beside pl_hash, N_total, b0, engine_git and the per-layer
+ * decompressed-stream digests. So the chunk runs and the merge must name the ladders by the same path string. */
 static const char *kc_h_dir_basename(const char *p) {
     const char *b;
     if (!p || !*p) return p;
@@ -30386,7 +30386,7 @@ static int kc_h_scan_write_chunk(const char *outp, const KcScanTab *T, const KC 
     }
     if (tel) tel->sec_digest_f = kc_h_mono_sec() - dw0;
     /* leg-3 binding, g side (G2 F2, 2026-09-04): transition layer k reads g layer k+1
-     * (kc_glookup(gkc, k + 1, ...) in kc_h_scan_layers), so bind the same exact
+     * (kc_glookup(gv, k + 1, ...) in kc_h_scan_range, called from kc_h_scan_layers), so bind the same exact
      * decompressed-stream digest of g layers k_lo+1 .. k_hi. Before this a chunk bound
      * gdir as a PATH STRING only, and g content swapped under an unchanged path merged
      * KC_SCAN_MERGE=OK into a wrong atlas. The t ladder is never read by the layer pass
@@ -37484,10 +37484,10 @@ static int kc_witness_walks_selftest(void) {
  * VALUE ENCODING. Stored in the F1U192's low limb as l0 = Phi_suffix + BIAS,
  * BIAS = 1<<31, with l1 = l2 = 0. **l0 == 0 is the NULL sentinel** — a real
  * semantic difference from the t ladder (which counts dead-end nodes and so
- * never stores 0), and it is asserted on every read: l1 == 0, l2 == 0 and
- * 0 < l0 < 2*BIAS. A violation is a DEFECT, not a data condition. The bias
+ * never stores 0), and it is asserted on each child read in the backward gather (kc_x_gather_pair): l1 == 0, l2 == 0 and
+ * |l0 - BIAS| < KC_X_MAXABS (1,000,000). A violation is a DEFECT, not a data condition. The bias
  * lets weights be negative without unsigned wrap; at n <= 22 with the v1
- * registry |Phi| <= 132, so the range assert has ~7 orders of magnitude of
+ * registry |Phi| <= 132, so the range assert has nearly 4 orders of magnitude of
  * headroom and would catch a reducer bug long before an overflow.
  *
  * ---------------------------------------------------------------------------
@@ -37611,7 +37611,7 @@ static int kc_witness_walks_selftest(void) {
  * OUTPUT (stdout):
  *   functional=... direction=... order=NATIVE object=WALK space=... n=..
  *   KC_EXTREMAL_INVARIANT=yes|no
- *   extreme_value=<int>          constant=yes|no
+ *   extreme_value=<int>  constant_on_space=yes|no  opposite_extreme=<int>   (one tab-separated line)
  *   witness=<e,x,...>            (with --kc-witness)
  *   witness_value=<int>  witness_member=MEMBER|NOT-MEMBER
  *   KC_EXTREMAL_WITNESS=VERIFIED|FAILED|NOT-REQUESTED
