@@ -49864,3 +49864,47 @@ besides this entry, its HISTORY.md section and the derived files.
 
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
 fix. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-Z — the correction-marker inventory read line numbers from the registry note GATE 3 echoes; it reads only the gate's own words now, and the one marker that note tied is keyed on its line's content (scripts/correction_marker_inventory.sh)
+
+**2026-12-24.** **Source.** Backlog Q-1372. Claude Fable 5.2 (`claude-fable-5-2`), in a final read of a
+documentation build of 2026-12-22, found that `scripts/correction_marker_inventory.sh` tied a marker to a gate when
+a changed line of that gate's output named `file.md:N` and a marker sat on line N. GATE 3 prints, after each
+retracted phrase it finds, the registry row's note in brackets. A note is dated text, so a line number in it
+names the line that was there when the note was written. When lines above it move, the number names a different
+line, and the inventory then tied whatever marker sits there now. The note of `RP-81b89999` (and of
+`RP-024b9bc8`) cites line 788 of `CAMPAIGN_METHODOLOGY.md`; a marker two lines above that line today would
+be tied to GATE 3 by a two-line shift.
+
+- **Line numbers in the echoed note are no longer read.** The inventory now reads line citations only from GATE 3's
+  own words: the bracketed note after `matched as the fixed string: "..."` or `matched by sha256 of ...` is left
+  out. The note still names files for the population rows.
+- **The marker on `CANONICAL_HASHES.md` line 123 keeps class 3, now tied by its line's content.** On this tree
+  that marker's only GATE 3 tie came from a line number in `RP-024b9bc8`'s note, and that number was right. The
+  marker's span holds the one quotation of that row's phrase that the row allows in this file. Removing that one
+  marker and nothing else makes GATE 3 fail with
+  `documentation/CANONICAL_HASHES.md(stale-allowance:0<1)`; on the untouched tree the same run passes it. So the
+  marker is now listed in the script's table of markers tied by their line's content (`SOLO_ANCHORED`), and its
+  inventory row reads `GATE 3(solo)`. The file-less FAIL headers of GATE 3 in the inventory's own run are
+  explained through it, as they were before.
+- **Two files named only in that note are now population rows, with no finding.** With the tie gone, the line
+  of `RP-024b9bc8`'s note is read for file names, so `documentation/REBUILD_FROM_SPEC.md` and
+  `reports/TR3_REPRODUCIBLE_ENUMERATION.md` are listed as GATE 3 population rows. Each is named only in that
+  note, and each carries the same verdict as the other files named only in a note.
+- **What this does not do.** It does not tie every marker GATE 3 depends on. Other markers whose spans hold a
+  phrase that GATE 3 counts are still listed without a gate. That gap is older than this change and is backlog
+  row Q-1390.
+- **Tests.** `TestQ1372EchoedNoteLineNumberDoesNotTie` is new (4 tests). A fixture page has one marker on line 3,
+  and the gate output's echoed note cites that line: the marker must stay untied, for the fixed-string and the
+  hashed form; a citation GATE 3 prints under the phrase, and a bracketed citation in another gate's own line,
+  must still tie. `TestQ1372ContentKeyTiesTheGate3Marker` is new (5 tests): the key is in `SOLO_ANCHORED` and in
+  no other table; the two population verdicts are in the table; the committed inventory has one `GATE 3(solo)`
+  marker row (this line's) and no marker row with a bare `GATE 3` leg; the two population rows are in it; and in
+  the fixture with no table key, the FAIL header that names no file stays unattributed. On the parent tree 7 of
+  the 9 tests fail. Ten neighbour mutants were each shown to fail a class.
+
+**Not changed.** No page, published number, canonical sha, verdict or theorem. `scripts/correction_marker_inventory.sh`
+and `tests.py` change, besides this entry, its HISTORY.md section and the derived files.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
+fix. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

@@ -15035,3 +15035,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
   fingerprinted input. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
   OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — the correction-marker inventory no longer reads line numbers from GATE 3's echoed registry notes
+
+- **Inventory ties (Q-1372, CX-37L-Z).** `scripts/correction_marker_inventory.sh` read `file.md:N` from the
+  registry note GATE 3 prints, and a note's line number goes stale when lines move. It now reads line citations
+  from the gate's own words only.
+- **One marker re-keyed.** The marker on `CANONICAL_HASHES.md` line 123 was tied only through such a number, and
+  rightly: removing that one marker makes GATE 3 fail. It keeps class 3 and is now tied by its line's content.
+  Two files named only in that note are listed as population rows, with no finding.
+- **Tests.** `TestQ1372EchoedNoteLineNumberDoesNotTie` (4 tests) and `TestQ1372ContentKeyTiesTheGate3Marker`
+  (5 tests); 7 of the 9 fail on the parent tree.
+- No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
+  fingerprinted input. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+  OpenAI Codex has not reviewed this change.

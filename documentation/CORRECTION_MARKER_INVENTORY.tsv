@@ -67,7 +67,7 @@ documentation/CANONICAL_HASHES.md	115	ledger-link	CORRECTION	n/a	-	not-a-marker	
 documentation/CANONICAL_HASHES.md	117	ledger-link	CORRECTION	n/a	-	not-a-marker	da10c4544026
 documentation/CANONICAL_HASHES.md	117	marker	CORRECTED	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	da10c4544026
 documentation/CANONICAL_HASHES.md	117	marker	WITHDRAWN	3	CITATION LINE GATE,GATE 26,GATE 27,GATE 2c	gate-anchored	da10c4544026
-documentation/CANONICAL_HASHES.md	123	marker	CORRECTED	3	GATE 3	gate-anchored	cb26064afc3d
+documentation/CANONICAL_HASHES.md	123	marker	CORRECTED	3	GATE 3(solo)	gate-anchored;solo:span-holds-the-one-allowed-quotation-of-RP-024b9bc8;removed-alone-GATE-3-fails-stale-allowance	cb26064afc3d
 documentation/CANONICAL_HASHES.md	143	marker	Corrected	1	-	reviewed:row-already-gives-2026-04-20-and-edccb16	63d88d44cf05
 documentation/CANONICAL_HASHES.md	183	marker	CORRECTED	2	-	reviewed:row-still-asserts-the-1T-drift-it-withdraws	be7c553af1ad
 documentation/CANONICAL_HASHES.md	185	ledger-link	CORRECTION	n/a	-	not-a-marker	e3f026992e1f
@@ -1056,6 +1056,7 @@ documentation/LARGE_SCALE_CAMPAIGNS.md	-	population	-	n/a	GATE 3	reviewed:Q-1079
 documentation/LITERATURE_RULES_POPULATION_TESTS.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 documentation/PERFORMANCE_HISTORY.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 documentation/QUERY_INVENTORY.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
+documentation/REBUILD_FROM_SPEC.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 documentation/SAT_CLI.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 documentation/SOLVE.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 documentation/SOLVE_C_CLI.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
@@ -1065,6 +1066,7 @@ reports/FULL31_EXACT_AGGREGATES.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D99
 reports/METHODS.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 reports/TR12_QUERY_PROGRAM.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 reports/TR1_EIGHT_CENTURIES_MEASURED.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
+reports/TR3_REPRODUCIBLE_ENUMERATION.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-
 reports/TR6_PARITY_SKELETON.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 reports/TR9_PRICING_THE_CONSTRAINTS.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990-stale-allowance-FAIL;its-allowed-quotation-sits-inside-a-deleted-span;no-finding	-
 reports/evidence/w0d_lower_bound/README.md	-	population	-	n/a	GATE 3	reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding	-

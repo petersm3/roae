@@ -386,6 +386,7 @@ REVIEWED = {
         ('2', 'reviewed:only-thing-withdrawing-the-host-environment-cause-the-bracket-above-gives'),
     # ('documentation/CANONICAL_HASHES.md', 'cb26064afc3d') retired 2026-11-15 (Q-1079, D990): GATE 3 now ties this
     # marker by line (class 3, gate-anchored), so a class-1 review no longer applies to it.
+    # 2026-12-23 (Q-1372): the tie is now by content key, in SOLO_ANCHORED; still class 3, still no class-1 review.
     ('documentation/CANONICAL_HASHES.md', '8f5d0299b94d'):
         ('1', 'reviewed:paragraph-no-longer-carries-the-LTO-attribution'),
     ('documentation/CANONICAL_HASHES.md', '3f351eef3978'):  # re-keyed 2026-11-14, cloud sweep B6 (was a35557a8415a; VM size/region/cost words reworded; verdict re-read, stands)
@@ -1449,6 +1450,10 @@ REVIEWED = {
         ('n/a', 'reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding'),
     ('runs/20260716_f1c5_c1c2c4c5_d128westus3/layer_curve.md', 'pop:GATE 3'):
         ('n/a', 'reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding'),
+    ('documentation/REBUILD_FROM_SPEC.md', 'pop:GATE 3'):
+        ('n/a', 'reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding'),
+    ('reports/TR3_REPRODUCIBLE_ENUMERATION.md', 'pop:GATE 3'):
+        ('n/a', 'reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding'),
     ('-', 'pop:GATE 3b'):
         ('n/a', 'reviewed:continuation-of-allowlist-row-matched-nothing-notes-plus-the-ok-count;TR9-and-runs-f1c5-README-one-file-runs-print-them;both-files-markers-are-class-3-by-line'),
     ('-', 'pop:GATE 4b'):
@@ -1560,6 +1565,15 @@ SOLO_ANCHORED = {
     # gate falls under its floor of 2 and reports that it is measuring nothing.
     ('documentation/MCKENNA.md', '3a92c159f931'):
         ('GATE 44', 'solo:span-holds-one-of-the-two-null-spectrum-verdicts-the-gate-floor-needs'),
+    # GATE 3 (Q-1372): the span holds the one quotation of RP-024b9bc8's phrase that the row's allow column
+    # binds in this file. Removed alone, the count falls below the allowance and GATE 3 fails with
+    # `documentation/CANONICAL_HASHES.md(stale-allowance:...)`. Until Q-1372 this marker was tied through the
+    # line number in the registry note GATE 3 echoes; that tie was true here and false after a line shift
+    # elsewhere, so it is now keyed on the line's content. It is not the only marker GATE 3 depends on
+    # (backlog Q-1390); it is the one this table names, and the section's file-less FAIL headers are
+    # explained through it as they were before.
+    ('documentation/CANONICAL_HASHES.md', 'cb26064afc3d'):
+        ('GATE 3', 'solo:span-holds-the-one-allowed-quotation-of-RP-024b9bc8;removed-alone-GATE-3-fails-stale-allowance'),
 }
 
 # SOLO_MEASURED (Q-1296, 2026-12-18, CX-37H-W) -- markers a gate was shown to depend on by removing that ONE marker
@@ -1737,6 +1751,19 @@ def sections(path):
 CITE = re.compile(r'([A-Za-z0-9_./-]+\.md):([0-9]+)')
 
 CITE2 = re.compile(r'(?:^|\s):([0-9]+) \[([A-Za-z0-9_./-]+\.md)\]')   # citation gate's ":N [path]" form
+# Q-1372 (Claude Fable 5.2, final read of 2026-12-22, item 2): GATE 3 echoes a registry row's note in brackets after the
+# words that say what it matched: `matched as the fixed string: "<phrase>"   (<note>)`, and for a hashed row
+# `matched by sha256 of the <n>-character span at a dollar sign   (<note>)`. A note is dated text. A `file.md:N`
+# in it names line N on the day the note was written, and later edits move lines, so a citation read from the
+# note tied whatever marker sits on line N today: RP-81b89999's note cites line 788 of CAMPAIGN_METHODOLOGY.md,
+# and after a two-line shift above it an unrelated marker on that line would be listed as class 3 under
+# GATE 3. Line citations are now read from the gate's own words only. The note still counts everywhere else
+# (the file names that make population rows, the finding tags; no registry note holds a tag).
+ECHOED_NOTE = re.compile(r'^(\s*matched (?:as the fixed string: ".*?"|by sha256 of the [0-9]+-character span at a dollar sign))'
+                         r'   \(.*\)\s*$')
+def own_words(l):
+    m = ECHOED_NOTE.match(l)
+    return m.group(1) if m else l
 MDPATH = re.compile(r'[A-Za-z0-9_./-]+\.md\b')
 ARROW = re.compile(r'([A-Za-z0-9_./-]+\.md)->[A-Za-z0-9_./-]+\[([^\]]+)\]')
 QUOTE = re.compile(r'"([^"]{6,})"')
@@ -1822,7 +1849,8 @@ def attribute(base, abl):
         # reports as a population change; a vanished FINDING is accounted like a new one
         if (sec, l) in goneset and not finding: continue
         changed[sec] = changed.get(sec, 0) + 1
-        cites = [(f, n) for (f, n) in CITE.findall(l)] + [(f, n) for (n, f) in CITE2.findall(l)]
+        lc = own_words(l)   # Q-1372: never a line number from an echoed registry note
+        cites = [(f, n) for (f, n) in CITE.findall(lc)] + [(f, n) for (n, f) in CITE2.findall(lc)]
         hit = False; ntag = 0
         for (f, n) in cites:
             f = resolve(f)

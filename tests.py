@@ -99076,6 +99076,168 @@ class TestQ1382D1WordingStaysInItsEntry(unittest.TestCase):
                 self.assertEqual(len(res.failures), 1, "it fails on the assertion, not on an error: %r" % (res.errors,))
 # end class TestQ1382D1WordingStaysInItsEntry (Q-1382)
 
+# Neighbour mutants for TestQ1372EchoedNoteLineNumberDoesNotTie, listed before the class (scripts/correction_marker_inventory.sh):
+#   M1 the citations read from the whole line again (the parent): test_fixed_string_note / test_hashed_note fail.
+#   M2 only the fixed-string form recognised: test_hashed_note fails.
+#   M3 a bracketed tail dropped from every line, not only from GATE 3's echo: test_other_gate_bracket_still_ties fails.
+#   M4 every GATE 3 line read without citations: test_gate_location_still_ties fails.
+#   M5 the note dropped from the population reading too: test_fixed_string_note fails (no population row).
+#   Not discriminated, by design: a citation inside the quoted phrase itself (no registry phrase holds one).
+class TestQ1372EchoedNoteLineNumberDoesNotTie(unittest.TestCase):
+    """Q-1372 (Claude Fable 5.2, final read of 2026-12-22, item 2): correction_marker_inventory.sh tied any `file.md:N` in a
+    changed gate line to the marker on line N. GATE 3 echoes a registry row's note, which is dated text, so a line
+    number in it named whatever line now sits at N: RP-81b89999's note cites line 788 of CAMPAIGN_METHODOLOGY.md,
+    and a two-line shift would tie the unrelated marker above it to GATE 3. A fixture page with one marker on line 3 and
+    ablated GATE 3 output whose echoed note cites `A.md:3` plants that shift. Citations are read from the gate's
+    own words only; the note still names files for the population rows."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DOC = "Para one.\n\nPara two ⚠ **[CORRECTED 2026-09-01 — y]** text.\n\nPara three.\n"
+    HEAD3 = "== GATE 3: retracted phrasings still surviving ==\n"
+    BASE = HEAD3 + '  [ok] retracted: "an old phrase"\n== GATE 27: w ==\n  [ok] all marked\n'
+    NOTE = "(Retracted 2026-09-07 (key RP-00000000). A.md:3's table row said so; cited by key.)"
+
+    def _attribute(self, abl):
+        d = tempfile.mkdtemp(prefix="q1372_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copyfile(os.path.join(self.ROOT, "scripts", "correction_marker_inventory.sh"),
+                        os.path.join(d, "scripts", "correction_marker_inventory.sh"))
+        for name, text in (("A.md", self.DOC), ("base.log", self.BASE), ("abl.log", abl)):
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+        subprocess.run(["git", "add", "--", "A.md"], cwd=d, check=True)
+        r = subprocess.run(["bash", "scripts/correction_marker_inventory.sh", "--attribute", "base.log", "abl.log"],
+                           cwd=d, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = [ln.split("\t") for ln in r.stdout.rstrip("\n").split("\n")]
+        self.assertEqual(rows[0][5:7], ["legs", "review"], "precondition: TSV header")
+        marker = {(c[0], c[1]): c[5] for c in rows[1:] if c[2] == "marker"}
+        self.assertIn(("A.md", "3"), marker, "precondition: the fixture's marker is on line 3: %r" % rows)
+        pops = {(c[0], c[5]) for c in rows[1:] if c[2] == "population"}
+        return marker[("A.md", "3")], pops
+
+    def _fail3(self, matched):
+        return (self.HEAD3 + '  [FAIL] retracted phrasing still present: "an old phrase"\n' + matched
+                + "      B.md(stale-allowance:1<2)\n== GATE 27: w ==\n  [ok] all marked\n")
+
+    def test_fixed_string_note(self):
+        legs, pops = self._attribute(self._fail3(
+            '         matched as the fixed string: "an old phrase"   %s\n' % self.NOTE))
+        self.assertEqual(legs, "-", "a line number in GATE 3's echoed note tied the marker now on that line")
+        self.assertIn(("A.md", "GATE 3"), pops, "the note still names its file for the population rows")
+
+    def test_hashed_note(self):
+        legs, _ = self._attribute(self._fail3(
+            "         matched by sha256 of the 40-character span at a dollar sign   %s\n" % self.NOTE))
+        self.assertEqual(legs, "-", "a line number in a hashed row's echoed note tied the marker now on that line")
+
+    def test_gate_location_still_ties(self):
+        # control: the location GATE 3 prints under the phrase is the gate's own and current, and still ties
+        legs, _ = self._attribute(self.HEAD3 + '  [FAIL] retracted phrasing still present: "an old phrase"\n'
+                                  '         matched as the fixed string: "an old phrase"   (Retracted 2026-09-07.)\n'
+                                  "      A.md:3\n== GATE 27: w ==\n  [ok] all marked\n")
+        self.assertEqual(legs, "GATE 3")
+
+    def test_other_gate_bracket_still_ties(self):
+        # control: a bracketed citation in another gate's own line is that gate's words, and still ties
+        legs, _ = self._attribute(self.BASE.split("== GATE 27")[0] + "== GATE 27: w ==\n"
+                                  "  [FAIL] a withdrawn figure is restated with no marker   (A.md:3)\n")
+        self.assertEqual(legs, "GATE 27")
+# end class TestQ1372EchoedNoteLineNumberDoesNotTie (Q-1372)
+
+# Neighbour mutants for TestQ1372ContentKeyTiesTheGate3Marker, listed before the class (Fable Q-1372 ruling, Part F;
+# scripts/correction_marker_inventory.sh):
+#   m6 the CANONICAL_HASHES.md key moved to SOLO_MEASURED: test_the_key_is_in_solo_anchored fails.
+#   m7 the key's line sha changed by one hex digit: test_the_key_is_in_solo_anchored fails.
+#   m8 leg `GATE 3b` in place of `GATE 3`: test_the_key_is_in_solo_anchored fails.
+#   m9 one population key dropped: test_the_two_population_verdicts_are_in_the_table fails.
+#   m10 a population key written `pop:GATE 3b`: test_the_two_population_verdicts_are_in_the_table fails.
+#   The TSV tests read the committed inventory, which the script's measured run writes; they pin the result.
+class TestQ1372ContentKeyTiesTheGate3Marker(unittest.TestCase):
+    """Q-1372 (Claude Fable 5.2, Q-1372 ruling): with no line number read from GATE 3's echoed registry note, the
+    marker on documentation/CANONICAL_HASHES.md line 123 lost its only GATE 3 tie, although removing that one
+    marker turns GATE 3 red (stale-allowance), and the section's file-less FAIL headers lost the tie that explained
+    them. The marker is now keyed on its line's content in SOLO_ANCHORED, and the two files named only in that note
+    carry population verdicts. Exact pins on the script's tables and on the committed inventory."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    KEY = ("    ('documentation/CANONICAL_HASHES.md', 'cb26064afc3d'):\n"
+           "        ('GATE 3', 'solo:span-holds-the-one-allowed-quotation-of-RP-024b9bc8;removed-alone-GATE-3-fails-stale-allowance'),\n")
+    BARE_KEY = "('documentation/CANONICAL_HASHES.md', 'cb26064afc3d'):"
+    POP = ("documentation/REBUILD_FROM_SPEC.md", "reports/TR3_REPRODUCIBLE_ENUMERATION.md")
+    VERDICT = "reviewed:Q-1079-D990;named-only-in-the-registry-note-echoed-on-another-files-stale-allowance-FAIL;no-finding"
+
+    def _script(self):
+        with open(os.path.join(self.ROOT, "scripts", "correction_marker_inventory.sh"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _block(self, src, name):
+        head = "\n%s = {\n" % name
+        self.assertEqual(src.count(head), 1, "precondition: one %s table" % name)
+        a = src.index(head) + 1
+        return src[a:src.index("\n}\n", a) + 1]   # through the last entry's newline
+
+    def _tsv(self):
+        with open(os.path.join(self.ROOT, "documentation", "CORRECTION_MARKER_INVENTORY.tsv"), encoding="utf-8") as fh:
+            rows = [ln.split("\t") for ln in fh.read().rstrip("\n").split("\n")]
+        self.assertEqual(rows[0], ["file", "line", "kind", "token", "class", "legs", "review", "line_sha"],
+                         "precondition: TSV header")
+        return rows[1:]
+
+    def test_the_key_is_in_solo_anchored(self):
+        s = self._script()
+        solo = self._block(s, "SOLO_ANCHORED")
+        self.assertIn("    ('documentation/MCKENNA.md', '3a92c159f931'):\n", solo, "precondition: the whole table")
+        self.assertEqual(solo.count(self.KEY), 1, "the key for the CANONICAL_HASHES.md line-123 marker is not in SOLO_ANCHORED as ruled")
+        for other in ("REVIEWED", "SOLO_MEASURED"):
+            self.assertNotIn(self.BARE_KEY, self._block(s, other), "the key is also in %s" % other)
+
+    def test_the_two_population_verdicts_are_in_the_table(self):
+        rev = self._block(self._script(), "REVIEWED")
+        self.assertIn("    ('-', 'pop:GATE 3'):\n", rev, "precondition: the whole REVIEWED table")
+        for f in self.POP:
+            self.assertEqual(rev.count("    ('%s', 'pop:GATE 3'):\n        ('n/a', '%s'),\n" % (f, self.VERDICT)), 1, f)
+
+    def test_the_inventory_ties_the_marker_by_content_once(self):
+        rows = [c for c in self._tsv() if c[2] == "marker"]
+        self.assertTrue(rows, "precondition: marker rows")
+        solo = [c for c in rows if "GATE 3(solo)" in c[5].split(",")]
+        self.assertEqual([(c[0], c[4], c[7]) for c in solo], [("documentation/CANONICAL_HASHES.md", "3", "cb26064afc3d")])
+        self.assertEqual([c[:2] for c in rows if "GATE 3" in c[5].split(",")], [],
+                         "a marker row still carries a bare GATE 3 leg (a tie read from a line number)")
+
+    def test_the_two_population_rows_are_in_the_inventory(self):
+        lines = ["\t".join(c) for c in self._tsv()]
+        for f in self.POP:
+            self.assertEqual(lines.count("\t".join([f, "-", "population", "-", "n/a", "GATE 3", self.VERDICT, "-"])), 1, f)
+
+    def test_the_line_fix_alone_leaves_a_file_less_header_unattributed(self):
+        # fixture of TestQ1372EchoedNoteLineNumberDoesNotTie: no table key names the fixture's marker, so once the
+        # echoed note's line 3 of A.md no longer ties it, the FAIL header (which names no file) is explained by nothing
+        E = TestQ1372EchoedNoteLineNumberDoesNotTie
+        d = tempfile.mkdtemp(prefix="q1372b_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copyfile(os.path.join(self.ROOT, "scripts", "correction_marker_inventory.sh"),
+                        os.path.join(d, "scripts", "correction_marker_inventory.sh"))
+        abl = (E.HEAD3 + '  [FAIL] retracted phrasing still present: "an old phrase"\n'
+               '         matched as the fixed string: "an old phrase"   %s\n' % E.NOTE
+               + "      B.md(stale-allowance:1<2)\n== GATE 27: w ==\n  [ok] all marked\n")
+        for name, text in (("A.md", E.DOC), ("base.log", E.BASE), ("abl.log", abl)):
+            with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+        subprocess.run(["git", "add", "--", "A.md"], cwd=d, check=True)
+        r = subprocess.run(["bash", "scripts/correction_marker_inventory.sh", "--attribute", "base.log", "abl.log"],
+                           cwd=d, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("A.md\t3\tmarker\t", r.stdout, "precondition: the fixture's marker is listed")
+        self.assertIn('UNATTRIBUTED\t' + E.HEAD3.strip() + '\tfinding: [FAIL] retracted phrasing still present: "an old phrase"',
+                      r.stderr.split("\n"))
+# end class TestQ1372ContentKeyTiesTheGate3Marker (Q-1372)
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
