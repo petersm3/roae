@@ -68,7 +68,7 @@ King Wen on its first k boundaries, taken in the greedy identifying order {4, 27
   ```
 
 - **Toolchain.** matplotlib 3.11.0 and numpy 2.4.4. Under that pin the documented command reproduced
-  the committed PNG byte for byte on 2026-09-29, with all twelve report figures (CX-233). See
+  the then-committed PNG byte for byte on 2026-09-29, with all twelve report figures (CX-233); the PNG committed now is the 2026-11-15 redraw (CX-37G-C). See
   [Reproduce the figures](README.md#reproduce-the-figures).
 - **Checks.** The orientation fibre is recomputed by `python3 verify.py --recount-fiber`; TR-4's
   [Verification Guide](../reports/TR4_SIZE_OF_THE_SPACE.md#verification-guide) gives the rest.

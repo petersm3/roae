@@ -255,22 +255,22 @@ Full description, provenance and review history: [viz_tr3_campaign_timeline.md](
 - **One committed generator.** All twelve figures are drawn by [`report_figures.py`](report_figures.py).
   Each number a figure draws is read from a committed table, whose sha256 prefix the figure prints in
   its footer (V1–V5 and the scale figure); or typed from the report it illustrates with a source
-  comment and asserted before drawing (TR-1; TR-3's derived interval only; TR-4's values are typed, not asserted); or computed from `solve.py`'s King Wen
+  comment (TR-1 and TR-4: typed, not checked against the report when drawn; TR-3's derived interval is asserted from its two datetimes); or computed from `solve.py`'s King Wen
   sequence (TR-5, TR-6, TR-7). The V1–V5 renderers read tables and do no analysis.
 - **Byte-identical re-render.** Under the pinned toolchain, matplotlib 3.11.0 and numpy 2.4.4, the
   documented command reproduced all twelve committed PNGs byte for byte on 2026-09-29 (CX-233), as it
-  did when the set was last redrawn. SVGs are compared line-wise; see
+  did when the set was last redrawn; the TR-4 figure was redrawn once since (2026-11-15, CX-37G-C), the other eleven re-rendering byte-identically then. SVGs are compared line-wise; see
   [Reproduce the figures](#reproduce-the-figures).
 - **Checks in the generator.** The generator refuses to write a figure with any glyph below 12 px at a
   900-px display, asserts text contrast before drawing, and refuses a V table that is not the complete
   grid its spec names (`FIGURE_SHAPE=FAIL`); `bash scripts/doc_gates.sh viz-shape` shows those guards
   can fail.
-- **Outside review.** The figures were reviewed twice by Codex: the figure review VIZ1 (2026-09-26)
-  and the visualization review of 2026-09-27 and 2026-09-28. Fable checked or triaged every finding
+- **Outside review.** The figures were reviewed by Codex in the figure review VIZ1 (2026-09-26),
+  the visualization review of 2026-09-27 and 2026-09-28, and the final review of 2026-10-17. Fable checked or triaged every finding
   against the committed files before anything changed. The redraws and corrections are recorded in
   [CORRECTIONS.md](../documentation/CORRECTIONS.md), entries CX-191, CX-192, CX-204, CX-205 and
-  CX-224 to CX-228; each figure's page lists the entries that touched it.
-- **Stated limits.** Each spec page has a "What it may NOT claim" section, and each figure page says
+  CX-224 to CX-228 for the first two reviews; later entries are in the same ledger under the page's file name. A figure page's review history is a summary, not a complete list.
+- **Stated limits.** Each V1–V5 spec page has a "What it may NOT claim" section, the scale figure's page states its caption rules, and each figure page says
   what its figure does not establish.
 
 ## Earlier visualizations

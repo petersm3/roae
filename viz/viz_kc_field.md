@@ -190,7 +190,7 @@ leaves every layer summing to N exactly, and the orbit check still FAILs.
    swap of two pairs drawn from two **different orbits of the same size** leaves that multiset
    unchanged and passes. So this is a guard against orbit-equality being *broken*, not against
    pair identities being *permuted* among equal-sized orbits. Membership is checked by a second
-   consumer gate in `solve.py` derives the pair-orbit partition itself and requires two pairs to share a column exactly when they share an orbit,
+   consumer gate in `solve.py`, which derives the pair-orbit partition itself and requires two pairs to share a column exactly when they share an orbit,
    so `--atlas-select v1,a5` emits both `TR12_A5_ORBIT_COLUMNS` and `TR12_A5_ORBIT_MEMBERSHIP=PASS` (below); `v1` alone runs neither. *(Q-901, 2026-09-28: this said membership "is owed".)*
 
 ### The King Wen overlay — and the labelling artifact it hides
@@ -239,8 +239,8 @@ solve --kc-scan FDIR GDIR reports/tr12/scan/atlas.json --kc-raw --kc-tdir TDIR [
 ```
 
 `--kc-raw` is **required at full-31** — RAW-frame marginals are emitted automatically only at
-n ≤ 13, and at full-31 the G-expansion is the priced part of the pass. Without it the atlas
-carries only `marginal_quotient`, which **must not** be plotted as this field (see Limitations).
+n ≤ 13, and at full-31 the G-expansion is the priced part of the pass. Without it a full scan above n = 13
+is refused (exit 2, `KC_SCAN_RAW=REFUSED`) and writes no atlas; an older atlas that carries only `marginal_quotient` **must not** be plotted as this field (see [What it may NOT claim](#what-it-may-not-claim)).
 
 **Atlas JSON → TSV** — the atlas consumer (`solve.py`, the single-file rule's Python home).
 Pure re-shaping; the only arithmetic is the division by `N` that the figure plots, and it is done
@@ -290,9 +290,9 @@ nothing is mirrored (Q-901, 2026-09-28: this named a per-run copy that does not 
 - **Read the King Wen diagonal against its own column**: is King Wen's choice at slot *k+2* a
   high-mass or a low-mass cell of that column? This is the only comparison the figure supports —
   and it is a *marginal* one, position by position, not a joint statement about the ordering.
-- **Left-to-right structure**: earlier slots are more constrained (fewer pairs remain admissible
-  under the C5 boundary budget); the field should broaden and then re-narrow as the budget is
-  exhausted near the end.
+- **Left-to-right structure**: only the two end slots are restricted: slot 2 admits 28 of the 31 free pairs
+  (C2 excludes pairs 4, 6 and 21 there) and slot 32 admits 16 (the wrap predicate, TR-12 §12.1); every
+  interior slot 3–31 admits all 31 and is within total-variation 0.0329 of uniform.
 
 ## What this figure is allowed to claim
 
@@ -338,7 +338,7 @@ Printed by the engine into `gates` in the atlas, and re-checkable from the TSV:
 | raw marginal row sums == N (all layers) | `gates.raw_marginal_sums_eq_N` (`"not-emitted"` without `--kc-raw` — and since 2026-09-12 `solve.py atlas_load` REFUSES that string rather than accepting it beside `fails: 0`, Q-560) |
 | per-layer class row sum == N | `gates.class_row_sums_eq_N` (2026-09-08; the class frame, not the frame this figure plots) |
 | per-layer quotient marginal row sum == N | `gates.quotient_marginal_sums_eq_N` (2026-09-08) — the quotient frame this figure must not be fed from, above; the gate is a total, so it is blind to mass moved between slots |
-| `Σ_k cls[k][d]` == `b0[d] · N` | `gates.class_column_sums_eq_b0_N` (2026-09-08) — the only gate in the set that sees a mass-preserving rearrangement, and it does so in the CLASS frame only; in the raw pair frame this figure plots, `gates.vertical_raw_eq_N` checks each free pair's mass across layers against N (and 0 for excluded pairs) when raw marginals are enabled, report-only by default |
+| `Σ_k cls[k][d]` == `b0[d] · N` | `gates.class_column_sums_eq_b0_N` (2026-09-08) — the only gate in the set that sees a mass-preserving rearrangement, and it does so in the CLASS frame only; in the raw pair frame this figure plots, `tail_checks.vertical_raw_eq_N` (a sibling object of `gates`) checks each free pair's mass across layers against N (and 0 for excluded pairs) when raw marginals are enabled, report-only by default |
 | branch masses sum == N | `gates.branch_masses_sum_eq_N` |
 | n=9 exhaustive brute-force cross-check of the whole extractor | `solve --kc-scan-selftest` |
 | **reader-side:** every column of `p` sums to 1.0 | `awk -F'\t' 'NR>1{s[$1]+=$5} END{for (k in s) print k, s[k]}' reports/tr12/scan/v1_field.tsv` |

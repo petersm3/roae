@@ -14919,3 +14919,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   it. No canonical sha, count, verdict or theorem changed. Found and given its fix texts by Claude Fable 5.2
   (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-24 — viz/README.md and seven figure pages brought into line with the tree
+
+- **Sixteen sweep findings fixed (CX-37L-S).** Claude Fable 5.2's claim sweep of viz/README.md and the twelve figure
+  pages found sixteen statements to fix. The shells page now says the bars range over all admissible choices, King
+  Wen's own included. README names the three Codex reviews of the figures and says a page's review history is a
+  summary. The field page puts the raw column gate under `tail_checks`, not `gates`. The river, field and grammar
+  pages now say that a full `--kc-scan` above n = 13 is refused without `--kc-raw`, and the river command carries it.
+  The shells page's circularity caveat names C3 and C5 as the constraints extracted from King Wen, and says the
+  figure's space keeps C5. The TR-1 page has README's plain-terms wording, and it and README no longer say TR-1's
+  counts are asserted before drawing. The rest are smaller: README's "What it may NOT claim" line, the TR-4 PNG
+  redrawn since 2026-09-29, the field page's left-to-right bullet, two quotations of the generator, the source of the
+  100T wall time, and a broken sentence.
+- **Inventories.** CORRECTIONS_INVENTORY.tsv is regenerated; its two rows for the shells page's caveat lines are
+  re-keyed. The marker inventory is unchanged.
+- **Tests.** `TestVizSweepReadmeFindings` pins the 29 changed lines, the absence of each old phrase, the ledger entry
+  and this section. It fails on the parent tree. Three older pins of the old text are re-pinned.
+- No line is added or removed on any page, and no dated note is put on a page. No canonical sha, count, verdict or
+  theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.

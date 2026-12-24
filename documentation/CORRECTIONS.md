@@ -49283,3 +49283,116 @@ of the fixes each fail at least one case.
 Found, graded and given its fix texts by Claude Fable 5.2 (`claude-fable-5-2`). Built and measured in a Claude
 Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
 Anthropic).
+
+## CX-37L-S — viz/README.md and seven figure pages: the shells page's bar range, the list of reviews, the raw column gate's atlas key, three full-31 scan passages that left out `--kc-raw`, the circularity caveat, and eleven smaller slips
+
+**2026-12-24.** **Source.** Claude Fable 5.2's claim sweep of viz/README.md and the twelve figure pages, at commit
+`97c1aa71`. It made sixteen findings, and all sixteen are fixed here with Fable's wording. Six are present-tense
+statements that the tree's own evidence contradicts (M1, M2, A1, A2, A3, A4); all six are of low consequence. Ten are
+wording slips, quotations that are not word for word, or wrong pointers. No backlog row named these places. No figure
+is redrawn and no table changes.
+
+**What was published, and what it says now.**
+- **viz_kc_shells.md line 24 (M1).** The plain-terms paragraph said the shaded bars show "the range for the other
+  choices that were open at that step". The same page (lines 32-33) and TR-12 say the range is over every admissible
+  choice, King Wen's own included. In the banked profile table
+  (`reports/evidence/tr12/banked_n31_20260922/q3_profile_exact.tsv`), King Wen's own `g` is the top of the bar at steps
+  19, 28, 29, 30 and 31, and at step 30 there is only one admissible choice. CX-36C-I fixed the same sentence in
+  viz/README.md and did not reach this copy. It now says the bars "show the range over all admissible choices at that
+  step, King Wen's own included."
+- **viz/README.md lines 268-272 (M2).** "The figures were reviewed twice by Codex" named two reviews and nine entries,
+  and said "each figure's page lists the entries that touched it". The figure pages' own histories record a third
+  Codex pass, the final review of 2026-10-17 (CX-387), and the TR-4 redraw of 2026-11-15 (CX-37G-C). Later entries
+  that name figure pages, for example CX-36C-I, CX-35Y-H and CX-35U-A, are cited by no viz page; only the TR-4 page
+  lists its later entries. The lines now name the three reviews, say the nine entries are those of the first two, and
+  say that a figure page's review history is a summary, not a complete list.
+- **viz_kc_field.md line 341 (A1).** The gate table put the raw column gate at `gates.vertical_raw_eq_N`. In the
+  committed atlas (`runs/20260906_kc_ladders_n31/atlas_n31.json`) it is not a `gates` key. It is
+  `tail_checks.vertical_raw_eq_N` (PASS), a sibling object of `gates`, as SOLVE_C_CLI.md and line 352 of the same page
+  say. The cell now reads "`tail_checks.vertical_raw_eq_N` (a sibling object of `gates`) checks". CX-36C-I, which wrote
+  this cell, quotes the old key. That entry stands as written; this entry corrects it.
+- **viz_kc_river.md lines 244 and 247, viz_kc_field.md lines 242-243, viz_kc_grammar.md lines 233-235 (A2, A3,
+  A4).** Since CX-36M-A (2026-11-05), `solve.c` refuses a full `--kc-scan` above n = 13 without `--kc-raw`: it exits
+  2, prints `KC_SCAN_RAW=REFUSED`, and writes no atlas. A measurement pass is not refused. CX-36M-A changed only
+  SOLVE_C_CLI.md. The river page's full-31 command had no `--kc-raw`, and the page said panel (a) "needs **no**
+  `--kc-raw`". The field page said that without it "the atlas carries only `marginal_quotient`", and it pointed to a
+  "Limitations" section that the page does not have (the section is "What it may NOT claim"). The grammar page's
+  comment said `--kc-raw` "is NOT needed" for the distance-class form. The river command now carries `--kc-raw`, and
+  the three passages say that a full scan above n = 13 is refused without it. The field page's pointer is a link to
+  "What it may NOT claim".
+  The lane that built this change confirmed the refusal on 2026-12-23, on a fresh build of `solve` at this change's
+  parent. With n = 15 f, g and t ladders (n = 15 is the first size above 13 that the ladders support), the river
+  page's old command (`--kc-scan F G atlas.json --kc-tdir T`, with and without `--kc-ooc`) and the same command
+  without `--kc-tdir` each exited 2, printed `KC_SCAN_RAW=REFUSED` and wrote no atlas. With `--kc-raw` added it
+  exited 0 with `KC_SCAN=OK`. The existing test `TestBatchFV2E2.test_d1363_kc_scan_above_13_refuses_without_kc_raw`
+  passed.
+- **viz_kc_shells.md lines 335-337 (B1).** The circularity caveat said "C3, C6 and C7 were extracted from King Wen"
+  and that the figure's space "excludes C3 entirely". SPECIFICATION.md says C3 and C5 were extracted from King Wen,
+  and that C6 and C7 were selected by search. The figure's space is C1 ∩ C2 ∩ C4 ∩ C5 (line 112 of the page), so it
+  keeps C5, the extracted constraint the sentence left out. The caveat now says so, and says that CRITIQUE.md's
+  caveats apply to the space itself.
+- **viz_tr1_rules_tradeoff.md lines 12 and 16 (M3).** The plain-terms paragraph said the precursor differs from King
+  Wen "in three places", and that no ordering "can keep all four of these rules at once". CX-36C-I changed
+  viz/README.md's copy to "three pair slots (six hexagram positions)" and "in their strict zero-exception forms"; the
+  figure page kept the old words. It now has README's wording.
+- **viz_tr1_rules_tradeoff.md line 43 and viz/README.md line 258 (M4).** Both said TR-1's counts are "asserted before
+  drawing", and the TR-1 page quoted `assert kw == [2, 2, 2] and gp == [0, 0, 0]`. `viz/report_figures.py` has no such
+  `assert`. It has `_require(kw == [2, 2, 2] and gp == [0, 0, 0], ...)` just below the two literals it compares, so it
+  cannot fail, and the drawn cell texts are separate literals that it does not read. TR-1's counts are typed, not
+  checked, like TR-4's. Both places now say so. README keeps that TR-3's derived interval is asserted, from its two
+  datetimes.
+- **viz/README.md line 273 (M5).** "Each spec page has a "What it may NOT claim" section". The five V pages have one.
+  viz_scale.md, which the Reference table lists as a spec page, does not; it states its caption rules instead. The
+  line now says so.
+- **viz_tr4_boundary_information.md line 71 and viz/README.md line 262 (M6).** The TR-4 page said the documented
+  command reproduced "the committed PNG" byte for byte on 2026-09-29. The TR-4 PNG was redrawn on 2026-11-15
+  (CX-37G-C), so the PNG committed now is not the one reproduced then. The page now says "the then-committed PNG" and
+  names the redraw. README adds that the TR-4 figure was redrawn once since, and that the other eleven re-rendered
+  byte-identically then. The other figure pages' copies of the sentence stay true and are not changed.
+- **viz_kc_field.md lines 293-295 (A5).** The "Left-to-right structure" bullet said earlier slots are more
+  constrained under the C5 boundary budget, and that the field should broaden and then re-narrow as the budget is
+  exhausted. In `reports/tr12/scan/v1_field.tsv` only the two end slots are restricted. Slot 2 admits 28 of the 31
+  free pairs (C2 excludes pairs 4, 6 and 21 there), and slot 32 admits 16 (the wrap predicate, TR-12 §12.1). Every
+  interior slot, 3 to 31, admits all 31, and the largest total-variation distance from uniform among them is 0.03289.
+  The bullet now says that.
+- **viz_kc_shells.md line 137 (B2).** The page said the generator labels the axis `log10 g(prefix)`. That was the old
+  label. `viz/report_figures.py` labels it `log10 g(King Wen's prefix) — completions remaining`, and the page now
+  quotes that.
+- **viz_scale.md line 200 (B3).** The page quoted `assert 28.5 < decades < 29.5`. The generator has
+  `_require(28.5 < decades < 29.5, ...)`. The check is real and can fail; only the quotation was wrong. It now quotes
+  the `_require`.
+- **viz_scale.md line 144 (B4).** A dated note said `CANONICAL_HASHES.md` gives the 100T run as 16 h 47 m. That page
+  has no such figure; its only 100T duration is "approximately 11-19 hours". The figure is in the 100T run record's
+  README ("16h 47m 45s"). The note now names the run record. Its conclusion, that no run was multi-week, holds.
+- **viz_kc_field.md line 193 (A6).** A broken sentence inside a dated correction block, "a second consumer gate in
+  `solve.py` derives the pair-orbit partition itself", gains ", which". That block is not under the append-only rule,
+  which covers this ledger and HISTORY.md.
+
+**Sibling search.** `git grep -n -F` over `*.md`, leaving out this ledger and HISTORY.md, for each old phrase (for
+example 'range for the other choices', 'gates.vertical_raw_eq_N', 'needs **no** `--kc-raw`', 'kc-raw is NOT needed',
+'C3, C6 and C7 were extracted', 'assert kw == [2, 2, 2]', 'the committed PNG byte for byte', 'log10 g(prefix)',
+'assert 28.5 < decades' and '16 h 47 m'). On the parent tree it prints the lines changed here and three other kinds of
+line. The other figure pages say the documented command reproduced "the committed PNG byte for byte on 2026-09-29";
+their PNGs have not changed since, so they stay true. Two TR-4 revision rows (v1.35, v1.51) and two lines of the TR-4
+page's redraw history (lines 90 and 108) describe a re-render on their own dates; they are records and stay as they
+are. viz/README.md line 89 has "can keep all four of these", and its next line already says "in their strict
+zero-exception forms". On this tree the search prints those lines and one more: viz_scale.md line 144, whose new
+text keeps the 16 h 47 m figure and names its source.
+
+**Inventories.** `documentation/CORRECTIONS_INVENTORY.tsv` is regenerated. Its two rows for viz_kc_shells.md lines
+335 and 336 (ids INL-2b3945c0 and INL-22fb189c on the parent tree) quote those lines, so they are re-keyed on the new
+text. No changed line carries a marker that `scripts/correction_marker_inventory.sh` tracks;
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` is unchanged.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict token or theorem. No line is added to or
+removed from any page, so no line citation moves. No dated note is put on any page; this entry is the record.
+
+**Tests.** `TestVizSweepReadmeFindings` is new. It pins each of the 29 changed lines with the line above and the line
+below, requires that each old phrase occur nowhere in its file, and pins this entry and its HISTORY.md section. In
+memory it applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+Three existing pins of the old text are re-pinned on the new text: two in `test_viz_pages` (CX-36C-I) and one in the
+Q-901 test of the field page's membership sentence.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave the
+replacement wording. Built and checked in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
+this change.

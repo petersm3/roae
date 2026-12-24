@@ -241,10 +241,10 @@ $B/solve --kc-scan-selftest                              # expect: PASS (0 failu
 **Full-31 (run once, 2026-09; repeating it needs the f/g/t ladders mounted — re-rendering does not):**
 
 ```bash
-solve --kc-scan FDIR GDIR reports/tr12/scan/atlas.json --kc-tdir TDIR [--kc-ooc] [--kc-cache-mb MB]
+solve --kc-scan FDIR GDIR reports/tr12/scan/atlas.json --kc-raw --kc-tdir TDIR [--kc-ooc] [--kc-cache-mb MB]
 ```
 
-Panel (a) needs **no** `--kc-raw` (the class stream is G-invariant); panel (b)'s
+Panel (a)'s class stream is G-invariant and does not read the raw frame, but above n = 13 a full `--kc-scan` is refused without `--kc-raw` (exit 2, `KC_SCAN_RAW=REFUSED`); panel (b)'s
 `prefixes_t_units` column needs `--kc-tdir` pointing at a `--kc-t-build` ladder, otherwise the
 atlas writes `PENDING_T_LADDER(--kc-t-build; TR12 s8 item 4)` and the panel ships without the
 exhaustion series.

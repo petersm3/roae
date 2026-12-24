@@ -230,9 +230,9 @@ the consumer writes the full `(d, w)` cross-tab: the committed golden
 
 ```bash
 solve --kc-scan FDIR GDIR reports/tr12/scan/atlas.json --kc-raw [--kc-ooc] [--kc-cache-mb MB]
-#   --kc-tdir is NOT needed for this figure's columns (but since 2026-10-11 the consumer refuses an atlas scanned without it unless given --atlas-allow-t-not-run, Q-564). --kc-raw is NOT needed for the
-#   distance-class-only form (by_class ships unconditionally), but IS REQUIRED for the
-#   (d, w) cross-tab, which derives from layers[].kernel and is absent without it.
+#   --kc-tdir is NOT needed for this figure's columns (but since 2026-10-11 the consumer refuses an atlas scanned without it unless given --atlas-allow-t-not-run, Q-564). --kc-raw is REQUIRED above n = 13: without it
+#   a full --kc-scan is refused (exit 2, KC_SCAN_RAW=REFUSED). The distance-class form reads by_class; the
+#   (d, w) cross-tab derives from layers[].kernel, which the raw frame carries.
 ```
 
 **Atlas JSON → TSV** — the atlas consumer. It derives the `(d, w)` cross-tab from

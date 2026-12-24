@@ -9,11 +9,11 @@
 ## In plain terms
 
 This table compares King Wen's order with the "grand unified precursor", an ordering that differs
-from King Wen in three places, on four rules taken from published studies of the sequence. King Wen
+from King Wen in three pair slots (six hexagram positions), on four rules taken from published studies of the sequence. King Wen
 misses each of the first three rules by two and keeps the fourth exactly, while the precursor keeps
 the first three perfectly and breaks the fourth. A computer-checked proof shows that no ordering
 obeying four of the project's five core rules (all but the one called C3) can keep all four of these
-rules at once, so some trade-off is forced.
+rules, in their strict zero-exception forms, at once, so some trade-off is forced.
 
 ## What it shows
 
@@ -40,7 +40,7 @@ carries it alone, so the table reads the same without colour.
 ## Provenance
 
 - **Data.** No table. The counts are the reports' stated numbers, typed into the generator with a
-  source comment and asserted before drawing (`assert kw == [2, 2, 2] and gp == [0, 0, 0]`): TR-1 §5
+  source comment (the `_require` beside them restates the typed counts and checks nothing against the reports): TR-1 §5
   and TR-2's abstract.
 - **Generator.** `fig_tr1_rules_tradeoff()` in [`viz/report_figures.py`](report_figures.py). It
   also asserts that every text colour meets 4.5:1 contrast on every cell tint before drawing.

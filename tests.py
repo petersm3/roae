@@ -25396,7 +25396,7 @@ print(json.dumps(rec))
         field = self._rd("viz", "viz_kc_field.md")
         self.assertNotIn("it is owed", field)
         self.assertNotIn("roae-kc-scan-atlas` v1", field)
-        self.assertIn("consumer gate in `solve.py` derives the pair-orbit partition itself", field)
+        self.assertIn("consumer gate in `solve.py`, which derives the pair-orbit partition itself", field)  # re-pinned CX-37L-S (a relative pronoun added)
         self.assertIn("def atlas_orbit_membership(", self._rd("solve.py"))
 
     def test_q901_grammar_shells_readme_and_svg_links(self):
@@ -59098,9 +59098,9 @@ class TestBatchFV2A(unittest.TestCase):
         self.assertIn('"vertical_raw_eq_N"', self._r("solve.py"), "precondition: the raw column gate exists")
         self._has("viz/README.md", "the range over all admissible choices at that step, King Wen's own included",
                   "within the tested toolchain class", "(joint typicality is not tested;",
-                  "TR-4's values are typed, not asserted", "in their strict zero-exception forms",
+                  "TR-1 and TR-4: typed, not checked against the report when drawn", "in their strict zero-exception forms",  # re-pinned CX-37L-S
                   "three pair slots (six hexagram positions)")
-        self._has("viz/viz_kc_field.md", "`gates.vertical_raw_eq_N` checks each free pair's mass across layers")
+        self._has("viz/viz_kc_field.md", "`tail_checks.vertical_raw_eq_N` (a sibling object of `gates`) checks each free pair's mass across layers")  # re-pinned CX-37L-S: the gate is a tail check
         self._has("viz/viz_kc_spectrum.md", "a historical T5 SUPER sample; the sample and its extrema receipt are not published")
         self._has("viz/viz_tr4_boundary_information.md", "typed from TR-4, whose draws have no published output receipt")
 
@@ -90775,6 +90775,327 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRSweepF1ToF3StaleSentences
+
+
+# Neighbour mutants for TestVizSweepReadmeFindings, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R29  each of the 29 rewordings put back (Fable's old text in place of the new), one at a time
+#   O01-O08  one old phrase appended at the end of each of the eight pages, outside every place
+#   S01  a blank line inserted above viz/README.md line 258 (every later README place moves down one line)
+#   W01  one word of the line above the first A5 place changed (viz_kc_field.md line 292, "*marginal*" becomes
+#        "*joint*"; the window is the place and one line each side)
+#   W02  one word of the line below the B3 place changed (viz_scale.md line 201, "fails loudly" becomes
+#        "fails quietly")
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+# Controls (none reported): C01 a word appended to viz/README.md line 100 (outside every README window); C02 a
+# later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to the TR-4 page.
+
+
+class TestVizSweepReadmeFindings(unittest.TestCase):
+    """Fable's claim sweep of viz/README.md and the twelve figure pages, findings M1-M6, A1-A6 and B1-B4 (CX
+    below): exact pins for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no
+    newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed tokens, so a
+    renumbering of the id at push time needs only the constants changed. A pinned text that already holds one of
+    the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each of the 29 changed lines, the sha256 of that line together with the line above and the
+        line below, at those line numbers;
+    (2) ABSENT: each old phrase occurs zero times anywhere in its file;
+    (3) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    ABSENT phrases; any other file. The other figure pages' "the committed PNG byte for byte on 2026-09-29" stays
+    true (their PNGs are unchanged) and is not pinned.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = 'CX-37L-S', '2026-12-24'   # filled at push time, here and nowhere else in this class
+    SH = 'viz/viz_kc_shells.md'
+    RD = 'viz/README.md'
+    FI = 'viz/viz_kc_field.md'
+    RI = 'viz/viz_kc_river.md'
+    GR = 'viz/viz_kc_grammar.md'
+    T1 = 'viz/viz_tr1_rules_tradeoff.md'
+    T4 = 'viz/viz_tr4_boundary_information.md'
+    SC = 'viz/viz_scale.md'
+    LEDGER = 'documentation/CORRECTIONS.md'
+    HIST = 'documentation/HISTORY.md'
+    PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
+        (SH, 24, 'aabd456e07adb76661adab0b408eaf0528be52570d4c006dc2d88fc9697e021b'),
+        (RD, 268, '7fc313e06d4b0c22959c641859f8775e8abe2355f87836f5158a81a2167ec7c4'),
+        (RD, 269, 'a53b2501dc6f2ac436f91acef51cc5550b17b25c36a732ed8fe229b317e9f935'),
+        (RD, 272, 'e683ec4634bf41070fc08824918913bc1b0f3a5efe0511300180b50f2942650a'),
+        (FI, 341, '48a9b1708b31c6fdbea028437d56069ff9edab1ed3245a0dd918ef63d9cb5b7b'),
+        (RI, 244, 'f81613bff334952af72c39765b1bff5ceca41154059ce241fb9da44cd3dc095e'),
+        (RI, 247, '9e20b03c22928bf4289017a4049634503508ffdade4d17c076355515663ab96f'),
+        (FI, 242, '7b97c1f1fa932f7c5e5c928159ae936859e95df196f81bb40c99d80363ae5628'),
+        (FI, 243, 'bd11d3e768ee36ff3b8f1c59b51136bbd91af7faeac55686522a0f7031cdfb58'),
+        (GR, 233, '1e637763cc1a537aa36155e9de7f1a2325a0ace256a79bca2d4ff9e3a3ed6e4b'),
+        (GR, 234, '411d5207bddbd56dfe5b4474c47446231d4d29fea9ddbffd94bfe2fec48d3d31'),
+        (GR, 235, '9cdf4bdc90f08c6508b65ccd39b16186c8c902e61ed75f72118f18dbfd45f345'),
+        (SH, 335, '821d2859baadac2367ecae2aa928aa3ccc77293e61d0521424dbd734adaff298'),
+        (SH, 336, '317e6be9de43f99396770b392325aa2419baba7c0affce9d6d1d109fde6086dd'),
+        (SH, 337, '7e33a54c78ca28372c148a27eb3a1adb4d3dd2e0d5c4a7e7470d525bb47b9905'),
+        (T1, 12, '95caf91ac4144bc93a54c60a8184add193f1dcd20e466945876ae290279f5438'),
+        (T1, 16, '2acf3fd0955c23632b87fc93a5d1ffd4aaba566f758c04461298cb03db8f7556'),
+        (T1, 43, '5973e2a56b20a6a50d514d359f8a1bfcb3820ecf56ef1cc69e05fd6914ad1804'),
+        (RD, 258, 'c31641ad0bcbceb1ede4fee9ed22aa08a7200f6c6987b4d9f7888ad12b50abcf'),
+        (RD, 273, '6fbcd38bfcf4f2a307eb245df7bbf470a877cdd2d2e343a018320e6df288f844'),
+        (T4, 71, '23409d79fd92b7f07dc9c52468d920cb85585d8052d190970ae0988cef57e1db'),
+        (RD, 262, '0a17458b1d38ed26594ff0a2b5661a1d9c7d9414853afa907fadea7da00fbea0'),
+        (FI, 293, '804342321c143dbb2d7feb10fb82f6713e42e83d76834973f00e62e672c4e88c'),
+        (FI, 294, '8f67abe05e326f47c92dfbdad6c8afeac8a52d8be9379bdec0869c54c7f975cd'),
+        (FI, 295, '84f7a00af325be17a14a241625fb4487b256c3f394fa1cf69dafc1e7ad1d25cf'),
+        (SH, 137, 'e3e4fd4136afca867c01ea9e07d42909f7fde1b8efcaf88ff93a64eb4b99c27c'),
+        (SC, 200, '157e63879e46c1793e21561eb1c8d37a1345bf77dfc5323d38da36ed5f8ee52d'),
+        (SC, 144, 'd62066c6bcc592e51d7058713d1b8a5a296493f8286e8126f51ae758871a22a6'),
+        (FI, 193, '5c6e46b58a3ad8169ff07b3c0fa6f0cc325623550505797c883ca69768216b47'),
+    )
+    ABSENT = (   # (file, phrase that occurs nowhere in it)
+        (SH, 'range for the other choices'),
+        (SH, 'C3, C6 and C7 were extracted'),
+        (SH, 'excludes C3 entirely'),
+        (SH, 'labels the axis `log10 g(prefix)`'),
+        (RD, 'reviewed twice by Codex'),
+        (RD, 'lists the entries that touched it'),
+        (RD, 'Each spec page has a'),
+        (RD, "TR-3's derived interval only"),
+        (RD, 'did when the set was last redrawn.'),
+        (FI, '`gates.vertical_raw_eq_N`'),
+        (FI, '(see Limitations)'),
+        (FI, 'Without it the atlas'),
+        (FI, 'earlier slots are more constrained'),
+        (FI, 'consumer gate in `solve.py` derives'),
+        (RI, 'needs **no** `--kc-raw`'),
+        (RI, 'atlas.json --kc-tdir TDIR'),
+        (GR, '--kc-raw is NOT needed'),
+        (GR, 'by_class ships unconditionally'),
+        (T1, 'in three places'),
+        (T1, 'rules at once'),
+        (T1, 'assert kw =='),
+        (T1, 'asserted before drawing'),
+        (T4, 'the committed PNG byte for byte on 2026-09-29'),
+        (SC, '`assert 28.5 < decades'),
+        (SC, 'merge and 100T as 16 h 47 m'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — viz/README.md and seven figure pages: the shells page's bar range, the list of reviews,",
+         'edf4b4fdc39c66a479375b2fc8a501945ae28711fc955f2f63566638acc48f33'),
+        (HIST, '## %DATE% — viz/README.md and seven figure pages brought into line with the tree',
+         '4c37676437968227f248b89a7635ce5a39bdd5d14b6515e4f87001d0b67be2e2'),
+    )
+    REVERSALS = (   # (file, the new text, which occurs once in the file, and Fable's old text)
+        (SH, "show the range over all admissible choices at that step, King Wen's own included.",
+         'show the range for the other choices that were open at that step.'),
+        (RD, 'The figures were reviewed by Codex in the figure review VIZ1 (2026-09-26),',
+         'The figures were reviewed twice by Codex: the figure review VIZ1 (2026-09-26)'),
+        (RD, 'the visualization review of 2026-09-27 and 2026-09-28, and the final review of 2026-10-17.',
+         'and the visualization review of 2026-09-27 and 2026-09-28.'),
+        (RD, "CX-224 to CX-228 for the first two reviews; later entries are in the same ledger under the page's file name. A figure page's review history is a summary, not a complete list.",
+         "CX-224 to CX-228; each figure's page lists the entries that touched it."),
+        (FI, '`tail_checks.vertical_raw_eq_N` (a sibling object of `gates`) checks',
+         '`gates.vertical_raw_eq_N` checks'),
+        (RI, 'atlas.json --kc-raw --kc-tdir TDIR [--kc-ooc]',
+         'atlas.json --kc-tdir TDIR [--kc-ooc]'),
+        (RI, "Panel (a)'s class stream is G-invariant and does not read the raw frame, but above n = 13 a full `--kc-scan` is refused without `--kc-raw` (exit 2, `KC_SCAN_RAW=REFUSED`); panel (b)'s",
+         "Panel (a) needs **no** `--kc-raw` (the class stream is G-invariant); panel (b)'s"),
+        (FI, 'Without it a full scan above n = 13',
+         'Without it the atlas'),
+        (FI, 'is refused (exit 2, `KC_SCAN_RAW=REFUSED`) and writes no atlas; an older atlas that carries only `marginal_quotient` **must not** be plotted as this field (see [What it may NOT claim](#what-it-may-not-claim)).',
+         'carries only `marginal_quotient`, which **must not** be plotted as this field (see Limitations).'),
+        (GR, '--kc-raw is REQUIRED above n = 13: without it',
+         '--kc-raw is NOT needed for the'),
+        (GR, '#   a full --kc-scan is refused (exit 2, KC_SCAN_RAW=REFUSED). The distance-class form reads by_class; the',
+         '#   distance-class-only form (by_class ships unconditionally), but IS REQUIRED for the'),
+        (GR, '#   (d, w) cross-tab derives from layers[].kernel, which the raw frame carries.',
+         '#   (d, w) cross-tab, which derives from layers[].kernel and is absent without it.'),
+        (SH, "C3 and C5 were extracted from King Wen, and C6 and C7 were selected by search over King Wen's own boundaries; this figure's",
+         "C3, C6 and C7 were extracted from King Wen; this figure's"),
+        (SH, "space excludes C3, C6 and C7 but keeps C5, King Wen's own difference multiset, so the standing caveats in",
+         'space excludes C3 entirely, but the standing caveats in'),
+        (SH, 'apply to the space itself and to any claim that layers the others back on.',
+         'apply to any claim that layers them back on.'),
+        (T1, 'from King Wen in three pair slots (six hexagram positions), on four rules',
+         'from King Wen in three places, on four rules'),
+        (T1, 'rules, in their strict zero-exception forms, at once, so some trade-off is forced.',
+         'rules at once, so some trade-off is forced.'),
+        (T1, 'source comment (the `_require` beside them restates the typed counts and checks nothing against the reports): TR-1 §5',
+         'source comment and asserted before drawing (`assert kw == [2, 2, 2] and gp == [0, 0, 0]`): TR-1 §5'),
+        (RD, "comment (TR-1 and TR-4: typed, not checked against the report when drawn; TR-3's derived interval is asserted from its two datetimes); or computed",
+         "comment and asserted before drawing (TR-1; TR-3's derived interval only; TR-4's values are typed, not asserted); or computed"),
+        (RD, 'Each V1–V5 spec page has a "What it may NOT claim" section, the scale figure\'s page states its caption rules, and',
+         'Each spec page has a "What it may NOT claim" section, and'),
+        (T4, 'the then-committed PNG byte for byte on 2026-09-29, with all twelve report figures (CX-233); the PNG committed now is the 2026-11-15 redraw (CX-37G-C). See',
+         'the committed PNG byte for byte on 2026-09-29, with all twelve report figures (CX-233). See'),
+        (RD, 'did when the set was last redrawn; the TR-4 figure was redrawn once since (2026-11-15, CX-37G-C), the other eleven re-rendering byte-identically then.',
+         'did when the set was last redrawn.'),
+        (FI, 'only the two end slots are restricted: slot 2 admits 28 of the 31 free pairs',
+         'earlier slots are more constrained (fewer pairs remain admissible'),
+        (FI, '  (C2 excludes pairs 4, 6 and 21 there) and slot 32 admits 16 (the wrap predicate, TR-12 §12.1); every',
+         '  under the C5 boundary budget); the field should broaden and then re-narrow as the budget is'),
+        (FI, '  interior slot 3–31 admits all 31 and is within total-variation 0.0329 of uniform.',
+         '  exhausted near the end.'),
+        (SH, "labels the axis `log10 g(King Wen's prefix) — completions remaining`,",
+         'labels the axis `log10 g(prefix)`,'),
+        (SC, '`_require(28.5 < decades < 29.5, …)`,',
+         '`assert 28.5 < decades < 29.5`,'),
+        (SC, 'and the 100T run record gives 16 h 47 m, so none is',
+         'and 100T as 16 h 47 m, so none is'),
+        (FI, 'consumer gate in `solve.py`, which derives',
+         'consumer gate in `solve.py` derives'),
+    )
+    OLD_TAILS = (   # O01-O08: one old phrase per page, appended at the end of the file
+        (SH, 'range for the other choices'),
+        (RD, 'reviewed twice by Codex'),
+        (FI, '`gates.vertical_raw_eq_N`'),
+        (RI, 'needs **no** `--kc-raw`'),
+        (GR, '--kc-raw is NOT needed'),
+        (T1, 'in three places'),
+        (T4, 'the committed PNG byte for byte on 2026-09-29'),
+        (SC, '`assert 28.5 < decades'),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in sorted({p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS}):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, n, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[n - 2:n + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        for k, (rel, phrase) in enumerate(self.OLD_TAILS, 1):
+            M.append(("O%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+
+        def s01(t):
+            lines = t[self.RD].split("\n")
+            lines.insert(257, "")
+            t[self.RD] = "\n".join(lines)
+        M.append(("S01", s01))
+
+        def w01(t):
+            lines = t[self.FI].split("\n")
+            self.assertIn("*marginal*", lines[291], "mutant precondition: viz_kc_field.md line 292")
+            lines[291] = lines[291].replace("*marginal*", "*joint*", 1)
+            t[self.FI] = "\n".join(lines)
+        M.append(("W01", w01))
+
+        def w02(t):
+            lines = t[self.SC].split("\n")
+            self.assertIn("fails loudly", lines[200], "mutant precondition: viz_scale.md line 201")
+            lines[200] = lines[200].replace("fails loudly", "fails quietly", 1)
+            t[self.SC] = "\n".join(lines)
+        M.append(("W02", w02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "a summary, not a complete list", "a summary, not a full list", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "admissible choices", "possible choices", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nVIZFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.RD, 100, lambda l: l + " later")                        # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.T4] = t[self.T4] + "A later line.\n"                                 # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestVizSweepReadmeFindings
 
 
 class TestQ1380StrictBinaryCurrency(unittest.TestCase):

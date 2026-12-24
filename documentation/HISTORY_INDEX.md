@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 376 dated sections, 17 of them among the 300 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 18 place(s) over all 377 dated sections, 17 of them among the 301 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -409,6 +409,7 @@
 | 374 | 2026-12-24 | iso | 14859 | [open](HISTORY.md#2026-12-24--five-scripts-check-a-solve-binary-they-are-handed-by-its-source-sha-not-its-timestamp) 2026-12-24 — five scripts check a solve binary they are handed by its source sha, not its timestamp |
 | 375 | 2026-12-24 | iso | 14873 | [open](HISTORY.md#2026-12-24--four-preregistration-disclosures-the-h1h3-freeze-the-q-oy1--q-992-deviations-the-unfrozen-class-a-query-set-and-the-half-ab-registration-and-seed) 2026-12-24 — four preregistration disclosures: the H1/H3 freeze, the Q-OY1 / Q-992 deviations, the unfrozen class-A query set, and the Half A/B registration and seed |
 | 376 | 2026-12-24 | iso | 14893 | [open](HISTORY.md#2026-12-24--the-page-notes-of-cx-37l-p-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-24 — the page notes of CX-37L-P are taken off the pages and kept in the ledger |
+| 377 | 2026-12-24 | iso | 14923 | [open](HISTORY.md#2026-12-24--vizreadmemd-and-seven-figure-pages-brought-into-line-with-the-tree) 2026-12-24 — viz/README.md and seven figure pages brought into line with the tree |
 
 ## Sections with no date in the heading, in file order
 

@@ -21,7 +21,7 @@ shells counting `Shell_0 = SUPER`, but the TSV has one row per free PLACEMENT �
 This picture follows only King Wen's own ordering, not the whole population. After each of its 31
 free choices, the top panel shows how many allowed orderings (those obeying four of the five core
 rules, all but the one called C3) still begin the same way, a count that falls from a 38-digit number
-to exactly one; the shaded bars show the range for the other choices that were open at that step. The
+to exactly one; the shaded bars show the range over all admissible choices at that step, King Wen's own included. The
 bottom panel shows how surprising each of King Wen's choices is, measured in bits, where one bit is
 the surprise of a fair coin toss.
 
@@ -134,7 +134,7 @@ table had been naming a gate the code did not run. It is `>` and not `>=` delibe
 test fails the fixture quoted above, which is the red-test for it.
 
 The main panel plots `g(s_i)` against `i` on a **log₁₀** axis — `fig_tr12_kc_shells` uses
-`_log10_bigint` and labels the axis `log10 g(prefix)`, because the exact `g` is a 192-bit integer
+`_log10_bigint` and labels the axis `log10 g(King Wen's prefix) — completions remaining`, because the exact `g` is a 192-bit integer
 that does not survive `float()`. *(This paragraph said **log₂** and no plotter has ever used it.)*
 The **log₂** quantity is the SURPRISAL in the lower panel: `bits_i = −log₂ p_i`, whose bars sum to
 `log₂N`.
@@ -332,9 +332,9 @@ out; **no analysis logic in `viz/`**. The one other input is the attested altern
   small edit distance from King Wen that differ early are in **no** shell but `Shell_0`.
 - **No band without `--kc-profile`.** The alternatives' individual masses are not in the trace; a
   min/max envelope drawn from `alts` alone would be fabricated. The band that IS drawn is a **range**, not a distribution: it says nothing about how the alternatives' `g` spread inside it, and its values are attested from one run: a reader can check them against the 880 `#alt` rows (the receipt directory's `check_receipts.sh` does), but cannot recompute them without the f/g ladders.
-- **Circularity caveat carries over.** C3, C6 and C7 were extracted from King Wen; this figure's
-  space excludes C3 entirely, but the standing caveats in
-  [CRITIQUE.md](../documentation/CRITIQUE.md) apply to any claim that layers them back on.
+- **Circularity caveat carries over.** C3 and C5 were extracted from King Wen, and C6 and C7 were selected by search over King Wen's own boundaries; this figure's
+  space excludes C3, C6 and C7 but keeps C5, King Wen's own difference multiset, so the standing caveats in
+  [CRITIQUE.md](../documentation/CRITIQUE.md) apply to the space itself and to any claim that layers the others back on.
 
 ## Verification gates
 

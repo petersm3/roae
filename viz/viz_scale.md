@@ -141,7 +141,7 @@ orderings. The figure's arrow label is a true ratio of the plotted numbers and i
    3.5×10⁹ at 560T. This is the honest version of "why we stopped enumerating". ⚠ *(corrected
    2026-09-24, Codex V3A-147#2/#3 adjudicated by Fable: this item read "each a multi-week campaign",
    "29 orders of magnitude short" and "No extrapolation of the fitted curve reaches the line".
-   `CANONICAL_HASHES.md` gives 560T as 171.5 h wall plus merge and 100T as 16 h 47 m, so none is
+   `CANONICAL_HASHES.md` gives 560T as 171.5 h wall plus merge and the 100T run record gives 16 h 47 m, so none is
    multi-week; "short" implied a like-unit shortfall the units do not support; and an unbounded
    power law crosses any finite line, so only a *feasible* extrapolation fails.)*
 2. **The compiler's justification.** The knowledge compiler exists precisely because the gap is not
@@ -197,7 +197,7 @@ the same conflation that §"The caption MUST carry BOTH space labels" exists to 
 whose single job is to show a gap should not compress the gap for legibility.
 
 The drafted figure asserts this rather than trusting it: `fig_viz_scale` carries
-`assert 28.5 < decades < 29.5`, so if a constant on this page ever moves far enough to change the
+`_require(28.5 < decades < 29.5, …)`, so if a constant on this page ever moves far enough to change the
 story, the generator fails loudly instead of quietly redrawing a smaller gap.
 
 ---
