@@ -90437,7 +90437,9 @@ class TestQ1314Q1316SelftestFixtureIsolation(unittest.TestCase):
         --template=, each add -f, each init is followed by its top-level check (94 fixture calls); every
         checker call runs inside $W; the planted trace file and object directory never appear;
     (i) the self-test block carries the environment lines and the wrapper exactly, and git stands in command
-        position once in it, inside fx_git;
+        position once in it, inside fx_git, and once more in leg U's probe of whether this git reads a planted
+        GIT_CONFIG_GLOBAL (CX-37M-E; that leg's checker calls run under the planted file on purpose, and (h) allows
+        exactly that file for them);
     (j) R1-4: a shim that refuses the revision lookup of leg M4 (r2) or of leg L1b (r5), or answers it with nothing,
         makes the self-test print that lookup's fixture line once and end FAIL (exit 40); before, a failed or
         empty lookup left `N@` in the citing file, which the checker excluded, and the run read PASS; an answer
@@ -90502,6 +90504,14 @@ class TestQ1314Q1316SelftestFixtureIsolation(unittest.TestCase):
         "path) L11=FAIL(no row, .txt) L12=FAIL(same citation twice on one line; row 2 passes) L13=FAIL(explicit "
         "base; one citation passes; unresolvable is an ERROR) L14=FAIL(range, directory, two on one line: whole "
         "list) L15=FAIL(shift measured from the given base; none from HEAD)",
+        "  [ok] red-test Q-1299: S0=PASS S0b=FAIL(plain plant) S1a-c=FAIL(near-ledger names read) "
+        "S1x-z=PASS(ledgers, evidence/) S2a,b=FAIL(link and backtick heads carry the wrapped number) "
+        "S3a-d=FAIL(@HEAD, bare @, @main, git show HEAD) S3e-g=FAIL(revision in another sentence or cell) "
+        "S3w-z=PASS(commit id in the clause, glued, git show) S4a,b=FAIL(attribute hides nothing) S4x=PASS(NUL "
+        "byte) S4y=FAIL(NUL past 8000 bytes: text) S5a-c=PASS(non-ASCII digit is no line)",
+        "  [ok] red-test caller's git configuration: U0=FAIL(shift, two hunks) U1=FAIL(the same under a caller's "
+        "colour, order file, joined hunks, attributes) U2=FAIL(map 4) U3=FAIL(the same under another diff "
+        "algorithm) U4=FAIL(map 3) U5=FAIL(the same with the indent heuristic off)",
         "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL "
         "N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS "
         "N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, "
@@ -90512,6 +90522,8 @@ class TestQ1314Q1316SelftestFixtureIsolation(unittest.TestCase):
     GIT_CMD = re.compile(r"(?<![\w./$'-])git(?=\s+(?:-C|-c|init|add|commit|rev-parse|log|show|diff|status|config|tag|"
                          r"checkout|reset|ls-files|ls-tree|symbolic-ref|grep|update-index|write-tree)\b)")
     SYS = "/usr/local/bin:/usr/bin:/bin"
+    # (CX-37M-E) leg U's one plain git call: it asks whether this git reads a planted GIT_CONFIG_GLOBAL at all
+    PROBE = ('  if [ "$(GIT_CONFIG_GLOBAL="$W/u.cfg" git config --global --get diff.interHunkContext 2>/dev/null)" = 5 ]; then')
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="q1314_")
@@ -90715,8 +90727,16 @@ os.execv(os.environ["Q1314_GIT"], ["git"] + sys.argv[1:])
         self.assertTrue(os.path.basename(W).startswith("tmp."), W)
         want_env = {"GIT_ATTR_NOSYSTEM": "1", "GIT_CEILING_DIRECTORIES": W, "GIT_CONFIG_GLOBAL": "/dev/null",
                     "GIT_CONFIG_NOSYSTEM": "1", "HOME": W + "/home", "XDG_CONFIG_HOME": W + "/no-xdg"}
-        self.assertEqual([r for r in rows if r["env"] != want_env], [])
-        repos = {os.path.join(W, n) for n in ("r", "r2", "r3", "r4", "r5")}
+        # (CX-37M-E) leg U judges three trees under a planted configuration file on purpose: those calls carry it
+        planted = dict(want_env, GIT_CONFIG_GLOBAL=W + "/u.cfg")
+        self.assertEqual([r for r in rows if r["env"] not in (want_env, planted)], [])
+        probe = [r for r in rows if r["argv"][:2] == ["config", "--global"]]
+        self.assertEqual([(r["argv"], r["env"]) for r in probe],
+                         [(["config", "--global", "--get", "diff.interHunkContext"], planted)])
+        self.assertGreaterEqual(len([r for r in rows if r["env"] == planted and r not in probe]), 3,
+                                "leg U's checker calls under the planted file were not seen")
+        checker = [r for r in checker if r not in probe]
+        repos = {os.path.join(W, n) for n in ("r", "r2", "r3", "r4", "r5", "r6", "ru", "ra", "ri")}
         bad, subs = [], []
         for k, r in enumerate(fixture):
             a = r["argv"]
@@ -90731,8 +90751,8 @@ os.execv(os.environ["Q1314_GIT"], ["git"] + sys.argv[1:])
             subs.append(sub)
         self.assertEqual(bad, [])
         print("\nQ1314_WITNESS fixture=%d checker=%d" % (len(fixture), len(checker)))
-        self.assertEqual(len(fixture), 94, "the self-test's fixture calls (init and its top-level check, add, commit, rev-parse, ls-files)")
-        self.assertEqual(subs.count("init"), 5)
+        self.assertEqual(len(fixture), 193, "the self-test's fixture calls (init and its top-level check, add, commit, rev-parse, ls-files)")
+        self.assertEqual(subs.count("init"), 37)
         self.assertGreaterEqual(len(checker), 100, "too few checker calls seen -- the witness is not on the path")
         outside = [r for r in checker if os.path.commonpath([os.path.realpath(r["cwd"]), W]) != W]
         self.assertEqual(outside, [], "a checker git call ran outside $W")
@@ -90890,8 +90910,10 @@ exec "$Q1314_GIT" "$@"
         self.assertEqual(w0, e0 + len(self.ENV_LINES))
         self.assertLess(w0, blk.index("  G init -q"))
         self.assertTrue(blk[e0 - 1].startswith("  # ") and any(l.startswith("  W=$(mktemp -d)") for l in blk[:e0]))
-        hits = [(k, l) for k, l in enumerate(blk) if not l.lstrip().startswith("#") and self.GIT_CMD.search(l)]
-        self.assertEqual(hits, [(w0 + 1, self.WRAPPER[1])])
+        hits = [(k, l) for k, l in enumerate(blk) if not l.lstrip().startswith("#") and self.GIT_CMD.search(l)
+                and 'echo "  [ok] red-test ' not in l]   # (CX-37M-E) an [ok] line's text names `git show`; it runs nothing
+        self.assertEqual(blk.count(self.PROBE), 1)
+        self.assertEqual(hits, [(w0 + 1, self.WRAPPER[1]), (blk.index(self.PROBE), self.PROBE)])
         self.assertEqual(len(self.GIT_CMD.findall(self.WRAPPER[1])), 1)
         for lookup in ('  _m4=$(fx_git "$R2" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_m4 =~ ^[0-9a-f]{12,40}$ && $_m4 =~ [a-f] && $_m4 =~ [0-9] ]] \\',
                        '  _l1b=$(fx_git "$R5" rev-parse --short=40 HEAD 2>/dev/null) && [[ $_l1b =~ ^[0-9a-f]{12,40}$ && $_l1b =~ [a-f] && $_l1b =~ [0-9] ]] \\'):

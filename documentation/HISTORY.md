@@ -15132,3 +15132,19 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2 (`claude-fable-5-2`); drafted and
   rebased in Claude Opus 5.5 lanes (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) reviewed the first draft; it
   has not reviewed this change as built.
+
+## 2026-12-22 — the citation gate reads five more forms of a live line citation, and its own git calls no longer read the caller's diff settings
+
+- **Five forms (Q-1299, CX-37M-E).** Near-ledger file names are read; a link or backtick head carries its file
+  to a wrapped `(:N)`; only a commit id pins a citation (`@<commit id>`, `git show <commit id>:<file>`, or an id
+  in the citation's own sentence or table cell); a `.gitattributes` line no longer hides a file (files with a NUL
+  byte are counted as `binary-file`); only ASCII digits are line numbers.
+- **The checker's git (Q-1339, CX-37M-E).** Every git call of the checker pins the four diff settings at git's
+  defaults and asks for the file list without colour. Before, a caller's `diff.interHunkContext` turned a FAIL
+  into a PASS.
+- **The page.** The `CITATION_LINE_GATE` row of `documentation/DEVELOPMENT.md` says which revision pins still
+  exclude. The real tree still passes; three more citations are read and land.
+- **Tests.** Self-test legs S0 to S5c and U0 to U5; 33 neighbour mutants each turn the self-test red.
+- No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) found the five forms; it has
+  not reviewed this change.

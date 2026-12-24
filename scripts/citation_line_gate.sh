@@ -168,7 +168,7 @@ PYEOF
 #
 #   LEG A — SHIFT (content-free, change-scoped). Given a base ref (--base REF, else $CITGATE_BASE,
 #     else HEAD), `git diff -U0 BASE -- solve.c` is turned into the old->new line map by hunk
-#     arithmetic. Every citation in every tracked TEXT file (git grep -I) whose citing line is
+#     arithmetic. Every citation in every tracked TEXT file (git grep --text; binary by content) whose citing line is
 #     BYTE-IDENTICAL to a line of the same file at BASE — i.e. a citation this change did not
 #     touch — and whose N (or either end of N-M) lies past a hunk, so that map(N) != N, is a FAIL,
 #     printed as file:line with map(N). This needs no anchor at all, so it also covers the
@@ -187,12 +187,14 @@ PYEOF
 #     pinned is a FAIL, and a pinned key that no longer goes stale is ALSO a FAIL ("tighten the
 #     pin") — a pin resting on a repaired defect is headroom for a new one.
 #
-# SHARED EXCLUSIONS (by pattern, both legs). Paths: documentation/CORRECTIONS.md,
+# SHARED EXCLUSIONS (by pattern, both legs). Paths (the three ledgers by their whole path): documentation/CORRECTIONS.md,
 # documentation/HISTORY.md, documentation/CORRECTIONS_INVENTORY.tsv, reports/evidence/ — append-only
 # or frozen records whose line numbers are true AT THE DATE THEY STATE. Lines: a Codex finding id
 # (`Codex v2 solve.c:8073` names Codex's snapshot, not HEAD); a revision pin (`at <hex sha>`,
 # `@<hex sha>`, `<sha>:solve.c`, `git show <sha>:solve.c`) -- judged PER CITATION within 40
-# characters since Q-791, not per line; a citation glued to `@`; a dated
+# characters since Q-791, not per line, and since Q-1299 only inside the citation's own sentence or table
+# cell and only with a commit id (HEAD, a branch name or a bare `@` pins nothing); a citation glued to
+# `@<commit id>`; a dated
 # revision row (a table row whose first cell is a date or a version, or a TSV row carrying a
 # `Retracted|Added|Corrected YYYY-MM-DD` provenance note). Every exclusion is COUNTED and printed
 # by class, so a pattern that starts swallowing live citations shows up as a moving number.
@@ -347,6 +349,7 @@ documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	be32b4e7bc0b	HISTORICAL by 
 documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	dcdccd4d30ac	HISTORICAL by its own words: the print_rules() comment GATE 6 fired on at the row's 2026-09-02 build
 documentation/RETRACTED_PHRASES.tsv	solve.py	--rules	e849e24fe9f9	HISTORICAL by its own words: the 'B2 MEASURED' negation sites at the row's 2026-09-02 build
 documentation/RETRACTED_PHRASES.tsv	documentation/SOLVE_PY_CLI.md	--rules	3f83ae6f9546	HISTORICAL by its own words: 'B2 MEASURED' at the row's 2026-09-02 build; the negation still stands in SOLVE_PY_CLI.md
+documentation/RETRACTED_PHRASES.tsv	documentation/SOLVE.md	212288d7	25da72ebc42e	LANDS: the SOLVE.md sentence that opens 'The mandatory-{25,27} finding says', which the registry note calls scoped to 4-sets and standing (read by content for Q-1299; the note quotes a `git show` of HEAD, which no longer excludes its citations)
 # ATTESTED (key -): unanchored citations leg A2 met edited in the batch 1-10 range and a person checked by content
 documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	6a83f3ad73e2	ATTESTED: the TR-12 V3 panel sentence giving the c3_total span 464–1576 over the grid, the value row TR12_V3_C3_SPAN publishes; the citing row was edited only in its artifact column (tr12/ -> reports/tr12/, CX-233) and the cited line only in its evidence path (content-checked 2026-09-29, Opus MV27)
 documentation/CLAIMS.tsv	reports/TR12_QUERY_PROGRAM.md	-	2f8e9cbdf0bf	ATTESTED: the TR-12 abstract sentence (the label said executive summary; corrected 2026-10-23, G6, Codex FV-FT2A-C1#9) giving the interior total-variation distance 0.0329, the value row TR12_ABS_POSITIONAL_PCT publishes; the row's value and render changed with that sentence (the value 3 rendered as a whole percent became 0.0329, rendered exact; fast-track batch FT2a, CX-369) (content-checked 2026-10-16, Opus FT2a)
@@ -501,8 +504,17 @@ try:
 except OSError as e:
     print("ERROR cannot enter %s: %s" % (root, e)); sys.exit(0)
 
+# (Q-1316) What this run reads from git must not depend on the caller's git configuration. Measured before:
+# with diff.interHunkContext set, two -U0 hunks were joined and an unmoved citation between them read as inside
+# a rewritten hunk, so leg A did not fail it (a PASS where the answer is FAIL); with a diff.orderFile that names
+# no file every diff failed (ERROR); and another diff algorithm, or the indent heuristic switched off, maps a
+# line of repeated text to a different new line. These four are set for every call, to git's own defaults.
+# (Colour is switched off where it bites: the file list, below.) LIMIT: these are the settings a search found;
+# the gate still reads the caller's other configuration, and the repository's own.
+_GITC = ["-c", "diff.orderFile=/dev/null", "-c", "diff.interHunkContext=0", "-c", "diff.algorithm=myers",
+         "-c", "diff.indentHeuristic=true"]
 def git(args):
-    r = subprocess.run(["git"] + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = subprocess.run(["git"] + _GITC + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     return (r.returncode, r.stdout.decode("utf-8", "replace"))
 
 rc, _ = git(["rev-parse", "--is-inside-work-tree"])
@@ -599,9 +611,14 @@ def is_unreadable(t):
 # tracked name (SHA256SUMS, lean-toolchain) is a file name too.
 _XL = ("|(?:[\\w\\-./]*/)?(?:%s)" % "|".join(re.escape(x) for x in EXTLESS)) if (EXTLESS and os.environ["ALLT"] == "1") else ""
 TOK = re.compile(
-    r'(?P<file>(?<![\w.\-])(?:[\w\-./]*[\w\-]\.[A-Za-z]{1,5}' + _XL + r')):(?P<a>\d+)(?:\s*[-–]\s*(?P<b>\d+))?(?!\d|\.\d)'
-    r'|(?:(?<=[\s(`,/;])|^):(?P<ca>\d+)(?:\s*[-–]\s*(?P<cb>\d+))?(?!\d|\.\d|:)')
+    r'(?P<file>(?<![\w.\-])(?:[\w\-./]*[\w\-]\.[A-Za-z]{1,5}' + _XL + r')):(?P<a>[0-9]+)(?:\s*[-–]\s*(?P<b>[0-9]+))?(?!\d|\.\d)'
+    r'|(?:(?<=[\s(`,/;])|^):(?P<ca>[0-9]+)(?:\s*[-–]\s*(?P<cb>[0-9]+))?(?!\d|\.\d|:)')
+# (Q-1299, Codex Q1288-R2-8) the four NUMBER groups are [0-9], not \d: in Python \d also matches a digit of
+# another script (U+0661), and the file list below is found with an ASCII-digit search, so such a number was
+# read as a line in a file that also held an ASCII citation and not read at all in a file that did not. It is
+# now a citation in neither. The look-aheads keep \d: a number glued to ANY digit is not that number.
 SHA = r'(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}'
+REVSTEP = r'(?:[~^][~^0-9]*)?'      # (Q-1299) the ^ and ~ steps that may follow a commit id: ff804bb0^, 5c29683f~2
 TGT = r'[\w./-]+\.[A-Za-z]{1,5}' if allt else r'solve\.c'
 LINE_EXCL = [
     ("codex-id",  re.compile(r'Codex v\d+\S*\s+`?' + TGT + ':')),
@@ -609,7 +626,10 @@ LINE_EXCL = [
     ("dated-row", re.compile(r'^\s*\|\s*\**\s*(?:v\d+(?:\.\d+)+|\d{4}-\d{2}-\d{2})\b'
                              r'|\t[^\t]*\b(?:Retracted|Added|Corrected|Withdrawn)\s+\d{4}-\d{2}-\d{2}')),
 ]
-EXCL_PATH = re.compile(r'^(?:documentation/(?:CORRECTIONS|HISTORY)\.md|documentation/CORRECTIONS_INVENTORY\.tsv|reports/evidence/)')
+# (Q-1299, Codex Q1288-R1-5) the three ledgers are matched WHOLE (\Z): as a prefix, a tracked
+# documentation/HISTORY.md.example.md or documentation/CORRECTIONS.md.new was skipped unread. reports/evidence/ is a
+# directory and stays a prefix.
+EXCL_PATH = re.compile(r'^(?:documentation/(?:CORRECTIONS|HISTORY)\.md\Z|documentation/CORRECTIONS_INVENTORY\.tsv\Z|reports/evidence/)')
 
 def span(a, b):
     a = int(a)
@@ -638,7 +658,10 @@ def implied(line, pos, citer, prev):
     if names:                    # the LAST name wins; if it resolves to nothing, neither does this
         return resolve(names[-1], citer)
     for text in prev:
-        files = [m.group("file") for m in TOK.finditer(text) if m.group("file") is not None]
+        # (Q-1299, Codex Q1288-R1-6) the line above is read through the same rewrite as the citing line: a head
+        # written as a markdown link or a backticked name is a `<file>:N` citation there too. Read raw, it was
+        # not, and the wrapped bare number fell through to the citing file itself.
+        files = [m.group("file") for m in TOK.finditer(normalise(text, citer)) if m.group("file") is not None]
         if files:
             return resolve(files[-1], citer)
     return citer
@@ -647,14 +670,16 @@ def implied(line, pos, citer, prev):
 # must not hide that row's live `solve.c:N` citations. MEASURED on the batch 1-8 tree: the plain
 # --all-files counts are unchanged by this narrowing (238 / 218 checked / 18 stale / rev-pin 3).
 REVPIN = dict(LINE_EXCL)["rev-pin"]
+CLAUSE_END = re.compile(r'(?<=[.!?])\s+|\s\|\s')    # (Q-1299) see the window in cites()
 # A Codex batch finding locator -- `(BATCH A03 row 22, SPECIFICATION.md:173)`, `(batch 11 row 6,
 # DEVELOPMENT.md:47 + ...)`, `Codex A01 row 32 (PROJECT_OVERVIEW.md:96/:105)` -- possibly wrapped onto
 # the next line, names the line in CODEX'S snapshot: an identifier, like `Codex v2 solve.c:N` above.
 BATCHROW = re.compile(r'(?:\((?:BATCH|batch) A?\d+ row \d+,|\bCodex A\d+ row \d+ \()[^)]*$')
 BTFILE = re.compile(r'`([^`\s]+\.[A-Za-z]{1,5})`:(?=\d)')
 MDLINK = re.compile(r'\[[^\]\n]*\]\(`?([^)\s#`]+\.[A-Za-z]{1,5})`?\):(?=\d)')
-def cites(line, citer, prev=(), quiet=False):
-    """(target, lo, hi, text) for every live citation on the line; exclusions counted."""
+def normalise(line, citer):
+    """The link and backtick rewrite, in one place (Q-1299): cites() reads the citing line through it and
+    implied() reads the lines above through it, so both see the same citations."""
     if allt:     # a markdown link glued to its line number, `[CITATIONS.md](CITATIONS.md):<N>`, is the
         # same citation: read it as one -- and a link destination is RELATIVE TO THE CITING DOCUMENT
         # (F05-011#16), so it is rewritten to that tracked path when there is one, never left bare for
@@ -666,18 +691,24 @@ def cites(line, citer, prev=(), quiet=False):
             return " " + (rel if rel in tracked_set else m.group(1)) + ":"
         line = MDLINK.sub(_mdl, line)
         line = BTFILE.sub(lambda m: " " + m.group(1) + ":", line)   # so is a backticked name, `x.out`:14
+    return line
+def cites(line, citer, prev=(), quiet=False):
+    """(target, lo, hi, text) for every live citation on the line; exclusions counted."""
+    line = normalise(line, citer)
     out, cur, seen, pinned = [], None, False, False; out_pos = []
     # (F05-011#7) `git show <rev>:<path>` on a line pins THAT path's citations on the line to <rev>,
     # and no other target's: a live citation into another file on the same line is still judged.
     _shown = set()
-    for gm in re.finditer(r'(?:git show\s+\S*?|\b' + SHA + r'):([\w./-]+\.[A-Za-z]{1,5})', line):
+    # (Q-1299, Codex Q1288-R1-7) the revision must be a COMMIT ID, alone or with ^ and ~ steps: `git show HEAD:F`
+    # and `git show main:F` name whatever is there today, so they pin nothing and no longer exclude.
+    for gm in re.finditer(r'\b' + SHA + REVSTEP + r':([\w./-]+\.[A-Za-z]{1,5})', line):
         _shown.add(resolve(gm.group(1), citer) if allt else
                    ("solve.c" if gm.group(1).endswith("solve.c") else gm.group(1)))
     for m in TOK.finditer(line):
         if m.group("file") is not None:
             seen = True          # a file-qualified number, resolvable or not, owns what follows it
             pinned = False
-        elif allt and pinned:    # `HISTORY.md:2014@<sha>, :2268, :4784` -- the continuations are read
+        elif allt and pinned:    # `HISTORY.md:<N>@<commit id>, :<M>, :<K>` -- the continuations are read
             excluded["rev-inherit"] += 1; continue      # at the revision their head names, not HEAD
         if (allt and not seen and m.group("file") is None
                 and (line[max(0, m.start() - 1):m.start()] in ("(", "`")
@@ -702,7 +733,7 @@ def cites(line, citer, prev=(), quiet=False):
                 cur = "solve.c" if (f == "solve.c" or f.endswith("/solve.c")) else f
             if not is_target(cur):
                 continue
-            if re.search(SHA + r':$|git show\s+\S*:$', line[:m.start()]) or cur in _shown:
+            if re.search(r'\b' + SHA + REVSTEP + r':$', line[:m.start()]) or cur in _shown:
                 excluded["git-show"] += 1; pinned = True; continue
             # A compiler diagnostic quoted verbatim (`solve.c:13150:1: warning: ...`) names the line in
             # the tree THAT build compiled, not HEAD: a record like CORRECTIONS.md, never re-pinned.
@@ -716,7 +747,9 @@ def cites(line, citer, prev=(), quiet=False):
         if (BATCHROW.search(line[:m.start()])
                 or (prev and BATCHROW.search(prev[0]) and ")" not in line[:m.start()])):
             excluded["codex-batch"] += 1; continue
-        if line[m.end():m.end() + 1] == "@" or line[max(0, m.start() - 1):m.start()] == "@":
+        # (Q-1299, Codex Q1288-R1-7) the glued form is `<file>:N@<commit id>`. A bare `@`, `@HEAD` or `@main` after
+        # the number names no fixed tree and no longer excludes; neither does an `@` before the file name.
+        if re.match(r'@`?' + SHA + r'\b', line[m.end():]):
             excluded["at-N"] += 1; pinned = m.group("file") is not None; continue
         if allt and is_unreadable(cur):
             if not quiet:
@@ -729,9 +762,13 @@ def cites(line, citer, prev=(), quiet=False):
         # Stripped on BOTH sides (Codex CX-35W-F, Fable triage G5c #4): a FOLLOWING citation's glued pin
         # (`solve.c:10; helper.py:1@<sha>`) is that citation's revision too, not this one's. This
         # citation's own glued pin was already excluded as at-N above, so the right side cannot touch it.
+        # (Q-1299, Codex Q1288-R1-7) and the window stops at the end of the citation's own clause: a sentence end
+        # (. ! or ? then a space) or a table-cell bar. A revision named in the NEXT sentence or the next cell is
+        # another statement's, and used to exclude a live citation that stood within 40 characters of it.
         _glued = r'\d@`?' + SHA
-        _win = (re.sub(_glued, '', line[max(0, m.start() - 40):m.start()]) + line[m.start():m.end()]
-                + re.sub(_glued, '', line[m.end():m.end() + 40]))
+        _lw = CLAUSE_END.split(re.sub(_glued, '', line[max(0, m.start() - 40):m.start()]))[-1]
+        _rw = CLAUSE_END.split(re.sub(_glued, '', line[m.end():m.end() + 40]))[0]
+        _win = _lw + line[m.start():m.end()] + _rw
         if REVPIN.search(_win):
             excluded["rev-pin"] += 1; pinned = m.group("file") is not None; continue
         out.append((cur, lo, hi, m.group(0).strip())); out_pos.append(m.start())
@@ -767,7 +804,11 @@ def cites(line, citer, prev=(), quiet=False):
 _pat = r"\.[A-Za-z]{1,5}`?\)?:[0-9]|[(`]:[0-9]" if allt else r"solve\.c:[0-9]"
 if allt and EXTLESS:
     _pat += "|(" + "|".join(re.escape(x) for x in EXTLESS) + "):[0-9]"
-rc, out = git(["grep", "-I", "-l", "-z", "-E", _pat])
+# (Q-1299, Codex Q1288-R1-8) --text, and binary judged HERE by content. `git grep -I` also skipped a file that an
+# attribute calls binary (`-diff`, `binary`, in .gitattributes or in the caller's own attributes file), so one
+# attribute line hid a tracked text file. The content rule is git's own: a NUL byte in the first 8000 bytes.
+# (Q-1316) --no-color: with the caller's color.ui=always the names came back wrapped in colour codes (ERROR).
+rc, out = git(["grep", "--text", "--no-color", "-l", "-z", "-E", _pat])
 if rc not in (0, 1):
     print("ERROR git grep failed (rc=%d)" % rc); sys.exit(0)
 files = []
@@ -776,6 +817,12 @@ for p in out.split("\0"):
         continue
     if EXCL_PATH.search(p):
         excluded["path"] += 1; continue
+    try:
+        with open(p, "rb") as _fh:
+            if b"\0" in _fh.read(8000):
+                excluded["binary-file"] += 1; continue
+    except OSError:
+        pass                     # left in: the read below names an unreadable citing file as an ERROR
     files.append(p)
 
 # ---- LEG A: the shift map ---------------------------------------------------------------------
@@ -2055,6 +2102,124 @@ $B5"; do
     || { echo "  [gate] leg L15 (a committed insertion; base the commit before it, then HEAD) gave $l15 then $l15h, or leg A did not measure from the base it was given"; rc5=1; }
   [ "$rc5" = 0 ] && echo "  [ok] red-test anchor rule (Q-1288): L0=PASS L1=FAIL(new pointer, alone) L1a=PASS(anchor link) L1b=PASS(revision pin) L2=FAIL(no row) L3=FAIL(lower or drop) L4=PASS(other target) L5=PASS(insertion re-pointed, followed; cited line edited, inhunk) L6=PASS(plain: not judged) L7=FAIL(moved, both named) L8=ERROR(0, x, empty reason, not a target, twice) L8z=PASS(01) L9=FAIL(note rule) L10=PASS(excluded path) L11=FAIL(no row, .txt) L12=FAIL(same citation twice on one line; row 2 passes) L13=FAIL(explicit base; one citation passes; unresolvable is an ERROR) L14=FAIL(range, directory, two on one line: whole list) L15=FAIL(shift measured from the given base; none from HEAD)"
   [ "$rc5" = 0 ] || rc=1
+
+  # ---- Q-1299 (found by OpenAI Codex gpt-6.3-astra, Q-1288 rounds 1 and 2; ruled by Fable claude-fable-5-2). Five ways a
+  # live line citation was taken for a record or not read at all. One standalone file per form, and a control beside
+  # it. The detector is the anchor rule: refs.md is the anchor target and doc.md's row allows ONE line citation, so a
+  # planted citation the gate READS makes line-cites=2 and a FAIL that names the plant; one it does not read leaves
+  # PASS with line-cites=1. No commit is made: the files are tracked (added), which is all the gate asks.
+  # (Every number is a printf ARGUMENT, so this file carries no literal citation of its own.)
+  R6="$W/r6"; rc6=0; A6='`alpha_ledger_entry`'; H6=9571377d86c3
+  B6=$(printf 'doc.md\trefs.md\t1\tselftest row: the alpha entry')
+  mk6() { # a fresh tree, then pairs: <path> <content, read by printf %b>
+    rm -rf "$R6"; mkdir -p "$R6/documentation"; fx "$R6" init -q
+    printf 'static int kc_widget_count;\n' >"$R6/solve.c"
+    printf '# Refs\n\n<a id="alpha"></a>\n**Alpha 1999.** The alpha_ledger_entry text.\n<a id="beta"></a>\n**Beta 2001.** The beta_ledger_entry text.\n' >"$R6/refs.md"
+    printf 'The counter `kc_widget_count` lives at solve.c:%d.\n' 1 >"$R6/notes.md"
+    printf 'The `alpha_ledger_entry` entry is at refs.md:%d.\n' 4 >"$R6/doc.md"
+    while [ $# -ge 2 ]; do mkdir -p "$(dirname "$R6/$1")"; printf '%b\n' "$2" >"$R6/$1"; shift 2; done
+    fx "$R6" add -A; }
+  s6() { # $1 leg  $2 verdict  $3 line-cites  $4 a string the output must hold, or ''  -- on the tree of the last mk6
+    local v o; v=$(ANCHOR_TARGETS=refs.md LINECITE_BUDGET="$B6" verdict_all "$R6" HEAD "" "" 1 ""); o=$(cat "$OUT")
+    [ "$v" = "$2" ] && grep -q "^COUNT anchor-rule targets=1 files=[0-9]* line-cites=$3 budget=1\$" <<<"$o" \
+      && { [ -z "$4" ] || grep -qF -- "$4" <<<"$o"; } \
+      || { echo "  [gate] leg $1 gave $v, or not line-cites=$3${4:+, or not the line '$4'} (want $2)"; rc6=1; }; }
+  ar6() { printf 'VERDICT FAIL anchor rule (Q-1288): %s cites refs.md by line number %d time(s)' "$1" "$2"; }
+  P6=$(printf 'The %s entry is at refs.md:%d.' "$A6" 4)             # the plain plant: a live citation of the alpha entry
+  mk6;                                                    s6 S0  PASS 1 ''                    # no plant
+  mk6 plant.md "$P6";                                     s6 S0b FAIL 2 "$(ar6 plant.md 1)"   # the plant is read where nothing hides it
+  # (1) R1-5: a path that only BEGINS like a ledger is read; the ledger itself is still excluded
+  mk6 documentation/HISTORY.md.example.md "$P6";          s6 S1a FAIL 2 "$(ar6 documentation/HISTORY.md.example.md 1)"
+  mk6 documentation/CORRECTIONS.md.new "$P6";             s6 S1b FAIL 2 "$(ar6 documentation/CORRECTIONS.md.new 1)"
+  mk6 documentation/CORRECTIONS_INVENTORY.tsv.notes "$P6"; s6 S1c FAIL 2 "$(ar6 documentation/CORRECTIONS_INVENTORY.tsv.notes 1)"
+  mk6 documentation/HISTORY.md "$P6";                     s6 S1x PASS 1 'path=1'
+  mk6 documentation/CORRECTIONS_INVENTORY.tsv "$P6";      s6 S1y PASS 1 'path=1'
+  mk6 reports/evidence/x.md "$P6";                        s6 S1z PASS 1 'path=1'
+  # (2) R1-6: after a head written as a link or a backticked name, a wrapped bare number is the HEAD's file
+  mk6 doc.md "$(printf '[X](refs.md):%d %s\\n(:%d) `beta_ledger_entry`' 4 "$A6" 6)";  s6 S2a FAIL 2 "$(printf 'doc.md:%d :%d' 2 6)"
+  mk6 doc.md "$(printf '`refs.md`:%d %s\\n(:%d) `beta_ledger_entry`' 4 "$A6" 6)";     s6 S2b FAIL 2 "$(printf 'doc.md:%d :%d' 2 6)"
+  mk6 doc.md "$(printf 'refs.md:%d %s\\n(:%d) `beta_ledger_entry`' 4 "$A6" 6)";       s6 S2x FAIL 2 "$(printf 'doc.md:%d :%d' 2 6)"   # the plain head was read before
+  # (3) R1-7: a revision exclusion needs a COMMIT ID, in the citation's own clause
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:%d@HEAD' "$A6" 4)";              s6 S3a FAIL 2 "$(ar6 plant.md 1)"
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:%d@' "$A6" 4)";                  s6 S3b FAIL 2 "$(ar6 plant.md 1)"
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:%d@main' "$A6" 4)";              s6 S3c FAIL 2 "$(ar6 plant.md 1)"
+  mk6 plant.md "$(printf 'git show HEAD:refs.md and now read refs.md:%d %s' 4 "$A6")"; s6 S3d FAIL 2 "$(ar6 plant.md 1)"
+  mk6 plant.md "$(printf 'Now refs.md:%d holds it. Old solve.c:%d at %s.' 4 1 $H6)";  s6 S3e FAIL 2 "$(ar6 plant.md 1)"   # the revision is the NEXT sentence's
+  mk6 plant.md "$(printf 'Old solve.c:%d at %s. Now refs.md:%d holds it.' 1 $H6 4)";  s6 S3f FAIL 2 "$(ar6 plant.md 1)"   # ... the sentence BEFORE
+  mk6 plant.md "$(printf '| refs.md:%d | old solve.c:%d at %s |' 4 1 $H6)";           s6 S3g FAIL 2 "$(ar6 plant.md 1)"   # ... the next table cell
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:%d@%s' "$A6" 4 $H6)";            s6 S3x PASS 1 'at-N=1'
+  mk6 plant.md "$(printf 'The entry was at refs.md:%d at %s.' 4 $H6)";                s6 S3y PASS 1 'rev-pin=1'
+  mk6 plant.md "$(printf 'git show %s^:refs.md and there refs.md:%d %s' $H6 4 "$A6")"; s6 S3z PASS 1 'git-show=1'
+  mk6 plant.md "$(printf 'Pinned at %s: see refs.md:%d.' $H6 4)";                     s6 S3w PASS 1 'rev-pin=1'
+  # (4) R1-8: an attribute does not hide a tracked text file; a file with a NUL byte is binary by content
+  mk6 hidden.md "$P6" .gitattributes 'hidden.md -diff';   s6 S4a FAIL 2 "$(ar6 hidden.md 1)"
+  mk6 hidden.md "$P6" .gitattributes 'hidden.md binary';  s6 S4b FAIL 2 "$(ar6 hidden.md 1)"
+  mk6 blob.md "\\0$P6";                                   s6 S4x PASS 1 'binary-file=1'
+  mk6 late.md "$P6\\n$(printf '%09000d' 0)\\0";           s6 S4y FAIL 2 "$(ar6 late.md 1)"    # a NUL byte past the first 8000 bytes: text, as git reads it
+  # (5) R2-8: a number written in another script's digits is not a line number, alone or beside an ASCII citation
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:' "$A6")\\xd9\\xa1.";            s6 S5a PASS 1 ''
+  mk6 plant.md "$(printf 'The %s entry is at refs.md:' "$A6")\\xd9\\xa1.\\n\\n$(printf 'Also `kc_widget_count` at solve.c:%d.' 1)"
+  s6 S5b PASS 1 'legB total=3 '          # the file IS read (its solve.c citation is the third): the other number is not
+  mk6 doc.md "$(printf 'refs.md:%d %s\\n(:' 4 "$A6")\\xd9\\xa1) \`beta_ledger_entry\`"
+  s6 S5c PASS 1 ''                       # nor is a bare wrapped one, after a head that would lend it a file
+  [ "$rc6" = 0 ] && echo "  [ok] red-test Q-1299: S0=PASS S0b=FAIL(plain plant) S1a-c=FAIL(near-ledger names read) S1x-z=PASS(ledgers, evidence/) S2a,b=FAIL(link and backtick heads carry the wrapped number) S3a-d=FAIL(@HEAD, bare @, @main, git show HEAD) S3e-g=FAIL(revision in another sentence or cell) S3w-z=PASS(commit id in the clause, glued, git show) S4a,b=FAIL(attribute hides nothing) S4x=PASS(NUL byte) S4y=FAIL(NUL past 8000 bytes: text) S5a-c=PASS(non-ASCII digit is no line)"
+  [ "$rc6" = 0 ] || rc=1
+
+  # ---- The caller's git configuration does not change what the gate reads (found by Fable, claude-fable-5-2, while
+  # ruling on Q-1316; this is the checker's part, in every mode, not only the self-test's). Each tree is judged twice
+  # against the same base TREE: under this self-test's empty configuration, then under a configuration file that sets
+  # colour on, an order file that does not exist, joined hunks, another diff algorithm, the indent heuristic off and
+  # an attributes file calling *.md binary. solve.c gains 3 lines after line 6 and 1 after line 11; doc.md's unanchored citation of line 9 is unmoved.
+  RU="$W/ru"; mkdir -p "$RU"; rcu=0; fx "$RU" init -q
+  for i in $(seq 1 12); do [ "$i" = 1 ] && echo 'static int kc_widget_count = 0;' || echo "int filler_$i;"; done >"$RU/solve.c"
+  printf 'The counter `kc_widget_count` lives at solve.c:%d.\n\nSee also solve.c:%d for the rest.\n' 1 9 >"$RU/doc.md"
+  fx "$RU" add -A; BU=$(fx_git "$RU" write-tree)       # the index holds the base; the edit below is not added
+  { sed -n 1,6p "$RU/solve.c"; printf 'int ins_1;\nint ins_2;\nint ins_3;\n'; sed -n 7,11p "$RU/solve.c"; echo 'int ins_4;'; sed -n 12p "$RU/solve.c"; } >"$RU/s2"
+  mv "$RU/s2" "$RU/solve.c"
+  printf '*.md -diff\n' >"$W/u.attr"
+  printf '[diff]\n\tinterHunkContext = 5\n\torderFile = %s\n\talgorithm = histogram\n\tindentHeuristic = false\n[color]\n\tui = always\n\tgrep = always\n\tdiff = always\n[core]\n\tattributesFile = %s\n' \
+    "$W/no-such-order-file" "$W/u.attr" >"$W/u.cfg"
+  SU=$(printf 'SHIFT doc.md:%d solve.c:%d -> map %d' 3 9 12)
+  u0=$(verdict_all "$RU" "$BU" 1 ""); u0o=$(cat "$OUT")
+  u1=$(export GIT_CONFIG_GLOBAL="$W/u.cfg"; verdict_all "$RU" "$BU" 1 ""); u1o=$(cat "$OUT")
+  # the second tree separates the diff algorithms: two lines go, and myers maps old line 5 to 4 where histogram
+  # maps it to 2 (both are valid diffs of the same change; the text of line 5 stands on both)
+  RA="$W/ra"; mkdir -p "$RA"; fx "$RA" init -q
+  printf '%s\n' 'int c;' 'int b;' '}' 'int c;' '}' 'int c;' 'int a;' 'int c;' 'int a;' 'static int kc_widget_count = 0;' >"$RA/solve.c"
+  printf 'The counter `kc_widget_count` lives at solve.c:%d.\n\nSee also solve.c:%d for the rest.\n' 10 5 >"$RA/doc.md"
+  fx "$RA" add -A; BA=$(fx_git "$RA" write-tree)
+  printf '%s\n' 'int c;' '}' 'int c;' '}' 'int a;' 'int c;' 'int a;' 'static int kc_widget_count = 0;' >"$RA/solve.c"
+  SA=$(printf 'SHIFT doc.md:%d solve.c:%d -> map %d' 3 5 4)
+  u2=$(verdict_all "$RA" "$BA" 1 ""); u2o=$(cat "$OUT")
+  u3=$(export GIT_CONFIG_GLOBAL="$W/u.cfg"; verdict_all "$RA" "$BA" 1 ""); u3o=$(cat "$OUT")
+  # the third separates the indent heuristic: one `int a;` is added beside another; with the heuristic (git's
+  # default) the new line is the first of the two and old line 2 moves to 3, without it old line 2 stays
+  RI="$W/ri"; mkdir -p "$RI"; fx "$RI" init -q
+  printf '%s\n' '' 'int a;' '  x();' '}' '}' 'static int kc_widget_count = 0;' >"$RI/solve.c"
+  printf 'The counter `kc_widget_count` lives at solve.c:%d.\n\nSee also solve.c:%d for the rest.\n' 6 2 >"$RI/doc.md"
+  fx "$RI" add -A; BI=$(fx_git "$RI" write-tree)
+  printf '%s\n' '' 'int a;' 'int a;' '  x();' '}' '}' 'static int kc_widget_count = 0;' >"$RI/solve.c"
+  SI=$(printf 'SHIFT doc.md:%d solve.c:%d -> map %d' 3 2 3)
+  u4=$(verdict_all "$RI" "$BI" 1 ""); u4o=$(cat "$OUT")
+  u5=$(export GIT_CONFIG_GLOBAL="$W/u.cfg"; verdict_all "$RI" "$BI" 1 ""); u5o=$(cat "$OUT")
+  [ "$u0" = FAIL ] && grep -qxF "$SU" <<<"$u0o" && grep -q ' hunks=2 .* shifted=1 inhunk=0$' <<<"$u0o" \
+    || { echo "  [gate] leg U0 (two insertions around an unmoved citation, empty configuration) gave $u0 or did not print '$SU' from two hunks"; rcu=1; }
+  [ "$u2" = FAIL ] && grep -qxF "$SA" <<<"$u2o" \
+    || { echo "  [gate] leg U2 (a change two diff algorithms read differently, empty configuration) gave $u2 or did not print '$SA'"; rcu=1; }
+  [ "$u4" = FAIL ] && grep -qxF "$SI" <<<"$u4o" \
+    || { echo "  [gate] leg U4 (a line added beside its twin, empty configuration) gave $u4 or did not print '$SI'"; rcu=1; }
+  if [ "$(GIT_CONFIG_GLOBAL="$W/u.cfg" git config --global --get diff.interHunkContext 2>/dev/null)" = 5 ]; then
+    [ "$u1" = FAIL ] && grep -qxF "$SU" <<<"$u1o" && grep -q ' hunks=2 .* shifted=1 inhunk=0$' <<<"$u1o" \
+      || { echo "  [gate] leg U1 (the same tree under a caller's colour, order-file, hunk-joining and attribute settings) gave $u1 or did not print '$SU' from two hunks -- the gate read the caller's configuration"; rcu=1; }
+    [ "$u3" = FAIL ] && grep -qxF "$SA" <<<"$u3o" \
+      || { echo "  [gate] leg U3 (the same change under diff.algorithm=histogram) gave $u3 or did not print '$SA' -- the hunk map followed the caller's algorithm"; rcu=1; }
+    [ "$u5" = FAIL ] && grep -qxF "$SI" <<<"$u5o" \
+      || { echo "  [gate] leg U5 (the same line under diff.indentHeuristic=false) gave $u5 or did not print '$SI' -- the hunk map followed the caller's heuristic"; rcu=1; }
+    [ "$rcu" = 0 ] && echo "  [ok] red-test caller's git configuration: U0=FAIL(shift, two hunks) U1=FAIL(the same under a caller's colour, order file, joined hunks, attributes) U2=FAIL(map 4) U3=FAIL(the same under another diff algorithm) U4=FAIL(map 3) U5=FAIL(the same with the indent heuristic off)"
+  else
+    [ "$rcu" = 0 ] && echo "  [ok] red-test caller's git configuration: U0=FAIL U2=FAIL U4=FAIL; U1, U3 and U5 NOT RUN -- this git does not read GIT_CONFIG_GLOBAL (older than 2.32), so no configuration could be planted"
+  fi
+  [ "$rcu" = 0 ] || rc=1
   if [ "$rc" = 0 ]; then echo "  [ok] red-test A2/tsv/hash/rarity: N0=PASS N1=FAIL(repin-restale, A2 alone) N2=PASS N3=FAIL N4=PASS(attested) N4b=PASS N5=FAIL(attested content changed, alone) N6=FAIL(.tsv) N7=PASS N8=FAIL(pinned content changed) N9=FAIL N10=FAIL(rule off, content rule) N10b=PASS(rule off, content-pinned) N11=PASS N12=FAIL(codex-id scoped to its own citation)"
                          echo "CITATION_LINE_GATE=PASS"; exit 0
   else echo "CITATION_LINE_GATE=FAIL"; exit 40; fi

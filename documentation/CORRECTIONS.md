@@ -50245,3 +50245,52 @@ settings, the two default files under `XDG_CONFIG_HOME`, and the same settings c
 Ruled by Claude Fable 5.2 (`claude-fable-5-2`); drafted and rebased in Claude Opus 5.5 lanes (claude-opus-5-5).
 OpenAI Codex (gpt-6.3-astra) reviewed the first draft in one round; it has not reviewed this change as built.
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-E — the citation gate took five forms of a live line citation for a record or did not read them, and its own git calls read the caller's diff settings, one of which turned a FAIL into a PASS (scripts/citation_line_gate.sh, documentation/DEVELOPMENT.md)
+
+**2026-12-22.** **Source.** Backlog Q-1299, found by OpenAI Codex (gpt-6.3-astra) in rounds 1 and 2 of its Q-1288
+review and rebuilt by Claude Fable 5.2 (`claude-fable-5-2`) on small trees; and backlog Q-1339, found by Fable
+while ruling on the gate's self-test (Q-1316), and widened by Fable's measurement that one caller setting gives a
+wrong PASS.
+
+- **Q-1299, five forms.** (1) A file in documentation/ whose name begins like a ledger's (`HISTORY.md.example.md`,
+  `CORRECTIONS.md.new`, `CORRECTIONS_INVENTORY.tsv.notes`) was excluded as if it were
+  the ledger: the three ledger paths are now exact. (2) A citation head written as a link or in backticks did not
+  carry its file to a wrapped `(:N)` on the next line, which was read as a citation of the citing file itself: the
+  link and backtick rewrite now runs before the carry-over too. (3) `refs.md:4@HEAD`, a bare `refs.md:4@`, and
+  `git show HEAD:refs.md` on the line were taken as revision pins, and a commit id in the next sentence, the
+  sentence before, or the next table cell excluded a citation within 40 characters: now only `@<commit id>`, `git
+  show <commit id>:<file>` (with `^` or `~` steps) and a commit id in the citation's own sentence or table cell
+  pin. (4) A `.gitattributes` line calling a file `binary` or `-diff` hid it from the gate's file list: the list is
+  now read as text, and a file with a NUL byte in its first 8000 bytes is left out and counted as `binary-file`.
+  (5) A number written in another script's digits (U+0661) was read as a line number: only ASCII digits count.
+- **Q-1339, the checker's git.** In `--all-files` mode, the mode the doc gates and the push path run, the
+  checker's own `git grep` and `git diff` ran under the caller's configuration. With `diff.interHunkContext=5`,
+  two insertions five lines apart were joined into one hunk, a citation of a line between them read as inside a
+  rewritten hunk, and the gate printed PASS where the answer is FAIL. `diff.algorithm` and
+  `diff.indentHeuristic` changed the line map; a missing `diff.orderFile` and `color.ui=always` gave a false
+  ERROR. Every git call of the checker now passes `diff.orderFile`, `diff.interHunkContext`, `diff.algorithm`
+  and `diff.indentHeuristic` at git's own defaults, and the file list is asked for with `--no-color`. Stated
+  limit, in the code: these are the settings a search found; the gate still reads the caller's other
+  configuration and the repository's own.
+
+**On the published tree.** `--all-files --all-targets` still gives PASS. Leg B reads three more citations (the
+three `SOLVE.md` citations of one phrase-registry row whose note quotes `git show HEAD:`; both cited lines were
+read and stand, and the row now carries a content pin that names the sentence); five fewer citations are excluded
+by `git show`, three more as dated rows, one fewer by `@`, three fewer by an inherited revision; 16 files are now
+counted as `binary-file`. The gate's own comment example became `HISTORY.md:<N>@<commit id>` so that it is not
+read as three live citations.
+
+**The page.** `documentation/DEVELOPMENT.md`, the `CITATION_LINE_GATE` row: "revision pins (`at <sha>`,
+`<sha>:solve.c`, `git show`); `@`-glued citations" now reads "revision pins that name a commit id in the
+citation's own sentence or table cell (`at <sha>`, `<sha>:solve.c`, `git show <sha>:<file>`); citations glued to
+`@<sha>`". The old sentence was true of the old gate; the page keeps its length.
+
+**Tests.** Self-test legs S0 to S5c (one standalone file per form, each with a control beside it) and U0 to U5
+(three trees, each judged under an empty configuration and under a planted one). 26 neighbour mutants of the
+grammar and 7 of the pins, listed before any was run, each turn the self-test red. The two self-test classes of
+CX-37M-D follow the new legs (their pinned output, fixture count and the caller-configuration probe).
+
+Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5).
+OpenAI Codex (gpt-6.3-astra) found the Q-1299 forms; it has not reviewed this change. Developed with AI assistance
+(Claude, Anthropic).
