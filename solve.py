@@ -12572,7 +12572,7 @@ def atlas_load(path, allow_t_not_run=False):
     # NARROW ON PURPOSE: "not-run (requires --kc-tdir)" (solve.c:30569) is ALSO an un-run gate,
     # but VERIFY.md:1270 states as POLICY that it "is not a failed run". Reversing a documented
     # decision is an operator call, not a bug fix, so it is filed separately rather than folded in.
-    # DENYLIST, not allowlist: the minimal fixtures carrying only {"fails": 0} (tests.py:6940,
+    # DENYLIST, not allowlist: the minimal fixtures carrying only {"fails": 0} (tests.py:6971,
     # :6658; a2_slot_verdict_gate.sh:121, :279) must still load; an absent key is a different defect.
     failed = sorted(k for k, v in gates.items() if v in ("see fails", "not-emitted")); _atlas_gate_vocab_check(gates, path)  # Q-320 (3): a closed status vocabulary
     if fails != 0 or failed:

@@ -6,7 +6,6 @@
 # entry's method in tests.py carries `# SKIP-ALLOWLIST <Q-row>`, and the script pins the number of
 # entries (SKIP_ALLOWLIST_SKIPS / SKIP_ALLOWLIST_XFAILS), so adding a line also takes those two edits.
 # Tests that need lake (the Lean 4 toolchain) are NOT listed: they run where the record is produced.
-TestVerifyRecordsPath.test_every_real_record_has_a_nonempty_fiber	skip	no solutions.bin sample in the repo	Q-1065	a checkout holding a solutions.bin sample (none is tracked)
 TestQ908PinnedWindowJoin.test_acceptance_on_n9_n10_ladders	skip	Q908_JOIN_ACCEPT=SKIP:no-compiled-binaries	Q-908	a checkout with ./solve and ./verify built, or Q908_SOLVE_BIN and Q908_VERIFY_BIN set
 TestQ919Gate21PrivateLegAsTheHookRunsIt.test_q919_real_private_checkout_as_hook_runs_it	skip	ROAE_PRIVATE_DIR not set to a directory	Q-919	the operator box with ROAE_PRIVATE_DIR set, as the pre-push hook runs it
 TestQ965MarkdownNormaliser.test_d_every_plant_passes_on_the_uncured_scripts	skip	uncured mi-disambig is rc 1 on the unplanted tree	Q-965	nowhere for plant A09#6 (its uncured leg fails on the unplanted tree); every other plant runs

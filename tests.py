@@ -777,14 +777,30 @@ class TestSatInputGuards(unittest.TestCase):
         self.assertIn(9, sat.F1C5_UNIONS)
         pl, start = sat.subset_pairlist(9)                  # a real, well-formed spec
         self.assertTrue(pl, "a valid union must parse to a non-empty pair list")
+        # Q-1139 F2: the call must get past the --keep guard and reach the work. Until 2026-11-18 an
+        # `except Exception: pass` swallowed a guard that crashed on a VALID directory (a NameError mutant
+        # of the guard passed this test). Round 2 (Codex TH1 T1-5, 2026-11-19): the probe passed
+        # cnf_obj=None and accepted any AttributeError naming 'write', so a guard that crashed on
+        # `keep_dir.write` still passed. The probe is now an object whose write() raises its own exception
+        # with the path it was given: only the real first step of the work, writing instance.cnf into the
+        # --keep directory, can raise it.
+        class _ReachedTheWork(Exception):
+            pass
+
+        class _Probe:
+            def write(self, path, label):
+                raise _ReachedTheWork(path, label)
+
         with tempfile.TemporaryDirectory() as td:
             try:
-                sat.certify_count(None, "probe", keep_dir=td)   # writable: guard must pass
+                sat.certify_count(_Probe(), "probe", keep_dir=td)   # writable: guard must pass
             except SystemExit as e:
-                self.assertNotIn("--keep", str(e),
-                                 "a writable --keep must not trip the keep guard")
-            except Exception:
-                pass                                        # failing later (no d4) is expected
+                self.fail("a writable --keep tripped a guard: %s" % e)
+            except _ReachedTheWork as e:
+                self.assertEqual(e.args, (os.path.join(td, "instance.cnf"), "probe"),
+                                 "the work started, but not by writing instance.cnf into the --keep dir")
+            else:
+                self.fail("certify_count(probe, ...) returned; the probe expects it to stop at cnf_obj.write")
 
     def test_f1_pairs_refuses_a_target_it_would_otherwise_ignore(self):
         # Found 2026-09-21 (Q-410 description-accuracy sweep) by EXECUTING SAT_CLI.md's
@@ -1629,24 +1645,39 @@ class TestVerifyRecordsPath(unittest.TestCase):
             V.fiber_count(list(range(32)), 17)            # opening not in the pair
 
     def test_every_real_record_has_a_nonempty_fiber(self):
-        # SKIP-ALLOWLIST Q-1065: skips on the record host by design; scripts/test_skip_allowlist.tsv names it.
         # A record exists because some orientation vector satisfied C1-C5, so
         # its own stored orientation is a member of its fiber and no record may
         # count 0. This checks fiber_count's SEMANTICS on real orderings, which the King Wen gate alone cannot: KW's ordering is a single point.
+        # Q-1139 F1: no solutions.bin is tracked, so this test used to skip on every clone (a fiber_count that
+        # returned 0 still SKIPPED). It now always runs on a written solutions.bin holding the 45 public
+        # C1-C5-valid orderings (_lsf_public_witnesses: the two Q7 SAT witnesses, the 42 C3 positional
+        # witnesses and King Wen), and also on a local solutions.bin sample when one is present.
         import os
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "solutions.bin")
-        if not os.path.exists(path):
-            self.skipTest("no solutions.bin sample in the repo")
         V = self.V
-        seen = 0
-        for i, perm, orient in V._fiber_records(path, limit=400):
-            self.assertGreater(V.fiber_count(perm, 63), 0,
-                               f"record {i} has an empty fiber but exists")
-            # the stored orientation is not merely countable, it is IN the fiber
-            self.assertEqual(V.fiber_count(perm, 63,
-                                           fixed={s: orient[s] for s in range(1, 32)}), 1)
-            seen += 1
-        self.assertGreater(seen, 0)
+        wit = _lsf_public_witnesses()
+        self.assertEqual(len(wit), 45, "precondition: the public witness files parsed")
+        d = tempfile.mkdtemp(prefix="q1139f1_")
+        self.addCleanup(shutil.rmtree, d, True)
+        fixture = os.path.join(d, "solutions.bin")
+        with open(fixture, "wb") as fh:   # the 32-byte header _counts writes, then one 32-byte record each
+            fh.write(b"ROAE" + struct.pack("<I", 1) + struct.pack("<Q", len(wit)) + b"\0" * 16
+                     + b"".join(self._encode(seq) for _, seq in wit))
+        paths = [(fixture, len(wit))]
+        sample = os.path.join(os.path.dirname(os.path.abspath(__file__)), "solutions.bin")
+        if os.path.exists(sample):
+            paths.append((sample, None))
+        for path, want in paths:
+            seen = 0
+            for i, perm, orient in V._fiber_records(path, limit=400):
+                self.assertGreater(V.fiber_count(perm, 63), 0,
+                                   f"{path} record {i} has an empty fiber but exists")
+                # the stored orientation is not merely countable, it is IN the fiber
+                self.assertEqual(V.fiber_count(perm, 63,
+                                               fixed={s: orient[s] for s in range(1, 32)}), 1)
+                seen += 1
+            self.assertGreater(seen, 0)
+            if want is not None:
+                self.assertEqual(seen, want, "every written record was read back")
 
     def test_gender_null_exact_reproduces_tr8(self):
         # A8: TR-8 §Commands' exact pair-null gender figure. Until now both
@@ -36686,6 +36717,11 @@ class TestQ949Q950PrepushEnvAndRegistry(unittest.TestCase):
 
     def test_not_env_entries_are_proven(self):
         reads = self._reads()
+        # Q-1139 F5: the loop below is empty for an entry the scan does not see, so a blind scanner passed this
+        # test (only the sibling positive control failed). Every NOT_ENV entry must have a read to prove.
+        self.assertTrue(self.NOT_ENV, "precondition: NOT_ENV lists entries")
+        self.assertEqual([v for v in self.NOT_ENV if not reads.get(v)], [],
+                         "precondition: the scan sees a read of every NOT_ENV entry")
         for v in self.NOT_ENV:
             for q, ln in reads.get(v, {}).items():
                 with open(q, encoding="utf-8", errors="replace") as fh:
@@ -42133,8 +42169,8 @@ class TestQ976Q977Q978Batch43(unittest.TestCase):
             with self.subTest(plant=pid, leg=leg, scripts="fixed"):
                 rc, out = self._leg(leg, ctl)
                 self.assertEqual(rc, 1, out[-3000:])
-        if self.uncured is None:
-            return
+        if self.uncured is None:   # Q-1139 F3: was a bare `return`, which reported PASS (test_d's wording)
+            self.skipTest("public main %s is not in this clone; the uncured half cannot run" % self.PIN)
         self._use(self.uncured)
         try:
             for pid, leg, needle, plant, ctl in self.PLANTS:
@@ -43030,8 +43066,8 @@ class TestQ979Q986Batch44(unittest.TestCase):
                 rc, out = self._leg(leg, ctl)
                 self._skip_g8_without_dot(leg, rc, out)   # Q-1318: without dot, rc 1 says nothing about the control
                 self.assertEqual(rc, 1, out[-3000:])
-        if self.uncured is None:
-            return
+        if self.uncured is None:   # Q-1139 F3: was a bare `return`, which reported PASS (test_d's wording)
+            self.skipTest("public main %s is not in this clone; the uncured half cannot run" % self.PIN)
         self._use(self.uncured)
         try:
             for pid, leg, needle, plant, ctl in self.PLANTS:
@@ -50555,8 +50591,8 @@ class TestBatchG5a(unittest.TestCase):
         m = re.search(r'python3 -c "(import sys; sys.path.insert\(0, \'../../viz\'\); import report_figures as r; .*)"',
                       self._read("viz/viz_kc_spectrum.md"))
         self.assertIn("sys.exit(", m.group(1))
-        if not importlib.util.find_spec("matplotlib"):
-            return
+        if not importlib.util.find_spec("matplotlib"):   # Q-1139 F3: was a bare `return`, which reported PASS
+            self.skipTest("matplotlib absent: the executed half (the spectrum recipe's refusal) did not run")
         # executed: the spectrum recipe on a table missing one row must exit non-zero
         d = os.path.join(self.tmp, "recipe")
         os.makedirs(os.path.join(d, "reports", "figures"), exist_ok=True)
@@ -50773,16 +50809,22 @@ class TestBatchG5a(unittest.TestCase):
                 "scripts/tr12_expected/n9/a2_q3_profile.txt", "scripts/tr12_expected/n9/a2_q3_reader.txt")
 
     def test_q3_reader_gate_kills_the_four_new_mutants(self):  # F05-012#5-#8
-        muts = {
-            "anchor 26 only": ('split("22:690176 24:5624 26:52", ANCH, " ")', 'split("26:52", ANCH, " ")'),
-            "no row count": ('if (k != NP+0) {', 'if (0) {'),
-            "link 2 only": ('for (i=2;i<=k;i++) if (pd[i] != pn[i-1])', 'for (i=2;i<=2;i++) if (pd[i] != pn[i-1])'),
-            "g_parent from p_den": ('gp[k]=$10 ""', 'gp[k]=$12 ""'),
+        muts = {   # Q-1139 F6: each mutant also names the leg that must catch it (measured 2026-11-18)
+            "anchor 26 only": ('split("22:690176 24:5624 26:52", ANCH, " ")', 'split("26:52", ANCH, " ")', "leg 12 (tail anchor g(s_22)) rc=0"),
+            "no row count": ('if (k != NP+0) {', 'if (0) {', "the row count is not enforced"),
+            "link 2 only": ('for (i=2;i<=k;i++) if (pd[i] != pn[i-1])', 'for (i=2;i<=2;i++) if (pd[i] != pn[i-1])',
+                            "links after the second are not checked"),
+            "g_parent from p_den": ('gp[k]=$10 ""', 'gp[k]=$12 ""', "the emitted g_parent column is not read"),
         }
-        for label, (old, new) in muts.items():
+        for label, (old, new, leg) in muts.items():
             d = self._mini("q3_" + label.replace(" ", "_"), self.Q3_FILES, [("scripts/tr12_repro.sh", old, new)])
             rc, out = self._gate(d, "scripts/q3_reader_exactness_gate.sh")
             self.assertNotIn("Q3_READER_EXACT_GATE=PASS", out.splitlines(), "%s survived the gate" % label)
+            # Q-1139 F6: "no PASS" alone also held for a mini tree that never ran the gate; require its FAIL
+            # verdict, its exit code and the leg that caught this mutant.
+            self.assertIn("Q3_READER_EXACT_GATE=FAIL", out.splitlines(), "%s: no FAIL verdict:\n%s" % (label, out[-1500:]))
+            self.assertEqual(rc, 40, "%s: %s" % (label, out[-1500:]))
+            self.assertIn(leg, out, "%s was not caught by its own leg:\n%s" % (label, out[-1500:]))
 
     def _sed_stub(self, name, when):
         d = os.path.join(self.tmp, name); os.makedirs(d, exist_ok=True)
@@ -50804,6 +50846,14 @@ class TestBatchG5a(unittest.TestCase):
         d = self._mini("d503", ("scripts/tr12_repro.sh",), [("scripts/tr12_repro.sh", old, old.replace("if command", "if false && command", 1))])
         rc, out = self._gate(self.ROOT, "scripts/d5_03_ls_w0_exact_gate.sh", env={"D5_03_SRC": os.path.join(d, "scripts/tr12_repro.sh")})
         self.assertNotIn("D5_03_LS_W0_EXACT_GATE=PASS", out.splitlines(), "the row made unreachable was certified")
+        # Q-1139 F6: the FAIL verdict, its exit code, and the refusal that names the changed guard. Round 2
+        # (Codex TH1 T1-2, 2026-11-19): the gate's general extraction message names the guard too, and a
+        # source with its row_end marker removed gets it as well, so the test now asks for the line the
+        # extraction step prints only when the guard comparison itself fails.
+        self.assertIn("D5_03_LS_W0_EXACT_GATE=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 40, out[-1500:])
+        self.assertIn("  [gate] extract: the a0_ls_w0 row's guard is not the pinned python3/solve.py test (FV2 D1295)",
+                      out.splitlines(), out[-1500:])
 
     def test_q314_isolation_needs_the_comparison_gate_to_run(self):  # F05-013#9
         d = os.path.join(self.tmp, "py3filter"); os.makedirs(d, exist_ok=True)
@@ -50833,6 +50883,10 @@ class TestBatchG5a(unittest.TestCase):
         d = self._mini("q433", ("scripts/q433_xa_cert_gate.sh", "solve.py"), [("solve.py", old, new)])
         rc, out = self._gate(d, "scripts/q433_xa_cert_gate.sh")
         self.assertNotIn("Q433_XA_CERT=PASS", out.splitlines(), "a consumer that prices with a default map passed")
+        # Q-1139 F6: FAIL (not ERROR, which means nothing was measured), rc 1, and the leg that asks the consumer
+        self.assertIn("Q433_XA_CERT=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("[FAIL] baseline L19=BAD", out, out[-1500:])
 
     def test_q326_query_gate_covers_rank_and_member(self):  # F05-017#12
         old = '                 strcmp(cmd, "--kc-enum-desc") == 0)                       allowed = KO_C3 | KO_LIMIT;\n'
@@ -50841,29 +50895,54 @@ class TestBatchG5a(unittest.TestCase):
                                  "scripts/lib_binary_currency.sh"), [("solve.c", old, new)])
         rc, out = self._gate(d, "scripts/q326_kc_query_surface_gate.sh")
         self.assertNotIn("Q326_QUERY_SURFACE=PASS", out.splitlines(), "rank/member accepting --kc-c3-max passed")
+        # Q-1139 F6: FAIL (not ERROR), rc 1, and exactly the rank and member legs (L14, L15) go BAD
+        self.assertIn("Q326_QUERY_SURFACE=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertEqual(re.findall(r"^  \[FAIL\] baseline (L\d+)=BAD", out, re.M), ["L14", "L15"], out[-1500:])
 
     def test_q2_witness_reads_the_effective_timeout(self):  # F05-018#6
         old = 'Q2_ENUM_TIMEOUT="${TR12_Q2_ENUM_TIMEOUT:-21600}"\n'
         d = self._mini("q2w", ("scripts/tr12_repro.sh",), [("scripts/tr12_repro.sh", old, old + "Q2_ENUM_TIMEOUT=0\n")])
         rc, out = self._gate(self.ROOT, "scripts/q2_witness_gate.sh", env={"BATTERY": os.path.join(d, "scripts/tr12_repro.sh")})
         self.assertNotIn("Q2_WITNESS=PASS", out.splitlines(), "a later Q2_ENUM_TIMEOUT=0 passed leg 10")
+        # Q-1139 F6: FAIL (not ERROR), rc 1, and leg 10 is the one that fails
+        self.assertIn("Q2_WITNESS=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertEqual(re.findall(r"^  \[FAIL\] leg (\d+):", out, re.M), ["10"], out[-1500:])
 
     def test_xa_gate_kills_the_three_post_parse_mutants(self):  # F05-018#10/#11/#12
+        # Round 2 (Codex TH1 T1-2, 2026-11-19): each mutant also names the [FAIL] legs that catch it (measured
+        # 2026-11-19 on the Q-1139 tree). FAIL and rc 1 alone are also what the wrapper prints when
+        # `import solve` fails, before any fixture is priced.
         muts = {
-            "CLI Fraction()": ('"usd_per_hour": args.xa_usd_per_hour,', '"usd_per_hour": _Fraction(args.xa_usd_per_hour),'),
-            "work factor via float": ('            x_wf = _xa_exact(cost["work_factor"])', '            x_wf = _Fraction(float(_xa_exact(cost["work_factor"])))'),
+            "CLI Fraction()": ('"usd_per_hour": args.xa_usd_per_hour,', '"usd_per_hour": _Fraction(args.xa_usd_per_hour),',
+                               ["leg 3b (the CLI's own cost dictionary, fixture B)"]),
+            "work factor via float": ('            x_wf = _xa_exact(cost["work_factor"])', '            x_wf = _Fraction(float(_xa_exact(cost["work_factor"])))',
+                                      ["fixture W (typed decimal work-factor anchor)",
+                                       "leg 3c (the CLI's own cost dictionary, work factor, fixture W)"]),
             "undecided Call": ('            fh.write("\\nCall: the argmin branch is **%s** at the stated ceiling.\\n" % cheapest)',
-                               '            fh.write("\\nCall: the argmin branch is **%s** at the stated ceiling.\\n" % ("INFEASIBLE" if cheapest.startswith("UNDECIDED") else cheapest))'),
+                               '            fh.write("\\nCall: the argmin branch is **%s** at the stated ceiling.\\n" % ("INFEASIBLE" if cheapest.startswith("UNDECIDED") else cheapest))',
+                               ["hedge band: fixture D lower-bound $", "hedge band: fixture D lower-bound hours",
+                                "hedge band: fixture D exact $"]),
         }
-        for label, (old, new) in muts.items():
+        for label, (old, new, legs) in muts.items():
             d = self._mini("xa_" + label.split()[0], ("scripts/xa_exact_verdict_gate.sh", "solve.py"), [("solve.py", old, new)])
             rc, out = self._gate(d, "scripts/xa_exact_verdict_gate.sh")
             self.assertNotIn("XA_EXACT_VERDICT=OK", out.splitlines(), "%s survived the XA gate" % label)
+            # Q-1139 F6: FAIL (not ERROR, which means nothing was measured) and rc 1
+            self.assertIn("XA_EXACT_VERDICT=FAIL", out.splitlines(), "%s: %s" % (label, out[-1500:]))
+            self.assertEqual(rc, 1, "%s: %s" % (label, out[-1500:]))
+            self.assertEqual(re.findall(r"^  \[FAIL\] (.+?)(?: -> the emitter said|: Call line)", out, re.M), legs,
+                             "%s was not caught by its own legs:\n%s" % (label, out[-1500:]))
 
     def test_q8_gallery_gate_pins_the_bar(self):  # F05-019#2
         d = self._mini("d502", ("scripts/tr12_repro.sh",), [("scripts/tr12_repro.sh", "100*$NUM < 3770*$k", "10*$NUM < 3770*$k")])   # the bar x10
         rc, out = self._gate(self.ROOT, "scripts/d5_02_q8_chi2_gallery_gate.sh", env={"D5_02_SRC": os.path.join(d, "scripts/tr12_repro.sh")})
         self.assertNotIn("D5_02_Q8_CHI2_GALLERY_GATE=PASS", out.splitlines(), "a tenfold bar passed")
+        # Q-1139 F6: the FAIL verdict, its exit code, and the leg that pins the bar
+        self.assertIn("D5_02_Q8_CHI2_GALLERY_GATE=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 40, out[-1500:])
+        self.assertIn("the bar is not where the prereg puts it", out, out[-1500:])
 
     def test_n3_gate_covers_the_q10a_predecessor_guard(self):  # F05-019#5
         old = '        if [ "$c" != "0" ] || [ "$o" != "0" ] || [ "${prev:-}" != "NONE" ]; then\n'
@@ -50871,6 +50950,12 @@ class TestBatchG5a(unittest.TestCase):
                        [("scripts/tr12_repro.sh", old, old.replace(' || [ "${prev:-}" != "NONE" ]', ""))])
         rc, out = self._gate(d, "scripts/n3_measured_nulls_gate.sh")
         self.assertNotIn("N3_MEASURED_NULLS_GATE=PASS", out.splitlines(), "Q10a's predecessor guard could go")
+        # Q-1139 F6: the FAIL verdict, its exit code, and the one case the planted edit breaks (a case line is
+        # printed only when its verdict differs from the pinned one)
+        self.assertIn("N3_MEASURED_NULLS_GATE=FAIL", out.splitlines(), out[-1500:])
+        self.assertEqual(rc, 40, out[-1500:])
+        self.assertEqual([l.split(" -> ")[0].strip() for l in out.splitlines() if l.startswith("  [case] ")],
+                         ["[case] q10a-liar"], out[-1500:])
 
     def test_history_index_selftest_rejects_an_error_handler_that_continues(self):  # F06-011#3
         old = '    print("HISTORY_INDEX=ERROR", file=sys.stderr if mode == "stdout" else sys.stdout)\n    sys.exit(2)\n'
@@ -50878,6 +50963,10 @@ class TestBatchG5a(unittest.TestCase):
                        [("scripts/history_index.sh", old, old.replace("    sys.exit(2)\n", "    return\n"))])
         r = subprocess.run(["bash", "scripts/history_index.sh", "--selftest"], cwd=d, capture_output=True, text=True, timeout=900)
         self.assertNotIn("HISTORY_INDEX_SELFTEST=PASS", r.stdout.splitlines(), "a broken checker passed the selftest")
+        # Q-1139 F6: the selftest's FAIL verdict, rc 1, and the mutants a continuing error handler breaks (M4, M5)
+        self.assertIn("HISTORY_INDEX_SELFTEST=FAIL", r.stdout.splitlines(), (r.stdout + r.stderr)[-1500:])
+        self.assertEqual(r.returncode, 1, (r.stdout + r.stderr)[-1500:])
+        self.assertEqual(re.findall(r"^  \[FAIL\] (M\d+) ", r.stdout, re.M), ["M4", "M5"], r.stdout[-1500:])
 
     def test_inventory_dates_bind_to_the_correction(self):  # F06-002#1
         rows = {l.split("\t")[0]: l.split("\t") for l in self._read("documentation/CORRECTIONS_INVENTORY.tsv").splitlines()}
@@ -52169,6 +52258,11 @@ exit 0
         r = subprocess.run([sys.executable, "-B", "verify.py", "--nuclear-selftest"], cwd=d, capture_output=True,
                            text=True, timeout=300)
         self.assertNotIn("NUCLEAR_SELFTEST=PASS", r.stdout.splitlines(), r.stdout[-400:])
+        # Q-1139 F6: the FAIL verdict, rc 1, and the engine expression it read from the mutated solve.c
+        self.assertIn("NUCLEAR_SELFTEST=FAIL", r.stdout.splitlines(), (r.stdout + r.stderr)[-1500:])
+        self.assertEqual(r.returncode, 1, (r.stdout + r.stderr)[-1500:])
+        self.assertIn("engine f5_nuc read from solve.c: ((h >> 0) & 7)", r.stdout, r.stdout[-1500:])
+        self.assertIn("  MISMATCH h= 1 definition= 0 engine= 1", r.stdout.splitlines(), r.stdout[-1500:])
 
     def test_parity_help_does_not_promise_every_figure(self):
         # F07-008#1: --help still promised "every published figure in PARITY_ALTERNATION.md".
@@ -65205,7 +65299,8 @@ class TestBatchQ1037c(unittest.TestCase):
         self.assertEqual(src.count('"--bandwidth", repr(float(bandwidth)),'), 2)
         self.assertEqual(src.count('"--threshold", repr(float(kw_score)),'), 2)
         if importlib.util.find_spec("numpy") is None or importlib.util.find_spec("pyarrow") is None:
-            return
+            # Q-1139 F3: was a bare `return`, which reported PASS with the argv half never run
+            self.skipTest("numpy or pyarrow absent: the executed half (the native scorer's argv) did not run")
         np = importlib.import_module("numpy")   # guarded above (find_spec); TestBatchG6 bars a bare import here
         d = tempfile.mkdtemp(prefix="q1037c_")
         try:
@@ -68436,10 +68531,16 @@ class TestBatchQ1007(unittest.TestCase):
         self.assertEqual(len([l for l in rows if l.startswith("| R7 scalar battery, a–j ")]), 1)
         # R13: every roster line that prints a tail value names its sidedness
         lines = [m for m in map(self.ROW.match, sec.split("\n")) if m]
-        for m in lines:
-            for v in re.finditer(r"\d(?:\.\d+)?×10⁻[⁰¹²³⁴⁵⁶⁷⁸⁹]+", m.group(5)):
-                tail = m.group(5)[v.end():v.end() + 12]
-                self.assertRegex(tail, r"^ (one|two)-sided", (m.group(2), v.group(0)))
+        # Q-1139 F4: pin the population and read both notations. The loop used to see only ×10⁻ values, so
+        # deleting `two-sided` after exp:wave's `p = 0.033` passed; and with no count, a roster the regex no
+        # longer parsed would pass too. Measured 2026-11-14 and 2026-11-18: 40 rows, 7 ×10⁻ values + 1 `p = 0.`.
+        self.assertEqual(len(lines), 40, "precondition: the roster rows parsed")
+        tails = [(m, v) for m in lines
+                 for v in re.finditer(r"\d(?:\.\d+)?×10⁻[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\bp = 0\.\d+", m.group(5))]
+        self.assertEqual(len(tails), 8, "precondition: every printed tail value was found")
+        for m, v in tails:
+            tail = m.group(5)[v.end():v.end() + 12]
+            self.assertRegex(tail, r"^ (one|two)-sided", (m.group(2), v.group(0)))
 
     PV = "reports/evidence/roster/pvector_bounds.tsv"
     FIT = ("f5:vdb_nuc", "f6:wudeng_slots", "f6:wudeng_profile")
@@ -73554,6 +73655,229 @@ class TestBatchQ1136(unittest.TestCase):
             "\n## 2026-11-14 — batch Q1136: tests.py stops depending on the host and the caller's shell\n"), 1)
 
 # end class TestBatchQ1136
+
+
+class TestBatchQ1139(unittest.TestCase):
+    """Q-1139 (gates must discriminate): each hardened test is run here in-process under the mutant an Opus audit
+    lane (2026-11-14) showed it missed, and must now go red (or SKIP by name where the executed half cannot run).
+    F1: TestVerifyRecordsPath's fiber test skipped on every clone. F2: TestSatInputGuards swallowed any exception
+    from the --keep guard. F3: four `return`s reported PASS with the executed half not run. F4: TestBatchQ1007's
+    sidedness loop saw one notation and had no count. F5: TestQ949's NOT_ENV loop was empty under a blind scanner.
+    F6: ten negative-only mutant-kill tests passed when the gate never ran. Each case fails on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    class Unplanted(Exception):
+        """Raised by a mutant patch whose edit did not apply: that run measured nothing about the test."""
+
+    def _run(self, cls, meth, patch=None, why=None):
+        """Run cls.meth in a throwaway subclass (its class fixtures never touch the real class) and return
+        PASS, FAIL or SKIP; `patch(test)` returns a context manager applied around the run.
+        Round 2 (Codex TH1 T1-3, 2026-11-19): every inner failure and error used to count as FAIL, so a mutant
+        whose anchor was gone, or a fixture that broke before the gate ran, was a kill. Now:
+        - a patch that raises Unplanted fails THIS test, with the inner traceback;
+        - FAIL is returned only when the regex `why` matches the inner failure or error text, so each kill
+          names the failure its mutant must cause. Any other failure comes back as "FAIL (unattributed)" with
+          its traceback, which never equals "FAIL"."""
+        import contextlib
+        sub = type("Q1139_" + cls, (globals()[cls],), {})
+        sub.setUpClass()
+        try:
+            t = sub(meth)
+            res = unittest.TestResult()
+            with (patch(t) if patch else contextlib.nullcontext()):
+                t.run(res)
+        finally:
+            sub.tearDownClass()
+        bad = "\n".join(tb for _, tb in res.failures + res.errors)
+        if "TestBatchQ1139.Unplanted" in bad or ".Unplanted: " in bad:
+            self.fail("%s.%s: the mutant was not planted, so the run measured nothing:\n%s" % (cls, meth, bad[-2000:]))
+        if bad:
+            if why is not None and re.search(why, bad):
+                return "FAIL"
+            return "FAIL (unattributed; expected %r):\n%s" % (why, bad[-2000:])
+        return "SKIP" if res.skipped else "PASS"
+
+    def _src(self, cls, meth):
+        import inspect
+        return inspect.getsource(getattr(globals()[cls], meth))
+
+    def test_f1_the_fiber_test_runs_on_a_clone_and_sees_an_empty_fiber(self):
+        import contextlib
+        def zero(t):
+            real = t.V
+            class P:
+                def __getattr__(self, k):
+                    return getattr(real, k)
+                fiber_count = staticmethod(lambda *a, **k: 0)
+            t.V = P()
+            return contextlib.nullcontext()
+        meth = "test_every_real_record_has_a_nonempty_fiber"
+        self.assertEqual(self._run("TestVerifyRecordsPath", meth), "PASS", "control: the unmutated test runs green")
+        self.assertEqual(self._run("TestVerifyRecordsPath", meth, zero, why=r"record \d+ has an empty fiber but exists"),
+                         "FAIL", "fiber_count -> 0 was not caught")
+        with open(os.path.join(self.ROOT, "scripts", "test_skip_allowlist.tsv"), encoding="utf-8") as fh:
+            self.assertNotIn("TestVerifyRecordsPath." + meth, fh.read(), "a test that never skips stays listed")
+
+    def test_f2_a_guard_that_crashes_on_a_valid_dir_is_caught(self):
+        import unittest.mock as um
+        def mutant(cnf_obj, label, keep_dir=None):
+            if keep_dir:
+                os.makedirs(keep_dir, exist_ok=True)
+                if not os.access(keep_dir, W_OK_Q1139_UNDEFINED):   # noqa: F821 -- the mutant's NameError
+                    raise SystemExit("--keep %r is not writable" % keep_dir)
+            cnf_obj.write("instance.cnf", label)
+        def early(cnf_obj, label, keep_dir=None):   # Codex TH1 T1-5: crashes in the guard, on the directory string
+            if keep_dir:
+                keep_dir.write("probe", label)
+            cnf_obj.write(os.path.join(keep_dir, "instance.cnf"), label)
+        meth = "test_guards_do_not_fire_on_valid_input"
+        self.assertEqual(self._run("TestSatInputGuards", meth), "PASS", "control")
+        self.assertEqual(self._run("TestSatInputGuards", meth, lambda t: um.patch.object(sat, "certify_count", mutant),
+                                   why=r"NameError: name 'W_OK_Q1139_UNDEFINED' is not defined"),
+                         "FAIL", "a NameError inside the --keep guard was swallowed")
+        self.assertEqual(self._run("TestSatInputGuards", meth, lambda t: um.patch.object(sat, "certify_count", early),
+                                   why=r"AttributeError: 'str' object has no attribute 'write'"),
+                         "FAIL", "a guard that crashed on keep_dir.write passed as the late cnf_obj.write stop")
+
+    def test_f3_an_absent_dependency_is_a_named_skip_not_a_pass(self):
+        import unittest.mock as um
+        real = importlib.util.find_spec
+        def without(*mods):
+            return lambda t: um.patch.object(importlib.util, "find_spec",
+                                             lambda name, *a, **k: None if name in mods else real(name, *a, **k))
+        self.assertEqual(self._run("TestBatchG5a", "test_standalone_recipes_carry_n_and_fail_on_refusal",
+                                   without("matplotlib")), "SKIP")
+        self.assertEqual(self._run("TestBatchQ1037c", "test_cx37b_e_native_scorer_gets_every_digit",
+                                   without("pyarrow")), "SKIP")
+        for cls in ("TestQ976Q977Q978Batch43", "TestQ979Q986Batch44"):   # their fixed legs are heavy: read the source
+            s = self._src(cls, "test_c_every_control_fails_on_both_script_sets")
+            self.assertRegex(s, r"if self\.uncured is None:[^\n]*\n\s+self\.skipTest\(", cls)
+        for cls, meth in (("TestBatchG5a", "test_standalone_recipes_carry_n_and_fail_on_refusal"),
+                          ("TestBatchQ1037c", "test_cx37b_e_native_scorer_gets_every_digit"),
+                          ("TestQ976Q977Q978Batch43", "test_c_every_control_fails_on_both_script_sets"),
+                          ("TestQ979Q986Batch44", "test_c_every_control_fails_on_both_script_sets")):
+            self.assertNotRegex(self._src(cls, meth), r"\n\s+return\n", "%s.%s still returns silently" % (cls, meth))
+
+    def test_f4_the_sidedness_leg_reads_both_notations(self):
+        import unittest.mock as um
+        C = TestBatchQ1007
+        meth = "test_exclusion_rows_and_roster_sidedness"
+        def doc(old, new):
+            def p(t):
+                real = t._r
+                def r(rel):
+                    s = real(rel)
+                    if rel == C.CRIT:
+                        if s.count(old) != 1:   # T1-3: not a kill; _run fails the outer test
+                            raise self.Unplanted("the planted edit applies %d times, not once: %r" % (s.count(old), old))
+                        s = s.replace(old, new)
+                    return s
+                return um.patch.object(t, "_r", r)
+            return p
+        self.assertEqual(self._run("TestBatchQ1007", meth), "PASS", "control")
+        self.assertEqual(self._run("TestBatchQ1007", meth, doc("| runs test, p = 0.033 two-sided |", "| runs test, p = 0.033 |"),
+                                   why=re.escape("not found in '' : ('exp:wave', 'p = 0.033')")),
+                         "FAIL", "deleting `two-sided` after p = 0.033 passed")
+        self.assertEqual(self._run("TestBatchQ1007", meth, doc("p = 0.033 two-sided", "p=0.033 two-sided"),
+                                   why=r"8 != 7 : precondition: every printed tail value was found|"
+                                       r"7 != 8 : precondition: every printed tail value was found"),
+                         "FAIL", "a tail value the regex no longer finds passed (no count precondition)")
+        # Round 2 positive control for the harness itself (Codex TH1 T1-3): an anchor that is not in the doc
+        # is reported as not planted, never as a kill.
+        with self.assertRaisesRegex(AssertionError, "the mutant was not planted"):
+            self._run("TestBatchQ1007", meth, doc("p = 0.034 two-sided", "p = 0.034"), why=".")
+
+    def test_f5_a_blind_scanner_fails_the_not_env_test_itself(self):
+        import unittest.mock as um
+        C = TestQ949Q950PrepushEnvAndRegistry
+        meth = "test_not_env_entries_are_proven"
+        self.assertEqual(self._run(C.__name__, meth), "PASS", "control")
+        blind = lambda t: um.patch.object(type(t), "_scan_text", classmethod(lambda cls, q, text: {}))
+        self.assertEqual(self._run(C.__name__, meth, blind, why=r"precondition: the scan sees a read of every NOT_ENV entry"),
+                         "FAIL", "an empty scan passed")
+
+    F6 = ("TestBatchG5a.test_q3_reader_gate_kills_the_four_new_mutants",
+          "TestBatchG5a.test_d5_03_gate_sees_an_unreachable_row",
+          "TestBatchG5a.test_q433_gate_asks_the_consumer",
+          "TestBatchG5a.test_q326_query_gate_covers_rank_and_member",
+          "TestBatchG5a.test_q2_witness_reads_the_effective_timeout",
+          "TestBatchG5a.test_xa_gate_kills_the_three_post_parse_mutants",
+          "TestBatchG5a.test_q8_gallery_gate_pins_the_bar",
+          "TestBatchG5a.test_n3_gate_covers_the_q10a_predecessor_guard",
+          "TestBatchG5a.test_history_index_selftest_rejects_an_error_handler_that_continues",
+          "TestBatchG5b.test_nuclear_selftest_reads_the_engine")
+
+    # the FAIL verdict each F6 test must be missing when its gate never ran (round 2, Codex TH1 T1-3)
+    F6_VERDICT = ("Q3_READER_EXACT_GATE", "D5_03_LS_W0_EXACT_GATE", "Q433_XA_CERT", "Q326_QUERY_SURFACE", "Q2_WITNESS",
+                  "XA_EXACT_VERDICT", "D5_02_Q8_CHI2_GALLERY_GATE", "N3_MEASURED_NULLS_GATE", "HISTORY_INDEX_SELFTEST",
+                  "NUCLEAR_SELFTEST")
+
+    def test_f6_a_gate_that_never_ran_does_not_pass_a_mutant_kill(self):
+        # The gate (or selftest) is replaced by a run that could not start: rc 127, no verdict line. "No PASS
+        # line" holds for that output, so the old assertions passed; each test now asserts its FAIL verdict.
+        # Round 2 (Codex TH1 T1-3): the broken run must actually be reached (a fixture that errors before
+        # the gate no longer counts), and the inner failure must be the missing FAIL verdict.
+        import contextlib
+        import unittest.mock as um
+        real = subprocess.run
+        calls = []
+        def broken(argv, *a, **k):
+            if argv[:2] == ["bash", "scripts/history_index.sh"] or "--nuclear-selftest" in argv:
+                calls.append(argv)
+                return subprocess.CompletedProcess(argv, 127, "", "No such file or directory\n")
+            return real(argv, *a, **k)
+        def gate(d, script, env=None, timeout=3600):
+            calls.append(script)
+            return 127, "bash: %s: No such file or directory\n" % script
+        def crash(t):
+            stack = contextlib.ExitStack()
+            stack.enter_context(um.patch.object(t, "_gate", gate, create=True))
+            stack.enter_context(um.patch.object(subprocess, "run", broken))
+            return stack
+        self.assertEqual(len(self.F6), len(self.F6_VERDICT))
+        for tid, verdict in zip(self.F6, self.F6_VERDICT):
+            with self.subTest(test=tid):
+                del calls[:]
+                got = self._run(*tid.split("."), patch=crash, why=re.escape("'%s=FAIL' not found in [" % verdict))
+                self.assertTrue(calls, "%s never reached its gate, so this run measured nothing" % tid)
+                self.assertEqual(got, "FAIL", "%s passed with no gate run" % tid)
+
+    def test_th1_t1_2_a_kill_is_attributed_to_its_mutant(self):
+        # Round 2 (Codex TH1 T1-2, 2026-11-19). Two F6 tests accepted a failure their mutant did not cause:
+        # XA took FAIL + rc 1, which the wrapper also prints when `import solve` fails; D5-03 took the
+        # extraction step's general message, which a source with no row_end marker also gets. Both runs
+        # below are real gate runs; each must now FAIL inside the test, with the reason named.
+        import unittest.mock as um
+        def mini_then(extra):
+            def p(t):
+                real = t._mini
+                def m(name, files, edits=()):
+                    d = real(name, files, edits)
+                    extra(d)
+                    return d
+                return um.patch.object(t, "_mini", m)
+            return p
+        def no_import(d):   # the copied solve.py cannot be imported
+            with open(os.path.join(d, "solve.py"), "w", encoding="utf-8") as fh:
+                fh.write('raise ImportError("Q1139 TH1 T1-2: solve cannot be imported")\n')
+        self.assertEqual(self._run("TestBatchG5a", "test_xa_gate_kills_the_three_post_parse_mutants", mini_then(no_import),
+                                   why=r"CLI Fraction\(\) was not caught by its own legs"),
+                         "FAIL", "an XA run that could not import solve counted as the mutant's kill")
+        def no_row_end(d):   # Codex's trigger: the row's end marker is gone, so extraction fails before the guard
+            p = os.path.join(d, "scripts", "tr12_repro.sh")
+            with open(p, encoding="utf-8") as fh:
+                t = fh.read()
+            if t.count("row_end TR12_LS_W0 $rc") != 1:
+                raise self.Unplanted("row_end TR12_LS_W0 $rc is not in the copied battery once")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(t.replace("row_end TR12_LS_W0 $rc", "", 1))
+        self.assertEqual(self._run("TestBatchG5a", "test_d5_03_gate_sees_an_unreachable_row", mini_then(no_row_end),
+                                   why=re.escape("[gate] extract: the a0_ls_w0 row's guard") + r".* not found in \["),
+                         "FAIL", "a D5-03 extraction failure that is not the guard counted as the guard's kill")
+
+# end class TestBatchQ1139
 
 
 class TestBatchEngine2(unittest.TestCase):

@@ -15278,3 +15278,25 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed, and no published result rested on a changed path. The
   passes over the pieces were not run again. Found by Claude Fable 5.2 (`claude-fable-5-2`) in a sweep of the
   scripts and by a Claude Opus lane; built in a Claude Fable 5.2 lane. OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — Q-1139: tests that could not fail now fail on the mutants an audit showed they missed
+
+- **What was wrong.** An audit of tests.py (2026-11-14) found tests that passed or skipped whatever the code did. The
+  solutions.bin fiber test in TestVerifyRecordsPath skipped on every clone, because no solutions.bin is tracked. A
+  test of the SAT `--keep` guard swallowed every exception, so a guard that crashed on a valid directory passed. Four
+  tests ended with a bare `return` that reported PASS when their second half could not run. The R13 sidedness check
+  of TestBatchQ1007 read only one way of writing a tail value and had no count. TestQ949's NOT_ENV loop was empty
+  under a scanner that saw nothing. Ten tests that show a gate rejects a mutant asserted only that no PASS line was
+  printed, which also holds when the gate never ran.
+- **The change.** The fiber test writes its own solutions.bin of the 45 public C1-C5-valid orderings and always runs;
+  its line in `scripts/test_skip_allowlist.tsv` is removed, the pinned list length in
+  `scripts/prepush_verdict_record.sh` goes from 6 to 5, and DEVELOPMENT.md's setup section says five. The `--keep`
+  test accepts only the exception its probe raises when the work starts. The four returns are skips that name their
+  reason (the Q858 matplotlib-version return is kept, because its render half did run). The R13 check pins 40 rows
+  and 8 tail values. The NOT_ENV test needs a scanned read of every entry. The ten mutant-kill tests assert the
+  gate's FAIL line, its exit code and the leg that catches the mutant; `scripts/d5_03_ls_w0_exact_gate.sh` prints one
+  line naming the guard when its guard comparison fails.
+- **Tests.** New class `TestBatchQ1139` runs each fixed test in the same process under its audit mutant and requires
+  the named failure. A mutant whose edit does not apply fails the outer test instead of counting as a kill.
+- No canonical sha, count, verdict or theorem changed. Audit by an Opus lane; the draft was reviewed by OpenAI Codex
+  (`gpt-6-astra`), review TH1 and its fix check TH1R2; rebuilt on this parent in an Opus lane (claude-opus-5-5).

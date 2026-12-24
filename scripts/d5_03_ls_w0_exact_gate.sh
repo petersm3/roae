@@ -56,7 +56,9 @@ if 'pair_null_gender_le2_exact' not in row: raise SystemExit(3)
 # FV2 D1295 (Codex F05-002#1): the guard now probes the import state ONCE into _PYS_LSW (shared with the elif); pinned as written.
 GUARD = ('_PYS_LSW=$(py_import_state solve); if command -v python3 >/dev/null 2>&1 && [ -f "$REPO_ROOT/solve.py" ] \\\n'
          '   && [ "$_PYS_LSW" = PRESENT ]; then   # FV2 D1295\n')
-if not s[:a].endswith(GUARD): raise SystemExit(5)
+if not s[:a].endswith(GUARD):   # named on its own line, so a caller can tell it from a moved anchor (Codex TH1 T1-2)
+    print("  [gate] extract: the a0_ls_w0 row's guard is not the pinned python3/solve.py test (FV2 D1295)")
+    raise SystemExit(5)
 a=s.index('row_begin a0_ls_w0_mc\n'); b=s.index('row_end TR12_LS_W0_COND_MC $rc', a)
 mc=s[a:b]
 if 'null-pair-constrained' not in mc: raise SystemExit(4)

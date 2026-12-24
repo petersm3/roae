@@ -2945,10 +2945,10 @@ file.
     (`ROAE_PRIVATE_DIR`), 1 needs a `solutions.bin` sample that the repository does not ship, and 2
     are mutation-test cases that skip on this revision by design.
 
-  Separately, our pre-push certification requires a run's skips to be exactly the six listed
+  Separately, our pre-push certification requires a run's skips to be exactly the five listed
   in `scripts/test_skip_allowlist.tsv`, each with a reason containing the text listed for it; an
   ordinary local run may skip fewer (for example with `./verify` built or `ROAE_Q1065_N9=1` set).
-  Run 2's five skips are five of those six.
+  At `ee8aa13a` the list had six entries and run 2's five skips were five of them; the sixth, the `./solve` + `./verify` test, ran and passed. One of those five, the `solutions.bin` test, now writes its own sample file, runs, and is not listed.
 - **A fresh stock machine (2026-12-21, at `4716d865`).** Two more runs, on a fresh stock Ubuntu 24.04 server
   machine: 4 cores with 2 threads each, 15.6 GiB of RAM, no swap. Before setup it had git, curl, bc and Python
   3.12.3, and no compiler, graphviz, numpy or Lean. The setup was the Build prerequisites block (the install

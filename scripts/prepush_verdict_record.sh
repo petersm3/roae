@@ -96,7 +96,7 @@ MAX_BYTES=65536
 # the list takes an edit of the list AND of this script. They are also the ceiling `check` re-applies
 # to a resealed record. A whole class skipped (E4: `OK (skipped=12)`) is unlisted and FAILs.
 SKIP_LIST=scripts/test_skip_allowlist.tsv
-SKIP_ALLOWLIST_SKIPS=6
+SKIP_ALLOWLIST_SKIPS=5
 SKIP_ALLOWLIST_XFAILS=0
 TOOLCHAIN_RE='^gcc-([0-9.]+|none),python-([0-9.]+|none)$'
 # Hook legs the record carries (the hook prints PREPUSH_LEG_<NAME>= for each, per pushed sha).
