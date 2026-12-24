@@ -29,24 +29,24 @@ Target: 10 branches that all reported yield = 1,116 at the 100T aggregate run. A
 | 3 | `3_0_4_0_12_0` | 7,053,537 | 225,713,184 | `c23f8084...` | 1,013 |
 | 4 | `7_0_4_0_19_1` | 18,850,725 | 603,223,200 | `614cb7c9...` | 1,028 |
 | 5 | `8_0_2_0_12_0` | 16,308,888 | 521,884,416 | `bd9450c7...` | 1,024 |
-| 6 | `10_0_6_1_2_0` | 11,859,058 | 379,489,856 | `4ed5a369...` | ~1,040 |
-| 7 | `11_0_6_1_2_1` | 12,597,859 | 403,131,488 | `82e1453a...` | ~1,040 |
-| 8 | `12_0_2_0_8_1` | 7,839,995 | 250,879,840 | `9c3e6505...` | ~1,040 |
-| 9 | `13_0_19_0_8_1` | 19,504,081 | 624,130,592 | `c60c0d64...` | ~1,500 |
-| 10 | `14_0_18_0_8_0` | 11,402,977 | 364,895,264 | `973fc2bc...` | ~1,040 |
+| 6 | `10_0_6_1_2_0` | 11,859,058 | 379,489,856 | `4ed5a369...` | 1,002 |
+| 7 | `11_0_6_1_2_1` | 12,597,859 | 403,131,488 | `82e1453a...` | 1,017 |
+| 8 | `12_0_2_0_8_1` | 7,839,995 | 250,879,840 | `9c3e6505...` | 997 |
+| 9 | `13_0_19_0_8_1` | 19,504,081 | 624,130,592 | `c60c0d64...` | 1,509 |
+| 10 | `14_0_18_0_8_0` | 11,402,977 | 364,895,264 | `973fc2bc...` | 1,011 |
 
 All 10 BUDGETED. Yield range 7.05M – 19.50M sols. Growth factor from 100T yield (1,116) to 1T yield is **6,320× – 17,476×** — confirms these "low-yield" branches are very far from exhaustion at the budgets tried so far.
 
 ## Layout per branch
 
 ```
-B_<prefix>/
+B_<prefix>/   (or D_<prefix>/)
 ├── sub_<prefix>.meta.json    # full run metadata (sha, size, nodes, timing)
 ├── sub_<prefix>.sha256       # sha256 of the .bin (not in this repo)
 └── run.log.gz                # solver stderr log, gzipped
 ```
 
-The corresponding `sub_<prefix>.bin` files (155 MB – 624 MB each) are not in this git repo; they are archived on the data disk at `/data/20260423_passBD/`. *(Note 2026-10-02, Q-943: in every `sub_*.meta.json` here, `c3_valid_records` is a round number of millions, such as `482000000`. It was copied from the run log's final summary line, which prints the C3 count in millions ("482M C3" in `B_20_0_21_0_26_1/run.log.gz`), so it carries only that precision and is not an exact count. The exact fields are `solutions_canonical`, `dedup_collisions`, `actual_nodes` and the file size and sha. The meta files are kept as written.)* *(2026-11-15: three location fields in each meta file are now redacted; see the redaction note at the end.)*
+The corresponding `sub_<prefix>.bin` files (153 MB – 624 MB each) are not in this git repo; they are archived on the data disk at `/data/20260423_passBD/`. *(Note 2026-10-02, Q-943: in every `sub_*.meta.json` here, `c3_valid_records` is a round number of millions, such as `482000000`. It was copied from the run log's final summary line, which prints the C3 count in millions ("482M C3" in `B_20_0_21_0_26_1/run.log.gz`), so it carries only that precision and is not an exact count. The exact fields are `solutions_canonical`, `dedup_collisions`, `actual_nodes` and the file size and sha. The meta files are kept as written.)* *(2026-11-15: three location fields in each meta file are now redacted; see the redaction note at the end.)*
 
 ## Reproduction
 

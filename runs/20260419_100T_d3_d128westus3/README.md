@@ -7,7 +7,7 @@
 **Purpose:** First partial enumeration at 10× budget over the canonical
 10T d3 run. Establishes a deeper partial sha, supersedes 10T as the
 richest partial enumeration dataset.
-**Solver commit at enumeration launch:** `edccb16` / `adf1505` (docs-only
+**Solver build:** the log's stamp is `Build: Apr 19 2026 03:34:46 (git: unknown)`; the nearest commit is `edccb16` (07:49 UTC, just before launch), and `adf1505` (16:35 UTC, during the run) is docs-only (docs-only
 follow-ups after; enumeration and merge semantics unchanged since the
 10T d3 canonical was established — partition invariance guarantees
 the 100T sha depends only on solver + inputs, not subsequent doc edits).
@@ -20,7 +20,7 @@ the 100T sha depends only on solver + inputs, not subsequent doc edits).
 - **Solutions.bin size**: 109,836,777,536 bytes (102.3 GB)
 - **Pre-dedup records processed**: 13,832,832,979
 - **Merge chunks produced**: 104, from 60,533 input shard files (external merge via a 2 TB SSD-backed scratch disk) *(corrected 2026-11-01: was "60,533", the input-file count; `enum_output.log.gz` says `104 sorted chunks created`, and 13,832,832,979 records / 134,217,728 per chunk rounds up to 104. See the note on merge chunks below. Codex F07-010#7, F12-020#10; [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-36J-C.)*
-- **Distinct from 10T sha** `f7b8c4fbf2980a169a203b17a6a92c3d175515b00ee74de661d80e949aa6187e` because 100T has a different `SOLVE_NODE_LIMIT` parameter. **DEPRECATION NOTE (added 2026-08-01):** that 10T d3 sha, and the 706,422,987 count derived from it, were **deprecated 2026-05-13** as a pre-resume-fix *undercount* (incomplete by 4,607 records lost via imperfect resume); the current 10T d3 canonical is `b85c887128ce9881229741380a799c4e1608335df438cedc3da9e087fd94dbbc` / 706,427,594 records — see [CANONICAL_HASHES.md](../../documentation/CANONICAL_HASHES.md) §Deprecated. Every 10T figure in this file (including the ~4.86x ratio below) is computed from the deprecated undercount and is left as-published for the historical record. The 100T sha, count and analysis in this file are unaffected. Both were valid canonical references at their respective budgets at archive time (per [PARTITION_INVARIANCE.md](../../documentation/PARTITION_INVARIANCE.md), sha is a function of solver + inputs).
+- **Distinct from 10T sha** `f7b8c4fbf2980a169a203b17a6a92c3d175515b00ee74de661d80e949aa6187e` because 100T has a different `SOLVE_NODE_LIMIT` parameter. **DEPRECATION NOTE (added 2026-08-01):** that 10T d3 sha, and the 706,422,987 count derived from it, were **deprecated 2026-05-13** as a pre-resume-fix *undercount* (4,607 records short; resume loss does not explain the difference, see [`../20260418_10T_d3_fresh/README.md`](../20260418_10T_d3_fresh/README.md)); the current 10T d3 canonical is `b85c887128ce9881229741380a799c4e1608335df438cedc3da9e087fd94dbbc` / 706,427,594 records — see [CANONICAL_HASHES.md](../../documentation/CANONICAL_HASHES.md) §Deprecated. Every 10T figure in this file (including the ~4.86x ratio below) is computed from the deprecated undercount and is left as-published for the historical record. The 100T sha, count and analysis in this file are unaffected. Both were valid canonical references at their respective budgets at archive time (per [PARTITION_INVARIANCE.md](../../documentation/PARTITION_INVARIANCE.md), sha is a function of solver + inputs).
 
 ## Relationship to 10T canonical
 
@@ -53,7 +53,7 @@ Expected count at launch was 1-2B; actual 3.43B exceeded the estimate.
 
 Projected at launch (2026-04-19 08:00 UTC): enum ~11h (**actual 11h 22m 07s ✓ on target**), merge ~2-3h (**actual 5h 25m** — longer than projected; the 2-3h estimate was a rough guess, not a rigorous projection; 100T pre-dedup input at 13.8B records is ~10× the 10T input so ~10× merge time is realistic in retrospect), total ~13-14h (**actual 16h 48m** — a bit long but within tolerances).
 
-**Enumeration complete (ENUMDONE fired 2026-04-19 ~19:20 UTC)**. Sustained ~2,445 M nodes/s peak rate across 127-128 active threads. Total nodes processed: 100,000,000,000,000 (100 T per parameter). Final sub-branch (158,364/158,364, pair1=31 orient1=1 pair2=30 orient2=0) completed at 40,925s wall. All 158,364 sub-branches BUDGETED (hit per-branch node ceiling rather than exhausted).
+**Enumeration complete (ENUMDONE fired 2026-04-19 ~19:20 UTC)**. Average rate ~2,445 M nodes/s over the run (largest printed rate 2,482 M/s). Node budget 158,364 × 631,456,644 = 99,999,999,970,416; the last progress line prints 100000.1B nodes. Final sub-branch (158,364/158,364, pair1=31 orient1=1 pair2=30 orient2=0) completed at 40,925s wall. All 158,364 sub-branches BUDGETED (hit per-branch node ceiling rather than exhausted).
 
 ## What's in this directory
 
@@ -109,7 +109,7 @@ Option 2 — attach the data disk to a VM in the disk's own region and read it d
   - **Mean per-position Shannon entropy: 2.37 bits** (out of 5.0 max). Position 3 highest (4.52 bits / 31 distinct pairs). Positions 5-6 near-zero (0.49, 0.78 bits — highly constrained).
   - **Complement closure: 0 records** have their complement also in the set (matches d2/d3 10T finding; structural property).
   - **Edit-distance distribution: heavily right-skewed**, mode at distance 30 (867M records = 25.3% of canonical). KW's 15-nearest-neighbor region is sparse: only 10.87% of records within edit distance 25 of KW. KW sits in a sparsely-populated neighborhood of the solution manifold.
-  - **C3 distribution (from section [3]/[20])**: KW C3 = 776 is the ceiling; 9.91% of records tie at C3=776; minimum C3 = 424 (221 records). See `c3_min_output.log` for the dedicated analysis.
+  - **C3 distribution (range from section [22]; the tie and minimum counts from `c3_min_output.log`)**: KW C3 = 776 is the ceiling; 9.91% of records tie at C3=776; minimum C3 = 424 (221 records). See `c3_min_output.log` for the dedicated analysis.
   - Full output in `analyze_output.log.gz` (17.7 KB compressed, 1,224 lines).
 
 ## Visualization
@@ -130,7 +130,7 @@ Option 2 — attach the data disk to a VM in the disk's own region and read it d
   2. **Vectorized reservoir sampling** — replaced 1M random-index mmap-seek pattern (~80 min on a standard (slower) disk due to seek-per-record) with one-pass sequential read + in-chunk numpy-vectorized reservoir update. Empirical: ~7 min on this file (page-cache-warm) vs ~60 min for Python-loop scalar reservoir vs ~80 min for the original mmap-seek approach.
   3. **KW injection** — as described above.
   4. **Plot subtitle provenance** — subtitles now show sample size / total record count / seed so plots are self-describing.
-- `--c3-min` (Open Question #7 Phase A Day 1 MVP): **COMPLETE** (wall 227s first pass, 518s second pass with max-counting).
+- `--c3-min` (Open Question #7 Phase A Day 1 MVP): **COMPLETE** (the archived `c3_min_output.log`, the pass with max-counting, reports wall time 735 s).
   - **Minimum C3 observed: 424** (221 records at min)
   - **Maximum C3 observed: 776** (= KW's value, the constraint ceiling)
   - **Count at maximum: 340,179,649 records** (9.9108% of all canonical orderings — nearly 10% of the canonical set ties with KW at exactly 776)

@@ -84496,7 +84496,7 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
                 self.assertEqual(self._seven_findings(m), ["seven:%s:%d" % (rel, n)])
 
     NOTE_KEY = "⚠ *(Added 2026-12-14, CX-37H-P:"   # how every dated Q-1256 note opens
-    README_NOTE_LINE = 34
+    README_NOTE_LINE = 35
 
     def _all_notes(self):
         """(file, 1-based line, the note's whole text) for every dated Q-1256 note: the two NOT PUBLIC notes, the
@@ -94134,6 +94134,415 @@ class TestQ1348CorrectionSiblings(unittest.TestCase):
             self.assertEqual(c.count("\n## %s — " % i), 1, i)
         self.assertEqual(self._r("documentation/HISTORY.md").count(self.HIST_HEAD), 1)
 # end class TestQ1348CorrectionSiblings (Q-1348, CX-37K-Q to CX-37L-A)
+
+
+# Neighbour mutants for TestRunsSweepFixes, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R41  each rewording put back (the old text in place of the new), one at a time
+#   O01  "likely lost via imperfect resume" appended at the end of the CANONICAL_HASHES.md text (a withdrawn phrase,
+#        outside every place); O02 "(figures only)" appended to the 560T page; O03 a second copy of the q735
+#        phrase that its dated note may hold once
+#   S01  a blank line inserted at the top of the knuth_ladder page (both of its places move down one line)
+#   W01  one word of the line above the tr12 line-80 place changed (the window is the place and one line each side)
+#   D01  the c8screen README changed by one byte with SHA256SUMS left as it is
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  the ledger entry's date written as the literal token <DATE>
+#   H01  one word of the HISTORY.md section changed
+#   T01  the 560T title changed to a third wording ("figures and the `--analyze` log" -> "figures and two logs")
+# Controls (none reported): C01 a word appended to the last line of the f1 page (outside its window); C02 a later
+# "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to the r11 page.
+
+
+class TestRunsSweepFixes(unittest.TestCase):
+    """Fable's sweep of the run and evidence READMEs at 25a09fdf, findings KC1, KC3, F1A, TW1-TW3, A1-A12, B1-B3,
+    C1 and C2 (CX below): exact pins for that change, and nothing more. KC2 is not built (no fix proposed). Every
+    file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the date
+    (CX, DATE) are written as fixed tokens, so a renumbering of the id at push time needs only the constants
+    changed. A pinned text that already holds one of the tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: for each changed passage (first and last line), the sha256 of those lines together with the line
+        above (where there is one) and the line below, at those line numbers;
+    (2) ABSENT: each withdrawn phrase occurs in its file exactly the number of times given (0, or 1 where a dated
+        note on that page quotes it);
+    (3) SUMS: the README.md row of reports/evidence/c8screen/SHA256SUMS is the sha256 of that README;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line, and the text from it up to the next
+        "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from
+    the ABSENT phrases; any other file.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the wording of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37L-C", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    C8 = "reports/evidence/c8screen/README.md"
+    CH = "documentation/CANONICAL_HASHES.md"
+    D128 = "runs/20260419_10T_d3_d128westus3/README.md"
+    F1 = "reports/evidence/f1/README.md"
+    FR = "runs/20260418_10T_d3_fresh/README.md"
+    H100 = "runs/20260419_100T_d3_d128westus3/README.md"
+    KC = "runs/20260906_kc_ladders_n31/README.md"
+    KL = "reports/evidence/knuth_ladder/README.md"
+    PA = "runs/20260422_passA_10T_d64_laggard/README.md"
+    PB = "runs/20260423_passB_D_10T_d64/README.md"
+    Q735 = "reports/evidence/q735_two_adic/README.md"
+    QOY = "reports/evidence/qoy1_q992/README.md"
+    R11 = "reports/evidence/r11/README.md"
+    SF = "documentation/SOLUTIONS_FORMAT.md"
+    T560 = "runs/20260608_560T_9a968fa2/README.md"
+    TR8 = "runs/20261003_tr8_dof_sampler_35782834/README.md"
+    TW = "reports/evidence/tr12/README.md"
+    V1 = "runs/20260418_10T_d3_v1/README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    SUMS = "reports/evidence/c8screen/SHA256SUMS"
+    PLACES = (   # (file, first changed line, last changed line, sha256 of lines first-1 .. last+1)
+        (KC, 80, 80, "95a4ee7fd86c5bac4b8a882db080442149ef954a549adb59ccfa20e9316d5fb1"),
+        (KC, 172, 172, "0f34a0f885f15eaec48db3fee9cac5bee1726f69c4f41213cf72319167715188"),
+        (KC, 185, 186, "8be55ef8aead348c1d4039ebf168ab5cbf980b1d0ea205cec7a72da24b8ae3f5"),
+        (F1, 30, 31, "9165ea6ddd4f95ee40dc8b1ea17d6ee74aaa8451338c73ce6f2bbe1d021ce884"),
+        (TW, 7, 7, "e442e69ca723012f5bd82445646b681e965a5cf35bdab50a319654421f42fe14"),
+        (TW, 31, 31, "23257caa754b7b97df4d179504cc6fa89873dc8dd5cc2c1fe593691d070a6eb0"),
+        (TW, 33, 35, "6cf113f536db21fed5f0cf7d1a75e1bea2d1854e91bb91ad8b48357fa544f36d"),
+        (TW, 45, 45, "1fdb4987724e3e0e39167703f88e524b2f6b44a578566606199ea967d03a66d4"),
+        (TW, 80, 80, "d26c42d5fc569ab79dcae5093695be1ec772ac6b4ac79cbaec99bd10280eecba"),
+        (H100, 133, 133, "cc332e11c0ecf542c53a6fbd0e9ed801db10c9a7dc035a93701aeb8b56d0b653"),
+        (H100, 112, 112, "a92f973d272d0ba1e8a744e8ef4834893185738ca081fdda50de265068894e94"),
+        (H100, 10, 10, "80e31b0dcb13ea1c2a8e5333f0e08741d6957ec9113c1d76d5668114e9e8f359"),
+        (H100, 56, 56, "0e34a52f07bf86ddb2c920ab7ceff5d40286312cd51c63191b0c30914e4988c6"),
+        (H100, 23, 23, "f6a593907a8875acb3d1ec5f172cf16c7781fe78d839a5a1e8906bc06b23905d"),
+        (T560, 1, 1, "9f6c8867e6506280da42bf8ebafdd5991d3e62ae8d46f872a98cd8a5d6d7472f"),
+        (T560, 26, 29, "45ae91b6806745959abdec88432d2ba1a0d7101908b3a0d46f49a0dcd5f411e1"),
+        (TR8, 27, 27, "67e2a8e5c98d37bccb4fac3e0e6b46cc8abea2810ade2f4f8f00090be3fa7238"),
+        (PA, 60, 60, "5f78233d5fb33bc1e4c254540988853191f354619d7ecbc3d001bb41dfec8dd6"),
+        (FR, 15, 17, "5f34d617cc8c6602210d057455a5275df5e4cef5ecf273c5ba090bb74d31c335"),
+        (FR, 11, 11, "e5930917a922159546aa1553b64e86669c8bafbb7e165978403765af5a520aaf"),
+        (V1, 15, 17, "7399080e6da6e270270346a2c10a3ffbae048693b48481fadf17d24bbad462dd"),
+        (V1, 11, 11, "e5930917a922159546aa1553b64e86669c8bafbb7e165978403765af5a520aaf"),
+        (CH, 442, 442, "1ac0a08da5bffa38f9ba398791facc9d3746990edb5782b41ca545ff30010bc1"),
+        (PB, 32, 32, "bd5706a4882eb5e893f861a601c01c83e514b282d34f9e30d703eab407b08f3b"),
+        (PB, 33, 33, "1b7f58f95549bb68d3ccf5acd8a178de45b4469af6eb6e1e836ccb500fc6a453"),
+        (PB, 34, 34, "dcb3f2371d8a1a34eab70cd7b099660996ab451f70682c490d2a2d76ab225b8e"),
+        (PB, 35, 35, "b7cef72d6ad9b095531c44f27f65344182500ba84765d7e1487df773059176c8"),
+        (PB, 36, 36, "b91431e208623e3665de6a15bd07bb818d413d12b52d565b2959f34ba662338d"),
+        (PB, 49, 49, "2b14729422c25ce687ed795a71e3814622e0ddfd1618cac769718d3f9d11b5bd"),
+        (PB, 42, 44, "6585c35cddbe5e74e6ba3d97b8b824f783cc180267171657fd4bb007af9d0e03"),
+        (D128, 55, 55, "73dfb31c60df9b40f8e912d2ed72e90fdabdcbdfff3ee0f39209a0e52396c4d2"),
+        (D128, 12, 12, "12086cc7a1d7d90b762fb17e14eeaca3ba1b89b83ba8209078e45549dc71b2b4"),
+        (Q735, 373, 373, "34343193d5622c3233f22410bec0e0d8dd1ca7ab550535e24344665d9bd63ec4"),
+        (R11, 62, 63, "875843d5951f07173b2c041231918a108af79259c69da8141d4a38b87da09171"),
+        (QOY, 92, 92, "1457d9a3ff7e02958a0a26c79709066cf2c2e25f63b5431b1d8e4c4b2da4f71a"),
+        (QOY, 93, 94, "52f2483c380c950446bfefed44e691e86ee553df88bd538ca2b1c21cb2c0267f"),
+        (C8, 60, 60, "e81fc27d5dcc2ae61d273e55fc7546d13d30cc656456c5acdfe0861b5b1ca8b0"),
+        (C8, 61, 61, "ee091b95ffdf339131358ae2912267dca8ac8ac3583a064d4961528d2ba4b6cd"),
+        (KL, 50, 50, "92435f237914e670d2b645eefdc2878b7b87442f5f928d8f9dc9f7d7873b6dff"),
+        (KL, 34, 35, "a6ec0472d1b390f1f25ba38916546ae18e9978ac072e81fc25aff4ef83c3a312"),
+        (SF, 403, 404, "7844c9e991a30b4fd5ce49fa9f2ad00b7dc7aef5c45273d25f18a4fda49a63dc"),
+    )
+    ABSENT = (   # (file, withdrawn phrase, number of times it may occur)
+        (KC, 'pinned in TR-12', 0),
+        (KC, 'Two further runs', 0),
+        (KC, 'its header says so rather', 0),
+        (F1, 'iterates in hash order', 0),
+        (F1, 'deterministic across runs', 0),
+        (TW, 'nothing else in the file was changed', 0),
+        (TW, 'Two lines are redacted', 0),
+        (TW, 'verdict set of this file is identical', 0),
+        (TW, 'Four of them are false', 0),
+        (H100, '227s first pass', 0),
+        (H100, 'section [3]/[20]', 0),
+        (H100, 'Solver commit at enumeration launch', 0),
+        (H100, 'nodes/s peak rate', 0),
+        (H100, '(incomplete by 4,607 records lost via imperfect resume)', 0),
+        (T560, '(figures only)', 0),
+        (TR8, '(UTC, from the token log)', 0),
+        (PA, '10,000,002,145,312 / 10,000,002,204,300', 0),
+        (FR, 'It is incomplete by', 0),
+        (FR, '**an UNDERCOUNT**', 0),
+        (V1, 'It is incomplete by', 0),
+        (V1, '**an UNDERCOUNT**', 0),
+        (PB, '~1,040', 0),
+        (PB, '~1,500', 0),
+        (PB, '155 MB', 0),
+        (D128, 'Matching sha proves this', 0),
+        (Q735, 'runs legs L and A and the error paths only', 1),
+        (R11, 'M_G or M_C loses under', 0),
+        (QOY, 'sit just before `solve_env_preflight`', 0),
+        (QOY, 'sits just before `def main()`', 0),
+        (C8, 'at least 0.038', 0),
+        (C8, '1.8×10⁻³ with', 0),
+        (KL, 'reproduce only from that source', 0),
+        (KL, 'receipt from a public commit is pending', 0),
+        (KL, 'built from the same `solve.c`', 0),
+        (CH, 'likely lost via imperfect resume', 0),
+        (SF, 'Solver commit at enumeration launch', 0),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — run and evidence pages: a cause the runs' own logs rule out",
+         "2ac3c58a00598b613faed481394ce6cb34c9e1df44911ed780d204321a1ea092"),
+        (HIST, "## %DATE% — run and evidence pages corrected from Fable's sweep of their READMEs",
+         "c75571229e9ed3274d9ecca573260932c116edac45a0bc2de189a780cb1e02ce"),
+    )
+    REVERSALS = (   # (file, the new text, which occurs once in the file, the old text it replaced)
+        (KC,
+         'The producing commits are `befd4e1be70ded9a50826df05fefec3d3422835d` for f,',
+         'The producing commits are pinned in TR-12: `befd4e1be70ded9a50826df05fefec3d3422835d` for f,'),
+        (KC,
+         'Three further runs read the same n=31 ladders',
+         'Two further runs read the same n=31 ladders'),
+        (KC,
+         'The binaries for the t run and the join were not hashed\nat the time, and their headers say so rather than filling the gap.',
+         'The binary for the t run was not hashed\nat the time, and its header says so rather than filling the gap.'),
+        (F1,
+         '`fh1_residual_instrument.py` keeps its sampled budgets in a Python set and picks three of them by set order when their peak values tie.\nThe budgets are integers drawn from seeded generators, so on one interpreter a run repeats exactly (checked on the `13` instance under two `PYTHONHASHSEED` values). The order is not guaranteed across Python implementations.',
+         "`fh1_residual_instrument.py`'s budget sampling iterates in hash order and is therefore **not\ndeterministic across runs**. Its aggregate conclusions are stable; an exact per-sample replay is not."),
+        (TW,
+         '(CX-230). The two path redactions described below are the only other changes.',
+         '(CX-230); nothing else in the file was changed.'),
+        (TW,
+         '**Two lines carry a path redaction; with the cost figure above that makes three changed lines, and nothing else is altered.**',
+         '**Two lines are redacted, and nothing else is altered.**'),
+        (TW,
+         '**No verdict token\nchanged**: the 89 verdict rows of this file are identical to the archived\noriginal, checked by diff; two `_REASON` texts and the header differ only by the redactions named here.',
+         '**No verdict token\nchanged**: the whole-line `KEY=value` verdict set of this file is identical to the archived\noriginal, checked by diff.'),
+        (TW,
+         "`TR12_A3_EXTERNAL=FAIL` (lines 1-2 of `reports/tr12/VERDICTS.txt`, the consumer's own verdict file; they are not rows of this receipt) — the two checks",
+         '`TR12_A3_EXTERNAL=FAIL` — the two checks'),
+        (TW,
+         'Six of them, in the four rows below, are false at HEAD.',
+         'Four of them are false at HEAD.'),
+        (H100,
+         '**COMPLETE** (the archived `c3_min_output.log`, the pass with max-counting, reports wall time 735 s).',
+         '**COMPLETE** (wall 227s first pass, 518s second pass with max-counting).'),
+        (H100,
+         '**C3 distribution (range from section [22]; the tie and minimum counts from `c3_min_output.log`)**:',
+         '**C3 distribution (from section [3]/[20])**:'),
+        (H100,
+         "**Solver build:** the log's stamp is `Build: Apr 19 2026 03:34:46 (git: unknown)`; the nearest commit is `edccb16` (07:49 UTC, just before launch), and `adf1505` (16:35 UTC, during the run) is docs-only (docs-only",
+         '**Solver commit at enumeration launch:** `edccb16` / `adf1505` (docs-only'),
+        (H100,
+         'Average rate ~2,445 M nodes/s over the run (largest printed rate 2,482 M/s). Node budget 158,364 × 631,456,644 = 99,999,999,970,416; the last progress line prints 100000.1B nodes.',
+         'Sustained ~2,445 M nodes/s peak rate across 127-128 active threads. Total nodes processed: 100,000,000,000,000 (100 T per parameter).'),
+        (H100,
+         '(4,607 records short; resume loss does not explain the difference, see [`../20260418_10T_d3_fresh/README.md`](../20260418_10T_d3_fresh/README.md))',
+         '(incomplete by 4,607 records lost via imperfect resume)'),
+        (T560,
+         '# 560T depth-3 canonical enumeration — run record (figures and the `--analyze` log)',
+         '# 560T depth-3 canonical enumeration — run record (figures only)'),
+        (T560,
+         '  are not regenerated.\n- `analyze_v3_560T.log` — the `--analyze` log, described below.\n\n## What is not in this directory',
+         '  are not regenerated.\n\n## What is not in this directory'),
+        (TR8,
+         '- **Wall times** (UTC; phase stamps from the token log, the A2 commit time from [PREREGISTRATION_ESCROW.md](../../documentation/PREREGISTRATION_ESCROW.md), per-shard times from `analysis_RECORDED.json`).',
+         '- **Wall times** (UTC, from the token log).'),
+        (PA,
+         'was 10,000,002,204,300 (`22_0_30_1_20_0`) / 10,000,002,145,312 (`22_1_30_1_20_0`) —',
+         'was 10,000,002,145,312 / 10,000,002,204,300 —'),
+        (FR,
+         "The run predates the 2026-04-30 resume fixes, and its count is 4,607 below the current canonical's.\nResume loss does not explain the difference: this run, `../20260418_10T_d3_v1/` and `../20260419_10T_d3_d128westus3/` each merged 56,404 shard files and 2,772,506,921 pre-dedup records to this same sha, and two of the three ran start to finish without a resume. The archived run used a per-cell budget of 63,145,664 nodes; the current canonical's recipe uses 63,146,557. Whether that accounts for the 4,607 records has not been tested — see\n",
+         'The run predates the 2026-04-30 resume fixes. It is incomplete by\n4,607 records lost through imperfect mid-walk resume — see\n'),
+        (FR,
+         '706,422,987 — 4,607 fewer than the current canonical |',
+         '706,422,987 — **an UNDERCOUNT** |'),
+        (V1,
+         "The run predates the 2026-04-30 resume fixes, and its count is 4,607 below the current canonical's.\nResume loss does not explain the difference: this run, `../20260418_10T_d3_fresh/` and `../20260419_10T_d3_d128westus3/` each merged 56,404 shard files and 2,772,506,921 pre-dedup records to this same sha, and two of the three ran start to finish without a resume. The logs of those two runs give a per-cell budget of 63,145,664 nodes; the current canonical's recipe uses 63,146,557. Whether that accounts for the 4,607 records has not been tested — see\n",
+         'The run predates the 2026-04-30 resume fixes. It is incomplete by\n4,607 records lost through imperfect mid-walk resume — see\n'),
+        (V1,
+         '706,422,987 — 4,607 fewer than the current canonical |',
+         '706,422,987 — **an UNDERCOUNT** |'),
+        (CH,
+         "this canonical is 4,607 records short. Resume loss does not explain the difference: `runs/20260418_10T_d3_fresh/` and `runs/20260419_10T_d3_d128westus3/` ran start to finish without a resume and merged to this same sha. Those runs used a per-cell budget of 63,145,664 nodes, against 63,146,557 in the replacement's recipe; whether that accounts for the 4,607 records has not been tested. |",
+         'this canonical is incomplete by 4,607 records likely lost via imperfect resume during interruptions on pre-resume-fix code. |'),
+        (PB,
+         '| `4ed5a369...` | 1,002 |',
+         '| `4ed5a369...` | ~1,040 |'),
+        (PB,
+         '| `82e1453a...` | 1,017 |',
+         '| `82e1453a...` | ~1,040 |'),
+        (PB,
+         '| `9c3e6505...` | 997 |',
+         '| `9c3e6505...` | ~1,040 |'),
+        (PB,
+         '| `c60c0d64...` | 1,509 |',
+         '| `c60c0d64...` | ~1,500 |'),
+        (PB,
+         '| `973fc2bc...` | 1,011 |',
+         '| `973fc2bc...` | ~1,040 |'),
+        (PB,
+         '(153 MB – 624 MB each)',
+         '(155 MB – 624 MB each)'),
+        (PB,
+         '```\nB_<prefix>/   (or D_<prefix>/)\n',
+         '```\nB_<prefix>/\n'),
+        (D128,
+         '✅ heap-validate-vm (2026-04-19); its log is not in this repository |',
+         '✅ heap-validate-vm (2026-04-19) |'),
+        (D128,
+         'The matching sha shows the two builds agree at this budget.',
+         'Matching sha proves this.'),
+        (Q735,
+         '`tests.py` runs legs L and A, three atlas mutants of leg M and the error paths only, and the `--quick` rows',
+         '`tests.py` runs legs L and A and the error paths only, and the `--quick` rows'),
+        (R11,
+         'and every draw\n   M_G or M_C wins in the primary column and loses under `histZ` is lost **to M_D** (42 of 42, 83 of 83).',
+         'and every draw\n   M_G or M_C loses under `histZ` is lost **to M_D** (42 of 42, 83 of 83).'),
+        (QOY,
+         'In `solve.c` the scorer functions sit near the end of the file, under the comment heading `Q-OY1 / Q-992 scorer (SOLVE_KNUTH_SCORE_QOY)` (the C8-screen scorer and `solve_env_preflight` follow them), and the hooks into',
+         'In `solve.c` the scorer functions sit just before `solve_env_preflight`, and the hooks into'),
+        (QOY,
+         'In\n`solve.py` the block sits under the comment heading that begins `Q-OY1 (Ouyang 1993 H16-coset slot spacing)` (the C8-screen block and `def main()` follow it), byte-identical',
+         'In\n`solve.py` the block sits just before `def main()`, byte-identical'),
+        (C8,
+         "operative p on each of them is at least 0.037. On all 669, King Wen's raw tail mass is at least",
+         "operative p on each of them is at least 0.038. On all 669, King Wen's raw tail mass is at least"),
+        (C8,
+         '1.7×10⁻³ with at least 64,285 scored leaves behind it.',
+         '1.8×10⁻³ with at least 64,285 scored leaves behind it.'),
+        (KL,
+         "(this digest matches no public commit's `solve.c`. The sampled lines do not depend on that source: a build of the public `solve.c` at commit `25a09fdf`, run with the commands above, matched all three sampled files on every line except the `wall_s=` field. Its exact files carry the same counts and differ from the archived ones in one line of gloss text)",
+         "(this digest matches no public commit's `solve.c`; the sampled lines reproduce only from that source — a replacement receipt from a public commit is pending)"),
+        (KL,
+         "so these digits reproduce only at 10⁷ probes and 16 threads,\non a binary whose estimator is the same as this one's (the provenance note below names a public commit that is); a re-run matched",
+         'so these digits reproduce only at 10⁷ probes and 16 threads,\non a binary built from the same `solve.c`; a re-run matched'),
+        (SF,
+         "names the nearest commit, `edccb16` (the run's stamp says\n`git: unknown`), ",
+         'names the `Solver commit at enumeration launch`\noutright, '),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        rels = {p[0] for p in self.PLACES} | {a[0] for a in self.ABSENT} | {s[0] for s in self.SECTIONS} | {self.SUMS}
+        for rel in sorted(rels):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[max(first - 2, 0):last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase, allowed in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k != allowed:
+                P.append("ABSENT %r occurs %d time(s) in %s (allowed %d)" % (phrase, k, rel, allowed))
+        rows = [l for l in tree[self.SUMS].split("\n") if l.endswith("  README.md")]
+        digest = hashlib.sha256(tree[self.C8].encode("utf-8")).hexdigest()
+        if rows != ["%s  README.md" % digest]:
+            P.append("SUMS the README.md row of %s is not the README's sha256" % self.SUMS)
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, new, old) in enumerate(self.REVERSALS, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, new, old)))
+        M.append(("O01", lambda t: t.__setitem__(self.CH, t[self.CH] + "likely lost via imperfect resume\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.T560, t[self.T560] + "(figures only)\n")))
+        M.append(("O03", lambda t: t.__setitem__(self.Q735, t[self.Q735] + "runs legs L and A and the error paths only\n")))
+        M.append(("S01", lambda t: t.__setitem__(self.KL, "\n" + t[self.KL])))
+
+        def w01(t):
+            rel, first = self.TW, None
+            for r, f, l, w in self.PLACES:
+                if r == rel and "Six of them" in t[rel].split("\n")[f - 1]:
+                    first = f
+            self.assertIsNotNone(first, "mutant precondition: tr12 line-80 place")
+            lines = t[rel].split("\n")
+            above = lines[first - 2]
+            self.assertRegex(above, r"[A-Za-z]", "mutant precondition: a word above the place")
+            lines[first - 2] = above + " x"
+            t[rel] = "\n".join(lines)
+        M.append(("W01", w01))
+        M.append(("D01", lambda t: t.__setitem__(self.C8, t[self.C8] + " ")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "rule that cause out", "rule that cause in", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "cannot hold", "may not hold", i)
+        M.append(("H01", h01))
+        M.append(("T01", lambda t: self._rep(t, self.T560, "figures and the `--analyze` log", "figures and two logs")))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nRUNSFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t[self.F1] = t[self.F1].rstrip("\n") + " later\n"                              # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.R11] = t[self.R11] + "A later line.\n"                                 # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestRunsSweepFixes
 
 
 if __name__ == "__main__":

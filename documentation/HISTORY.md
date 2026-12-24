@@ -14668,3 +14668,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestQ1348CorrectionSiblings` requires the line without the note and pins the new entry.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-24 — run and evidence pages corrected from Fable's sweep of their READMEs (CX-37L-C)
+
+- **A cause the logs rule out (CX-37L-C).** The two deprecated 10T run pages, the 100T page and the §Deprecated
+  table of CANONICAL_HASHES.md said the 4,607 missing records were lost through imperfect resume. Two of the
+  three 10T runs that give the deprecated sha ran start to finish without a resume, so that cause cannot hold.
+  The pages now say the count is 4,607 short, name the one recorded difference (the per-cell budget), and say it
+  has not been tested.
+- **Three more corrections.** The n=31 ladder page no longer says TR-12 pins the producing commits (it does not).
+  The f1 page no longer says the residual instrument is not deterministic across runs (a run repeats on one
+  interpreter). The knuth_ladder page no longer calls a public-commit receipt pending: a build of the public
+  `solve.c` at `25a09fdf` with the page's build line matched the three sampled files on every line but `wall_s=`.
+- **Nineteen smaller slips** on twelve run and evidence pages: miscounts, pointers that no longer point, figures
+  given as rounder than the files, and two floors rounded the wrong way (the c8screen page, whose SHA256SUMS
+  carries its new digest). The commit that built g and t (KC2) stays open until the archived manifests are read.
+- **Tests.** `TestRunsSweepFixes` pins the changed passages, the absence of each withdrawn phrase, the c8screen
+  digest row, the ledger entry and this section. It fails on the parent tree.
+- One line is added (a list item on the 560T page); no other line is added or removed. No canonical sha, count,
+  verdict or theorem changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this change.

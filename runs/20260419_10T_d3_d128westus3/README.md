@@ -9,7 +9,7 @@ validation of the Partition Invariance theorem (see
 containing in-place heapsort, [--sub-branch](../../documentation/SOLVE_C_CLI.md#--sub-branch) CLI, auto-threshold fix, and
 SOLVE_CONCENTRATE_BUDGET). The solve.c used here is **semantically
 identical** to the canonical from the older 64-core VM in enumeration path; changes affect
-merge path + new CLI mode only. Matching sha proves this.
+merge path + new CLI mode only. The matching sha shows the two builds agree at this budget.
 
 ## Canonical sha confirmation
 
@@ -52,7 +52,7 @@ byte-identical to the canonical on the two data disks of the earlier runs
 
 | | External merge | In-memory heap-sort |
 |---|---|---|
-| 64-core Zen 4 VM, first region | ✅ Phase B canonical | ✅ heap-validate-vm (2026-04-19) |
+| 64-core Zen 4 VM, first region | ✅ Phase B canonical | ✅ heap-validate-vm (2026-04-19); its log is not in this repository |
 | **128-core Zen 5 VM, second region** | **✅ this run, sha match** | **✅ this run, sha match** |
 
 All 4 combinations of {CPU generation, merge algorithm} produce

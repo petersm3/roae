@@ -77,7 +77,7 @@ independently recorded md5 and byte count for each file — 195/195 matching on 
 | g | 65 | 8,274,432,288,476 |
 | t | 65 | 3,483,654,585,228 |
 
-The producing commits are pinned in TR-12: `befd4e1be70ded9a50826df05fefec3d3422835d` for f,
+The producing commits are `befd4e1be70ded9a50826df05fefec3d3422835d` for f,
 `453e1bf5c7e40151485a89be76c5bc88a08be910` for g and t.
 
 ## The f·t node identity, checked at full n=31 (added 2026-09-15)
@@ -169,7 +169,7 @@ The sidecars are per-layer summaries written by the builds, not ladder layers.
 ## The same identities, read by the independent verifier (added 2026-09-28)
 
 `KC_T_CHECK_n31.txt` above and `reports/KC_G_CHECK_n31.txt` are `solve.c` reading its own ladders.
-Two further runs read the same n=31 ladders with `verify.c`, which is written against
+Three further runs read the same n=31 ladders with `verify.c`, which is written against
 `documentation/GT_LADDER_FORMAT.md` and shares no code with `solve.c`. Until now their transcripts
 were kept only in the project's private records. They are published here, each behind a comment
 header that gives the command, the binary and the dates:
@@ -182,8 +182,8 @@ header that gives the command, the binary and the dates:
 
 Below each header the transcript is the captured log, byte for byte. Its sha256 is in the header.
 The header removes nothing from the log; the logs name no host or path. What was left out is
-operational detail: host names, disk names and costs. The binary for the t run was not hashed
-at the time, and its header says so rather than filling the gap.
+operational detail: host names, disk names and costs. The binaries for the t run and the join were not hashed
+at the time, and their headers say so rather than filling the gap.
 
 The t transcript's per-layer sums give the f ladder's layer masses as read from the f bytes:
 `S_k − S_{k+1} = M_k`. For all 31 layers these equal the `mass` column of

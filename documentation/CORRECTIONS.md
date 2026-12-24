@@ -48018,3 +48018,118 @@ the parent tree.
 
 Built in an Opus lane (claude-opus-5-5) from the findings of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has
 not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-C — run and evidence pages: a cause the runs' own logs rule out, a wrong pointer, a wrong caveat, a "pending" receipt that the public code already gives, and nineteen smaller slips, on seventeen pages, and one pointer to them on another page (documentation/SOLUTIONS_FORMAT.md; runs/20260418_10T_d3_fresh/README.md; runs/20260418_10T_d3_v1/README.md; runs/20260419_100T_d3_d128westus3/README.md; documentation/CANONICAL_HASHES.md; runs/20260906_kc_ladders_n31/README.md; reports/evidence/f1/README.md; reports/evidence/knuth_ladder/README.md; reports/evidence/tr12/README.md; reports/evidence/qoy1_q992/README.md; runs/20260608_560T_9a968fa2/README.md; runs/20261003_tr8_dof_sampler_35782834/README.md; runs/20260422_passA_10T_d64_laggard/README.md; runs/20260423_passB_D_10T_d64/README.md; runs/20260419_10T_d3_d128westus3/README.md; reports/evidence/q735_two_adic/README.md; reports/evidence/r11/README.md; reports/evidence/c8screen/README.md; reports/evidence/c8screen/SHA256SUMS; reports/evidence/q735_two_adic/SHA256SUMS; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2's live-error sweep of the 33 run and evidence READMEs at commit
+`25a09fdf`. It filed 24 findings on 16 pages. This entry makes 23 of them, with the wording Fable gave. The
+24th (KC2, below) is left open because Fable proposes no fix until a record outside the tree is read. Line numbers
+are those of the parent tree. Every change is made inside its line, except one added list line on the 560T page.
+No dated note is put on any page; this entry is the record.
+
+**The four changes that correct what a page says happened or what a reader can do.**
+- **The cause given for the deprecated 10T count (A8).** runs/20260418_10T_d3_fresh/README.md and
+  runs/20260418_10T_d3_v1/README.md, lines 15-16, said the run "is incomplete by 4,607 records lost through
+  imperfect mid-walk resume", and line 11 called the count "an UNDERCOUNT". The runs' own logs rule that cause out.
+  The fresh run's `enum_output.log.gz` is one start-to-finish run (`Sub-branches: 158364 remaining of 158364
+  total`, 158,364 `BUDGETED` lines, no resume line). The 128-thread run in runs/20260419_10T_d3_d128westus3/ is
+  another single run. Both merged 56,404 shard files and 2,772,506,921 pre-dedup records to the same sha,
+  `f7b8c4fb…`, as did the v1 run, which was restarted. A loss caused by resume cannot be in a run that was never
+  resumed. The logs also record a difference that is not resume: a per-cell budget of 63,145,664 nodes, where the
+  current canonical's recipe uses 63,146,557. Nothing was run to test whether that accounts for the 4,607 records,
+  and the pages now say so. Line 11 now reads "4,607 fewer than the current canonical". The same cause stood at
+  runs/20260419_100T_d3_d128westus3/README.md line 23 ("incomplete by 4,607 records lost via imperfect resume") and
+  in the §Deprecated table of documentation/CANONICAL_HASHES.md (line 442, "likely lost via imperfect resume during
+  interruptions"); both now say the records are short and that resume loss does not explain it. Earlier records had
+  scoped the cause as unproven (CX-35X-K, the dated notes of 2026-10-22 on the three run pages; V3A-030#1). None
+  had said the archived logs rule it out.
+- **The commits "pinned in TR-12" (KC1).** runs/20260906_kc_ladders_n31/README.md line 80 said "The producing
+  commits are pinned in TR-12". TR-12 names neither commit, and never has (`git log -S'befd4e1' --
+  reports/TR12_QUERY_PROGRAM.md` prints nothing). The line now reads "The producing commits are
+  `befd4e1be70ded9a50826df05fefec3d3422835d` for f,". Line 81 (`453e1bf5c7e40151485a89be76c5bc88a08be910` for g
+  and t) is not changed: the tree does not show which commit built g and t, and
+  `documentation/HISTORY.md` labels the pins differently. Fable proposes no fix until the archived g and t
+  manifests or build logs are read (KC2). It stays open.
+- **The f1 instrument's caveat (F1A).** reports/evidence/f1/README.md lines 30-31 said the budget sampling of
+  `fh1_residual_instrument.py` "iterates in hash order and is therefore **not deterministic across runs**". The
+  sampled budgets are Python integers from seeded generators, kept in a set. CPython does not randomize integer
+  hashes, so the set's order does not change between runs. Fable ran the `13` instance under `PYTHONHASHSEED=1` and
+  `=2`: the outputs are identical once the wall-clock figures are masked. The lines now say the set order picks
+  three budgets when peak values tie, that a run repeats exactly on one interpreter (checked as above), and that the
+  order is not guaranteed across Python implementations.
+- **The knuth_ladder "pending" receipt (C2).** reports/evidence/knuth_ladder/README.md line 50 said "the sampled
+  lines reproduce only from that source — a replacement receipt from a public commit is pending", and lines 34-35
+  said the digits reproduce only "on a binary built from the same `solve.c`". A build of the public `solve.c` at
+  commit `25a09fdf`, with the page's own build line (`gcc -O3 -pthread -fopenmp -o solve solve.c -lm -lz`) and the
+  page's commands, matched all three sampled files on every line except the `wall_s=` field. Its exact files carry
+  the same counts and differ from the archived ones in one line of gloss text. Line 50 now says that and names the
+  commit; lines 34-35 now point to it. This closes the receipt that the D857 wording left pending (Codex
+  F02-011#1). The statement that the archived digest matches no public commit's `solve.c` was not tested and is
+  kept.
+
+**Smaller slips (wording, pointers, figures).**
+- runs/20260906_kc_ladders_n31/README.md lines 172 and 185-186 (KC3): "Two further runs" is "Three"; the join's
+  binary, like the t run's, was not hashed, and both headers say so.
+- reports/evidence/tr12/README.md line 7 and lines 31-35 (TW1): the receipt has three changed lines (two path
+  redactions and the cost figure of CX-230), not "two" with "nothing else"; the 89 verdict rows, not the whole-line
+  `KEY=value` set, are identical to the archived original; two `_REASON` texts and the header differ by the
+  redactions. Line 45 (TW2): the two FAIL rows are lines 1-2 of `reports/tr12/VERDICTS.txt`, not rows of this
+  receipt. Line 80 (TW3): six reason strings, in four rows, are false at HEAD, not "four".
+- runs/20260419_100T_d3_d128westus3/README.md: line 133 (A1) gave wall times 227 s and 518 s that are in no file;
+  the archived `c3_min_output.log` reports 735 s. Line 112 (A2): the C3 range is section [22] of the analyze log,
+  and the tie and minimum counts are from `c3_min_output.log`, not sections [3]/[20]. Line 10 (A3): the run's build
+  stamp is `git: unknown`, and `adf1505` was committed during the run; the line now gives the stamp and the
+  nearest commit. Line 56 (A4): ~2,445 M nodes/s is the run's average, not a peak (the largest printed rate is
+  2,482 M/s), and the node budget is 158,364 × 631,456,644 = 99,999,999,970,416.
+- documentation/SOLUTIONS_FORMAT.md lines 403-404 said line 10 of the 100T page names the `Solver commit at
+  enumeration launch` outright. After A3 that line names the nearest commit and the log's `git: unknown` stamp,
+  and the pointer now says so.
+- reports/evidence/q735_two_adic/SHA256SUMS carries the new digest of that folder's README (B1). In tests.py,
+  `TestPublishedAnalyzeLog560TQ1256` now looks for the 560T page's dated note on line 35, not 34: A5's added line
+  moved it down one.
+- runs/20260608_560T_9a968fa2/README.md line 1 and the list under "What is in this directory" (A5): the folder
+  also holds `analyze_v3_560T.log` (CX-37H-P); the title and the list now name it. One line is added there.
+- runs/20261003_tr8_dof_sampler_35782834/README.md line 27 (A6): the A2 commit time is from
+  PREREGISTRATION_ESCROW.md and the per-shard times from `analysis_RECORDED.json`, not from the token log.
+- runs/20260422_passA_10T_d64_laggard/README.md line 60 (A7): the two node counts were in the reverse of the
+  table's branch order; each now names its branch.
+- runs/20260423_passB_D_10T_d64/README.md lines 32-36 (A9): five wall cells now give the exact `wall_seconds` of
+  their meta files (1,002, 1,017, 997, 1,509, 1,011). Line 49 (A10): the smallest file is 153 MB, not 155 MB.
+  Line 43: the layout block now shows the `D_<prefix>/` folder name beside `B_<prefix>/`.
+- runs/20260419_10T_d3_d128westus3/README.md line 55 (A11): the 64-core in-memory check has no log in the
+  repository; the cell now says so. Lines 10-12 (A12): one matching sha shows the two builds agree at this
+  budget; it does not prove them "semantically identical".
+- reports/evidence/q735_two_adic/README.md line 373 (B1): `tests.py` also runs three atlas mutants of leg M.
+  Line 352 is a dated note and is not changed.
+- reports/evidence/r11/README.md lines 62-63 (B2): the draws lost to M_D are those won in the primary column
+  and lost under `histZ` (42 of 42, 83 of 83); 19 M_G draws lost under `histZ` are lost to M0.
+- reports/evidence/qoy1_q992/README.md lines 92-94 (B3): the scorer blocks no longer sit "just before"
+  `solve_env_preflight` and `def main()`; the C8-screen blocks were added after them. The lines now name the
+  comment headings.
+- reports/evidence/c8screen/README.md lines 60-61 (C1): two floors were rounded up. The smallest operative p of
+  the 37 untestable members is 3.797680×10⁻², and the smallest raw tail is 1.777668×10⁻³. They now read "at least
+  0.037" and "1.7×10⁻³". `reports/evidence/c8screen/SHA256SUMS` carries the README's new digest.
+
+**Sibling search.** `git grep -n -E 'imperfect (mid-walk )?resume|lost (via|through) .*resume' -- .
+':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md' ':!tests.py'` (tests.py is left out: the new class
+quotes the withdrawn phrases). On the parent tree it prints the 10T lines named
+above, the dated notes of 2026-10-22 on the three run pages (records, kept), the 5.6T row of CANONICAL_HASHES.md
+§Deprecated (another run, with its own eviction, not in this sweep) and enumeration/LEADERBOARD.md line 12 (the
+same 5.6T run). On this tree it prints only the dated notes, the 5.6T row and the LEADERBOARD line. Other pages
+call the 10T file a "pre-resume-fix undercount" (BOUNDARY_MINIMUM.md line 34, CANONICAL_HASHES.md line 218); that
+names when the code was written, not a cause, and is not changed.
+
+**Not changed.** No published count, estimate, canonical sha, verdict or theorem. No dated note is put on any
+page. Cloud words and folder names on these pages are left for their own sweep (Q-1217, Q-1213). Rows held for the
+operator (Q-1341) on these pages are not touched.
+
+**Tests.** `TestRunsSweepFixes` is new. It pins each changed passage with the line above and the line below,
+requires that each withdrawn phrase occur nowhere in its file, pins the README row of
+`reports/evidence/c8screen/SHA256SUMS`, and pins this entry and its HISTORY.md section. In memory it applies
+neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`) and three forks of
+its lane, whose sweep gave the replacement wording. The A8 wording for the v1 page, the 100T page and
+CANONICAL_HASHES.md, the A11 cell (it keeps the VM name), the SOLUTIONS_FORMAT.md pointer, and the knuth_ladder
+re-run with the page's build line, are from a Claude Opus 5.5 lane (claude-opus-5-5).
+OpenAI Codex has not reviewed this change.

@@ -4,7 +4,7 @@
 battery on its full-31 run of **2026-09-22**, on the L64 query host (since torn down). It is
 published here with its failures intact — because
 [TR-12](../../TR12_QUERY_PROGRAM.md) publishes conclusions drawn from this run, and withholding
-the receipt while publishing its conclusions is the weaker position. One cost figure in its `TR12_Q5_REASON` line was replaced by `[cost redacted]` on 2026-09-29 (CX-230); nothing else in the file was changed.
+the receipt while publishing its conclusions is the weaker position. One cost figure in its `TR12_Q5_REASON` line was replaced by `[cost redacted]` on 2026-09-29 (CX-230). The two path redactions described below are the only other changes.
 
 ## What it says
 
@@ -28,11 +28,11 @@ not a seventh class; and two of the five `PENDING` were `_REASON` lines whose te
 Match tokens whole-line with `grep -Fqx` — **`-F` is load-bearing**; TR-12 §12.9 explains both
 directions in which a plain `grep -qx` fails on this document's own tokens.
 
-**Two lines are redacted, and nothing else is altered.** The run host's working directory appeared
+**Two lines carry a path redaction; with the cost figure above that makes three changed lines, and nothing else is altered.** The run host's working directory appeared
 as an absolute path carrying the machine's default cloud username; both occurrences — the comment
 header on line 2 and the prose of `TR12_VIZ_REASON` — now read `<RUNDIR>`. **No verdict token
-changed**: the whole-line `KEY=value` verdict set of this file is identical to the archived
-original, checked by diff. Publishing infrastructure identifiers is barred by standing rule, and
+changed**: the 89 verdict rows of this file are identical to the archived
+original, checked by diff; two `_REASON` texts and the header differ only by the redactions named here. Publishing infrastructure identifiers is barred by standing rule, and
 a receipt whose verdicts are intact loses nothing by not naming someone's home directory.
 
 ## The three FAILs are one fault, and it is a published result
@@ -42,7 +42,7 @@ a receipt whose verdicts are intact loses nothing by not naming someone's home d
     TR12_REPRO=FAIL
 
 All three descend from the **same** pair of rows, `TR12_A2_SLOT=FAIL` and
-`TR12_A3_EXTERNAL=FAIL` — the two checks that compare this compiler against figures published
+`TR12_A3_EXTERNAL=FAIL` (lines 1-2 of `reports/tr12/VERDICTS.txt`, the consumer's own verdict file; they are not rows of this receipt) — the two checks that compare this compiler against figures published
 from a *different* instrument over a *different* population. They disagree by about twelve times
 tolerance, and **TR-12 §12.10 publishes that disagreement as the result**: the two sides count
 populations differing by exactly C3, and this program has no C3 channel. Exit status 1 is the
@@ -77,7 +77,7 @@ Two rows are **measured nulls**, produced by a check that can refuse and did not
 ## Reason strings superseded after the run
 
 The receipt is kept **verbatim**, so it carries reason strings written by the driver as it stood on
-2026-09-22. Four of them are false at HEAD. They are listed here instead of being edited in the receipt:
+2026-09-22. Six of them, in the four rows below, are false at HEAD. They are listed here instead of being edited in the receipt:
 
 | row | what the receipt says | what is true |
 |---|---|---|

@@ -27,8 +27,8 @@ the report.
 
 ## Known limitation
 
-`fh1_residual_instrument.py`'s budget sampling iterates in hash order and is therefore **not
-deterministic across runs**. Its aggregate conclusions are stable; an exact per-sample replay is not.
+`fh1_residual_instrument.py` keeps its sampled budgets in a Python set and picks three of them by set order when their peak values tie.
+The budgets are integers drawn from seeded generators, so on one interpreter a run repeats exactly (checked on the `13` instance under two `PYTHONHASHSEED` values). The order is not guaranteed across Python implementations.
 
 ## Contents
 

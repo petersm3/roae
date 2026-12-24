@@ -57,8 +57,8 @@ reach the bar or price the cap against them.
 **No follow-up run.** The registration permits only a new dated registration, and none is warranted.
 No run length changes the `C-M` floor: the extreme bins already hold hundreds to millions of scored
 leaves each. ⚠ *(Scoped 2026-10-17: the 2⁻¹³ floor is a fact about the pair-only null N0, not the N1 population the verdict uses — see §"Notes on the frozen registration" below.)* The other 37 untestable members could at most move from `ATTAIN` to `NULL`: King Wen's
-operative p on each of them is at least 0.038. On all 669, King Wen's raw tail mass is at least
-1.8×10⁻³ with at least 64,285 scored leaves behind it.
+operative p on each of them is at least 0.037. On all 669, King Wen's raw tail mass is at least
+1.7×10⁻³ with at least 64,285 scored leaves behind it.
 
 **What "closed" means here.** The registration ties "the C8 route is closed for this class" to
 `FAMILY=NULL`, which did not occur. Read member by member, the screen is closed for the 680 testable

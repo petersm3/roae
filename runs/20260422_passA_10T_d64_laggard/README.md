@@ -57,7 +57,7 @@
 | `22_0_30_1_20_0` | 22 0 30 1 20 0 | BUDGETED | **16,431,733** | 3h 02m 27s | 525,815,456 (502 MB) | `e801bc7e4789...` |
 | `22_1_30_1_20_0` | 22 1 30 1 20 0 | BUDGETED | **16,433,267** | 2h 52m 37s | 525,864,544 (502 MB) | `7a58a8688...` |
 
-Both branches remained BUDGETED at 10T; neither EXHAUSTED. The per-branch node-count actually run (per checkpoint meta) was 10,000,002,145,312 / 10,000,002,204,300 — budget was enforced within ~0.00002% of the 10T target.
+Both branches remained BUDGETED at 10T; neither EXHAUSTED. The per-branch node-count actually run (per checkpoint meta) was 10,000,002,204,300 (`22_0_30_1_20_0`) / 10,000,002,145,312 (`22_1_30_1_20_0`) — budget was enforced within ~0.00002% of the 10T target.
 
 > **Note added 2026-09-27 (Q-871); the table above is left as recorded.** Both runs used the parallel
 > `--sub-branch` path (64 threads) under a global node budget, and on that path the record set depends

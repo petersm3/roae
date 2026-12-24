@@ -60,7 +60,7 @@ Two things a reader needs in order to weigh that table, both checkable from the 
    supplies the rare low-violation corners from the strict-pruned conditional runs and the
    grand-strict count — the frozen design records this row as *understating Z, design-favorable*
    before it was run. The measured effect: median log₁₀(L_D^histZ ⁄ L_D) = **5.56**, and every draw
-   M_G or M_C loses under `histZ` is lost **to M_D** (42 of 42, 83 of 83). So M_C's 1/100 is a
+   M_G or M_C wins in the primary column and loses under `histZ` is lost **to M_D** (42 of 42, 83 of 83). So M_C's 1/100 is a
    statement about an inflated M_D likelihood, not evidence that the corrupted-precursor class is
    unidentifiable — and by the same token M_G's 25 is confounded and should not be read as a fourth
    independent failure.

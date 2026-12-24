@@ -24,7 +24,7 @@ them can be recomputed from the per-shard hit files in about two seconds (§Repr
   pool in 8 shards of 1,250,000; N_pred = 1,000 predicates at each K in {8, 12, 16, 20, 24};
   N_calib = 100,000 (`N_POOL`, `SHARDS`, `N_PRED`, `K_LADDER`, `N_CALIB`). Every derived seed, as a
   decimal integer, is in `poolA/header.json` and `poolB/header.json`.
-- **Wall times** (UTC, from the token log). Setup 09:59:59; bank 10:00:05 (`BANK_WALL_S=5`); A2
+- **Wall times** (UTC; phase stamps from the token log, the A2 commit time from [PREREGISTRATION_ESCROW.md](../../documentation/PREREGISTRATION_ESCROW.md), per-shard times from `analysis_RECORDED.json`). Setup 09:59:59; bank 10:00:05 (`BANK_WALL_S=5`); A2
   committed privately 10:02:41; probe 10:03:41 (`PROBE_WALL_S=9.6`); pools 10:03:51, both pools as
   16 concurrent shard processes (`POOLS_WALL_S=219`; each shard 215–219 s); analysis 10:07:30.
 

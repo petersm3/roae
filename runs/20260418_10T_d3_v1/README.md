@@ -8,12 +8,12 @@ but not these two directories, which are where the sidecars actually live.
 | | |
 |---|---|
 | sha in `solutions.sha256` | `f7b8c4fbf2980a169a203b17a6a92c3d175515b00ee74de661d80e949aa6187e` — **DEPRECATED** |
-| count in `solutions.meta.json` | 706,422,987 — **an UNDERCOUNT** |
+| count in `solutions.meta.json` | 706,422,987 — 4,607 fewer than the current canonical |
 | current d3 10T canonical | `b85c887128ce9881229741380a799c4e1608335df438cedc3da9e087fd94dbbc` |
 | current d3 10T count | 706,427,594 |
 
-**Why deprecated.** The run predates the 2026-04-30 resume fixes. It is incomplete by
-4,607 records lost through imperfect mid-walk resume — see
+**Why deprecated.** The run predates the 2026-04-30 resume fixes, and its count is 4,607 below the current canonical's.
+Resume loss does not explain the difference: this run, `../20260418_10T_d3_fresh/` and `../20260419_10T_d3_d128westus3/` each merged 56,404 shard files and 2,772,506,921 pre-dedup records to this same sha, and two of the three ran start to finish without a resume. The logs of those two runs give a per-cell budget of 63,145,664 nodes; the current canonical's recipe uses 63,146,557. Whether that accounts for the 4,607 records has not been tested — see
 [`documentation/CANONICAL_HASHES.md`](../../documentation/CANONICAL_HASHES.md) §Deprecated
 and [`documentation/HISTORY.md`](../../documentation/HISTORY.md).
 

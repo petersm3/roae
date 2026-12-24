@@ -32,7 +32,7 @@ done
 ```
 
 The thread count selects the sample, so these digits reproduce only at 10⁷ probes and 16 threads,
-on a binary built from the same `solve.c`; a re-run matched every line except the `wall_s=` field. The exact files do not depend on the thread count.
+on a binary whose estimator is the same as this one's (the provenance note below names a public commit that is); a re-run matched every line except the `wall_s=` field. The exact files do not depend on the thread count.
 
 ## Result
 
@@ -47,5 +47,5 @@ Every draw value is within 1% of its exact value (largest gap: 7-free leaves, 0.
 ## Provenance
 
 Run 2026-09-25 on a 16-core x86-64 Linux worker; gcc 13.3.0, flags as above. `solve.c` sha256
-`950525812ffb9af71806c4d46ee02ec9553b0e03f4918f61414dccaeeaf5e7fe` (this digest matches no public commit's `solve.c`; the sampled lines reproduce only from that source — a replacement receipt from a public commit is pending). Wall time about 1 to 3 s per
+`950525812ffb9af71806c4d46ee02ec9553b0e03f4918f61414dccaeeaf5e7fe` (this digest matches no public commit's `solve.c`. The sampled lines do not depend on that source: a build of the public `solve.c` at commit `25a09fdf`, run with the commands above, matched all three sampled files on every line except the `wall_s=` field. Its exact files carry the same counts and differ from the archived ones in one line of gloss text). Wall time about 1 to 3 s per
 sampled rung. The files are the unedited stdout and stderr of the commands above.

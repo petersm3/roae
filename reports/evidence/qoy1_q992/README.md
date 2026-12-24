@@ -89,9 +89,9 @@ sha256sum solve.c solve.py tests.py   # 60937db1…  a0ed4150…  f91b3e11…
 ```
 
 The committed code carries the same scorer, moved so that no line that a document cites by number
-changes. In `solve.c` the scorer functions sit just before `solve_env_preflight`, and the hooks into
+changes. In `solve.c` the scorer functions sit near the end of the file, under the comment heading `Q-OY1 / Q-992 scorer (SOLVE_KNUTH_SCORE_QOY)` (the C8-screen scorer and `solve_env_preflight` follow them), and the hooks into
 the estimator, the environment switch and the `--qoy-verify` dispatch are added to existing lines. In
-`solve.py` the block sits just before `def main()`, byte-identical except that its `import verify` falls
+`solve.py` the block sits under the comment heading that begins `Q-OY1 (Ouyang 1993 H16-coset slot spacing)` (the C8-screen block and `def main()` follow it), byte-identical except that its `import verify` falls
 back to a restatement of `verify.py`'s `_cuo` and `_zong` when `solve.py` is imported without `verify.py` beside it, and except that `qoy_c1c4_draw`'s precondition on pair 1 is an explicit `ValueError` where the pinned block has an `assert` (CX-331 item 8) (see the corrections entry). The only behavioural difference is
 the order of two independent accumulators inside one probe. The equivalence check is in the
 corrections entry: both builds print byte-identical `--qoy-verify` output on King Wen plus the 10⁵

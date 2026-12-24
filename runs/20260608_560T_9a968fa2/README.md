@@ -1,4 +1,4 @@
-# 560T depth-3 canonical enumeration — run record (figures only)
+# 560T depth-3 canonical enumeration — run record (figures and the `--analyze` log)
 
 *Added 2026-10-02 (Q-943). Until this date the directory held only `viz/`, with no README, sha or
 meta record. This file says what the directory holds and where the run's identity is recorded. It
@@ -24,6 +24,7 @@ from-scratch re-run that reproduced the sha byte for byte.
   page [index.html](viz/index.html). They are explained in [`viz/archive/viz_pca.md`](../../viz/archive/viz_pca.md)
   and [`viz/archive/viz_graphs.md`](../../viz/archive/viz_graphs.md). They are kept as committed and
   are not regenerated.
+- `analyze_v3_560T.log` — the `--analyze` log, described below.
 
 ## What is not in this directory
 
