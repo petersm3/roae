@@ -14751,3 +14751,15 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestCiteFixF1ToH6` retakes its pins on the lines without the notes, requires that CX-37L-E be named
   nowhere in the four pages, and pins the new ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — TR-7's Meyer 1998 note and a TR-1 priority sentence follow the corrected CITATIONS.md entries
+
+- **TR-7 (CX-37L-G).** The prior work note no longer says that the Meyer 1998 read is unrepeatable and that the
+  Internet Archive holds no capture. It now says that the page was read in a 1999 capture at the site's old mirror
+  address, which a reader can open from the CITATIONS.md entry. TR-7 gains its v2.17 revision row.
+- **TR-1 (CX-37L-G).** McKenna & Mair 1979 are no longer said to retain clear priority for testing King Wen against
+  constructed alternatives; they are an early case, and McKenna & McKenna 1975 report an earlier comparison with
+  random pair-constrained sequences.
+- **Tests.** `TestCiteFixTR7TR1Siblings` pins both changes, the entry and this section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Text of the two pages and the revision row by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

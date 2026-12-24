@@ -323,8 +323,8 @@ result — see §5.)
    (Cook had been credited as primary) — elaborated by **Cook 2006**, its single exception first
    recognized by **Zhu Yuansheng (13th c.)** per [Schulz 2018](../documentation/CITATIONS.md#schulz2018) fn. 42; the trigram configuration to
    **Schulz 2011/2016**, stated earlier by [Li Shangxin 2000](../documentation/CITATIONS.md#lishangxin2000) (p. 53), who credits the core observation to Gu Boxu 顾伯叙 (1997); further rules to **McKenna & Mair 1979**, **Drasny**, and **Schöter**. McKenna &
-   Mair 1979 also retain clear priority for the idea driving this methodology: evaluating King Wen against
-   explicitly constructed alternatives rather than by inspection alone. ROAE's contribution is
+   Mair 1979 are also an early case of the idea driving this methodology: evaluating King Wen against an
+   explicitly constructed alternative rather than by inspection alone (McKenna & McKenna 1975 report an earlier comparison with random pair-constrained sequences). ROAE's contribution is
    formalization + measurement (+ the SAT decisions), to our knowledge the first population-scale
    measurement of this inventory — corrections welcome via CITATIONS.md. Honest closing caveats: rule
    classes differ in kind — forced rules explain nothing beyond C1–C5; data-like rules (exact

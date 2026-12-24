@@ -48424,3 +48424,63 @@ word. Its pins fail on the parent tree.
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-G — TR-7's prior work note still called the Meyer 1998 read unrepeatable, and TR-1 still gave McKenna & Mair 1979 clear priority for testing against constructed alternatives (reports/TR7_CIRCULAR_READING.md; reports/TR1_EIGHT_CENTURIES_MEASURED.md; documentation/RETRACTED_FIGURES.tsv; tests.py)
+
+**2026-12-22.** **Source.** Claude Fable 5.2's final read of the build of its three citation audits of
+documentation/CITATIONS.md. Two sentences outside that page repeated readings that CX-37L-E corrects on it: TR-7's copy
+of the Meyer 1998 reading (a sibling of H2) and TR-1's copy of the McKenna & Mair 1979 priority sentence (a sibling
+of F3 (b)). Fable gave the new text for both and the TR-7 revision row, and they are used here word for word. Links
+quoted from TR-7 are given here relative to this file.
+
+**What was published, and what it says now.**
+- **TR-7, prior work note, lines 207 to 212 (sibling of H2).** Was: "formalization. ⚠ **This attribution rests on
+  an unrepeatable read.** The page was read first-hand on 2026-07-04 and has since gone: `serendipity.li/dna/kws.html`
+  returned 404 when re-checked 2026-08-01 and the Internet Archive holds **zero captures of it**, so no reader can
+  retrieve it and this project cannot **re**-verify its content. See the [Meyer 1998](CITATIONS.md#meyer1998) entry,
+  which also records that an earlier attempt to source Meyer's priority quoted a *McKenna*-authored page and was
+  withdrawn as circular. What is credited to Meyer here is therefore reported, not verifiable:" Now: "formalization.
+  The live page has gone (`serendipity.li/dna/kws.html` returns 404), but the Internet Archive holds a 1999 capture of
+  it at the site's old mirror address, which is what this project read; a reader can repeat the read from the link in
+  the [Meyer 1998](CITATIONS.md#meyer1998) entry, which also records that an earlier attempt to source Meyer's
+  priority quoted a *McKenna*-authored page and was withdrawn as circular. Meyer's list ends with the wrap term 3,
+  which he explains, and holds no 5, which he does not remark on; by date of publication". The next line, which
+  credits the wrap value and the absence of distance-5 as stated claims to McKenna & McKenna (1975), is not changed.
+  The new text is one line longer than the old, so the lines after it move down by one.
+- **Why.** The check of 2026-08-01 tested a different address from the one this project read. The page was read in
+  an Internet Archive capture of 1999-01-28 at the site's old mirror address, and that capture still resolves; GATE
+  52, which had required this paragraph to call the read unrepeatable, is retired (CX-37L-D), and the Meyer 1998 entry of
+  CITATIONS.md now links the capture (CX-37L-E). The paragraph is the one the earlier entry of 2026-09-02 on TR-7 marked
+  unrepeatable; CX-37L-E withdraws the two statements that marking rested on.
+- **TR-7, revision history.** This change reverses item (4) of TR-7's v2.3 row, so the report gains a row, v2.17,
+  in Fable's words, and v2.16 is no longer marked current.
+- **A line citation that is corrected with it.** documentation/RETRACTED_FIGURES.tsv, row 139, cited
+  `TR7_CIRCULAR_READING.md:398` for the adjacency fraction 0.130472. The fraction was not on that line. It is on
+  line 414 before this change, as it was at the commit of 2026-09-25 that wrote 398 into the row, and on line 415
+  after it. The row now cites line 415 and names the evidence file and the printed value, so the citation can be
+  checked by content. Nothing else in the row changes.
+- **TR-1, lines 326 and 327 (sibling of F3 (b)).** Was: "Mair 1979 also retain clear priority for the idea driving
+  this methodology: evaluating King Wen against explicitly constructed alternatives rather than by inspection alone."
+  Now: "Mair 1979 are also an early case of the idea driving this methodology: evaluating King Wen against an
+  explicitly constructed alternative rather than by inspection alone (McKenna & McKenna 1975 report an earlier
+  comparison with random pair-constrained sequences)." The reason is the one CX-37L-E gives for F3 (b): the chapter of
+  McKenna & McKenna (1975) that CITATIONS.md cites reports a run of more than 1.2 million random sequences that keep
+  the pairing rule. TR-1 gains no revision row: its sentence catches up with a correction already recorded, as in
+  CX-37J-U. No line is added to or removed from TR-1.
+
+**The registry row.** documentation/RETRACTED_PHRASES.tsv registers a sentence of TR-7's old prior work note. The new
+text does not use that sentence, and the row is not changed.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. No dated note is put on
+either page.
+
+**Tests.** `TestCiteFixTR7TR1Siblings` is new. It pins the seven new lines of TR-7 with the line above and the line below, the two
+revision rows, and TR-1's two lines with their neighbours; it requires that the old sentences occur nowhere in their
+files, and it pins this entry and its HISTORY.md section. In memory it applies neighbour mutants (each must be
+reported) and controls (none may be). It fails on the parent tree. `TestBatchQ1140Siblings` checked that TR-7's v2.16
+row is the current one; it now accepts that row without the marker once a later row is appended, as
+`TestBatchQ1113` already does for the rows before it.
+
+Developed with AI assistance (Claude, Anthropic). The new text of both pages and the TR-7 revision row are Claude
+Fable 5.2's (`claude-fable-5-2`); this entry, its HISTORY.md section and the tests were written in a Claude Opus 5.5
+lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

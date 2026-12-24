@@ -204,12 +204,13 @@ always, for an ordering that satisfies C1–C5 as written. [SVG](figures/fig_tr7
 
 [Peter Meyer](../documentation/CITATIONS.md#meyer1998) (1998, web) published the complete cyclic line-change sequence of the King Wen order —
 the 64 Hamming distances including the wraparound term — with an explicit XOR-and-popcount
-formalization. ⚠ **This attribution rests on an unrepeatable read.** The page was read first-hand on
-2026-07-04 and has since gone: `serendipity.li/dna/kws.html` returned 404 when re-checked 2026-08-01
-and the Internet Archive holds **zero captures of it**, so no reader can retrieve it and this project
-cannot **re**-verify its content. See the [Meyer 1998](../documentation/CITATIONS.md#meyer1998) entry,
+formalization. The live page has gone (`serendipity.li/dna/kws.html` returns 404), but the Internet
+Archive holds a 1999 capture of it at the site's old mirror address, which is what this project read;
+a reader can repeat the read from the link in the
+[Meyer 1998](../documentation/CITATIONS.md#meyer1998) entry,
 which also records that an earlier attempt to source Meyer's priority quoted a *McKenna*-authored page
-and was withdrawn as circular. What is credited to Meyer here is therefore reported, not verifiable:
+and was withdrawn as circular. Meyer's list ends with the wrap term 3, which he explains, and holds no 5,
+which he does not remark on; by date of publication
 the wrap value d = 3 and the absence of distance-5 **as stated claims** belong to **McKenna & McKenna
 (1975)**, which is in print and citable, and no ROAE novelty claim rests on the Meyer entry. The
 wrap-parity theorem, the d ∈ {1,3,5} space analysis, and the 17.4%-vs-absent measurement remain, to
@@ -466,4 +467,5 @@ corrections welcome via [CITATIONS.md](../documentation/CITATIONS.md)).*
 | v2.13 | 2026-10-17 | **Four wording fixes (Codex's final review, gpt-6-astra; triaged by Fable; push group G4; F08-013#3, F11-014#5/#7/#8/#10).** The executive summary names the 17.4% population (the linear C1–C5 space, by orientation-explicit mass); §3 says C5 has 15 odd transitions of 63 and the odd wrap makes 16 of 64; the abstract says the masses pool two runs of 2×10¹⁰ probes; the Lean expectation is the module's `#print axioms` reports, not silence. No figure changes. See CORRECTIONS.md CX-35T-J. |
 | v2.14 | 2026-10-29 | **Six fixes (Codex's final review, gpt-6-astra; triaged by Fable; push group FV2-A, CX-36C-F; F11-014#1/#2/#3/#6, F08-013#3/#10, F06-012#7).** The overlapping r6 rerun's agreement is described as not a measurement of scatter (half the probes are shared) rather than as bounding nothing; "pure opens, mixed closes" is marked a paraphrase of Cook 2006 with no page pinned; the estimator commands carry their thread count (`SOLVE_THREADS=64`, the artifacts' value) or say it selects the sample; `pool.sh` is said to re-derive the M′, M₂ and M₄ terms only; and the 3:1 heading reads "forced by C4 + C5". No count or verdict changed |
 | v2.15 | 2026-11-12 | **The Verification Guide's `#print axioms` count is 47, and §3 names the 3:1 theorem (backlog Q-1113, push group Q1113, CX-37C-G; built in the Fable lane).** `lean/KingWen.lean` now carries a directive for `circular_ratio_3_to_1` (in the file since 2026-07-31; kernel-only axioms), so a successful run prints 47 reports, not 46; the old count is kept in a dated note, and §3's statement of the forced ratio cites the theorem by name. Line-neutral; no result changes. |
-| v2.16 *(current)* | 2026-11-19 | **Wording only (backlog Q-1140 sibling S5, CX-37G-J).** The 32-switches paragraph said the corollary was "independently re-derived and re-verified" before it was added. It now says it was re-derived and re-checked on King Wen a second time by this project. The v1.8 row's "re-verified independently" means the same thing. No number, proof or theorem changed. |
+| v2.16 | 2026-11-19 | **Wording only (backlog Q-1140 sibling S5, CX-37G-J).** The 32-switches paragraph said the corollary was "independently re-derived and re-verified" before it was added. It now says it was re-derived and re-checked on King Wen a second time by this project. The v1.8 row's "re-verified independently" means the same thing. No number, proof or theorem changed. |
+| v2.17 *(current)* | 2026-12-22 | **The Meyer (1998) prior-work note says the source can be read (CX-37L-G; wording only).** v2.3 item (4) marked the read unrepeatable because a check had found no Internet Archive capture. That check tested a different address. The page was read in a 1999 capture at the site's old mirror address, which still resolves, and the note now says so. The credit of the wrap value and the no-5 property, as stated claims, to McKenna & McKenna (1975) is unchanged. No number, proof or theorem changed. |

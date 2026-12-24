@@ -77657,8 +77657,11 @@ class TestBatchQ1140Siblings(unittest.TestCase):
 
     def test_siblings_tr7_revision_row(self):
         t = self._r("reports/TR7_CIRCULAR_READING.md")
+        row = self.T7_ROW
+        if "\n| v2.16 | 2026-11-19 |" in t:   # CX-37L-G (Fable citations audit, TR-7 sibling of H2) appended v2.17 and moved the marker
+            row = row.replace(" *(current)*", "", 1)
         self.assertEqual(t.count("*(current)*"), 1)
-        self.assertEqual(t.count("\n" + self.T7_ROW), 1)
+        self.assertEqual(t.count("\n" + row), 1)
         self.assertEqual(t.count("\n| v2.15 | 2026-11-12 |"), 1)
 
     def test_siblings_ledger_and_history(self):
@@ -95242,6 +95245,198 @@ class TestGate52Retired(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestGate52Retired
+
+
+# Neighbour mutants for TestCiteFixTR7TR1Siblings, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   R01-R06  each old sentence of TR-7 and TR-1 put back at the end of its file, one at a time
+#   P01  TR-7 "a 1999 capture" written "a 1998 capture"; P02 the link anchor #meyer1998 written #meyer1999
+#   P03  TR-7 "holds no 5" written "holds no 3"; P04 TR-1 "random pair-constrained" written "random"
+#   P05  TR-1 "an early case" written "the first case"
+#   T01  the v2.17 row deleted; T02 "*(current)*" put back on the v2.16 row; T03 the v2.17 row's id written
+#        CX-00A-A; T04 the v2.17 row's "v2.3 item (4)" written "v2.3 item (3)"
+#   S01  a blank line inserted at the top of TR-7 (every place moves)
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended; L03 the entry's date
+#        written as the literal token <DATE>; H01 one word of the HISTORY.md section changed
+# Controls (none reported): C01 a word appended to TR-7 line 5 and to TR-1 line 5 (outside every pin); C02 a later
+# "## " section appended to the ledger and to HISTORY.md.
+class TestCiteFixTR7TR1Siblings(unittest.TestCase):
+    """Fable citations audit, the TR-7 sibling of H2 and the TR-1 sibling of F3 (b) (CX below): exact pins for that
+    change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before
+    hashing, the id and the date are written as fixed tokens, so a renumbering of the id at push time needs only the
+    constant changed (and the same string in the pages, the ledger and HISTORY.md).
+    What is asserted:
+    (1) PLACES: TR-7 lines 207-213 (the seven new lines), its v2.16 and v2.17 revision rows, and TR-1 lines 326 and
+        327, each with the line above and the line below, by sha256, at those line numbers;
+    (2) ABSENT: each old sentence occurs zero times in its file; TR-7 has exactly one "*(current)*";
+    (3) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text
+        up to the next "\n## " (or the end of the file) by sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; that the archived capture resolves; how a page renders; any line
+    outside the pinned windows; any other file. Red: the parent tree fails the clean-tree check and the mutant
+    test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; page text and revision row by claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = 'CX-37L-G', '2026-12-22'   # renumbered at push time, here and nowhere else in this class
+    T7 = "reports/TR7_CIRCULAR_READING.md"
+    T1 = "reports/TR1_EIGHT_CENTURIES_MEASURED.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    OLD = (   # (file, old sentence that must be absent)
+        (T7, '⚠ **This attribution rests on an unrepeatable read.**'),
+        (T7, 'zero captures of it'),
+        (T7, 'What is credited to Meyer here is therefore reported, not verifiable:'),
+        (T7, 'cannot **re**-verify its content.'),
+        (T1, 'also retain clear priority for the idea driving this methodology'),
+        (T1, "explicitly constructed alternatives rather than by inspection alone. ROAE's"),
+    )
+    PLACES = (   # (file, line, sha256 of lines line-1 .. line+1)
+        (T7, 207, '19ee521fefd68bd4cfeb13701f55ab04b6b77ff7a804f15ee1a09c9710e0b184'),
+        (T7, 208, '3628690c6a6020cb6bc2d049d0e4a82ad8db3cf2e295b159d46212a264b9113f'),
+        (T7, 209, 'e3aeb22361b19a9371854c52e6a3cddb87cd8fa482be3dc11ed20f67fdbd5e29'),
+        (T7, 210, 'db29051e1b329671b9c02bf850f009aef2d24be98988de3a4be46b56e79599c9'),
+        (T7, 211, '97a0023644546cdc66241143e23fd0612d92ebd5b88ac617d925b3ba73ea5044'),
+        (T7, 212, 'fd3804af3a6d0ecad6c3e29d42c81e9bec0b9fbae4654c8911d088f5b4822543'),
+        (T7, 213, 'a17e131aa8082133dbefff2a76b33f22c6c0835cf455f147b54e7372a4407d92'),
+        (T7, 470, 'e239bd28b278b89b1764c3a6114282c6b63667853a1e9ede2a30adb6fa1704f1'),
+        (T7, 471, '4e1e78447fe69c86eb754a09f16682f074e184e540e190258d69a4edbad62112'),
+        (T1, 326, 'f9a1e90e6ab4e22b964002345ec5db166ccd3fa861c8c91f7d407c80c7dd6e8d'),
+        (T1, 327, 'f52871952b094d0e230068770e59055437b1d6a3bab7803c2c65ae57485c9d61'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — TR-7's prior work note still called the Meyer 1998 read unrepeatable",
+         '1ca0d6bdbda62afe73c8e31672161c4d2d838f4d11cbb6806273a094dde01e62'),
+        (HIST, "## %DATE% — TR-7's Meyer 1998 note and a TR-1 priority sentence follow",
+         '27771072167f52b0ff893bc597dd5e4c59568d00eff65fd6ab81c21d58e1b7c1'),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.T7, self.T1, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        for rel, old in self.OLD:
+            if old in tree[rel]:
+                P.append("ABSENT %s: %r occurs" % (rel, old))
+        if tree[self.T7].count("*(current)*") != 1:
+            P.append("TR-7 has %d current-version markers, not 1" % tree[self.T7].count("*(current)*"))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (rel, old) in enumerate(self.OLD, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, old=old: t.__setitem__(rel, t[rel] + old + "\n")))
+        M.append(("P01", lambda t: self._rep(t, self.T7, "holds a 1999 capture of it", "holds a 1998 capture of it")))
+        M.append(("P02", lambda t: self._rep(t, self.T7, "[Meyer 1998](../documentation/CITATIONS.md#meyer1998) entry,\nwhich also",
+                                             "[Meyer 1998](../documentation/CITATIONS.md#meyer1999) entry,\nwhich also")))
+        M.append(("P03", lambda t: self._rep(t, self.T7, "and holds no 5,", "and holds no 3,")))
+        M.append(("P04", lambda t: self._rep(t, self.T1, "comparison with random pair-constrained sequences). ROAE",
+                                             "comparison with random sequences). ROAE")))
+        M.append(("P05", lambda t: self._rep(t, self.T1, "Mair 1979 are also an early case", "Mair 1979 are also the first case")))
+
+        def t01(t):
+            lines = t[self.T7].split("\n")
+            k = [i for i, l in enumerate(lines) if l.startswith("| v2.17 ")]
+            self.assertEqual(len(k), 1, "mutant precondition: one v2.17 row")
+            del lines[k[0]]
+            t[self.T7] = "\n".join(lines)
+        M.append(("T01", t01))
+        M.append(("T02", lambda t: self._rep(t, self.T7, "| v2.16 | 2026-11-19 |", "| v2.16 *(current)* | 2026-11-19 |")))
+        M.append(("T03", lambda t: self._rep(t, self.T7, "(%s; wording only)" % self.CX, "(CX-00A-A; wording only)")))
+        M.append(("T04", lambda t: self._rep(t, self.T7, "** v2.3 item (4) marked", "** v2.3 item (3) marked")))
+        M.append(("S01", lambda t: t.__setitem__(self.T7, "\n" + t[self.T7])))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "word for word", "word by word", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "gains its v2.17 revision row", "gains its v2.17 revison row", i)
+        M.append(("H01", h01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCITEFIX_C_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        for rel in (self.T7, self.T1):                                              # C01
+            lines = t[rel].split("\n")
+            lines[4] = lines[4] + " later"
+            t[rel] = "\n".join(lines)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+
+# end class TestCiteFixTR7TR1Siblings
 
 
 
