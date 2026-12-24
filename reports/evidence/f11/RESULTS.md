@@ -19,7 +19,7 @@
 > [CORRECTIONS CX-25](../../../documentation/CORRECTIONS.md)).** The two-model pair behind this
 > verdict — M_corr versus M_tend — has since failed its own pre-registered synthetic-draw
 > confusability gate: Half B (M_tend self-recovery) **FAILED at 68/100** against a bar frozen at 70
-> before the run (Half A passed 93/100; master seed chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run; not re-run). ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P quotes the old wording.)* The
+> before the run (Half A passed 93/100; master seed chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run; not re-run). The
 > published BF ≈ 5.2×10³ (U) / 6.3×10³ (A) and the ≈0.9998 posterior are therefore **no longer
 > calibrated in the pooled sense**; the numbers are unchanged and not withdrawn — what is withdrawn
 > is their *calibration support*. The failure is stratum-confined (V=0 provably confusable, 0/277;

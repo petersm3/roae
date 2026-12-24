@@ -49151,3 +49151,60 @@ mutants and controls, and it fails on the parent tree. It does not check that an
 No canonical sha, count, estimate, verdict or theorem changed. Findings and the text of each fix by Claude Fable 5.2
 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed with AI assistance (Claude,
 Anthropic).
+
+## CX-37L-Q — the thirteen page notes of CX-37L-P are taken off the pages and kept here (documentation/PREREGISTRATION_ESCROW.md; documentation/ROAE_PY_CLI.md; documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md; documentation/README.md; reports/METHODS.md; reports/evidence/qoy1_q992/README.md; reports/evidence/f11halfb/README.md; reports/evidence/f11halfb/RESULTS.md; reports/evidence/f11/RESULTS.md; reports/evidence/f11/README.md; tests.py)
+
+**2026-12-24.** **What changed.** CX-37L-P put a dated note at each of its thirteen changed places on ten pages. This
+entry removes those notes from the pages and records each one below, word for word. The record of that change is kept
+in this ledger and not on the pages. The changed sentences themselves are not touched: after this entry each page
+reads as CX-37L-P left it, without the notes. The old wording of every place, the new wording and the reasons are in
+CX-37L-P above. Line numbers are those of the parent tree; no line is added or removed, and each note was the only
+text taken from its line, together with the one space before it. In each note below, the link to this ledger, which on
+the page was relative to the page, is written as a link to this file. The dated entry that CX-37L-P put under the
+escrow page's "## Amendment log" heading is not a page note; it stays on the page.
+
+**The notes, as they stood.**
+- **documentation/PREREGISTRATION_ESCROW.md line 145 (P1-1a).** ⚠ *(added 2026-12-24, CX-37L-P: this page said that
+  this file's one commit is its freeze state, and did not say that the commit is dated after the run and holds the
+  run's report. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **documentation/ROAE_PY_CLI.md line 356 (P1-1b).** ⚠ *(added 2026-12-24, CX-37L-P: this section said the file was
+  frozen on 2026-07-26, and did not say that its one commit is dated after the run and holds the run's report.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **reports/METHODS.md line 343 (P1-1c).** ⚠ *(added 2026-12-24, CX-37L-P: this item gave the spec as frozen
+  2026-07-26, which is the date the file's name carries. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **reports/evidence/qoy1_q992/README.md line 170 (P1-2).** ⚠ *(added 2026-12-24, CX-37L-P: before this section the
+  bundle named only D1 and D4 of the measurement's six deviations, and none of its four interpretations.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md line 5 (P1-3a).** ⚠ *(reworded 2026-12-24, CX-37L-P:
+  this sentence called the registration frozen and its revision escrowed; the registration was never frozen, and the
+  escrow page gives its digest in prose, not in an escrowed row. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P quotes the
+  old wording.)*
+- **documentation/README.md line 72 (P1-3c).** ⚠ *(reworded 2026-12-24, CX-37L-P: this called the class-A registration
+  frozen; it was never frozen. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P quotes the old wording.)*
+- **documentation/PREREGISTRATION_ESCROW.md line 86 (P1-3d).** ⚠ *(added 2026-12-24, CX-37L-P: this section did not
+  say that the timestamp was never taken, or that the answers were extracted and published with the file unfrozen.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **reports/evidence/f11halfb/README.md line 13 (P1-4a).** ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was
+  published before launch, so a disappointing result could not be quietly re-rolled; the seed first appears in the
+  public history on 2026-08-04, after both halves had run. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P quotes the old
+  wording.)*
+- **reports/evidence/f11halfb/README.md line 48 (P1-4e).** ⚠ *(added 2026-12-24, CX-37L-P: this bundle did not say
+  that the registration it names has no artifact. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **reports/evidence/f11halfb/RESULTS.md line 14 (P1-4f).** ⚠ *(added 2026-12-24, CX-37L-P: this file did not say that
+  the registration it names has no artifact. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
+- **reports/evidence/f11halfb/RESULTS.md line 80 (P1-4b).** ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was
+  fixed, published and recorded before launch; it first appears in the public history on 2026-08-04, after both halves
+  had run. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P quotes the old wording.)*
+- **reports/evidence/f11/RESULTS.md line 22 (P1-4c).** ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was
+  published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-P quotes the old wording.)*
+- **reports/evidence/f11/README.md line 5 (P1-4d).** ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was
+  published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-P quotes the old wording.)*
+
+**Tests.** `TestQ1345PreregDisclosure` retakes its pins on the lines without the notes, requires that CX-37L-P be
+named in the ten pages only once, in the escrow page's amendment-log entry, pins this entry and its HISTORY.md
+section, and checks that each note stands here word for word. It fails on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).

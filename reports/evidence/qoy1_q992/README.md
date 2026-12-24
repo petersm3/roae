@@ -167,7 +167,7 @@ recorded in [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) (fast-track 
 
 ## Deviations and interpretations recorded by the measurement
 
-The private record of the measurement lists six deviations from the registration, D1 to D6, and four interpretations of rules the registration leaves open, I1 to I4. All ten are listed here; D1 and D4 are also named above. None of them changes either verdict. ⚠ *(added 2026-12-24, CX-37L-P: before this section the bundle named only D1 and D4 of the measurement's six deviations, and none of its four interpretations. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P.)*
+The private record of the measurement lists six deviations from the registration, D1 to D6, and four interpretations of rules the registration leaves open, I1 to I4. All ten are listed here; D1 and D4 are also named above. None of them changes either verdict.
 
 - **D1 — instrument pin.** The pin is a staged tree id plus the file sha256s, not a commit (see "The instrument"
   above). The measurement lane was asked to stage its change, not to commit it. The pin was recorded in §9-A1 and

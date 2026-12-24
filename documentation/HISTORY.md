@@ -14889,3 +14889,13 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   fails on the parent tree.
 - No verdict, canonical sha, count or theorem changed. Findings and the text of each fix by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-24 — the page notes of CX-37L-P are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37L-Q).** The thirteen dated notes that CX-37L-P put on ten pages are removed from
+  the pages; CORRECTIONS.md CX-37L-Q records each one word for word. The changed sentences are not touched, and no
+  line is added or removed.
+- **Tests.** `TestQ1345PreregDisclosure` retakes its pins on the lines without the notes, requires that CX-37L-P be
+  named in the ten pages only once, in the escrow page's amendment-log entry, and pins the new ledger entry and this
+  section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

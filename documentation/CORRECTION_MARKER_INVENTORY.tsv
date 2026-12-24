@@ -265,7 +265,6 @@ documentation/DISTRIBUTIONAL_ANALYSIS.md	591	marker	CORRECTED	1	-	reviewed:sente
 documentation/DISTRIBUTIONAL_ANALYSIS.md	604	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	48bcced84ddc
 documentation/DISTRIBUTIONAL_ANALYSIS.md	615	marker	CORRECTED	1	-	reviewed:sentence-already-states-failure-to-reject	3fccde89e11b
 documentation/ERRATA_PREREG_C8SCREEN_AMENDMENT_1_2026_11_01.md	6	ledger-link	CORRECTION	n/a	-	not-a-marker	d9d950d5952b
-documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	dab9f6d00d7a
 documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	5112144afcc9
 documentation/ERRATA_PREREG_H1_H3_TEST_2026_07_26_2026_11_01.md	8	ledger-link	CORRECTION	n/a	-	not-a-marker	5112144afcc9
 documentation/ERRATA_PREREG_QOY1_Q992_2026_11_01.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	eb702aa53903
@@ -397,8 +396,6 @@ documentation/PERFORMANCE_HISTORY.md	1189	marker	Corrected	2	-	reviewed:bullet-a
 documentation/PERFORMANCE_HISTORY.md	1190	marker	Corrected	1	-	reviewed:bullet-already-says-recovery-grows-with-entry-count	f049c3d80fa9
 documentation/PERFORMANCE_HISTORY.md	1426	marker	Corrected	2	-	reviewed:bullet-above-still-carries-the-withdrawn-5.6T-days-derivation	804eda3086fb
 documentation/PERFORMANCE_HISTORY.md	1527	marker	Corrected	1	-	reviewed:bullet-already-says-the-interval-spans-the-whole-builder	6a4f4dee8118
-documentation/PREREGISTRATION_ESCROW.md	86	ledger-link	CORRECTION	n/a	-	not-a-marker	13a18209f274
-documentation/PREREGISTRATION_ESCROW.md	145	ledger-link	CORRECTION	n/a	-	not-a-marker	b84ef6301ab8
 documentation/PREREGISTRATION_ESCROW.md	396	ledger-link	CORRECTION	n/a	-	not-a-marker	e8c644cef239
 documentation/PREREGISTRATION_ESCROW.md	417	ledger-link	CORRECTION	n/a	-	not-a-marker	72b7489475c1
 documentation/PREREGISTRATION_ESCROW.md	464	ledger-link	CORRECTION	n/a	-	not-a-marker	4f56990fed9d
@@ -449,7 +446,6 @@ documentation/README.md	19	ledger-link	CORRECTION	n/a	-	not-a-marker	5a5a9991ed3
 documentation/README.md	31	ledger-link	CORRECTION	n/a	-	not-a-marker	b7047fbdffce
 documentation/README.md	59	ledger-link	CORRECTION	n/a	-	not-a-marker	3725148749d8
 documentation/README.md	65	ledger-link	CORRECTION	n/a	-	not-a-marker	0c27dfd31791
-documentation/README.md	72	ledger-link	CORRECTION	n/a	-	not-a-marker	10fdf5557fe7
 documentation/REBUILD_FROM_SPEC.md	47	marker	CORRECTED	1	-	reviewed:text-already-says-reject-nonzero-reserved-bytes	316359bbd462
 documentation/REBUILD_FROM_SPEC.md	49	marker	CORRECTED	1	-	reviewed:following-text-already-says-the-gap-closed	8d2089d7f4a6
 documentation/REBUILD_FROM_SPEC.md	152	marker	CORRECTED	1	-	reviewed:paragraph-above-already-puts-the-range-test-first	d16a31b227ea
@@ -462,7 +458,6 @@ documentation/ROAE_PY_CLI.md	174	marker	Corrected	1	-	reviewed:summaries-above-a
 documentation/ROAE_PY_CLI.md	297	marker	CORRECTED	1	-	reviewed:row-already-lists-the-validated-fields	3ac1af303256
 documentation/ROAE_PY_CLI.md	302	marker	Corrected	1	-	reviewed:paragraph-already-says-negative-seeds-are-refused	56e82d36e5cb
 documentation/ROAE_PY_CLI.md	355	ledger-link	CORRECTION	n/a	-	not-a-marker	fa5d2ed2020a
-documentation/ROAE_PY_CLI.md	356	ledger-link	CORRECTION	n/a	-	not-a-marker	c5b881598bec
 documentation/ROAE_PY_CLI.md	382	marker	CORRECTED	1	-	reviewed:following-text-already-states-the-Wilson-bound-rule	1a9d70c8317f
 documentation/ROAE_PY_CLI.md	825	marker	CORRECTED	1	-	reviewed:following-text-already-states-one-file-per-role	bff6cf9f9f63
 documentation/SAT_CLI.md	84	ledger-link	CORRECTION	n/a	-	not-a-marker	134457b932e4
@@ -705,7 +700,6 @@ reports/METHODS.md	114	marker	Corrected	1	-	reviewed:row-already-says-pin-to-a-c
 reports/METHODS.md	142	marker	Corrected	3	GATE 4b	reanchored:GATE-4b=allowlist-row	bc73b6ca1f60
 reports/METHODS.md	146	ledger-link	CORRECTION	n/a	-	not-a-marker	fd3fff6ea530
 reports/METHODS.md	149	ledger-link	CORRECTION	n/a	-	not-a-marker	79d98acdfc0b
-reports/METHODS.md	343	ledger-link	CORRECTION	n/a	-	not-a-marker	124126bb401f
 reports/METHODS.md	626	ledger-link	CORRECTION	n/a	-	not-a-marker	2ae7abd23d87
 reports/METHODS.md	627	ledger-link	RETRACTED	n/a	-	not-a-marker	629963a97751
 reports/METHODS.md	662	ledger-link	CORRECTION	n/a	-	not-a-marker	a9e1def5639d
@@ -950,10 +944,9 @@ reports/evidence/c8screen/README.md	76	ledger-link	CORRECTION	n/a	-	not-a-marker
 reports/evidence/c8screen/README.md	224	narration	now reads	1	-	reviewed:narration-inside-a-code-change-note;both-digests-stated-and-correct;CX-354-item-5-carries-the-change	0b049652ee25
 reports/evidence/decoy/README.md	33	marker	CORRECTED	1	-	reviewed:paragraph-already-gives-the-relerr-distribution	debafc91e8e8
 reports/evidence/decoy/README.md	86	ledger-link	CORRECTION	n/a	-	not-a-marker	4b1895c27824
-reports/evidence/f11/README.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	31dc71928b73
+reports/evidence/f11/README.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	4d6806ce0b1a
 reports/evidence/f11/README.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	583f0a8a3aa2
 reports/evidence/f11/RESULTS.md	19	ledger-link	CORRECTION	n/a	-	not-a-marker	a22d2ab99d59
-reports/evidence/f11/RESULTS.md	22	ledger-link	CORRECTION	n/a	-	not-a-marker	97c3be7f7a4d
 reports/evidence/f11/RESULTS.md	32	ledger-link	CORRECTION	n/a	-	not-a-marker	ecf3d31d645f
 reports/evidence/f11/RESULTS.md	154	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	162bc46ecc6e
 reports/evidence/f11/RESULTS.md	158	ledger-link	CORRECTION	n/a	-	not-a-marker	1af694d5ceea
@@ -962,18 +955,13 @@ reports/evidence/f11/RESULTS.md	294	ledger-link	CORRECTION	n/a	-	not-a-marker	ed
 reports/evidence/f11/RESULTS.md	312	ledger-link	CORRECTION	n/a	-	not-a-marker	cd66ed7a452a
 reports/evidence/f11/RESULTS.md	320	marker	Corrected	1	-	reviewed:Q1037-dated-correction-keeps-the-old-value;sentence-already-states-the-corrected-value	9edd6499ea44
 reports/evidence/f11/RESULTS.md	322	ledger-link	CORRECTION	n/a	-	not-a-marker	6e71c1c0111a
-reports/evidence/f11halfb/README.md	13	ledger-link	CORRECTION	n/a	-	not-a-marker	03ac52c384d9
 reports/evidence/f11halfb/README.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	846458a59fea
 reports/evidence/f11halfb/README.md	28	marker	Superseded	2	-	reviewed:the-not-withdrawn-sentence-it-supersedes-is-still-above-it	d1896fedb93b
-reports/evidence/f11halfb/README.md	48	ledger-link	CORRECTION	n/a	-	not-a-marker	89699ca593ad
-reports/evidence/f11halfb/RESULTS.md	14	ledger-link	CORRECTION	n/a	-	not-a-marker	09a1e638a0eb
 reports/evidence/f11halfb/RESULTS.md	74	ledger-link	CORRECTION	n/a	-	not-a-marker	0f4781c9f12f
-reports/evidence/f11halfb/RESULTS.md	80	ledger-link	CORRECTION	n/a	-	not-a-marker	ef78bc0f21d2
 reports/evidence/f11halfb/RESULTS.md	182	marker	Corrected	1	-	reviewed:bullets-now-read-precursor-set-and-observed	01b9f5cba659
 reports/evidence/f11halfb/RESULTS.md	197	marker	CORRECTED	2	-	stays:the-quoted-recommended-wording-above-it-is-kept-as-TR-2-published-it-and-is-still-inaccurate	fd712baff659
 reports/evidence/qoy1_q992/README.md	8	ledger-link	CORRECTION	n/a	-	not-a-marker	4ec742660faa
 reports/evidence/qoy1_q992/README.md	146	ledger-link	CORRECTION	n/a	-	not-a-marker	59a0dd2fab56
-reports/evidence/qoy1_q992/README.md	170	ledger-link	CORRECTION	n/a	-	not-a-marker	f67bcf3174e5
 reports/evidence/r11/PHASE2_README.md	25	ledger-link	CORRECTION	n/a	-	not-a-marker	8ad5c8495b14
 reports/evidence/r11/PHASE2_README.md	32	ledger-link	CORRECTION	n/a	-	not-a-marker	3841bb943445
 reports/evidence/r11/PHASE2_README.md	32	marker	Superseded	2	-	reviewed:the-not-withdrawn-sentence-it-supersedes-is-still-above-it	3841bb943445

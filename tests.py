@@ -97078,7 +97078,7 @@ class TestQ1245GateLows(unittest.TestCase):
 
 
 
-# Neighbour mutants for TestQ1345PreregDisclosure, listed before the class (state A of two).
+# Neighbour mutants for TestQ1345PreregDisclosure, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R15  each fix's new text put back to its old text, one at a time (R04, P1-2: the new section removed;
 #            R15, F1: the escrow page's amendment-log entry removed)
@@ -97091,26 +97091,30 @@ class TestQ1245GateLows(unittest.TestCase):
 #   Q01  a line appended at the end of the Q-OY1 / Q-992 README (the new section's line count)
 #   O01  P1-4c's old text appended at the end of f11/RESULTS.md, outside every place; O02 P1-3c's old text
 #        appended at the end of documentation/README.md
-#   N01  one word of the dated note on f11halfb/RESULTS.md line 80 changed; N02 the note on the erratum's
-#        line 5 removed
+#   N01  the id of the first entry written at the end of f11/RESULTS.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   A01  one word of the escrow page's amendment-log entry changed; A02 that entry moved below the entry after it;
 #        A03 the first entry's id removed from that entry
+#   N03  a second copy of the first entry's id appended at the end of the escrow page
 #   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one word of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to PREREGISTRATION_ESCROW.md line 20 (outside every pinned
 # window); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
 # reports/evidence/f11/RESULTS.md.
 class TestQ1345PreregDisclosure(unittest.TestCase):
-    """Q-1345, preregistration disclosure, Fable findings P1-1 to P1-4 (CXA below; state A of two): exact pins
+    """Q-1345, preregistration disclosure, Fable findings P1-1 to P1-4 (CXA below; state B of two): exact pins
     for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline
     conversion. Before hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so
     renumbering those three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
     What is asserted:
     (1) PLACES: for each line a new text occupies, the sha256 of that line with the one line above and the one line
         below it, at those line numbers; and the line count of the Q-OY1 / Q-992 README;
-    (2) COUNTS: each new text occurs exactly its number of times in its page (with the thirteen dated notes taken out);
-    (3) ABSENT: each old text occurs in its page only as part of its new text, once the notes are taken out;
-        each note occurs once, on its line;
+    (2) COUNTS: each new text occurs exactly its number of times in its page;
+    (3) ABSENT: each old text occurs in its page only as part of its new text, and the first entry's id occurs
+        in none of the pages except once on the escrow page (its amendment-log entry); each removed note stands
+        in the second entry (its link to the ledger written as
+        a link to that file), with its whitespace runs read as one space, as often as notes of those words stood;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -97217,8 +97221,8 @@ class TestQ1345PreregDisclosure(unittest.TestCase):
          ' ⚠ *(reworded %DATE%, %CXA%: this said the seed was published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
     )
     PLACES = (   # (file, line, sha256 of lines line-1 .. line+1)
-        (ES, 86, '2313a7de91c586f372f524692aec688c0a72e076ba851ffca272026bdb6d673b'),
-        (ES, 145, 'e193b70f7038e53597e6545f7a25e6d4dbd26058858a44f81908b0b5b723c252'),
+        (ES, 86, '4b3c9e811778ee6b4282d27f94f7fc77f74d3d02d1dcb4216c8b3633afcc1ac7'),
+        (ES, 145, '4a4ae563ea487dae460865010c74d129d6ce150a7d313344f230576fe07d2283'),
         (ES, 317, 'd6f0a5a65a859b8f7b1bafe71a7d860a985950e1561f2aec11c2080bf561d7c4'),
         (ES, 318, '63f2bf282da0ea198511775959df16ec784f0b74bc8bd13e263a4061fadb0462'),
         (ES, 319, 'e1cce06c84687680ec8fc4627352780682ddd640b8f20e467ad567b7d80c09a9'),
@@ -97235,17 +97239,17 @@ class TestQ1345PreregDisclosure(unittest.TestCase):
         (ES, 330, 'e8f3bc853604887994cd494170e9e8bd831de2929480764201a2eac4262a0c23'),
         (ES, 331, 'c04e4d782a658cc76e05447017a926dabcb5f1f3f511f096d54ef3b3b722e65f'),
         (ES, 332, '4e2907a1c9306fe3c9646edd72b29eb5b79c67d16d0ad00eb602703e33cb0c3c'),
-        (RP, 356, 'd5f81d9883228f5275e1f585de8f5c3fc003d914078b9b52eef5fc6f564faa3a'),
+        (RP, 356, 'fa8cf73d1f1ea2abc55ea96522e8aa92e426c6c0cf40d0899faa859bd78d2f15'),
         (EC, 3, '2a77fa03af7608a0109b6324a8cdf0e3eee0ca6c70b1fa1a4da6d307e8775c26'),
-        (EC, 4, '16a918e9a8f00d3d2e8f80f0273160fedf0a72d72a6e421c70f4ac4f39a464d5'),
-        (DR, 72, '5acca766649348987b05be246bcaad81a63ae695d39bba4ecd082a041e5c9c7a'),
-        (ME, 343, 'a2f816face5d3b4e1d0a3cffb5daed52ff42448c429dba15b9f2aca8493aea13'),
+        (EC, 4, '497717b62de228434c83c07a62290d1accc34d8c2fade852c3e7814233a2a626'),
+        (DR, 72, '044dd9409b0ede7ebea2c7086d070b14765a3c37bac1ac19d7ddfcc1d4ac0de0'),
+        (ME, 343, '29249f5d94d5dc90f841a0dd3b639315bd13964410e57ab96d874e8d018bcc4b'),
         (QR, 166, 'c2a8655a39ccb004769ef611539c467aac88836af7adfdb7c0313732fef99211'),
         (QR, 167, '29c5ca7d2c1c7d9cf26d4f89bb6ea3034c5d29df73620008fbce2335611a5ef7'),
         (QR, 168, 'da0964e740037fdc6a75ce29b34c2807550f5e400c884e02018dd8d4cc95d503'),
-        (QR, 169, '15be51005dd2b201bebd42b3fb303e1a754bdc17a64e9ee25053cab6b1be5674'),
-        (QR, 170, 'bedd249234e13fae685b330b0a94dd1487d8094a8c92077b5b26bd09fb248e16'),
-        (QR, 171, '0b5ba588b3536f48f062dd86002f10b0fd2bb87e9147231ed75d9fccd38a71a4'),
+        (QR, 169, 'cbef515f5a04c9b4d30a977246f7464d0b54bf2e253b510ac8625065a6100cca'),
+        (QR, 170, '9a61861be4b30d8ded824b41688285c395008f6e8d074b842a1ee0e48fa9b653'),
+        (QR, 171, '57a39478256960cfa40b32b953397a25ac7eeefb83f9a0fd975292d306d730bc'),
         (QR, 172, 'f7184e3f5170aa7f4ca47000b415e62f32ec87d9fedaa130560ad32752c05f8d'),
         (QR, 173, 'fff7a75f9b949c04d2289f84a70cefec4e6d227fdbbbfd6bd1c879e474699c26'),
         (QR, 174, '0552c7115e1d23cbfbcf9e3944beb4d2bcb69d27f2efb9d765195d7eca44f05d'),
@@ -97268,21 +97272,25 @@ class TestQ1345PreregDisclosure(unittest.TestCase):
         (QR, 191, 'db29a9dde87ac5ae5a7aac0a0d6de19a07b37f2ecb84e7ad7bb052e3676fb01b'),
         (QR, 192, 'ede9c8908f009200ada95c2ee471886e865a578e4881070913227d862e04986a'),
         (QR, 193, 'ef9f8f2256262bb3a5d60be757b7d5f121a7674007cd0c643241bd02eddacff4'),
-        (HR, 12, '33fe52d415c3808636b80c5f09d1f46db4d8bda83db5522431d55d6b0a07cef0'),
-        (HR, 13, '0a283f9854791e75cd7bbacf0683fcb6d593d0030590a080764364e7aba01ca1'),
-        (HR, 48, '9bd801df0d4a352ef7b9f2444b483d166772bfefe123799e0a1f796ed05af02d'),
-        (HS, 14, '6d05d7fabcfa845e865f043949c06acc3f8b8c0425b9f011a532c3de175523bd'),
-        (HS, 80, '65c667f13da6708e0caf2c4689e46422bb5ebf5453057aa748c68926b082ead9'),
-        (FS, 22, 'b6456f36348497f8be3ed0f2335a177404b23146f3b804f4aec8b631b5b27f86'),
-        (FR, 5, '559cc384b9756d1913d2bd6376504a64f23ab7d054896ad1d59490cdcb546cad'),
+        (HR, 12, '144a00e09d451ab6c3e981e93f73f2d496ee9dd3f4bbe10d14f364722fe77ed8'),
+        (HR, 13, '6797b4d397e6949e22e03e20ca4adef893c470533d58b892688720f74bc2c4b5'),
+        (HR, 48, '8988582f8f10b3092993fc8c42c0115c9f00e92fd788e040a8c3eb77c8a77e12'),
+        (HS, 14, '708e81761ecfde3e23872704ed753814fc84d223126714213f764651c0102916'),
+        (HS, 80, 'ba9decf0a50695e8aee45cbf4b12d2cf8a63129deac7adfdc1d3e2504c1d54a9'),
+        (FS, 22, '3f6820cefda29f66102427533b7e71fc6e3597416f0c11f75f0faeffdf13b140'),
+        (FR, 5, '37ccd471cd5c103a8296d81b3622cb8be124e473a2340579ff92d50b30a07551'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — four preregistration disclosures',
          '86870719ade46a042e6019f89e813580d983963bd814bcd16f4d687198149f2f'),
         (HIST, '## %DATE% — four preregistration disclosures',
          'b24a29e0da4c39169839c4d06bd71c0b270640a329732a69f3c99380cad78c48'),
+        (LEDGER, '## %CXB% — the thirteen page notes of %CXA% are taken off the pages',
+         '1e7aff53b501c33b9f6cd27a6537996993b88561daf51af7afc404ec705d196c'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         'b25a32969b19667c03dcb189707e1e629c84e8a8f762ef3f082442a9eb50b72b'),
     )
-    STATE = 'A'
+    STATE = 'B'
 
     def _fill(self, s):
         return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
