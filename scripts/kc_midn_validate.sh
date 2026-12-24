@@ -52,7 +52,7 @@ else
 fi
 mkdir -p "$WORK"
 
-[ -x "$BIN" ] || { echo "ERROR: $BIN not found/executable (build: gcc -O3 -pthread -fopenmp -march=native -o solve solve.c -lm -lz)" >&2; exit 2; }
+[ -x "$BIN" ] || { echo "ERROR: $BIN not found/executable (build: gcc -O3 -pthread -fopenmp -march=native -DSOURCE_SHA=\"\\\"\$(sha256sum solve.c | cut -d' ' -f1)\\\"\" -o solve solve.c -lm -lz)" >&2; exit 2; }
 
 # 🔴 THE BINARY MUST CORRESPOND TO solve.c. `SOLVE_BIN:-./solve` names a PATH, and being
 # executable is not being current. Added 2026-09-08 after scripts/resume_budget_infinity_gate.sh
@@ -63,9 +63,11 @@ mkdir -p "$WORK"
 # false positive. ERROR (exit 2, the file's existing not-runnable code), never FAIL: an
 # unestablished subject is not a defect, and reporting it as one sends a reader hunting a bug that
 # is not there.
+# Q-1380 (Fable sweep F5): STRICT. A binary that carries no SOURCE_SHA and is merely newer than solve.c
+# (mtime-weak) is not established; the build line printed above passes -DSOURCE_SHA.
 . "$(cd "$(dirname "$0")" && pwd)/lib_binary_currency.sh"
 if [ "${KC_MIDN_ALLOW_STALE-}" != "1" ] && \
-   ! solve_binary_currency "$BIN" "$(cd "$(dirname "$0")/.." && pwd)/solve.c"; then
+   ! solve_binary_currency_strict "$BIN" "$(cd "$(dirname "$0")/.." && pwd)/solve.c"; then
   echo "ERROR: $BINCUR_MSG" >&2
   echo "       (set KC_MIDN_ALLOW_STALE=1 to override, deliberately.)" >&2
   exit 2

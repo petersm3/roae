@@ -49005,3 +49005,47 @@ memory it applies neighbour mutants (each must be reported) and controls (none m
 
 Developed with AI assistance (Claude, Anthropic). Found and worded by Claude Fable 5.2 (`claude-fable-5-2`). Built
 in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-O — five scripts took a solve binary they were handed on its timestamp alone: a binary that carries no source sha and is newer than `solve.c` was accepted as built from it (scripts/atlas_path_portability_gate.sh; scripts/kc_midn_validate.sh; scripts/q908_join_accept.sh; scripts/resume_budget_infinity_gate.sh; scripts/tr12_repro.sh; scripts/pre_push_compile_gate.sh; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2 swept the public shell helpers at commit `6ac67c4a` (finding F5) and gave
+the fix text. Backlog row Q-1380 carried it. No published number, count, canonical sha, verdict or theorem changes.
+
+**What was wrong.** `scripts/lib_binary_currency.sh` decides whether a `solve` binary was built from `solve.c`. A
+binary built with the published build line (documentation/VERIFY.md) embeds `sha256(solve.c)`, and that settles
+it. A binary with no embedded sha that is not older than `solve.c` gets return code 0 with the signal `mtime-weak`.
+The library's header says such a binary is "NOT established". Four scripts called that ladder for a binary they
+were handed, and read only the return code: `atlas_path_portability_gate.sh` (`SOLVE=`), `kc_midn_validate.sh`
+(`SOLVE_BIN=`), `q908_join_accept.sh` (`SOLVE_BIN=`) and `tr12_repro.sh` (`--solve`). A fifth,
+`resume_budget_infinity_gate.sh` (`BIN=`), did not use the library and compared the two timestamps itself. Fable
+built a binary from a `solve.c` with one message changed, with the plain build line. `resume_budget_infinity_gate.sh`
+printed `RESUME_BUDGET_INFINITY=PASS` for it, and `tr12_repro.sh --n9 --solve` printed `TR12_REPRO=PASS`. The other
+source differed only in a message, so no wrong number passed; the run shows the binary's identity was not checked.
+
+**What changed.**
+- The five scripts call `solve_binary_currency_strict`. Only an embedded `sha256(solve.c)` now establishes a binary
+  they are handed. A binary without one ends in the script's ERROR (exit 2), never a FAIL. The overrides
+  (`ATLAS_PORTABILITY_ALLOW_STALE=1`, `KC_MIDN_ALLOW_STALE=1`, `Q908_ALLOW_STALE=1`, `RESUME_BUDGET_ALLOW_STALE=1`,
+  `TR12_REPRO_ALLOW_STALE=1`) stay. A binary a script builds for itself is not checked, as before.
+- The build lines that `kc_midn_validate.sh` and `q908_join_accept.sh` print, and the one in the header of
+  `q908_join_accept.sh`, pass `-DSOURCE_SHA="\"$(sha256sum solve.c | cut -d' ' -f1)\""`, the form VERIFY.md publishes.
+- `pre_push_compile_gate.sh` hands the atlas gate the binary it has just compiled. That build now passes
+  `-DSOURCE_SHA` the same way, so the atlas gate can establish it. The change is on the same line, so no line moves.
+- `tr12_repro_gate.sh` and the pre-push resume leg already build with `-DSOURCE_SHA`, so they are not affected.
+
+**Not changed.** The setup line in documentation/DEVELOPMENT.md builds `solve` without `-DSOURCE_SHA`. A binary built
+by it must be rebuilt with VERIFY.md's line, or the override set, before it is handed to one of these five scripts.
+Three other callers of the library still take the weak reading: `disk_precheck_marker_gate.sh`,
+`selftest_resume_167_gate.sh` and `test_eviction_resume_manifest.sh`. No line cited elsewhere moves.
+
+**Tests.** `TestQ1380StrictBinaryCurrency` is new. For each script it hands in a stub binary that carries no sha
+and is newer than `solve.c`, and needs the ERROR. As controls, a stub that embeds `sha256(solve.c)` passes, and the
+override still works. It also runs the compiler line of `pre_push_compile_gate.sh` and each printed build line,
+with a stand-in `gcc`, and needs `-DSOURCE_SHA="<sha256 of solve.c>"` among the arguments. It fails on the parent
+tree, and 22 neighbour mutants of the fix each make it fail. Two older tests change. The q908 behavioural test still
+runs on a binary built by the setup line: it sets `Q908_ALLOW_STALE=1` only when the library reads that binary as
+`mtime-weak`, and it counts the strict message as a missing binary. A resume-gate test hands the gate a stub, so it
+sets `RESUME_BUDGET_ALLOW_STALE=1`, as the matching atlas-gate test already did.
+
+Developed with AI assistance (Claude, Anthropic). Found, run and given the fix text by Claude Fable 5.2
+(`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

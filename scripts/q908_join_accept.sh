@@ -40,7 +40,7 @@
 # Usage: scripts/q908_join_accept.sh
 #   env: SOLVE_BIN=./solve VERIFY_BIN=./verify Q908_NS="9 10" Q908_WORK=/path
 #        Q908_ALLOW_STALE=1 (deliberately skip the solve binary currency check)
-# Build: gcc -O2 -pthread -fopenmp -o solve solve.c -lm -lz
+# Build: gcc -O2 -pthread -fopenmp -DSOURCE_SHA="\"$(sha256sum solve.c | cut -d' ' -f1)\"" -o solve solve.c -lm -lz
 #        gcc -O2 -Wall -Wextra -o verify verify.c -lz -lpthread -lm
 # Verdict (whole lines): Q908_JOIN_ACCEPT=PASS | FAIL | ERROR
 #   (rc 0 / 1 / 2). ERROR = not runnable (missing or stale binary, build
@@ -70,11 +70,12 @@ error() {
   exit 2
 }
 
-[ -x "$SOLVE" ]  || error "$SOLVE not found/executable (build: gcc -O2 -pthread -fopenmp -o solve solve.c -lm -lz)"
+[ -x "$SOLVE" ]  || error "$SOLVE not found/executable (build: gcc -O2 -pthread -fopenmp -DSOURCE_SHA=\"\\\"\$(sha256sum solve.c | cut -d' ' -f1)\\\"\" -o solve solve.c -lm -lz)"
 [ -x "$VERIFY" ] || error "$VERIFY not found/executable (build: gcc -O2 -Wall -Wextra -o verify verify.c -lz -lpthread -lm)"
 if [ "${Q908_ALLOW_STALE-}" != "1" ]; then
   . "$HERE/lib_binary_currency.sh"
-  solve_binary_currency "$SOLVE" "$HERE/../solve.c" || error "$BINCUR_MSG (set Q908_ALLOW_STALE=1 to override, deliberately)"
+  # Q-1380 (Fable sweep F5): STRICT. A solve that carries no SOURCE_SHA (mtime-weak) is not established.
+  solve_binary_currency_strict "$SOLVE" "$HERE/../solve.c" || error "$BINCUR_MSG (set Q908_ALLOW_STALE=1 to override, deliberately)"
   if [ "$VERIFY" -ot "$HERE/../verify.c" ]; then
     error "$VERIFY is older than verify.c — rebuild it (set Q908_ALLOW_STALE=1 to override, deliberately)"
   fi

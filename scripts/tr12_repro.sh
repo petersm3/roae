@@ -259,7 +259,7 @@ fi
 # by a bare `gcc -O2 ...` with no -DSOURCE_SHA, so it carries no source-sha signal to check.
 if [ "$SOLVE_HANDED_IN" = 1 ] && [ "${TR12_REPRO_ALLOW_STALE-}" != "1" ]; then
     . "$SCRIPT_DIR/lib_binary_currency.sh"
-    if ! solve_binary_currency "$SOLVE" "$REPO_ROOT/solve.c"; then
+    if ! solve_binary_currency_strict "$SOLVE" "$REPO_ROOT/solve.c"; then   # Q-1380 (F5): strict; mtime-weak is not established
         say "ERROR: $BINCUR_MSG"
         say "       (set TR12_REPRO_ALLOW_STALE=1 to override, deliberately.)"
         echo "TR12_REPRO=ERROR" | tee -a "$VERD"

@@ -34,10 +34,11 @@ BIN=${BIN:-./solve}
 #    engine; it is testing the housekeeping.
 #    ERROR, not FAIL: an unestablished subject is not a defect, and reporting it as one
 #    sends a reader hunting a bug that is not there.
-if [ -f solve.c ] && [ solve.c -nt "$BIN" ] && [ "${RESUME_BUDGET_ALLOW_STALE-}" != "1" ]; then
-  echo "   [ERROR] $BIN is OLDER than solve.c — it cannot attest anything about the current"
-  echo "           source. Rebuild, or pass BIN=<path> to a binary you know matches."
-  echo "           (set RESUME_BUDGET_ALLOW_STALE=1 to override, deliberately.)"
+# Q-1380 (Fable sweep F5): the mtime test above this line was replaced by the library's STRICT ladder. The
+# binary must embed sha256(solve.c) (-DSOURCE_SHA); a newer binary with no sha is not established.
+. ./scripts/lib_binary_currency.sh   # cwd is the repo root (the cd above)
+if [ "${RESUME_BUDGET_ALLOW_STALE-}" != "1" ] && ! solve_binary_currency_strict "$BIN" solve.c; then
+  echo "   [ERROR] $BINCUR_MSG"; echo "           (set RESUME_BUDGET_ALLOW_STALE=1 to override, deliberately.)"
   echo "RESUME_BUDGET_INFINITY=ERROR"; exit 2
 fi
 

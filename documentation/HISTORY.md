@@ -14855,3 +14855,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   commands whose output changed, and fails on the parent tree.
 - No canonical sha, count, verdict, exit code or theorem changed. verify.py keeps its line count. `_GATE_STAMP.txt`
   is restamped. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — five scripts check a solve binary they are handed by its source sha, not its timestamp
+
+- **Binary identity (CX-37L-O).** `atlas_path_portability_gate.sh`, `kc_midn_validate.sh`, `q908_join_accept.sh`,
+  `resume_budget_infinity_gate.sh` and `tr12_repro.sh --solve` accepted a handed-in binary with no embedded source
+  sha if it was newer than `solve.c`. They now need the binary to embed `sha256(solve.c)`, as VERIFY.md's build
+  line does, and end in ERROR otherwise. The overrides stay. The build lines two of them print pass `-DSOURCE_SHA`,
+  and `pre_push_compile_gate.sh` builds the binary it hands the atlas gate the same way.
+- **Tests.** `TestQ1380StrictBinaryCurrency` is new; it fails on the parent tree, and 22 neighbour mutants each make
+  it fail. The q908 behavioural test keeps running on a binary built by the setup line.
+- Not done: three other callers still take the weak reading. No line cited elsewhere moves. No canonical sha,
+  count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped. Found and given the fix by Claude Fable 5.2
+  (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+  change.

@@ -35,7 +35,7 @@ def _py_src(name):
 def _q908_error_is_environmental(stdout):
     """True when every ERROR: line q908_join_accept.sh printed is a missing or stale binary (G5a)."""
     errs = [l for l in stdout.splitlines() if l.startswith("ERROR:")]
-    env = re.compile(r"not found/executable|is older than|is OLDER than|carries SOURCE_SHA|no executable binary")
+    env = re.compile(r"not found/executable|is older than|is OLDER than|carries SOURCE_SHA|carries no SOURCE_SHA|no executable binary")  # Q-1380: strict message; one line, as solve.py cites tests.py by line
     return bool(errs) and all(env.search(l) for l in errs)
 
 def _load(name):
@@ -29729,6 +29729,16 @@ class TestQ908PinnedWindowJoin(unittest.TestCase):
         work = tempfile.mkdtemp(prefix="q908_join_")
         try:
             env = dict(os.environ, SOLVE_BIN=sb, VERIFY_BIN=vb, Q908_WORK=work)
+            # Q-1380: the script now refuses a solve that carries no SOURCE_SHA (mtime-weak), and the setup
+            # line in DEVELOPMENT.md builds one. This leg tests the join, not the binary's identity, so it
+            # takes the weak reading it always took -- only when the library calls the binary mtime-weak and
+            # verify is not older than verify.c -- by the override the library documents for such callers.
+            cur = subprocess.run(["bash", "-c", '. scripts/lib_binary_currency.sh; solve_binary_currency "$1" solve.c; '
+                                  'echo "Q908_TEST_SIGNAL=$BINCUR_SIGNAL"', "_", sb], cwd=self.ROOT, capture_output=True,
+                                 text=True, timeout=120)
+            if ("Q908_TEST_SIGNAL=mtime-weak" in cur.stdout.splitlines() and
+                    os.path.getmtime(vb) >= os.path.getmtime(os.path.join(self.ROOT, "verify.c"))):
+                env["Q908_ALLOW_STALE"] = "1"
             r = subprocess.run(["bash", os.path.join(self.ROOT, "scripts", "q908_join_accept.sh")],
                                cwd=self.ROOT, env=env, capture_output=True, text=True)
             lines = set(r.stdout.splitlines())
@@ -37142,6 +37152,7 @@ esac
 
     def test_i_resume_budget_infinity_uncapped_run_must_finish(self):
         g = self._copy_script("scripts/resume_budget_infinity_gate.sh")
+        self._copy_script("scripts/lib_binary_currency.sh")   # Q-1380: the gate sources it
         # capped run: the documented skip line, rc 0. Uncapped run: STUB_MODE.
         binp = self._write(os.path.join(self.tmp, "fake_solve"), r'''#!/usr/bin/env bash
 if [ -n "${SOLVE_PER_SUB_BRANCH_LIMIT:-}" ]; then echo "done (1 completed from checkpoint)"; exit 0; fi
@@ -37154,7 +37165,8 @@ case "$STUB_MODE" in
 esac
 ''')
         for mode in ("crash", "timeout", "pass_rc1", "pass_rc137", "healthy"):
-            rc, out = self._bash('bash "%s"' % g, {"BIN": binp, "STUB_MODE": mode})
+            rc, out = self._bash('bash "%s"' % g, {"BIN": binp, "STUB_MODE": mode,
+                                                   "RESUME_BUDGET_ALLOW_STALE": "1"})   # Q-1380: a stub has no SOURCE_SHA
             if mode == "healthy":
                 self.assertIn("\nRESUME_BUDGET_INFINITY=PASS\n", "\n" + out, out)
             else:
@@ -90763,6 +90775,219 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRSweepF1ToF3StaleSentences
+
+
+class TestQ1380StrictBinaryCurrency(unittest.TestCase):
+    """Q-1380 (CX-37L-O): finding F5 of Claude Fable 5.2's sweep of the public shell helpers (claude-fable-5-2,
+    2026-12-22). Five callers took a handed-in solve binary on its timestamp alone: lib_binary_currency.sh returns
+    0 with signal mtime-weak for a binary that carries no SOURCE_SHA and is not older than solve.c, and its header says that is "NOT
+    established". atlas_path_portability_gate.sh, kc_midn_validate.sh, q908_join_accept.sh and tr12_repro.sh
+    (--solve) called the non-strict ladder; resume_budget_infinity_gate.sh compared timestamps itself. Each now
+    calls solve_binary_currency_strict, so only an embedded sha256(solve.c) establishes the binary; the
+    *_ALLOW_STALE=1 overrides stay. The build lines the two drivers print gain -DSOURCE_SHA (the form VERIFY.md
+    publishes), and pre_push_compile_gate.sh builds the binary it hands the atlas gate with it.
+    Fixture: two stub binaries per gate, written now (so newer than solve.c): PLAIN carries no 64-hex string
+    (mtime-weak; the plant) and TAGGED carries sha256(solve.c) (source-sha; the control). Red on the parent: every
+    plant passes the currency check there. 22 neighbour mutants of the fix, applied outside the suite, each make
+    this class fail."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    LITERAL = '-DSOURCE_SHA="\\"$(sha256sum solve.c | cut -d\' \' -f1)\\""'
+    ATLAS_STUB = ('#!/usr/bin/env bash\ncase "$1" in\n  --kc-scan) printf \'{"atlas": 1}\\n\' > "$4" ;;\n'
+                  '  *) mkdir -p "$2" ;;\nesac\nexit 0\n')
+    RESUME_STUB = ('#!/usr/bin/env bash\nif [ -n "${SOLVE_PER_SUB_BRANCH_LIMIT:-}" ]; then '
+                   'echo "done (1 completed from checkpoint)"; exit 0; fi\necho "done"; exit 0\n')
+    FAIL_STUB = '#!/usr/bin/env bash\nexit 7\n'
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="q1380_")
+        self.addCleanup(shutil.rmtree, self.d, True)
+        with open(os.path.join(self.ROOT, "solve.c"), "rb") as fh:
+            self.sha = hashlib.sha256(fh.read()).hexdigest()
+
+    def _stub(self, name, body, tagged):
+        p = os.path.join(self.d, name)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(body.replace("\n", "\n# %s\n" % self.sha, 1) if tagged else body)
+        os.chmod(p, 0o755)
+        st = os.stat(os.path.join(self.ROOT, "solve.c"))
+        os.utime(p, (st.st_atime + 100, st.st_mtime + 100))
+        return p
+
+    def _run(self, argv, timeout=300, path_prefix=None, **env):
+        e = dict(os.environ, TMPDIR=self.d, **env)
+        if path_prefix:
+            e["PATH"] = path_prefix + os.pathsep + e.get("PATH", "")
+        return subprocess.run(argv, cwd=self.ROOT, env=e, capture_output=True, text=True, timeout=timeout)
+
+    def _signal(self, binp, strict=False):
+        fn = "solve_binary_currency_strict" if strict else "solve_binary_currency"
+        r = self._run(["bash", "-c", '. scripts/lib_binary_currency.sh; %s "$1" solve.c; echo "rc=$? sig=$BINCUR_SIGNAL"' % fn,
+                       "_", binp], timeout=120)
+        return r.stdout.strip().splitlines()[-1]
+
+    def _pair(self, name, body):
+        plain, tagged = self._stub(name + "_plain", body, False), self._stub(name + "_tagged", body, True)
+        # precondition: the plant is exactly the weak case, the control the exact one
+        self.assertEqual(self._signal(plain), "rc=0 sig=mtime-weak", "precondition: PLAIN reads mtime-weak")
+        self.assertEqual(self._signal(plain, strict=True), "rc=1 sig=mtime-weak", "precondition: strict refuses PLAIN")
+        self.assertEqual(self._signal(tagged, strict=True), "rc=0 sig=source-sha", "precondition: TAGGED reads source-sha")
+        return plain, tagged
+
+    @staticmethod
+    def _read(p):
+        with open(p, encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _lines(r):
+        return (r.stdout + r.stderr).splitlines()
+
+    def test_atlas_portability_refuses_a_binary_without_source_sha(self):
+        plain, tagged = self._pair("atlas", self.ATLAS_STUB)
+        g = ["bash", "scripts/atlas_path_portability_gate.sh"]
+        r = self._run(g, SOLVE=plain)
+        self.assertIn("ATLAS_PATH_PORTABLE=ERROR", self._lines(r), r.stdout[-1500:] + r.stderr[-800:])
+        self.assertNotIn("ATLAS_PATH_PORTABLE=PASS", self._lines(r))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("carries no SOURCE_SHA", r.stderr)
+        c = self._run(g, SOLVE=tagged)
+        self.assertIn("ATLAS_PATH_PORTABLE=PASS", self._lines(c), "control: a tagged binary passes: " + c.stdout[-1500:] + c.stderr[-800:])
+        o = self._run(g, SOLVE=plain, ATLAS_PORTABILITY_ALLOW_STALE="1")
+        self.assertIn("ATLAS_PATH_PORTABLE=PASS", self._lines(o), "control: the override still works: " + o.stdout[-1500:])
+
+    def test_resume_budget_refuses_a_binary_without_source_sha(self):
+        plain, tagged = self._pair("resume", self.RESUME_STUB)
+        g = ["bash", "scripts/resume_budget_infinity_gate.sh"]
+        r = self._run(g, BIN=plain)
+        self.assertIn("RESUME_BUDGET_INFINITY=ERROR", self._lines(r), r.stdout[-1500:] + r.stderr[-800:])
+        self.assertNotIn("RESUME_BUDGET_INFINITY=PASS", self._lines(r))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("carries no SOURCE_SHA", r.stdout)
+        c = self._run(g, BIN=tagged)
+        self.assertIn("RESUME_BUDGET_INFINITY=PASS", self._lines(c), "control: a tagged binary passes: " + c.stdout[-1500:] + c.stderr[-800:])
+        o = self._run(g, BIN=plain, RESUME_BUDGET_ALLOW_STALE="1")
+        self.assertIn("RESUME_BUDGET_INFINITY=PASS", self._lines(o), "control: the override still works: " + o.stdout[-1500:])
+
+    def test_kc_midn_refuses_a_binary_without_source_sha(self):
+        plain, tagged = self._pair("kcmidn", self.FAIL_STUB)
+        g = ["bash", "scripts/kc_midn_validate.sh"]
+        kw = dict(KC_MIDN_NS="9", KC_MIDN_WORK=os.path.join(self.d, "w"))
+        r = self._run(g, SOLVE_BIN=plain, **kw)
+        self.assertEqual(r.returncode, 2, r.stdout[-1000:] + r.stderr[-1000:])
+        self.assertIn("carries no SOURCE_SHA", r.stderr)
+        self.assertNotIn("== kc mid-n validation: ns=[", r.stdout, "the driver went on with an unestablished binary")
+        c = self._run(g, SOLVE_BIN=tagged, **kw)
+        self.assertIn("== kc mid-n validation: ns=[", c.stdout, "control: a tagged binary passes the check: " + c.stderr[-800:])
+        self.assertNotIn("carries no SOURCE_SHA", c.stdout + c.stderr)
+        o = self._run(g, SOLVE_BIN=plain, KC_MIDN_ALLOW_STALE="1", **kw)
+        self.assertIn("== kc mid-n validation: ns=[", o.stdout, "control: the override still works: " + o.stderr[-800:])
+
+    def test_q908_refuses_a_binary_without_source_sha(self):
+        plain, tagged = self._pair("q908", self.FAIL_STUB)
+        vb = os.path.join(self.d, "verify")
+        with open(vb, "w", encoding="utf-8") as fh:
+            fh.write("#!/usr/bin/env bash\nexit 7\n")
+        os.chmod(vb, 0o755)
+        st = os.stat(os.path.join(self.ROOT, "verify.c"))
+        os.utime(vb, (st.st_atime + 100, st.st_mtime + 100))
+        g = ["bash", "scripts/q908_join_accept.sh"]
+        kw = dict(VERIFY_BIN=vb, Q908_NS="9", Q908_WORK=os.path.join(self.d, "w"))
+        r = self._run(g, SOLVE_BIN=plain, **kw)
+        errs = [l for l in r.stdout.splitlines() if l.startswith("ERROR:")]
+        self.assertEqual(r.returncode, 2, r.stdout[-1500:])
+        self.assertIn("Q908_JOIN_ACCEPT=ERROR", r.stdout.splitlines())
+        self.assertTrue(errs and "carries no SOURCE_SHA" in errs[0], "the first ERROR is the currency refusal: %r" % errs)
+        self.assertTrue(_q908_error_is_environmental(r.stdout), "the suite's q908 leg reads this as the environment's")
+        c = self._run(g, SOLVE_BIN=tagged, **kw)
+        self.assertNotIn("carries no SOURCE_SHA", c.stdout + c.stderr, "control: a tagged binary passes the check")
+        self.assertNotIn("SOURCE_SHA", " ".join(l for l in c.stdout.splitlines() if l.startswith("ERROR:")))
+        o = self._run(g, SOLVE_BIN=plain, Q908_ALLOW_STALE="1", **kw)
+        self.assertNotIn("carries no SOURCE_SHA", o.stdout + o.stderr, "control: the override still works")
+        self.assertNotIn("SOURCE_SHA", " ".join(l for l in o.stdout.splitlines() if l.startswith("ERROR:")))
+
+    def _tr12_guard(self):
+        with open(os.path.join(self.ROOT, "scripts", "tr12_repro.sh"), encoding="utf-8") as fh:
+            s = fh.read()
+        i = s.index('if [ "$SOLVE_HANDED_IN" = 1 ] && [ "${TR12_REPRO_ALLOW_STALE-}" != "1" ]; then\n')
+        j = s.index("\nfi\n", i) + 4
+        block = s[i:j]
+        self.assertIn("lib_binary_currency.sh", block, "precondition: the guard block was found")
+        return block
+
+    def _tr12(self, binp, handed="1", **env):
+        self.n_verd = getattr(self, "n_verd", 0) + 1
+        verd = os.path.join(self.d, "verd_%d" % self.n_verd)
+        sc = ('say() { printf \'%%s\\n\' "$*"; }\nSOLVE_HANDED_IN=%s; SOLVE=%s; REPO_ROOT=%s; SCRIPT_DIR=%s/scripts; VERD=%s\n'
+              '%secho REACHED\n' % (handed, shlex_quote(binp), shlex_quote(self.ROOT), shlex_quote(self.ROOT),
+                                    shlex_quote(verd), self._tr12_guard()))
+        r = self._run(["bash", "-c", sc], **env)
+        v = self._read(verd) if os.path.exists(verd) else ""
+        return r, v
+
+    def test_tr12_repro_refuses_a_handed_in_binary_without_source_sha(self):
+        plain, tagged = self._pair("tr12", self.FAIL_STUB)
+        r, v = self._tr12(plain)
+        self.assertNotIn("REACHED", r.stdout.splitlines(), "the battery went on with an unestablished --solve binary")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TR12_REPRO=ERROR", v.splitlines(), "the verdict file records the ERROR")
+        self.assertIn("carries no SOURCE_SHA", r.stdout)
+        for b, h, env in ((tagged, "1", {}), (plain, "0", {}), (plain, "1", {"TR12_REPRO_ALLOW_STALE": "1"})):
+            c, cv = self._tr12(b, h, **env)
+            self.assertIn("REACHED", c.stdout.splitlines(), "control %s handed=%s %s: %s" % (os.path.basename(b), h, env, c.stdout))
+            self.assertEqual(cv, "")
+
+    def test_compile_gate_hands_the_atlas_gate_a_tagged_binary(self):
+        with open(os.path.join(self.ROOT, "scripts", "pre_push_compile_gate.sh"), encoding="utf-8") as fh:
+            s = fh.read()
+        i = s.index("if ! gcc -O3 -Wall -Wextra -pthread -fopenmp -march=native ")
+        j = s.index("\nfi\n", i) + 4
+        self.assertIn('-o "$TMP_BIN"', s[i:j], "precondition: this is the build of the binary handed to the atlas gate")
+        self.assertIn('SOLVE="$TMP_BIN" bash "$REPO_ROOT/scripts/atlas_path_portability_gate.sh"', s)
+        sd = os.path.join(self.d, "shim")
+        os.makedirs(sd)
+        log = os.path.join(self.d, "gcc_args")
+        with open(os.path.join(sd, "gcc"), "w", encoding="utf-8") as fh:
+            fh.write('#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > %s\nexit 0\n' % shlex_quote(log))
+        os.chmod(os.path.join(sd, "gcc"), 0o755)
+        sc = "SOLVE_C=%s; TMP_BIN=%s; WARN_LOG=%s\n%secho BUILT\n" % (
+            shlex_quote(os.path.join(self.ROOT, "solve.c")), shlex_quote(os.path.join(self.d, "bin")),
+            shlex_quote(os.path.join(self.d, "warn")), s[i:j])
+        r = self._run(["bash", "-c", sc], path_prefix=sd)
+        self.assertIn("BUILT", r.stdout.splitlines(), r.stdout + r.stderr)
+        args = self._read(log).splitlines()
+        self.assertIn('-DSOURCE_SHA="%s"' % self.sha, args, "the compile gate's build embeds sha256(solve.c): %r" % args)
+
+    def _printed_build(self, out, marker):
+        k = out.index(marker) + len(marker)
+        line = out[k:].split("\n", 1)[0]
+        self.assertTrue(line.endswith(")"), line)
+        return line[:-1]
+
+    def _assert_printed_line_embeds_the_sha(self, cmd):
+        self.assertIn(" " + self.LITERAL + " ", cmd, "the printed build line passes -DSOURCE_SHA as VERIFY.md does: " + cmd)
+        sd = os.path.join(self.d, "shim_p")
+        os.makedirs(sd, exist_ok=True)
+        log = os.path.join(self.d, "gcc_args_p")
+        with open(os.path.join(sd, "gcc"), "w", encoding="utf-8") as fh:
+            fh.write('#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > %s\nexit 0\n' % shlex_quote(log))
+        os.chmod(os.path.join(sd, "gcc"), 0o755)
+        r = self._run(["bash", "-c", cmd], path_prefix=sd)   # pasted as printed, in the repo root
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('-DSOURCE_SHA="%s"' % self.sha, self._read(log).splitlines())
+
+    def test_printed_build_lines_carry_source_sha(self):
+        missing = os.path.join(self.d, "no_such_solve")
+        r = self._run(["bash", "scripts/kc_midn_validate.sh"], SOLVE_BIN=missing, KC_MIDN_NS="9",
+                      KC_MIDN_WORK=os.path.join(self.d, "w1"))
+        self.assertEqual(r.returncode, 2)
+        self._assert_printed_line_embeds_the_sha(self._printed_build(r.stderr, "not found/executable (build: "))
+        r = self._run(["bash", "scripts/q908_join_accept.sh"], SOLVE_BIN=missing, Q908_WORK=os.path.join(self.d, "w2"))
+        self.assertIn("Q908_JOIN_ACCEPT=ERROR", r.stdout.splitlines())
+        self._assert_printed_line_embeds_the_sha(self._printed_build(r.stdout, "not found/executable (build: "))
+        with open(os.path.join(self.ROOT, "scripts", "q908_join_accept.sh"), encoding="utf-8") as fh:
+            self.assertIn("# Build: gcc -O2 -pthread -fopenmp %s -o solve solve.c -lm -lz\n" % self.LITERAL, fh.read())
+# end class TestQ1380StrictBinaryCurrency (Q-1380, CX-37L-O)
 
 
 class TestVerifyPySweepF1ToF12(unittest.TestCase):

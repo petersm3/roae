@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 17 place(s) over all 372 dated sections, 16 of them among the 296 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 17 place(s) over all 373 dated sections, 16 of them among the 297 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -404,6 +404,7 @@
 | 370 | 2026-12-24 | iso | 14811 | [open](HISTORY.md#2026-12-24--classical-opening-and-assume-128-three-sentences-put-back-to-what-the-row-and-the-solver-say-claims_decidedmd-tr-3) 2026-12-24 — "classical opening" and "assume 128": three sentences put back to what the row and the solver say (CLAIMS_DECIDED.md, TR-3) |
 | 371 | 2026-12-24 | iso | 14825 | [open](HISTORY.md#2026-12-24--three-doc-gates-fail-on-planted-defects-they-passed-over) 2026-12-24 — three doc gates fail on planted defects they passed over |
 | 372 | 2026-12-24 | iso | 14841 | [open](HISTORY.md#2026-12-24--verifypy-a-corrected-count-two-printed-lines-and-nine-help-texts-or-comments-brought-into-line-with-the-code-and-the-record) 2026-12-24 — verify.py: a corrected count, two printed lines and nine help texts or comments brought into line with the code and the record |
+| 373 | 2026-12-24 | iso | 14859 | [open](HISTORY.md#2026-12-24--five-scripts-check-a-solve-binary-they-are-handed-by-its-source-sha-not-its-timestamp) 2026-12-24 — five scripts check a solve binary they are handed by its source sha, not its timestamp |
 
 ## Sections with no date in the heading, in file order
 

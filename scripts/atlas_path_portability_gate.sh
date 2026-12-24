@@ -55,7 +55,9 @@ else
   if [ "${ATLAS_PORTABILITY_ALLOW_STALE-}" != "1" ]; then
     . "$(cd "$(dirname "$0")" && pwd)/lib_binary_currency.sh"
     # cwd is the repo root (the cd on the line above SOLVE=), so bare `solve.c` is unambiguous.
-    if ! solve_binary_currency "$SOLVE" solve.c; then
+    # Q-1380 (Fable sweep F5): STRICT. A handed-in binary must embed sha256(solve.c) (-DSOURCE_SHA);
+    # one that carries no sha and is merely newer than solve.c (mtime-weak) is not established.
+    if ! solve_binary_currency_strict "$SOLVE" solve.c; then
       echo "  [ERROR] $BINCUR_MSG" >&2
       echo "          (set ATLAS_PORTABILITY_ALLOW_STALE=1 to override, deliberately.)" >&2
       echo "ATLAS_PATH_PORTABLE=ERROR"; exit 2

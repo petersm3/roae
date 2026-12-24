@@ -66,7 +66,7 @@ TMP_BIN=$(mktemp /tmp/precommit_solve.XXXXXX)
 WARN_LOG=$(mktemp /tmp/precommit_warnings.XXXXXX)
 trap 'rm -f "$TMP_BIN" "$WARN_LOG"' EXIT
 
-if ! gcc -O3 -Wall -Wextra -pthread -fopenmp -march=native "$SOLVE_C" -lm -lz -o "$TMP_BIN" 2> "$WARN_LOG"; then
+if ! gcc -O3 -Wall -Wextra -pthread -fopenmp -march=native -DSOURCE_SHA="\"$(sha256sum "$SOLVE_C" | cut -d' ' -f1)\"" "$SOLVE_C" -lm -lz -o "$TMP_BIN" 2> "$WARN_LOG"; then   # Q-1380: the sha lets the atlas gate below establish $TMP_BIN strictly
     echo "FAIL: solve.c does not compile under -Wall -Wextra"
     cat "$WARN_LOG"
     exit 1
