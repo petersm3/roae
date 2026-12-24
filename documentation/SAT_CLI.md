@@ -960,7 +960,7 @@ traceback after the build.
   code changed), so a re-run's log prints the shipped copy's sha256, not
   this one. The copies of `n12_partition_all.py` and `n12_postcheck.sh`
   that ran also differ from the shipped ones in docstring or comment lines
-  only, and `q424_partition_check.py` is byte-identical. The
+  only. `q424_partition_check.py` differs from the copy that ran only in its input checks: the shipped copy also refuses a malformed header or an unterminated clause with `PARTITION_CHECK=FAIL` where the copy that ran used `assert`, and refuses a results file given without the expected count. On well-formed pieces, called with three arguments as `n12_partition_all.py` calls it, the two give the same result. The
   certificates are not shipped (the largest piece proof is 4.4 GB). Their
   hashes are in the run's ledger files, which are not in this repository.
   The count has been produced by one run on one host.

@@ -7,7 +7,8 @@ parent CNF's models, by SYNTACTIC witnesses only (no solver, no trust in the gen
   3. child_i is byte-for-byte  P's lines + one line "l_i 0", with the header clause count +1,
      and the set {l_i} over the children is exactly the literal set of C.
   4. (optional) results.tsv: every child has a certified verdict, and the certified counts sum to
-     the parent's expected count.
+     the parent's expected count. results.tsv given without the expected count is refused (FAIL).
+Every input check is an explicit FAIL, not an assert, so `python3 -O` cannot skip one.
 
 usage: q424_partition_check.py <parent.cnf> <witness_clause_index_1based> <childdir> [results.tsv expected]
 Prints PARTITION_CHECK=PASS|FAIL as a whole line.
@@ -17,18 +18,24 @@ import sys, os, glob
 def read(p):
     lines = open(p).read().split("\n")
     if lines and lines[-1] == "": lines.pop()
-    hdr = lines[0].split(); assert hdr[:2] == ["p", "cnf"], p
+    hdr = lines[0].split() if lines else []
+    if hdr[:2] != ["p", "cnf"] or len(hdr) < 4 or not hdr[2].isdigit() or not hdr[3].isdigit():
+        fail("header %s: %r" % (p, lines[0] if lines else ""))
     body = lines[1:]
-    assert len(body) == int(hdr[3]), (p, len(body), hdr)
+    if len(body) != int(hdr[3]): fail("clause count %s: %d lines, header %s" % (p, len(body), " ".join(hdr)))
     return int(hdr[2]), body
 
 def clause(line):
-    t = line.split(); assert t[-1] == "0", line
+    t = line.split()
+    if not t or t[-1] != "0": fail("unterminated clause %r" % line)
     return tuple(int(x) for x in t[:-1])
 
 def fail(msg):
     print("PARTITION_FAIL_REASON=" + msg); print("PARTITION_CHECK=FAIL"); sys.exit(1)
 
+if len(sys.argv) not in (4, 6):   # a results.tsv without the expected count was silently not read
+    fail("usage: <parent.cnf> <witness_clause_index_1based> <childdir> [<results.tsv> <expected>]; "
+         "got %d argument(s)" % (len(sys.argv) - 1))
 parent, widx, childdir = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 nv, pbody = read(parent)
 pset = set(clause(l) for l in pbody)
@@ -52,7 +59,7 @@ for f in sorted(glob.glob(os.path.join(childdir, "*.cnf"))):
 if set(seen) != set(C): fail("children cover %d of %d literals" % (len(seen), len(C)))
 print("PARTITION_WITNESS clause#%d k=%d children=%d" % (widx, len(C), len(seen)))
 # 4. certified counts
-if len(sys.argv) > 5:
+if len(sys.argv) == 6:
     res, expected = sys.argv[4], int(sys.argv[5])
     got = {}
     for line in open(res):

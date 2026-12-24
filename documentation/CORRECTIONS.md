@@ -48765,3 +48765,45 @@ for word. Its pins fail on the parent tree.
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-J — three edge inputs gave a silent or misleading result: `viz/visualize.py` drew figures from fewer than two records, `q424_partition_check.py` passed without reading `results.tsv` or under `python3 -O`, and `roae.py` misses and empty keys exited 0 or ran the full report; each is now refused (roae.py; viz/visualize.py; scripts/q424_partition_check.py; tests.py; documentation/ROAE_PY_CLI.md; documentation/SAT_CLI.md; viz/README.md)
+
+**2026-12-22.** **Source.** Findings P2-4, P2-5 and P2-6 of Claude Fable 5.2's correctness review of `roae.py`,
+`example/`, the viz scripts and the Python helpers under `scripts/`, made at `6ac67c4a`. Each was ranked P2: an edge
+input gives a silent or misleading result, and no published number moves.
+
+- **`viz/visualize.py` (P2-4).** A format-v1 file with 0 records, or with 1 record, exited 0, printed
+  `PC1 nan% / PC2 nan% of variance`, and wrote all eight figure files with `nan%` in the axis label. It now
+  prints `ERROR: <file> holds <n> record(s); a 2D projection needs at least 2` on stderr, exits 1 and writes no
+  figure. A file with 2 or more records draws as before. viz/README.md, which lists what the script refuses, says so.
+- **`scripts/q424_partition_check.py` (P2-5).** With `results.tsv` given but the expected count left off, the
+  script never opened `results.tsv` and printed `PARTITION_CHECK=PASS`. It now prints `PARTITION_CHECK=FAIL`
+  for any argument count other than three or five. Its checks on the CNF header, the clause count and the
+  terminating `0` of each clause were `assert` statements, so under `python3 -O` a child whose last line is
+  `1 3` (no `0`, which a DIMACS reader takes as the weaker clause 1 ∨ 3) passed as the unit `1`. Each is now an
+  explicit `PARTITION_CHECK=FAIL` with a reason, plain and under `-O`. On well-formed input, with three or five
+  arguments, the verdicts are unchanged. SAT_CLI.md said the shipped copy is byte-identical to the copy that ran
+  for the n=12 count; it now says the two differ only in these input checks, and that on well-formed pieces,
+  called with three arguments as `n12_partition_all.py` calls it, they give the same result.
+- **`roae.py` (P2-6).** `--lookup 65`, `--lookup abc` and `--compare 1 99` printed their not-found lines and
+  exited 0, while `--explain 0` exits 2 and ROAE_PY_CLI.md's EXIT STATUS table gives 2 for an invalid argument.
+  They now exit 2, after the same lines. `--lookup ""` and `--explain ""` fell through to the full report; both
+  now exit 2 at once (an empty or blank `--lookup` key prints `Expected a hexagram number (1-64) or a
+  trigram-derived label, got an empty key.`). `--order 0` and `--order -1` printed the same wave as `--order 1`;
+  argparse now refuses them, exit 2, as it does a non-positive `--trials`. The EXIT STATUS row for code 2, the
+  `--lookup` row and the `--order` row of ROAE_PY_CLI.md name these cases. A `--lookup` key that matches several
+  labels still lists them and exits 0. `--order 64` and above, which print empty blocks, are unchanged.
+- **Tests.** `TestEdgeInputsRefusedVizQ424Roae` is new (9 tests). It requires the refusal, the exit code and
+  the reason for each case above, under plain `python3` and `python3 -O` for the partition check, no `assert`
+  in that script, and the page sentences; and as controls it requires a 2-record file to draw all eight files,
+  the partition check to pass with three arguments and with the right sum and to fail on a wrong sum, and
+  `roae.py` hits, a multiple-match lookup and `--order 1` and `2` to exit 0. It fails on the parent tree.
+  Fourteen neighbour mutants were each shown to fail it (listed in its docstring).
+- **Line numbers.** `roae.py`, ROAE_PY_CLI.md, SAT_CLI.md and viz/README.md keep their line counts, so no line
+  cited elsewhere moves.
+
+**Not changed.** No canonical sha, count, verdict or theorem. `example/` and the twelve PNGs of `reports/figures/`
+regenerate byte-identical. The published runs of the partition check gave three arguments and well-formed pieces.
+
+Found and measured by Claude Fable 5.2 (`claude-fable-5-2`), whose review gave each fix. Built in a Claude Opus 5.5
+lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

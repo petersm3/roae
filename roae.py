@@ -2091,8 +2091,8 @@ _LOOKUP_KEYS_HINT = ("Accepted keys: a King Wen number (1-64) or a trigram-deriv
 
 def print_lookup(query):
     """Look up a specific hexagram by number or trigram-derived label (see _LOOKUP_KEYS_HINT)."""
-
-
+    if not query.strip():   # an empty key matched every label; it is an invalid argument, exit 2 (ROAE_PY_CLI.md)
+        print("Expected a hexagram number (1-64) or a trigram-derived label, got an empty key."); sys.exit(2)
     # Try to parse as number
     idx = None
     try:
@@ -2117,7 +2117,7 @@ def print_lookup(query):
         else:
             print(f"No hexagram found matching '{query}'.")
             print(_LOOKUP_KEYS_HINT)
-            return
+            sys.exit(2)   # a key that names no hexagram is an invalid argument, as for --explain (ROAE_PY_CLI.md)
 
     b = binary_hexagrams[idx]
     bits = bin(b)[2:].zfill(6)
@@ -2204,11 +2204,11 @@ def print_compare(a_query, b_query):
     if idx_a is None:
         print(f"Could not find hexagram: {a_query}")
         print(_LOOKUP_KEYS_HINT)
-        return
+        sys.exit(2)   # as for --lookup and --explain (ROAE_PY_CLI.md)
     if idx_b is None:
         print(f"Could not find hexagram: {b_query}")
         print(_LOOKUP_KEYS_HINT)
-        return
+        sys.exit(2)   # as for --lookup and --explain (ROAE_PY_CLI.md)
 
     a = binary_hexagrams[idx_a]
     b = binary_hexagrams[idx_b]
@@ -5406,7 +5406,7 @@ def main():
     # Modifiers
     parser.add_argument("--wrap", action="store_true",
                         help="Include 64->1 wrap-around transition in wave")
-    parser.add_argument("--order", type=int, default=1,
+    parser.add_argument("--order", type=_g5b_pos_int, default=1,   # 0 and negatives acted as 1; now exit 2
                         help="Compute Nth order of difference (default: 1)")
     parser.add_argument("--trials", type=_g5b_pos_int, default=100000, action=_TrialsGiven,   # G5b F12-012#7: >= 1, exit 2 otherwise; Q-1163 r2: the action records that it was given
                         help="Number of Monte Carlo trials (default: 100000)")
@@ -5498,7 +5498,7 @@ def main():
             seed=args.seed if args.seed is not None else 20260726,
             json_path=ph_json, ckpt_path=ph_ckpt)
         return
-    if args.lookup:
+    if args.lookup is not None:   # an empty --lookup fell through to the full report
         print_header()
         print_lookup(args.lookup)
         return
@@ -5510,7 +5510,7 @@ def main():
         print_header()
         print_casting()
         return
-    if args.explain:
+    if args.explain is not None:   # an empty --explain fell through to the full report
         print_header()
         print_explain(args.explain)
         return

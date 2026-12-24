@@ -14793,3 +14793,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - **Tests.** `TestDocsSweep4KL1ToPE1` retakes its pins on the lines without the notes, requires that CX-37L-H be named
   nowhere in the eleven pages, and pins the new ledger entry and this section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — three edge inputs are refused instead of passing silently
+
+- **viz/visualize.py (CX-37L-J).** A solutions file with fewer than two records now prints `ERROR:`, exits 1 and writes
+  no figure; it used to draw eight figures labelled `nan% of variance`.
+- **scripts/q424_partition_check.py (CX-37L-J).** `results.tsv` without the expected count is now a FAIL instead of a
+  PASS that never read it, and the input checks are explicit FAILs, so `python3 -O` cannot skip them.
+- **roae.py (CX-37L-J).** `--lookup` and `--compare` misses exit 2 like `--explain`; `--lookup ""` and `--explain ""`
+  exit 2 instead of running the full report; `--order 0` and negatives exit 2. ROAE_PY_CLI.md, SAT_CLI.md and
+  viz/README.md say so.
+- **Tests.** `TestEdgeInputsRefusedVizQ424Roae` is new.
+- No canonical sha, count, verdict or theorem changed; `example/` and `reports/figures/` regenerate byte-identical.
+  `_GATE_STAMP.txt` is restamped, since `tests.py` is a fingerprinted input. Found by Claude Fable 5.2
+  (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

@@ -1164,6 +1164,10 @@ def main():
     except ValueError as e:                     # Q-898: a refused input is a named ERROR and rc 1
         print(f"ERROR: {e}", file=sys.stderr)
         sys.exit(1)
+    if len(solutions) < 2:                      # 0 or 1 record drew eight figures labelled "nan% of variance"
+        print(f"ERROR: {filename} holds {len(solutions)} record(s); a 2D projection needs at least 2",
+              file=sys.stderr)
+        sys.exit(1)
 
     print("Computing features (pair index at each position)...")
     features = compute_features(solutions)

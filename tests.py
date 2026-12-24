@@ -95929,6 +95929,207 @@ class TestCiteFixTR7TR1Siblings(unittest.TestCase):
 
 
 
+class TestEdgeInputsRefusedVizQ424Roae(unittest.TestCase):
+    """CX-37L-J: three edge inputs that gave a silent or misleading result are refused (P2-4, P2-5 and P2-6 of
+    Claude Fable 5.2's correctness review of roae.py, example/, the viz scripts and the scripts/*.py helpers).
+      - viz/visualize.py: a format-v1 file with 0 or 1 record exited 0 and wrote eight figures labelled
+        "nan% of variance". It now prints `ERROR: ... a 2D projection needs at least 2`, exits 1 and writes no
+        figure. Control: a 2-record file still draws all eight files, rc 0.
+      - scripts/q424_partition_check.py: `results.tsv` given without the expected count was never opened and
+        the run printed PARTITION_CHECK=PASS; it is now a FAIL, and so is a wrong argument count. Its input
+        checks were `assert`s, so under `python3 -O` a child whose last line is `1 3` (no `0`), a header whose
+        clause count is wrong, and a header that is not `p cnf` passed; each is now an explicit FAIL, plain and
+        under -O, and the file holds no `assert` statement. Controls: the three-argument run and the five-argument
+        run with the right sum PASS, a wrong sum FAILs, under both modes.
+      - roae.py: `--lookup` and `--compare` misses exited 0 while `--explain` misses exit 2; they now exit 2.
+        `--lookup ""` and `--explain ""` fell through to the full report; both now exit 2 at once. `--order 0` and
+        `--order -1` acted as 1; they are now refused by argparse, exit 2. Controls: hits, a multiple-match
+        `--lookup`, and `--order 1` / `2` exit 0, and `--order 2` prints a different wave from `--order 1`.
+      - the pages that stated the old behaviour (ROAE_PY_CLI.md EXIT STATUS row 2, the --lookup row and the
+        --order row; SAT_CLI.md, which said the shipped q424_partition_check.py is byte-identical to the copy
+        that ran; viz/README.md on what visualize.py refuses) state the new one.
+    RED before: every refusal above returned PASS or rc 0 on the parent tree (the empty --lookup run hits the
+    60 s timeout there, since it starts the full report).
+    Neighbour mutants, each shown failing this class when it was built: visualize `< 2` -> `< 1`, -> `<= 2`,
+    exit 1 -> exit 0, and the check moved below generate_plots; q424 `not in (4, 6)` -> `not in (4, 5, 6)`,
+    `== 6` -> `> 6`, the clause check put back as an assert, the header-count check dropped, the `p cnf` check
+    dropped; roae.py one `sys.exit(2)` of print_compare put back as `return`, the lookup miss put back as
+    `return`, `is not None` -> truthiness for --lookup, the empty-key check dropped, `--order` back to `int`."""
+
+    KW = bytes(i << 2 for i in range(32))
+    SWAP = bytes([1 << 2, 0 << 2] + [i << 2 for i in range(2, 32)])
+    PARENT = "p cnf 3 3\n1 2 0\n-1 -2 0\n3 0\n"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="edgefix_")
+        cls.HERE = os.path.dirname(os.path.abspath(__file__))
+        cls.Q = os.path.join(cls.HERE, "scripts", "q424_partition_check.py")
+        cls.VIZ = os.path.join(cls.HERE, "viz", "visualize.py")
+
+    def _rd(self, rel):
+        with open(os.path.join(self.HERE, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    # ---- viz/visualize.py ------------------------------------------------------------------------------------
+    def _solfile(self, d, records):
+        import struct
+        p = os.path.join(d, "s%d.bin" % len(records))
+        with open(p, "wb") as fh:
+            fh.write(b"ROAE" + struct.pack("<IQ", 1, len(records)) + bytes(16) + b"".join(records))
+        return p
+
+    def _viz(self, records):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        p = self._solfile(d, records)
+        r = subprocess.run([sys.executable, self.VIZ, p], cwd=d, capture_output=True, text=True, timeout=600,
+                           env=dict(os.environ, MPLBACKEND="Agg"))
+        figs = sorted(f for f in os.listdir(d) if f.startswith("viz_"))
+        return r, figs
+
+    def test_visualize_refuses_fewer_than_two_records(self):
+        if importlib.util.find_spec("numpy") is None:
+            self.skipTest("numpy absent: viz/visualize.py needs it")
+        for recs in ([], [self.KW]):
+            r, figs = self._viz(recs)
+            self.assertEqual(r.returncode, 1, (len(recs), r.stdout[-400:], r.stderr[-400:]))
+            self.assertIn("holds %d record(s); a 2D projection needs at least 2" % len(recs), r.stderr)
+            self.assertTrue(any(l.startswith("ERROR: ") for l in r.stderr.splitlines()), r.stderr[-400:])
+            self.assertEqual(figs, [], "a refused input wrote figures")
+            self.assertNotIn("nan%", r.stdout)
+            self.assertNotIn("Done. Generated", r.stdout)
+
+    def test_visualize_two_records_still_draw(self):
+        for mod in ("numpy", "matplotlib"):
+            if importlib.util.find_spec(mod) is None:
+                self.skipTest("%s absent: viz/visualize.py needs it" % mod)
+        r, figs = self._viz([self.KW, self.SWAP])
+        self.assertEqual(r.returncode, 0, r.stderr[-600:])
+        self.assertIn("Done. Generated 8 files", r.stdout)
+        self.assertEqual(len(figs), 8, figs)
+        self.assertIn("Projected 2 solutions to 2D", r.stdout)
+
+    # ---- scripts/q424_partition_check.py ---------------------------------------------------------------------
+    def _q424_case(self, last_a="1 0", parent=None, header_a=None):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        par = parent if parent is not None else self.PARENT
+        with open(os.path.join(d, "P.cnf"), "w") as fh:
+            fh.write(par)
+        os.mkdir(os.path.join(d, "ch"))
+        body = self.PARENT.split("\n", 1)[1]
+        for name, last, hdr in (("a", last_a, header_a), ("b", "2 0", None)):
+            with open(os.path.join(d, "ch", name + ".cnf"), "w") as fh:
+                fh.write((hdr or "p cnf 3 4") + "\n" + body + last + "\n")
+        with open(os.path.join(d, "res.tsv"), "w") as fh:
+            fh.write("SAT\ta\tx\t999\tFULL_PROOF_SUCCESS_COUNT_MATCH\nSAT\tb\tx\t999\tFULL_PROOF_SUCCESS_COUNT_MATCH\n")
+        return d
+
+    def _q424(self, d, extra, opt=False):
+        argv = [sys.executable] + (["-O"] if opt else []) + [self.Q, "P.cnf", "1", "ch"] + extra
+        r = subprocess.run(argv, cwd=d, capture_output=True, text=True, timeout=120)
+        last = (r.stdout.strip().splitlines() or [""])[-1]
+        return r.returncode, last, r.stdout + r.stderr
+
+    def test_q424_results_without_expected_count_fails(self):
+        d = self._q424_case()
+        for opt in (False, True):
+            self.assertEqual(self._q424(d, [], opt)[:2], (0, "PARTITION_CHECK=PASS"))            # precondition
+            self.assertEqual(self._q424(d, ["res.tsv", "1998"], opt)[:2], (0, "PARTITION_CHECK=PASS"))
+            rc, last, out = self._q424(d, ["res.tsv", "2"], opt)
+            self.assertEqual((rc, last), (1, "PARTITION_CHECK=FAIL"), out)
+            self.assertIn("sum 1998 != expected 2", out)
+            rc, last, out = self._q424(d, ["res.tsv"], opt)
+            self.assertEqual((rc, last), (1, "PARTITION_CHECK=FAIL"), out)
+            self.assertIn("PARTITION_FAIL_REASON=usage:", out)
+            rc, last, out = self._q424(d, ["res.tsv", "1998", "extra"], opt)
+            self.assertEqual((rc, last), (1, "PARTITION_CHECK=FAIL"), out)
+        r = subprocess.run([sys.executable, self.Q, "P.cnf", "1"], cwd=d, capture_output=True, text=True,
+                           timeout=120)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout.strip().splitlines()[-1], "PARTITION_CHECK=FAIL")
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_q424_malformed_input_fails_also_under_O(self):
+        cases = (("unterminated clause", self._q424_case(last_a="1 3")),
+                 ("clause count", self._q424_case(header_a="p cnf 3 5")),
+                 ("header", self._q424_case(header_a="p xnf 3 4")),
+                 ("header", self._q424_case(parent="p cnf 3\n1 2 0\n-1 -2 0\n3 0\n")))
+        for why, d in cases:
+            for opt in (False, True):
+                rc, last, out = self._q424(d, [], opt)
+                self.assertEqual((rc, last), (1, "PARTITION_CHECK=FAIL"), (why, opt, out[-500:]))
+                self.assertIn("PARTITION_FAIL_REASON=" + why, out)
+                self.assertNotIn("Traceback", out)
+
+    def test_q424_holds_no_assert(self):
+        import ast
+        tree = ast.parse(self._rd("scripts/q424_partition_check.py"))
+        self.assertEqual([n.lineno for n in ast.walk(tree) if isinstance(n, ast.Assert)], [])
+        self.assertTrue(any(isinstance(n, ast.FunctionDef) and n.name == "fail" for n in tree.body))   # precondition
+
+    # ---- roae.py ---------------------------------------------------------------------------------------------
+    def _roae(self, *args, timeout=60):
+        try:
+            r = subprocess.run([sys.executable, "roae.py"] + list(args), cwd=self.HERE, capture_output=True,
+                               text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            self.fail("roae.py %r ran past %d s (it fell through to the full report)" % (args, timeout))
+        return r
+
+    def test_roae_lookup_and_compare_misses_exit_2(self):
+        for args, line in ((("--lookup", "65"), "No hexagram found matching '65'."),
+                           (("--lookup", "abc"), "No hexagram found matching 'abc'."),
+                           (("--lookup", "Qian"), "No hexagram found matching 'Qian'."),
+                           (("--compare", "1", "99"), "Could not find hexagram: 99"),
+                           (("--compare", "99", "1"), "Could not find hexagram: 99"),
+                           (("--compare", "", "1"), "Could not find hexagram: ")):
+            r = self._roae(*args)
+            self.assertEqual(r.returncode, 2, args)
+            self.assertIn(line, r.stdout, args)
+            self.assertIn("Accepted keys:", r.stdout, args)
+        for args in (("--lookup", "1"), ("--lookup", "Water over Thunder"), ("--lookup", "over"),
+                     ("--compare", "1", "2"), ("--explain", "1")):
+            r = self._roae(*args)
+            self.assertEqual(r.returncode, 0, (args, r.stderr[-300:]))
+        self.assertIn("Multiple matches for 'over':", self._roae("--lookup", "over").stdout)
+
+    def test_roae_empty_keys_exit_2_without_the_report(self):
+        for args in (("--lookup", ""), ("--lookup", " "), ("--explain", "")):
+            r = self._roae(*args)
+            self.assertEqual(r.returncode, 2, args)
+            self.assertNotIn("Monte Carlo", r.stdout, args)
+            self.assertLess(len(r.stdout.splitlines()), 40, args)
+        self.assertIn("got an empty key", self._roae("--lookup", "").stdout)
+
+    def test_roae_order_below_one_exits_2(self):
+        for v in ("0", "-1"):
+            r = self._roae("--wave", "--order=" + v)
+            self.assertEqual(r.returncode, 2, v)
+            self.assertIn("argument --order: must be >= 1", r.stderr)
+            self.assertEqual(r.stdout, "")
+        one, two = self._roae("--wave", "--order", "1"), self._roae("--wave", "--order", "2")
+        self.assertEqual((one.returncode, two.returncode), (0, 0))
+        self.assertNotEqual(one.stdout, two.stdout)
+
+    # ---- pages -----------------------------------------------------------------------------------------------
+    def test_pages_state_the_new_behaviour(self):
+        cli = self._rd("documentation/ROAE_PY_CLI.md")
+        row2 = [l for l in cli.splitlines() if l.startswith("| 2 | Invalid argument or unrecognised flag")]
+        self.assertEqual(len(row2), 1)
+        self.assertIn("non-positive `--trials`, `--order`, `--gs-samples`", row2[0])
+        self.assertIn("`--explain` not an integer in 1–63; a `--lookup` or `--compare` key that names no hexagram,"
+                      " and an empty `--lookup` key;", row2[0])
+        self.assertEqual(cli.count('"No hexagram found" and exit 2.'), 1)
+        self.assertEqual(cli.count("(default: 1; an integer >= 1, else exit 2)"), 1)
+        sat = self._rd("documentation/SAT_CLI.md")
+        self.assertNotIn("`q424_partition_check.py` is byte-identical", sat)
+        self.assertEqual(sat.count("`q424_partition_check.py` differs from the copy that ran only in its input checks"), 1)
+        self.assertEqual(self._rd("viz/README.md").count(
+            "A file that holds fewer than two records prints `ERROR:` and exits 1 as well, and writes no figure"), 1)
+# end class TestEdgeInputsRefusedVizQ424Roae (CX-37L-J)
+
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

@@ -160,7 +160,7 @@ The 29 analysis sections, each invoked by a single flag:
                                 Traditional and translated titles were removed on
                                 2026-08-27 and are NOT accepted: `--lookup Qian`,
                                 `--lookup 乾` and `--lookup Zhun` all report
-                                "No hexagram found".
+                                "No hexagram found" and exit 2.
 --compare A B                   Compare two hexagrams (each by number or
                                 trigram-derived label, on the same terms as --lookup)
 --cast                          Simulate an I Ching reading using the three-coin method
@@ -452,7 +452,7 @@ so U2 artifacts are never clobbered.
 
 ```
 --wrap             Include the 64→1 wrap-around transition in the wave
---order N          Compute Nth-order difference of the wave (default: 1)
+--order N          Compute Nth-order difference of the wave (default: 1; an integer >= 1, else exit 2)
 --trials N         Number of Monte Carlo trials (default: 100,000; an integer >= 1, else exit 2 since 2026-10-22, CX-35V-G). Consumed by
                    --stats and --bootstrap, and (since 2026-11-03, FV2-P D889) by the
                    --html / --markdown exporters when given explicitly and spelled in full, `--trials N` or `--trials=N` — an abbreviation such as `--trial N` is accepted by argparse but does not reach the exporters (without it
@@ -538,7 +538,7 @@ Optional packages enable richer output:
 |---|---|
 | 0 | Success, including a `--self-test` run in which every check passed. |
 | 1 | `--verify` ground-truth failure — including the "could not load solve.py" failure when `--verify` is run from outside the repository directory *(the working-directory clause is stale since 2026-09-02, when the loader became `__file__`-relative; measured 2026-09-21, `--verify` passes from `/tmp`. "Could not load solve.py" now means the sibling file is missing or unreadable, and it still exits 1 — see META FLAGS)* — **and a `--self-test` run with one or more failures**. 🔴 This table said the opposite until 2026-09-07: it claimed a failing self-test still exits 0 and that `--self-test` "cannot be used as a CI gate", instructing readers to parse stdout instead. The code has carried the opposite behaviour and an explicit comment saying so — `roae.py:5475` is `return 1 if print_self_test() else 0`, directly below the comment "exit non-zero when checks fail, so `roae.py --self-test` can gate CI". Measured, not inferred. Use the exit code: `python3 roae.py --self-test` is a valid gate. Recorded as **CX-40**. *(That line number was re-pinned on 2026-09-21, again on 2026-09-25 (Q-791), and twice more the same day (Q-758, after the zero-hit grader helpers were inserted above it, and after the Fable zero-hit ruling widened that grader); the behaviour was re-measured on 2026-09-21 — 49/49 pass, rc 0 — and the line is the one to grep for.)* |
-| 2 | Invalid argument or unrecognised flag — from `argparse` (including a non-positive `--trials`, `--gs-samples`, `--gs-probe`, `--gs-batches` or `--ph-thr-samples`), and from `roae.py`'s own refusals: `--explain` not an integer in 1–63; and, in `--grammar-search` / `--prereg-h1h3`, a negative `--seed`, `--gs-batches` ≥ 10000, `--gs-workers` outside 1–9899 after the 0 → all-cores substitution, or `--gs-json` naming the checkpoint file |
+| 2 | Invalid argument or unrecognised flag — from `argparse` (including a non-positive `--trials`, `--order`, `--gs-samples`, `--gs-probe`, `--gs-batches` or `--ph-thr-samples`), and from `roae.py`'s own refusals: `--explain` not an integer in 1–63; a `--lookup` or `--compare` key that names no hexagram, and an empty `--lookup` key; and, in `--grammar-search` / `--prereg-h1h3`, a negative `--seed`, `--gs-batches` ≥ 10000, `--gs-workers` outside 1–9899 after the 0 → all-cores substitution, or `--gs-json` naming the checkpoint file |
 | 3 | `--prereg-h1h3` cross-check-gate failure (hard stop, no verdicts issued) — the only `sys.exit(3)` in `roae.py` |
 
 ## EXAMPLES
