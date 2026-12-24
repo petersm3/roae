@@ -11,7 +11,7 @@
 **Run 2026-08-03T13:47-13:51Z on a 16-core Standard cloud VM. Seed `20260802`, n=100,
 procs=8, wall 245.5 s.** Driver: `scratchpad/halfb_driver.py` (authored by Fable against the frozen
 pre-registration `PREREG_TWO_CLASS_F11_CALIBRATION.md`). Artifacts retrieved before teardown:
-`scratchpad/HALFB_RESULTS_20260803.json` (82,031 B), `scratchpad/HALFB_CONSOLE_20260803.log`.
+`scratchpad/HALFB_RESULTS_20260803.json` (82,031 B), `scratchpad/HALFB_CONSOLE_20260803.log`. The registration this gate was judged against, `PREREG_TWO_CLASS_F11_CALIBRATION.md`, is not in the project's records; the bar and the rule quoted here are attested, not checkable. ⚠ *(added 2026-12-24, CX-37L-P: this file did not say that the registration it names has no artifact. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P.)*
 
 ## Verdict
 
@@ -77,7 +77,7 @@ they stand as the as-computed record only.)*
 
 ## What must NOT happen
 
-The seed `20260802` was fixed, published and recorded **before** launch. **This run is not to be
+The seed `20260802` was chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run. ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was fixed, published and recorded before launch; it first appears in the public history on 2026-08-04, after both halves had run. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P quotes the old wording.)* **This run is not to be
 re-seeded or re-run.** Re-running until a pass appears would convert a pre-registered test into a
 search, which is precisely the failure mode the pre-registration exists to prevent.
 

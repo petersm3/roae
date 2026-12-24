@@ -97078,6 +97078,411 @@ class TestQ1245GateLows(unittest.TestCase):
 
 
 
+# Neighbour mutants for TestQ1345PreregDisclosure, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R15  each fix's new text put back to its old text, one at a time (R04, P1-2: the new section removed;
+#            R15, F1: the escrow page's amendment-log entry removed)
+#   V01  P1-1's "dated 2026-07-28" written "dated 2026-07-29" on the escrow page; V02 "the run ended on
+#        2026-07-27" written "2026-07-26" in METHODS.md; V03 P1-3's "2026-09-27" written "2026-09-28"; V04 D5's
+#        "2×10⁵ to 2×10⁶" written "2×10⁵ to 2×10⁷"; V05 I2's "< 0.005" written "< 0.05"; V06 the seed's
+#        "2026-08-04" written "2026-08-03" in f11/README.md; V07 "attested, not checkable" written "attested and
+#        checkable" in f11halfb/RESULTS.md
+#   S01  a blank line inserted at the top of PREREGISTRATION_ESCROW.md (every place below moves)
+#   Q01  a line appended at the end of the Q-OY1 / Q-992 README (the new section's line count)
+#   O01  P1-4c's old text appended at the end of f11/RESULTS.md, outside every place; O02 P1-3c's old text
+#        appended at the end of documentation/README.md
+#   N01  one word of the dated note on f11halfb/RESULTS.md line 80 changed; N02 the note on the erratum's
+#        line 5 removed
+#   A01  one word of the escrow page's amendment-log entry changed; A02 that entry moved below the entry after it;
+#        A03 the first entry's id removed from that entry
+#   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one word of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to PREREGISTRATION_ESCROW.md line 20 (outside every pinned
+# window); C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
+# reports/evidence/f11/RESULTS.md.
+class TestQ1345PreregDisclosure(unittest.TestCase):
+    """Q-1345, preregistration disclosure, Fable findings P1-1 to P1-4 (CXA below; state A of two): exact pins
+    for that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline
+    conversion. Before hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so
+    renumbering those three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each line a new text occupies, the sha256 of that line with the one line above and the one line
+        below it, at those line numbers; and the line count of the Q-OY1 / Q-992 README;
+    (2) COUNTS: each new text occurs exactly its number of times in its page (with the thirteen dated notes taken out);
+    (3) ABSENT: each old text occurs in its page only as part of its new text, once the notes are taken out;
+        each note occurs once, on its line;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. The frozen registration files are not read. A later change inside a
+    pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37L-P', 'CX-37L-Q', '2026-12-24'   # renumbered at push time, here and nowhere else in this class
+    ES = 'documentation/PREREGISTRATION_ESCROW.md'
+    RP = 'documentation/ROAE_PY_CLI.md'
+    EC = 'documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md'
+    DR = 'documentation/README.md'
+    ME = 'reports/METHODS.md'
+    QR = 'reports/evidence/qoy1_q992/README.md'
+    HR = 'reports/evidence/f11halfb/README.md'
+    HS = 'reports/evidence/f11halfb/RESULTS.md'
+    FS = 'reports/evidence/f11/RESULTS.md'
+    FR = 'reports/evidence/f11/README.md'
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PAGES = (ES, RP, EC, DR, ME, QR, HR, HS, FS, FR)
+    LINK = {ES: 'CORRECTIONS.md', RP: 'CORRECTIONS.md', EC: 'CORRECTIONS.md', DR: 'CORRECTIONS.md', ME: '../documentation/CORRECTIONS.md', QR: '../../../documentation/CORRECTIONS.md', HR: '../../../documentation/CORRECTIONS.md', HS: '../../../documentation/CORRECTIONS.md', FS: '../../../documentation/CORRECTIONS.md', FR: '../../../documentation/CORRECTIONS.md'}
+    FIXES = (   # (finding, file, old text, new text, number of sites): Fable's text, verbatim (%CXA% %DATE%)
+        ('P1-1a', ES,
+         'freeze-state hash are the same value.',
+         "freeze-state hash are the same value. For `PREREG_H1_H3_TEST_2026_07_26.md`: The private history holds one commit of this file, dated 2026-07-28. That commit also holds the run's report, and the run ended on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze before the run; that the text was fixed before the run is attested only.", 1),
+        ('P1-1b', RP,
+         'inside the frozen file.\n',
+         "inside the frozen file. The private history holds one commit of this file, dated 2026-07-28. That commit also holds the run's report, and the run ended on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze before the run; that the text was fixed before the run is attested only.\n", 1),
+        ('P1-1c', ME,
+         'in [PREREGISTRATION_ESCROW.md](../documentation/PREREGISTRATION_ESCROW.md).',
+         "in [PREREGISTRATION_ESCROW.md](../documentation/PREREGISTRATION_ESCROW.md). The private history holds one commit of that registration file, dated 2026-07-28. That commit also holds the run's report, and the run ended on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze before the run; that the text was fixed before the run is attested only.", 1),
+        ('P1-2', QR,
+         '  compensated and reproduces the archive, as `math.fsum` does; `TOKENS.txt` is unchanged.\n',
+         '  compensated and reproduces the archive, as `math.fsum` does; `TOKENS.txt` is unchanged.\n\n## Deviations and interpretations recorded by the measurement\n\nThe private record of the measurement lists six deviations from the registration, D1 to D6, and four interpretations of rules the registration leaves open, I1 to I4. All ten are listed here; D1 and D4 are also named above. None of them changes either verdict.\n\n- **D1 — instrument pin.** The pin is a staged tree id plus the file sha256s, not a commit (see "The instrument"\n  above). The measurement lane was asked to stage its change, not to commit it. The pin was recorded in §9-A1 and\n  §9-A2 before any run.\n- **D2 — freshness token.** The freshness-check script prints `BINARY_FRESH=YES`. The lane recorded it as the\n  registration\'s `BINARY_FRESH=FRESH`; `gates.txt` holds both, as `BINARY_FRESH_SCRIPT_TOKEN=YES` and\n  `BINARY_FRESH=FRESH`.\n- **D3 — where the result is written.** §8 says every outcome is written to a private assessment file. The lane\n  wrote its result to its own record, as it was asked to, and left the assessment entry to a later step; that\n  entry was written the same day.\n- **D4 — calibration runs.** Before the recorded runs, two estimator runs measured the probe rate: 2×10⁸ probes\n  without C67 and 10⁸ with C67, both with `SOLVE_KNUTH_SCORE=1`, without the Q-OY1/Q-992 scorer, seed 12345. No\n  Q-OY1/Q-992 statistic was computed. They are kept in the private record and are not in this bundle.\n- **D5 — scratch smoke tests.** After King Wen\'s values were filled and before the registered runs, the lane ran the scored estimator at 2×10⁵ probes to check the output format, and ran `analyze.py` on scratch outputs of 2×10⁵ to 2×10⁶ probes to debug its parser. These outputs were deleted, which the registration\'s preserve rule does not allow. No rule, bar or seed changed afterwards.\n- **D6 — the seed of the uniform-64 W reference.** §7.5 allows any seed. The lane chose\n  `sha256("ROAE-QOY1-Q992-2026-10-09/uniform64-W-reference")` ([n0_exact.py](n0_exact.py)).\n- **I1.** Specificity is evaluated only when the CANDIDATE p-level is reached; otherwise it is `NA`.\n- **I2.** `INDEPENDENT_OF_C2_C5` requires both p_two values < 0.005 in the same tail.\n- **I3.** The N1′ 1% band applies to both halves and to the pooled estimate.\n- **I4.** The tail direction is the smaller operative tail.\n\nNone of the four interpretations was decision-relevant. The c8screen amendment cites I1 and I2 as precedent\n([PREREGISTRATION_AMENDMENT_1.md](../c8screen/PREREGISTRATION_AMENDMENT_1.md)).\n', 1),
+        ('P1-3a', EC,
+         '**The frozen registration is not edited.**',
+         '**The published, unfrozen registration is not edited.**', 1),
+        ('P1-3b', EC,
+         'byte-identical to its escrowed revision (sha256',
+         'byte-identical to the revision whose digest the escrow page records in prose (sha256', 1),
+        ('P1-3c', DR,
+         'Dated erratum to the frozen class-A registration, which is not edited',
+         'Dated erratum to the published, unfrozen class-A registration, which is not edited', 1),
+        ('P1-3d', ES,
+         'applied after the seventh and before the freeze.**\n',
+         'applied after the seventh and before the freeze.** The third-party timestamp was not taken. The answers to all three rows were extracted and published between 2026-09-06 and 2026-09-27 with the file unfrozen. The file is therefore a published specification, not a timed pre-registration, and its freeze timing claim is withdrawn.\n', 1),
+        ('P1-4a', HR,
+         'master seed `20260802` **published before launch**, so a\ndisappointing result could not be quietly re-rolled.',
+         'master seed `20260802` chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run, so the\npublic history cannot show that a disappointing result was not quietly re-rolled.', 1),
+        ('P1-4b', HS,
+         'The seed `20260802` was fixed, published and recorded **before** launch.',
+         'The seed `20260802` was chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run.', 1),
+        ('P1-4c', FS,
+         'master seed published before launch, not re-run',
+         'master seed chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run; not re-run', 1),
+        ('P1-4d', FR,
+         'seed published before launch, not re-run',
+         'seed chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run; not re-run', 1),
+        ('P1-4e', HR,
+         'the code that produced them does not.\n',
+         "the code that produced them does not. The registration this gate was judged against, `PREREG_TWO_CLASS_F11_CALIBRATION.md`, is not in the project's records; the bar and the rule quoted here are attested, not checkable.\n", 1),
+        ('P1-4f', HS,
+         '`scratchpad/HALFB_CONSOLE_20260803.log`.\n',
+         "`scratchpad/HALFB_CONSOLE_20260803.log`. The registration this gate was judged against, `PREREG_TWO_CLASS_F11_CALIBRATION.md`, is not in the project's records; the bar and the rule quoted here are attested, not checkable.\n", 1),
+        ('F1', ES,
+         '## Amendment log\n\n',
+         '## Amendment log\n\n### %DATE% — two disclosures added in place; no published value changed\n\n1. §"⚠ One published pre-registration is NOT YET FROZEN, and its digest is here in prose for that reason": three\n   sentences now follow the digest paragraph of `PREREG_CLASSA_QUERY_SET.md`. They say that the third-party\n   timestamp was not taken, that the answers to all three rows were extracted and published between 2026-09-06\n   and 2026-09-27 with the file unfrozen, and that the file\'s freeze timing claim is withdrawn. The older\n   sentences of that section are kept as written. Where they speak of the timestamp as still to come ("When it\n   lands"), read them with the added sentences.\n2. §"The escrowed hash is the file\'s state on 2026-08-22, not necessarily its state at the freeze": three\n   sentences now follow the paragraph on the seven files that have one commit each. They say that the one\n   private commit of `PREREG_H1_H3_TEST_2026_07_26.md` is dated 2026-07-28, that the commit also holds the run\'s\n   report, that the run ended on 2026-07-27, and that a freeze before the run is attested only.\n3. No hash, byte count or date on this page is changed or removed. Backlog Q-1345; found by Claude Fable 5.2;\n   recorded in CORRECTIONS.md %CXA%.\n\n', 1),
+    )
+    FIXES = (lambda F, cxa, date: tuple(tuple(x.replace("%CXA%", cxa).replace("%DATE%", date) if isinstance(x, str)
+                                              else x for x in f) for f in F))(FIXES, CXA, DATE)
+    QR_HEAD = '## Deviations and interpretations recorded by the measurement'
+    QR_LINES = 193   # newline count of the Q-OY1 / Q-992 README
+    NOTES = (   # (finding, file, line, the note with %CXA% and %DATE% for the constants)
+        ('P1-1a', ES, 145,
+         " ⚠ *(added %DATE%, %CXA%: this page said that this file's one commit is its freeze state, and did not say that the commit is dated after the run and holds the run's report. [CORRECTIONS.md](CORRECTIONS.md) %CXA%.)*"),
+        ('P1-1b', RP, 356,
+         " ⚠ *(added %DATE%, %CXA%: this section said the file was frozen on 2026-07-26, and did not say that its one commit is dated after the run and holds the run's report. [CORRECTIONS.md](CORRECTIONS.md) %CXA%.)*"),
+        ('P1-1c', ME, 343,
+         " ⚠ *(added %DATE%, %CXA%: this item gave the spec as frozen 2026-07-26, which is the date the file's name carries. [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA%.)*"),
+        ('P1-2', QR, 170,
+         " ⚠ *(added %DATE%, %CXA%: before this section the bundle named only D1 and D4 of the measurement's six deviations, and none of its four interpretations. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA%.)*"),
+        ('P1-3a', EC, 5,
+         ' ⚠ *(reworded %DATE%, %CXA%: this sentence called the registration frozen and its revision escrowed; the registration was never frozen, and the escrow page gives its digest in prose, not in an escrowed row. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('P1-3c', DR, 72,
+         ' ⚠ *(reworded %DATE%, %CXA%: this called the class-A registration frozen; it was never frozen. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('P1-3d', ES, 86,
+         ' ⚠ *(added %DATE%, %CXA%: this section did not say that the timestamp was never taken, or that the answers were extracted and published with the file unfrozen. [CORRECTIONS.md](CORRECTIONS.md) %CXA%.)*'),
+        ('P1-4a', HR, 13,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the seed was published before launch, so a disappointing result could not be quietly re-rolled; the seed first appears in the public history on 2026-08-04, after both halves had run. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('P1-4e', HR, 48,
+         ' ⚠ *(added %DATE%, %CXA%: this bundle did not say that the registration it names has no artifact. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA%.)*'),
+        ('P1-4f', HS, 14,
+         ' ⚠ *(added %DATE%, %CXA%: this file did not say that the registration it names has no artifact. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA%.)*'),
+        ('P1-4b', HS, 80,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the seed was fixed, published and recorded before launch; it first appears in the public history on 2026-08-04, after both halves had run. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('P1-4c', FS, 22,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the seed was published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        ('P1-4d', FR, 5,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said the seed was published before launch; it first appears in the public history on 2026-08-04. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+    )
+    PLACES = (   # (file, line, sha256 of lines line-1 .. line+1)
+        (ES, 86, '2313a7de91c586f372f524692aec688c0a72e076ba851ffca272026bdb6d673b'),
+        (ES, 145, 'e193b70f7038e53597e6545f7a25e6d4dbd26058858a44f81908b0b5b723c252'),
+        (ES, 317, 'd6f0a5a65a859b8f7b1bafe71a7d860a985950e1561f2aec11c2080bf561d7c4'),
+        (ES, 318, '63f2bf282da0ea198511775959df16ec784f0b74bc8bd13e263a4061fadb0462'),
+        (ES, 319, 'e1cce06c84687680ec8fc4627352780682ddd640b8f20e467ad567b7d80c09a9'),
+        (ES, 320, '5e1a5f8ccdfcce1836c4b62e5d556828254dbc20833eb9f633dde187c2d47765'),
+        (ES, 321, '5d5aa3a61672f1b770d9e7831a83aa87d95fe96a3d9db70c4170a45fc547f624'),
+        (ES, 322, '5519b48f4c8fe2130de36f75205d8f7b976be7b03797e1d06d74f3e4331dd591'),
+        (ES, 323, 'bfe805dce774ff6be43726d645ef469bcb9df0b3865b669dd77bef30c68037a0'),
+        (ES, 324, 'e577f33d4218fc9779fd6dda0f34dd9a3752383a613fec430b845f8d03891126'),
+        (ES, 325, '49de155332b1e2540c476f617092652d06a5faf54ea80b3e03219106fa1db7e7'),
+        (ES, 326, 'c19c7eb70caf10f2be8e99a552b86a8307e96d653800da9c9567e20fee0f15d4'),
+        (ES, 327, '9222deab6dde893d7b3d384c26169350e9d4af256d1790ea0cba3da1082d610f'),
+        (ES, 328, '26b1cf5c57a45f70b0968f66cac55613aebb2bf6ae87533d76da61688c523198'),
+        (ES, 329, 'e984bb31fe7674a93051ebcdd3016814a3115d376ae4d163345e198f0ef6d95b'),
+        (ES, 330, 'e8f3bc853604887994cd494170e9e8bd831de2929480764201a2eac4262a0c23'),
+        (ES, 331, 'c04e4d782a658cc76e05447017a926dabcb5f1f3f511f096d54ef3b3b722e65f'),
+        (ES, 332, '4e2907a1c9306fe3c9646edd72b29eb5b79c67d16d0ad00eb602703e33cb0c3c'),
+        (RP, 356, 'd5f81d9883228f5275e1f585de8f5c3fc003d914078b9b52eef5fc6f564faa3a'),
+        (EC, 3, '2a77fa03af7608a0109b6324a8cdf0e3eee0ca6c70b1fa1a4da6d307e8775c26'),
+        (EC, 4, '16a918e9a8f00d3d2e8f80f0273160fedf0a72d72a6e421c70f4ac4f39a464d5'),
+        (DR, 72, '5acca766649348987b05be246bcaad81a63ae695d39bba4ecd082a041e5c9c7a'),
+        (ME, 343, 'a2f816face5d3b4e1d0a3cffb5daed52ff42448c429dba15b9f2aca8493aea13'),
+        (QR, 166, 'c2a8655a39ccb004769ef611539c467aac88836af7adfdb7c0313732fef99211'),
+        (QR, 167, '29c5ca7d2c1c7d9cf26d4f89bb6ea3034c5d29df73620008fbce2335611a5ef7'),
+        (QR, 168, 'da0964e740037fdc6a75ce29b34c2807550f5e400c884e02018dd8d4cc95d503'),
+        (QR, 169, '15be51005dd2b201bebd42b3fb303e1a754bdc17a64e9ee25053cab6b1be5674'),
+        (QR, 170, 'bedd249234e13fae685b330b0a94dd1487d8094a8c92077b5b26bd09fb248e16'),
+        (QR, 171, '0b5ba588b3536f48f062dd86002f10b0fd2bb87e9147231ed75d9fccd38a71a4'),
+        (QR, 172, 'f7184e3f5170aa7f4ca47000b415e62f32ec87d9fedaa130560ad32752c05f8d'),
+        (QR, 173, 'fff7a75f9b949c04d2289f84a70cefec4e6d227fdbbbfd6bd1c879e474699c26'),
+        (QR, 174, '0552c7115e1d23cbfbcf9e3944beb4d2bcb69d27f2efb9d765195d7eca44f05d'),
+        (QR, 175, '7d0245dedebd77adb7dd89099ae61d2e99718c77524e1dac571140b5282fbd99'),
+        (QR, 176, '4d484369dad819497a991e6cafe8bff994396a9d45518b0df3ee23228aa10e9c'),
+        (QR, 177, '756c93ebb9b8adc62b2ec235490955490cd0e637ce3ce97b03d7add9f9a59ec6'),
+        (QR, 178, '4821fbedd5a35be01fbd8f1c1881d3671b8d35bd601eff9150879df1f1aaa029'),
+        (QR, 179, '2f6bad1fb78505daa8bfc98eddb0b594e044a9a2cda53417e4ae6c3c9ddf8701'),
+        (QR, 180, '2dd0ba91f23ea7b93020ae6e41b1195dfed5c6fd1f24dab9448ee65b784b451e'),
+        (QR, 181, '9d529dc311310a804aac792b3f88726ce480518d59378d5911ef876beace1069'),
+        (QR, 182, '4b8619cc24d7b15ac58bad2de501f45824366ba5f188cc9b38c1797a643549f0'),
+        (QR, 183, '920dde5a3fd064fe9615512adf3c8d8b2cb5759cbff4b47049f35739d54355df'),
+        (QR, 184, '5be9a077ca85bc5d3aaa1fe075b8c9e72e3ad3aa9f3f13c5a7455309bd5e9c00'),
+        (QR, 185, '70def63096b0896d4b52ba1ce40b5c9261a930fe5b6bc7189d9bf83f1f320264'),
+        (QR, 186, 'b28cc4256ed16739c97e2963af3d6a4983d125177be88f9598e0865baadf0cdf'),
+        (QR, 187, '50361483d82dbe117af62a40151385b4447521e2362a4bd03bb68c121e190251'),
+        (QR, 188, '56a94f6bc7b30ca2e79266c4910f0eaf94a9682ff341df4cbf60e33864cc0100'),
+        (QR, 189, '39ba1eec351d4e6b7261da692dab97966e089afe0a7bad078372f6054b338a7b'),
+        (QR, 190, '1d59a424462481af7dfee5368eff9f4abe605330f99cebea006cfd12b349cedf'),
+        (QR, 191, 'db29a9dde87ac5ae5a7aac0a0d6de19a07b37f2ecb84e7ad7bb052e3676fb01b'),
+        (QR, 192, 'ede9c8908f009200ada95c2ee471886e865a578e4881070913227d862e04986a'),
+        (QR, 193, 'ef9f8f2256262bb3a5d60be757b7d5f121a7674007cd0c643241bd02eddacff4'),
+        (HR, 12, '33fe52d415c3808636b80c5f09d1f46db4d8bda83db5522431d55d6b0a07cef0'),
+        (HR, 13, '0a283f9854791e75cd7bbacf0683fcb6d593d0030590a080764364e7aba01ca1'),
+        (HR, 48, '9bd801df0d4a352ef7b9f2444b483d166772bfefe123799e0a1f796ed05af02d'),
+        (HS, 14, '6d05d7fabcfa845e865f043949c06acc3f8b8c0425b9f011a532c3de175523bd'),
+        (HS, 80, '65c667f13da6708e0caf2c4689e46422bb5ebf5453057aa748c68926b082ead9'),
+        (FS, 22, 'b6456f36348497f8be3ed0f2335a177404b23146f3b804f4aec8b631b5b27f86'),
+        (FR, 5, '559cc384b9756d1913d2bd6376504a64f23ab7d054896ad1d59490cdcb546cad'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — four preregistration disclosures',
+         '86870719ade46a042e6019f89e813580d983963bd814bcd16f4d687198149f2f'),
+        (HIST, '## %DATE% — four preregistration disclosures',
+         'b24a29e0da4c39169839c4d06bd71c0b270640a329732a69f3c99380cad78c48'),
+    )
+    STATE = 'A'
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        if tree[self.QR].count("\n") != self.QR_LINES:
+            P.append("LINES %s has %d lines, not %d" % (self.QR, tree[self.QR].count("\n"), self.QR_LINES))
+        pages = {rel: tree[rel] for rel in self.PAGES}
+        flat = " ".join(tree[self.LEDGER].split())
+        recs = [" ".join(self._fill(n).replace("[CORRECTIONS.md](%s)" % self.LINK[r], "[CORRECTIONS.md](CORRECTIONS.md)")
+                         .split()) for _, r, _, n in self.NOTES]
+        for fid, rel, ln, note in self.NOTES:
+            note = self._fill(note)
+            if self.STATE == "A":
+                lines = tree[rel].split("\n")
+                if tree[rel].count(note) != 1 or ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE %s of %s line %d is not there once, on its line" % (fid, rel, ln))
+                pages[rel] = pages[rel].replace(note, "")
+            else:
+                rec = " ".join(note.replace("[CORRECTIONS.md](%s)" % self.LINK[rel],
+                                            "[CORRECTIONS.md](CORRECTIONS.md)").split())
+                if flat.count(rec) != recs.count(rec):   # two notes of the same words are recorded twice
+                    P.append("NOTE %s of %s line %d is not recorded in the ledger as often as it stood" % (fid, rel, ln))
+        for fid, rel, old, new, n in self.FIXES:
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if pages[rel].count(old) != new.count(old) * n:
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        if self.STATE == "B":
+            for rel in self.PAGES:   # once on the escrow page: its amendment-log entry (Fable final read, F1)
+                n = tree[rel].count(self.CXA)
+                if n != (1 if rel == self.ES else 0):
+                    P.append("ABSENT the id %s occurs %d time(s) in %s" % (self.CXA, n, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """Replace the first occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            if fid == "P1-2":
+                def r(t, rel=rel, old=old):
+                    i = t[rel].find("\n" + self.QR_HEAD)
+                    self.assertGreaterEqual(i, 0, "mutant precondition: the new section is not there")
+                    t[rel] = t[rel][:i]
+            else:
+                def r(t, rel=rel, old=old.rstrip("\n"), new=new.rstrip("\n")):
+                    self.assertIn(new, t[rel], "mutant precondition: new text not found in %s" % rel)
+                    t[rel] = t[rel].replace(new, old)
+            M.append(("R%02d" % k, r))
+        M.append(("V01", lambda t: self._rep(t, self.ES, "this file, dated 2026-07-28.", "this file, dated 2026-07-29.")))
+        M.append(("V02", lambda t: self._rep(t, self.ME, "the run ended on 2026-07-27.", "the run ended on 2026-07-26.")))
+        M.append(("V03", lambda t: self._rep(t, self.ES, "and 2026-09-27 with the file", "and 2026-09-28 with the file")))
+        M.append(("V04", lambda t: self._rep(t, self.QR, "2×10⁵ to 2×10⁶ probes", "2×10⁵ to 2×10⁷ probes")))
+        M.append(("V05", lambda t: self._rep(t, self.QR, "values < 0.005 in", "values < 0.05 in")))
+        M.append(("V06", lambda t: self._rep(t, self.FR, "repository on 2026-08-04, after", "repository on 2026-08-03, after")))
+        M.append(("V07", lambda t: self._rep(t, self.HS, "attested, not checkable", "attested and checkable")))
+
+        def s01(t):
+            t[self.ES] = "\n" + t[self.ES]
+        M.append(("S01", s01))
+        M.append(("Q01", lambda t: t.__setitem__(self.QR, t[self.QR] + "- **D7.** A later item.\n")))
+        F = {f[0]: f for f in self.FIXES}
+        M.append(("O01", lambda t: t.__setitem__(self.FS, t[self.FS] + F["P1-4c"][2] + "\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.DR, t[self.DR] + F["P1-3c"][2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.HS, "fixed, published and recorded before launch; it first",
+                                                 "fixed, published and noted before launch; it first")))
+            M.append(("N02", lambda t: self._rep(t, self.EC, self._fill(self.NOTES[4][3]), "")))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.FS, t[self.FS] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "fixed, published and recorded before launch; it first",
+                          "fixed, published and noted before launch; it first", i)
+            M.append(("N02", n02))
+            M.append(("N03", lambda t: t.__setitem__(self.ES, t[self.ES] + "(%s)\n" % self.CXA)))
+
+        def a01(t):
+            self._rep(t, self.ES, "two disclosures added in place; no published value",
+                      "two disclosures added later; no published value")
+        M.append(("A01", a01))
+
+        def a02(t):
+            F1 = [f for f in self.FIXES if f[0] == "F1"][0]
+            entry = F1[3][len(F1[2]):]
+            self.assertIn(entry, t[self.ES], "mutant precondition: the amendment-log entry is not there")
+            s = t[self.ES].replace(entry, "", 1)
+            k = s.find("\n### ", s.find(F1[2]) + len(F1[2]))
+            self.assertGreaterEqual(k, 0, "mutant precondition: no entry after it")
+            t[self.ES] = s[:k + 1] + entry + s[k + 1:]
+        M.append(("A02", a02))
+
+        def a03(t):
+            self._rep(t, self.ES, "recorded in CORRECTIONS.md %s." % self.CXA, "recorded in CORRECTIONS.md.")
+        M.append(("A03", a03))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "2026-07-28T02:49:03Z", "2026-07-28T02:49:04Z", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "the freeze timing claim is withdrawn", "the freeze timing claim is kept", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "**Notes moved to the ledger (", "**Notes moved to a ledger (", i)
+            M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nQ1345_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.ES, 20, lambda l: l + " later")                        # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.FS] = t[self.FS] + "A later line.\n"                               # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestQ1345PreregDisclosure
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

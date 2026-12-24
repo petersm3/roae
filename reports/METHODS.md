@@ -340,7 +340,7 @@ which is what produced every published figure — with the divergence disclosed:
   **(iii) Added 2026-08-30 — a third omission, and unlike (i) and (ii) it does not cancel.** The
   ledger also omits the pre-registered **H1/H3 family**: four predicates T1–T4, shipped as
   `roae.py --prereg-h1h3`, spec frozen 2026-07-26 and escrowed as `PREREG_H1_H3_TEST_2026_07_26.md`
-  in [PREREGISTRATION_ESCROW.md](../documentation/PREREGISTRATION_ESCROW.md). A grep for `H1/H3`
+  in [PREREGISTRATION_ESCROW.md](../documentation/PREREGISTRATION_ESCROW.md). The private history holds one commit of that registration file, dated 2026-07-28. That commit also holds the run's report, and the run ended on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze before the run; that the text was fixed before the run is attested only. ⚠ *(added 2026-12-24, CX-37L-P: this item gave the spec as frozen 2026-07-26, which is the date the file's name carries. [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37L-P.)* A grep for `H1/H3`
   returns **zero** hits in this file and zero in `CRITIQUE.md` §"Observable-selection accounting",
   the itemization of record — so a shipped, pre-registered, escrowed family has no roster ids at all.
   That is what the counting rule below forbids: an observable enters the ledger at **first

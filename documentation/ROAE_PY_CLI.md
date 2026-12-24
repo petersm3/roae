@@ -353,7 +353,7 @@ They are part of the escrowed bytes, so correcting them would change the
 sha above and destroy exactly the property this publication exists to
 create. Read them as of the freeze date, not as of today; the disclosure
 decision is recorded here and in [CORRECTIONS.md](CORRECTIONS.md), never
-inside the frozen file.
+inside the frozen file. The private history holds one commit of this file, dated 2026-07-28. That commit also holds the run's report, and the run ended on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze before the run; that the text was fixed before the run is attested only. ⚠ *(added 2026-12-24, CX-37L-P: this section said the file was frozen on 2026-07-26, and did not say that its one commit is dated after the run and holds the run's report. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-P.)*
 
 Circularity firewall (KW hold-out): the threshold stream (seed+20000+b,
 `--ph-thr-samples` samples) is sampled and the medians med\*(A) /

@@ -9,8 +9,8 @@ confusability gate that the four-class extension faced in [../r11/](../r11/).
 | **A** | does M_corr recover itself? | **PASS 93/100** (2026-08-02) |
 | **B** | does M_tend recover itself? | **FAIL 68/100** (2026-08-03) → **VETO** |
 
-Bar **frozen at 70/100** before the run; master seed `20260802` **published before launch**, so a
-disappointing result could not be quietly re-rolled. It was not re-run and will not be.
+Bar **frozen at 70/100** before the run; master seed `20260802` chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run, so the
+public history cannot show that a disappointing result was not quietly re-rolled. It was not re-run and will not be. ⚠ *(reworded 2026-12-24, CX-37L-P: this said the seed was published before launch, so a disappointing result could not be quietly re-rolled; the seed first appears in the public history on 2026-08-04, after both halves had run. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P quotes the old wording.)*
 
 A nested **n=1000** extension (same seed — the original 100 draws are bit-identical inside it)
 estimates the rate at **0.714, Wilson 95% CI [0.685, 0.741]**, an interval that still straddles the
@@ -45,7 +45,7 @@ Those carry their instruments (`compute_f11_bf.py`, `f11_events.py`) so a third 
 the numbers. **The Half A/B driver does not survive**: it was held in scratch storage on the
 orchestrator, which suffered an out-of-memory failure and forced reboot on 2026-08-04 that cleared
 that storage. The registrations, the frozen bar, the published seed and the per-half results survive;
-the code that produced them does not.
+the code that produced them does not. The registration this gate was judged against, `PREREG_TWO_CLASS_F11_CALIBRATION.md`, is not in the project's records; the bar and the rule quoted here are attested, not checkable. ⚠ *(added 2026-12-24, CX-37L-P: this bundle did not say that the registration it names has no artifact. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P.)*
 
 So the honest status of the veto recorded here is **attested, not reproducible** — one rung below
 the standard the rest of this directory meets. It is recorded rather than hidden because a veto a

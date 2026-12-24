@@ -164,3 +164,30 @@ recorded in [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) (fast-track 
   last digits of one standard error depended on the Python version: Codex measured
   `Q992_N1C67_SE_GE=3.114e-10` on Python 3.10.12 against the archived `2.202e-10`. Python 3.12's `sum` is
   compensated and reproduces the archive, as `math.fsum` does; `TOKENS.txt` is unchanged.
+
+## Deviations and interpretations recorded by the measurement
+
+The private record of the measurement lists six deviations from the registration, D1 to D6, and four interpretations of rules the registration leaves open, I1 to I4. All ten are listed here; D1 and D4 are also named above. None of them changes either verdict. ⚠ *(added 2026-12-24, CX-37L-P: before this section the bundle named only D1 and D4 of the measurement's six deviations, and none of its four interpretations. [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-37L-P.)*
+
+- **D1 — instrument pin.** The pin is a staged tree id plus the file sha256s, not a commit (see "The instrument"
+  above). The measurement lane was asked to stage its change, not to commit it. The pin was recorded in §9-A1 and
+  §9-A2 before any run.
+- **D2 — freshness token.** The freshness-check script prints `BINARY_FRESH=YES`. The lane recorded it as the
+  registration's `BINARY_FRESH=FRESH`; `gates.txt` holds both, as `BINARY_FRESH_SCRIPT_TOKEN=YES` and
+  `BINARY_FRESH=FRESH`.
+- **D3 — where the result is written.** §8 says every outcome is written to a private assessment file. The lane
+  wrote its result to its own record, as it was asked to, and left the assessment entry to a later step; that
+  entry was written the same day.
+- **D4 — calibration runs.** Before the recorded runs, two estimator runs measured the probe rate: 2×10⁸ probes
+  without C67 and 10⁸ with C67, both with `SOLVE_KNUTH_SCORE=1`, without the Q-OY1/Q-992 scorer, seed 12345. No
+  Q-OY1/Q-992 statistic was computed. They are kept in the private record and are not in this bundle.
+- **D5 — scratch smoke tests.** After King Wen's values were filled and before the registered runs, the lane ran the scored estimator at 2×10⁵ probes to check the output format, and ran `analyze.py` on scratch outputs of 2×10⁵ to 2×10⁶ probes to debug its parser. These outputs were deleted, which the registration's preserve rule does not allow. No rule, bar or seed changed afterwards.
+- **D6 — the seed of the uniform-64 W reference.** §7.5 allows any seed. The lane chose
+  `sha256("ROAE-QOY1-Q992-2026-10-09/uniform64-W-reference")` ([n0_exact.py](n0_exact.py)).
+- **I1.** Specificity is evaluated only when the CANDIDATE p-level is reached; otherwise it is `NA`.
+- **I2.** `INDEPENDENT_OF_C2_C5` requires both p_two values < 0.005 in the same tail.
+- **I3.** The N1′ 1% band applies to both halves and to the pooled estimate.
+- **I4.** The tail direction is the smaller operative tail.
+
+None of the four interpretations was decision-relevant. The c8screen amendment cites I1 and I2 as precedent
+([PREREGISTRATION_AMENDMENT_1.md](../c8screen/PREREGISTRATION_AMENDMENT_1.md)).

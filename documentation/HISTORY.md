@@ -14869,3 +14869,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped. Found and given the fix by Claude Fable 5.2
   (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-24 — four preregistration disclosures: the H1/H3 freeze, the Q-OY1 / Q-992 deviations, the unfrozen class-A query set, and the Half A/B registration and seed
+
+- **H1/H3 (CX-37L-P).** The escrow page, ROAE_PY_CLI.md and METHODS.md now say that the private history holds one
+  commit of the registration, dated 2026-07-28, that the commit also holds the run's report, and that a freeze before
+  the run is attested only.
+- **Q-OY1 / Q-992 (CX-37L-P).** The bundle README lists all six recorded deviations and four interpretations of the
+  measurement. D5 is new to the public record: scorer-on smoke runs and a dry run of `analyze.py` before the
+  registered runs, whose outputs were deleted.
+- **Class-A query set (CX-37L-P).** The erratum and the documentation index no longer call the registration frozen.
+  The escrow page says the third-party timestamp was not taken, the answers were extracted and published with the file
+  unfrozen, and the freeze timing claim is withdrawn.
+- **Escrow page amendment log (CX-37L-P).** The escrow page's amendment log has an entry for its two additions.
+- **Half A/B gate (CX-37L-P).** The f11halfb bundle says the registration it was judged against is not in the
+  project's records. Four places no longer say the seed was published before launch: it first appears in this
+  repository on 2026-08-04, after the run.
+- **Tests.** `TestQ1345PreregDisclosure` is new and is exact pins, with in-memory neighbour mutants and controls; it
+  fails on the parent tree.
+- No verdict, canonical sha, count or theorem changed. Findings and the text of each fix by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

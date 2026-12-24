@@ -49049,3 +49049,105 @@ sets `RESUME_BUDGET_ALLOW_STALE=1`, as the matching atlas-gate test already did.
 
 Developed with AI assistance (Claude, Anthropic). Found, run and given the fix text by Claude Fable 5.2
 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-P — four preregistration disclosures: the H1/H3 freeze commit came after its run, the Q-OY1 / Q-992 deviations, the class-A query set was never frozen, and the Half A/B registration and seed (documentation/PREREGISTRATION_ESCROW.md; documentation/ROAE_PY_CLI.md; documentation/ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md; documentation/README.md; reports/METHODS.md; reports/evidence/qoy1_q992/README.md; reports/evidence/f11halfb/README.md; reports/evidence/f11halfb/RESULTS.md; reports/evidence/f11/RESULTS.md; reports/evidence/f11/README.md; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1345. Claude Fable 5.2 (`claude-fable-5-2`) audited the project's
+preregistrations against their reports at commit `25a09fdf`, reading the private history and running the shipped
+analysis scripts (findings P1-1 to P1-4; P2-1 to P2-6 are not changed here). Each public page said more about a
+registration's freeze, or about what was run, than the record supports. Fable gave the text of each fix, and the text
+here is Fable's, word for word: from its audit, and, for the escrow page's amendment-log entry and the changed words
+of f11halfb/README.md lines 12-13, f11/RESULTS.md line 22, f11/README.md line 5 and METHODS.md line 343, from its
+final read of this build. The only words added are the lead-in "For `PREREG_H1_H3_TEST_2026_07_26.md`:" on the escrow
+page and the D1-D4, D6 and I1-I4 items of P1-2, which put the private record in public words. No frozen, digest-pinned
+registration file is edited. Line numbers are those of the parent tree. Each change is made inside its line, so no
+line is added or removed, except the new section at the end of the Q-OY1 / Q-992 bundle README and the dated entry
+under the escrow page's "## Amendment log" heading. Each changed place carries a dated note that points to this entry
+(thirteen notes); the amendment-log entry is itself dated and carries none.
+
+**What was published, and what it says now.**
+- **P1-1. The H1/H3 registration's freeze (PREREGISTRATION_ESCROW.md line 145; ROAE_PY_CLI.md line 356;
+  reports/METHODS.md line 343).** Nothing was taken out. Each place gains the same sentences, after "freeze-state hash
+  are the same value." on the escrow page (with the lead-in "For `PREREG_H1_H3_TEST_2026_07_26.md`:"), after "inside
+  the frozen file." in ROAE_PY_CLI.md, and after the sentence that names the escrow page in METHODS.md: "The private
+  history holds one commit of this file, dated 2026-07-28. That commit also holds the run's report, and the run ended
+  on 2026-07-27. The registration names the commit as its freeze event, so the private record does not show a freeze
+  before the run; that the text was fixed before the run is attested only." In METHODS.md the first of these sentences
+  says "one commit of that registration file", because the sentence after it there uses "this file" for METHODS.md.
+  The registration's own text (`documentation/PREREG_H1_H3_TEST_2026_07_26.md` lines 9-11) names the commit to the
+  private repository as its freeze event. The private history holds one content commit of the file, dated
+  2026-07-28T02:49:03Z; the same commit adds the run's report, which holds the thresholds, both histograms and the
+  failed cross-check gate. The report file was last written 2026-07-27 02:11:37 UTC, and the run's two wall-clock
+  times put its start near 2026-07-26 22:15 UTC. The pages gave the file as frozen on 2026-07-26 (ROAE_PY_CLI.md lines
+  308 and 351; METHODS.md line 342) and disclosed only that the first commit came after the date in the file's name.
+  Whether the text existed, unchanged, before the run cannot be shown from git. No verdict was issued: the run stopped
+  at its validity gate, as the registration's §8 prescribes.
+- **P1-2. The Q-OY1 / Q-992 deviations (reports/evidence/qoy1_q992/README.md, a new section at the end of the file).**
+  The bundle named deviations D1 and D4 of the measurement by number and no other. The private record of the
+  measurement lists six deviations, D1 to D6, and four interpretations, I1 to I4. The new section "Deviations and
+  interpretations recorded by the measurement" lists all ten in public words. D5 reads, in Fable's words: "After King
+  Wen's values were filled and before the registered runs, the lane ran the scored estimator at 2×10⁵ probes to check
+  the output format, and ran `analyze.py` on scratch outputs of 2×10⁵ to 2×10⁶ probes to debug its parser. These
+  outputs were deleted, which the registration's preserve rule does not allow. No rule, bar or seed changed
+  afterwards." The private verdict review called D5 an unregistered preview of about 360 N1 leaves, and noted that the
+  registration's preserve rule says archive, not delete. The c8screen amendment (`PREREGISTRATION_AMENDMENT_1.md`
+  lines 107 and 189) already cited I1 and I2 as precedent, so a reader could see that they exist and could not read
+  them. Both verdicts stay UNINFORMATIVE; the seeds, bars and rules were frozen before the smoke runs.
+- **P1-3. The class-A query set (ERRATA_PREREG_CLASSA_QUERY_SET_2026_11_01.md lines 3-4; README.md line 72;
+  PREREGISTRATION_ESCROW.md line 86).** Erratum line 3 was: "**The frozen registration is not edited.**" Now: "**The
+  published, unfrozen registration is not edited.**" Erratum line 4 was: "byte-identical to its escrowed revision
+  (sha256" Now: "byte-identical to the revision whose digest the escrow page records in prose (sha256" README.md line
+  72 was: "Dated erratum to the frozen class-A registration, which is not edited" Now: "Dated erratum to the
+  published, unfrozen class-A registration, which is not edited" On the escrow page, after "applied after the seventh
+  and before the freeze.**", the sentences: "The third-party timestamp was not taken. The answers to all three rows
+  were extracted and published between 2026-09-06 and 2026-09-27 with the file unfrozen. The file is therefore a
+  published specification, not a timed pre-registration, and its freeze timing claim is withdrawn." The registration
+  (`PREREG_CLASSA_QUERY_SET.md` lines 3-8 and 25) makes a third-party timestamp its freeze and orders the cheap route
+  to XA-a after that snapshot. No timestamp is recorded, and the private repository holds no timestamp file. The file
+  was published 2026-09-06; the n=31 atlas was published 2026-09-23 and King Wen's n=31 profile 2026-09-27, and
+  `reports/tr12/xa_verdict.md` carries XA-a and XA-b. The escrow page, README.md line 71 and CRITIQUE.md line 817
+  already said "not frozen"; the erratum and README.md line 72 said "frozen". The registered gates were reported and
+  pass, and the three rows register no test, so no verdict exists to change.
+- **P1-4. The Half A/B gate (reports/evidence/f11halfb/README.md lines 12 and 48, RESULTS.md lines 14 and 80;
+  reports/evidence/f11/RESULTS.md line 22, README.md line 5).** f11halfb/README.md lines 12-13 were: "master seed
+  `20260802` **published before launch**, so a disappointing result could not be quietly re-rolled." Now: "master seed
+  `20260802` chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after
+  the run, so the public history cannot show that a disappointing result was not quietly re-rolled."
+  f11halfb/RESULTS.md line 80 was: "The seed `20260802` was fixed, published and recorded **before** launch." Now:
+  "The seed `20260802` was chosen and recorded before launch (attested); it first appears in this repository on
+  2026-08-04, after the run." f11/RESULTS.md line 22 was: "master seed published before launch, not re-run" Now:
+  "master seed chosen and recorded before launch (attested); it first appears in this repository on 2026-08-04, after
+  the run; not re-run" f11/README.md line 5 was: "seed published before launch, not re-run" Now: "seed chosen and
+  recorded before launch (attested); it first appears in this repository on 2026-08-04, after the run; not re-run"
+  After f11halfb/README.md line 48 and f11halfb/RESULTS.md line 14, the sentence: "The registration this gate was
+  judged against, `PREREG_TWO_CLASS_F11_CALIBRATION.md`, is not in the project's records; the bar and the rule quoted
+  here are attested, not checkable." No commit of the private repository ever added a file of that name, and the
+  escrow page already said that the citation is unresolved; the quoted rule text exists privately only in the Half B
+  results note. At the last public commit before the Half B launch (2026-08-03 05:05:48 UTC; launch 13:47 UTC) the
+  seed's digits appear only as two unrelated literals; it first appears as the Half A/B seed on 2026-08-04 02:51 UTC,
+  after both halves had run. RESULTS.md line 96 already said the registration did not specify the seed. The 70/100 bar
+  agrees with the four-class gate's bar, and the veto runs against the project's own claim.
+- **The escrow page's amendment log (PREREGISTRATION_ESCROW.md, a new entry directly under "## Amendment log", which
+  is line 317).** The page's own boxed rule says every change to it is dated and itemized at the foot of the page. The
+  two additions above (P1-3 at line 86, P1-1 at line 145) are itemized there in a new entry, "2026-12-24 — two
+  disclosures added in place; no published value changed", in Fable's words. It stays on the page when the notes are
+  taken off, and it moves the lines below it down by 15: the page's lines that older entries of this ledger cite as
+  PREREGISTRATION_ESCROW.md:403 and :406 are now lines 418 and 421.
+
+**Seen and not changed.** f11halfb/README.md line 47 and RESULTS.md line 5 still say that "the registrations" survive;
+the sentence added after each says that the one the gate was judged against has no artifact. The escrow page's older
+sentences on the class-A file (lines 112-116: 'The digest above will change', 'When it lands, the file gets a real
+escrowed row') are kept as written; the added sentences and the page's amendment log say how to read them. TR-2's
+revision row v1.25 (reports/TR2_THE_RULES_CONFLICT.md line 886) still says 'master seed `20260802` published before
+launch'. Revision rows are not edited. Backlog Q-1383. The frozen files' own words are not edited. Six lesser findings
+(P2-1 to P2-6: the Half B extension's 2x2 table, a changed private registration, the decoy criterion, two c8screen
+PASS-line counts, two later `analyze.py` gates, and the F11 public copy's hunks) are left for later work.
+
+**Tests.** `TestQ1345PreregDisclosure` is new and is exact pins: each changed line with the line above and below it,
+the count of each new text, the old texts that must be nowhere in their pages, each dated note on its line, the new
+section's line count, and the sha256 of this entry and of its HISTORY.md section. It lists its in-memory neighbour
+mutants and controls, and it fails on the parent tree. It does not check that any sentence is true.
+
+No canonical sha, count, estimate, verdict or theorem changed. Findings and the text of each fix by Claude Fable 5.2
+(`claude-fable-5-2`); built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed with AI assistance (Claude,
+Anthropic).
