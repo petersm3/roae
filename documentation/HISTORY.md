@@ -15095,3 +15095,20 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed in any of the fourteen edited files. No theorem, proof, canonical sha, count or verdict
   changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-22 — the marker inventory: two markers on one line, one way of counting lines, and a self-test of its own
+
+- **Two markers on one line (Q-1295).** When two markers of the same kind stood on one line,
+  `scripts/correction_marker_inventory.sh` kept the first one's end line, so a later marker that ran on was tied
+  as if it ended early. The row now ends where the longest of them ends, and reads unclosed when any is.
+- **Lines and names as the gates read them (Q-1297).** The inventory reads files and gate logs with no
+  newline translation, as the gates count lines by LF; a carriage return in an inventoried file is an ERROR. A
+  name such as `./A.md` is resolved against every tracked `.md` file, and a tracked path with a space or another
+  character the gate-line patterns cannot read is an ERROR.
+- **Its self-test (Q-1314, Q-1316 sibling).** `--selftest` no longer reads the caller's git configuration or
+  repository selectors, and adds its fixture files with `-f`.
+- **Tests.** 26 new known answers in the self-test (16 fail on the old code); `TestQ1316MarkerInventorySelftest`
+  is new. The regenerated marker inventory is byte-identical: no published row changed.
+- No canonical sha, count, verdict or theorem changed. Ruled and written by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in a Claude Opus 5.5 lane (claude-opus-5-5). Found by OpenAI Codex (gpt-6.3-astra), which has not
+  reviewed this change as built.

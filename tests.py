@@ -90286,6 +90286,104 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
 # end class TestQ1318FreshMachineDocs (Q-1318, CX-37I-F)
 
 
+class _Q1316CallerGit(object):
+    """Q-1316 / Q-1314 (ruled by Fable claude-fable-5-2, 2026-12-22): helpers for the classes that run a
+    self-test under a caller's own git. A child environment with one planted git setting, and the precondition
+    that the plant bites plain git (a plant that cannot bite proves nothing). Not a test class itself."""
+    # names that select a repository, carry configuration or change bash start-up; none reaches the child unless a
+    # test sets it
+    DROP = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_CEILING_DIRECTORIES", "GIT_CONFIG",
+            "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_TEMPLATE_DIR",
+            "GIT_COMMITTER_DATE", "GIT_AUTHOR_DATE", "XDG_CONFIG_HOME", "BASH_ENV", "ENV")
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    @staticmethod
+    def _w(path, text, mode=None):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        if mode is not None:
+            os.chmod(path, mode)
+        return path
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory(prefix="q1316_")
+        self.addCleanup(self._td.cleanup)
+        self.d = d = self._td.name
+        os.makedirs(os.path.join(d, "hooks")); os.makedirs(os.path.join(d, "xdg", "git"))
+        self._w(os.path.join(d, "ign"), "*.md\n*.c\n"); self._w(os.path.join(d, "attr"), "*.md -diff\n")
+        self._w(os.path.join(d, "hooks", "pre-commit"), "#!/bin/sh\nexit 1\n", 0o755)
+        self._w(os.path.join(d, "xdg", "git", "ignore"), "*.md\n*.c\n")
+        self._w(os.path.join(d, "xdg", "git", "attributes"), "*.md -diff\n")
+        self._w(os.path.join(d, "empty.cfg"), "")
+        self._w(os.path.join(d, "hostile.cfg"),
+                "[core]\n\texcludesFile = %s\n\thooksPath = %s\n\tattributesFile = %s\n"
+                "[commit]\n\tgpgSign = true\n[gpg]\n\tprogram = /bin/false\n[color]\n\tui = always\n"
+                "[diff]\n\tinterHunkContext = 5\n\torderFile = %s\n\talgorithm = histogram\n\tindentHeuristic = false\n"
+                % (os.path.join(d, "ign"), os.path.join(d, "hooks"), os.path.join(d, "attr"),
+                   os.path.join(d, "no-such-order-file")))
+
+    def _env(self, **kw):
+        e = {k: v for k, v in os.environ.items()
+             if k not in self.DROP and not k.startswith(("BASH_FUNC_", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))}
+        e.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.path.join(self.d, "empty.cfg"),
+                 XDG_CONFIG_HOME=os.path.join(self.d, "no-xdg"), ROAE_HEAVY_LOCK=os.path.join(self.d, "heavy.lock"))
+        e.update(kw)
+        return e
+
+    def _selftest(self, script, env, timeout=900):
+        return subprocess.run(["bash", script, "--selftest"], cwd=self.ROOT, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, timeout=timeout)
+
+    def _git(self, args, env, cwd):
+        return subprocess.run(["git"] + args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True)
+
+    def _plain_git_is_stopped(self, env):
+        """In a fresh repository under env: 'ignored' when plain `git add -A` leaves a.md out, 'commit-failed' when a
+        commit fails, None when nothing stops git."""
+        r = os.path.join(self.d, "probe_%d" % len(os.listdir(self.d))); os.makedirs(r)
+        self.assertEqual(self._git(["init", "-q"], env, r).returncode, 0)
+        self._w(os.path.join(r, "a.md"), "x\n")
+        self._git(["add", "-A"], env, r)
+        if "a.md" not in self._git(["ls-files"], env, r).stdout.split():
+            return "ignored"
+        c = self._git(["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "commit", "-q", "-m", "x"], env, r)
+        return "commit-failed" if c.returncode != 0 else None
+
+    def _green(self, r, token):
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:])
+        name = token.split("=")[0] + "="
+        self.assertEqual([l for l in r.stdout.split("\n") if l.startswith(name)][-1:], [token], r.stdout[-3000:])
+        self.assertNotIn("\n  [gate] ", r.stdout)
+        self.assertNotIn("\n  [FAIL] ", r.stdout)
+
+    def _sentinels(self):
+        return {k: os.path.join(self.d, "sentinel_" + k.lower()) for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+# end class _Q1316CallerGit (Q-1316)
+
+
+class TestQ1316MarkerInventorySelftest(_Q1316CallerGit, unittest.TestCase):
+    """The same two hazards in `correction_marker_inventory.sh --selftest`: under ignore rules holding *.md its
+    `git add` failed and it ended in a traceback; with GIT_DIR set, `git init` made a repository there."""
+    CMI, TOKEN = "scripts/correction_marker_inventory.sh", "CORRECTION_MARKER_INVENTORY_SELFTEST=PASS"
+
+    def test_marker_inventory_selftest_under_caller_git(self):
+        self._green(self._selftest(self.CMI, self._env(), 300), self.TOKEN)
+        e = self._env(XDG_CONFIG_HOME=os.path.join(self.d, "xdg"))
+        self.assertEqual(self._plain_git_is_stopped(e), "ignored")
+        self._green(self._selftest(self.CMI, e, 300), self.TOKEN)
+        e = self._env(GIT_CONFIG_GLOBAL=os.path.join(self.d, "hostile.cfg"))
+        if self._git(["config", "--global", "--get", "color.ui"], e, self.d).stdout.strip() == "always":
+            self.assertEqual(self._plain_git_is_stopped(e), "ignored")
+            self._green(self._selftest(self.CMI, e, 300), self.TOKEN)
+        s = self._sentinels()
+        self._green(self._selftest(self.CMI, self._env(**s), 300), self.TOKEN)
+        self.assertEqual([p for p in s.values() if os.path.exists(p)], [])
+# end class TestQ1316MarkerInventorySelftest (Q-1295, Q-1297, Q-1316)
+
+
 # Neighbour mutants for TestBatchQ1341D919LadderRightsPointer, listed before the class.
 # Each is applied in memory to the text of the three files and must be reported by _problems; the controls must not be.
 #   R01  the old three lines put back in place of the one sentence (the change reverted)

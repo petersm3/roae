@@ -1625,10 +1625,34 @@ def md_files():
         print('CORRECTION_MARKER_INVENTORY=ERROR cannot list the markdown files (git: %s)'
               % (err.decode('utf-8', 'replace').strip().split('\n')[0] or e), file=sys.stderr)
         sys.exit(2)
-    return sorted(f for f in out.decode().split('\0') if f and not EXCLUDE.search(f))
+    # surrogateescape: a path that is not UTF-8 reaches the ERROR below, not a traceback
+    fs = sorted(f for f in out.decode('utf-8', 'surrogateescape').split('\0') if f and not EXCLUDE.search(f))
+    # Q-1297: attribute() reads a file name back out of a gate's output line with the patterns CITE, CITE2, MDPATH,
+    # ARROW and SECREF, which know the characters below and no others. A tracked name with a space (or any other
+    # character) was cut at it, and the rest read as ANOTHER file: `my doc.md` was attributed to `doc.md`.
+    odd = [f for f in fs if not re.fullmatch(r'[A-Za-z0-9_./-]+\.md', f)]
+    if odd:
+        print('CORRECTION_MARKER_INVENTORY=ERROR a tracked markdown path holds a character outside [A-Za-z0-9_./-] '
+              '(%r): a gate line that names it cannot be read back' % odd[0], file=sys.stderr)
+        sys.exit(2)
+    return fs
 
 def lsha(s):
     return hashlib.sha256(s.encode()).hexdigest()[:12]
+
+def read_lf(p):
+    """Q-1297: the text of an inventoried file, with no newline translation. The citation gate and the doc gates
+    count lines by LF. Python's default text mode also ends a line at a lone carriage return, so one CR moved every
+    later line number of this inventory by one against the gates it attributes, and ablate() wrote the CR back as
+    LF, which changed the file being measured. A carriage return (lone or in CRLF) is an ERROR: .gitattributes
+    pins the work tree to LF, so a file that holds one is not the published file."""
+    with open(p, encoding='utf-8', newline='') as fh: text = fh.read()
+    if '\r' in text:
+        print('CORRECTION_MARKER_INVENTORY=ERROR carriage return in %s (line %d): this inventory counts lines by LF, '
+              'as the gates do; check the file out with LF line endings' % (p, text.count('\n', 0, text.index('\r')) + 1),
+              file=sys.stderr)
+        sys.exit(2)
+    return text
 
 def match_bracket(text, i, op='[', cl=']'):
     """index just past the `cl` matching the `op` at i, bounded by the paragraph (blank line)."""
@@ -1696,7 +1720,7 @@ def blocks(lines):
 def inventory():
     rows = []
     for f in md_files():
-        try: text = open(f, encoding='utf-8').read()
+        try: text = read_lf(f)
         except (OSError, UnicodeDecodeError) as e:
             # FV2-G3a (Codex gpt-6-astra F06-002#8): an unreadable or undecodable file is not a smaller corpus
             print('CORRECTION_MARKER_INVENTORY=ERROR unreadable %s: %s' % (f, e), file=sys.stderr); sys.exit(2)
@@ -1706,10 +1730,21 @@ def inventory():
             ln = line_of(text, tp)          # the line the TOKEN sits on (a decoration may start earlier)
             el = line_of(text, e - 1) if e > tp else ln
             key = (ln, kind, tok)
-            if key in seen: continue
-            seen[key] = 1
-            rows.append(dict(file=f, line=ln, end=el, kind=kind, token=tok, closed=closed,
-                             b=b, e=e, sha=lsha(lines[ln-1])))
+            if key in seen:
+                # Q-1295: a second marker with the same kind and token on the line shares the row. The row used to
+                # keep the FIRST span's end, so a later marker that ran on to further lines was tied by line as
+                # if it ended where the first did. The row now ends where the longest of them ends, and reads
+                # unclosed when any of them is. In attribute() the rule stays "the marker whose block holds the
+                # cited line, else every marker of the file" (`near or ms`): a row that ends where its marker ends
+                # gives the first branch its true answer, and the `(file)` tags that this removes were the fallback.
+                r0 = seen[key]
+                if el > r0['end']: r0['end'] = el
+                if e > r0['e']: r0['e'] = e
+                r0['closed'] = r0['closed'] and closed
+                continue
+            seen[key] = dict(file=f, line=ln, end=el, kind=kind, token=tok, closed=closed,
+                             b=b, e=e, sha=lsha(lines[ln-1]))
+            rows.append(seen[key])
     return rows
 
 def ablate(root):
@@ -1717,7 +1752,7 @@ def ablate(root):
     n = 0
     for f in md_files():
         p = os.path.join(root, f)
-        text = open(p, encoding='utf-8').read()
+        text = read_lf(p)
         cut = [(b, e) for (b, e, kind, tok, closed, tp) in spans(text) if kind in ('marker', 'narration') and e > b]
         if not cut: continue
         out = []; last = 0
@@ -1728,14 +1763,16 @@ def ablate(root):
         out.append(text[last:])
         new = ''.join(out)
         if new.count('\n') != text.count('\n'): raise SystemExit(f'correction_marker_inventory: blanking changed the line count of {f} (line citations would shift)')
-        open(p, 'w', encoding='utf-8').write(new); n += len(cut)
+        with open(p, 'w', encoding='utf-8', newline='') as fh: fh.write(new)   # Q-1297: no newline translation
+        n += len(cut)
     return n
 
 VERDICT_SEC = '(doc-gates verdict)'
 def sections(path):
     """[(section header, line)] for a gate log; header = the last `== … ==` line above."""
     res = []; cur = '(preamble)'
-    for l in open(path, encoding='utf-8', errors='replace').read().split('\n'):
+    # Q-1297 (Codex Q1297-R1-2): newline='' -- a carriage return inside a gate's output line is not a line end
+    for l in open(path, encoding='utf-8', errors='replace', newline='').read().split('\n'):
         if re.match(r'^== .* ==$', l):
             cur = l.strip()
         elif l.startswith('DOC GATES: '):
@@ -1815,13 +1852,21 @@ def attribute(base, abl):
     for r in rows: by.setdefault(r['file'], []).append(r)
     blk = {}; src = {}
     changed = {}; attributed = {}; anyedit = set(); pop = set()
+    allmd = set(md_files())
     def resolve(f):
-        if f in by: return f
-        g = [k for k in by if k.endswith('/' + f)]
-        return g[0] if len(g) == 1 else None
+        # Q-1297 (Codex gpt-6.3-astra, Q1297-R1-1): the name is resolved against EVERY tracked .md first, as the
+        # citation gate resolves it (one leading `./` dropped; an exact path, else the one path that ends in
+        # `/<name>`), and only then asked for rows. Resolved against the files with rows alone, `X.md` naming a
+        # marker-free root file was handed to the X.md of another directory, and its finding tied there.
+        if f.startswith('./'): f = f[2:]
+        if f not in allmd:
+            g = [k for k in allmd if k.endswith('/' + f)]
+            if len(g) != 1: return None
+            f = g[0]
+        return f if f in by else None
     def load(f):
         if f not in src:
-            src[f] = open(f, encoding='utf-8').read().split('\n'); blk[f] = blocks(src[f])
+            src[f] = read_lf(f).split('\n'); blk[f] = blocks(src[f])
     linehit = set(); deferred = []; untied = []; section_only = []
     def tag(r, leg, sec, line=''):
         r.setdefault('legs', set()).add(leg); attributed[sec] = 1
@@ -2099,7 +2144,7 @@ elif mode == 'selftest':
     subprocess.run(['git', 'init', '-q'], check=True)
     t += 'three *(Corrected 2026-09-02: z)* four\n'
     open('A.md', 'w').write(t); open('HISTORY.md', 'w').write(t)
-    subprocess.run(['git', 'add', 'A.md', 'HISTORY.md'], check=True)
+    subprocess.run(['git', 'add', '-f', 'A.md', 'HISTORY.md'], check=True)   # -f (Q-1316): a git too old for GIT_CONFIG_GLOBAL
     chk('inventory lines: marker on its token line, narration', [(r['line'], r['end'], r['kind']) for r in inventory()], [(1, 2, 'marker'), (3, 3, 'narration'), (4, 4, 'marker')])
     ablate('.')
     chk('ablation keeps every newline and deletes span + phrase', open('A.md').read(), 'one \n two\nthe text  y\nthree  four\n')
@@ -2160,7 +2205,7 @@ elif mode == 'selftest':
         for fn, tx in files.items():
             if os.path.dirname(fn): os.makedirs(os.path.dirname(fn), exist_ok=True)
             open(fn, 'w', encoding='utf-8').write(tx)
-        subprocess.run(['git', 'add', '--'] + sorted(files), check=True)
+        subprocess.run(['git', 'add', '-f', '--'] + sorted(files), check=True)
         open('base.log', 'w', encoding='utf-8').write('\n'.join(at(x) for x in bl_) + '\n')
         open('abl.log', 'w', encoding='utf-8').write('\n'.join(at(x) for x in al_) + '\n')
         SOLO_MEASURED.clear(); buf = io.StringIO()
@@ -2187,6 +2232,94 @@ elif mode == 'selftest':
     chk('Q-1296 n14 the two population review cells of the page: class n/a, the by-line suffix gone, SOLO_MEASURED named; the SOLVE.md cells keep it',
         ([REVIEWED[k][0] for k in PK], [BYL in REVIEWED[k][1] for k in PK], ['SOLO_MEASURED' in REVIEWED[k][1] for k in PK], [BYL in REVIEWED[k][1] for k in SK]),
         (['n/a', 'n/a'], [False, False], [True, True], [True, True]))
+    # Q-1295 and Q-1297 (found by OpenAI Codex gpt-6.3-astra, Q-1290 rounds 1 and 2 and its reviews of the two drafts;
+    # ruled by Fable claude-fable-5-2). Each case is a small tree and two gate logs; the wanted value is (rows of the
+    # tree as (file, line, end, closed, legs), number of findings left untied), or, where the inventory must stop,
+    # (how it stopped, the start of its ERROR line). `@N` becomes a colon and N, as above. G9 is a gate no table names.
+    G9 = '== GATE 999: none =='
+    def q1295(name, files, cite, want, want_untied):
+        global ok
+        cd = os.path.join(d, 'q1295_%d' % len(os.listdir(d))); os.makedirs(cd); os.chdir(cd)
+        subprocess.run(['git', 'init', '-q'], check=True)
+        for fn, tx in files.items():
+            if os.path.dirname(fn): os.makedirs(os.path.dirname(fn), exist_ok=True)
+            with open(fn, 'wb') as fh: fh.write(tx if isinstance(tx, bytes) else tx.encode('utf-8'))
+        subprocess.run(['git', 'add', '-f', '--'] + sorted(files), check=True)
+        open('base.log', 'w', encoding='utf-8').write(G9 + '\n')
+        open('abl.log', 'w', encoding='utf-8').write(G9 + '\n' + at('  [FAIL] ' + cite + ' a finding') + '\n')
+        SOLO_MEASURED.clear(); got = None; err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                rows_, _ua, _ae, _pop, untied_ = attribute('base.log', 'abl.log')
+            got = (sorted((r['file'], r['line'], r['end'], r['closed'], sorted(r.get('legs', ()))) for r in rows_), len(untied_))
+        except SystemExit as e:
+            got = ('exit %s' % e.code, err.getvalue().strip().split(': this')[0].split(" ('")[0].split(' (b"')[0])
+        except Exception as e:
+            got = ('exception', type(e).__name__)
+        finally:
+            SOLO_MEASURED.clear(); SOLO_MEASURED.update(S7)
+        chk(name, got, (want, want_untied)); os.chdir(d)
+    TWO = 'text [CORRECTED a] and [CORRECTED b'; ONE = 'text [CORRECTED a] here\n'
+    CRE, PCE = 'CORRECTION_MARKER_INVENTORY=ERROR carriage return in ', 'CORRECTION_MARKER_INVENTORY=ERROR a tracked markdown path holds a character outside [A-Za-z0-9_./-]'
+    q1295('Q-1295 k1 the second marker of a line runs on to a table line: the row ends there and a finding on that line is tied',
+          {'A.md': TWO + '\n| still inside the second marker] | y |\n\nplain\n'}, 'A.md@2', [('A.md', 1, 2, True, ['GATE 999'])], 0)
+    THREE = TWO + '\n| still inside | y |\n| and here] | z |\n| a row after the marker | w |\n\nplain\n'
+    q1295('Q-1295 k1b it runs on over three lines: a finding on the third is tied', {'A.md': THREE}, 'A.md@3', [('A.md', 1, 3, True, ['GATE 999'])], 0)
+    q1295('Q-1295 k1c and a finding on the table line after its end is not', {'A.md': THREE}, 'A.md@4', [('A.md', 1, 3, True, [])], 1)
+    q1295('Q-1295 k2 nested: the first marker runs on and the second is short: the row keeps the longer end',
+          {'A.md': 'text [CORRECTED a [CORRECTED n] and on\n| still inside the first marker] | y |\n\nplain\n'}, 'A.md@2', [('A.md', 1, 2, True, ['GATE 999'])], 0)
+    q1295('Q-1295 k3 both markers end on their line: a finding on the next table line stays untied',
+          {'A.md': TWO + ']\n| a table line no marker covers | y |\n\nplain\n'}, 'A.md@2', [('A.md', 1, 1, True, [])], 1)
+    q1295('Q-1295 k4 the second marker is unclosed: the row reads unclosed',
+          {'A.md': TWO + '\n| never closed | y |\n\nplain\n'}, 'A.md@2', [('A.md', 1, 2, False, ['GATE 999'])], 0)
+    q1295('Q-1295 k4b the FIRST marker is unclosed and a closed one is nested in it: the row still reads unclosed',
+          {'A.md': 'text [CORRECTED open [CORRECTED inner] and more\n\nnext\n'}, 'A.md@1', [('A.md', 1, 1, False, ['GATE 999'])], 0)
+    q1295('Q-1297 k5 a lone carriage return in an inventoried file is an ERROR that names the file and the line',
+          {'A.md': 'one\rtwo\n\n' + ONE}, 'A.md@3', 'exit 2', CRE + 'A.md (line 1)')
+    q1295('Q-1297 k6 CRLF is an ERROR too', {'A.md': 'one\r\ntext [CORRECTED a] here\r\n'}, 'A.md@2', 'exit 2', CRE + 'A.md (line 1)')
+    q1295('Q-1297 k6b the line named is the LF line that holds the carriage return',
+          {'A.md': 'one\ntwo\nthree\rfour\n\n' + ONE}, 'A.md@5', 'exit 2', CRE + 'A.md (line 3)')
+    q1295('Q-1297 k6c a carriage return in a file with no marker stops the inventory too',
+          {'A.md': ONE, 'B.md': 'plain\rtext\n'}, 'A.md@1', 'exit 2', CRE + 'B.md (line 1)')
+    q1295('Q-1297 k7 the same text with LF only is read, and the marker is on the line the gates count',
+          {'A.md': 'one\ntwo\n\n' + ONE}, 'A.md@4', [('A.md', 4, 4, True, ['GATE 999'])], 0)
+    q1295('Q-1297 k8 a gate line that writes ./A.md names A.md', {'A.md': ONE}, './A.md@1', [('A.md', 1, 1, True, ['GATE 999'])], 0)
+    q1295('Q-1297 k8b one leading ./ is dropped, as the citation gate drops one: ././A.md names nothing here',
+          {'A.md': ONE}, '././A.md@1', [('A.md', 1, 1, True, [])], 1)
+    XT = {'X.md': 'plain text\n', 'other/X.md': ONE}
+    q1295('Q-1297 k8c ./X.md names the root X.md, which has no marker: the finding is not handed to other/X.md',
+          XT, './X.md@1', [('other/X.md', 1, 1, True, [])], 1)
+    q1295('Q-1297 k8d nor is a bare X.md', XT, 'X.md@1', [('other/X.md', 1, 1, True, [])], 1)
+    q1295('Q-1297 k8e the whole path other/X.md names that file, and a path in a directory is read', XT, 'other/X.md@1', [('other/X.md', 1, 1, True, ['GATE 999'])], 0)
+    q1295('Q-1297 k8f a bare name that only one tracked file bears names it', {'sub/A.md': ONE}, 'A.md@1', [('sub/A.md', 1, 1, True, ['GATE 999'])], 0)
+    q1295('Q-1297 k9 a tracked markdown path with a space is an ERROR, not a finding handed to doc.md',
+          {'my doc.md': ONE, 'doc.md': 'other [CORRECTED o] text\n'}, 'my doc.md@1', 'exit 2', PCE)
+    q1295('Q-1297 k10 precondition of k9: without the odd path, doc.md alone is read and a finding on it is tied',
+          {'doc.md': 'other [CORRECTED o] text\n'}, 'doc.md@1', [('doc.md', 1, 1, True, ['GATE 999'])], 0)
+    q1295('Q-1297 k10b a root file named .md, which no pattern can read back, is an ERROR', {'.md': ONE, 'A.md': ONE}, 'A.md@1', 'exit 2', PCE)
+    cd = os.path.join(d, 'q1295_%d' % len(os.listdir(d))); os.makedirs(cd); os.chdir(cd); subprocess.run(['git', 'init', '-q'], check=True)
+    with open(b'caf\xe9.md', 'wb') as fh: fh.write(ONE.encode())
+    subprocess.run(['git', 'add', '-f', '--', b'caf\xe9.md'], check=True)
+    try:
+        with contextlib.redirect_stderr(io.StringIO()) as err: md_files(); got = 'returned'
+    except SystemExit as e: got = ('exit %s' % e.code, err.getvalue().strip().split(" ('")[0])
+    except Exception as e: got = ('exception', type(e).__name__)
+    chk('Q-1297 k10c a path that is not UTF-8 is the same ERROR, not a traceback', got, ('exit 2', PCE)); os.chdir(d)
+    # the two other readers, each alone on a tree with a lone carriage return: the enumeration (--list) and the ablation
+    def q1297_exit(name, fn):
+        cd = os.path.join(d, 'q1295_%d' % len(os.listdir(d))); os.makedirs(cd); os.chdir(cd)
+        subprocess.run(['git', 'init', '-q'], check=True)
+        with open('A.md', 'w', encoding='utf-8', newline='') as fh: fh.write('one\rtwo\n\ntext [CORRECTED a] here\n')
+        subprocess.run(['git', 'add', '-f', '--', 'A.md'], check=True)
+        try:
+            with contextlib.redirect_stderr(io.StringIO()): fn(); got = 'returned'
+        except SystemExit as e: got = 'exit %s' % e.code
+        chk(name, (got, open('A.md', 'rb').read()), ('exit 2', b'one\rtwo\n\ntext [CORRECTED a] here\n')); os.chdir(d)
+    q1297_exit('Q-1297 k11 the enumeration alone stops on a carriage return', inventory)
+    q1297_exit('Q-1297 k12 the ablation stops on a carriage return and leaves the file as it was', lambda: ablate('.'))
+    with open(os.path.join(d, 'cr.log'), 'w', encoding='utf-8', newline='') as fh: fh.write(G9 + '\n  [FAIL] one output line with a carriage\rreturn inside\n')
+    chk('Q-1297 k13 a carriage return inside a line of a gate log does not end the line', [l for (_, l) in sections(os.path.join(d, 'cr.log'))],
+        [G9, '  [FAIL] one output line with a carriage\rreturn inside', ''])
     print('CORRECTION_MARKER_INVENTORY_SELFTEST=' + ('PASS' if ok else 'FAIL'))
     sys.exit(0 if ok else 1)   # F06-002#9: a failed known answer is a failed process, not just a word
 PY
@@ -2225,7 +2358,14 @@ snapshot() {
 }
 
 case "$MODE" in
-  --selftest) core selftest; exit $? ;;
+  --selftest) # (Q-1314, Q-1316) the self-test's trees are its own: no repository selector of the caller (with GIT_DIR
+              # set, `git init` made a repository THERE) and none of the caller's git configuration (ignore rules that
+              # hold *.md made `git add` fail, and the self-test ended in a traceback).
+              unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES \
+                    GIT_NAMESPACE GIT_PREFIX GIT_CEILING_DIRECTORIES GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT GIT_TEMPLATE_DIR
+              export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
+                     XDG_CONFIG_HOME=/nonexistent/correction-marker-inventory-selftest
+              core selftest; exit $? ;;
   --snapshot) [ -n "${2:-}" ] && [ ! -e "$2" ] || { echo "usage: $0 --snapshot NEWDIR" >&2; exit 2; }
               snapshot "$2"; exit $? ;;
   --list)     core list; exit $? ;;
