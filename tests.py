@@ -25935,7 +25935,7 @@ class TestCX1140AlignerFollowUp(unittest.TestCase):
     Two false FAILs, fixed (each case was red before the fix, as the B2 ledgers showed):
       GREEN  a committed whole-line `**[storage detail redacted]**` does not claim a bold line that
              was redacted into a different working line (B2b HISTORY :1920, B2c :4183/:4588/:4844);
-      GREEN  a NEW whole-line marker and a bold redacted line, in that order (candidates are tried
+      GREEN  a bold redacted line and then a NEW whole-line marker, in that order (candidates are tried
              most literal text first, not shortest head first);
       GREEN  two committed lines that the most literal candidate both match: each working line is
              claimed at most as many times as it has spare copies;
@@ -26169,8 +26169,8 @@ class TestCX1140PersonalDetailMarker(unittest.TestCase):
       GREEN  an address in backticks, and one at the end of a sentence;
       GREEN  a ledger whose only marker is this one (the grep -qF guard must know it);
       RED    the marker over a name, over an address plus the next word, over part of an address (either
-             end), over an address and its backticks' neighbour text, and in place of a cloud marker;
-      RED    a cloud marker over an address (wrong class).
+             end), over an address and the negation before it, and over text joined to an address by = and /;
+      RED    a cloud marker over an address, and this marker over a size (wrong class).
     PRECONDITION, asserted: with the alignment step replaced by `cat`, the first GREEN case goes RED."""
 
     P = "[personal detail redacted]"
@@ -65271,7 +65271,8 @@ class TestBatchQ1037c(unittest.TestCase):
     census gains (43,44) 夬·姤 (3 → 4 testable pairs); the f4p histogram labels of the four wide functionals are one
     below their bins; King Wen's amplitude reference is a rounded literal; the native KDE scorer is handed every digit
     of the bandwidth and threshold; and r11's M_C normaliser is bounded so that no pass or fail can move. Each test
-    re-derives the value from the tree's own code or data, then requires the dated note beside the kept original.
+    re-derives the value from the tree's own code or data; five of the six (A, B, C, D, F) then require the dated
+    note in the published text (E is a code fix and has no note).
     Every test fails on the parent tree (a79a90ae). Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -66593,7 +66594,9 @@ class TestBatchPerfBench(unittest.TestCase):
 
     def test_q1083_unpinned_cites_still_land(self):
         """DEVELOPMENT.md and PERFORMANCE_HISTORY.md cite perf_bench.sh by line with no tree; this batch edits
-        lines in place, so every one of them must still land."""
+        lines in place. Four of those cites are checked here and must still land: DEVELOPMENT.md's lines 193-194,
+        198 and 207-208, and PERFORMANCE_HISTORY.md's lines 126-128. DEVELOPMENT.md's five teardown cites (lines
+        158-163, 211, 323, 391 and 635) are not checked here."""
         src = self._r(self.PB).split("\n")
         at = lambda n: src[n - 1]
         dev, ph = self._r("documentation/DEVELOPMENT.md"), self._r("documentation/PERFORMANCE_HISTORY.md")
@@ -66947,7 +66950,8 @@ class TestBatchHistCatchup(unittest.TestCase):
     umbrella entry for Codex's final review, and the two later runs on the retained n=31 ladder bytes, published in
     runs/20261112_kc_ladders_n31_recheck/: verify --check-layers over all 32 f layers (Q-902) and the 96 logical
     digests taken again (Q-821). The data checks bind each transcript to what this tree publishes: the f pass's
-    per-layer masks, mask counts and entry counts to reports/FULL31_EXACT_AGGREGATES.md section 1, its counted
+    per-layer masses, mask counts and entry counts (layers 1 to 31) to reports/FULL31_EXACT_AGGREGATES.md
+    section 1, its counted
     placed-pair line to the sum of its entry counts and to the format strings verify.c prints, and every digest of the
     digest pass to its row of STAGE_{F,G,T}_LAYERSHA.txt. A mutant check shows the digest comparison reports one
     altered digest. Every test fails on the parent tree 1b0bb9d2 (the files and sections do not exist there).
@@ -68900,7 +68904,8 @@ class TestQ735TwoAdicEvidence(unittest.TestCase):
             self.assertIsNone(re.search(r"(?i)\b(new|novel\w*|first (time|statement|proof|result)|the first to)\b", text))
 
     def test_q1150_dated_notes(self):
-        """Q-1150 (CX-37G-G): five dated notes (A-E) and three table rows; the 2026-11-13 and 2026-11-17 text stays."""
+        """Q-1150 (CX-37G-G): five dated notes (A-E) and three table rows. That the 2026-11-13 and 2026-11-17 text
+        stays is held by test_readme_pins_the_statement_and_its_status, not here."""
         raw = self._r(self.D + "/README.md")
         self.assertEqual(len(re.findall(r"\*Dated note, \d{4}-\d{2}-\d{2} \((?:Q-1127, )?Q-1150\)\.\*", raw)), 5)
         t = " ".join(raw.split())
@@ -70339,8 +70344,10 @@ class TestQ1150ClosureCensus(unittest.TestCase):
 class TestBatchQ1134(unittest.TestCase):
     """Backlog Q-1134 (2026-11-14; CORRECTIONS CX-37C-V): a front-door numeric consistency audit's nine items,
     carried by dated notes appended to existing lines of TR-12, SEARCH_SPACE_SIZE and CRITIQUE, plus the probe
-    token EXCHANGEABLE_NULL_TV_MAX_OVER_LAYERS_EXACT (TestAtlasProbe pins it at n=9 and on a mutant).  Each test
-    recomputes what its note states from the published atlas or receipt, then requires the note.  Every test
+    token EXCHANGEABLE_NULL_TV_MAX_OVER_LAYERS_EXACT (TestAtlasProbe pins it at n=9 and on a mutant).  Where a note
+    states a derived figure its test recomputes it (n2, n4 and n5 from the published atlas, n3 and n9 from the
+    committed receipt or evidence file, n1 and n8 from the constants pinned here), then requires the note; n6 and
+    n11 require the note and the sites it names, with nothing recomputed.  Every test
     fails on the parent tree (no note there).  Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -71028,8 +71035,10 @@ class TestBatchQ1135(unittest.TestCase):
 class TestBatchFT3fDocs(unittest.TestCase):
     """Batch FT3f-docs (CX-37C-N): the remaining documentation rows of Codex's FT3f set (final review, Q-1019),
     fixed line-neutral in seven documentation files, plus F12-007#15 and #7 released from the operator hold. Each
-    test asserts the code fact the new text relies on where there is one (the precondition), then the new text, then
-    that the old text is gone; each fails on the parent tree. No code, count or sha changes. Developed with AI
+    row test asserts the code fact the new text relies on where there is one (the precondition), then the new text,
+    and, for the rows that have one, that an old phrase is gone (eleven _lacks checks and two zero counts across the
+    eight row tests; test_line_counts_kept and test_ledger_entries check no old text); each fails on the parent
+    tree. No code, count or sha changes. Developed with AI
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -72426,8 +72435,9 @@ class TestD7NoXaDollarAnchorInReports(unittest.TestCase):
     under reports/ (gzip members decompressed, binary files skipped) and fails on any XA `$`-anchor value: the echo
     line, the `$` table columns or break-even, a `usd_per_hour`/`budget_usd` key with a value, or either option
     followed by a value. The option NAMES stay (D7), so prose that names them without a value passes. Positive
-    controls: each pattern is tied to the format strings in solve.py, a money-mode copy of the published
-    reports/tr12/xa_verdict.md FAILS, and so does a planted .gz. Developed with AI assistance (Claude, Anthropic):
+    controls: the five text patterns are tied to the format strings in solve.py (the usd_per_hour/budget_usd key
+    pattern is not), a money-mode copy of the published reports/tr12/xa_verdict.md FAILS, and so does a planted
+    .gz. Developed with AI assistance (Claude, Anthropic):
     claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -72551,10 +72561,12 @@ class TestQ1141DocGateCommentPointers(unittest.TestCase):
     pointer in a COMMENT of scripts/doc_gates.sh or scripts/doc_gates.d/ usually names its subject in words, so
     citation_line_gate.sh found no anchor and counted it as uncheckable. Measured on d64d5595: 45 such pointers,
     21 stale. Under the comment rule an unanchored comment pointer in that scope FAILs unless an ATTESTED pin
-    (key `-`, content-hashed) vouches for it. Each test plants into a throwaway repository (CITGATE_ROOT) with
-    every pin table emptied: the planted stale comment pointer fails, the attested one passes, a pin whose cited
-    lines changed fails again, and the controls (an anchored pointer that lands, the same pointer outside the
-    doc gates or on a code line, a revision-pinned pointer) pass. On the parent's gate the plant passes, so the
+    (key `-`, content-hashed) vouches for it. The first three tests plant into a throwaway repository
+    (CITGATE_ROOT) with every pin table emptied except the attested row under test: the planted stale comment
+    pointer fails, the attested one passes, a pin whose cited lines changed fails again, and the controls (an
+    anchored pointer that lands, the same pointer outside the doc gates or on a code line, a revision-pinned
+    pointer) pass. A fourth test runs the gate on the real tree and requires its census to show unanchored
+    comment pointers and none unvouched. On the parent's gate the plant passes, so the
     first test fails there.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
@@ -73989,7 +74001,9 @@ class TestBatchEngine2(unittest.TestCase):
     Q-1075 / D1465, Codex F08-009#11). Each behavioural test drives a binary built from THIS tree's solve.c
     and names the defect it reproduces on the parent tree 5b2a8529. Allocation failures are injected with a
     small LD_PRELOAD shim that fails one malloc/calloc of a stated byte size (AF_FN, AF_BYTES, AF_NTH),
-    and each such test first asserts that the shim fired (the precondition). Developed with AI assistance
+    and each such test asserts that the shim fired: the section 8 and section 10 tests first, by the allocation
+    message on stderr; the section 25 test by the "SKIPPED: section 25 (the depth-3 cell table" line, after a
+    precondition that section 25 ran. Developed with AI assistance
     (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings triaged by Fable."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -74141,8 +74155,10 @@ void *calloc(size_t a, size_t b) { if (want("calloc", a * b)) { errno = ENOMEM; 
         self.assertNotIn("Total solutions (solutions.bin records binned", out)
 
     def test_d1427_every_skip_counts(self):
-        """Structural: every SKIPPED line of the --analyze block, and the other fail-soft branches named
-        in CX-37C-O, increment the INCOMPLETE counter."""
+        """Structural: every unconditional `printf("    SKIPPED:` line of the --analyze block (23 on this tree),
+        and the other fail-soft branches named in CX-37C-O, increment the INCOMPLETE counter on the same line. The
+        two checkpoint SKIPPED lines printed through a ternary are counted at the end of the block; that path is
+        held by test_d1427_checkpoint_read_failure_is_not_a_table, not by this test."""
         src = open(os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(self.ROOT, "solve.c")), encoding="utf-8").read()
         a = src.index('printf("\\n==== ./solve --analyze %s ====\\n\\n", analyze_file);')
         b = src.index("==== analyze done in %lds ====", a)
@@ -74213,8 +74229,10 @@ void *calloc(size_t a, size_t b) { if (want("calloc", a * b)) { errno = ENOMEM; 
 class TestQ1048G1SmallModules(unittest.TestCase):
     """Q-1048 group 1 (FV2-G2): doc_gates.d/60, 96, 97 and the two 99 modules -- rows D1022, D1023, D1075,
     D1076, D1077, D1078, D1079, D1080 of Fable's slice-2 triage of Codex's fix-verification round. Each
-    plant is a scratch repo the parent tree passes over and this tree fails; each has an unplanted control
-    that stays green. No canonical sha, count, certificate value or verdict changes. Developed with AI
+    plant is a scratch repo the parent tree passes over and this tree fails; each has a control: an unplanted
+    input that stays green (D1022, D1023, D1075, D1076-D1078), or, for the two failed-listing rows (D1079,
+    D1080), the same input with the listing working, which must show that the leg reached the site. No
+    canonical sha, count, certificate value or verdict changes. Developed with AI
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) findings triaged by Fable."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -74362,7 +74380,8 @@ class TestQ1048G2ClaimArtifacts(unittest.TestCase):
     D1061, D1062 of Fable's slice-2 triage of Codex's fix-verification round, and Q-1115 (GATE 39 leg 3
     resolves evidence files in subdirectories of reports/evidence/). Each plant is a small scratch corpus
     that clears the legs' population floors; the parent tree passes over the plant and this tree fails it,
-    and the unplanted corpus stays green. Developed with AI assistance (Claude, Anthropic):
+    and the unplanted corpus stays green (for D1056 the control is the same corpus with sed working, where the
+    planted phrase must be found). Developed with AI assistance (Claude, Anthropic):
     claude-opus-5-5, from Codex (gpt-6-astra) findings triaged by Fable."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -75055,7 +75074,8 @@ class TestQ1048G7SurfaceProbes(unittest.TestCase):
     D1037, D1038, D1039, D1043, D1044 of Fable's slice-2 triage of Codex's fix-verification round. Each plant
     is a small scratch repo (GATE 79 on this tree's own dispatcher with one `all` call rewritten); the parent
     tree passes over it, or misreports it, and this tree fails it by name; the unplanted control stays
-    green. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra)
+    green (for D1043 the control is the same input with sort working, where the dangling path must be found).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra)
     findings triaged by Fable."""
     ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -75631,10 +75651,15 @@ class TestQ1065SkipAllowlist(unittest.TestCase):
 
     Drives the REAL producer (_Q1065SkipLedgerRunner on an in-process suite) and the REAL helper and
     hook on TestQ798's throwaway fixture. POSITIVE CONTROL: the listed skips PASS and the hook reuses
-    the record. RED: each violation FAILs with its own message. MUTANTS: each refusal removed from a
-    copy of the helper lets its red case through (anchors asserted exactly once); where two guards
-    cover one case (the ceiling backs up unlisted / duplicate / literal), the mutant removes both and a
-    second assertion shows that either one alone still refuses."""
+    the record. RED: each violation FAILs with its own message. MUTANTS: thirteen refusals (unlisted,
+    reason drift, listed-but-ran, duplicate, kind, the skip and xfail ceilings, the pinned skip literal,
+    the marker, the missing block, the block order, and check's two ceilings) are each removed from a
+    copy of the helper, and the red case then passes (anchors asserted exactly once). The other red
+    cases (a dropped or stray block line, the OK-line count, two blocks, a non-Q row, a four-field row,
+    a row listed twice, the xfail literal, an old-version record, a malformed digest) have no mutant.
+    Where two guards cover one case (the ceiling backs up unlisted / duplicate / kind / literal), the
+    mutant removes both; that one guard alone still refuses is asserted for each of the two on the
+    unlisted case, and with the other guard removed alone on the duplicate, kind and literal cases."""
     Q = TestQ798PrepushTreeKeyedReuse
     Q956 = TestQ956PrepushRecordBindsItsLogs
     HOOK, HELPER, STUBS, Z40 = Q.HOOK, Q.HELPER, Q.STUBS, Q.Z40
@@ -76683,8 +76708,9 @@ class TestQ1156GateFixes(unittest.TestCase):
 class TestBatchQ1163(unittest.TestCase):
     """Backlog Q-1163 (CORRECTIONS CX-37G-S): the Codex (gpt-6-astra) review of Q-1133 to Q-1135 found seven problems;
     the doc and help-text ones are carried here as dated notes, with two Q-1135 audit items (U01, V6). Each note must
-    appear once, right after the text it qualifies; the red test takes them out; the binding tests check what each
-    note says against the code. F5 is on documentation/README.md, a front-door page that keeps the final fact and a
+    appear once, right after the text it qualifies; the red test takes them out; the binding tests check what the
+    U01, V6, F4 and F6 notes, the F5 sentence and the F2 help text say against the code (the F7 note, a commit
+    date, has no binding test). F5 is on documentation/README.md, a front-door page that keeps the final fact and a
     pointer (TestCleanupM1), so its sentence is restated and not annotated: the new sentence must appear once with the
     old one gone, and the red test puts the old one back. The text tests fail on the parent tree. Developed with AI
     assistance (Claude, Anthropic): claude-opus-5-5."""
@@ -78717,13 +78743,16 @@ class TestBatchQ1140Operator(unittest.TestCase):
     that is "monotone non-decreasing in scale"; N3 the front page's "What no prior author did" opens "To our
     knowledge,"; and CORRECTIONS.md says why the cloud sweep left five frozen pre-registrations unedited. Each new
     fragment is present once, each old phrase is left only inside its dated note, each edited file keeps the line
-    count it had on the parent tree, the five files still match digests their escrow page publishes, and the ledger
+    count pinned in SITES and SIBLINGS (its count on 8582a11c for eight of the ten files; reports/README.md and
+    README.md were re-pinned by later batches, to 119 and 573), the five files still match digests their escrow
+    page publishes, and the ledger
     and history entries exist. Red on the parent tree, which carries every old phrase outside any note. Since Q-1286
     CITATIONS.md's line count is not held among the N2 siblings; its fragments still are.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; answers recommended by claude-fable-5-2."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    # file -> (lines on 8582a11c, [(new fragment, old fragment)], dated note, [old phrases the note alone may hold])
+    # file -> (pinned line count: the 8582a11c count unless the row's comment says it was re-pinned,
+    #          [(new fragment, old fragment)], dated note, [old phrases the note alone may hold])
     SITES = {
         "reports/README.md": (119, [   # 113 + 6 (2026-11-24): the dated CITATION.cff note after "Living documents" (CX-37G-V)
             ("twice byte-identical across two from-scratch runs on interruptible",
@@ -85209,7 +85238,7 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
     log:cited   the lines the pages cite are at their numbers (line 749's SKIPPED line, the 0.007 at line 259,
                 the record count, the end lines).
     pointers    each page note once, at the end of its line; the README section once, with the full sha256.
-    seven       each of the seven further notes at the end of its line; one in-memory mutant per note.
+    seven       each of the seven further notes at the end of its line; two in-memory mutants per note.
     once        every dated note (`_all_notes`: twelve) occurs exactly once in its file, counted by OCCURRENCE,
                 not by line (Codex Q-1256 round, 2026-12-14, finding M3: a second copy of a note at the front of
                 its own line was one line and two occurrences, and every test passed).
@@ -85388,7 +85417,8 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
         self.assertEqual(self._seven_findings(self._seven_texts()), [])
 
     def test_seven_note_mutants(self):
-        """Each note removed in memory is reported for that note alone."""
+        """Each note removed in memory, and each note given a second copy at the front of its own line, is
+        reported for that note alone."""
         base = self._seven_texts()
         self.assertEqual(self._seven_findings(base), [], "control")
         for rel, n, note, after in self.SEVEN:
@@ -85521,8 +85551,8 @@ class TestDistributionalNotesQ1280Q1284(unittest.TestCase):
     that the KDE runs used King Wen's own value or shared one random stream; that rests on the run's script,
     which is not in this tree. The parsed-code checks do not follow control flow: a call under a branch that
     never runs still counts. If solve.py does not parse, every src:* name is reported.
-    test_mutants applies thirty-two neighbour mutants in memory, each reported; test_controls applies five
-    controls, none reported. Fails on the parent tree (no notes, no entry)."""
+    test_mutants applies thirty-two neighbour mutants in memory, each reported; test_controls applies four
+    controls (C2 to C5), none reported. Fails on the parent tree (no notes, no entry)."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     DA = "documentation/DISTRIBUTIONAL_ANALYSIS.md"
@@ -90749,12 +90779,15 @@ class TestQ1318FreshMachineDocs(unittest.TestCase):
         set (numpy, pyarrow, scikit-learn, matplotlib, lake, graphviz dot); and every optional-tool skip reason the
         suite printed in the stdlib-only pass of the fresh-machine run at 4716d865 (the 16 distinct reasons below,
         copied from its skip ledger), plus the two reasons CX-37I-E added, names one member of that set, written
-        here by index, and is text tests.py can print (a literal elsewhere in this file, or one of the two templates
-        `%s absent: %s needs it` and `%s is not installed; this test needs it` filled with that member);
+        here by name beside the reason, and is text tests.py can print (a literal elsewhere in this file, or one of
+        the two templates `%s absent: %s needs it` and `%s is not installed; this test needs it` filled with that
+        member);
       - item 5: DEVELOPMENT.md "Build prerequisites" has `sudo apt-get update` on the line before the install line,
         in the first code block after the heading;
-      - item 6: each new number in "Setup on a fresh machine" occurs once in the section, and each is tied here to
-        the log value it came from by the arithmetic that turns one into the other;
+      - item 6: each new number in "Setup on a fresh machine" occurs once in the section. The middle field of
+        each NUMBERS row records the log value the number came from, for the reader; no assertion reads it. For
+        the two run times, the three GiB figures, the resident size and the skip total, the arithmetic that
+        turns the log value into the page's figure is recomputed on constants written in the test;
       - item 7: README.md's "Check it yourself" paragraph points to Quick start for the test build.
     Limits: the skip-reason list is a measurement at 4716d865 and does not grow by itself; a reason added later is
     not checked here. The log values are constants written here from the run's logs, which are not in the
