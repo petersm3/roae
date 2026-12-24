@@ -16,7 +16,14 @@ Per leaf, in order (every binary under `nice -n 19 timeout -k 10 <T> prlimit --a
      rc >= 124 or signal -> RETRY_LEAN
 Pre-registered: every FAIL_* is written and the census continues; RETRY_* are re-queued up to --max-attempts,
 then FAIL_RESOURCE.  Ledgers results.tsv / done.tsv are append-only, one fsync per line; done.tsv is the resume
-ledger (ACCEPT and FAIL_* final).  Abort rule: after >= --abort-after-s and >= 20 leaves, projected total wall
+ledger (ACCEPT and FAIL_* final; columns tag, verdict, attempt, ts, rec_cnf_sha).  Resume rule: the first start
+writes <out>/pins.tsv (sha256 of proofs.tsv, the source CNF, lratcheck, cadical and drat-trim, --route and
+--lrat-source).  A later start into the same --out refuses (exit 3) when pins.tsv differs from this start's pins,
+or when done.tsv has rows and there is no pins.tsv.  A done.tsv row is reused only when its tag is a leaf of this
+run and its fifth column is that leaf's proofs.tsv piece sha256; any other row is counted as foreign and its leaf
+is run again.  A tag that occurs twice with --route in proofs.tsv with different records is refused (exit 2).
+The path arguments are made absolute at start: every tool runs with the leaf's work directory as its working
+directory.  Abort rule: after >= --abort-after-s and >= 20 leaves, projected total wall
 > 2 x --estimate-s -> ABORT_EVALUATION_TRIGGERED (no new admissions, in-flight finish, token FAIL, resumable).
 Admission: in-flight < --jobs and MemAvailable - --headroom-gb >= --reserve-gb x (in-flight + 1) and
 --reserve-gb x (in-flight + 1) <= --max-rss-gb.  Final token (last line of run.log):
@@ -196,6 +203,9 @@ def main():
                     help="hint producer: cadical --lrat (default) or drat-trim -L (rejected by the Lean checker: non-consecutive lemma ids)")
     ap.add_argument("--keep", action="store_true"); ap.add_argument("--shuffle", action="store_true")
     a = ap.parse_args()
+    for k in ("out", "proofs", "source", "bin", "lean", "tags"):     # each tool runs with cwd = <out>/work/<tag>
+        if getattr(a, k):
+            setattr(a, k, os.path.abspath(getattr(a, k)))
     os.makedirs(a.out, exist_ok=True)
     runlog = open(os.path.join(a.out, "run.log"), "a")
     def log(msg):
@@ -204,13 +214,19 @@ def main():
     for p in (a.proofs, a.source, a.lean, os.path.join(a.bin, "cadical"), os.path.join(a.bin, "drat-trim")):
         if not os.path.exists(p):
             log("FATAL missing %s" % p); print_token(a, 0, 0, {}, 0, False); sys.exit(2)
+    pins = [("proofs", sha256_file(a.proofs)), ("source", sha256_file(a.source)), ("lean", sha256_file(a.lean)),
+            ("cadical", sha256_file(os.path.join(a.bin, "cadical"))),
+            ("drat-trim", sha256_file(os.path.join(a.bin, "drat-trim"))), ("route", a.route),
+            ("lrat-source", a.lrat_source)]
     log("START run=%s pid=%d proofs=%s sha=%s source=%s sha=%s lean=%s sha=%s cadical=%s drat-trim=%s" % (
-        a.run_name, os.getpid(), a.proofs, sha256_file(a.proofs), a.source, sha256_file(a.source), a.lean,
-        sha256_file(a.lean), sha256_file(os.path.join(a.bin, "cadical")), sha256_file(os.path.join(a.bin, "drat-trim"))))
+        a.run_name, os.getpid(), a.proofs, pins[0][1], a.source, pins[1][1], a.lean, pins[2][1], pins[3][1], pins[4][1]))
     recs = {}
     for ln in open(a.proofs):
         f = ln.rstrip("\n").split("\t")
         if len(f) >= 6 and f[1] == a.route:
+            if f[0] in recs and recs[f[0]][:6] != f[:6]:     # the same record twice is one record
+                log("FATAL duplicate tag %s in proofs.tsv with a different record" % f[0])
+                print_token(a, 0, 0, {}, 0, False, log=log); sys.exit(2)
             recs[f[0]] = f
     tags = [t.strip() for t in open(a.tags) if t.strip()] if a.tags else sorted(recs, key=lambda t: -int(recs[t][5]))
     missing = [t for t in tags if t not in recs]
@@ -218,20 +234,40 @@ def main():
         log("FATAL %d tags not in proofs.tsv with route %s: %s" % (len(missing), a.route, missing[:5])); sys.exit(2)
     if a.shuffle:
         random.shuffle(tags)
-    res = Ledger(os.path.join(a.out, "results.tsv"), RES_COLS)
     done_path = os.path.join(a.out, "done.tsv")
-    state = {}
-    if os.path.exists(done_path):
-        for ln in open(done_path):
-            f = ln.rstrip("\n").split("\t")
-            if len(f) >= 3: state[f[0]] = (f[1], int(f[2]))
+    pins_path = os.path.join(a.out, "pins.tsv")
+    pins_now = "".join("%s\t%s\n" % kv for kv in pins)
+    def refuse(why):
+        log("REFUSE %s" % why); print_token(a, 0, 0, {}, 0, False, log=log); sys.exit(3)
+    if os.path.exists(pins_path):
+        if open(pins_path).read() != pins_now:
+            refuse("out dir holds results for other pins (%s differs from this start's pins)" % pins_path)
+    else:
+        if os.path.exists(done_path) and os.path.getsize(done_path) > 0:
+            refuse("out dir holds results but no pins.tsv (%s); their pins are not known" % done_path)
+        with open(pins_path, "w") as pf:
+            pf.write(pins_now); pf.flush(); os.fsync(pf.fileno())
+    def load_done():
+        """done.tsv, last word per tag; only rows of this run: a leaf of --route whose piece sha256 is column 5."""
+        st, foreign = {}, 0
+        if os.path.exists(done_path):
+            for ln in open(done_path):
+                f = ln.rstrip("\n").split("\t")
+                if len(f) >= 5 and f[0] in recs and f[4] == recs[f[0]][3]:
+                    st[f[0]] = (f[1], int(f[2]))
+                elif ln.strip():
+                    foreign += 1
+        return st, foreign
+    state, foreign = load_done()
+    res = Ledger(os.path.join(a.out, "results.tsv"), RES_COLS)
     done = Ledger(done_path)
     pending = []
     for t in tags:
         v, att = state.get(t, (None, 0))
         if v is None or v.startswith("RETRY_"):
             pending.append((t, att + 1))
-    log("leaves=%d already_final=%d pending=%d jobs=%d" % (len(tags), len(tags) - len(pending), len(pending), a.jobs))
+    log("leaves=%d already_final=%d pending=%d jobs=%d foreign_rows_ignored=%d" % (
+        len(tags), len(tags) - len(pending), len(pending), a.jobs, foreign))
     src = read_cnf(a.source)
     def on_term(sig, frm):
         global STOP
@@ -277,16 +313,13 @@ def main():
                 v = "FAIL_RESOURCE"
             if v.startswith("RETRY_") and not STOP and not aborted and att < a.max_attempts:
                 pending.append((t, att + 1))
-            done.write([t, v, att, ts()])
+            done.write([t, v, att, ts(), recs[t][3]])
             counts[v] = counts.get(v, 0) + 1; n_done_now += 1
         if (STOP or aborted) and not futs:
             break
     pool.shutdown(wait=True)
     # final census from done.tsv (last word per tag)
-    final = {}
-    for ln in open(done_path):
-        f = ln.rstrip("\n").split("\t")
-        if len(f) >= 3: final[f[0]] = f[1]
+    final = {t: v for t, (v, _att) in load_done()[0].items()}
     print_token(a, len(tags), sum(1 for t in tags if final.get(t) == "ACCEPT"),
                 {k: v for k, v in counts.items()}, sum(1 for t in tags if not final.get(t) or final[t].startswith("RETRY_")),
                 aborted, final, tags, time.time() - t_start, log)

@@ -14564,3 +14564,28 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No figure, digest, canonical sha, count, verdict or theorem changed. Finding by OpenAI Codex (`gpt-6-astra`),
   F10-006#2; the operator chose the wording. Drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
   this section.
+
+## 2026-12-23 — the scripts behind the n=12 and n=10 certified counts: a pair of pieces must be excluded by a clause of F, runners resume only their own run, and a piece with no models carries count 0
+
+- **Cover certificate (CX-37K-O).** `scripts/cover_cert_check.py` no longer accepts a pair of a cut clause on a
+  lemma inside the cover proof: such a lemma can rest on the piece clauses, and two overlapping pieces passed on
+  a planted input. A pair must be a two-literal clause of F. `scripts/cover_cert_emit.py` ends `EMIT_COVER=FAIL`
+  on a pair that is not. The n=12 and n=10 certificates never used the lemma path (0 pairs each); made again with
+  the changed scripts they are byte-identical and `COVER_CERT_n12=PASS`, `COVER_CERT_n10=PASS`.
+- **Runners (CX-37K-O).** `scripts/cake_lpr_run.py`, `scripts/lrat_run.py` and `scripts/n12lean_run.py` bind an
+  `--out` directory to the sha256 of the run's inputs and tools (`pins.tsv`) and reuse a row only for the same
+  piece sha256; before, a second run of other inputs into the same directory reported the first run's verdicts.
+  They also make their paths absolute; with relative paths every piece failed. `scripts/n10lean_run.py` pins the
+  changed n=12 runner.
+- **Count 0 (CX-37K-O).** `scripts/n12_postcheck.sh`, `scripts/n12_partition_all.py` and the driver's ledger replay
+  fail a piece that has an UNSAT proof and a count other than 0. The postcheck's awk sum fails when it is not
+  exact.
+- **K-37 port (CX-37K-O).** `scripts/k37_isclause_port.py --mutant` plants its control and prints `MISMATCH`; it did
+  nothing before.
+- **Tests.** `TestRevMiscSatCertFixes` is new (13 tests, stub tools for the runners); `TestCakeLprLeavesQ1098`
+  pins the per-piece code of the three runners instead of the whole cake_lpr file.
+- **CLAUDE.md (CX-37K-O).** The three bullets that called these scripts frozen run instruments now say which differ
+  in code from the copies that ran, and where those copies are.
+- No canonical sha, count, verdict or theorem changed, and no published result rested on a changed path. The
+  passes over the pieces were not run again. Found by Claude Fable 5.2 (`claude-fable-5-2`) in a correctness
+  review; built in a Claude Fable 5.2 lane. OpenAI Codex has not reviewed this change.

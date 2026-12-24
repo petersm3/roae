@@ -1148,11 +1148,34 @@ traceback after the build.
   token is `N12_LEAN_FULL=PASS`; the LRAT runner's is the last line of
   its `run.log`. The n=10 commands are the same with n10 names. The
   copies of `n12lean_run.py`, `lrat_run.py` and `cover_cert_emit.py`
-  that ran differ from the shipped ones in docstring and comment lines
-  only, except one `--help` string in `lrat_run.py`; `n10lean_run.py`
-  also pins the shipped `n12lean_run.py` by sha256, so that one constant
-  changed with it. `cover_cert_check.py` and `scripts/lratcheck/` are
-  byte-identical to what ran. The certificates are not shipped. *(Added
+  that ran differ from the ones at commit `6ac67c4a` in docstring and
+  comment lines only, except one `--help` string in `lrat_run.py`;
+  `n10lean_run.py` also pins the shipped `n12lean_run.py` by sha256, so
+  that one constant changed with it. `cover_cert_check.py` and
+  `cake_lpr_run.py` at `6ac67c4a`, and `scripts/lratcheck/`, are
+  byte-identical to what ran. The shipped copies differ from those in
+  code (CX-37K-O). The three runners (`n12lean_run.py`, `lrat_run.py`,
+  `cake_lpr_run.py`) write the sha256 of their inputs and tools to
+  `pins.tsv` in `--out` at the first start. A later start into the same
+  `--out` stops with exit status 3 when those differ, or when the
+  directory has results and no `pins.tsv`; it reuses a recorded piece
+  only when the recorded sha256 of the piece is this run's. They also
+  make their path arguments absolute: the copies at `6ac67c4a` pass no
+  piece when `--out` or `--work` is relative. In `cake_lpr_run.py` the
+  code from the piece emission to the start of `main` is the text that
+  ran (`tests.py` pins its sha256). `cover_cert_check.py` accepts a pair
+  only when it is a two-literal clause of F; `cover_cert_emit.py` ends
+  with `EMIT_COVER=FAIL` on a pair that is not. `n12_postcheck.sh`,
+  `n12_partition_all.py` and the driver require a piece with no models
+  to carry count 0. With the shipped copies the two cover certificates
+  were made again from the runs' ledgers on 2026-12-22: `cover.cnf` and
+  `cover.lrat` are byte-identical to the files of 2026-11-09, the Lean
+  checker printed `LRAT_LEAN=VERIFIED`, and the result was
+  `COVER_CERT_n12=PASS` and `COVER_CERT_n10=PASS`, with 146,004 and
+  199,500 pairs in F and none missing; `n12_partition_all.py` printed
+  `PARTITION_ALL=PASS` for both runs, and all 5,083 and 10,454 pieces
+  with no models carry count 0. The pieces themselves were not checked
+  again. The certificates are not shipped. *(Added
   2026-11-10.)* ⚠ **[UPDATED 2026-11-12 (Q-1094)** — "`scripts/lratcheck/`
   is byte-identical to what ran" was true of the directory as shipped on
   2026-11-10 and is now true of `Main.lean`, `lean-toolchain` and

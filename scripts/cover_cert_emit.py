@@ -16,9 +16,10 @@ cover.cnf UNSAT  <=>  every model of F satisfies some leaf cube  <=>  the leaves
 The judge of (ii) is the formally verified LRAT checker shipped with Lean 4 (`lratcheck`, Std.Tactic.BVDecide.
 LRAT.check + check_sound, scripts/lratcheck/); this script's own RUP simulation (EMIT_RUP_SIM) is a
 convenience, not evidence.  Disjointness of the leaves is NOT part of (ii): it is checked syntactically by
-cover_cert_check.py (every pair of a split clause excluded by a binary clause of F).  Where a pair is not
-literally in F this script emits an AMO lemma (¬a ∨ ¬b) by unit propagation and records it in
-amo_lemmas.tsv; cover_cert_check.py then accepts the pair only if lratcheck accepted the file.
+cover_cert_check.py (every pair of a split clause excluded by a binary clause of F).  A pair that is not
+literally in F is listed in pairs_not_in_F.tsv and the run ends EMIT_COVER=FAIL (exit 1): the files are still
+written, so the checker can be run on them and fails its COVER_DISJOINT leg.  No lemma is emitted for such a
+pair: a lemma derived inside the cover proof can rest on the leaf clauses and says nothing about F.
 
 Mutation controls (--mutant), applied to the in-memory ledger before emission, so the emitted certificate
 is self-consistent but wrong — the checker must reject it:
@@ -164,27 +165,6 @@ class RupSim:
             self.asg[v].discard(b)
         return ok, used, reason
 
-    def propagate_hints(self, assume_lits, max_steps=10 ** 6):
-        """Unit propagation from `assume_lits` over the db (no hint list given); returns the hint ids in
-        the order they fired, ending with a conflict clause, or None.  Used only for AMO lemmas."""
-        derived, used = [], []
-        for x in assume_lits:
-            v, b = abs(x), x > 0
-            self.asg.setdefault(v, set()).add(b); derived.append((v, b))
-        ok = False; changed = True; steps = 0
-        while changed and not ok and steps < max_steps:
-            changed = False
-            for cid, cl in self.db.items():
-                steps += 1
-                k, ul = self.reduce(cl)
-                if k in ("Both", "Empty"):
-                    used.append(cid); ok = True; break
-                if k == "Unit" and ul[1] not in self.asg.get(ul[0], set()):
-                    self.asg.setdefault(ul[0], set()).add(ul[1]); derived.append(ul); used.append(cid); changed = True
-        for v, b in derived:
-            self.asg[v].discard(b)
-        return used if ok else None
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -255,9 +235,9 @@ def main():
         for i, l in enumerate(leaf_lines):
             sim.add_clause(m + 1 + i, lits_of(l))
 
-    # ---- AMO lemmas for split-clause pairs not literally in F (none for n=10 / n=12: witnessed splits) ------
+    # ---- split-clause pairs not literally in F: listed, never papered over (none for n=10 / n=12) -----------
     next_id = m + len(leaves) + 1
-    lrat_lines, amo_rows, amo_fail = [], [], 0
+    lrat_lines, not_in_f = [], []
     sim_fail = 0
     for tag, how in splits:
         if not how.startswith("clause#"):
@@ -265,20 +245,11 @@ def main():
         C = F[int(how[len("clause#"):]) - 1]
         for i in range(len(C)):
             for j in range(i + 1, len(C)):
-                if frozenset((-C[i], -C[j])) in bins:
-                    continue
-                hints = sim.propagate_hints([C[i], C[j]]) if sim else None
-                if hints is None:
-                    amo_fail += 1; amo_rows.append((tag, how, C[i], C[j], "NOT_DERIVED", ""))
-                    continue
-                lrat_lines.append("%d %d %d 0 %s 0" % (next_id, -C[i], -C[j], " ".join(map(str, hints))))
-                amo_rows.append((tag, how, C[i], C[j], "LEMMA", next_id))
-                if sim:
-                    sim.add_clause(next_id, [-C[i], -C[j]])
-                next_id += 1
-    with open(os.path.join(a.out, "amo_lemmas.tsv"), "w") as f:
-        f.write("split\twitness\tlit_a\tlit_b\tstatus\tlemma_id\n")
-        for r in amo_rows:
+                if frozenset((-C[i], -C[j])) not in bins:
+                    not_in_f.append((tag, how, C[i], C[j]))
+    with open(os.path.join(a.out, "pairs_not_in_F.tsv"), "w") as f:
+        f.write("split\twitness\tlit_a\tlit_b\n")
+        for r in not_in_f:
             f.write("\t".join(map(str, r)) + "\n")
 
     # ---- (ii) node lemmas, post-order -------------------------------------------------------------------------
@@ -321,7 +292,7 @@ def main():
            ("ledger", a.ledger), ("ledger_sha256", hashlib.sha256((gzip.open(a.ledger, "rb") if a.ledger.endswith(".gz") else open(a.ledger, "rb")).read()).hexdigest()),
            ("mutant", a.mutant or "none"), ("leaves", len(leaves)), ("splits", len(splits)),
            ("cover_cnf_clauses", m + len(leaves)), ("cover_cnf_sha256", sha(cover_path)),
-           ("amo_lemmas", sum(1 for r in amo_rows if r[4] == "LEMMA")), ("amo_not_derived", amo_fail),
+           ("pairs_not_in_F", len(not_in_f)),
            ("node_lemmas", len(node_rows)), ("lrat_lines", len(lrat_lines)), ("cover_lrat_sha256", sha(os.path.join(a.out, "cover.lrat"))),
            ("root_lemma_id", lemma_id["proot"]), ("emitter_sha256", sha(os.path.abspath(__file__)))]
     with open(os.path.join(a.out, "manifest.tsv"), "w") as f:
@@ -329,9 +300,14 @@ def main():
             f.write("%s\t%s\n" % (k, v))
     for k, v in man:
         print("%s=%s" % (k, v))
-    print("EMIT_RUP_SIM=%s" % ("SKIP" if not sim else ("PASS" if sim_fail == 0 and amo_fail == 0 else "FAIL")))
+    print("EMIT_RUP_SIM=%s" % ("SKIP" if not sim else ("PASS" if sim_fail == 0 else "FAIL")))
+    if not_in_f:
+        print("EMIT_COVER=FAIL %d split-clause pair(s) not excluded by a two-literal clause of F "
+              "(pairs_not_in_F.tsv); the pieces are not shown disjoint" % len(not_in_f))
+        return 1
     print("EMIT_COVER=OK")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

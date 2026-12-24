@@ -14,6 +14,7 @@ Per `SPLIT <tag> cube-varV -`: the two children are the parent + `V 0` and the p
 Per LEAF (from proofs.tsv): the sha256 the driver recorded for piece.cnf equals the sha256 of the
 piece regenerated HERE from the source and the tag — so "the CNF cpog-check verified" and "the
 child the partition argument needs" are the same bytes, witnessed, not assumed (P4).
+A DRAT0 leaf (a piece with an UNSAT proof) must carry count 0 in the ledger.
 Tree closure: every tag in the ledger is reachable from the root by recorded splits, every leaf
 is a LEAF row, no tag is both.  The sum is NOT computed here (that is awk's job, §5.2) — only the
 partition and identity facts are.
@@ -204,6 +205,9 @@ def main():
                     fail("proofs.tsv %s (%s,%s) != ledger (%s,%s)" % (tag, r_, c_, route, count))
                 if route not in ("CPOG", "DRAT0"):
                     fail("leaf %s route %s is not certified" % (tag, route))
+                # a DRAT0 leaf is a piece proved to have NO models: its count must be the text 0
+                if route == "DRAT0" and count != "0":
+                    fail("leaf %s is DRAT0 with count %s" % (tag, count))
                 regen = hashlib.sha256(piece_text(nvars, clauses, tag_units(tag)).encode()).hexdigest()
                 if regen != cnf_sha:
                     fail("leaf %s piece.cnf sha %s != regenerated %s" % (tag, cnf_sha[:12], regen[:12]))

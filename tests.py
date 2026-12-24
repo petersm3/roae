@@ -69403,26 +69403,65 @@ class TestLeanCheckerPinsQ1099(unittest.TestCase):
 
 class TestCakeLprLeavesQ1098(unittest.TestCase):
     """Q-1098 (CX-37G-Y): scripts/cake_lpr_run.py, the runner of the cake_lpr pass over the n=12 and n=10 pieces
-    with no models, and its public text. Pins the runner's sha256 (the copy that ran; its run log records it), its
-    verdict rule, the SAT_CLI paragraph and command, and row 21's note; runs the runner against stub `cadical` and
-    stub cake_lpr on a two-piece fixture. Fails on the parent tree (no runner, no text).
+    with no models, and its public text. Pins the runner's per-piece code by sha256 (the text of the copy that ran,
+    whose whole-file sha256 its run log records; since CX-37K-O the shipped `main` differs from it: the resume rule
+    and absolute paths), its verdict rule, the SAT_CLI paragraph and command, and row 21's note; runs the runner
+    against stub `cadical` and stub cake_lpr on a two-piece fixture. Fails on the parent tree (no runner, no text).
+    Since CX-37K-O it also pins the per-piece text of `lrat_run.py` and `n12lean_run.py` as the text at `6ac67c4a`,
+    and the three CLAUDE.md sentences that say which of these scripts differ in code from the copies that ran.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; the runner is by claude-fable-5-2.
     Not independent examination."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     RUNNER = "scripts/cake_lpr_run.py"
-    SHA = "0a5b4fcb72fdfff22d5ba363641c8a673ad0d384bf83e9633c9bae017dee1958"
+    SHA_RAN = "0a5b4fcb72fdfff22d5ba363641c8a673ad0d384bf83e9633c9bae017dee1958"   # the whole file that ran (at 6ac67c4a)
+    # sha256 of the runner's text from `# ---- piece emission` up to `def main():` -- piece construction, the tool
+    # wrapper and the per-piece verdict code. It is the same text in the copy that ran and in the shipped copy.
+    PIECE_CODE_SHA = "05f7dcac4824044c1736fb48d9c9f1c0af16b7769e3683fd7741ac1888fff252"
+    # The other two runners: (file, start marker, end marker, sha256 of the text between them). It is the text at
+    # 6ac67c4a (the copies that ran differ from 6ac67c4a in comment lines). lrat_run.py: everything from the first
+    # import up to main(). n12lean_run.py: everything from the first import up to class Runner.
+    PIECE_CODE_AT_TIP = (
+        ("scripts/lrat_run.py", "\nimport ", "\ndef main():\n",
+         "eabb7ad25900a35ee2f2e7e4a9b25acd74f9921ae001a49caae2e12307b67703"),
+        ("scripts/n12lean_run.py", "\nimport ", "\nclass Runner:\n",
+         "c7b6a9274f11a17372199dff5eb9417bf779958972e202f7f36a0393fbd4c07b"),
+    )
+    CLAUDE_SENTENCES = (
+        "The copy that ran is at commit `6ac67c4a` (its run log records its sha256). Since CX-37K-O its `main` carries "
+        "a resume rule and absolute paths; its per-piece code is unchanged and pinned by `tests.py`. It is not "
+        "folded into `sat.py`.",
+        "Since CX-37K-O `n12lean_run.py`, `lrat_run.py`, `cover_cert_emit.py` and `cover_cert_check.py` differ in "
+        "code from the copies that ran, and `n10lean_run.py` pins the changed `n12lean_run.py`; the copies that "
+        "ran are at `6ac67c4a` and earlier.",
+        "Since CX-37K-O `k37_isclause_port.py` also differs in code (its `--mutant` control); the earlier copy is at "
+        "`6ac67c4a`.",
+    )
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
             return fh.read()
 
-    def test_runner_is_the_copy_that_ran(self):
+    def test_runner_per_piece_code_is_the_text_that_ran(self):
         p = os.path.join(self.ROOT, self.RUNNER)
         self.assertTrue(os.path.isfile(p), "runner missing")
-        with open(p, "rb") as fh:
-            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), self.SHA)
         t = self._r(self.RUNNER)
+        self.assertEqual((t.count("# ---- piece emission"), t.count("\ndef main():\n")), (1, 1))
+        piece = t[t.index("# ---- piece emission"):t.index("def main():")]
+        self.assertEqual(hashlib.sha256(piece.encode()).hexdigest(), self.PIECE_CODE_SHA)
+        with open(p, "rb") as fh:
+            self.assertNotEqual(hashlib.sha256(fh.read()).hexdigest(), self.SHA_RAN,
+                                "the shipped file is not the file that ran: its main() carries the resume rule")
+        self.assertIn("Resume rule: the first start writes <out>/pins.tsv", t)
+        for rel, start, end, sha in self.PIECE_CODE_AT_TIP:
+            u = self._r(rel)
+            self.assertEqual(u.count(end), 1, rel)
+            self.assertLess(u.index(start), u.index(end), rel)
+            self.assertEqual(hashlib.sha256(u[u.index(start):u.index(end)].encode()).hexdigest(), sha, rel)
+        cl = " ".join(self._r("CLAUDE.md").split())
+        self.assertNotIn("Shipped byte for byte as it ran", cl)
+        for s in self.CLAUDE_SENTENCES:
+            self.assertEqual(cl.count(s), 1, s)
         self.assertIn('VERDICT = "s VERIFIED UNSAT"', t)
         self.assertIn("if nv == 1 and len(lines) == 1:", t)
         self.assertIn("NEVER consulted (cake_lpr exits 0 on rejection)", t)
@@ -70330,8 +70369,9 @@ class TestBatchQ1135(unittest.TestCase):
     # SAT_CLI.md is 1091 + 22 (a dated paragraph at the end of the n=3, 4, 6, 7 bullet); since Q-1093, + 87 (a new
     # NOTES bullet and three dated notes on the driver); since Q-1098, + 29 (a dated paragraph, a command and a
     # paragraph on the cake_lpr build); since Q-1102 (CX-37H-J), + 13 (a blank line and a dated paragraph of 12
-    # lines at the end of --certify-count).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1242}
+    # lines at the end of --certify-count); since CX-37K-O, + 23 (how the shipped runner and cover-certificate
+    # scripts differ from the copies that ran, inside the paragraph that compares them).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1265}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -92739,6 +92779,571 @@ class TestTRBodyReadsStaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRBodyReadsStaleSentences
+
+
+class TestRevMiscSatCertFixes(unittest.TestCase):
+    """CX-37K-O: five fixes to the scripts behind the n=12 and n=10 certified counts, each from a run in a Fable
+    correctness review (2026-12-22). (1) scripts/cover_cert_check.py accepted a "no model lies in two pieces" pair
+    on the strength of a lemma inside cover.lrat; that lemma can rest on the leaf clauses, so two overlapping
+    pieces passed. A pair must now be a two-literal clause of F, and scripts/cover_cert_emit.py ends
+    EMIT_COVER=FAIL instead of emitting such a lemma. (2) scripts/cake_lpr_run.py, scripts/lrat_run.py and
+    scripts/n12lean_run.py reused the rows of an earlier run in the same --out by tag alone; they now bind the out
+    dir to the run's sha256 pins (pins.tsv) and reuse a row only for the same piece sha256. (3) No check required
+    a piece with an UNSAT proof (route DRAT0) to carry count 0: scripts/n12_postcheck.sh leg 3,
+    scripts/n12_partition_all.py and the driver's ledger_load now do; leg 2 also fails when awk's sum is not
+    exact. (4) scripts/k37_isclause_port.py --mutant did nothing and printed MATCH; it now plants its control.
+    (5) The three runners failed every piece when given relative paths; they now make their paths absolute.
+    The runner tests use STUB tools (they test the runners' resume and path logic, not a solver or a checker);
+    the Lean leg runs only where `lake` is installed. Every test fails on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2. Not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SRC_A = "p cnf 2 1\n1 2 0\n"
+    SRC_B = "p cnf 2 1\n1 -2 0\n"
+    CPOG_BODY = "mock cpog\n"
+
+    def _p(self, rel):
+        return os.path.join(self.ROOT, rel)
+
+    def _r(self, rel):
+        with open(self._p(rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _tmp(self, prefix):
+        d = tempfile.mkdtemp(prefix=prefix)
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _w(self, path, text, mode=None):
+        with open(path, "w") as fh:
+            fh.write(text)
+        if mode:
+            os.chmod(path, mode)
+        return path
+
+    def _sha(self, path):
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+
+    def _need_wrappers(self):
+        for t in ("/usr/bin/time", "timeout", "prlimit"):
+            if not (os.path.exists(t) or shutil.which(t)):
+                self.skipTest("the runners start every tool under /usr/bin/time, timeout and prlimit; %s is absent" % t)
+        if subprocess.run(["prlimit", "--as=%d" % (8 << 30), "true"], capture_output=True).returncode != 0:
+            self.skipTest("prlimit --as=8GiB is refused on this host (hard RLIMIT_AS below 8 GiB)")
+
+    # ---- (1) the cover certificate -----------------------------------------------------------------------------
+    def _cover_check(self, cnf, led, out, verdict="LRAT_LEAN=VERIFIED"):
+        self._w(os.path.join(out, "lratcheck.out"), "c stub verdict\n%s\n" % verdict)
+        self._w(os.path.join(out, "lratcheck.rc"), "0\n" if verdict == "LRAT_LEAN=VERIFIED" else "1\n")
+        return subprocess.run([sys.executable, "-I", self._p("scripts/cover_cert_check.py"), "--cnf", cnf,
+                               "--ledger", led, "--dir", out, "--label", "t"], capture_output=True, text=True, timeout=300)
+
+    # three planted certificates for pieces that OVERLAP: (F, ledger, cover.cnf, cover.lrat). In each, the pair of
+    # the cut clause is "excluded" only by a lemma of the cover proof. The Lean LRAT checker accepts all three
+    # (measured with Lean 4.31.0; test_lean_accepts_the_planted_lemmas re-measures where lake is installed).
+    OVERLAP = {
+        # the form the parent emitter wrote: lemma 4 = (-1 v -2) with the hint list the emitter gave it
+        "emitted": ("p cnf 2 1\n1 2 0\n", "SPLIT\tproot\tclause#1\t-\nLEAF\tp1\tCPOG\t2\nLEAF\tp2\tCPOG\t2\n",
+                    "p cnf 2 3\n1 2 0\n-1 0\n-2 0\n", "4 -1 -2 0 1 0\n5 0 2 3 1 0\n"),
+        # the same lemma with no hints at all: the checker reaches the conflict from the unit clauses it holds
+        "no_hints": ("p cnf 2 1\n1 2 0\n", "SPLIT\tproot\tclause#1\t-\nLEAF\tp1\tCPOG\t2\nLEAF\tp2\tCPOG\t2\n",
+                     "p cnf 2 3\n1 2 0\n-1 0\n-2 0\n", "4 -1 -2 0 0\n5 0 2 3 1 0\n"),
+        # a depth-2 tree: the lemma follows from an inner node's lemma -1, not from a leaf clause directly
+        "depth2": ("p cnf 3 2\n1 2 0\n1 3 0\n",
+                   "SPLIT\tproot\tclause#1\t-\nSPLIT\tp1\tcube-var3\t-\nLEAF\tp1_3\tCPOG\t2\nLEAF\tp1_m3\tCPOG\t2\n"
+                   "LEAF\tp2\tCPOG\t2\n",
+                   "p cnf 3 5\n1 2 0\n1 3 0\n-1 -3 0\n-1 3 0\n-2 0\n", "6 -1 0 3 4 0\n7 -1 -2 0 6 0\n8 0 6 5 1 0\n"),
+    }
+
+    def _plant(self, d, name):
+        f, led, cover, lrat = self.OVERLAP[name]
+        out = os.path.join(d, name)
+        os.makedirs(out)
+        cnf = self._w(os.path.join(d, name + ".cnf"), f)
+        ledp = self._w(os.path.join(d, name + ".ledger.tsv"), led)
+        self._w(os.path.join(out, "cover.cnf"), cover)
+        self._w(os.path.join(out, "cover.lrat"), lrat)
+        return cnf, ledp, out
+
+    def test_cover_checker_does_not_take_a_lemma_for_disjointness(self):
+        d = self._tmp("satfix_cover_")
+        for name in sorted(self.OVERLAP):
+            with self.subTest(planted=name):
+                cnf, led, out = self._plant(d, name)
+                c = self._cover_check(cnf, led, out)
+                lines = c.stdout.split("\n")
+                # the planted certificate is well formed and "verified": only the disjointness leg can stop it
+                for leg in ("COVER_HEADER=PASS", "COVER_LEAVES=PASS", "COVER_TREE=PASS", "COVER_LRAT_LEAN=VERIFIED",
+                            "COVER_ROOT_EMPTY_CLAUSE=PASS"):
+                    self.assertTrue(any(l.startswith(leg + " ") for l in lines), (leg, c.stdout + c.stderr))
+                self.assertIn("COVER_DISJOINT=FAIL pairs_in_F=0 pairs_missing=1", lines, c.stdout)
+                self.assertIn("COVER_CERT_t=FAIL", lines)
+                self.assertEqual(c.returncode, 1)
+        src = self._r("scripts/cover_cert_check.py")
+        self.assertNotIn("by_lemma", src)
+        self.assertNotIn("lemma_sets", src)
+        self.assertIn("a pair not literally in F fails the leg", src)
+
+    def test_cover_emitter_fails_instead_of_emitting_a_lemma(self):
+        d = self._tmp("satfix_emit_")
+        f, led = self.OVERLAP["emitted"][:2]
+        cnf = self._w(os.path.join(d, "f.cnf"), f)
+        ledp = self._w(os.path.join(d, "ledger.tsv"), led)
+        out = os.path.join(d, "out")
+        r = subprocess.run([sys.executable, "-I", self._p("scripts/cover_cert_emit.py"), "--cnf", cnf, "--ledger", ledp,
+                            "--out", out], capture_output=True, text=True, timeout=300)
+        lines = r.stdout.split("\n")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual([l for l in lines if l.startswith("EMIT_COVER=")],
+                         ["EMIT_COVER=FAIL 1 split-clause pair(s) not excluded by a two-literal clause of F "
+                          "(pairs_not_in_F.tsv); the pieces are not shown disjoint"])
+        self.assertIn("pairs_not_in_F=1", lines)
+        with open(os.path.join(out, "pairs_not_in_F.tsv")) as fh:
+            self.assertEqual(fh.read(), "split\twitness\tlit_a\tlit_b\nproot\tclause#1\t1\t2\n")
+        with open(os.path.join(out, "cover.lrat")) as fh:
+            self.assertEqual(fh.read(), "4 0 2 3 1 0\n", "the cover proof alone: one root lemma, no pair lemma")
+        self.assertFalse(os.path.exists(os.path.join(out, "amo_lemmas.tsv")))
+        # the files are still written, and the separate checker fails them on its own
+        c = self._cover_check(cnf, ledp, out)
+        self.assertIn("COVER_DISJOINT=FAIL pairs_in_F=0 pairs_missing=1", c.stdout.split("\n"), c.stdout + c.stderr)
+        self.assertIn("COVER_CERT_t=FAIL", c.stdout.split("\n"))
+        src = self._r("scripts/cover_cert_emit.py")
+        self.assertNotIn("propagate_hints", src)
+        self.assertNotIn("amo_", src)
+
+    def test_cover_control_a_pair_in_F_still_passes(self):
+        d = self._tmp("satfix_coverok_")
+        cnf = self._w(os.path.join(d, "f.cnf"), "p cnf 2 2\n1 2 0\n-1 -2 0\n")       # the real exclusion clause
+        led = self._w(os.path.join(d, "ledger.tsv"), "SPLIT\tproot\tclause#1\t-\nLEAF\tp1\tCPOG\t1\nLEAF\tp2\tCPOG\t1\n")
+        out = os.path.join(d, "out")
+        r = subprocess.run([sys.executable, "-I", self._p("scripts/cover_cert_emit.py"), "--cnf", cnf, "--ledger", led,
+                            "--out", out], capture_output=True, text=True, timeout=300)
+        lines = r.stdout.split("\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for want in ("EMIT_COVER=OK", "EMIT_RUP_SIM=PASS", "pairs_not_in_F=0"):
+            self.assertIn(want, lines)
+        with open(os.path.join(out, "pairs_not_in_F.tsv")) as fh:
+            self.assertEqual(fh.read(), "split\twitness\tlit_a\tlit_b\n")
+        c = self._cover_check(cnf, led, out)
+        self.assertIn("COVER_DISJOINT=PASS pairs_in_F=1 pairs_missing=0", c.stdout.split("\n"), c.stdout + c.stderr)
+        self.assertIn("COVER_CERT_t=PASS", c.stdout.split("\n"))
+        self.assertEqual(c.returncode, 0)
+        c = self._cover_check(cnf, led, out, verdict="LRAT_LEAN=REJECTED")
+        self.assertIn("COVER_CERT_t=FAIL", c.stdout.split("\n"), "control of the control: the Lean verdict still counts")
+
+    @unittest.skipUnless(shutil.which("lake"), "lake absent (the lratcheck build needs a Lean 4 v4.31.0 toolchain)")
+    def test_lean_accepts_the_planted_lemmas(self):
+        # Precondition of the three planted certificates, measured: the verified LRAT checker ACCEPTS each file,
+        # so its verdict cannot be what keeps overlapping pieces out. Control: a lemma that does not follow is rejected.
+        d = self._tmp("satfix_lean_")
+        w = os.path.join(d, "lratcheck")
+        shutil.copytree(self._p("scripts/lratcheck"), w, ignore=shutil.ignore_patterns(".lake"))
+        b = subprocess.run(["lake", "build", "lratcheck"], cwd=w, capture_output=True, text=True, timeout=1800)
+        self.assertEqual(b.returncode, 0, b.stdout[-800:] + b.stderr[-800:])
+        exe = os.path.join(w, ".lake", "build", "bin", "lratcheck")
+        for name in sorted(self.OVERLAP):
+            with self.subTest(planted=name):
+                cnf, led, out = self._plant(d, name)
+                r = subprocess.run([exe, os.path.join(out, "cover.cnf"), os.path.join(out, "cover.lrat")],
+                                   capture_output=True, text=True, timeout=120)
+                self.assertEqual((r.returncode, "LRAT_LEAN=VERIFIED" in r.stdout.split("\n")), (0, True), r.stdout + r.stderr)
+                with open(os.path.join(out, "lratcheck.out"), "w") as fh:
+                    fh.write(r.stdout)
+                self._w(os.path.join(out, "lratcheck.rc"), "%d\n" % r.returncode)
+                c = subprocess.run([sys.executable, "-I", self._p("scripts/cover_cert_check.py"), "--cnf", cnf, "--ledger", led,
+                                    "--dir", out, "--label", "t"], capture_output=True, text=True, timeout=300)
+                self.assertIn("COVER_LRAT_LEAN=VERIFIED rc=0 lines=['LRAT_LEAN=VERIFIED']", c.stdout.split("\n"), c.stdout)
+                self.assertIn("COVER_CERT_t=FAIL", c.stdout.split("\n"), c.stdout)
+        bad = os.path.join(d, "bad")
+        os.makedirs(bad)
+        self._w(os.path.join(bad, "cover.cnf"), "p cnf 2 3\n1 2 0\n-1 0\n-2 0\n")
+        self._w(os.path.join(bad, "cover.lrat"), "4 1 0 0\n5 0 2 3 1 0\n")
+        r = subprocess.run([exe, os.path.join(bad, "cover.cnf"), os.path.join(bad, "cover.lrat")],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual((r.returncode, "LRAT_LEAN=REJECTED" in r.stdout.split("\n")), (1, True), r.stdout + r.stderr)
+
+    # ---- (2), (5) the three runners, with stub tools -----------------------------------------------------------
+    STUB_WRITE_LAST = '#!/bin/bash\necho x >> "$(dirname "$0")/calls.log"\necho "mock proof" > "${@: -1}"\nexit 20\n'
+
+    def _pieces(self, src, tags, route, count, proof_sha, nbytes):
+        rows = []
+        for tag in tags:
+            units = [int(x.replace("m", "-")) for x in tag[1:].split("_")]
+            body = src.split("\n", 1)[1]
+            text = "p cnf 2 %d\n%s" % (1 + len(units), body) + "".join("%d 0\n" % u for u in units)
+            rows.append("\t".join([tag, route, count, hashlib.sha256(text.encode()).hexdigest(), proof_sha, nbytes, "-"]))
+        return "\n".join(rows) + "\n"
+
+    def _cake_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC_A)
+        self._w(os.path.join(d, "B.cnf"), self.SRC_B)
+        tags = ("pm1_m2", "pm2_m1")
+        self._w(os.path.join(d, "A.tsv"), self._pieces(self.SRC_A, tags, "DRAT0", "0", "-", "10"))
+        self._w(os.path.join(d, "B.tsv"), self._pieces(self.SRC_B, tags, "DRAT0", "0", "-", "10"))
+        self._w(os.path.join(d, "cadical"), self.STUB_WRITE_LAST, 0o755)
+        self._w(os.path.join(d, "cake_ok"), '#!/bin/bash\necho "s VERIFIED UNSAT"\nexit 0\n', 0o755)
+        self._w(os.path.join(d, "cake_no"), '#!/bin/bash\necho "s NOT VERIFIED"\nexit 1\n', 0o755)
+
+    def _cake(self, d, src, proofs, cake, out="out", work="work", rel=False, extra=()):
+        j = (lambda f: f) if rel else (lambda f: os.path.join(d, f))
+        argv = [sys.executable, self._p("scripts/cake_lpr_run.py"), "--run-name", "t", "--out", j(out), "--work", j(work),
+                "--expect-leaves", "2", "--estimate-s", "60"] + list(extra)
+        for k, f in (("proofs", proofs), ("source", src), ("cadical", "cadical"), ("cake", cake)):
+            argv += ["--" + k, j(f), "--%s-sha" % k, self._sha(os.path.join(d, f))]
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=120, cwd=d)
+        with open(os.path.join(d, out, "run.log")) as fh:
+            log = fh.read().strip().split("\n")
+        return r.returncode, log
+
+    def _calls(self, d, sub=""):
+        p = os.path.join(d, sub, "calls.log")
+        if not os.path.exists(p):
+            return 0
+        with open(p) as fh:
+            return len(fh.read().split())
+
+    def test_cake_runner_resume_is_bound_to_pins_and_piece_sha(self):
+        self._need_wrappers()
+        d = self._tmp("satfix_cake_")
+        self._cake_fixture(d)
+        rc, log = self._cake(d, "A.cnf", "A.tsv", "cake_ok")
+        self.assertEqual(rc, 0, log[-3:])
+        self.assertIn("CAKE_LPR_LEAVES_t=2/2 status=PASS non_accept=none", log[-1])
+        self.assertEqual(self._calls(d), 2, "precondition: the stub cadical ran once per piece")
+        res = os.path.join(d, "out", "results.tsv")
+        before = self._sha(res)
+        # the finding: another source, its proofs.tsv and a rejecting checker, into the same --out
+        # neighbours: only the checker differs; only --mutate differs
+        for what, args, extra in (("other source", ("B.cnf", "B.tsv", "cake_no"), ()),
+                                  ("other checker", ("A.cnf", "A.tsv", "cake_no"), ()),
+                                  ("mutate", ("A.cnf", "A.tsv", "cake_ok"), ("--mutate", "drop-last"))):
+            with self.subTest(refused=what):
+                rc, log = self._cake(d, *args, extra=extra)
+                self.assertEqual(rc, 3, log[-3:])
+                self.assertIn("REFUSE out dir holds results for other pins", log[-2])
+                self.assertTrue(log[-1].endswith("CAKE_LPR_LEAVES_t=0/2 status=FAIL reason=out_dir_pins"), log[-1])
+                self.assertEqual((self._calls(d), self._sha(res)), (2, before), "no tool ran, no row was written")
+        # control: the same run again reuses both rows and starts no tool
+        rc, log = self._cake(d, "A.cnf", "A.tsv", "cake_ok")
+        self.assertEqual(rc, 0, log[-3:])
+        self.assertTrue(any(l.endswith("leaves=2 already_final=2 pending=0 foreign_rows_ignored=0") for l in log), log[-4:])
+        self.assertIn("CAKE_LPR_LEAVES_t=2/2 status=PASS non_accept=none", log[-1])
+        self.assertEqual((self._calls(d), self._sha(res)), (2, before))
+        with open(os.path.join(d, "out", "pins.tsv")) as fh:
+            pins_a = fh.read()
+        self.assertEqual(pins_a, "proofs\t%s\nsource\t%s\ncadical\t%s\ncake\t%s\nroute\tDRAT0\nmutate\tnone\n" % tuple(
+            self._sha(os.path.join(d, f)) for f in ("A.tsv", "A.cnf", "cadical", "cake_ok")))
+        # an out dir with rows and no pins.tsv (a run of the earlier runner) is refused too
+        os.rename(os.path.join(d, "out", "pins.tsv"), os.path.join(d, "pins.kept"))
+        rc, log = self._cake(d, "A.cnf", "A.tsv", "cake_ok")
+        self.assertEqual(rc, 3, log[-3:])
+        self.assertIn("REFUSE out dir holds results but no pins.tsv", log[-2])
+        # neighbour: the pins file is made to agree, the rows are still another run's (their piece sha256 differs):
+        # they are not reused, both pieces go to the rejecting checker, and the token is FAIL
+        self._w(os.path.join(d, "out", "pins.tsv"), "proofs\t%s\nsource\t%s\ncadical\t%s\ncake\t%s\nroute\tDRAT0\nmutate\tnone\n"
+                % tuple(self._sha(os.path.join(d, f)) for f in ("B.tsv", "B.cnf", "cadical", "cake_no")))
+        rc, log = self._cake(d, "B.cnf", "B.tsv", "cake_no")
+        self.assertEqual(rc, 1, log[-3:])
+        self.assertTrue(any(l.endswith("leaves=2 already_final=0 pending=2 foreign_rows_ignored=2") for l in log), log[-4:])
+        self.assertIn("CAKE_LPR_LEAVES_t=0/2 status=FAIL non_accept=FAIL_CAKE_REJECT:2", log[-1])
+        self.assertEqual(self._calls(d), 4)
+
+    def test_cake_runner_relative_paths(self):
+        self._need_wrappers()
+        d = self._tmp("satfix_cakerel_")
+        self._cake_fixture(d)
+        rc, log = self._cake(d, "A.cnf", "A.tsv", "cake_ok", out="out", work="wk", rel=True)
+        self.assertEqual(rc, 0, log[-3:])
+        self.assertIn("CAKE_LPR_LEAVES_t=2/2 status=PASS non_accept=none", log[-1])
+        self.assertTrue(os.path.isdir(os.path.join(d, "wk")))
+        self.assertFalse(os.path.exists(os.path.join(d, "wk", "wk")), "the tools were not handed a path under wk/wk")
+
+    def _lrat_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC_A)
+        self._w(os.path.join(d, "B.cnf"), self.SRC_B)
+        tags = ("pm1_m2", "pm2_m1")
+        self._w(os.path.join(d, "A.tsv"), self._pieces(self.SRC_A, tags, "DRAT0", "0", "0" * 64, "10"))
+        self._w(os.path.join(d, "B.tsv"), self._pieces(self.SRC_B, tags, "DRAT0", "0", "0" * 64, "10"))
+        os.makedirs(os.path.join(d, "bin"))
+        self._w(os.path.join(d, "bin", "cadical"), self.STUB_WRITE_LAST, 0o755)
+        self._w(os.path.join(d, "bin", "drat-trim"), "#!/bin/bash\nexit 0\n", 0o755)
+        self._w(os.path.join(d, "lean_ok"), '#!/bin/bash\necho "LRAT_LEAN=VERIFIED"\nexit 0\n', 0o755)
+        self._w(os.path.join(d, "lean_no"), '#!/bin/bash\necho "LRAT_LEAN=REJECTED"\nexit 1\n', 0o755)
+
+    def _lrat(self, d, src, proofs, lean, out="out", rel=False):
+        j = (lambda f: f) if rel else (lambda f: os.path.join(d, f))
+        argv = [sys.executable, self._p("scripts/lrat_run.py"), "--run-name", "t", "--out", j(out), "--proofs", j(proofs),
+                "--source", j(src), "--bin", j("bin"), "--lean", j(lean), "--jobs", "1", "--headroom-gb", "0",
+                "--reserve-gb", "0.001", "--tool-timeout", "60"]      # a stub run must not wait on the host's free memory
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=180, cwd=d)
+        with open(os.path.join(d, out, "run.log")) as fh:
+            log = fh.read().strip().split("\n")
+        return r.returncode, log
+
+    def test_lrat_runner_resume_is_bound_to_pins_and_piece_sha(self):
+        self._need_wrappers()
+        d = self._tmp("satfix_lrat_")
+        self._lrat_fixture(d)
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok")
+        self.assertIn("UNSAT_LEAN_FULL=PASS run=t leaves=2 verified=2 fails=0 not_done=0", log[-1])
+        self.assertEqual(self._calls(d, "bin"), 4, "precondition: the stub cadical ran twice per piece")
+        done = os.path.join(d, "out", "done.tsv")
+        before = self._sha(done)
+        for what, args in (("other source", ("B.cnf", "B.tsv", "lean_no")), ("other checker", ("A.cnf", "A.tsv", "lean_no"))):
+            with self.subTest(refused=what):
+                rc, log = self._lrat(d, *args)
+                self.assertEqual(rc, 3, log[-3:])
+                self.assertIn("REFUSE out dir holds results for other pins", log[-2])
+                self.assertIn("UNSAT_LEAN_FULL=FAIL run=t leaves=0 verified=0", log[-1])
+                self.assertEqual((self._calls(d, "bin"), self._sha(done)), (4, before), "no tool ran, no row was written")
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok")                     # control: same run again
+        self.assertTrue(any(l.endswith("leaves=2 already_final=2 pending=0 jobs=1 foreign_rows_ignored=0") for l in log), log[-4:])
+        self.assertIn("UNSAT_LEAN_FULL=PASS run=t leaves=2 verified=2 fails=0 not_done=0", log[-1])
+        self.assertEqual((self._calls(d, "bin"), self._sha(done)), (4, before))
+        with open(done) as fh:
+            rows = [l.rstrip("\n").split("\t") for l in fh]
+        with open(os.path.join(d, "A.tsv")) as fh:
+            want = {l.split("\t")[0]: l.split("\t")[3] for l in fh}
+        self.assertEqual(sorted((x[0], x[1], x[4]) for x in rows), sorted((t, "ACCEPT", s) for t, s in want.items()),
+                         "done.tsv carries the piece sha256 in column 5")
+        with open(os.path.join(d, "out", "pins.tsv")) as fh:
+            pins_a = fh.read()
+        self.assertEqual(pins_a, "proofs\t%s\nsource\t%s\nlean\t%s\ncadical\t%s\ndrat-trim\t%s\nroute\tDRAT0\n"
+                                 "lrat-source\tcadical\n" % tuple(self._sha(os.path.join(d, f)) for f in (
+                                     "A.tsv", "A.cnf", "lean_ok", "bin/cadical", "bin/drat-trim")))
+        os.remove(os.path.join(d, "out", "pins.tsv"))                           # rows and no pins.tsv: refused
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok")
+        self.assertEqual(rc, 3, log[-3:])
+        self.assertIn("REFUSE out dir holds results but no pins.tsv", log[-2])
+        # neighbour: pins made to agree with run B; the rows are run A's pieces: not reused, both pieces rejected
+        self._w(os.path.join(d, "out", "pins.tsv"), pins_a.replace(self._sha(os.path.join(d, "A.tsv")), self._sha(os.path.join(d, "B.tsv")))
+                .replace(self._sha(os.path.join(d, "A.cnf")), self._sha(os.path.join(d, "B.cnf")))
+                .replace(self._sha(os.path.join(d, "lean_ok")), self._sha(os.path.join(d, "lean_no"))))
+        rc, log = self._lrat(d, "B.cnf", "B.tsv", "lean_no")
+        self.assertTrue(any(l.endswith("leaves=2 already_final=0 pending=2 jobs=1 foreign_rows_ignored=2") for l in log), log[-4:])
+        self.assertIn("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 fails=2 not_done=0 fail_kinds=FAIL_LEAN_REJECT:2", log[-1])
+        # neighbour: a done.tsv row in the earlier four-column form is not this run's
+        d2 = self._tmp("satfix_lrat4_")
+        self._lrat_fixture(d2)
+        os.makedirs(os.path.join(d2, "out"))
+        rc, log = self._lrat(d2, "A.cnf", "A.tsv", "lean_ok")
+        with open(os.path.join(d2, "out", "done.tsv")) as fh:
+            four = "".join("\t".join(l.rstrip("\n").split("\t")[:4]) + "\n" for l in fh)
+        self._w(os.path.join(d2, "out", "done.tsv"), four)
+        rc, log = self._lrat(d2, "A.cnf", "A.tsv", "lean_ok")
+        self.assertTrue(any(l.endswith("leaves=2 already_final=0 pending=2 jobs=1 foreign_rows_ignored=2") for l in log), log[-4:])
+
+    def test_lrat_runner_refuses_a_duplicate_tag_and_takes_relative_paths(self):
+        self._need_wrappers()
+        d = self._tmp("satfix_lratrel_")
+        self._lrat_fixture(d)
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok", out="out", rel=True)
+        self.assertIn("UNSAT_LEAN_FULL=PASS run=t leaves=2 verified=2 fails=0 not_done=0", log[-1])
+        with open(os.path.join(d, "A.tsv")) as fh:
+            first = fh.readline()
+        with open(os.path.join(d, "A.tsv"), "a") as fh:
+            fh.write(first)                                              # control: the same record twice is one record
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok", out="same")
+        self.assertIn("UNSAT_LEAN_FULL=PASS run=t leaves=2 verified=2 fails=0 not_done=0", log[-1])
+        with open(os.path.join(d, "A.tsv"), "a") as fh:
+            fh.write(first.replace("\t10\t", "\t11\t"))
+        rc, log = self._lrat(d, "A.cnf", "A.tsv", "lean_ok", out="dup")
+        self.assertEqual(rc, 2, log[-3:])
+        self.assertIn("FATAL duplicate tag pm1_m2 in proofs.tsv with a different record", log[-2])
+        self.assertIn("UNSAT_LEAN_FULL=FAIL", log[-1])
+
+    def _lean_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC_A)
+        self._w(os.path.join(d, "B.cnf"), self.SRC_B)
+        tags = ("p1_m2", "pm1_2")
+        psha = hashlib.sha256(self.CPOG_BODY.encode()).hexdigest()
+        for s, src in (("A", self.SRC_A), ("B", self.SRC_B)):
+            self._w(os.path.join(d, s + ".tsv"), self._pieces(src, tags, "CPOG", "1", psha, str(len(self.CPOG_BODY))))
+        self._w(os.path.join(d, "d4"), '#!/bin/bash\necho x >> "$(dirname "$0")/calls.log"\necho nnf > "${3#-out=}"\necho "s 1"\n', 0o755)
+        self._w(os.path.join(d, "cpog-gen"), '#!/bin/bash\nprintf "mock cpog\\n" > "$3"\n', 0o755)
+        self._w(os.path.join(d, "chk_ok"), '#!/bin/bash\necho "PROOF SUCCESSFUL"\necho "Model count: 1"\n', 0o755)
+        self._w(os.path.join(d, "chk_no"), '#!/bin/bash\necho "PROOF FAILED"\nexit 1\n', 0o755)
+
+    def _lean(self, d, src, proofs, checker, out="out", rel=False, runner="scripts/n12lean_run.py"):
+        j = (lambda f: f) if rel else (lambda f: os.path.join(d, f))
+        argv = [sys.executable, self._p(runner), "--src", j(src), "--proofs", j(proofs), "--route", "CPOG", "--out", j(out),
+                "--expect-sum", "2", "--jobs", "1", "--headroom-gb", "0", "--rss-factor", "1", "--margin-mb", "1",
+                "--tmpfs", "", "--poll-s", "0.05", "--d4", j("d4"), "--cpog-gen", j("cpog-gen"), "--checker", j(checker)]
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=180, cwd=d)
+        tok = [l for l in r.stdout.split("\n") if re.match(r"N1[02]_LEAN_[A-Z]+=", l)]
+        return r.returncode, (tok[-1] if tok else "NONE"), r.stdout + r.stderr
+
+    def test_lean_runners_resume_is_bound_to_pins_and_piece_sha(self):
+        self._need_wrappers()
+        for runner, name in (("scripts/n12lean_run.py", "N12_LEAN_FULL"), ("scripts/n10lean_run.py", "N10_LEAN_FULL")):
+            with self.subTest(runner=runner):
+                d = self._tmp("satfix_lean_")
+                self._lean_fixture(d)
+                good = name + "=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0"
+                rc, tok, out = self._lean(d, "A.cnf", "A.tsv", "chk_ok", runner=runner)
+                self.assertEqual((rc, tok.startswith(good)), (0, True), out[-1200:])
+                self.assertEqual(self._calls(d), 2, "precondition: the stub d4 ran once per piece")
+                done = os.path.join(d, "out", "done.tsv")
+                before = self._sha(done)
+                for what, args in (("other source", ("B.cnf", "B.tsv", "chk_no")), ("other checker", ("A.cnf", "A.tsv", "chk_no"))):
+                    rc, tok, out = self._lean(d, *args, runner=runner)
+                    self.assertEqual((rc, tok), (3, name + "=FAIL reason=out_dir_pins"), (what, out[-1200:]))
+                    self.assertIn("REFUSE out dir holds results for other pins", out)
+                    self.assertEqual((self._calls(d), self._sha(done)), (2, before), "no tool ran, no row was written")
+                with open(done) as fh:
+                    self.assertTrue(all(len(l.rstrip("\n").split("\t")) == 5 for l in fh), "the piece sha256 is column 5")
+                with open(os.path.join(d, "out", "run.log")) as fh:
+                    self.assertTrue(fh.read().rstrip("\n").endswith(name + "=FAIL reason=out_dir_pins"),
+                                    "the refusal is the last line of run.log")
+                rc, tok, out = self._lean(d, "A.cnf", "A.tsv", "chk_ok", runner=runner)       # control: same run again
+                self.assertEqual((rc, tok.startswith(good)), (0, True), out[-1200:])
+                self.assertEqual((self._calls(d), self._sha(done)), (2, before))
+                with open(os.path.join(d, "out", "pins.tsv")) as fh:
+                    pins_a = fh.read()
+                self.assertEqual(pins_a, "src\t%s\nproofs\t%s\nd4\t%s\ncpog_gen\t%s\nchecker\t%s\nroute\tCPOG\n" % tuple(
+                    self._sha(os.path.join(d, f)) for f in ("A.cnf", "A.tsv", "d4", "cpog-gen", "chk_ok")))
+                os.remove(os.path.join(d, "out", "pins.tsv"))                       # rows and no pins.tsv: refused
+                rc, tok, out = self._lean(d, "A.cnf", "A.tsv", "chk_ok", runner=runner)
+                self.assertEqual(rc, 3, out[-1200:])
+                self.assertIn("REFUSE out dir holds results but no pins.tsv", out)
+                # neighbour: pins made to agree with run B; the rows are run A's pieces: not reused, both fail
+                self._w(os.path.join(d, "out", "pins.tsv"), pins_a.replace(self._sha(os.path.join(d, "A.tsv")), self._sha(os.path.join(d, "B.tsv")))
+                        .replace(self._sha(os.path.join(d, "A.cnf")), self._sha(os.path.join(d, "B.cnf")))
+                        .replace(self._sha(os.path.join(d, "chk_ok")), self._sha(os.path.join(d, "chk_no"))))
+                rc, tok, out = self._lean(d, "B.cnf", "B.tsv", "chk_no", runner=runner)
+                self.assertEqual(rc, 1, out[-1200:])
+                self.assertTrue(tok.startswith(name + "=FAIL cpog_leaves=2 accepted=0 sum_count=0 fails=FAIL_LEAN:2 not_done=0"), tok)
+                self.assertEqual(self._calls(d), 4)
+
+    def test_lean_runner_relative_paths_and_duplicate_tag(self):
+        self._need_wrappers()
+        d = self._tmp("satfix_leanrel_")
+        self._lean_fixture(d)
+        with open(os.path.join(d, "A.tsv")) as fh:
+            first = fh.readline()
+        with open(os.path.join(d, "A.tsv"), "a") as fh:
+            fh.write(first.replace("\tCPOG\t1\t", "\tCPOG\t5\t"))    # the same piece with another count: refused
+        rc, tok, out = self._lean(d, "A.cnf", "A.tsv", "chk_ok", out="dup")
+        self.assertEqual((rc, tok), (1, "NONE"), out[-1200:])
+        self.assertIn("REFUSE: tag p1_m2 occurs twice with route CPOG in proofs.tsv, with different records", out)
+        self.assertEqual(self._calls(d), 0, "refused before any tool")
+        with open(os.path.join(d, "A.tsv")) as fh:
+            rows = fh.read().split("\n")
+        self._w(os.path.join(d, "A.tsv"), "\n".join(rows[:2] + [rows[0]]) + "\n")   # control: the same record twice
+        rc, tok, out = self._lean(d, "A.cnf", "A.tsv", "chk_ok", out="out", rel=True)
+        self.assertEqual((rc, tok.startswith("N12_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2")), (0, True), out[-1200:])
+
+    # ---- (3) a piece with an UNSAT proof carries count 0 ----------------------------------------------------------
+    MOCK = None            # TestBatchQ1093.MOCK, set in _mock_workdir
+
+    def _mock_workdir(self, d):
+        """An honest mock run of the driver (TestBatchQ1093's fixture: p1 CPOG 2, p2 CPOG 2, p3 DRAT0 0; total 4)."""
+        for t in TestBatchQ1093.NEEDS:
+            if not (os.path.exists(t) or shutil.which(t)):
+                self.skipTest("the driver runs every tool under /usr/bin/time, timeout and prlimit; %s is absent" % t)
+        self.MOCK = TestBatchQ1093.MOCK
+        cnf, b = TestBatchQ1093._fixture(self, d)
+        w = os.path.join(d, "work")
+        r = TestBatchQ1093._drive(self, "scripts/decomp_certify_v3.py", cnf, b, w)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
+        log = self._w(os.path.join(d, "run.log"), r.stdout)
+        return cnf, w, log
+
+    def _post(self, cnf, w, log, exp):
+        return subprocess.run(["bash", self._p("scripts/n12_postcheck.sh"), cnf, w, log, str(exp)],
+                              capture_output=True, text=True, timeout=300)
+
+    def test_postcheck_fails_a_drat0_leaf_with_a_count(self):
+        d = self._tmp("satfix_post_")
+        cnf, w, log = self._mock_workdir(d)
+        p = self._post(cnf, w, log, 4)                                   # control: the honest run
+        self.assertIn("N12_ROUTES=PASS", p.stdout.split("\n"), p.stdout[-800:] + p.stderr[-400:])
+        self.assertIn("N12_POSTCHECK=PASS", p.stdout.split("\n"), p.stdout[-800:])
+        # plant: the piece with no models is given count 7 in the ledger AND in proofs.tsv, and the total is 11
+        for f in ("ledger.tsv", "proofs.tsv"):
+            with open(os.path.join(w, f)) as fh:
+                body = fh.read()
+            old = "LEAF\tp3\tDRAT0\t0\n" if f == "ledger.tsv" else "p3\tDRAT0\t0\t"
+            self.assertEqual(body.count(old), 1, "precondition: %s has the honest DRAT0 row once" % f)
+            self._w(os.path.join(w, f), body.replace(old, old.replace("DRAT0\t0", "DRAT0\t7")))
+        with open(log, "a") as fh:
+            fh.write("DECOMP_TOTAL=11\n")
+        p = self._post(cnf, w, log, 11)
+        lines = p.stdout.split("\n")
+        for want in ("N12_RESULT_LINE=PASS", "N12_SUM_AWK=PASS", "N12_TOTAL_LINE=PASS", "N12_TAILS=PASS",
+                     "N12_LEAN_TAILS=PASS", "N12_BINDING=PASS"):
+            self.assertIn(want, lines, "precondition: no other leg sees the planted count\n" + p.stdout[-1200:])
+        self.assertIn("   awk: LEAF rows=3 sum=11 expected=11", lines)
+        self.assertIn("   1 DRAT0 LEAF rows with a count other than 0", lines)
+        self.assertIn("N12_ROUTES=FAIL", lines)
+        self.assertIn("   PARTITION_FAIL_REASON=leaf p3 is DRAT0 with count 7", lines)
+        self.assertIn("N12_PARTITION_ALL=FAIL", lines)
+        self.assertIn("N12_POSTCHECK=FAIL", lines)
+        self.assertNotEqual(p.returncode, 0)
+        # the partition check on its own, and both drivers' ledger replay
+        r = subprocess.run([sys.executable, self._p("scripts/n12_partition_all.py"), cnf, w], capture_output=True, text=True, timeout=300)
+        self.assertIn("PARTITION_ALL=FAIL (1)", r.stdout.split("\n"), r.stdout[-600:])
+        self.assertEqual([l for l in r.stdout.split("\n") if l.startswith("PARTITION_FAIL_REASON=")],
+                         ["PARTITION_FAIL_REASON=leaf p3 is DRAT0 with count 7"], "the one reason")
+        import contextlib, io
+        for rel in TestBatchQ1093.DRIVERS:
+            m = TestBatchQ1093._mod(self, rel, "satfix_ll_" + os.path.basename(rel)[:-3])
+            with self.assertRaises(SystemExit) as cm, contextlib.redirect_stdout(io.StringIO()) as so:
+                m.ledger_load(os.path.join(w, "ledger.tsv"))
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn("DRAT0 leaf with count 7", so.getvalue())
+            good = self._w(os.path.join(d, "good.tsv"), "SPLIT\tproot\tclause#1\t-\nLEAF\tp1\tCPOG\t7\nLEAF\tp3\tDRAT0\t0\n")
+            self.assertEqual(m.ledger_load(good), ({"p1": ("CPOG", 7), "p3": ("DRAT0", 0)}, {"proot": "clause#1"}))
+
+    def test_postcheck_sum_leg_fails_when_awk_is_not_exact(self):
+        d = self._tmp("satfix_sum_")
+        log = self._w(os.path.join(d, "run.log"), "DECOMP_RESULT=PASS (certified total)\n")
+        cnf = self._w(os.path.join(d, "f.cnf"), "p cnf 1 0\n")
+
+        def leg(rows, exp):
+            w = tempfile.mkdtemp(dir=d)
+            self._w(os.path.join(w, "ledger.tsv"), rows)
+            p = self._post(cnf, w, log, exp)
+            return [l for l in p.stdout.split("\n") if l.startswith("N12_SUM_AWK=")], p.stdout
+        # 2^53 + 1 is not a double: awk reads it as 2^53, so the sum it prints is 2 short of the true 2^53 + 3
+        got, out = leg("LEAF\tp1\tCPOG\t9007199254740993\nLEAF\tp2\tCPOG\t2\n", 9007199254740994)
+        self.assertEqual(got, ["N12_SUM_AWK=FAIL"], out)
+        self.assertIn("awk's sum is not exact", out)
+        got, out = leg("LEAF\tp1\tCPOG\t2x\nLEAF\tp2\tCPOG\t2\n", 4)        # awk reads `2x` as 2
+        self.assertEqual(got, ["N12_SUM_AWK=FAIL"], out)
+        got, out = leg("LEAF\tp1\tCPOG\t9007199254740989\nLEAF\tp2\tCPOG\t2\n", 9007199254740991)   # control: below 2^53
+        self.assertEqual(got, ["N12_SUM_AWK=PASS"], out)
+        got, out = leg("LEAF\tp1\tCPOG\t2\nLEAF\tp2\tCPOG\t2\n", 5)          # control: a wrong total still fails
+        self.assertEqual(got, ["N12_SUM_AWK=FAIL"], out)
+
+    # ---- (4) the K-37 port's --mutant ---------------------------------------------------------------------------
+    def test_k37_mutant_is_planted_and_other_arguments_are_refused(self):
+        d = self._tmp("satfix_k37_")
+        cnf = os.path.join(d, "n3.cnf")
+        r = subprocess.run([sys.executable, "sat.py", "--emit-cnf", "f1c5", cnf, "--f1-pairs", "3"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+
+        def port(*extra):
+            r = subprocess.run([sys.executable, os.path.join("scripts", "k37_isclause_port.py"), "3", cnf] + list(extra),
+                               cwd=self.ROOT, capture_output=True, text=True, timeout=900)
+            return r.returncode, [l for l in r.stdout.split("\n") if l.strip()], r.stdout + r.stderr
+        rc, lines, out = port()                                              # control: the unmutated comparison
+        self.assertEqual((rc, lines[-1]), (0, "K37_BRIDGE_N3=MATCH"), out)
+        rc, lines, out = port("--mutant")
+        self.assertEqual((rc, lines[-1]), (1, "K37_BRIDGE_N3=MISMATCH"), out)
+        self.assertIn("K37_MUTANT=PLANTED (one stepCls clause without its T literal; MISMATCH is the expected verdict)", lines)
+        self.assertIn("in IsClause not in DIMACS: 1 ; in DIMACS not in IsClause: 1", lines, "one clause changed, on each side")
+        for bad in (("--mutnt",), ("--mutant", "x")):
+            rc, lines, out = port(*bad)
+            self.assertEqual(rc, 2, out)
+            self.assertFalse(any(l.startswith("K37_BRIDGE_N") for l in lines), "no verdict for an unknown argument")
+        r = subprocess.run([sys.executable, os.path.join("scripts", "k37_isclause_port.py"), "3"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=900)
+        self.assertEqual((r.returncode, "Traceback" in r.stderr), (2, False), r.stderr)
+
+# end class TestRevMiscSatCertFixes (CX-37K-O)
 
 
 if __name__ == "__main__":

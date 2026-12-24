@@ -3,8 +3,9 @@
 
 PARAMETRISES, does not fork, the n=12 runner: the per-leaf pipeline, verdict parser, scheduler, ledgers, cap and
 2x abort rule are the code of `n12lean_run.py` (the runner that produced N12_LEAN_FULL=PASS 7085/7085; the copy
-that ran had sha 36f31ead46b2bc18..., the shipped copy differs in docstring and comment lines only, and the pin
-below is the shipped copy's sha), imported unmodified from this directory.  This file only
+that ran had sha 36f31ead46b2bc18...; the shipped copy differs from it in docstring and comment lines and, in
+code, in its resume rule and path handling: pins.tsv, the piece sha256 in done.tsv, a refused duplicate tag,
+absolute paths; the pin below is the shipped copy's sha), imported unmodified from this directory.  This file only
   * pins and imports that runner (refuses if its sha256 differs),
   * changes the defaults to the n=10 inputs (proofs.tsv sha 3f24d001..., source n10.cnf sha 271e80a6...),
   * names the token N10_LEAN_FULL (full CPOG census) / N10_LEAN_SUBSET (--tags), and defaults --expect-sum to
@@ -25,7 +26,7 @@ Token (last line of <out>/run.log):
 import hashlib, os, signal, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N12_RUNNER_SHA = "ca84ba2ae2e1aa25cf7a0a9a5c895af9cc07cd9336b04294967410ba8271fd3b"
+N12_RUNNER_SHA = "d3fc3f077971d09ad25ec56fe35ec70ea57e5e1d8dbdf6e5e9100952ed57d5ad"
 N10_EXPECT_SUM = 123677568
 N10_CPOG_LEAVES = 9497
 
@@ -40,7 +41,7 @@ def _sha(p):
 
 _rp = os.path.join(HERE, "n12lean_run.py")
 if not os.path.exists(_rp) or _sha(_rp) != N12_RUNNER_SHA:
-    raise SystemExit("REFUSE: %s missing or sha != %s (the runner of N12_LEAN_FULL=PASS)" % (_rp, N12_RUNNER_SHA))
+    raise SystemExit("REFUSE: %s missing or sha != %s (the shipped n=12 runner)" % (_rp, N12_RUNNER_SHA))
 sys.path.insert(0, HERE)
 import n12lean_run as R  # noqa: E402
 

@@ -200,6 +200,8 @@ def ledger_load(path):
         if kind == "LEAF":
             if route not in ("CPOG", "DRAT0", "D4ONLY") or not count.isdigit():
                 die("ledger %s line %d malformed LEAF: %r" % (path, ln, line))
+            if route == "DRAT0" and int(count) != 0:      # a piece with an UNSAT proof has no models
+                die("ledger %s line %d: DRAT0 leaf with count %s: %r" % (path, ln, count, line))
             leaves[tag] = (route, int(count))
         else:
             splits[tag] = route            # the witness: clause#N / cube-varV / "-" (pre-P4 ledgers)

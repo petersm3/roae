@@ -8,7 +8,10 @@
 #   1. RESULT_LINE      run.log carries `DECOMP_RESULT=PASS (certified …)` — P8: nothing below is
 #                       computed for a stopped or failed run; a partial ledger is never summed.
 #   2. SUM_AWK          awk (a different program from the driver) re-adds the LEAF counts = expected.
-#   3. ROUTES           every LEAF route is CPOG or DRAT0 (D4ONLY absent).
+#                       awk adds in doubles, so the leg fails when a count is not a plain digit string or
+#                       the sum reaches 2^53 (above that the sum would be compared after rounding).
+#   3. ROUTES           every LEAF route is CPOG or DRAT0 (D4ONLY absent), and every DRAT0 leaf (a piece
+#                       with an UNSAT proof) has count 0.
 #   4. PARTITION_ALL    every SPLIT regenerated and witnessed; proofs.tsv shas = regenerated pieces.
 #   5. TAILS            every CPOG leaf's chk.tail has a `CHECK: FULL-PROOF SUCCESS` line and a
 #                       `CHECK: Regular model count = <ledger count>` line; every DRAT0 leaf's dt.tail
@@ -35,13 +38,17 @@ leg(){ printf 'N12_%s=%s\n' "$1" "$2"; [ "$2" = PASS ] || fail=1; }
 if grep -q '^DECOMP_RESULT=PASS (certified' "$LOG"; then leg RESULT_LINE PASS; else
   leg RESULT_LINE FAIL; echo "   no certified PASS line in $LOG: a stopped or failed run; nothing is summed"; echo "N12_POSTCHECK=FAIL"; exit 1; fi
 
-read -r n s < <(awk -F'\t' '$1=="LEAF"{s+=$4; n++} END{print n+0, s+0}' "$L")
+read -r n s inexact < <(awk -F'\t' '$1=="LEAF"{s+=$4; n++; if ($4 !~ /^[0-9]+$/ || s >= 9007199254740992) x=1} END{printf "%d %.0f %d\n", n, s, x}' "$L")
 echo "   awk: LEAF rows=$n sum=$s expected=$EXP"
-[ "$s" = "$EXP" ] && leg SUM_AWK PASS || leg SUM_AWK FAIL
+[ "$inexact" = 0 ] || echo "   a LEAF count is not a digit string, or the sum reaches 2^53: awk's sum is not exact"
+[ "$s" = "$EXP" ] && [ "$inexact" = 0 ] && leg SUM_AWK PASS || leg SUM_AWK FAIL
 grep -qx "DECOMP_TOTAL=$EXP" "$LOG" && leg TOTAL_LINE PASS || leg TOTAL_LINE FAIL
 
 bad=$(awk -F'\t' '$1=="LEAF" && $3!="CPOG" && $3!="DRAT0"' "$L" | wc -l)
-[ "$bad" -eq 0 ] && leg ROUTES PASS || { echo "   $bad uncertified LEAF rows"; leg ROUTES FAIL; }
+badz=$(awk -F'\t' '$1=="LEAF" && $3=="DRAT0" && $4!="0"' "$L" | wc -l)
+[ "$bad" -eq 0 ] || echo "   $bad uncertified LEAF rows"
+[ "$badz" -eq 0 ] || echo "   $badz DRAT0 LEAF rows with a count other than 0"
+[ "$bad" -eq 0 ] && [ "$badz" -eq 0 ] && leg ROUTES PASS || leg ROUTES FAIL
 
 python3 "$HERE/n12_partition_all.py" "$SRC" "$WD" > "$WD/partition_all.out" 2>&1; prc=$?
 grep -v '^PARTITION_SPLIT ' "$WD/partition_all.out" | sed 's/^/   /'

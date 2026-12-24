@@ -14,8 +14,9 @@ Legs (each a whole-line token):
                   cube-varV witness has exactly the children +V and -V; no tag is both SPLIT and LEAF; the LEAF
                   rows are exactly the tags without children.
   COVER_DISJOINT  for every SPLIT with witness clause#N: every pair {a,b} of clause N is excluded by a binary
-                  clause (-a v -b) literally in F, or (fallback) by a lemma clause {-a,-b} in cover.lrat — such
-                  pairs are only accepted when COVER_LRAT_LEAN=VERIFIED, and are counted separately.
+                  clause (-a v -b) literally in F; a pair not literally in F fails the leg.  A lemma (-a v -b)
+                  in cover.lrat is NOT accepted, whatever the Lean verdict: cover.cnf is F plus the leaf
+                  clauses, so a lemma of its refutation can rest on the leaf clauses and says nothing about F.
   COVER_LRAT_LEAN the whole-line verdict in the lratcheck stdout: VERIFIED only for exactly one line
                   `LRAT_LEAN=VERIFIED` and rc 0 (rc file), else REJECTED/ERROR/MISSING.
   COVER_CERT_<n>  PASS iff all of the above are PASS / VERIFIED.
@@ -94,7 +95,6 @@ def main():
             lrat_ok = False
         lemmas[cid] = (frozenset(clause), hints); all_hints.update(hints)
         last_id = cid
-    lemma_sets = set(c for c, h in lemmas.values())
 
     # ---- leaves ----------------------------------------------------------------------------------------------
     leaf_sets = [frozenset(-u for u in units(t)) for t in LEAF]
@@ -157,7 +157,7 @@ def main():
     tok("COVER_LRAT_LEAN", lean, detail)
 
     # ---- disjointness ------------------------------------------------------------------------------------------
-    in_f = by_lemma = missing = 0
+    in_f = missing = 0
     for s in split_order:
         how = SPLIT[s]
         if not how.startswith("clause#"):
@@ -168,12 +168,10 @@ def main():
                 pair = frozenset((-C[i], -C[j]))
                 if pair in binset:
                     in_f += 1
-                elif pair in lemma_sets and lean == "VERIFIED":
-                    by_lemma += 1
                 else:
                     missing += 1
     tok("COVER_DISJOINT", "PASS" if missing == 0 else "FAIL",
-        "pairs_in_F=%d pairs_by_verified_lemma=%d pairs_missing=%d" % (in_f, by_lemma, missing))
+        "pairs_in_F=%d pairs_missing=%d" % (in_f, missing))
 
     allok = all(l.split()[0].endswith(("=PASS", "=VERIFIED")) for l in out)
     root_empty = last_id is not None and lemmas[last_id][0] == frozenset()

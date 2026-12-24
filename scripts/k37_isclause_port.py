@@ -8,7 +8,10 @@ pairwise clauses once per unordered pair in Python vs once per ordered pair in L
 The variable numbering V -> DIMACS int is read off sat.py's cnf.var() allocation ORDER (that
 mapping is part of the bridge the Lean file says is unchecked). Nothing here imports sat.py's
 emitter functions; only solve.bit_diff and KW_PAIRS (the same primitives the Lean header names).
-Usage (from the repository root): python3 scripts/k37_isclause_port.py N FILE.cnf   -> prints IsClause set size, DIMACS set size, diffs."""
+Usage (from the repository root): python3 scripts/k37_isclause_port.py N FILE.cnf   -> prints IsClause set size, DIMACS set size, diffs.
+Control: `... N FILE.cnf --mutant` drops the T literal of the first stepCls clause from the IsClause side before
+the comparison; on a matching file it must print K37_BRIDGE_N<N>=MISMATCH and exit 1.  Any other extra argument is
+refused (exit 2)."""
 import sys, itertools
 sys.path.insert(0, ".")
 import solve
@@ -98,12 +101,21 @@ def isclause(n, m, D, pairOf, anchor, step, b0):
     return C
 
 def main():
+    if len(sys.argv) < 3 or sys.argv[3:] not in ([], ["--mutant"]):
+        print("usage: k37_isclause_port.py N FILE.cnf [--mutant]", file=sys.stderr)
+        return 2
     N = int(sys.argv[1]); path = sys.argv[2]
+    mutant = sys.argv[3:] == ["--mutant"]
     n, m, D, pairOf, anchor, step, b0 = enc_params(N)
     vm, nv = varmap(n, m, D, b0)
-    lean = set()
+    lean = set(); planted = False
     for c in isclause(n, m, D, pairOf, anchor, step, b0):
+        if mutant and not planted and len(c) == 3 and [v[0] for v, _ in c] == ["Y", "Y", "T"]:
+            c = c[:2]; planted = True   # control: the first stepCls clause loses its T literal -> must MISMATCH
         lean.add(frozenset((vm[v] if pol else -vm[v]) for v, pol in c))
+    if mutant and not planted:
+        print("K37_MUTANT=NOT_PLANTED (no stepCls clause at this rung)", file=sys.stderr)
+        return 2
     dim = set(); hdr = None
     for line in open(path):
         if line.startswith("c"): continue
@@ -117,9 +129,9 @@ def main():
     only_lean = lean - dim; only_dim = dim - lean
     print("in IsClause not in DIMACS: %d ; in DIMACS not in IsClause: %d" % (len(only_lean), len(only_dim)))
     ok = (not only_lean) and (not only_dim) and nv == int(hdr[2])
+    if mutant:
+        print("K37_MUTANT=PLANTED (one stepCls clause without its T literal; MISMATCH is the expected verdict)")
     print("K37_BRIDGE_N%d=%s" % (N, "MATCH" if ok else "MISMATCH"))
-    if sys.argv[3:] == ["--mutant"]:   # control: drop one stepCls T literal -> must MISMATCH
-        pass
     return 0 if ok else 1
 
 if __name__ == "__main__":

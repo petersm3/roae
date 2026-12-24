@@ -305,6 +305,8 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   they are frozen run instruments, and folding them into `sat.py` would
   break the driver's self-sha in the run log and the partition check's
   independence from the driver.
+  Since CX-37K-O `k37_isclause_port.py` also differs in code (its
+  `--mutant` control); the earlier copy is at `6ac67c4a`.
 - **`scripts/decomp_certify_v3_pipe.py`**, **`scripts/n12lean_run.py`**,
   **`scripts/n10lean_run.py`**, **`scripts/lrat_run.py`**, **`scripts/cover_cert_emit.py`**,
   **`scripts/cover_cert_check.py`** (2026-11-10; operator approval 2026-11-10), with the Lake
@@ -319,6 +321,9 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   byte-frozen: they gained the in-line Lean checks (on by default; `--no-lean` gives the earlier behaviour),
   and `n12_partition_all.py` / `n12_postcheck.sh` read the two new `proofs.tsv` columns. The copies that ran
   n=12 and n=10 are at commit `835250de` and earlier.**]**
+  Since CX-37K-O `n12lean_run.py`, `lrat_run.py`, `cover_cert_emit.py` and `cover_cert_check.py` differ in
+  code from the copies that ran, and `n10lean_run.py` pins the changed `n12lean_run.py`; the copies that
+  ran are at `6ac67c4a` and earlier.
 - **`scripts/lratcheck/renumber_lrat.py`** (2026-11-12; operator approval 2026-11-12, Q-1094) — the
   consecutive-id renumbering between `drat-trim -L` and the Lean 4 LRAT checker in
   `reports/certificates/verify_all.sh` §3d, beside the Lake project's second executable
@@ -326,9 +331,9 @@ measured with `git log --diff-filter=A --format=%ad --date=short -1 -- <path>`:
   the checker judges (a defect can only cause a rejection), tested on its own in `tests.py`.
 - **`scripts/cake_lpr_run.py`** (2026-11-24; operator approval 2026-11-24, Q-1098) — the published code behind the cake_lpr
   result for the n=12 and n=10 pieces with no models ([SAT_CLI.md](documentation/SAT_CLI.md) NOTES,
-  CORRECTIONS.md CX-37G-Y). Shipped byte for byte as it ran, because a published result needs its code
-  in the same change; a frozen run instrument (its run log records its own sha256), so it is not folded
-  into `sat.py`.
+  CORRECTIONS.md CX-37G-Y). The copy that ran is at commit `6ac67c4a` (its run log records its sha256).
+  Since CX-37K-O its `main` carries a resume rule and absolute paths; its per-piece code is unchanged
+  and pinned by `tests.py`. It is not folded into `sat.py`.
 - **`reports/evidence/**/*.py`** (**29** files; was 28 before 2026-11-20, CX-37G-G; was 27 before 2026-11-17, CX-37G-F; under `c8screen/`, `f1/`, `f5/`, `f11/`, `qoy1_q992/`,
   `r11/`, `q374_se_replicates/`, `reports/evidence/q7_witnesses/`, `reports/evidence/q735_two_adic/` and `reports/evidence/tr12/`) — evidence instruments shipped and frozen
   alongside the results they produced. ⚠ **[CORRECTED 2026-09-04 — this read

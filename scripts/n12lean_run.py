@@ -25,6 +25,13 @@ predicted wall (--s-per-gb x GB + --s-fixed) stays below the remaining-seconds c
 largest-first.  Every tool runs under nice, /usr/bin/time, timeout -k, prlimit --as.
 
 Outputs (append-only, fsync'd per line): results.tsv, done.tsv (resume ledger), run.log, progress.log.
+Resume rule: done.tsv rows are tag, verdict, attempt, ts, rec_cnf_sha.  The first start writes <out>/pins.tsv
+(sha256 of the source CNF, proofs.tsv, d4, cpog-gen and the checker, and --route).  A later start into the same
+--out refuses (exit 3, token FAIL reason=out_dir_pins) when pins.tsv differs from this start's pins, or when
+done.tsv has rows and there is no pins.tsv.  A done.tsv row is reused only when its tag is a leaf of this run and
+its fifth column is that leaf's proofs.tsv piece sha256; any other row is counted as foreign and its leaf is run
+again.  A tag that occurs twice with --route in proofs.tsv with different records is refused.  The path arguments
+are made absolute at start: every tool runs with the piece's work directory as its working directory.
 Abort rule (operator, 2026-11-08): if after >= 1 h the projected total wall exceeds
 2 x --estimate-s, log ABORT_EVALUATION_TRIGGERED, stop admitting new pieces, finish the in-flight ones,
 report; the caller also wraps the whole run in `timeout -k 60 <cap>`.
@@ -159,7 +166,11 @@ class Runner:
         self.a = a
         self.lock = threading.Lock()
         self.t0 = time.time()
+        for k in ("out", "src", "proofs", "d4", "cpog_gen", "checker", "tmpfs"):   # tools run with cwd = work dir
+            if getattr(a, k):
+                setattr(a, k, os.path.abspath(getattr(a, k)))
         os.makedirs(a.out, exist_ok=True)
+        self._pins_or_refuse()
         self.pieces_dir = os.path.join(a.out, "pieces"); os.makedirs(self.pieces_dir, exist_ok=True)
         self.disk_work = os.path.join(a.out, "work"); os.makedirs(self.disk_work, exist_ok=True)
         self.tmp_root = os.path.join(a.tmpfs, "n12lean_%s" % a.route.lower()) if a.tmpfs else None
@@ -172,7 +183,6 @@ class Runner:
         if os.path.getsize(os.path.join(a.out, "results.tsv")) == 0:
             self._append(self.resf, "\t".join(RESULT_COLS))
         self.nvars, self.clauses = read_cnf(a.src)
-        self.src_sha = sha256_file(a.src)
         self.rows = self._load_proofs()
         self.done = self._load_done()
         self.inflight = {}        # tag -> dict(reserve, tmp_bytes, pid, files, state)
@@ -196,13 +206,42 @@ class Runner:
         with self.lock:
             self._append(self.logf, "%s %s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), msg))
 
+    def _pins_or_refuse(self):
+        """Bind the out dir to this start's inputs before any ledger is opened (see the resume rule above)."""
+        a = self.a
+        self.src_sha = sha256_file(a.src)
+        self.pins = [("src", self.src_sha), ("proofs", sha256_file(a.proofs)), ("d4", sha256_file(a.d4)),
+                     ("cpog_gen", sha256_file(a.cpog_gen)), ("checker", sha256_file(a.checker)), ("route", a.route)]
+        now = "".join("%s\t%s\n" % kv for kv in self.pins)
+        pp, dp = os.path.join(a.out, "pins.tsv"), os.path.join(a.out, "done.tsv")
+        why = None
+        if os.path.exists(pp):
+            if open(pp).read() != now:
+                why = "out dir holds results for other pins (%s differs from this start's pins)" % pp
+        elif os.path.exists(dp) and os.path.getsize(dp) > 0:
+            why = "out dir holds results but no pins.tsv (%s); their pins are not known" % dp
+        else:
+            with open(pp, "w") as f:
+                f.write(now); f.flush(); os.fsync(f.fileno())
+        if why:
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            tok = "%s=FAIL reason=out_dir_pins" % a.token
+            with open(os.path.join(a.out, "run.log"), "a") as f:
+                f.write("%s REFUSE %s\n%s %s\n" % (stamp, why, stamp, tok))
+            print("REFUSE " + why, flush=True); print(tok, flush=True)
+            raise SystemExit(3)
+
     def _load_proofs(self):
         rows = {}
         for ln in open(self.a.proofs):
             f = ln.rstrip("\n").split("\t")
             if len(f) < 6 or f[1] != self.a.route:
                 continue
-            rows[f[0]] = dict(tag=f[0], route=f[1], count=int(f[2]), cnf_sha=f[3], proof_sha=f[4], bytes=int(f[5]))
+            new = dict(tag=f[0], route=f[1], count=int(f[2]), cnf_sha=f[3], proof_sha=f[4], bytes=int(f[5]))
+            if f[0] in rows and rows[f[0]] != new:          # the same record twice is one record
+                raise SystemExit("REFUSE: tag %s occurs twice with route %s in proofs.tsv, with different records"
+                                 % (f[0], self.a.route))
+            rows[f[0]] = new
         if self.a.tags:
             want = [t.strip() for t in open(self.a.tags) if t.strip()] if os.path.exists(self.a.tags) \
                 else self.a.tags.split(",")
@@ -214,10 +253,13 @@ class Runner:
 
     def _load_done(self):
         done, attempts = {}, {}
+        self.foreign = 0
         p = os.path.join(self.a.out, "done.tsv")
         for ln in open(p):
             f = ln.rstrip("\n").split("\t")
-            if len(f) < 4:
+            # only rows of this run: a leaf of --route whose piece sha256 is column 5
+            if len(f) < 5 or f[0] not in self.rows or f[4] != self.rows[f[0]]["cnf_sha"]:
+                self.foreign += 1 if ln.strip() else 0
                 continue
             tag, verdict, att = f[0], f[1], int(f[2])
             attempts[tag] = max(attempts.get(tag, 0), att)
@@ -329,7 +371,7 @@ class Runner:
             shutil.rmtree(wd, ignore_errors=True)           # 5. delete the regenerated proof + cnf + nnf
             with self.lock:
                 self._append(self.resf, "\t".join(str(R[c]) for c in RESULT_COLS))
-                self._append(self.donef, "\t".join([tag, verdict, str(attempt), R["ts"]]))
+                self._append(self.donef, "\t".join([tag, verdict, str(attempt), R["ts"], row["cnf_sha"]]))
                 if verdict == "ACCEPT" or verdict in FINAL_FAIL:
                     self.done[tag] = verdict
                 elif verdict in RETRY and not self.sig:
@@ -381,12 +423,13 @@ class Runner:
         pending = sorted((r for t, r in self.rows.items() if t not in self.done), key=lambda r: -r["bytes"])
         total_b = sum(r["bytes"] for r in self.rows.values())
         done_b0 = sum(self.rows[t]["bytes"] for t in self.done)
+        pin = dict(self.pins)
         self.log("START route=%s leaves=%d pending=%d bytes_total=%d bytes_done_before=%d jobs=%d headroom_gb=%.1f "
                  "rss_factor=%.2f margin_mb=%d remaining_s=%d estimate_s=%d tmpfs=%s src=%s src_sha=%s proofs_sha=%s "
-                 "d4=%s cpog_gen=%s checker=%s" %
+                 "d4=%s cpog_gen=%s checker=%s foreign_rows_ignored=%d" %
                  (a.route, len(self.rows), len(pending), total_b, done_b0, a.jobs, a.headroom_gb, a.rss_factor,
                   a.margin_mb, a.remaining_s, a.estimate_s, self.tmp_root, a.src, self.src_sha,
-                  sha256_file(a.proofs), sha256_file(a.d4), sha256_file(a.cpog_gen), sha256_file(a.checker)))
+                  pin["proofs"], pin["d4"], pin["cpog_gen"], pin["checker"], self.foreign))
         threads, last_prog, last_eval = [], 0, 0
         while pending or self.inflight or self.retry:
             now = time.time(); elapsed = now - self.t0

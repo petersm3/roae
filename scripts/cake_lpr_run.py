@@ -15,6 +15,11 @@ Per leaf, in order (every binary under `nice -n 15 /usr/bin/time timeout -k 10 <
      NEVER consulted (cake_lpr exits 0 on rejection).  rc >= 124 or a signal -> RETRY_CAKE; else FAIL_CAKE_REJECT.
 Pre-registered: every FAIL_* is written and the census continues; RETRY_* re-run up to --max-attempts, then
 FAIL_RESOURCE.  results.tsv is append-only with one fsync per line and is the resume ledger (last word per tag).
+Resume rule: the first start writes <out>/pins.tsv (the four sha256 pins, --route, --mutate).  A later start into
+the same --out refuses (exit 3) when pins.tsv differs from this start's pins, or when results.tsv has rows and
+there is no pins.tsv.  A results.tsv row is reused only when its tag is a leaf of this run and its rec_cnf_sha is
+that leaf's proofs.tsv sha256; any other row is counted as foreign and its leaf is run again.
+The path arguments are made absolute at start: every tool runs with --work as its working directory.
 Abort rule: after >= --abort-after-s and >= 50 leaves, projected total wall > 2 x --estimate-s ->
 ABORT_EVALUATION_TRIGGERED (stop, token FAIL, resumable).  Final token = last line of run.log:
   CAKE_LPR_LEAVES_<run>=<accepted>/<leaves> status=PASS|FAIL ...
@@ -147,6 +152,9 @@ def main():
     ap.add_argument("--max-attempts", type=int, default=3)
     ap.add_argument("--mutate", choices=["none", "drop-last", "wrong-cnf"], default="none")
     a = ap.parse_args()
+    for k in ("out", "work", "proofs", "source", "cadical", "cake", "tags"):   # the tools run with cwd = --work
+        if getattr(a, k):
+            setattr(a, k, os.path.abspath(getattr(a, k)))
     os.makedirs(a.out, exist_ok=True); os.makedirs(a.work, exist_ok=True)
     runlog = open(os.path.join(a.out, "run.log"), "a")
     def log(msg):
@@ -175,17 +183,36 @@ def main():
         log("FATAL tags=%d expect=%d missing=%s" % (len(tags), a.expect_leaves, missing[:5]))
         log("CAKE_LPR_LEAVES_%s=0/%d status=FAIL reason=leaf_count" % (a.run_name, len(tags))); sys.exit(2)
     res_path = os.path.join(a.out, "results.tsv")
-    state = {}
+    pins_path = os.path.join(a.out, "pins.tsv")
+    pins_now = "".join("%s\t%s\n" % kv for kv in (
+        ("proofs", pins["proofs"]), ("source", pins["source"]), ("cadical", pins["cadical"]), ("cake", pins["cake"]),
+        ("route", a.route), ("mutate", a.mutate)))
+    def refuse(why):
+        log("REFUSE %s" % why)
+        log("CAKE_LPR_LEAVES_%s=0/%d status=FAIL reason=out_dir_pins" % (a.run_name, len(tags))); sys.exit(3)
+    if os.path.exists(pins_path):
+        if open(pins_path).read() != pins_now:
+            refuse("out dir holds results for other pins (%s differs from this start's pins)" % pins_path)
+    else:
+        if os.path.exists(res_path) and any(ln.strip() and not ln.startswith("tag\t") for ln in open(res_path)):
+            refuse("out dir holds results but no pins.tsv (%s); their pins are not known" % res_path)
+        with open(pins_path, "w") as pf:
+            pf.write(pins_now); pf.flush(); os.fsync(pf.fileno())
+    state = {}; foreign = 0
     if os.path.exists(res_path):
         for ln in open(res_path):
             f = ln.rstrip("\n").split("\t")
             if len(f) == len(COLS) and f[0] != "tag":
-                state[f[0]] = (f[14], int(f[13]))
+                if f[0] in recs and f[1] == recs[f[0]][3]:      # this run's leaf, this run's piece
+                    state[f[0]] = (f[14], int(f[13]))
+                else:
+                    foreign += 1
     resf = open(res_path, "a")
     if os.path.getsize(res_path) == 0:
         resf.write("\t".join(COLS) + "\n"); resf.flush(); os.fsync(resf.fileno())
     pending = [t for t in tags if t not in state or state[t][0].startswith("RETRY_")]
-    log("leaves=%d already_final=%d pending=%d" % (len(tags), len(tags) - len(pending), len(pending)))
+    log("leaves=%d already_final=%d pending=%d foreign_rows_ignored=%d" % (
+        len(tags), len(tags) - len(pending), len(pending), foreign))
     src = read_cnf(a.source)
     def on_term(sig, frm):
         global STOP

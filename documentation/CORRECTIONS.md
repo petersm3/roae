@@ -47532,3 +47532,116 @@ neighbour mutants (each must be reported) and controls (none may be). It fails o
 
 Drafted in an Opus lane (claude-opus-5-5). The finding is OpenAI Codex's (gpt-6-astra); the operator chose the
 wording. OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37K-O — the cover-certificate checker took a lemma of the cover proof as proof that two pieces share no model; three runners reused an earlier run's rows by piece name alone; no check required a piece with an UNSAT proof to carry count 0; `k37_isclause_port.py --mutant` did nothing; the runners failed every piece on relative paths (scripts/cover_cert_check.py; scripts/cover_cert_emit.py; scripts/cake_lpr_run.py; scripts/lrat_run.py; scripts/n12lean_run.py; scripts/n10lean_run.py; scripts/n12_postcheck.sh; scripts/n12_partition_all.py; scripts/decomp_certify_v3.py; scripts/decomp_certify_v3_pipe.py; scripts/k37_isclause_port.py; documentation/SAT_CLI.md; CLAUDE.md; tests.py)
+
+**2026-12-23.** **Source.** A read-only correctness review of the helper scripts by Claude Fable 5.2 at commit
+`6ac67c4a`. Each defect below was shown there by a run on a planted input, and again in this build by a test that
+fails on the parent tree. **No published number changes.** The n=12 and n=10 results did not use any of the
+defective paths; that is measured below for the cover certificates and the ledgers, and read from the run logs
+for the runners.
+
+- **The cover checker (the defect that matters most).** [SAT_CLI.md](SAT_CLI.md) says that "no model lies in two
+  pieces" is checked syntactically: each pair of literals of a cut clause is ruled out by a two-literal clause
+  that is in F. `cover_cert_check.py` had a second way to accept a pair: a lemma (-a v -b) inside `cover.lrat`,
+  provided the Lean checker had accepted the file. That is not sound. `cover.cnf` is F plus one clause per
+  piece, and it has no models when the pieces cover F; so every clause follows from it, and a lemma of its
+  refutation says nothing about F alone. `cover_cert_emit.py` derived such lemmas with the piece clauses in its
+  clause set. Planted input: F is the one clause (x1 v x2), with 3 models; the cut on that clause gives the pieces
+  x1 and x2, with 2 models each, which share the model x1 = x2 = 1. The emitter wrote the lemma (-x1 v -x2), the
+  Lean checker (v4.31.0) printed `LRAT_LEAN=VERIFIED`, and the checker printed `COVER_DISJOINT=PASS ...
+  pairs_by_verified_lemma=1` and `COVER_CERT=PASS` for pieces whose counts sum to 4. Restricting the lemma's hints
+  to clauses of F would not repair it: the Lean checker also accepted the same lemma with no hints at all, since
+  it reaches the conflict from the unit clauses it already holds. Now a pair that is not literally in F fails the
+  leg; the lemma path is deleted from both scripts; the emitter lists such pairs in `pairs_not_in_F.tsv`, still
+  writes the cover files, and ends `EMIT_COVER=FAIL` (exit 1). Its manifest field `pairs_not_in_F` replaces
+  `amo_lemmas` and `amo_not_derived`, and `amo_lemmas.tsv` is no longer written.
+- **What the published certificates used.** The 2026-11-09 runs recorded `pairs_by_verified_lemma=0` for both
+  n=12 and n=10: the lemma path was never taken. On 2026-12-22 both certificates were made again on a separate
+  machine, from the regenerated CNFs (sha256 `4ef27df3…` and `271e80a6…`) and the runs' ledgers, once with the
+  scripts of `6ac67c4a` and once with the changed scripts. Both ways the files have the sha256 recorded on
+  2026-11-09, the Lean checker printed `LRAT_LEAN=VERIFIED`, and the result is `COVER_CERT_n12=PASS` and
+  `COVER_CERT_n10=PASS`. The changed checker printed `COVER_DISJOINT=PASS pairs_in_F=146004 pairs_missing=0` and
+  `pairs_in_F=199500 pairs_missing=0`. The sha256 values: n=12 `cover.cnf`
+  `bceddc89bcec0d05789a4b2e6ba90927c19702afbda5cfc865a3b684075a67b3`, n=12 `cover.lrat`
+  `b883dfd0a6b746a5127aaa13840fb2f2b339e6471d41fc8da3e95254273b5919`, n=10 `cover.cnf`
+  `f012041f8412a0cf5282368df8432a4200cab793a0af3628630c3e0399050589`, n=10 `cover.lrat`
+  `eff84dac4ff1ce68db61ab36af335338dd729fa2a05b5016540afbfce1c9d1c3`.
+- **Resume in the three runners.** `cake_lpr_run.py` read its `results.tsv`, and `lrat_run.py` and
+  `n12lean_run.py` (so also `n10lean_run.py`) their `done.tsv`, keyed by the piece name alone. A second start into
+  the same `--out` with another source CNF, another `proofs.tsv` or another checker binary reported the first
+  run's verdicts under the second run's inputs, and started no tool: with stub tools, `status=PASS` for a run
+  whose checker rejects every piece. Now each runner writes the sha256 of its inputs and tools (and `--route`; for
+  `cake_lpr_run.py` also `--mutate`, for `lrat_run.py` also `--lrat-source`) to `pins.tsv` in `--out` at the first
+  start. A later start stops with exit status 3 and a `FAIL` token when `pins.tsv` differs, or when the directory
+  has result rows and no `pins.tsv` (so a directory written by the earlier runners cannot be resumed). A row is
+  reused only when its piece is a piece of this run and the recorded piece sha256 is the same; `done.tsv` gained
+  that sha256 as a fifth column. `lrat_run.py` and `n12lean_run.py` now also refuse a piece name that occurs twice
+  in `proofs.tsv` with different records; before, the later row silently replaced the earlier one. Heap and stack sizes, job counts and time limits are not
+  pinned: an acceptance under other limits is still an acceptance by the same checker.
+- **Why the published runner results stand.** Each of the six passes (cake_lpr, LRAT and the CPOG checker, for
+  n=12 and for n=10) started in a directory with no result rows: its run log's start line reports no piece
+  already done (`already_final=0`, or `pending` equal to the number of pieces with nothing done before), and
+  every piece was then accepted on its first attempt. The n=10 LRAT log holds one earlier start, which reached
+  its time cap and checked no piece. So no published token rests on a reused row. This is read from the run
+  logs, which are not in the public tree; the passes were not run again.
+- **Relative paths.** Each runner starts its tools with the piece's work directory as their working directory and
+  handed them the paths as given. Measured with stub tools: with a relative `--work` (`cake_lpr_run.py`) or a
+  relative `--out` (`lrat_run.py`) every piece ended `FAIL_RESOURCE`, a reason that names resources, not the
+  path; `n12lean_run.py` with a relative `--out` sent every piece to a retry and then did not finish, because its
+  first in-run retry waits on a lock it already holds (the defect `n10lean_run.py` describes and works around;
+  not changed here). The examples in SAT_CLI.md give `--out lrat12` and `--out lean12`. Fail-closed: no piece
+  could be accepted wrongly. The runners now make their path arguments absolute at the start.
+- **A piece with an UNSAT proof must carry count 0.** `n12_postcheck.sh` summed every piece's count and checked
+  a no-model piece's two verdict lines, but not that its count is 0; `n12_partition_all.py` compared the ledger
+  with `proofs.tsv` and stopped there; the driver's ledger replay took any digits. A planted ledger (count 7 on
+  the no-model piece, in both files, and a total raised by 7) gave `N12_POSTCHECK=PASS`. The expected total comes
+  from outside the run, so a real run would need a second, equal error to pass; this was a gap in the independent
+  checks, not a wrong number. Now leg 3 of the postcheck (`N12_ROUTES`), the partition check and both drivers'
+  `ledger_load` fail such a row. Leg 2 also fails when a count is not a digit string or awk's sum reaches 2^53,
+  where awk's doubles stop being exact (the n=12 total is 133,118,976). On the ledgers of the published runs:
+  all 5,083 (n=12) and 10,454 (n=10) no-model pieces carry count 0, and the changed `n12_partition_all.py`
+  printed `PARTITION_ALL=PASS` for both (529 and 1,050 cuts).
+- **`k37_isclause_port.py --mutant`.** The option's code was a comment and `pass`: the script printed
+  `K37_BRIDGE_N3=MATCH` with exit status 0, and any other extra argument was ignored. The control now exists: it
+  drops the T literal of the first `stepCls` clause on the Lean side and must print `MISMATCH` (exit 1); another
+  extra argument is refused (exit 2). The unmutated comparison is unchanged, and the tests that pin `MATCH` at
+  every certified rung did not depend on the option.
+- **The page.** **Before.** SAT_CLI.md NOTES: "The copies of `n12lean_run.py`, `lrat_run.py` and
+  `cover_cert_emit.py` that ran differ from the shipped ones in docstring and comment lines only, except one
+  `--help` string in `lrat_run.py`; `n10lean_run.py` also pins the shipped `n12lean_run.py` by sha256, so that one
+  constant changed with it. `cover_cert_check.py` and `scripts/lratcheck/` are byte-identical to what ran."
+  **After.** The same comparison is stated against commit `6ac67c4a`, which holds those copies (`cake_lpr_run.py`
+  is named there too), and the paragraph states how the shipped copies differ in code and what was re-run.
+  `n10lean_run.py` pins the changed `n12lean_run.py`.
+- **CLAUDE.md.** Three bullets of its list of approved separate scripts called these scripts frozen run
+  instruments, and one said of `cake_lpr_run.py`: "Shipped byte for byte as it ran". After this change that is
+  no longer so for `cake_lpr_run.py`, `lrat_run.py`, `n12lean_run.py`, `n10lean_run.py` (its pin of the n=12
+  runner and one refusal message), `cover_cert_emit.py`, `cover_cert_check.py` and `k37_isclause_port.py`. The
+  three bullets now say which scripts differ in code from the copies that ran, and that those copies are at
+  commit `6ac67c4a` and earlier (operator approval 2026-12-23). The two drivers, `n12_partition_all.py` and
+  `n12_postcheck.sh` were already named there as no longer byte-frozen (the note of 2026-11-24).
+- **Tests.** `TestRevMiscSatCertFixes` is new: 13 tests, each failing on the parent tree. Three planted cover
+  certificates for overlapping pieces (the emitted lemma, the same lemma without hints, and a depth-2 tree where
+  the lemma follows from an inner node's lemma) must fail the disjointness leg while every other leg passes; where
+  `lake` is installed the Lean checker is run on the three and must accept them, and must reject a lemma that
+  does not follow. Each runner is driven with stub tools through: a first run, a second run of another source and
+  a rejecting checker into the same `--out` (refused, no tool started, no row written), a changed checker alone,
+  a directory without `pins.tsv`, pins that agree while the rows are another run's (the pieces are run again and
+  fail), the same run again (rows reused), and relative paths. The planted ledger above must fail leg 3 and the
+  partition check while every other leg passes. `--mutant` must print `MISMATCH`. The stub tools test the runners'
+  bookkeeping, not a solver or a checker. `TestCakeLprLeavesQ1098` pinned the whole `cake_lpr_run.py` by sha256 as
+  the copy that ran; it now pins the sha256 of its per-piece code (piece construction, the tool wrapper and the
+  verdict rule, unchanged from the copy that ran) and that the whole file is no longer that copy. The same test
+  now pins the per-piece text of `lrat_run.py` (from the first import to `main`) and of `n12lean_run.py` (from
+  the first import to `class Runner`) as the text at `6ac67c4a`, and the three CLAUDE.md sentences.
+
+**Not measured, and not claimed.** The cake_lpr, LRAT and CPOG passes over the pieces were not run again, with
+either copy of the runners. The real `cadical`, `d4`, `cpog-gen`, cake_lpr and CPOG checker were not run in this
+change; the Lean LRAT checker was. The cover re-run used the ledgers of the published runs, which are not in the
+public tree. No machine-checked proof says the pieces split F's models exactly; that still rests on
+`cover_cert_check.py` and `n12_partition_all.py`, as SAT_CLI.md says. The review's other findings (in `roae.py`,
+`viz/visualize.py` and `scripts/q424_partition_check.py`) are not part of this change.
+
+Found and specified by Claude Fable 5.2 (`claude-fable-5-2`) in its review; built and measured in a Claude Fable
+5.2 lane. OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
