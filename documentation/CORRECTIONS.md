@@ -48389,3 +48389,38 @@ full dates of each segment of CITATIONS.md exactly; its counts for the C5 stub (
 
 Found and drafted (the old and new text) by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-F — the thirty-eight page notes of CX-37L-E are taken off the pages and kept here (documentation/CITATIONS.md; README.md; documentation/CRITIQUE.md; documentation/KING_WEN_PROVENANCE.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **What changed.** CX-37L-E changed thirty-nine places on four pages and put a note on thirty-eight
+lines: thirty-five undated pointers on CITATIONS.md, whose body takes no dated pointer, and three dated notes on
+README.md, CRITIQUE.md and KING_WEN_PROVENANCE.md. This entry removes those notes from the pages and records each one
+below, word for word. The record of that change is kept in this ledger and not on the pages. The changed sentences
+themselves are not touched: after this entry each page reads as CX-37L-E left it, without the notes. The old wording
+of every place, the new wording and the reasons are in CX-37L-E above. Line numbers are those of the parent tree; no
+line is added or removed, and each note was the only text taken from its line, together with the one space before it.
+
+**The notes, as they stood.**
+- **CITATIONS.md, lines 46, 93, 150, 153, 170, 318, 320, 565, 881, 1003, 1117, 1136, 1317, 1339, 1553, 1589, 1696,
+  1715, 1739, 1878, 1899, 1934, 2135, 2190, 2298, 2337, 2492, 2572, 2599, 2614, 2726, 2731, 2745, 2759 and 2844**,
+  each: `(corrected; [CORRECTIONS](CORRECTIONS.md) CX-37L-E)`
+- **README.md line 82.** ⚠ *(reworded 2026-12-22, CX-37L-E: this called the Fuyang Zhouyi an earlier partial witness
+  of the received sequence; the cited book says it is too fragmentary to attest any sequence.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-E quotes the old wording.)* (On README.md the link is written relative to
+  that page, as documentation/CORRECTIONS.md.)
+- **CRITIQUE.md line 22.** ⚠ *(reworded 2026-12-22, CX-37L-E: this called the Fuyang Zhouyi an earlier partial witness
+  of the received sequence; the cited book says it is too fragmentary to attest any sequence.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-E quotes the old wording.)*
+- **KING_WEN_PROVENANCE.md line 55.** ⚠ *(reworded 2026-12-22, CX-37L-E: this cell called the Fuyang Zhouyi a partial
+  witness consistent with the received order; the cited book says it is too fragmentary to attest any sequence.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37L-E quotes the old wording.)*
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` no longer has the `ledger-link` rows that
+were added for the notes.
+
+**Tests.** `TestCiteFixF1ToH6` retakes its pins on the lines without the notes, requires that CX-37L-E be named
+nowhere in the four pages, pins this entry and its HISTORY.md section, and checks that each note stands here word for
+word. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).

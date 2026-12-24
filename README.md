@@ -79,7 +79,7 @@ dismissive — about the I Ching's text, its divination practice, or its philoso
 though the dating of its fixation is debated in modern scholarship. Concretely
 ([Shaughnessy 2022, ch. 11](documentation/CITATIONS.md#shaughnessy2022)): the earliest artifactual
 witness of the received sequence is the Xiping Stone Classics (175–183 CE). The Fuyang *Zhouyi*
-(tomb dated 165 BCE) is earlier, but it is too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1). ⚠ *(reworded 2026-12-22, CX-37L-E: this called the Fuyang Zhouyi an earlier partial witness of the received sequence; the cited book says it is too fragmentary to attest any sequence. [CORRECTIONS.md](documentation/CORRECTIONS.md) CX-37L-E quotes the old wording.)* The Mawangdui silk manuscript
+(tomb dated 165 BCE) is earlier, but it is too fragmentary to attest any sequence (Shaughnessy 2022, ch. 1). The Mawangdui silk manuscript
 (copied before 168 BCE) attests a *different* ordering in circulation. Earlier manuscripts exist —
 the Shanghai Museum Chu bamboo *Zhouyi* is c. 300 BCE — but their hexagram *order* is not
 recoverable. **The full dated record, and which other orderings this project does not study and why,

@@ -87135,7 +87135,7 @@ class TestQ1328SampleScope(unittest.TestCase):
 # end class TestQ1328SampleScope
 
 
-# Neighbour mutants for TestCiteFixF1ToH6, listed before the class (state A of two).
+# Neighbour mutants for TestCiteFixF1ToH6, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R40  each fix's new text put back to its old text, one at a time
 #   V01  the KING_WEN_PROVENANCE.md cell's 752 fragments written 751; V02 Ouyang 1990's pages 70–74, 64 written
@@ -87146,14 +87146,15 @@ class TestQ1328SampleScope(unittest.TestCase):
 #   S01  a blank line inserted at the top of CITATIONS.md (every place below moves)
 #   O01  the old F4 sentence appended at the end of CITATIONS.md, outside every place
 #   O02  the old F1 text of README.md (two lines) appended at the end of README.md
-#   N01  one word of the dated note on KING_WEN_PROVENANCE.md line 55 changed; N02 the pointer on CITATIONS.md
-#        line 2844 removed
+#   N01  the id of the first entry written at the end of KING_WEN_PROVENANCE.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to CITATIONS.md line 300 (outside every pin);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to README.md.
 class TestCiteFixF1ToH6(unittest.TestCase):
-    """Fable citations audits, parts 1 to 3 (CXA below; state A of two): exact pins for
+    """Fable citations audits, parts 1 to 3 (CXA below; state B of two): exact pins for
     that change, and nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion.
     Before hashing, the two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering
     those three constants, and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
@@ -87162,9 +87163,9 @@ class TestCiteFixF1ToH6(unittest.TestCase):
         above and the one line below it, at those line numbers;
     (2) COUNTS: each new text occurs exactly as many times in its page as the fix has sites (in state A, with the
         notes of this state taken out);
-    (3) ABSENT: each old text occurs zero times in its page once the notes are taken out (an old text that the
-        new text keeps, as for an added sentence, is exempt); each note occurs once on its line, and the
-        CITATIONS.md pointer as often as it has lines;
+    (3) ABSENT: each old text occurs zero times in its page (an old text that the new text keeps is exempt), and
+        the first entry's id occurs in none of the pages; each removed dated note stands in the second entry,
+        with its whitespace runs read as one space and the README note's link written relative to the ledger;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -87346,57 +87347,53 @@ class TestCiteFixF1ToH6(unittest.TestCase):
         (KWP, 55, ' ⚠ *(reworded %DATE%, %CXA%: this cell called the Fuyang Zhouyi a partial witness consistent with the received order; the cited book says it is too fragmentary to attest any sequence. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
     )
     PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
-        (CIT, 46, 'a11d969170e5442b769d54a6b580cee35746133042f8c26aaacdc3e033f2e3cd'),
-        (CIT, 93, '82777d7811653febcf689a0144be212fe71f398d00799ddd2edffd6bf00b3d1f'),
+        (CIT, 46, 'd0abab93a233ee7f2abc5e3e1dabe24e7465156fd9d1a7887824e322236afbb9'),
+        (CIT, 93, '02e3f87b381dbc4bb21f0047d062218cffe5e86938074a7e3ff1ff524b2b7980'),
         (CIT, 148, 'd7a59b4bc75d7a16e933c822da5e701c0fed9965edd9304a9c4c5830210f5db3'),
-        (CIT, 149, 'df93691096e3ec6fb294510994c6c8be31a09681e546de7f6f4a7605248d18c3'),
-        (CIT, 150, 'b13045b572310650e894a782cd635aa8db57b5c5ab07d3042fbb6c8070baf249'),
-        (CIT, 151, 'fb1f73d3e83750a522d84e0b0ca61a20d2a7aed66e0304b407986f211f6597a3'),
-        (CIT, 153, '9a4d7483fd5198462c635dbc2a1f2959085b09aff09e7f3d7a0127c123d3c2d7'),
-        (CIT, 170, 'cd2a04f989c7acdf7723490cf82c2b03c101fce3db8611024eb90a3c4ad8b944'),
-        (CIT, 318, '3438340af826429a145938f4a2082c283d77b6b1121e85df4651cdf9fe358207'),
-        (CIT, 320, '0dc8aa8929a57398bc81de2f4866c250c027a7cb8437484203f9f70e820c8f44'),
-        (CIT, 565, 'a2eb554c4fb3254007bc78b8fb3197d75a68b2f639e7929672999f6bad4b78c5'),
-        (CIT, 881, 'be513f59be2572a10759089d0815b3e9e4a09b4fda65f4589347270b04cc5db0'),
-        (CIT, 1003, '54aec86b613fa4720ddbb306aa12190bb036ae801b1160eba658d2e460c917e0'),
-        (CIT, 1117, '871dc1f596ed66cc60bd6ab4d7579c177a3c00a8d7571219080645a6db6d0797'),
-        (CIT, 1136, 'a66b736517ad12ed622d51d500c1f121634ca1adddced2dee8eb1844300fbbc2'),
-        (CIT, 1317, '2c229734a668fbda1347674c70f60fd4eb1cd35d3e3fb508fa0e56f7d4e54401'),
-        (CIT, 1338, 'd45f81197e07ab1f9ffbd28c879cc4735e9987e4915bf372f61d3acf91058185'),
-        (CIT, 1339, '2752512a4fc53499bebf885a0e3cdefd177c2a2e27a09d25a9bd5baaba6caf46'),
-        (CIT, 1553, 'f9392e387536683dd836e934ef686fa6172b975f24c4232a74bee3d0545905ab'),
-        (CIT, 1589, 'ac04420f8e014e25a5cb78d9998aa20f6d2b99a4f13c2931ee7406e06eecdff1'),
-        (CIT, 1696, '9d5d409ff12bdc606d5c05054de93b78a8f1d9812c7ddd742acb9d13f5e2be09'),
+        (CIT, 149, 'a05893af1e8b3bc9d08bac30514254cccf18e3bf7ef40f81b7a36a9e46ccd393'),
+        (CIT, 150, '709f9cf1aabd2ab7c5bca13b8714213e38be0cbdefdf6c3880ce59f4fc244a77'),
+        (CIT, 151, '476d9e61f76cec8c23cc8fd4a0c031cdc1d76338e277bc24fe57d4851e9e5884'),
+        (CIT, 170, 'd282dc5635c3fbe19ab2c716d22f17f54d2a8851568a731f36bded54164c69f5'),
+        (CIT, 318, '7ca0fd50cfea74c97856bde92d9c008e3e59907cbf95117233bdcec4564048ce'),
+        (CIT, 320, '4a0862170891755818cf5922e8cae9389b6bfa038706a2cdfaee3f93eec6fd46'),
+        (CIT, 565, 'ffeac45832c524570d4729ab0bd1a58f8ca6d9e19ecd119ac6a902e962f54c49'),
+        (CIT, 881, '2a33ec628aebe9fa8d7d1bc3b383db71011af525583ef15c9d9c1e50b7bd22ed'),
+        (CIT, 1003, '5b74bec6da362c7d4f91489320ebc007c7157ff410c3d97b9532d2afc8c508bb'),
+        (CIT, 1117, 'fdfbde62b94c19e94707741a0a92a3b5b7f9842a09d67744a770a1a2fbddb4d0'),
+        (CIT, 1136, '2aeeb02f4d0ccb390ce0f4a0b41fddebe9d13d913ca348a9246ecc43322af80a'),
+        (CIT, 1317, 'f4ae21d0f0a4f29c7a212aca537846ea30ccd22da4bff19e20fb3c6603c2255b'),
+        (CIT, 1338, '7d64edd014b503d9bc604f567025fa3e2cc713c6ed6d73046e5d77467923072a'),
+        (CIT, 1339, '7b65b1d7601be7d2ce44de690a22f2aed7ea934c027f6fba03af4e8189a2a004'),
+        (CIT, 1553, 'e2bc29d2dcb487b60508fcd87b5ded4b8a1b5925fa601e55f1ddbe318052e059'),
+        (CIT, 1589, 'f1abe70955d3756eb06c9376a6c6498b6ef7d3fadc2da49db24c1c3744d81229'),
+        (CIT, 1696, 'dc7e62a69460aec995401faae0b059950b7f982e687c8bdc20ae109c903565d7'),
         (CIT, 1712, '7eff4a72c196d0595642bcf40eb6eae8dd9734288684ed4bfc81e3f23861fdeb'),
         (CIT, 1713, '2b69275eff9f500f644aec3f70dd1d949b65fc0c940be9a583246c3b61478e87'),
-        (CIT, 1714, '81d67dc62d32481b2bd8f38398cfcce6b5fc8892e4fc773e7a70a89842643719'),
-        (CIT, 1715, '440f2203aeac9256699c8e8ffd0c7cd0db79fa902e0458a5b06d5de5c2b3af13'),
-        (CIT, 1739, 'c3ea10a1c467050904f96faa231b25c4b02d5fd5c07d65e7d5d30a875253890b'),
-        (CIT, 1878, 'e2ac312c35d595ce7ad380efda70303871fbdd1eea13f533635abb5913c9c29a'),
-        (CIT, 1898, '31e9dc0d04c81de15ea4909712e18ba82ede9953e4bbfb4774fca7db8ac39aa3'),
-        (CIT, 1899, '17cc8d38d39dc66a8444d7a05ca5c88376a7f77231691b6d0cec5fb6e547ee52'),
-        (CIT, 1934, 'a6cc4ae722e41f1e8e41dd17767e933e8ef89a2e9b01a43f8cb35c922e2c4ddd'),
-        (CIT, 2135, 'b1b3b148ac2de082f3cf6f8b30b2bc259f3951d95e43988e671a5d82dd6a7e7e'),
-        (CIT, 2190, '5b6682f3be3e780d5676f0f93213cac28aba6de84ef86decf2a9a4c85f0b5ffe'),
-        (CIT, 2297, '19fb7f17ec6e89d910b2cfaf11de5efde610d39064d56f26f15f57c0a14a26bb'),
-        (CIT, 2298, '2ad4c0a912ef394eeea3f89c76a8340a34d7ea1a254682bf8053c4722ad11586'),
+        (CIT, 1714, '916cb11d5374c39b54051e951e58678399b67f6fde6da1ff865acfab2b3213ae'),
+        (CIT, 1739, '3b22610d7caae9eee4326f59fcade884382b645c7d98db9271920526d2add30a'),
+        (CIT, 1878, 'ec5cb223146acd414a1b8be797a0f8623a6b14b48d4ff45931057aadf5fefc05'),
+        (CIT, 1898, '544a62303ca68f29e9a07440ac53839638ba490810e7adc7ef068751d5a2a265'),
+        (CIT, 1899, 'ec92a4860d3c8f0296e4176918dc1d3e333301167c360e5f866a2c46b74f38ad'),
+        (CIT, 1934, '42dd41c944e9726500d54afc9107f6e3cd3cf59f179b7fb29831d4286ca70f5d'),
+        (CIT, 2135, '1e9d4531ff170dfd73482b2b4bf691fb1e6625ed1490e3e528537c65bee5cf44'),
+        (CIT, 2190, '5877529331e6939fae16b80b789f70b46a2ba444d8fb01235cf29d23b1243336'),
+        (CIT, 2297, '647bac5c307afca73d9c180360b812d255a8057ffeabe0a8d03554a3c972ec2e'),
         (CIT, 2335, '0e0a040511cd682bc87e6c389da08dce00321cd18007187906d55e9bbcab1837'),
-        (CIT, 2336, '787624dd621dbea46fff4b7d6cf4af139a4c554c72137e8719cf3df3fdf7b4bd'),
-        (CIT, 2337, 'f38bf1ac8cafd4277ce546edeba1e0a73047a48900c145422822d066495aeef2'),
-        (CIT, 2492, '3ad690c489a9a05d6baa16607db64c1e6ba7abef9f6b24ea7770933b2497cca6'),
-        (CIT, 2571, '94a1dcf746ff8a1696da220e6667a99deb17982979609d5677a454e2d66267e3'),
-        (CIT, 2572, 'f9ae637408db012951d242db0182674f040937e03930a8b90392e705f2ef55dd'),
-        (CIT, 2598, 'cf14045a006850e9f221a8b309b946119ecf7762def2e7e436163c2eb3c80ff4'),
-        (CIT, 2599, '0f50a6444d732c2bb7c366653ec9d2c4551babd80060ce104d8c728f019c12af'),
-        (CIT, 2614, '68b6abcba265f6d44ac28b9593e37255bd2763f5d971e49b9c23e2d67a1bd7d4'),
+        (CIT, 2336, '58983696f401cf36a540fd147e543a367bbc4b2eeb1453150dcb20dacdc0d86d'),
+        (CIT, 2337, '3dd4c0919e492223ef392874e36c825b43de58664560a64d594c22db5cbef7ac'),
+        (CIT, 2492, '8087f79ef1d3d2d27294456a0e9b128ca61089c721135a535ae9139c460c4dd9'),
+        (CIT, 2571, 'c7cbb3c5c7611bed2bb54f18af410171b49b964216359bcd8a8f7868bd991d6c'),
+        (CIT, 2572, 'dc5475ff79ef8dd1340ca2784032bc453fc6e8113ab6a9f9b74bbaf43cce20a1'),
+        (CIT, 2598, 'af4dc5dd2bcb066665a27a014cf7c2aeec032c1e2284c407284600cd57d51642'),
+        (CIT, 2614, '259e7b3cccd62c0d509a69d5ece7fc0c6e5a0cea960827da8f1d8931b6355fdf'),
         (CIT, 2722, 'b2c1e914fd474cdfe2e85fce439b6e0abb51275c888d1ee82f1ba9c7cafadefa'),
         (CIT, 2723, 'e61c68adb510d5732dd7814dfede071852f9a7779b3616e9f401fb7eb7be262c'),
         (CIT, 2724, 'd4601f2d147f19650276d729cd43a9c0c180d11c5862bd7be7ecd78aafb47e78'),
-        (CIT, 2725, '6253a5eb2c9c2d1d770e3a214e77a201de8f3bb95167a84bc5109b1bbc3f78e8'),
-        (CIT, 2726, 'b9628447f55c4dbbf0a742eb393e4ae7fa53f4a4953369ae2af23db1e9714ad8'),
-        (CIT, 2731, 'd166498b3439afcc15084ffd5fcb121b5d0e76d1d8685557b8b91e843bc3ea71'),
-        (CIT, 2744, '68ca4fbe686a6726659b5891a0fbe84ea06bdf495737e03f64ea6de029aa3dff'),
-        (CIT, 2745, '5fa5c501c61aa29dc5b6bee371f7094d73309c24cf0a57be74f12e040176e3b6'),
+        (CIT, 2725, '79056862763c9f5b82c8622e555cedb0ab64d223f224affb3eefc49eb4b051db'),
+        (CIT, 2726, '338d05aabbbb99a54c9c6fc8cee23c07aa030a2402c60bc7d191941f80df2bb9'),
+        (CIT, 2731, '3075da0a9f5d5478e7c7dc98c1e2fb6f95bf5dcbd3ded23056b341e3bf9701eb'),
+        (CIT, 2744, 'e650bca096d43f87a1ceac29930e6551c3e8c375afd24ed85672d405f6a2b162'),
+        (CIT, 2745, 'efef653c27e96ca47d529ef31fa170b7fc492489d9e5cd7646183a208dcdb77d'),
         (CIT, 2747, '6b18809e00b16d2e7b5cbb1ffdef19b37cfb312208b48db8ffcaf60790ea7203'),
         (CIT, 2748, '69f9e51eb3f20dd4c010393929791acf9c5cd3e2f18c466c8390234741bc9402'),
         (CIT, 2749, 'd137a06bd9a8a394bc42603fe96e54b17ab204a684a7df726c078d6216b77380'),
@@ -87408,22 +87405,26 @@ class TestCiteFixF1ToH6(unittest.TestCase):
         (CIT, 2755, '92b6ac46818aa61c6a5a5e1c1c3a7edb59a1c36cbbeb74c9510cc1346cff177f'),
         (CIT, 2756, '2203537cc5a39f98d74bedf60e0a5ae0cb47aea6b72d2de86e894783012bab02'),
         (CIT, 2757, '7f857e799c666c5c164c6405ff388f5ff8a62b4111e9988979a659a34d217da0'),
-        (CIT, 2758, '1b2007111c7c460ae6975d9e7f18722ca53ca29cdbbc9e662a113ca130488ede'),
-        (CIT, 2759, '904c2a34912f7700cb10d059f9799e5af9cf161fd83a757f51ed57b772a0f4e7'),
-        (CIT, 2844, '1c9693b313638903c36e137d50436624c6d9fdfd4083d647e1322e5dc16a4de0'),
+        (CIT, 2758, 'ee418bc3bdb492e2a206841c2cd4b77957a549e181621ad102dff36d75e894ec'),
+        (CIT, 2759, '9d04e99e0f1afe3c962b752344870a77caa5508582b574424356c131e892949e'),
+        (CIT, 2844, '9d7733790035991670312a8a8f2e8ea2a5eb76ac1aed324ab72282c8280ede8e'),
         (CIT, 2929, '8707e7cbe30fb9c65c93feb97833f38aaf4337f0c1fefdbbf6480b5ec4c41a43'),
-        (README, 81, '9ca358f8e53f786f67ef35b6f4b99725639c06b106898e4b60bf3376d72eb153'),
-        (README, 82, '6a8eccd9dca86f0b9a51841753fb233f0fb800f12278c8aad39827fae04b04b9'),
-        (CRIT, 22, '2439da9d0f2008fc23fc7d1aa07e7cc259d017fb192c7b1a77167131a8492aa8'),
-        (KWP, 55, 'ef6f7ab060e571af6ede02329d8a093961b67c40a79b4decc4f7f614344354ba'),
+        (README, 81, '6357963aa9cbbd0dd002ec07e8843bea0895002599a4fc892e155fe1565a91f3'),
+        (README, 82, '169e64ebad9c6cdd9d35af8b582a89b5b132265f13219f471878b93e884d9465'),
+        (CRIT, 22, '1aa4d53f5371e2a9d3766639fa7e533cf02c348611e06bb5e32b72751428699b'),
+        (KWP, 55, 'b25fb48a292ea881148d3a623c22c0b58b9e2656a0dea1bbe8a3ba62ae513577'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — what cited sources say, at thirty-nine places on four pages',
          'e09c6d4f0877f518e20ad72e7b84bc88dfa82ebdae56fb921d512cf8398602be'),
         (HIST, '## %DATE% — what cited sources say: the Fuyang *Zhouyi*',
          '59e565c4f53c2a6a39ae0a26d2a4c861e218aaaa80b6ceab526f09403f5d0fbd'),
+        (LEDGER, '## %CXB% — the thirty-eight page notes of %CXA% are taken off the pages',
+         'b70a534f21209e5847e4a790b110d7ddc13f56bb1faca9f810f0572c03741c75'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         '017e283be1e67c201b85adc3e03496ca7b02701283528e8c062e4fda7957a2cc'),
     )
-    STATE = 'A'
+    STATE = 'B'
 
     def _fill(self, s):
         return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
@@ -87467,10 +87468,15 @@ class TestCiteFixF1ToH6(unittest.TestCase):
                 pages[rel] = pages[rel].replace(self._note(n), "")
         else:
             flat = " ".join(tree[self.LEDGER].split())
+            rec = lambda n: " ".join(self._note(n).replace("](documentation/CORRECTIONS.md)", "](CORRECTIONS.md)").split())
             for rel, ln, n in self.NOTES:
-                q = self._note(n) if n is None else self._note(n).replace("](documentation/CORRECTIONS.md)", "](CORRECTIONS.md)")
-                if n is not None and flat.count(" ".join(q.split())) != 1:
-                    P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
+                if n is None:
+                    continue
+                # README.md's note, with its link written relative to the ledger, reads as CRITIQUE.md's does: each
+                # recorded text must occur as often as the notes that read so
+                want = sum(1 for r2, l2, n2 in self.NOTES if n2 is not None and rec(n2) == rec(n))
+                if flat.count(rec(n)) != want:
+                    P.append("NOTE of %s line %d is not recorded in the ledger as often as notes read so (%d)" % (rel, ln, want))
             for rel in pages:
                 if self.CXA in tree[rel]:
                     P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
