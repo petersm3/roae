@@ -88382,7 +88382,7 @@ class TestQ1288AnchorRule(unittest.TestCase):
 # end class TestQ1288AnchorRule
 
 
-# Neighbour mutants for TestDocsSweep4KL1ToPE1, listed before the class (state A of two).
+# Neighbour mutants for TestDocsSweep4KL1ToPE1, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R38  each fix's new text put back to its old text, one at a time (DP4: all four sites)
 #   R39  only the third of DP4's four sites put back to "83 GB"
@@ -88398,15 +88398,16 @@ class TestQ1288AnchorRule(unittest.TestCase):
 #   S01  a blank line inserted at the top of DEVELOPMENT.md (every place below moves)
 #   O01  DV1b's old text appended at the end of DEVELOPMENT.md, outside every place
 #   O02  KL1d's old text (two lines) appended at the end of SOLVE_C_CLI.md
-#   N01  one word of the dated note on DEVELOPMENT.md (DV2) changed; N02 the note on
-#        PREREGISTRATION_ESCROW.md (PE1) removed
+#   N01  the id of the first entry written at the end of CLAIM_TO_ARTIFACT.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   L01  one word of the first entry changed; L02 a second copy of its heading appended; H01 one word of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to SOLVE_C_CLI.md line 300 (outside every pinned window);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
 # documentation/CLAIM_TO_ARTIFACT.md.
 class TestDocsSweep4KL1ToPE1(unittest.TestCase):
-    """Fable documentation-page sweep 4, KL1-PE1 (CXA below; state A of two): exact pins for that change, and
+    """Fable documentation-page sweep 4, KL1-PE1 (CXA below; state B of two): exact pins for that change, and
     nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
     two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants,
     and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
@@ -88416,8 +88417,9 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
     (2) COUNTS: each new text occurs exactly its number of times in its page (in state A, with the nine dated notes
         taken out); the three rows occur once each, in order, on the lines after the f1c5_build.ckpt row; each
         joined line occurs once;
-    (3) ABSENT: each old text occurs in its page only as part of its new text, once the nine dated notes are
-        taken out; the split form of each joined line is nowhere; each note occurs once, on its line;
+    (3) ABSENT: each old text occurs in its page only as part of its new text, the split form of each joined
+        line is nowhere, and the first entry's id occurs in none of the pages; each removed note stands in the
+        second entry, with its whitespace runs read as one space;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -88598,8 +88600,8 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
     PLACES = (   # (file, line, sha256 of lines line-1 .. line+1)
         (SC, 740, '1028e5b87b9c85d117befab5fcf7148039386f2786985769375e543497b8f441'),
         (SC, 741, '6bb47b0b76ae5654cce95ffd57c4d6e693421737818948bf4dd4035216c9818c'),
-        (SC, 2017, 'd7c2a46f7ac7596eba72b39d1d8afc81e71dd71a7d69b8ad43d20a1e7d65fe7e'),
-        (SC, 2018, '4df2c51e90615f7ffb4fda0f71ad9afda2520d911d1a337ba1cf524e8e99ca79'),
+        (SC, 2017, '9a024aed58c789b11dbd2685f3101973c48ef8c8be1a51668920d9ad5c34031e'),
+        (SC, 2018, '5060e365ba4a4ac907974ebeb8b64e45035393b39790a90be4d296bb6e8e4b7a'),
         (SC, 2037, 'a8afa17b3400ab20a9758cd8014cd8e35d7beacee24aa1f1dc68bfb740fb86fe'),
         (SC, 2043, '417a97d8d53c4e30e8690924e4ffafa44c8d7db5b499a5f0cf66dd6e441952db'),
         (SC, 2044, 'c79282dae58e3c0e13dd0d08e5c0e88993b8fb1cdb0fcf7d1a0b2f43a3bbd537'),
@@ -88611,16 +88613,16 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
         (QI, 244, 'f2e6e29c0063dbfa53ac8248a5d47db10cad86968e6a0a641d46926c102ac3de'),
         (QI, 832, 'bb35b9b411df9840f05ad38b478e37b9e3872b2aa935a7feaf7e3e6f2e0792fa'),
         (DV, 796, '49d29c86c22b2235edcea2a31e1280a7bdafe4d436061b98fc087299b6f42ceb'),
-        (DV, 797, '041563f455ecdce18988226640945f12a8694d1f8e0bb493f60f41898290d9b3'),
-        (DV, 798, '975ae246605355286b5bc9d439f01264c091c1d845c72916b7467dc245f51918'),
-        (DV, 806, '8aca600d9c926055f61bc8d63109558a7310c6f2915b95632e79b0fa815ed491'),
-        (DV, 1486, 'ae4aa115653a2c01a83ee17550078d433524d3e09370eac8874d517aebf10816'),
-        (DV, 1522, '46d6407a65d8c46708dbff8b6108cb71caccfc7dcdf3df44a51b6f8f94aec3fd'),
+        (DV, 797, '1d0487891bcbbd2abd9c839be764c826b59938da732f1a486fa673680f77e7ea'),
+        (DV, 798, 'c0e1cf5a061e3290a19daf55d6b7734df7cbd48eb169af8037244309a0827d3d'),
+        (DV, 806, 'a7a710ccd2d285fc353ba57d657eaca51879bd36c0b385b5cb0f292c60783d3a'),
+        (DV, 1486, 'f94b1e0af7ab26924d7accc930694aea8416bb86ed9b4fc1dd08ae99963e73a7'),
+        (DV, 1522, '9725ddeca9eabc363ad562f0148ce91de6e2a568fa53e4ec73305f8f5cb984e6'),
         (SP, 1190, '77eb4918fdd8d307ea8b28cb4877cb26f8a112e2717dc1b8ec8b57a2bf894ba2'),
         (SP, 1191, '0dcdabc62d274d5ebda16ed420ba17f71328ac295790817eabbb6a83b3b4f518'),
         (SP, 1359, '262fcf22b094ed62c233bd439df9b335fc36bf72c0c00b82b8aefbe0196ab885'),
-        (SP, 1360, '727f8891213391b3d423731a9b7dd5bddd8472811c75147b5b5001837e6df35c'),
-        (SP, 1361, '8176f32cb8a462d8ce9bce86444d3afef503453b37b9a1fe4240aed277e3fc2f'),
+        (SP, 1360, '20920511840635d513feb24d7685d3d40d5ecda8a230d2d7f5ce9c4972eecc53'),
+        (SP, 1361, 'd60dafe78920e4da11ee8f4906d9c612b207884ece305a5476fda995e74162ac'),
         (SP, 1386, 'b434bba84b2cd51f0b1b663701aa369867333d5f5ec247dde9bbfb750ce10f1e'),
         (SP, 1387, '63832eadcbd8a127614bd579b5d7dac8912301177be0bbbb2b63883c1536cb23'),
         (SP, 1677, '59a0a19d72076cc4d0da2273da28b4ad0c632fb53121f5d4c0cd3f1fac02e39a'),
@@ -88630,7 +88632,7 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
         (DP, 380, '7eafdfa6a038c61479e2b542ba25243eb7421b84e35a8cfb14a2f30d6e4f4fa6'),
         (DP, 612, '53be4d25635c62d9280738c104179adf75abcd3a66915b04dc72dabcc526746b'),
         (DP, 619, '507eb23c6dbaf326e69c8f6ee46f036f9ba1cfdbbfeace457dc0400d5db1d735'),
-        (DP, 763, 'b9ed10a6a915708341f2643635f9eccff3683d7d4865e17aff5509b65c3ac2fc'),
+        (DP, 763, '5ef72525ad0a82db7fd6b25ec036b8aeee3dda6e6371af994f4aca449a976ec8'),
         (DP, 803, '56da43d6e633b05faa5e001467d4a8c69aef3701bf47484e92517e669eb8b4a8'),
         (PH, 237, 'f21cac960e5bab4c1e8734d7dab5fec4bfc704fcd7271b320b3608a90a6dc563'),
         (PH, 790, '552b906e2b5550d7dae2f7b41a925ee7b9c2b5b11f8e21ac0d7bb037afda14c1'),
@@ -88640,8 +88642,8 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
         (PH, 1243, '5dfcde256dd7ba56404aaf893b520099821f17cd795d8b5077a94534f1f61a56'),
         (LF, 86, '04fa664e295e3b3fe9078dd561d3c373e115048b9b9eeb0b537713654d6800a2'),
         (LF, 87, '19eddc9baf6f0ee324b21e6cb706315fb7b13f4b60990d212ffdf765ae7cb552'),
-        (LF, 88, '52c6d668d5cd6ff18cf1b796ff967391b8bed7b9ae4f7f0e333ec269e9229e40'),
-        (LF, 89, '83fed361d6e95191e84af28d1eaff63f0a32bbfbeae236a2fefebf74dfca45ee'),
+        (LF, 88, '5a2e7afb0419510389149186b92de2258cc3574cc3a8070b8fc633c2fc2a48b4'),
+        (LF, 89, 'bd3847d5504abc3a1e01a74101491c12d645b12bbfbcb4505746c6bc2b2d5999'),
         (LF, 91, '629d8574d221754cb57323b929f027e36c1623044a463e6b272ab859fd9b833d'),
         (LF, 92, 'c44aed33064fdfbd728eae1092bc79e715fc914b3887247bf29e8dc00005a277'),
         (LF, 94, '23a2c849ee358e7cc725042ef722c04eef873e373b1aee92e3825f18f12b20fd'),
@@ -88654,15 +88656,19 @@ class TestDocsSweep4KL1ToPE1(unittest.TestCase):
         (LR, 78, '5cadd9e113b3b07f2e41f3da5bbcc8d0c98862f785e84a54fe0a131f36501603'),
         (LR, 79, 'feb50de77b2898611c72176e8584103057d2049c1f68c36d82112ba44764f648'),
         (LR, 358, '94f61ad0f756c889217b768118e6b12672da3821a2f7204fbd5c7c8e1f2881a9'),
-        (PE, 315, '7fe0e26e2a9d4a358812094bca1402da47d203bc8a2c4f8270fa703a9cf6749c'),
+        (PE, 315, 'b068eaa2f5b17cfeb3d0f0a71a42a28384aa36fa8e39a2aa225cd2b4e604027c'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — twenty-seven findings on eleven documentation pages',
          '62e0f0ad8e850d538d2049ac53f56cb91005ccf630e6a7c6c5a139be1f8fdfb8'),
         (HIST, '## %DATE% — twenty-seven findings on eleven documentation pages',
          '9bcbcf368a9a9ae961c747a6aab1414491ac26c1d41305d5273c930432bde008'),
+        (LEDGER, '## %CXB% — the nine page notes of %CXA% are taken off the pages',
+         '7308c0a4686f18515ec6d54cdfd0ff08a07a72abc086176cd51d00977568316e'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         '50d6572fa022e9a3ccb1d3c67c63f94c6b9e7206bae2232415564b29d7892165'),
     )
-    STATE = 'A'
+    STATE = 'B'
 
     def _fill(self, s):
         return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)

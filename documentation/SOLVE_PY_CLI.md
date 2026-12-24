@@ -1358,7 +1358,7 @@ Two VERTICAL legs (`V2-B0`, Q-314 item 3) now sum one class DOWN the layers and
 catch it with no walks at all. MEASURED on the n=9 atlas: under
 `--atlas-fault v2-class-swap` with no `--atlas-walks`, the two `V2-B0` legs were
 the **only** failures when they were added — every pre-existing gate stays green, which is what makes
-them new coverage rather than a second opinion. Since 2026-09-26 the run also counts two query verdicts as failures: `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` (the same two legs) and `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)` (a separate check), so it ends `19 gate(s) run, 4 failure(s)`. ⚠ *(reworded 2026-12-24, CX-37L-H: this said the two `V2-B0` legs are the only failures, and line 1386 that `ratio-zero` turns no other line red; in both runs two query verdicts are also counted as failures. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+them new coverage rather than a second opinion. Since 2026-09-26 the run also counts two query verdicts as failures: `TR12_V2=FAIL:arith-gate:V2-B0-col+V2-B0-budget` (the same two legs) and `TR12_RATIO_COLUMNS=FAIL:4-bad-cell(s)` (a separate check), so it ends `19 gate(s) run, 4 failure(s)`.
 
 🔴 **WHAT "diffed" COVERS, EXACTLY.** This paragraph said "diffed **cell by
 cell**" without qualification, and **that was false as written until

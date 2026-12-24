@@ -2014,7 +2014,7 @@ identity `t(root) == sum_k fmass[k]` is skipped, `gate_fails` stays 0, and the a
 recipe in `VERIFY.md`. *(2026-10-01, Q-533 and Q-320 item 3: `--kc-scan`, whole-run and `--kc-layers` chunk mode, now removes a pre-existing regular-file OUT before it opens any ladder, the rule `--kc-scan-merge` has followed since 2026-09-04, so a failed run no longer leaves the previous run's atlas or chunk standing under OUT; a measurement run still never touches OUT. A ladder that fails to open now prints `KC_SCAN=FAIL` (`KC_SCAN_CHUNK=FAIL` in chunk or measurement mode), as `--kc-layers` given without its two values does; both used to exit 2 with no verdict token. Q-326 item 6: `--kc-scan` and `--kc-scan-merge` now refuse an f/g pair whose n, start exit, pair-table hash or budget differ, with exit 2, a stderr line naming each field and `KC_SCAN=FAIL` / `KC_SCAN_MERGE=FAIL`. They used to bind only n and the total, which two ladders over different pair tables can share.)*
 
 **The atlas `gates` object — what it advertises, and what it does not.** `kc_h_scan_tail` runs
-**nineteen** distinct gate families; the JSON advertises **fourteen** of them. ⚠ *(reworded 2026-12-24, CX-37L-H: this said twelve gate families, seven of them advertised; the atlas carries fourteen `gates` keys besides `fails`, and with the five unadvertised families the tail runs nineteen, each counted in `gate_fails`. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+**nineteen** distinct gate families; the JSON advertises **fourteen** of them.
 The fourteen, in emission order (the last seven share one table row), with the invariant each asserts:
 
 | key | invariant asserted |

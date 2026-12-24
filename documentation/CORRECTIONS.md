@@ -48717,3 +48717,51 @@ No canonical sha, headline count, estimate, verdict or theorem changed. Findings
 (`claude-fable-5-2`); DV1 to DV4 first charged by OpenAI Codex (F12-009#3, F12-009#1 and #2, AIF-002#5, AIF-002#4),
 and the passages beside DP1 and LF1 too (F12-007#1; F12-013#9 and F12-014#6). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37L-I — the nine page notes of CX-37L-H are taken off the pages and kept here (documentation/SOLVE_C_CLI.md; documentation/DEVELOPMENT.md; documentation/SOLVE_PY_CLI.md; documentation/DEPLOYMENT.md; documentation/F1C5_LAYER_FORMAT.md; documentation/PREREGISTRATION_ESCROW.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **What changed.** CX-37L-H changed twenty-seven findings' statements on eleven pages and put a dated
+note on nine lines: one for each of findings KL1, DV1, DV2, DV3, DV4, SP1, DP1, LF1 and PE1. This entry removes those
+nine notes from the pages and records each one below, word for word. The record of that change is kept in this ledger
+and not on the pages. The changed sentences themselves are not touched: after this entry each page reads as CX-37L-H
+left it, without the notes. The old wording of every place, the new wording and the reasons are in CX-37L-H above. No
+line is added or removed, and each note was the only text taken from its line, together with the one space before it.
+The dated markers that CX-37L-H put on PERFORMANCE_HISTORY.md (PH1 to PH4) and the date inside the
+PREREGISTRATION_ESCROW.md annotation (PE1) stay: they are those pages' own records under their own rules, not notes
+pointing to this ledger.
+
+**The notes, as they stood.**
+- **SOLVE_C_CLI.md line 2017 (KL1).** ⚠ *(reworded 2026-12-24, CX-37L-H: this said twelve gate families, seven of them
+  advertised; the atlas carries fourteen `gates` keys besides `fails`, and with the five unadvertised families the
+  tail runs nineteen, each counted in `gate_fails`. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old
+  wording.)*
+- **DEVELOPMENT.md line 1522 (DV1).** ⚠ *(reworded 2026-12-24, CX-37L-H: this said `solve.c` embeds
+  `__DATE__`/`__TIME__` and that every rebuild changes the binary sha; `SOURCE_SHA` replaced those macros (Codex
+  F12-009#3). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+- **DEVELOPMENT.md line 1486 (DV2).** ⚠ *(reworded 2026-12-24, CX-37L-H: this said the manifest is written after each
+  flush; it is written at two points only (Codex F12-009#2). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old
+  wording.)*
+- **DEVELOPMENT.md line 798 (DV3).** ⚠ *(reworded 2026-12-24, CX-37L-H: this said each gate emits only `PASS` or
+  `FAIL`; `d5_04_q7_witnesses_gate.sh` also emits `ERROR`, exit 2 (Codex AIF-002#5). [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-H quotes the old wording.)*
+- **DEVELOPMENT.md line 806 (DV4).** ⚠ *(reworded 2026-12-24, CX-37L-H: this described the witness leg as a named
+  skip; the row verifies the pinned witnesses with no solver (Codex AIF-002#4). [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-H quotes the old wording.)*
+- **SOLVE_PY_CLI.md line 1361 (SP1).** ⚠ *(reworded 2026-12-24, CX-37L-H: this said the two `V2-B0` legs are the only
+  failures, and line 1386 that `ratio-zero` turns no other line red; in both runs two query verdicts are also counted
+  as failures. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+- **DEPLOYMENT.md line 763 (DP1).** ⚠ *(reworded 2026-12-24, CX-37L-H: this keyed split-mode completion on rc 0 and
+  the skip line, which a stopped run also prints (the third site of Codex F12-007). [CORRECTIONS.md](CORRECTIONS.md)
+  CX-37L-H quotes the old wording.)*
+- **F1C5_LAYER_FORMAT.md line 89 (LF1).** ⚠ *(reworded 2026-12-24, CX-37L-H: this throttled all four writes; only the
+  chunk-boundary writes are throttled (Codex F12-013#9, F12-014#6). [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes
+  the old wording.)*
+- **PREREGISTRATION_ESCROW.md line 315 (PE1).** ⚠ *(reworded 2026-12-24, CX-37L-H: the annotation records that three
+  of the ten files are published, not two. [CORRECTIONS.md](CORRECTIONS.md) CX-37L-H quotes the old wording.)*
+
+**Tests.** `TestDocsSweep4KL1ToPE1` retakes its pins on the lines without the notes, requires that CX-37L-H be named
+nowhere in the eleven pages, pins this entry and its HISTORY.md section, and checks that each note stands here word
+for word. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).

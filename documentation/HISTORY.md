@@ -14782,3 +14782,14 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   fails on the parent tree.
 - No page's line count changes. No canonical sha, count, verdict or theorem changed. Findings and the new text by
   Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-24 — the page notes of CX-37L-H are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37L-I).** The nine dated notes that CX-37L-H put on SOLVE_C_CLI.md, DEVELOPMENT.md,
+  SOLVE_PY_CLI.md, DEPLOYMENT.md, F1C5_LAYER_FORMAT.md and PREREGISTRATION_ESCROW.md are removed from the pages;
+  CORRECTIONS.md CX-37L-I records each one word for word. The changed sentences are not touched, and no line is added
+  or removed. The dated markers on PERFORMANCE_HISTORY.md and the dated annotation on PREREGISTRATION_ESCROW.md stay,
+  under those pages' own rules.
+- **Tests.** `TestDocsSweep4KL1ToPE1` retakes its pins on the lines without the notes, requires that CX-37L-H be named
+  nowhere in the eleven pages, and pins the new ledger entry and this section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
