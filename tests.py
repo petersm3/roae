@@ -55887,8 +55887,8 @@ class TestBatchD1(unittest.TestCase):
         self.assertIn("Q-1027, pins 1:1 3:3 4:4 20:20 21:21", vc)
         corr = rd("documentation", "CORRECTIONS.md")
         self.assertIn("## CX-36A-A — follow-up to CX-263", corr)
-        for bad in ("not in this repository", "outside the repository"):
-            self.assertNotIn(bad, corr[corr.index("## CX-36A-A"):])
+        for bad in ("not in this repository", "outside the repository"):   # Q-1382 (Fable, final read of 2026-12-22): CX-36A-A only, up to the next level-2 heading; to the end of the file it barred every later entry
+            self.assertNotIn(bad, corr[corr.index("## CX-36A-A"):].split("\n## ")[0])
 
 
 def _g6_import(name):
@@ -99008,6 +99008,73 @@ class TestQ1378Tr8MergeShardFieldIsAnInteger(unittest.TestCase):
     def test_an_integer_id_passes_the_check(self):
         self._merge(0, r"shard\(s\) \[1\] missing from .* — refusing to merge a partial pool")
 # end class TestQ1378Tr8MergeShardFieldIsAnInteger (Q-1378)
+
+# Neighbour mutants for TestQ1382D1WordingStaysInItsEntry, listed before the class (TestBatchD1.test_d1_wording):
+#   N1 the slice runs to the end of the file again (the parent): test_a_later_entry_may_quote_the_phrases fails.
+#   N2 the slice ends at the entry's first blank line: test_the_phrases_inside_cx36aa_still_fail fails.
+#   N3 the slice ends at the next level-1 heading (none, so the end of the file): test_a_later_entry... fails.
+#   N4 the slice starts at the first level-2 heading of the file: test_the_phrases_inside_cx36aa_still_fail fails.
+#   N5 the bar applied to the text after the entry instead: both tests fail.
+class TestQ1382D1WordingStaysInItsEntry(unittest.TestCase):
+    """Q-1382 (Claude Fable 5.2, final read of 2026-12-22): TestBatchD1.test_d1_wording barred "not in this repository" and
+    "outside the repository" from CORRECTIONS.md sliced from `## CX-36A-A` to the end of the file, so every later
+    entry was barred from quoting either phrase. The slice now ends at the next level-2 heading. Each test copies
+    the six files test_d1_wording reads into a scratch directory, plants one change in the CORRECTIONS.md copy and
+    runs the real test there."""
+
+    FILES = (("reports", "TR12_QUERY_PROGRAM.md"), ("reports", "TR4_SIZE_OF_THE_SPACE.md"),
+             ("documentation", "BOUNDARY_MINIMUM.md"), ("documentation", "CITATIONS.md"), ("verify.c",),
+             ("documentation", "CORRECTIONS.md"))
+    PHRASES = ("not in this repository", "outside the repository")
+
+    def _run_d1(self, corr_edit):
+        here = os.getcwd()
+        d = tempfile.mkdtemp(prefix="q1382_")
+        self.addCleanup(shutil.rmtree, d, True)
+        for p in self.FILES:
+            os.makedirs(os.path.join(d, *p[:-1]), exist_ok=True)
+            shutil.copyfile(os.path.join(here, *p), os.path.join(d, *p))
+        cp = os.path.join(d, "documentation", "CORRECTIONS.md")
+        with open(cp, encoding="utf-8") as fh:
+            corr = fh.read()
+        new = corr_edit(corr)
+        with open(cp, "w", encoding="utf-8") as fh:
+            fh.write(new)
+        os.chdir(d)
+        try:
+            res = unittest.TestResult()
+            TestBatchD1("test_d1_wording").run(res)
+        finally:
+            os.chdir(here)
+        return res, corr, new
+
+    def test_the_unchanged_copy_passes(self):
+        res, corr, new = self._run_d1(lambda c: c)
+        self.assertEqual(new, corr)
+        self.assertTrue(res.wasSuccessful(), "precondition: test_d1_wording passes on the copied files: %r"
+                        % (res.failures + res.errors,))
+
+    def test_a_later_entry_may_quote_the_phrases(self):
+        later = "\n## CX-99Z-Z — a later entry\n\nIt quotes a sentence: \"%s\", and \"%s\".\n" % self.PHRASES
+        res, corr, new = self._run_d1(lambda c: c + later)
+        self.assertEqual(new.count("\n## CX-99Z-Z — a later entry\n"), 1, "precondition: the later entry is planted")
+        self.assertGreater(new.index("CX-99Z-Z"), new.index("## CX-36A-A"), "precondition: it comes after CX-36A-A")
+        self.assertTrue(res.wasSuccessful(), "a later entry that quotes the phrases failed test_d1_wording: %r"
+                        % (res.failures + res.errors,))
+
+    def test_the_phrases_inside_cx36aa_still_fail(self):
+        for bad in self.PHRASES:
+            with self.subTest(phrase=bad):
+                def plant(c, bad=bad):
+                    a = c.index("## CX-36A-A")
+                    z = c.find("\n## ", a)
+                    self.assertGreater(z, a, "precondition: another entry follows CX-36A-A")
+                    return c[:z] + "\n\nThe file is " + bad + "." + c[z:]   # the entry's last paragraph
+                res, corr, new = self._run_d1(plant)
+                self.assertEqual(new.count(bad), corr.count(bad) + 1, "precondition: the phrase is planted once")
+                self.assertFalse(res.wasSuccessful(), "the phrase inside CX-36A-A passed test_d1_wording")
+                self.assertEqual(len(res.failures), 1, "it fails on the assertion, not on an error: %r" % (res.errors,))
+# end class TestQ1382D1WordingStaysInItsEntry (Q-1382)
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

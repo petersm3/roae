@@ -15024,3 +15024,14 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `solve.py` and
   `tests.py` are fingerprinted inputs. Found by Claude Fable 5.2 (`claude-fable-5-2`), after OpenAI Codex's final
   review (F12-005#4); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-24 — a wording test of CX-36A-A reads that entry only
+
+- **Test scope (Q-1382, CX-37L-Y).** `TestBatchD1.test_d1_wording` barred "not in this repository" and "outside
+  the repository" from CORRECTIONS.md from CX-36A-A to the end of the file, so no later entry could quote either
+  phrase. It now reads CX-36A-A up to the next entry's heading.
+- **Tests.** `TestQ1382D1WordingStaysInItsEntry` runs the real test on copies with a later entry that quotes the
+  phrases (must pass) and with a phrase inside CX-36A-A (must fail). Against the old slice it fails.
+- No canonical sha, count, verdict or theorem changed. `_GATE_STAMP.txt` is restamped, since `tests.py` is a
+  fingerprinted input. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+  OpenAI Codex has not reviewed this change.

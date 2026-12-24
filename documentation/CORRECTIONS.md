@@ -49837,3 +49837,30 @@ exactly as before.
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
 fix; the first charge is OpenAI Codex's (gpt-6-astra, final review, F12-005#4). Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37L-Y — a test of CX-36A-A's wording read CORRECTIONS.md to its end, so it barred two phrases from every later entry; it now reads CX-36A-A only (tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1382. Claude Fable 5.2 (`claude-fable-5-2`), in its final read of a
+documentation build of 2026-12-22, found that `TestBatchD1.test_d1_wording` (push group D1, 2026-10-27) sliced
+this file from the heading `## CX-36A-A` to the end of the file and required that neither "not in this
+repository" nor "outside the repository" occur in the slice. The test was meant to hold CX-36A-A's own wording.
+As written it barred both phrases from every entry after CX-36A-A, so a later entry that had to quote a sentence
+holding one of them could only give it in other words.
+
+- **The fix.** The slice now ends where the next level-2 heading begins (the next line that starts with `## `),
+  so the test reads CX-36A-A's own text. The two phrases are still barred there. Nothing else in the test
+  changed; the two lines are rewritten in place, so no line of `tests.py` above the new class moves.
+- **Tests.** `TestQ1382D1WordingStaysInItsEntry` is new (3 tests). Each copies the six files `test_d1_wording` reads
+  into a scratch directory, changes the copy of this file and runs the real test there. Unchanged, the copy passes.
+  With a later entry appended that quotes both phrases, it must pass. With either phrase put in the last paragraph
+  of CX-36A-A, it must fail on its assertion. Run against the old slice on this tree, the test with the later entry
+  fails, and so does the unchanged copy, since this entry quotes both phrases. Five neighbour mutants of the slice
+  were each shown to fail the class: the slice to the end of the file again; a slice that ends at the entry's first
+  blank line; one that ends at the next level-1 heading (there is none, so at the end of the file); one that starts
+  at the file's first level-2 heading; and the bar applied to the text after the entry.
+
+**Not changed.** No page, entry, published number, canonical sha, verdict or theorem. Only `tests.py` changes,
+besides this entry, its HISTORY.md section and the derived files.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), which ruled the
+fix. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
