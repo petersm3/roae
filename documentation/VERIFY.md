@@ -1532,3 +1532,106 @@ python3 verify.py --check-midjoin FDIR GDIR OUTDIR [--midjoin-walk WALK] [--midj
 *Section by Claude (Opus 5.5), 2026-10-15, porting the n=9 prototype of the S5 design by Claude
 (Fable 5.1). Developed with AI assistance (Claude, Anthropic). Errors are Claude's; corrections
 invited.*
+
+## The folded-catalog modes of `verify.c`: `--fold-build-f`, `--fold-build-gt`, `--fold-cut`
+
+`./verify` sends every first argument that begins with `--fold-` to the folded-catalog section of
+`verify.c`. That section has three modes. Any other name that begins with `--fold-` prints the
+section's usage line and exits 2. `./verify` with no argument does not list the three modes.
+
+This section is transcribed from the header comments of that part of `verify.c`, which stay
+authoritative: if the two disagree, the source is right and this section is stale.
+
+```
+./verify --fold-build-f  --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR [--to K] [--threads T]
+                         [--mem-mb M] [--chunk-mb C] [--dump] [--keep] [--resume] [--budget-s S]
+                         [--reserve-gb G]
+./verify --fold-build-gt --kind g|t --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR
+                         [--f-scratch FDIR] [--gall] [--to K] [--threads T] [--mem-mb M] [--chunk-mb C]
+                         [--dump] [--keep] [--resume] [--budget-s S] [--reserve-gb G] [--no-count]
+./verify --fold-cut CMD ARGS
+```
+
+`--fold-build-f` is the out-of-core builder of the folded f layers. `--fold-build-gt` builds the
+folded g layers (`--kind g`) or t layers (`--kind t`). `--fold-cut` runs the per-layer checks,
+digests and byte ranges; `CMD` is one of `cut`, `rec`, `rowset`, `digest`, `cat`, `summarize`,
+`index`, `add`, `sha`, `shatest`. The three modes share no code with `solve.c`. The checks are not
+independent of the builders: they share this section's setup code, and they test the stored
+numbers against published totals only when those totals are given.
+
+### The two builders
+
+| option | meaning |
+|---|---|
+| `--pl P1,..,Pn` | the pair list of the instance: n distinct pair indices in 1..31 |
+| `--b0 a,b,c,d,e` | the five budget counts; they must sum to n |
+| `--scratch DIR` | where the layers are built and kept between layers |
+| `--out OUTDIR` | where the log and the digest file are written |
+| `--to K` | the last layer to build. The f builder goes up from layer 0 (default: layer n); the g and t builder goes down from layer n (default: layer 0) |
+| `--threads T` | 1 to 256 threads (default 1) |
+| `--mem-mb M` | the memory the builder sizes its sort and merge buffers with, in MiB (default 1024) |
+| `--chunk-mb C` | the chunk in which a stored layer is read, in MiB (default: one eighth of `--mem-mb`, at least 4096 bytes); `--mem-mb` must exceed it |
+| `--dump` | also write each layer's digest records to a `.kcd` file in OUTDIR |
+| `--keep` | keep the previous layer in the scratch folder; without it the builder removes that layer when the next one is complete |
+| `--resume` | go on from the last complete layer found in the scratch folder, and append to the log and to the digest file |
+| `--budget-s S` | do not start a layer whose predicted end is past S seconds of run time |
+| `--reserve-gb G` | add G GB to the free scratch space a layer needs before it may start |
+| `--kind g\|t` | (`--fold-build-gt`) which ladder to build |
+| `--f-scratch FDIR` | (`--kind t`, required) the scratch folder that holds the complete f layers |
+| `--gall` | (`--kind g` only) the all-states g form: each row holds every state of its level, and a second digest file is written for that form |
+| `--no-count` | (`--kind g`) skip the count of canonical masks that is compared with the merge's group count at each layer |
+
+A builder stops before a layer when the scratch folder has too little free space for it, or when
+`--budget-s` would be passed, and says so in its log. A builder run that lacks a required option
+prints its usage line and exits 2; an argument it does not know prints `unknown argument` and exits
+2; a fatal error exits 9.
+
+### The checks (`--fold-cut`)
+
+```
+--fold-cut cut       --pl .. --b0 .. --k K --f FDIR (--g GDIR | --t TDIR) [--N DEC] [--tail DEC]
+--fold-cut rec       --pl .. --b0 .. --kind g --k K --cur GDIR [--child DIR]
+--fold-cut rec       --pl .. --b0 .. --kind t --k K --cur TDIR --gkeys GDIR [--child DIR]
+--fold-cut rowset    --pl .. --b0 .. --k K --g GDIR
+--fold-cut digest    --pl .. --b0 .. --kind f|g|t --k K --in DIR
+--fold-cut index     --pl .. --b0 .. --kind f|g|t --k K --in DIR
+--fold-cut summarize --pl .. --b0 .. FILE...
+--fold-cut cat       --in DIR --off O --len L [--sha-out FILE]
+--fold-cut add DEC...
+--fold-cut sha FILE...
+--fold-cut shatest
+```
+
+| command | what it does |
+|---|---|
+| `cut` | at layer K, with `--g`: the sum over the f rows of orbit × multiplicity × f × g; with `--N` the sum must equal that decimal. With `--t`: the stored t marks against marks recomputed from f, and the sum over the f rows of orbit × multiplicity × f × t; with `--tail` (the sum of a per-layer figure over the layers above K) that sum must equal the tail plus the same figure at layer K. One of `--g` and `--t` per call |
+| `rec` | the recurrence at layer K: with `--kind g`, each g value is the sum of its children; with `--kind t`, each t value is 1 plus the sum of its children on marked slots and 0 elsewhere, and every t row is a g row (`--gkeys`). `--child` names the layer K+1 folder and is needed below layer n |
+| `rowset` | the stored g rows of layer K are exactly the rows found by enumerating every mask |
+| `digest` | the sha256 of the layer's decompressed stream and its four section digests (masks, off, keys, vals) |
+| `index` | one line per row: offset, size, W, key |
+| `summarize` | reads the result lines of the other commands from the named files and prints the summary lines and `FOLDCUT=PASS` or `FOLDCUT=FAIL` |
+| `cat` | writes bytes [O, O+L) of a layer's stream to standard output (`--off`, `--len`); `--sha-out FILE` names a file for the sha256 of those bytes. It reads raw segment files only |
+| `add` | prints the exact sum of the decimals given |
+| `sha` | prints the sha256 of each file in the form of `sha256sum` |
+| `shatest` | tests the section's SHA-256 code against published test vectors and random buffers and prints a line that begins `SHA_SELFTEST=PASS` on success |
+
+Options of the checks: `--threads T` (default 1); `--mem-gb G`, a cap on the data that `cut`, `rec`
+and `rowset` hold in memory (a single row that does not fit: `CHECK_MEM=REFUSED`, exit 4);
+`--held-bytes B`, the held budget itself in bytes, used by tests, which overrides `--mem-gb`;
+`--gdomain all|P`, which says whether the g inputs hold the all-states rows (`all`, the form
+`--gall` writes) or the reachable-parity rows (`P`, the default). For each layer input of `cut`,
+`rec`, `rowset` and `digest` there is a pair of options that pin it: the stream read must have the
+given sha256 (`--f-sha`, `--g-sha`, `--t-sha`, `--cur-sha`, `--child-sha`, `--gkeys-sha`,
+`--in-sha`) and the given decompressed size in bytes (`--f-bytes`, `--g-bytes`, `--t-bytes`,
+`--cur-bytes`, `--child-bytes`, `--gkeys-bytes`, `--in-bytes`), else the check fails.
+
+A layer folder holds either raw segment files or gzip parts of the same stream, never both. Exit
+status of the checks: 0 pass, 1 fail, 4 the memory cap refused the run, 9 a fatal error. `cut`,
+`rec`, `rowset`, `digest`, `index` and `cat` stop with a fatal error on an option they do not take.
+
+The SHA-256 of this section uses the processor's SHA instructions when they are present and
+portable code otherwise; the digest is the same. `FOLD_SHA_IMPL=portable` in the environment forces
+the portable code.
+
+*Section by Claude (Fable 5.2), transcribed from `verify.c`. Developed with AI assistance (Claude,
+Anthropic).*

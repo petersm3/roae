@@ -4017,6 +4017,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-3ac384a5	2026-12-25	C3	corrections	git	64d1226a	-	Q-1329 part A: GATE 2 pairs verify.c with VERIFY.md (CX-37N-L)
 GIT-2eaec9fd	2026-12-25	C3	corrections	git	4aab8e92	-	Q-1426: SOLVE_C_CLI.md and VERIFY.md state the exit statuses and verdict tokens solve and verify return (CX-37N-K)
 GIT-19e0407e	2026-12-25	C3	corrections	git	8e43f6d3	-	Q-1427: solve --c3-min refuses a zero-record file and ./verify refuses an unknown -- option (CX-37N-G)
 GIT-34ce51c6	2026-12-25	C3	corrections	git	ebff46e0	-	Q-1326 second batch: the six dated notes on viz/archive/viz_narrative.md, viz/archive/viz_pca.md and scripts/tr12_expected/README.md are taken off the pages and recorded in CORRECTIONS.md (CX-37N-F)

@@ -70931,7 +70931,7 @@ class TestBatchQ1135(unittest.TestCase):
     # scripts differ from the copies that ran, inside the paragraph that compares them);
     # since CX-37M-O, + 8 (what the lean runners and the driver refuse, in the same paragraph);
     # since CX-37M-V, + 6 (what the runners do when they are stopped, in the same paragraph).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1279}
+    LINES = {SP: 1810, VF: 1637, RP: 869, SC: 1279}   # VERIFY.md: 1534 + 103, the section on the folded-catalog modes of verify.c at the end of the page
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -109118,7 +109118,7 @@ class TestQ1329VerifyCPairInGate2(unittest.TestCase):
             self.assertIn(needle, flat)
 
     def test_stated_limit_still_measures_true(self):
-        # The comment's numbers are re-measured with GATE 2's own extractor, so the stated limit cannot drift.
+        # The limit is re-measured with GATE 2's own extractor. The comment's numbers are those of 56cd278d; the folded-catalog section of verify.c adds 50 flags and one shared name (--b0).
         prog = ('. scripts/doc_gates.d/word_match.sh; . scripts/doc_gates.d/src_parse.sh; '
                 'eval "$(awk \'/^  _cli_flags\\(\\) \\{/{p=1} p{print} p&&/^  \\}$/{exit}\' %s)"; '
                 '_cli_flags py verify.py code > "$1/py" && _cli_flags c verify.c code > "$1/c"' % self.MOD)
@@ -109129,8 +109129,8 @@ class TestQ1329VerifyCPairInGate2(unittest.TestCase):
         py = set(open(os.path.join(d, "py")).read().split())
         c = set(open(os.path.join(d, "c")).read().split())
         self.assertGreaterEqual(len(py), 40, "precondition: verify.py's declared flags were read")
-        self.assertEqual(len(c), 50, "verify.c declares 50 flags, as the comment says")
-        self.assertEqual(py & c, {"--check-artifact", "--check-repr"})
+        self.assertEqual(len(c), 100, "verify.c declares 100 flags: the 50 the comment counts and the 50 of the folded-catalog section")
+        self.assertEqual(py & c, {"--b0", "--check-artifact", "--check-repr"})
         self.assertIn("--rev-partner", c)
 
     def test_verify_md_names_rev_partner(self):

@@ -8104,7 +8104,7 @@ int main(int argc, char **argv) { int q1344_maxk(const char *s), q1344_maxlayer(
     if (argc >= 2 && strcmp(argv[1], "--knuth-probe") == 0) return kn_probe_main(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "--brute-masses") == 0) return bf_masses_main(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "--brute-g") == 0) return bf_g_main(argc, argv);
-    if (argc >= 2 && strcmp(argv[1], "--c67-join") == 0) return cj_join_main(argc, argv);
+    if (argc >= 2 && strcmp(argv[1], "--c67-join") == 0) return cj_join_main(argc, argv); else if (argc >= 2 && strncmp(argv[1], "--fold-", 7) == 0) { int fx_fold_main(int, char **); return fx_fold_main(argc, argv); }
     if (argc >= 2 && strcmp(argv[1], "--check-layers") == 0) {
         if (argc < 3) { fprintf(stderr, "usage: %s --check-layers DIR [max_k] [run.out]\n", argv[0]); return 2; } if (argc > 3 && q1344_maxk(argv[3]) < 0) return 2;
         return lc_check_layers(argv[2], argc > 3 ? q1344_maxk(argv[3]) : 31,
@@ -8423,4 +8423,2578 @@ int q1344_gt_blk_legs(const char *fd, const char *gd, const char *td, uint64_t p
     printf("\n[15]-[18] block-size ceiling: f-wrap caught=%s g-above caught=%s g-65536 pass=%s t-above caught=%s  =>  %s\n",
            r15 != 0 ? "Y" : "N", r16 != 0 ? "Y" : "N", r17 == 0 ? "Y" : "N", r18 != 0 ? "Y" : "N", ok ? "ok" : "*** FAIL ***");
     return ok ? 0 : 1;
+}
+
+/* =====================================================================================================================
+ * FOLDED-CATALOG BUILDERS AND CHECKS  (--fold-build-f, --fold-build-gt, --fold-cut)
+ *
+ *   ./verify --fold-build-f  ARGS        the out-of-core f builder   (ARGS as the former stand-alone foldooc)
+ *   ./verify --fold-build-gt ARGS        the g and t builder          (ARGS as the former foldgt; --kind g|t)
+ *   ./verify --fold-cut CMD ARGS         the per-layer checks, digests and byte ranges (as the former foldcut;
+ *                                        CMD = cut, rec, rowset, digest, cat, summarize, index, add, sha, shatest)
+ *
+ * Each mode takes the argument vector of its former stand-alone program; a run that completes writes the same layer
+ * bytes and digest files and prints the same lines, apart from times and peak memory and, in a builder run with
+ * more than one thread, the number of sorted runs and the split of a layer into segment files (the runs= and segs=
+ * fields and any NOTE line; these vary between two runs of one program as well, the joined segments do not).
+ * The stated differences from the stand-alone programs:
+ *   (1) the f builder stops with "FATAL: manifest write", exit 9, when its digest file cannot be written (the
+ *       stand-alone f builder did not test that write); every builder writes and tests the digest file's header
+ *       line when it creates the file (a --resume run appends to it);
+ *   (2) the builders use the shared SHA-256 below, which uses the CPU's SHA instructions when present: the same
+ *       digests, other timing, so a --budget-s stop can fall at another layer;
+ *   (3) a fatal line is written by one call (unless it is longer than 8 KB);
+ *   (4) the program links zlib, as the rest of this file does.
+ * The three programs were merged here as modes of the one independent C verifier. They share NO code with solve.c.
+ * The one datum they share with solve.c (and with the rest of this file) is the King Wen table KW[64], read from
+ * this file's own copy above; u128 is this file's typedef.
+ *
+ * What the three modes share with EACH OTHER (this fx_ block, one copy each): the SHA-256 (portable FIPS 180-4 code,
+ * plus the x86 SHA extensions chosen at run time by CPUID; FOLD_SHA_IMPL=portable forces the portable code), the fatal
+ * exit, the universe setup (pairs, mates, universe index, budget radix), the enumeration of the 384 pair-preserving
+ * cube isometries and the 48 of them fixing hexagram 0, their action tables on placed and remaining sets, the budget
+ * levels and parity slot lists. The two builders also share the 192-bit values and 256-bit accumulators, lasts /
+ * parity / 48-canonical form, the layer store and segment reader, the run index, and the KCD1 digest records.
+ * The checks (fc_) keep their own lasts / parity code (a loop over u < n; it differs from the builders' set-bit form
+ * on a malformed mask) and their own 256-bit arithmetic. So the checks are not independent of the builders: they test
+ * the stored numbers against published totals when those totals are given (--N, --tail). The independent check of
+ * the builders is the comparison of every folded layer with the fingerprints of the 15 TB catalog.
+ *
+ * Every file-scope name of this section carries a prefix (fx_/FX_ shared, fo_/FO_ f builder, fg_/FG_ g/t builder,
+ * fc_/FC_ checks), so no name can merge with one of the rest of this file.
+ * ===================================================================================================================== */
+#include <stdarg.h>
+#include <dirent.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/statvfs.h>
+#include <sys/wait.h>
+
+#define FX_START 0
+#define FX_VB 24
+#define FX_POP(x) __builtin_popcount(x)
+static int fx_n, fx_pl[32], fx_b0[5], fx_rad[6], fx_RR, fx_NT = 1; static uint32_t fx_FULL;
+static int fx_pa[32], fx_pb[32], fx_pairof[64], fx_mate[64], fx_uidx[32];
+static const int fx_cls_of[7] = {-1, 0, 1, 2, 3, -1, 4};
+
+/* the fatal exit: "<TAG> FATAL: <text>", and in the builder modes " (errno N TEXT)" as their stand-alone form printed;
+ * the whole line is written by one call */
+static const char *fx_tag = "FOLD"; static int fx_errsfx = 0;
+static void fx_die(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
+static void fx_die(const char *fmt, ...) {
+    int e = errno; char m[8192]; va_list a, b; va_start(a, fmt); va_copy(b, a);
+    int L = vsnprintf(m, sizeof m, fmt, a); va_end(a);
+    if (L >= 0 && (size_t)L < sizeof m) {   /* the whole line in one call, so two failing threads cannot mix their lines */
+        if (fx_errsfx) fprintf(stderr, "%s FATAL: %s (errno %d %s)\n", fx_tag, m, e, strerror(e));
+        else fprintf(stderr, "%s FATAL: %s\n", fx_tag, m);
+    } else { fprintf(stderr, "%s FATAL: ", fx_tag); vfprintf(stderr, fmt, b); if (fx_errsfx) fprintf(stderr, " (errno %d %s)", e, strerror(e)); fprintf(stderr, "\n"); }
+    va_end(b); fflush(stdout); exit(9);
+}
+static void *fx_xmalloc(size_t z) { void *p = malloc(z ? z : 1); if (!p) { if (fx_errsfx) fx_die("malloc"); fx_die("malloc %zu", z); } return p; }
+static void *fx_xcalloc(size_t a, size_t b) { void *p = calloc(a ? a : 1, b ? b : 1); if (!p) fx_die("calloc"); return p; }
+static double fx_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+static double fx_rss_peak_gb(void) {
+    FILE *f = fopen("/proc/self/status", "r"); char ln[256]; double g = -1;
+    if (!f) return -1;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "VmHWM:", 6)) g = atof(ln + 6) / 1048576.0;
+    fclose(f); return g;
+}
+
+/* ---------------- SHA-256 (FIPS 180-4) ---------------- */
+typedef struct { uint32_t h[8]; uint64_t len; uint8_t buf[64]; int nb; } fx_SHA;
+static const uint32_t fx_K256[64] = {
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+/* SHA-256 compression with the x86 SHA extensions (SHA-NI), chosen at run time by CPUID, with the portable C code
+ * as the fallback. The digest is the FIPS 180-4 SHA-256 either way; only the speed differs. FOLD_SHA_IMPL=portable
+ * forces the fallback (tests compare both). The SHA-NI round structure is the standard one (Intel SHA extensions
+ * white paper, 2013). */
+#if defined(__x86_64__) || defined(__i386__)
+#include <immintrin.h>
+#include <cpuid.h>
+#define FX_SHA_HAVE_NI 1
+__attribute__((target("sha,sse4.1,ssse3")))
+static void fx_sha_compress_ni(uint32_t st[8], const uint8_t *p, size_t nblk) {
+    const __m128i MASK = _mm_set_epi64x(0x0c0d0e0f08090a0bULL, 0x0405060700010203ULL);
+    __m128i TMP = _mm_loadu_si128((const __m128i *)&st[0]), S1 = _mm_loadu_si128((const __m128i *)&st[4]), S0, W[4], MSG, A0, C0;
+    TMP = _mm_shuffle_epi32(TMP, 0xB1); S1 = _mm_shuffle_epi32(S1, 0x1B);
+    S0 = _mm_alignr_epi8(TMP, S1, 8); S1 = _mm_blend_epi16(S1, TMP, 0xF0);
+    while (nblk--) {
+        A0 = S0; C0 = S1;
+        _Pragma("GCC unroll 16")
+        for (int g = 0; g < 16; g++) {
+            if (g < 4) W[g] = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i *)(p + 16 * g)), MASK);
+            MSG = _mm_add_epi32(W[g & 3], _mm_loadu_si128((const __m128i *)&fx_K256[4 * g]));
+            S1 = _mm_sha256rnds2_epu32(S1, S0, MSG);
+            if (g >= 3 && g <= 14) {
+                TMP = _mm_alignr_epi8(W[g & 3], W[(g + 3) & 3], 4);
+                W[(g + 1) & 3] = _mm_sha256msg2_epu32(_mm_add_epi32(W[(g + 1) & 3], TMP), W[g & 3]);
+            }
+            MSG = _mm_shuffle_epi32(MSG, 0x0E);
+            S0 = _mm_sha256rnds2_epu32(S0, S1, MSG);
+            if (g >= 1 && g <= 12) W[(g + 3) & 3] = _mm_sha256msg1_epu32(W[(g + 3) & 3], W[g & 3]);
+        }
+        S0 = _mm_add_epi32(S0, A0); S1 = _mm_add_epi32(S1, C0); p += 64;
+    }
+    TMP = _mm_shuffle_epi32(S0, 0x1B); S1 = _mm_shuffle_epi32(S1, 0xB1);
+    S0 = _mm_blend_epi16(TMP, S1, 0xF0); S1 = _mm_alignr_epi8(S1, TMP, 8);
+    _mm_storeu_si128((__m128i *)&st[0], S0); _mm_storeu_si128((__m128i *)&st[4], S1);
+}
+#else
+#define FX_SHA_HAVE_NI 0
+#endif
+/* 1 = SHA-NI in use, 0 = portable; decided once (the answer is the same on every call, so a race is harmless) */
+static int fx_sha_impl = -1;
+static int fx_sha_use_ni(void) {
+    int v = __atomic_load_n(&fx_sha_impl, __ATOMIC_RELAXED);
+    if (v >= 0) return v;
+    v = 0;
+#if FX_SHA_HAVE_NI
+    { const char *e = getenv("FOLD_SHA_IMPL"); unsigned a, b, c, d;
+      if (!(e && !strcmp(e, "portable")) && __get_cpuid(1, &a, &b, &c, &d) && (c & (1u << 19)) && (c & (1u << 9))
+          && __get_cpuid_count(7, 0, &a, &b, &c, &d) && (b & (1u << 29))) v = 1; }
+#endif
+    __atomic_store_n(&fx_sha_impl, v, __ATOMIC_RELAXED); return v;
+}
+static const char *fx_sha_impl_name(void) { return fx_sha_use_ni() ? "sha-ni" : "portable"; }
+#define FX_ROR(x, r) (((x) >> (r)) | ((x) << (32 - (r))))
+static void fx_sha_block(fx_SHA *s, const uint8_t *p) {
+    uint32_t w[64], a, b, c, d, e, f, g, h;
+    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
+    for (int i = 16; i < 64; i++) {
+        uint32_t s0 = FX_ROR(w[i - 15], 7) ^ FX_ROR(w[i - 15], 18) ^ (w[i - 15] >> 3), s1 = FX_ROR(w[i - 2], 17) ^ FX_ROR(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    a = s->h[0]; b = s->h[1]; c = s->h[2]; d = s->h[3]; e = s->h[4]; f = s->h[5]; g = s->h[6]; h = s->h[7];
+    for (int i = 0; i < 64; i++) {
+        uint32_t S1 = FX_ROR(e, 6) ^ FX_ROR(e, 11) ^ FX_ROR(e, 25), ch = (e & f) ^ (~e & g), t1 = h + S1 + ch + fx_K256[i] + w[i];
+        uint32_t S0 = FX_ROR(a, 2) ^ FX_ROR(a, 13) ^ FX_ROR(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = S0 + mj;
+        h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+    }
+    s->h[0] += a; s->h[1] += b; s->h[2] += c; s->h[3] += d; s->h[4] += e; s->h[5] += f; s->h[6] += g; s->h[7] += h;
+}
+static void fx_sha_init(fx_SHA *s) {
+    static const uint32_t iv[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    memcpy(s->h, iv, sizeof iv); s->len = 0; s->nb = 0;
+}
+static void fx_sha_blocks(fx_SHA *s, const uint8_t *p, size_t nblk) {
+#if FX_SHA_HAVE_NI
+    if (fx_sha_use_ni()) { fx_sha_compress_ni(s->h, p, nblk); return; }
+#endif
+    while (nblk--) { fx_sha_block(s, p); p += 64; }
+}
+static void fx_sha_upd(fx_SHA *s, const void *data, size_t L) {
+    const uint8_t *p = data; s->len += L;
+    while (L) {
+        if (s->nb == 0 && L >= 64) { size_t nb = L / 64; fx_sha_blocks(s, p, nb); p += 64 * nb; L -= 64 * nb; continue; }
+        size_t t = 64 - s->nb; if (t > L) t = L;
+        memcpy(s->buf + s->nb, p, t); s->nb += (int)t; p += t; L -= t;
+        if (s->nb == 64) { fx_sha_blocks(s, s->buf, 1); s->nb = 0; }
+    }
+}
+static void fx_sha_fin(fx_SHA *s, uint8_t out[32]) {
+    uint64_t bits = s->len * 8; uint8_t pad = 0x80, z = 0, lb[8];
+    fx_sha_upd(s, &pad, 1);
+    while (s->nb != 56) fx_sha_upd(s, &z, 1);
+    for (int i = 0; i < 8; i++) lb[i] = (uint8_t)(bits >> (56 - 8 * i));
+    fx_sha_upd(s, lb, 8);
+    for (int i = 0; i < 8; i++) { out[4 * i] = s->h[i] >> 24; out[4 * i + 1] = s->h[i] >> 16; out[4 * i + 2] = s->h[i] >> 8; out[4 * i + 3] = s->h[i]; }
+}
+static void fx_hex32(const uint8_t d[32], char *o) { for (int i = 0; i < 32; i++) sprintf(o + 2 * i, "%02x", d[i]); }
+static void fx_sha_hex(fx_SHA *s, char *o) { uint8_t d[32]; fx_sha_fin(s, d); fx_hex32(d, o); }
+
+/* ---------------- 192-bit values (stored as 24 bytes LE) and 256-bit accumulators (builders) ---------------- */
+static void fx_overflow_die(void) __attribute__((noreturn, cold));
+static void fx_overflow_die(void) { fx_die("192-bit overflow"); }
+static inline void fx_vadd(uint8_t *dst, const uint8_t *src) {
+    uint64_t a[3], b[3]; unsigned long long r0, r1, r2; memcpy(a, dst, 24); memcpy(b, src, 24);
+    int c0 = __builtin_uaddll_overflow(a[0], b[0], &r0);
+    int c1 = __builtin_uaddll_overflow(a[1], b[1], &r1); c1 |= __builtin_uaddll_overflow(r1, (unsigned long long)c0, &r1);
+    int c2 = __builtin_uaddll_overflow(a[2], b[2], &r2); c2 |= __builtin_uaddll_overflow(r2, (unsigned long long)c1, &r2);
+    if (__builtin_expect(c2, 0)) fx_overflow_die();
+    a[0] = r0; a[1] = r1; a[2] = r2; memcpy(dst, a, 24);
+}
+static inline int fx_viszero(const uint8_t *v) { uint64_t a, b, c; memcpy(&a, v, 8); memcpy(&b, v + 8, 8); memcpy(&c, v + 16, 8); return !(a | b | c); }
+typedef struct { uint64_t w[4]; } fx_W256;                       /* accumulators for sums (mass needs > 192 bits only in theory) */
+static inline void fx_acc_add_mul(fx_W256 *A, const uint8_t *v, uint64_t m) {
+    uint64_t x[3]; memcpy(x, v, 24); u128 carry = 0;
+    for (int i = 0; i < 3; i++) { u128 t = (u128)x[i] * m + A->w[i] + carry; A->w[i] = (uint64_t)t; carry = t >> 64; }
+    u128 t = (u128)A->w[3] + carry; A->w[3] = (uint64_t)t; if (t >> 64) fx_die("256-bit accumulator overflow");
+}
+static inline void fx_acc_add(fx_W256 *A, const fx_W256 *B) {
+    u128 carry = 0; for (int i = 0; i < 4; i++) { u128 t = (u128)A->w[i] + B->w[i] + carry; A->w[i] = (uint64_t)t; carry = t >> 64; }
+    if (carry) fx_die("256-bit accumulator overflow");
+}
+static void fx_w256_dec(const fx_W256 *A, char *out) {        /* decimal */
+    uint64_t w[4]; memcpy(w, A->w, 32); char buf[100]; int p = 0;
+    for (;;) {
+        int nz = w[0] | w[1] | w[2] | w[3]; if (!nz) break;
+        u128 r = 0; for (int i = 3; i >= 0; i--) { u128 cur = (r << 64) | w[i]; w[i] = (uint64_t)(cur / 10); r = cur % 10; }
+        buf[p++] = '0' + (int)r;
+    }
+    if (!p) buf[p++] = '0';
+    for (int i = 0; i < p; i++) out[i] = buf[p - 1 - i];
+    out[p] = 0;
+}
+
+/* ---------------- the universe (after --pl and --b0 are parsed) ---------------- */
+static void fx_setup_universe(void) {
+    for (int p = 0; p < 32; p++) { fx_pairof[KW[2 * p]] = p; fx_pairof[KW[2 * p + 1]] = p; fx_mate[KW[2 * p]] = KW[2 * p + 1]; fx_mate[KW[2 * p + 1]] = KW[2 * p]; fx_uidx[p] = -1; }
+    for (int u = 0; u < fx_n; u++) { if (fx_pl[u] < 1 || fx_pl[u] > 31 || fx_uidx[fx_pl[u]] >= 0) fx_die("pl"); fx_pa[u] = KW[2 * fx_pl[u]]; fx_pb[u] = KW[2 * fx_pl[u] + 1]; fx_uidx[fx_pl[u]] = u; }
+    fx_rad[0] = 1; for (int c = 0; c < 5; c++) fx_rad[c + 1] = fx_rad[c] * (fx_b0[c] + 1);
+    fx_RR = fx_rad[5]; fx_FULL = (uint32_t)(((uint64_t)1 << fx_n) - 1);
+    { int s = 0; for (int c = 0; c < 5; c++) s += fx_b0[c]; if (s != fx_n) fx_die("budget must sum to n"); }
+}
+
+/* ---------------- the symmetry group, from its definition ----------------
+ * fx_hmap[0..383]: every Hamming isometry of the 6-cube that maps King Wen pairs to pairs (fx_hinv: its inverse).
+ * fx_gm[0..47]: those fixing hexagram 0 (fx_ginv: inverse; fx_fixl: index in fx_hmap), in enumeration order.
+ * fx_gtab: action of the 48 on a PLACED set (the universe must be closed under the 48; built by the builders only).
+ * fx_rtab: action of map i on a REMAINING set of universe pairs (FX_BADBIT if a pair leaves the universe). */
+static int fx_nmap; static uint8_t fx_hmap[384][64], fx_hinv[384][64];
+static int fx_NG; static uint8_t fx_gm[48][64], fx_ginv[48][64]; static int fx_fixl[48], fx_nfix;
+static uint32_t fx_gtab[48][4][256];
+#define FX_BADBIT 0x80000000u
+static uint32_t fx_rtab[384][4][256];
+static void fx_build_maps(void) {
+    int perm[6], used[6]; fx_nmap = 0; int idx[6];
+    for (idx[0] = 0; idx[0] < 6; idx[0]++) for (idx[1] = 0; idx[1] < 6; idx[1]++) for (idx[2] = 0; idx[2] < 6; idx[2]++)
+    for (idx[3] = 0; idx[3] < 6; idx[3]++) for (idx[4] = 0; idx[4] < 6; idx[4]++) for (idx[5] = 0; idx[5] < 6; idx[5]++) {
+        memset(used, 0, sizeof used); int ok = 1;
+        for (int i = 0; i < 6; i++) { perm[i] = idx[i]; if (used[perm[i]]++) ok = 0; }
+        if (!ok) continue;
+        for (int x = 0; x < 64; x++) {
+            uint8_t m[64];
+            for (int h = 0; h < 64; h++) { int r = 0; for (int i = 0; i < 6; i++) if ((h >> i) & 1) r |= 1 << perm[i]; m[h] = (uint8_t)(r ^ x); }
+            int good = 1;
+            for (int p = 0; p < 32 && good; p++) if (fx_pairof[m[KW[2 * p]]] != fx_pairof[m[KW[2 * p + 1]]]) good = 0;
+            if (!good) continue;
+            if (fx_nmap >= 384) fx_die("more than 384 maps");
+            memcpy(fx_hmap[fx_nmap], m, 64); fx_nmap++;
+        }
+    }
+    fx_NG = 0;
+    for (int i = 0; i < fx_nmap; i++) if (fx_hmap[i][0] == 0) { if (fx_NG >= 48) fx_die("group order is not 384 / 48"); memcpy(fx_gm[fx_NG], fx_hmap[i], 64); fx_fixl[fx_NG] = i; fx_NG++; }
+    fx_nfix = fx_NG;
+    if (fx_nmap != 384 || fx_NG != 48) fx_die("group order is not 384 / 48");
+    for (int i = 0; i < fx_nmap; i++) for (int x = 0; x < 64; x++) fx_hinv[i][fx_hmap[i][x]] = (uint8_t)x;
+    for (int i = 0; i < fx_NG; i++) for (int x = 0; x < 64; x++) fx_ginv[i][fx_gm[i][x]] = (uint8_t)x;
+}
+static void fx_build_gtab(void) {
+    for (int i = 0; i < fx_NG; i++) for (int c = 0; c < 4; c++) for (int b = 0; b < 256; b++) {
+        uint32_t r = 0;
+        for (int j = 0; j < 8; j++) { int u = 8 * c + j; if (((b >> j) & 1) && u < fx_n) { int v = fx_uidx[fx_pairof[fx_gm[i][fx_pa[u]]]]; if (v < 0) fx_die("universe not closed under the 48"); r |= 1u << v; } }
+        fx_gtab[i][c][b] = r;
+    }
+}
+static void fx_build_rtab(void) {
+    for (int i = 0; i < fx_nmap; i++) for (int c = 0; c < 4; c++) for (int b = 0; b < 256; b++) {
+        uint32_t r = 0;
+        for (int j = 0; j < 8; j++) { int u = 8 * c + j; if (((b >> j) & 1) && u < fx_n) { int v = fx_uidx[fx_pairof[fx_hmap[i][fx_pa[u]]]]; r |= (v < 0) ? FX_BADBIT : (1u << v); } }
+        fx_rtab[i][c][b] = r;
+    }
+}
+static inline uint32_t fx_rapply(int i, uint32_t R) { return fx_rtab[i][0][R & 255] | fx_rtab[i][1][(R >> 8) & 255] | fx_rtab[i][2][(R >> 16) & 255] | fx_rtab[i][3][R >> 24]; }
+static inline uint32_t fx_gapply(int i, uint32_t m) { return fx_gtab[i][0][m & 255] | fx_gtab[i][1][(m >> 8) & 255] | fx_gtab[i][2][(m >> 16) & 255] | fx_gtab[i][3][m >> 24]; }
+/* builders: lasts, parity, and the 48-canonical form (1 iff m is its own smallest image under the 48; LT (may be NULL)
+ * = smallest image of l over the stabiliser of m; *nstab = the stabiliser's size) */
+static inline uint64_t fx_lasts_of(uint32_t m) { if (!m) return 1ULL << FX_START; uint64_t r = 0; for (uint32_t q = m; q; q &= q - 1) { int w = __builtin_ctz(q); r |= (1ULL << fx_pa[w]) | (1ULL << fx_pb[w]); } return r; }
+static int fx_maskpar(uint32_t m) { int p = 0; for (uint32_t r = m; r; r &= r - 1) { int u = __builtin_ctz(r); p ^= FX_POP(fx_pa[u] ^ fx_pb[u]) & 1; } return p; }
+static inline int fx_rowpar(uint32_t m, int l) { return (FX_POP(l) + FX_POP(FX_START) + fx_maskpar(m)) & 1; }
+static int fx_canon48(uint32_t m, uint8_t *LT, int *nstab) {
+    uint8_t st[48]; int ns = 0;
+    for (int i = 0; i < fx_NG; i++) { uint32_t x = fx_gapply(i, m); if (x < m) return 0; if (x == m) st[ns++] = (uint8_t)i; }
+    if (LT) { memset(LT, 255, 64); for (int s = 0; s < ns; s++) { const uint8_t *h = fx_gm[st[s]]; for (int l = 0; l < 64; l++) if (h[l] < LT[l]) LT[l] = h[l]; } }
+    if (nstab) *nstab = ns;
+    return 1;
+}
+static int fx_cmpu(const void *a, const void *b) { uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b; return x < y ? -1 : x > y; }
+
+/* ---------------- budget levels and parity slot lists ---------------- */
+static int fx_nb[33], *fx_blist[33], *fx_bpos[33], fx_npar[33][2], *fx_plist[33][2], *fx_ppos[33]; static uint8_t *fx_bodd[33];
+static int fx_digit(int rid, int c) { return (rid / fx_rad[c]) % (fx_b0[c] + 1); }
+static void fx_build_levels_base(void) {
+    for (int s = 0; s <= fx_n; s++) {
+        fx_blist[s] = fx_xmalloc(sizeof(int) * fx_RR); fx_bpos[s] = fx_xmalloc(sizeof(int) * fx_RR); fx_nb[s] = 0;
+        for (int B = 0; B < fx_RR; B++) {
+            int sum = 0; for (int c = 0; c < 5; c++) sum += fx_digit(B, c);
+            fx_bpos[s][B] = -1; if (sum == s) { fx_bpos[s][B] = fx_nb[s]; fx_blist[s][fx_nb[s]++] = B; }
+        }
+    }
+    for (int s = 0; s <= fx_n; s++) {
+        fx_bodd[s] = fx_xmalloc(fx_nb[s] + 1); fx_ppos[s] = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1));
+        fx_npar[s][0] = fx_npar[s][1] = 0; fx_plist[s][0] = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1)); fx_plist[s][1] = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1));
+        for (int b = 0; b < fx_nb[s]; b++) {
+            int B = fx_blist[s][b], o = (fx_digit(B, 0) + fx_digit(B, 2)) & 1; fx_bodd[s][b] = (uint8_t)o;
+            fx_ppos[s][b] = fx_npar[s][o]; fx_plist[s][o][fx_npar[s][o]++] = b;
+        }
+    }
+}
+/* an f row: 8-byte key, then its reachable-parity slots, 24 bytes each */
+static inline size_t fx_frowbytes(int k, uint64_t key) { return 8 + (size_t)fx_npar[k][fx_rowpar((uint32_t)(key >> 8), (int)(key & 255))] * FX_VB; }
+
+/* ---------------- builders: layer store (directory = base/<kind><k>: segments and a DONE record) ---------------- */
+static char fx_scratch[512], fx_outdir[512]; static char fx_KIND = 'g';
+typedef struct { int k, nseg; uint64_t rows, bytes; } fx_LayerMeta;
+static void fx_layer_dir(const char *base, char kind, int k, char *p, size_t z) { snprintf(p, z, "%s/%c%02d", base, kind, k); }
+static void fx_seg_path(const char *base, char kind, int k, int r, char *p, size_t z) { snprintf(p, z, "%s/%c%02d/seg_%04d.bin", base, kind, k, r); }
+static int fx_read_meta(const char *base, char kind, int k, fx_LayerMeta *M) {
+    char p[600]; snprintf(p, sizeof p, "%s/%c%02d/DONE", base, kind, k); FILE *f = fopen(p, "r"); if (!f) return 0;
+    int ok = fscanf(f, "k=%d nseg=%d rows=%lu bytes=%lu", &M->k, &M->nseg, &M->rows, &M->bytes) == 4; fclose(f); return ok && M->k == k;
+}
+static void fx_write_meta(const fx_LayerMeta *M) {
+    char p[600], q[600]; snprintf(p, sizeof p, "%s/%c%02d/DONE.tmp", fx_scratch, fx_KIND, M->k); snprintf(q, sizeof q, "%s/%c%02d/DONE", fx_scratch, fx_KIND, M->k);
+    FILE *f = fopen(p, "w"); if (!f) fx_die("meta open");
+    fprintf(f, "k=%d nseg=%d rows=%lu bytes=%lu\n", M->k, M->nseg, (unsigned long)M->rows, (unsigned long)M->bytes);
+    if (fflush(f) || fsync(fileno(f)) || fclose(f)) fx_die("meta write");
+    if (rename(p, q)) fx_die("meta rename");
+}
+static void fx_rm_layer(int k) {
+    char d[600]; fx_layer_dir(fx_scratch, fx_KIND, k, d, sizeof d); DIR *D = opendir(d); if (!D) return; struct dirent *e;
+    while ((e = readdir(D))) { if (e->d_name[0] == '.') continue; char p[1200]; snprintf(p, sizeof p, "%s/%s", d, e->d_name); unlink(p); }
+    closedir(D); rmdir(d);
+}
+static void fx_mkdir_p(const char *d) { if (mkdir(d, 0755) && errno != EEXIST) fx_die("mkdir"); }
+
+/* sequential reader over a layer's segments, by whole mask groups (kind 'f' = an f layer; 'g'/'t' = the g/t builder's) */
+static inline size_t fg_rowbytes(int k, uint64_t key);
+typedef struct { const char *base; char kind; int k, seg, nseg, fd; uint8_t *buf; size_t cap, len, pos; int eof; } fx_LReader;
+static inline size_t fx_lrow(const fx_LReader *R, uint64_t key) { return R->kind == 'f' ? fx_frowbytes(R->k, key) : fg_rowbytes(R->k, key); }
+static void fx_lr_open(fx_LReader *R, const char *base, char kind, const fx_LayerMeta *M, size_t cap) {
+    memset(R, 0, sizeof *R); R->base = base; R->kind = kind; R->k = M->k; R->nseg = M->nseg; R->seg = 0; R->fd = -1; R->cap = cap; R->buf = fx_xmalloc(cap);
+}
+static ssize_t fx_lr_rawread(fx_LReader *R, uint8_t *dst, size_t want) {
+    size_t got = 0;
+    while (got < want) {
+        if (R->fd < 0) { if (R->seg >= R->nseg) break; char p[600]; fx_seg_path(R->base, R->kind, R->k, R->seg, p, sizeof p); R->fd = open(p, O_RDONLY); if (R->fd < 0) fx_die("seg open"); }
+        ssize_t r = read(R->fd, dst + got, want - got); if (r < 0) fx_die("seg read");
+        if (r == 0) { close(R->fd); R->fd = -1; R->seg++; continue; }
+        got += (size_t)r;
+    }
+    return (ssize_t)got;
+}
+/* fill the buffer (keep [pos,len), read more); return the number of bytes forming whole mask groups (from 0), 0 at the
+ * end. The last mask group of a chunk is kept for the next call unless at EOF. */
+static size_t fx_lr_chunk(fx_LReader *R, size_t *valid) {
+    if (R->pos) { memmove(R->buf, R->buf + R->pos, R->len - R->pos); R->len -= R->pos; R->pos = 0; }
+    if (!R->eof) { ssize_t r = fx_lr_rawread(R, R->buf + R->len, R->cap - R->len); R->len += (size_t)r; if (R->len < R->cap) R->eof = 1; }
+    if (R->len == 0) return 0;
+    size_t p = 0, lastcut = 0; uint32_t curm = 0xffffffffu;
+    while (p + 8 <= R->len) {
+        uint64_t key; memcpy(&key, R->buf + p, 8); size_t z = fx_lrow(R, key);
+        if (p + z > R->len) break;
+        uint32_t m = (uint32_t)(key >> 8); if (m != curm) { lastcut = p; curm = m; }
+        p += z;
+    }
+    size_t cut = R->eof ? p : lastcut;
+    if (R->eof && p != R->len) fx_die("truncated layer");
+    if (cut == 0) { if (R->eof) return 0; fx_die("chunk smaller than one mask group: raise --chunk-mb"); }
+    *valid = cut; R->pos = cut; return cut;
+}
+typedef struct { uint32_t c0; size_t off, end; } fx_Grp;   /* one mask group of a chunk: [off, end) */
+
+/* ---------------- builders: sorted runs on local disk (index: one key per FX_SIDX records) ---------------- */
+#define FX_SIDX 64
+typedef struct { uint64_t key, off; } fx_SK;
+typedef struct { int fd; uint64_t start, end, rows; fx_SK *sidx; size_t nsidx; } fx_Run;
+static fx_Run *fx_runs; static int fx_nruns, fx_capruns; static pthread_mutex_t fx_runmu = PTHREAD_MUTEX_INITIALIZER;
+static void fx_pwrite_all(int fd, const void *p, size_t z, uint64_t off) {
+    const uint8_t *q = p; while (z) { ssize_t w = pwrite(fd, q, z, (off_t)off); if (w <= 0) fx_die("pwrite"); q += w; z -= (size_t)w; off += (uint64_t)w; }
+}
+static void fx_pread_all(int fd, void *p, size_t z, uint64_t off) {
+    uint8_t *q = p; while (z) { ssize_t r = pread(fd, q, z, (off_t)off); if (r <= 0) fx_die("pread"); q += r; z -= (size_t)r; off += (uint64_t)r; }
+}
+
+/* ---------------- builders: run-time options, log, manifest, KCD1 digest records ---------------- */
+#define FX_NBUCKET 1024
+static size_t fx_MEM, fx_CHUNK; static int fx_DUMP = 0, fx_KEEP = 0;
+static FILE *fx_MAN, *fx_LOG;
+static void fx_logf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void fx_logf(const char *fmt, ...) {
+    va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); fflush(stdout);
+    if (fx_LOG) { va_start(a, fmt); vfprintf(fx_LOG, fmt, a); va_end(a); fflush(fx_LOG); }
+}
+static double fx_binom(int a, int b) { double r = 1; for (int i = 1; i <= b; i++) r = r * (a - b + i) / i; return r; }
+static void fx_header(FILE *f, const char *dom) {
+    fprintf(f, "KCD1 n=%d buckets=%d pl=", fx_n, FX_NBUCKET); for (int u = 0; u < fx_n; u++) fprintf(f, "%d%s", fx_pl[u], u + 1 < fx_n ? "," : "");
+    fprintf(f, " b0=%d,%d,%d,%d,%d gdomain=%s\n", fx_b0[0], fx_b0[1], fx_b0[2], fx_b0[3], fx_b0[4], dom);
+    if (fflush(f) || ferror(f)) fx_die("manifest write");
+}
+typedef struct { fx_SHA b[FX_NBUCKET]; uint64_t cnt[FX_NBUCKET]; } fx_KB;
+static void fx_kb_init(fx_KB *B, char kind, int k) {
+    char line[160];
+    for (int j = 0; j < FX_NBUCKET; j++) { fx_sha_init(&B->b[j]); B->cnt[j] = 0; int L = snprintf(line, sizeof line, "KCD1 bucket kind=%c n=%d k=%d j=%d\n", kind, fx_n, k, j); fx_sha_upd(&B->b[j], line, L); }
+}
+static void fx_kb_close(fx_KB *B, FILE *man, char kind, int k, uint64_t total, const fx_W256 *sumv) {
+    fx_SHA Ls; uint8_t dg[32], c8[8]; char hx[65], line[160];
+    fx_sha_init(&Ls); int len = snprintf(line, sizeof line, "KCD1 layer kind=%c n=%d k=%d buckets=%d\n", kind, fx_n, k, FX_NBUCKET); fx_sha_upd(&Ls, line, len);
+    uint64_t tot = 0;
+    for (int j = 0; j < FX_NBUCKET; j++) {
+        for (int i = 0; i < 8; i++) c8[i] = (uint8_t)(B->cnt[j] >> (8 * i));
+        fx_sha_upd(&B->b[j], c8, 8); fx_sha_fin(&B->b[j], dg); fx_sha_upd(&Ls, c8, 8); fx_sha_upd(&Ls, dg, 32); tot += B->cnt[j];
+        if (B->cnt[j]) { fx_hex32(dg, hx); fprintf(man, "B %c %d %d %llu %s\n", kind, k, j, (unsigned long long)B->cnt[j], hx); }
+    }
+    if (tot != total) fx_die("bucket record count differs from the entry count");
+    fx_sha_fin(&Ls, dg); fx_hex32(dg, hx);
+    fprintf(man, "L %c %d %llu %016llx%016llx%016llx %s\n", kind, k, (unsigned long long)total,
+            (unsigned long long)sumv->w[2], (unsigned long long)sumv->w[1], (unsigned long long)sumv->w[0], hx);
+    if (fflush(man) || ferror(man)) fx_die("manifest write");
+}
+
+/* ===== THE f BUILDER, fo_ (--fold-build-f): formerly the stand-alone program foldooc; its header comment follows ===== */
+/* OUT-OF-CORE f step of the independent folded builder.
+ *
+ * Same definitions, row keys and KCD1 digest records as the in-memory prototype builder; the group and
+ * budget-level code was first copied from it (here it is in the shared fx_ block). The SHA-256 is the shared fx_ code
+ * of this file, not a copy from the prototype. Shares no code with solve.c.
+ *
+ *   foldooc --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR [--to K] [--threads T] [--mem-mb M]
+ *           [--chunk-mb C] [--dump] [--keep] [--resume] [--budget-s S] [--reserve-gb G]
+ *
+ * A layer is a sorted list of ROWS. A row is one f class key (canonical placed mask C under the 48 maps that fix
+ * hexagram 0, representative last l) and its values on the reachable-parity budget vectors of the layer, in
+ * ascending rid order, 192-bit little-endian, zero values included:
+ *     u64 key = C << 8 | l ;  W(k, parity(C,l)) x 24-byte values
+ * Rows are sorted by key. A layer is stored as P segment files whose concatenation is the sorted layer.
+ *
+ * Why one parent mask finishes a child row (no partial sums across runs): the child row (C, l) has exactly one
+ * parent mask m0 = C minus pair(l), and the f recurrence pulls only from states of m0. m0 lies in exactly one
+ * 48-orbit, with canonical mask c0. So streaming layer k-1 by canonical mask c0, enumerating the distinct images
+ * m0 of c0 and every pair u outside m0 for which m0+u is canonical, produces every child row exactly once and
+ * complete. Rows go to per-thread buffers; a full buffer is sorted and spilled as a run; runs are merged by
+ * disjoint key ranges in parallel. A duplicate key in the merge is fatal.
+ *
+ * Layer k:  produce (stream layer k-1, children -> sorted runs)  ->  merge (P key ranges)  ->  digest (KCD1, one
+ * read, buckets hashed in parallel).  --mem-mb sizes the buffers (chunk buffer, per-thread buffers, merge read
+ * buffers); it is not a hard limit on the process (the merge read buffers have a floor; a NOTE line reports when
+ * they exceed --mem-mb). Checks per layer: strictly ascending keys, rows, folded entries, unfolded states = sum of mult,
+ * unfolded entries = sum of mult over nonzero values, mass = sum of mult x value (all printed; at n=31 they are
+ * the quantities in the original Stage F run log). 192-bit overflow aborts.
+ */
+
+
+
+/* ---------------- the symmetry group, lasts, parity: the shared fx_ block ---------------- */
+static int fo_canon_lt(uint32_t m, uint8_t LT[64]) { return fx_canon48(m, LT, NULL); }
+
+/* ---------------- budget levels (the shared fx_ block) + the f step's previous-level and parity slot maps ---------------- */
+static int *fo_bprv[33];
+static int *fo_xmap[33][2][5];                     /* child level s, child parity w, class c: j -> parent parity-list index, -1 */
+static void fo_build_levels(void) {
+    fx_build_levels_base();
+    for (int s = 0; s <= fx_n; s++) {
+        fo_bprv[s] = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1) * 5);
+        for (int b = 0; b < fx_nb[s]; b++) { int B = fx_blist[s][b]; for (int c = 0; c < 5; c++) fo_bprv[s][b * 5 + c] = (s > 0 && fx_digit(B, c) >= 1) ? fx_bpos[s - 1][B - fx_rad[c]] : -1; }
+    }
+    for (int s = 1; s <= fx_n; s++) for (int w = 0; w < 2; w++) for (int c = 0; c < 5; c++) {
+        int *xm = fo_xmap[s][w][c] = fx_xmalloc(sizeof(int) * (fx_npar[s][w] + 1));
+        int pw = w ^ ((c == 0 || c == 2) ? 1 : 0);
+        for (int j = 0; j < fx_npar[s][w]; j++) {
+            int b = fx_plist[s][w][j], x = fo_bprv[s][b * 5 + c];
+            if (x < 0) { xm[j] = -1; continue; }
+            if (fx_bodd[s - 1][x] != pw) fx_die("parity rule of the budget lattice violated");
+            xm[j] = fx_ppos[s - 1][x];
+        }
+    }
+}
+
+
+/* ---------------- runs ---------------- */
+typedef struct { uint64_t key, off; } fo_KO;
+typedef struct {
+    int t, fd; uint64_t fpos; uint8_t *buf; size_t cap, used; fo_KO *idx; size_t nidx, capidx;
+    uint64_t adds, rows_out, canon_checks; uint8_t *wbuf; size_t wcap;
+} fo_TB;
+static int fo_cmpko(const void *a, const void *b) { uint64_t x = ((const fo_KO *)a)->key, y = ((const fo_KO *)b)->key; return x < y ? -1 : x > y; }
+static void fo_spill(fo_TB *T, int k) {
+    if (!T->nidx) return;
+    qsort(T->idx, T->nidx, sizeof(fo_KO), fo_cmpko);
+    fx_Run R; memset(&R, 0, sizeof R); R.fd = T->fd; R.start = T->fpos; R.rows = T->nidx;
+    R.nsidx = (T->nidx + FX_SIDX - 1) / FX_SIDX; R.sidx = fx_xmalloc(sizeof(fx_SK) * R.nsidx);
+    size_t wl = 0; uint64_t off = T->fpos;
+    for (size_t i = 0; i < T->nidx; i++) {
+        size_t z = fx_frowbytes(k, T->idx[i].key);
+        if (i % FX_SIDX == 0) { R.sidx[i / FX_SIDX].key = T->idx[i].key; R.sidx[i / FX_SIDX].off = off + wl; }
+        if (i && T->idx[i].key == T->idx[i - 1].key) fx_die("duplicate child key inside one run");
+        if (wl + z > T->wcap) { fx_pwrite_all(T->fd, T->wbuf, wl, off); off += wl; wl = 0; }
+        if (z > T->wcap) fx_die("row larger than write buffer");
+        memcpy(T->wbuf + wl, T->buf + T->idx[i].off, z); wl += z;
+    }
+    if (wl) { fx_pwrite_all(T->fd, T->wbuf, wl, off); off += wl; }
+    R.end = off; T->fpos = off;
+    pthread_mutex_lock(&fx_runmu);
+    if (fx_nruns == fx_capruns) { fx_capruns = fx_capruns ? 2 * fx_capruns : 64; fx_runs = realloc(fx_runs, sizeof(fx_Run) * fx_capruns); if (!fx_runs) fx_die("realloc runs"); }
+    fx_runs[fx_nruns++] = R;
+    pthread_mutex_unlock(&fx_runmu);
+    T->used = 0; T->nidx = 0;
+}
+
+/* ---------------- produce: stream layer k-1, write runs of layer k ---------------- */
+static struct { int k; const uint8_t *buf; fx_Grp *g; size_t ng; volatile size_t next; pthread_mutex_t mu; } fo_PJ;
+static fo_TB *fo_tbs;
+static void fo_produce_group(fo_TB *T, const fx_Grp *G) {
+    int k = fo_PJ.k; uint32_t c0 = G->c0; uint8_t LT0[64];
+    if (!fo_canon_lt(c0, LT0)) fx_die("parent mask is not canonical");
+    const uint8_t *prow[64]; int ppar[64]; memset(prow, 0, sizeof prow);
+    for (size_t p = G->off; p < G->end;) {
+        uint64_t key; memcpy(&key, fo_PJ.buf + p, 8); int l = (int)(key & 255);
+        if (LT0[l] != l) fx_die("parent row last is not a representative");
+        prow[l] = fo_PJ.buf + p + 8; ppar[l] = fx_rowpar(c0, l); p += fx_frowbytes(k - 1, key);
+    }
+    uint32_t seen[48]; int ns = 0;
+    for (int h = 0; h < fx_NG; h++) {
+        uint32_t m0 = fx_gapply(h, c0); int dup = 0;
+        for (int s = 0; s < ns; s++) if (seen[s] == m0) { dup = 1; break; }
+        if (dup) continue;
+        seen[ns++] = m0;
+        const uint8_t *hi = fx_ginv[h];
+        uint64_t L0 = fx_lasts_of(m0);
+        int lp_rep[64], nlp = 0, lps[64];
+        for (uint64_t q = L0; q; q &= q - 1) { int lp = __builtin_ctzll(q); lps[nlp] = lp; lp_rep[nlp] = LT0[hi[lp]]; if (!prow[lp_rep[nlp]]) fx_die("parent row missing"); nlp++; }
+        uint32_t free_u = ((fx_n == 32) ? 0xffffffffu : ((1u << fx_n) - 1)) & ~m0;
+        for (uint32_t r = free_u; r; r &= r - 1) {
+            int u = __builtin_ctz(r); uint32_t C = m0 | (1u << u); uint8_t LTC[64];
+            T->canon_checks++;
+            if (!fo_canon_lt(C, LTC)) continue;
+            for (int o = 0; o < 2; o++) {
+                int l = o ? fx_pb[u] : fx_pa[u];
+                if (LTC[l] != l) continue;
+                int w = fx_rowpar(C, l), W = fx_npar[k][w], e = fx_mate[l];
+                size_t z = 8 + (size_t)W * FX_VB;
+                if (T->used + z > T->cap || T->nidx == T->capidx) fo_spill(T, k);
+                if (z > T->cap) fx_die("thread buffer smaller than one row: raise --mem-mb");
+                uint8_t *row = T->buf + T->used; uint64_t key = (uint64_t)C << 8 | (uint64_t)l;
+                memcpy(row, &key, 8); uint8_t *vals = row + 8; memset(vals, 0, (size_t)W * FX_VB);
+                for (int i = 0; i < nlp; i++) {
+                    int c = fx_cls_of[FX_POP(lps[i] ^ e)]; if (c < 0) continue;
+                    int pw = w ^ ((c == 0 || c == 2) ? 1 : 0);
+                    if (ppar[lp_rep[i]] != pw) fx_die("parent row parity differs from the class rule");
+                    const uint8_t *src = prow[lp_rep[i]]; const int *xm = fo_xmap[k][w][c];
+                    for (int j = 0; j < W; j++) { int x = xm[j]; if (x >= 0) { fx_vadd(vals + (size_t)j * FX_VB, src + (size_t)x * FX_VB); T->adds++; } }
+                }
+                T->idx[T->nidx].key = key; T->idx[T->nidx].off = T->used; T->nidx++; T->used += z; T->rows_out++;
+            }
+        }
+    }
+}
+static void *fo_produce_worker(void *arg) {
+    fo_TB *T = arg;
+    for (;;) {
+        size_t i = __atomic_fetch_add(&fo_PJ.next, 1, __ATOMIC_RELAXED);
+        if (i >= fo_PJ.ng) break;
+        fo_produce_group(T, &fo_PJ.g[i]);
+    }
+    return NULL;
+}
+
+/* ---------------- merge by key ranges ---------------- */
+typedef struct { int fd; uint64_t pos, end; uint8_t *buf; size_t cap, len, p; uint64_t key; } fo_Cur;
+static int fo_cur_fill(fo_Cur *c, int k) {   /* make sure one whole row is at c->buf + c->p; return 0 at end */
+    if (c->pos >= c->end && c->p >= c->len) return 0;
+    for (;;) {
+        if (c->p + 8 <= c->len) { uint64_t key; memcpy(&key, c->buf + c->p, 8); size_t z = fx_frowbytes(k, key); if (c->p + z <= c->len) { c->key = key; return 1; } }
+        if (c->pos >= c->end) { if (c->p != c->len) fx_die("truncated run"); return 0; }
+        memmove(c->buf, c->buf + c->p, c->len - c->p); c->len -= c->p; c->p = 0;
+        size_t want = c->cap - c->len; if (want > c->end - c->pos) want = (size_t)(c->end - c->pos);
+        if (!want) fx_die("merge buffer smaller than one row");
+        fx_pread_all(c->fd, c->buf + c->len, want, c->pos); c->pos += want; c->len += want;
+    }
+}
+static struct { int k, P; uint64_t *cuts; uint64_t (*lo)[2]; size_t bufsz; uint64_t *segrows, *segbytes; volatile int next; } fo_MJ;
+static uint64_t fo_run_lower_bound(const fx_Run *R, uint64_t key, int k) {   /* offset of the first row with key >= key */
+    if (key == 0) return R->start;
+    size_t a = 0, b = R->nsidx;   /* find last sidx with key < key */
+    while (a < b) { size_t m = (a + b) / 2; if (R->sidx[m].key < key) a = m + 1; else b = m; }
+    if (a == 0) return R->start;
+    uint64_t off = R->sidx[a - 1].off;
+    for (;;) {
+        if (off >= R->end) return R->end;
+        uint64_t kk; fx_pread_all(R->fd, &kk, 8, off);
+        if (kk >= key) return off;
+        off += fx_frowbytes(k, kk);
+    }
+}
+static void fo_merge_range(int r) {
+    int k = fo_MJ.k; char p[600]; fx_seg_path(fx_scratch, 'f', k, r, p, sizeof p);
+    int ofd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0644); if (ofd < 0) fx_die("seg create");
+    fo_Cur *cs = fx_xcalloc(fx_nruns, sizeof(fo_Cur)); int *heap = fx_xmalloc(sizeof(int) * (fx_nruns + 1)); int hn = 0;
+    for (int i = 0; i < fx_nruns; i++) {
+        fo_Cur *c = &cs[i]; c->fd = fx_runs[i].fd; c->pos = fo_MJ.lo[(size_t)r * fx_nruns + i][0]; c->end = fo_MJ.lo[(size_t)r * fx_nruns + i][1];
+        c->cap = fo_MJ.bufsz; c->buf = NULL; c->len = c->p = 0;
+        if (c->pos >= c->end) continue;
+        c->buf = fx_xmalloc(c->cap);
+        if (!fo_cur_fill(c, k)) continue;
+        /* heap push */
+        int j = hn++; heap[j] = i;
+        while (j > 0) { int pp = (j - 1) / 2; if (cs[heap[pp]].key <= cs[heap[j]].key) break; int t = heap[pp]; heap[pp] = heap[j]; heap[j] = t; j = pp; }
+    }
+    size_t ocap = fo_MJ.bufsz < (8u << 20) ? (8u << 20) : fo_MJ.bufsz; uint8_t *ob = fx_xmalloc(ocap); size_t ol = 0; uint64_t opos = 0, rows = 0, prev = 0; int have = 0;
+    while (hn) {
+        int i = heap[0]; fo_Cur *c = &cs[i]; size_t z = fx_frowbytes(k, c->key);
+        if (have && c->key <= prev) fx_die("duplicate or unordered key across runs");
+        prev = c->key; have = 1; rows++;
+        if (ol + z > ocap) { fx_pwrite_all(ofd, ob, ol, opos); opos += ol; ol = 0; }
+        memcpy(ob + ol, c->buf + c->p, z); ol += z; c->p += z;
+        if (!fo_cur_fill(c, k)) { heap[0] = heap[--hn]; }
+        int j = 0;
+        for (;;) { int a = 2 * j + 1, b = a + 1, s = j; if (a < hn && cs[heap[a]].key < cs[heap[s]].key) s = a; if (b < hn && cs[heap[b]].key < cs[heap[s]].key) s = b; if (s == j) break; int t = heap[s]; heap[s] = heap[j]; heap[j] = t; j = s; }
+    }
+    if (ol) { fx_pwrite_all(ofd, ob, ol, opos); opos += ol; }
+    if (close(ofd)) fx_die("seg close");
+    fo_MJ.segrows[r] = rows; fo_MJ.segbytes[r] = opos;
+    for (int i = 0; i < fx_nruns; i++) free(cs[i].buf);
+    free(cs); free(heap); free(ob);
+}
+static void *fo_merge_worker(void *a) { (void)a; for (;;) { int r = __atomic_fetch_add(&fo_MJ.next, 1, __ATOMIC_RELAXED); if (r >= fo_MJ.P) break; fo_merge_range(r); } return NULL; }
+
+/* ---------------- digest (KCD1) and layer statistics ---------------- */
+static fx_KB *fo_kb;                                     /* one shared array; bucket j is touched only by its owner thread */
+typedef struct { uint64_t ent_f, states, ent_u, rows, zrows; fx_W256 sumv, mass, massfull; } fo_DStat;
+/* mass      = sum over the unfolded layout (one canonical mask per orbit, every last) = sum of mult x value
+ * mass_full = sum over EVERY mask of the layer (orbit size 48/|stabiliser| times mass) = solve.c's "mass=" field */
+static struct { int k; const uint8_t *buf; size_t *rowoff; size_t nrow; fo_DStat *st; FILE *dump; } fo_DJ;
+static void *fo_digest_worker(void *arg) {
+    int t = (int)(intptr_t)arg; fo_DStat *S = &fo_DJ.st[t]; int k = fo_DJ.k; uint32_t cm = 0xffffffffu; uint8_t LT[64]; uint64_t L = 0; int orb = 0;
+    for (size_t r = 0; r < fo_DJ.nrow; r++) {
+        const uint8_t *row = fo_DJ.buf + fo_DJ.rowoff[r]; uint64_t key; memcpy(&key, row, 8);
+        uint32_t m = (uint32_t)(key >> 8); int l = (int)(key & 255), j = (int)(m % FX_NBUCKET);
+        if (j % fx_NT != t) continue;
+        if (m != cm) { int ns; if (!fx_canon48(m, LT, &ns)) fx_die("stored mask is not canonical"); if (fx_NG % ns) fx_die("stabiliser size"); orb = fx_NG / ns; cm = m; L = fx_lasts_of(m); if (FX_POP(m) != k) fx_die("stored mask has the wrong layer"); }
+        if (LT[l] != l || !((L >> l) & 1)) fx_die("stored last is not a representative");
+        unsigned fm = 0; for (uint64_t q = L; q; q &= q - 1) if (LT[__builtin_ctzll(q)] == l) fm++;
+        int w = fx_rowpar(m, l), W = fx_npar[k][w]; const uint8_t *v = row + 8; int nz = 0;
+        S->rows++; S->states += fm;
+        uint8_t recs[33 * 512]; size_t nrec = 0;   /* n=31, published universe (b0=2,8,13,7,1): at most 413 budget slots per level, W <= 207 */
+        /* other inputs: the W > 512 test on the next line */
+        if (W > 512) fx_die("W > 512");
+        for (int jj = 0; jj < W; jj++, v += FX_VB) {
+            if (fx_viszero(v)) continue;
+            nz++; int rid = fx_blist[k][fx_plist[k][w][jj]];
+            uint8_t *rec = recs + 33 * nrec++; rec[0] = m; rec[1] = m >> 8; rec[2] = m >> 16; rec[3] = m >> 24; rec[4] = (uint8_t)l; rec[5] = rid & 255; rec[6] = rid >> 8;
+            rec[7] = fm & 255; rec[8] = fm >> 8; memcpy(rec + 9, v, 24);
+            fx_acc_add_mul(&S->sumv, v, 1); fx_acc_add_mul(&S->mass, v, (uint64_t)fm * (uint64_t)1); fx_acc_add_mul(&S->massfull, v, (uint64_t)fm * (uint64_t)orb);
+        }
+        if (nrec) { fx_sha_upd(&fo_kb->b[j], recs, 33 * nrec); fo_kb->cnt[j] += nrec; S->ent_f += nrec; S->ent_u += (uint64_t)fm * nrec; }
+        if (!nz) S->zrows++;
+    }
+    return NULL;
+}
+static void fo_dump_chunk(int k) {   /* sequential, small n only */
+    for (size_t r = 0; r < fo_DJ.nrow; r++) {
+        const uint8_t *row = fo_DJ.buf + fo_DJ.rowoff[r]; uint64_t key; memcpy(&key, row, 8); uint32_t m = (uint32_t)(key >> 8); int l = (int)(key & 255);
+        uint8_t LT[64]; fo_canon_lt(m, LT); uint64_t L = fx_lasts_of(m); unsigned fm = 0;
+        for (uint64_t q = L; q; q &= q - 1) if (LT[__builtin_ctzll(q)] == l) fm++;
+        int w = fx_rowpar(m, l), W = fx_npar[k][w]; const uint8_t *v = row + 8;
+        for (int jj = 0; jj < W; jj++, v += FX_VB) {
+            if (fx_viszero(v)) continue;
+            int rid = fx_blist[k][fx_plist[k][w][jj]]; uint8_t rec[33];
+            rec[0] = m; rec[1] = m >> 8; rec[2] = m >> 16; rec[3] = m >> 24; rec[4] = (uint8_t)l; rec[5] = rid & 255; rec[6] = rid >> 8; rec[7] = fm & 255; rec[8] = fm >> 8; memcpy(rec + 9, v, 24);
+            if (fwrite(rec, 1, 33, fo_DJ.dump) != 33) fx_die("dump write");
+        }
+    }
+}
+
+/* ---------------- driver ---------------- */
+static void fo_write_layer0(void) {
+    char d[600]; fx_layer_dir(fx_scratch, 'f', 0, d, sizeof d); fx_mkdir_p(d);
+    char p[600]; fx_seg_path(fx_scratch, 'f', 0, 0, p, sizeof p); FILE *f = fopen(p, "wb"); if (!f) fx_die("layer0");
+    uint64_t key = (uint64_t)0 << 8 | FX_START; int W = fx_npar[0][fx_rowpar(0, FX_START)]; uint8_t *v = fx_xcalloc(W, FX_VB);
+    if (W != 1 || fx_plist[0][fx_rowpar(0, FX_START)][0] != fx_bpos[0][0]) fx_die("layer 0 shape");
+    v[0] = 1; fwrite(&key, 8, 1, f); fwrite(v, FX_VB, W, f); if (fclose(f)) fx_die("layer0 close"); free(v);
+    fx_LayerMeta M = {0, 1, 1, 8 + (uint64_t)W * FX_VB}; fx_write_meta(&M);
+}
+static void fo_produce_and_merge(int k, const fx_LayerMeta *Mp, fx_LayerMeta *Mo, double *tp, double *tm, uint64_t *adds, uint64_t *checks, int *nr) {
+    double t0 = fx_now();
+    char d[600]; fx_rm_layer(k); fx_layer_dir(fx_scratch, 'f', k, d, sizeof d); fx_mkdir_p(d);
+    /* thread buffers */
+    size_t per = (fx_MEM - fx_CHUNK) / fx_NT; if (fx_MEM <= fx_CHUNK) fx_die("--mem-mb must exceed --chunk-mb");
+    fo_tbs = fx_xcalloc(fx_NT, sizeof(fo_TB));
+    for (int t = 0; t < fx_NT; t++) {
+        fo_TB *T = &fo_tbs[t]; T->t = t; T->cap = per * 7 / 8; T->buf = fx_xmalloc(T->cap);
+        T->capidx = (per / 8) / sizeof(fo_KO); if (T->capidx < 1) T->capidx = 1; T->idx = fx_xmalloc(sizeof(fo_KO) * T->capidx);
+        T->wcap = (size_t)8 << 20; if (T->wcap < 8 + (size_t)fx_nb[k] * FX_VB) T->wcap = 8 + (size_t)fx_nb[k] * FX_VB; T->wbuf = fx_xmalloc(T->wcap);
+        char p[600]; snprintf(p, sizeof p, "%s/f%02d/run_t%03d.bin", fx_scratch, k, t);
+        T->fd = open(p, O_RDWR | O_CREAT | O_TRUNC, 0644); if (T->fd < 0) fx_die("run create");
+    }
+    fx_nruns = 0;
+    fx_LReader R; fx_lr_open(&R, fx_scratch, 'f', Mp, fx_CHUNK); size_t valid; size_t gcap = 1 << 16; fx_Grp *g = fx_xmalloc(sizeof(fx_Grp) * gcap);
+    fo_PJ.k = k;
+    while (fx_lr_chunk(&R, &valid)) {
+        size_t ng = 0, p = 0; uint32_t cur = 0xffffffffu;
+        while (p < valid) {
+            uint64_t key; memcpy(&key, R.buf + p, 8); uint32_t m = (uint32_t)(key >> 8);
+            if (m != cur) { if (ng == gcap) { gcap *= 2; g = realloc(g, sizeof(fx_Grp) * gcap); if (!g) fx_die("realloc grp"); } if (ng && m < cur) fx_die("parent layer not sorted"); g[ng].c0 = m; g[ng].off = p; ng++; cur = m; }
+            p += fx_frowbytes(k - 1, key); g[ng - 1].end = p;
+        }
+        fo_PJ.buf = R.buf; fo_PJ.g = g; fo_PJ.ng = ng; fo_PJ.next = 0;
+        pthread_t th[256];
+        for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fo_produce_worker, &fo_tbs[t])) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+    }
+    *adds = 0; *checks = 0;
+    for (int t = 0; t < fx_NT; t++) { fo_spill(&fo_tbs[t], k); *adds += fo_tbs[t].adds; *checks += fo_tbs[t].canon_checks; free(fo_tbs[t].buf); free(fo_tbs[t].idx); free(fo_tbs[t].wbuf); fo_tbs[t].buf = NULL; }
+    free(R.buf); free(g); if (R.fd >= 0) close(R.fd);
+    *tp = fx_now() - t0; t0 = fx_now(); *nr = fx_nruns;
+    /* key-range cuts at mask boundaries, balanced by row samples */
+    size_t ns = 0; for (int i = 0; i < fx_nruns; i++) ns += fx_runs[i].nsidx;
+    uint64_t *samp = fx_xmalloc(sizeof(uint64_t) * (ns + 1)); ns = 0;
+    for (int i = 0; i < fx_nruns; i++) for (size_t j = 0; j < fx_runs[i].nsidx; j++) samp[ns++] = fx_runs[i].sidx[j].key >> 8 << 8;
+    qsort(samp, ns, sizeof(uint64_t), fx_cmpu);
+    int P = fx_NT; fo_MJ.cuts = fx_xmalloc(sizeof(uint64_t) * (P + 1)); int np = 0; fo_MJ.cuts[np++] = 0;
+    for (int r = 1; r < P; r++) { uint64_t c = ns ? samp[(size_t)((double)r / P * ns)] : 0; if (c > fo_MJ.cuts[np - 1]) fo_MJ.cuts[np++] = c; }
+    fo_MJ.cuts[np] = UINT64_MAX; P = np; free(samp);
+    fo_MJ.k = k; fo_MJ.P = P; fo_MJ.lo = fx_xmalloc(sizeof(uint64_t) * 2 * (size_t)P * (fx_nruns ? fx_nruns : 1));
+    for (int i = 0; i < fx_nruns; i++) {
+        uint64_t prevoff = fx_runs[i].start;
+        for (int r = 0; r < P; r++) {
+            uint64_t e = (r + 1 < P) ? fo_run_lower_bound(&fx_runs[i], fo_MJ.cuts[r + 1], k) : fx_runs[i].end;
+            fo_MJ.lo[(size_t)r * fx_nruns + i][0] = prevoff; fo_MJ.lo[(size_t)r * fx_nruns + i][1] = e; prevoff = e;
+        }
+    }
+    size_t maxrow = 8 + (size_t)fx_nb[k] * FX_VB;
+    size_t bs = fx_nruns ? (fx_MEM / ((size_t)P * fx_nruns + P)) : maxrow; if (bs > (4u << 20)) bs = 4u << 20;
+    if (bs < 2 * maxrow) bs = 2 * maxrow;   /* the floor may exceed --mem-mb with very many runs; reported */
+    fo_MJ.bufsz = bs; fo_MJ.segrows = fx_xcalloc(P, 8); fo_MJ.segbytes = fx_xcalloc(P, 8); fo_MJ.next = 0;
+    {
+        pthread_t th[256];
+        for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fo_merge_worker, NULL)) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+    }
+    Mo->k = k; Mo->nseg = P; Mo->rows = 0; Mo->bytes = 0;
+    for (int r = 0; r < P; r++) { Mo->rows += fo_MJ.segrows[r]; Mo->bytes += fo_MJ.segbytes[r]; }
+    for (int t = 0; t < fx_NT; t++) { close(fo_tbs[t].fd); char p[600]; snprintf(p, sizeof p, "%s/f%02d/run_t%03d.bin", fx_scratch, k, t); unlink(p); }
+    for (int i = 0; i < fx_nruns; i++) free(fx_runs[i].sidx);
+    free(fo_tbs); free(fo_MJ.cuts); free(fo_MJ.lo); free(fo_MJ.segrows); free(fo_MJ.segbytes);
+    *tm = fx_now() - t0;
+    if ((size_t)P * fx_nruns * bs > fx_MEM) fx_logf("NOTE layer %d: merge read buffers %.1f MB exceed --mem-mb (runs %d x ranges %d x %zu B floor)\n", k, (double)P * fx_nruns * bs / 1048576.0, fx_nruns, P, bs);
+}
+static void fo_digest_layer(int k, const fx_LayerMeta *M, fo_DStat *tot, double *td) {
+    double t0 = fx_now();
+    fo_kb = fx_xmalloc(sizeof(fx_KB)); fx_kb_init(fo_kb, 'f', k);
+    fo_DJ.dump = NULL;
+    if (fx_DUMP) { char p[600]; snprintf(p, sizeof p, "%s/f_%02d.kcd", fx_outdir, k); fo_DJ.dump = fopen(p, "wb"); if (!fo_DJ.dump) fx_die("dump open"); }
+    fo_DStat *st = fx_xcalloc(fx_NT, sizeof(fo_DStat)); fo_DJ.st = st; fo_DJ.k = k;
+    fx_LReader R; fx_lr_open(&R, fx_scratch, 'f', M, fx_CHUNK); size_t valid; size_t rcap = 1 << 16; size_t *ro = fx_xmalloc(sizeof(size_t) * rcap);
+    uint64_t prev = 0; int have = 0;
+    while (fx_lr_chunk(&R, &valid)) {
+        size_t nr = 0, p = 0;
+        while (p < valid) {
+            uint64_t key; memcpy(&key, R.buf + p, 8);
+            if (have && key <= prev) fx_die("stored layer keys not strictly ascending");
+            prev = key; have = 1;
+            if (nr == rcap) { rcap *= 2; ro = realloc(ro, sizeof(size_t) * rcap); if (!ro) fx_die("realloc"); }
+            ro[nr++] = p; p += fx_frowbytes(k, key);
+        }
+        fo_DJ.buf = R.buf; fo_DJ.rowoff = ro; fo_DJ.nrow = nr;
+        pthread_t th[256];
+        for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fo_digest_worker, (void *)(intptr_t)t)) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+        if (fo_DJ.dump) fo_dump_chunk(k);
+    }
+    free(R.buf); free(ro); if (R.fd >= 0) close(R.fd);
+    if (fo_DJ.dump && fclose(fo_DJ.dump)) fx_die("dump close");
+    memset(tot, 0, sizeof *tot);
+    for (int t = 0; t < fx_NT; t++) { tot->ent_f += st[t].ent_f; tot->states += st[t].states; tot->ent_u += st[t].ent_u; tot->rows += st[t].rows; tot->zrows += st[t].zrows; fx_acc_add(&tot->sumv, &st[t].sumv); fx_acc_add(&tot->mass, &st[t].mass); fx_acc_add(&tot->massfull, &st[t].massfull); }
+    free(st);
+    if (tot->rows != M->rows) fx_die("digest row count differs from the merge row count");
+    fx_kb_close(fo_kb, fx_MAN, 'f', k, tot->ent_f, &tot->sumv);
+    free(fo_kb);
+    *td = fx_now() - t0;
+}
+
+int fo_main(int argc, char **argv) {
+    fx_tag = "FOLDOOC"; fx_errsfx = 1; fx_KIND = 'f';
+    int to = -1, haveb = 0, resume = 0; double budget = 0, reserve_gb = 0; double memmb = 1024, chunkmb = 0;
+    fx_scratch[0] = fx_outdir[0] = 0; fx_n = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--pl") && i + 1 < argc) { char *s = argv[++i]; while (*s) { if (fx_n >= 31) fx_die("too many pairs"); fx_pl[fx_n++] = (int)strtol(s, &s, 10); if (*s == ',') s++; } }
+        else if (!strcmp(argv[i], "--b0") && i + 1 < argc) { char *s = argv[++i]; for (int c = 0; c < 5; c++) { fx_b0[c] = (int)strtol(s, &s, 10); if (*s == ',') s++; } haveb = 1; }
+        else if (!strcmp(argv[i], "--scratch") && i + 1 < argc) snprintf(fx_scratch, sizeof fx_scratch, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--out") && i + 1 < argc) snprintf(fx_outdir, sizeof fx_outdir, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--to") && i + 1 < argc) to = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--threads") && i + 1 < argc) fx_NT = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--mem-mb") && i + 1 < argc) memmb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--chunk-mb") && i + 1 < argc) chunkmb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--budget-s") && i + 1 < argc) budget = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--reserve-gb") && i + 1 < argc) reserve_gb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--dump")) fx_DUMP = 1;
+        else if (!strcmp(argv[i], "--keep")) fx_KEEP = 1;
+        else if (!strcmp(argv[i], "--resume")) resume = 1;
+        else { fprintf(stderr, "unknown argument %s\n", argv[i]); return 2; }
+    }
+    if (!fx_n || !haveb || !fx_scratch[0] || !fx_outdir[0] || fx_NT < 1 || fx_NT > 256) {
+        /* the usage text keeps the former program name, so that the output is byte-identical to the stand-alone program's */
+        fprintf(stderr, "usage: foldooc --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR [--to K] [--threads T] [--mem-mb M] [--chunk-mb C] [--dump] [--keep] [--resume] [--budget-s S] [--reserve-gb G]\n");
+        return 2;
+    }
+    if (to < 0 || to > fx_n) to = fx_n;
+    fx_MEM = (size_t)(memmb * 1048576.0); fx_CHUNK = chunkmb > 0 ? (size_t)(chunkmb * 1048576.0) : fx_MEM / 8;
+    if (fx_CHUNK < 4096) fx_CHUNK = 4096;
+    { fx_SHA s; uint8_t d[32]; char hx[65]; fx_sha_init(&s); fx_sha_upd(&s, "abc", 3); fx_sha_fin(&s, d); fx_hex32(d, hx);
+      if (strcmp(hx, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) fx_die("sha256 self-test"); }
+    fx_setup_universe();
+    double T0 = fx_now();
+    fx_build_maps(); fx_build_gtab(); fo_build_levels();
+    fx_mkdir_p(fx_scratch); fx_mkdir_p(fx_outdir);
+    char p[600]; snprintf(p, sizeof p, "%s/foldooc_log.txt", fx_outdir); fx_LOG = fopen(p, resume ? "a" : "w");
+    snprintf(p, sizeof p, "%s/digests_f_ooc.txt", fx_outdir);
+    int k0 = 0; fx_LayerMeta M;
+    if (resume) { for (int k = to; k >= 0; k--) if (fx_read_meta(fx_scratch, 'f', k, &M)) { k0 = k; break; } }
+    if (k0 == 0) {
+        fx_MAN = fopen(p, "w"); if (!fx_MAN) fx_die("manifest"); fx_header(fx_MAN, "P");
+        for (int k = 0; k <= fx_n; k++) fx_rm_layer(k);
+        fo_write_layer0(); fx_read_meta(fx_scratch, 'f', 0, &M);
+        fo_DStat st; double td; fo_digest_layer(0, &M, &st, &td);
+        char ms[100], mf[100]; fx_w256_dec(&st.mass, ms); fx_w256_dec(&st.massfull, mf);
+        fx_logf("FOLDOOC layer k=0: rows=%lu entries_folded=%lu states=%lu entries_unfolded=%lu mass_unfolded=%s mass_full=%s\n", (unsigned long)st.rows, (unsigned long)st.ent_f, (unsigned long)st.states, (unsigned long)st.ent_u, ms, mf);
+    } else {
+        fx_MAN = fopen(p, "a"); if (!fx_MAN) fx_die("manifest");
+        fx_logf("FOLDOOC RESUME from complete layer k=%d (rows %lu); digest lines of layers <= %d are already in the manifest\n", k0, (unsigned long)M.rows, k0);
+    }
+    fx_logf("FOLDOOC n=%d threads=%d mem_mb=%.0f chunk_mb=%.1f to=%d scratch=%s\n", fx_n, fx_NT, memmb, fx_CHUNK / 1048576.0, to, fx_scratch);
+    double tprev = -1;
+    for (int k = k0 + 1; k <= to; k++) {
+        /* --budget-s: do not START a layer whose predicted time would end past the budget. Prediction = previous
+         * layer's time x (C(n,k)/C(n,k-1)) x (nb[k]/nb[k-1]) x 1.25 (at n=31 this over-predicts the stored-byte
+         * growth at every layer 9..16). */
+        double grow = fx_binom(fx_n, k) / fx_binom(fx_n, k - 1) * (double)fx_nb[k] / fx_nb[k - 1] * 1.25;
+        { /* disk guard: layer k needs its runs plus its merged copy (about 2 x its size) next to layer k-1 */
+            struct statvfs sv; double need = (double)M.bytes * grow * 2.0 + 64.0 * 1048576.0 + reserve_gb * 1e9;
+            if (statvfs(fx_scratch, &sv) == 0) {
+                double avail = (double)sv.f_bavail * (double)sv.f_frsize;
+                if (avail < need) { fx_logf("FOLDOOC STOP before layer %d: scratch has %.2f GB free, layer needs about %.2f GB\n", k, avail / 1e9, need / 1e9); break; }
+            }
+        }
+        if (budget > 0 && tprev >= 0) {
+            double pred = tprev * grow;
+            if (fx_now() - T0 + pred > budget) { fx_logf("FOLDOOC STOP before layer %d: elapsed %.0fs + predicted %.0fs > --budget-s %.0f\n", k, fx_now() - T0, pred, budget); break; }
+        }
+        fx_LayerMeta Mo; double tp, tm, td; uint64_t adds, checks; int nr;
+        fo_produce_and_merge(k, &M, &Mo, &tp, &tm, &adds, &checks, &nr);
+        fo_DStat st; fo_digest_layer(k, &Mo, &st, &td);
+        fx_write_meta(&Mo);                                   /* DONE only after the digest lines are flushed */
+        char ms[100], mf[100]; fx_w256_dec(&st.mass, ms); fx_w256_dec(&st.massfull, mf);
+        fx_logf("FOLDOOC layer k=%d: rows=%lu zero_rows=%lu entries_folded=%lu states=%lu entries_unfolded=%lu mass_unfolded=%s mass_full=%s bytes=%lu runs=%d segs=%d adds=%lu canon_checks=%lu produce=%.2fs merge=%.2fs digest=%.2fs layer_total=%.2fs rss_peak=%.2fGB elapsed=%.1fs\n",
+             k, (unsigned long)st.rows, (unsigned long)st.zrows, (unsigned long)st.ent_f, (unsigned long)st.states, (unsigned long)st.ent_u, ms, mf, (unsigned long)Mo.bytes, nr, Mo.nseg,
+             (unsigned long)adds, (unsigned long)checks, tp, tm, td, tp + tm + td, fx_rss_peak_gb(), fx_now() - T0);
+        if (!fx_KEEP) fx_rm_layer(k - 1);
+        M = Mo; tprev = tp + tm + td;
+    }
+    fclose(fx_MAN);
+    fx_logf("FOLDOOC DONE last_layer=%d total=%.1fs rss_peak=%.2fGB\n", M.k, fx_now() - T0, fx_rss_peak_gb());
+    if (fx_LOG) fclose(fx_LOG);
+    return 0;
+}
+
+/* ===== THE g AND t BUILDER, fg_ (--fold-build-gt): formerly the stand-alone program foldgt; its header comment follows ===== */
+/* OUT-OF-CORE g and t steps of the independent folded builder.
+ *
+ * Same definitions, row keys and KCD1 digest records as the in-memory prototype builder; the 192-bit, group,
+ * budget-level, layer-store and run/merge code was first copied from the f builder above (the out-of-core f step) and
+ * changed where g and t need it; the parts the two builders share are now in the fx_ block. The SHA-256 is the shared
+ * fx_ code of this file, not a copy from the prototype. Shares no code with solve.c.
+ *
+ *   foldgt --kind g --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR [--gall] [--to K] [--threads T]
+ *          [--mem-mb M] [--chunk-mb C] [--dump] [--keep] [--resume] [--budget-s S] [--reserve-gb G]
+ *   foldgt --kind t ... --f-scratch FDIR     (FDIR = a foldooc --keep scratch directory holding f layers 0..n)
+ *
+ * g and t are built from the end: layer n first, then n-1, ..., down to --to (default 0).
+ *
+ * Fold: the g and t recurrences read only the remaining pair set, `last` and the
+ * remaining budget, so they are invariant under all 384 pair-preserving cube isometries that are applicable (map the
+ * remaining set into the universe, i.e. away from the anchor pair). A row is one class key: the canonical placed mask m
+ * (smallest image of m under the applicable maps) and a representative last l (smallest image of l over the maps
+ * fixing m), kept only if the class has a genuine member (one whose last is in a placed universe pair; layer 0: the
+ * start). Values are on the row's slots in ascending rid order, 192-bit little-endian, zeros included:
+ *   g : u64 key = m << 8 | l ; NS x 24-byte values      NS = reachable-parity slots (default) or every slot (--gall)
+ *   t : u64 key = m << 8 | l ; NS x 24-byte values ; NS x u32 marks      (parity slots only)
+ * A t mark is the number of unfolded f states (48-canonical mask, every genuine last) of the class with f > 0 at that
+ * rid; t is stored on marked slots only (t = 0 elsewhere) and only rows with a mark are stored.
+ *
+ * The push rule that makes the store simple. A target row (m, l) at layer k reads the states (m+u, x) of layer k+1,
+ * one for every remaining pair u and each of its two exits x (entering hexagram e = mate(x)). Every such state lies in
+ * exactly one class of layer k+1. So the builder streams layer k+1 by canonical mask M, and for every pair u that can
+ * hold a last of M (each placed universe pair of M; also the anchor pair and, n < 31, each pair outside the universe:
+ * a last there represents genuine states that an anchor-moving map sends into a universe pair), every applicable map
+ * h (one sending the target's remaining set, the remaining set of M plus u, into the universe) that gives the
+ * smallest image m' of the target's placed mask, and each exit x of u, emits ONE record:
+ *   key (m' << 8 | e'), e' = h(mate x) ; payload = the values of the source row (M, LT_M[x]).
+ * Copies of the same state inside one M group are dropped (they are one state; checked to carry the same row). A
+ * repeated key anywhere else is fatal. The merge then groups records by target mask m' and checks that m' received
+ * exactly the 2|R| records e' in R(m') (g) or every record a marked slot needs (t), then computes every row of m':
+ *   g(m,l,b) = sum over e' of src_e'[next(b, class(l, e'))]        t(m,l,b) = 1 + the same sum, on marked slots only.
+ * t's marks come from f layer k the same way: every f row (48-canonical C, l) is pushed to its 384 class with key
+ * (m << 8 | 64 + l^) and the f key as a second key word, and summed per class in the merge (a repeated pair is fatal).
+ *
+ * Layer k: produce (stream layer k+1 [and f layer k for t] -> sorted runs on local disk) -> merge (P key ranges cut
+ * at mask boundaries, rows computed per target mask) -> digest (KCD1, one read, buckets hashed in parallel; also checks
+ * canonical masks, representative lasts, ascending keys, row counts; counts unfolded states, entries and masses).
+ * g also counts the canonical masks of the layer by direct enumeration and requires the merge to have produced every
+ * one (except with --no-count, which skips this count). --mem-mb sizes the buffers (chunk, per-thread and merge read
+ * buffers); it is not a hard limit on the process. --resume restarts after the lowest complete layer (DONE written
+ * after digest).
+ */
+#define FG_MKB 4
+static const int fg_codd[5] = {1, 0, 1, 0, 0};   /* classes 0 and 2 (distances 1 and 3) flip the budget parity */
+static int fg_GALL = 0;
+
+
+/* ---------------- the symmetry group, from its definition (the same enumeration as the f builder) ----------------
+ * hmap[0..383]: every Hamming isometry of the 6-cube that maps King Wen pairs to pairs. gm[0..47]: those fixing 0.
+ * rtab: action of map i on a REMAINING set of universe pairs (BADBIT if a pair leaves the universe: map not applicable).
+ * gtab: action of the 48 on a PLACED set (the universe is closed under the 48). */
+static uint64_t fg_pre[384], fg_pre0[384]; static int8_t fg_pimg[384][32];   /* pimg: universe index of the image of pair p (any of the 32), -1 if outside */
+static void fg_build_group(void) {
+    fx_build_maps(); fx_build_rtab();
+    for (int i = 0; i < fx_nmap; i++) {
+        for (int q = 0; q < 32; q++) fg_pimg[i][q] = (int8_t)fx_uidx[fx_pairof[fx_hmap[i][KW[2 * q]]]];
+        fg_pre[i] = fg_pre0[i] = 0;
+        for (int l = 0; l < 64; l++) { if (fx_uidx[fx_pairof[fx_hmap[i][l]]] >= 0) fg_pre[i] |= 1ULL << l; if (fx_hmap[i][l] == FX_START) fg_pre0[i] |= 1ULL << l; }
+    }
+    fx_build_gtab();
+}
+/* canonical form of the target of a source state whose last lies in pair q (q not remaining): the remaining set of
+ * the target is R + q, which may contain the anchor pair (or, n < 31, a pair outside the universe); the maps that
+ * count are those sending R + q into the universe. Returns the canonical target placed mask and the maps reaching it. */
+static uint32_t fg_canon384_Rq(uint32_t R, int q, uint16_t *maps, int *nm) {
+    uint32_t best = 0xffffffffu; int c = 0;
+    for (int i = 0; i < fx_nmap; i++) {
+        int v = fg_pimg[i][q]; if (v < 0) continue;
+        uint32_t x = fx_rapply(i, R); if (x & FX_BADBIT) continue;
+        uint32_t im = fx_FULL ^ (x | (1u << v));
+        if (im < best) { best = im; c = 0; }
+        if (im == best) { maps[c] = (uint16_t)i; c++; }
+    }
+    if (nm) *nm = c;
+    return best;
+}
+static inline uint64_t fg_hex_of(uint32_t s) { uint64_t r = 0; for (uint32_t q = s; q; q &= q - 1) { int w = __builtin_ctz(q); r |= (1ULL << fx_pa[w]) | (1ULL << fx_pb[w]); } return r; }
+/* 384 on remaining sets: the canonical form of any placed mask m (smallest image) and the maps that reach it */
+static uint32_t fg_canon384_full(uint32_t m, uint16_t *maps, int *nm) {
+    uint32_t R = fx_FULL ^ m, best = 0xffffffffu; int c = 0;
+    for (int i = 0; i < fx_nmap; i++) {
+        uint32_t x = fx_rapply(i, R); if (x & FX_BADBIT) continue;
+        uint32_t im = fx_FULL ^ x;
+        if (im < best) { best = im; c = 0; }
+        if (im == best) { if (maps) maps[c] = (uint16_t)i; c++; }
+    }
+    if (best == 0xffffffffu) fx_die("no applicable map");
+    if (nm) *nm = c;
+    return best;
+}
+/* 1 iff placed mask m is canonical under the 384. Then LT[l] = smallest image of l over the maps fixing m, and rep =
+ * the representative lasts that are rows: l not in a remaining pair and some applicable map sends (m, l) to a genuine
+ * state (layer >= 1: last in a universe pair; layer 0: the start) -- the same rule as the in-memory prototype builder. */
+typedef struct { uint8_t LT[64]; uint64_t rep; int nstab; } fg_Canon;
+static int fg_canon384_rows(uint32_t m, fg_Canon *C) {
+    uint32_t R = fx_FULL ^ m; uint16_t st[384]; int ns = 0, k = FX_POP(m); uint64_t gen = 0;
+    for (int i = 0; i < fx_nmap; i++) {
+        uint32_t x = fx_rapply(i, R); if (x & FX_BADBIT) continue;
+        uint32_t im = fx_FULL ^ x; if (im < m) return 0;
+        if (im == m) st[ns++] = (uint16_t)i;
+        gen |= k ? fg_pre[i] : fg_pre0[i];
+    }
+    if (!ns) fx_die("identity not applicable");
+    memset(C->LT, 255, 64);
+    for (int s = 0; s < ns; s++) { const uint8_t *h = fx_hmap[st[s]]; for (int l = 0; l < 64; l++) if (h[l] < C->LT[l]) C->LT[l] = h[l]; }
+    uint64_t inR = fg_hex_of(R), rep = 0;
+    for (int l = 0; l < 64; l++) if (!((inR >> l) & 1) && ((gen >> l) & 1)) rep |= 1ULL << C->LT[l];
+    C->rep = rep; C->nstab = ns;
+    return 1;
+}
+/* multiplicity of every row of canonical m, in the unfolded layout (one 48-canonical mask per 48-orbit, every
+ * genuine last): mult[l] = how many such states the class (m, l) contains; multfull[l] = the same weighted by the 48-orbit
+ * size of each state's mask (= states over EVERY mask of the layer). Computed from the mask alone (no f needed). */
+static void fg_gmult_of(uint32_t m, const fg_Canon *C, uint32_t mult[64], uint64_t multfull[64]) {
+    uint32_t R = fx_FULL ^ m; uint64_t pr[384]; int np = 0;
+    for (int i = 0; i < fx_nmap; i++) { uint32_t x = fx_rapply(i, R); if (x & FX_BADBIT) continue; pr[np++] = (uint64_t)(fx_FULL ^ x) << 16 | (uint64_t)i; }
+    qsort(pr, np, 8, fx_cmpu);
+    memset(mult, 0, 4 * 64); memset(multfull, 0, 8 * 64);
+    for (int a = 0; a < np; a++) {
+        if (a && (pr[a] >> 16) == (pr[a - 1] >> 16)) continue;
+        uint32_t Mi = (uint32_t)(pr[a] >> 16); int i = (int)(pr[a] & 0xffff), ns;
+        if (!fx_canon48(Mi, NULL, &ns)) continue;
+        if (fx_NG % ns) fx_die("stabiliser size");
+        for (uint64_t q = fx_lasts_of(Mi); q; q &= q - 1) {
+            int l = fx_hinv[i][__builtin_ctzll(q)], r = C->LT[l];
+            if (!((C->rep >> r) & 1)) fx_die("unfolded state outside the row set");
+            mult[r]++; multfull[r] += (uint64_t)(fx_NG / ns);
+        }
+    }
+}
+
+/* ---------------- budget levels (the shared fx_ block) + the g/t step's next-level maps and slot lists ---------------- */
+static int *fg_bnxt[33];
+static int fg_NS[33][2], *fg_SL[33][2];            /* slots of a row: parity list (default) or every budget vector (--gall) */
+static int *fg_nxm[33][2][5];                   /* level s, row parity w, class c: slot j -> slot of the child row (level s+1), -1 */
+static void fg_build_levels(void) {
+    fx_build_levels_base();
+    for (int s = 0; s <= fx_n; s++) {
+        fg_bnxt[s] = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1) * 5);
+        for (int b = 0; b < fx_nb[s]; b++) { int B = fx_blist[s][b]; for (int c = 0; c < 5; c++) fg_bnxt[s][b * 5 + c] = (s < fx_n && fx_digit(B, c) < fx_b0[c]) ? fx_bpos[s + 1][B + fx_rad[c]] : -1; }
+        int *all = fx_xmalloc(sizeof(int) * (fx_nb[s] + 1)); for (int b = 0; b < fx_nb[s]; b++) all[b] = b;
+        for (int w = 0; w < 2; w++) { if (fg_GALL) { fg_SL[s][w] = all; fg_NS[s][w] = fx_nb[s]; } else { fg_SL[s][w] = fx_plist[s][w]; fg_NS[s][w] = fx_npar[s][w]; } }
+    }
+    for (int s = 0; s < fx_n; s++) for (int w = 0; w < 2; w++) for (int c = 0; c < 5; c++) {
+        int *xm = fg_nxm[s][w][c] = fx_xmalloc(sizeof(int) * (fg_NS[s][w] + 1)), w2 = w ^ fg_codd[c];
+        for (int j = 0; j < fg_NS[s][w]; j++) {
+            int b = fg_SL[s][w][j], y = fg_bnxt[s][b * 5 + c];
+            if (y < 0) { xm[j] = -1; continue; }
+            if (fx_bodd[s + 1][y] != (fx_bodd[s][b] ^ fg_codd[c])) fx_die("parity rule of the budget lattice violated");
+            if (fg_GALL) xm[j] = y;
+            else { if (fx_bodd[s + 1][y] != w2) fx_die("child slot parity"); xm[j] = fx_ppos[s + 1][y]; }
+        }
+    }
+}
+static inline int fg_rpar(uint64_t key) { return fx_rowpar((uint32_t)(key >> 8), (int)(key & 255)); }
+static inline size_t fg_rowbytes(int k, uint64_t key) { return 8 + (size_t)fg_NS[k][fg_rpar(key)] * (fx_KIND == 't' ? FX_VB + FG_MKB : FX_VB); }
+/* records of a target layer kt: 16-byte header (key1, key2); tag = key1 & 255 < 64: a source row of layer kt+1 entered
+ * through hexagram tag; tag 64..127: t marks of row (m, tag-64) of layer kt */
+static inline int fg_src_par(uint64_t k1) {
+    uint32_t m = (uint32_t)(k1 >> 8); int e = (int)(k1 & 255), u = fx_uidx[fx_pairof[e]];
+    if (u < 0 || ((m >> u) & 1)) fx_die("source record names a pair outside the remaining set");
+    return fx_rowpar(m | (1u << u), fx_mate[e]);
+}
+static inline size_t fg_recbytes(int kt, uint64_t k1) {
+    int tag = (int)(k1 & 255);
+    if (tag < 64) return 16 + (size_t)fg_NS[kt + 1][fg_src_par(k1)] * FX_VB;
+    if (tag >= 128) fx_die("bad record tag");
+    return 16 + (size_t)fg_NS[kt][fx_rowpar((uint32_t)(k1 >> 8), tag - 64)] * FG_MKB;
+}
+
+static char fg_fscratch[512];   /* t: a --fold-build-f --keep scratch directory holding f layers 0..n */
+
+/* ---------------- runs (records sorted by (key1, key2)) ---------------- */
+typedef struct { uint64_t k1, k2, off; uint32_t len; } fg_KO;
+typedef struct { uint64_t k1; uint8_t lh; uint8_t pad[7]; } fg_Cand;
+typedef struct {
+    int t, fd; uint64_t fpos; uint8_t *buf; size_t cap, used; fg_KO *idx; size_t nidx, capidx;
+    uint64_t recs, dropped, canon_calls; uint8_t *wbuf; size_t wcap; fg_Cand *cand; size_t ccap;
+} fg_TB;
+static int fg_cmpko(const void *a, const void *b) {
+    const fg_KO *x = a, *y = b; if (x->k1 != y->k1) return x->k1 < y->k1 ? -1 : 1; return x->k2 < y->k2 ? -1 : x->k2 > y->k2;
+}
+static void fg_spill(fg_TB *T) {
+    if (!T->nidx) return;
+    qsort(T->idx, T->nidx, sizeof(fg_KO), fg_cmpko);
+    fx_Run R; memset(&R, 0, sizeof R); R.fd = T->fd; R.start = T->fpos; R.rows = T->nidx;
+    R.nsidx = (T->nidx + FX_SIDX - 1) / FX_SIDX; R.sidx = fx_xmalloc(sizeof(fx_SK) * R.nsidx);
+    size_t wl = 0; uint64_t off = T->fpos;
+    for (size_t i = 0; i < T->nidx; i++) {
+        size_t z = T->idx[i].len;
+        if (i % FX_SIDX == 0) { R.sidx[i / FX_SIDX].key = T->idx[i].k1; R.sidx[i / FX_SIDX].off = off + wl; }
+        if (i && T->idx[i].k1 == T->idx[i - 1].k1 && T->idx[i].k2 == T->idx[i - 1].k2) fx_die("repeated key inside one run");
+        if (wl + z > T->wcap) { fx_pwrite_all(T->fd, T->wbuf, wl, off); off += wl; wl = 0; }
+        if (z > T->wcap) fx_die("record larger than write buffer");
+        memcpy(T->wbuf + wl, T->buf + T->idx[i].off, z); wl += z;
+    }
+    if (wl) { fx_pwrite_all(T->fd, T->wbuf, wl, off); off += wl; }
+    R.end = off; T->fpos = off;
+    pthread_mutex_lock(&fx_runmu);
+    if (fx_nruns == fx_capruns) { fx_capruns = fx_capruns ? 2 * fx_capruns : 64; fx_runs = realloc(fx_runs, sizeof(fx_Run) * fx_capruns); if (!fx_runs) fx_die("realloc runs"); }
+    fx_runs[fx_nruns++] = R;
+    pthread_mutex_unlock(&fx_runmu);
+    T->used = 0; T->nidx = 0;
+}
+static uint8_t *fg_tb_put(fg_TB *T, size_t z, uint64_t k1, uint64_t k2) {
+    if (T->used + z > T->cap || T->nidx == T->capidx) fg_spill(T);
+    if (z > T->cap) fx_die("thread buffer smaller than one record: raise --mem-mb");
+    uint8_t *r = T->buf + T->used; memcpy(r, &k1, 8); memcpy(r + 8, &k2, 8);
+    T->idx[T->nidx].k1 = k1; T->idx[T->nidx].k2 = k2; T->idx[T->nidx].off = T->used; T->idx[T->nidx].len = (uint32_t)z; T->nidx++;
+    T->used += z; T->recs++;
+    return r + 16;
+}
+
+/* ---------------- produce ---------------- */
+static struct { int k, phase; const uint8_t *buf; fx_Grp *g; size_t ng; volatile size_t next; } fg_PJ;   /* phase 0: sources, 1: f marks */
+static fg_TB *fg_tbs;
+static int fg_cmpcand(const void *a, const void *b) { uint64_t x = ((const fg_Cand *)a)->k1, y = ((const fg_Cand *)b)->k1; return x < y ? -1 : x > y; }
+/* one canonical source mask M of layer k+1 -> one record per distinct state (m'+u', mate e') whose target m' is canonical */
+static void fg_produce_src(fg_TB *T, const fx_Grp *G) {
+    int kt = fg_PJ.k, ks = kt + 1; uint32_t M = G->c0; fg_Canon CM;
+    if (!fg_canon384_rows(M, &CM)) fx_die("source mask is not canonical");
+    if (FX_POP(M) != ks) fx_die("source mask has the wrong layer");
+    const uint8_t *prow[64]; memset(prow, 0, sizeof prow);
+    for (size_t p = G->off; p < G->end;) {
+        uint64_t key; memcpy(&key, fg_PJ.buf + p, 8); int l = (int)(key & 255);
+        if (!((CM.rep >> l) & 1)) fx_die("source row last is not a representative");
+        prow[l] = fg_PJ.buf + p + 8; p += fg_rowbytes(ks, key);
+    }
+    /* every pair q holding a possible last of M: the placed universe pairs, the anchor pair and (n < 31) the pairs
+     * outside the universe. A last in the anchor pair is the representative of genuine states whose last an
+     * anchor-moving map sends into a universe pair, so those classes are sources too. */
+    size_t nc = 0; uint16_t maps[384]; uint32_t R = fx_FULL ^ M;
+    for (int q = 0; q < 32; q++) {
+        if (fx_uidx[q] >= 0 && !((M >> fx_uidx[q]) & 1)) continue;          /* a remaining pair: no last there */
+        int nm; uint32_t mc = fg_canon384_Rq(R, q, maps, &nm); T->canon_calls++;
+        if (!nm) continue;                                             /* no map moves pair q into the universe */
+        for (int a = 0; a < nm; a++) for (int o = 0; o < 2; o++) {
+            int x = KW[2 * q + o], lh = CM.LT[x];
+            if (!prow[lh]) { if (fx_KIND == 'g') fx_die("g source row missing"); continue; }   /* t: unmarked class, not stored */
+            int xp = fx_hmap[maps[a]][x], ep = fx_mate[xp];
+            if (nc == T->ccap) fx_die("candidate buffer");
+            T->cand[nc].k1 = (uint64_t)mc << 8 | (uint64_t)ep; T->cand[nc].lh = (uint8_t)lh; nc++;
+        }
+    }
+    qsort(T->cand, nc, sizeof(fg_Cand), fg_cmpcand);
+    for (size_t i = 0; i < nc; i++) {
+        if (i && T->cand[i].k1 == T->cand[i - 1].k1) { if (T->cand[i].lh != T->cand[i - 1].lh) fx_die("one state reached through two different source rows"); T->dropped++; continue; }
+        uint64_t k1 = T->cand[i].k1; int lh = T->cand[i].lh, w = fg_src_par(k1);
+        if (w != fx_rowpar(M, lh)) fx_die("source row parity differs from its image's");
+        size_t W = (size_t)fg_NS[ks][w];
+        uint8_t *pay = fg_tb_put(T, 16 + W * FX_VB, k1, 0);
+        memcpy(pay, prow[lh], W * FX_VB);
+    }
+}
+/* one 48-canonical f mask C of layer k -> one mark record per f row with any f > 0 */
+static void fg_produce_marks(fg_TB *T, const fx_Grp *G) {
+    int k = fg_PJ.k; uint32_t C = G->c0; uint8_t LT48[64]; int ns;
+    if (!fx_canon48(C, LT48, &ns)) fx_die("f mask is not canonical");
+    unsigned fm[64]; memset(fm, 0, sizeof fm);
+    for (uint64_t q = fx_lasts_of(C); q; q &= q - 1) fm[LT48[__builtin_ctzll(q)]]++;
+    uint16_t maps[384]; int nm; uint32_t m = fg_canon384_full(C, maps, &nm); fg_Canon Cm; T->canon_calls++;
+    if (!fg_canon384_rows(m, &Cm)) fx_die("canonical form is not canonical");
+    for (size_t p = G->off; p < G->end;) {
+        uint64_t key; memcpy(&key, fg_PJ.buf + p, 8); int l = (int)(key & 255), w = fg_rpar(key), W = fx_npar[k][w];
+        const uint8_t *v = fg_PJ.buf + p + 8; p += fx_frowbytes(k, key);
+        if (LT48[l] != l || !fm[l]) fx_die("f row last is not a representative");
+        int any = 0; for (int j = 0; j < W && !any; j++) if (!fx_viszero(v + (size_t)j * FX_VB)) any = 1;
+        if (!any) continue;
+        int lh = Cm.LT[fx_hmap[maps[0]][l]];
+        if (!((Cm.rep >> lh) & 1)) fx_die("f state's class is not a row");
+        if (fx_rowpar(m, lh) != w) fx_die("f row parity differs from its class's");
+        uint8_t *pay = fg_tb_put(T, 16 + (size_t)W * FG_MKB, (uint64_t)m << 8 | (uint64_t)(64 + lh), key);
+        for (int j = 0; j < W; j++) { uint32_t c = fx_viszero(v + (size_t)j * FX_VB) ? 0 : fm[l]; memcpy(pay + 4 * j, &c, 4); }
+    }
+}
+static void *fg_produce_worker(void *arg) {
+    fg_TB *T = arg;
+    for (;;) {
+        size_t i = __atomic_fetch_add(&fg_PJ.next, 1, __ATOMIC_RELAXED);
+        if (i >= fg_PJ.ng) break;
+        if (fg_PJ.phase == 0) fg_produce_src(T, &fg_PJ.g[i]); else fg_produce_marks(T, &fg_PJ.g[i]);
+    }
+    return NULL;
+}
+static void fg_produce_from(const char *base, char kind, const fx_LayerMeta *Mp, int phase) {
+    fx_LReader R; fx_lr_open(&R, base, kind, Mp, fx_CHUNK); size_t valid; size_t gcap = 1 << 16; fx_Grp *g = fx_xmalloc(sizeof(fx_Grp) * gcap);
+    fg_PJ.phase = phase;
+    while (fx_lr_chunk(&R, &valid)) {
+        size_t ng = 0, p = 0; uint32_t cur = 0xffffffffu;
+        while (p < valid) {
+            uint64_t key; memcpy(&key, R.buf + p, 8); uint32_t m = (uint32_t)(key >> 8);
+            if (m != cur) { if (ng == gcap) { gcap *= 2; g = realloc(g, sizeof(fx_Grp) * gcap); if (!g) fx_die("realloc grp"); } if (ng && m < cur) fx_die("input layer not sorted"); g[ng].c0 = m; g[ng].off = p; ng++; cur = m; }
+            p += fx_lrow(&R, key); g[ng - 1].end = p;
+        }
+        fg_PJ.buf = R.buf; fg_PJ.g = g; fg_PJ.ng = ng; fg_PJ.next = 0;
+        pthread_t th[256];
+        for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fg_produce_worker, &fg_tbs[t])) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+    }
+    free(R.buf); free(g); if (R.fd >= 0) close(R.fd);
+}
+
+/* ---------------- merge by key ranges; rows computed per target mask ---------------- */
+typedef struct { int fd; uint64_t pos, end; uint8_t *buf; size_t cap, len, p; uint64_t k1, k2; } fg_Cur;
+static int fg_cur_fill(fg_Cur *c, int k) {
+    if (c->pos >= c->end && c->p >= c->len) return 0;
+    for (;;) {
+        if (c->p + 16 <= c->len) { uint64_t k1; memcpy(&k1, c->buf + c->p, 8); size_t z = fg_recbytes(k, k1); if (c->p + z <= c->len) { c->k1 = k1; memcpy(&c->k2, c->buf + c->p + 8, 8); return 1; } }
+        if (c->pos >= c->end) { if (c->p != c->len) fx_die("truncated run"); return 0; }
+        memmove(c->buf, c->buf + c->p, c->len - c->p); c->len -= c->p; c->p = 0;
+        size_t want = c->cap - c->len; if (want > c->end - c->pos) want = (size_t)(c->end - c->pos);
+        if (!want) fx_die("merge buffer smaller than one record");
+        fx_pread_all(c->fd, c->buf + c->len, want, c->pos); c->pos += want; c->len += want;
+    }
+}
+static inline int fg_curlt(const fg_Cur *a, const fg_Cur *b) { return a->k1 < b->k1 || (a->k1 == b->k1 && a->k2 < b->k2); }
+static struct { int k, P; uint64_t *cuts; uint64_t (*lo)[2]; size_t bufsz; uint64_t *segrows, *segbytes, *seggroups, *segadds, *segtst; fx_W256 *segtmf; volatile int next; } fg_MJ;
+static uint64_t fg_run_lower_bound(const fx_Run *R, uint64_t key, int k) {   /* offset of the first record with key1 >= key */
+    if (key == 0) return R->start;
+    size_t a = 0, b = R->nsidx;
+    while (a < b) { size_t m = (a + b) / 2; if (R->sidx[m].key < key) a = m + 1; else b = m; }
+    if (a == 0) return R->start;
+    uint64_t off = R->sidx[a - 1].off;
+    for (;;) {
+        if (off >= R->end) return R->end;
+        uint64_t kk; fx_pread_all(R->fd, &kk, 8, off);
+        if (kk >= key) return off;
+        off += fg_recbytes(k, kk);
+    }
+}
+typedef struct {
+    int k, ofd; uint8_t *gb; size_t gcap, glen; size_t *goff; uint64_t *gk1; size_t gn, gncap;
+    uint8_t *ob; size_t ocap, ol; uint64_t opos, rows, groups, adds; uint8_t *rowbuf; uint32_t *mk;
+    uint64_t *wt, tst; fx_W256 tmf;   /* t only: orbit-weighted marks per slot; states and orbit-weighted mass in solve.c's units */
+} fg_MX;
+static void fg_mx_write(fg_MX *X, const uint8_t *p, size_t z) {
+    if (X->ol + z > X->ocap) { fx_pwrite_all(X->ofd, X->ob, X->ol, X->opos); X->opos += X->ol; X->ol = 0; }
+    if (z > X->ocap) fx_die("row larger than output buffer");
+    memcpy(X->ob + X->ol, p, z); X->ol += z; X->rows++;
+}
+static int fg_MAXNS;
+static void fg_process_group(fg_MX *X, uint32_t m) {
+    int k = X->k; fg_Canon C; X->groups++;
+    if (!fg_canon384_rows(m, &C)) fx_die("target mask is not canonical");
+    if (FX_POP(m) != k) fx_die("target mask has the wrong layer");
+    uint32_t R = fx_FULL ^ m; uint64_t E = fg_hex_of(R), seen = 0, marked = 0;
+    const uint8_t *src[64]; int srcw[64]; memset(src, 0, sizeof src);
+    uint32_t *mk = X->mk;
+    for (size_t r = 0; r < X->gn; r++) {
+        uint64_t k1 = X->gk1[r]; int tag = (int)(k1 & 255); const uint8_t *pay = X->gb + X->goff[r] + 16;
+        if (tag < 64) {
+            if (!((E >> tag) & 1)) fx_die("source record entering through a placed or foreign hexagram");
+            if ((seen >> tag) & 1) fx_die("repeated source record");
+            seen |= 1ULL << tag; src[tag] = pay; srcw[tag] = fg_src_par(k1);
+        } else {
+            int l = tag - 64, w = fx_rowpar(m, l), W = fg_NS[k][w];
+            if (!((C.rep >> l) & 1)) fx_die("mark record for a last that is not a row");
+            if (!((marked >> l) & 1)) { memset(mk + (size_t)l * fg_MAXNS, 0, sizeof(uint32_t) * W); memset(X->wt + (size_t)l * fg_MAXNS, 0, sizeof(uint64_t) * W); marked |= 1ULL << l; }
+            /* the record's second key word is the f key (C << 8 | l_f) of the 48-canonical f mask C it came from; solve.c
+             * weights each 48-canonical entry by the 48-orbit size of its mask (NG / |stab C|), as gmult_of does for g */
+            uint64_t fk; memcpy(&fk, X->gb + X->goff[r] + 8, 8); int fns; uint32_t cmax = 0;
+            if (!fx_canon48((uint32_t)(fk >> 8), NULL, &fns) || !fns || fx_NG % fns) fx_die("t mark record from a non-canonical f mask");
+            for (int j = 0; j < W; j++) { uint32_t c; memcpy(&c, pay + 4 * j, 4); mk[(size_t)l * fg_MAXNS + j] += c; X->wt[(size_t)l * fg_MAXNS + j] += (uint64_t)c * (uint64_t)(fx_NG / fns); if (c > cmax) cmax = c; }
+            X->tst += cmax;   /* the f row (C, l_f) stands for cmax = fm[l_f] unfolded states, each with an f > 0 slot */
+        }
+    }
+    if (fx_KIND == 'g' && seen != E) { fprintf(stderr, "FOLDGT target mask 0x%x layer %d: expected entering hexagrams %016llx, received %016llx\n", m, k, (unsigned long long)E, (unsigned long long)seen); fx_die("target mask did not receive every source record (2 per remaining pair)"); }
+    if (fx_KIND == 't' && !marked) return;                     /* no f > 0 state in any class of this mask */
+    uint64_t rowset = (fx_KIND == 'g') ? C.rep : marked;
+    for (uint64_t q = rowset; q; q &= q - 1) {
+        int l = __builtin_ctzll(q), w = fx_rowpar(m, l), W = fg_NS[k][w];
+        uint64_t key = (uint64_t)m << 8 | (uint64_t)l; uint8_t *row = X->rowbuf; memcpy(row, &key, 8);
+        uint8_t *vals = row + 8; memset(vals, 0, (size_t)W * FX_VB);
+        const uint32_t *ml = mk + (size_t)l * fg_MAXNS;
+        if (fx_KIND == 't') for (int j = 0; j < W; j++) { if (!ml[j]) continue; if (ml[j] > 65535) fx_die("t mark above 65535"); vals[(size_t)j * FX_VB] = 1; }
+        for (uint64_t qe = E; qe; qe &= qe - 1) {
+            int e = __builtin_ctzll(qe), c = fx_cls_of[FX_POP(l ^ e)];
+            if (c < 0) continue;
+            if (!src[e]) { if (fx_KIND == 'g') fx_die("missing source"); }
+            else if (srcw[e] != (w ^ fg_codd[c])) fx_die("child row parity differs from the class rule");
+            const int *xm = fg_nxm[k][w][c];
+            for (int j = 0; j < W; j++) {
+                int y = xm[j]; if (y < 0) continue;
+                if (fx_KIND == 't') {
+                    if (!ml[j]) continue;
+                    if (!src[e] || fx_viszero(src[e] + (size_t)y * FX_VB)) fx_die("t child of a marked state is not marked");
+                }
+                fx_vadd(vals + (size_t)j * FX_VB, src[e] + (size_t)y * FX_VB); X->adds++;
+            }
+        }
+        size_t z = 8 + (size_t)W * FX_VB;
+        if (fx_KIND == 't') {
+            const uint64_t *wl = X->wt + (size_t)l * fg_MAXNS;
+            for (int j = 0; j < W; j++) { if (!ml[j] != !wl[j]) fx_die("t orbit weight and mark disagree"); if (ml[j]) fx_acc_add_mul(&X->tmf, vals + (size_t)j * FX_VB, wl[j]); }
+            memcpy(row + z, ml, (size_t)W * FG_MKB); z += (size_t)W * FG_MKB;
+        }
+        fg_mx_write(X, row, z);
+    }
+}
+static void fg_merge_range(int r) {
+    int k = fg_MJ.k; char p[600]; fx_seg_path(fx_scratch, fx_KIND, k, r, p, sizeof p);
+    fg_MX X; memset(&X, 0, sizeof X); X.k = k;
+    X.ofd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0644); if (X.ofd < 0) fx_die("seg create");
+    fg_Cur *cs = fx_xcalloc(fx_nruns, sizeof(fg_Cur)); int *heap = fx_xmalloc(sizeof(int) * (fx_nruns + 1)); int hn = 0;
+    for (int i = 0; i < fx_nruns; i++) {
+        fg_Cur *c = &cs[i]; c->fd = fx_runs[i].fd; c->pos = fg_MJ.lo[(size_t)r * fx_nruns + i][0]; c->end = fg_MJ.lo[(size_t)r * fx_nruns + i][1];
+        c->cap = fg_MJ.bufsz; c->buf = NULL; c->len = c->p = 0;
+        if (c->pos >= c->end) continue;
+        c->buf = fx_xmalloc(c->cap);
+        if (!fg_cur_fill(c, k)) continue;
+        int j = hn++; heap[j] = i;
+        while (j > 0) { int pp = (j - 1) / 2; if (!fg_curlt(&cs[heap[j]], &cs[heap[pp]])) break; int t = heap[pp]; heap[pp] = heap[j]; heap[j] = t; j = pp; }
+    }
+    X.ocap = fg_MJ.bufsz < (8u << 20) ? (8u << 20) : fg_MJ.bufsz; X.ob = fx_xmalloc(X.ocap);
+    X.rowbuf = fx_xmalloc(8 + (size_t)fg_MAXNS * (FX_VB + FG_MKB)); X.mk = fx_xmalloc(sizeof(uint32_t) * 64 * (size_t)fg_MAXNS); X.wt = fx_xmalloc(sizeof(uint64_t) * 64 * (size_t)fg_MAXNS);
+    X.gcap = 1 << 20; X.gb = fx_xmalloc(X.gcap); X.gncap = 256; X.goff = fx_xmalloc(sizeof(size_t) * X.gncap); X.gk1 = fx_xmalloc(8 * X.gncap);
+    uint64_t pk1 = 0, pk2 = 0; int have = 0; uint32_t gm_ = 0;
+    while (hn) {
+        int i = heap[0]; fg_Cur *c = &cs[i]; size_t z = fg_recbytes(k, c->k1);
+        if (have && (c->k1 < pk1 || (c->k1 == pk1 && c->k2 <= pk2))) fx_die("repeated or unordered key across runs");
+        uint32_t m = (uint32_t)(c->k1 >> 8);
+        if (have && m != gm_) { fg_process_group(&X, gm_); X.gn = 0; X.glen = 0; }
+        gm_ = m; pk1 = c->k1; pk2 = c->k2; have = 1;
+        if (X.glen + z > X.gcap) { while (X.glen + z > X.gcap) X.gcap *= 2; X.gb = realloc(X.gb, X.gcap); if (!X.gb) fx_die("realloc group"); }
+        if (X.gn == X.gncap) { X.gncap *= 2; X.goff = realloc(X.goff, sizeof(size_t) * X.gncap); X.gk1 = realloc(X.gk1, 8 * X.gncap); if (!X.goff || !X.gk1) fx_die("realloc group idx"); }
+        memcpy(X.gb + X.glen, c->buf + c->p, z); X.goff[X.gn] = X.glen; X.gk1[X.gn] = c->k1; X.gn++; X.glen += z; c->p += z;
+        if (!fg_cur_fill(c, k)) { heap[0] = heap[--hn]; }
+        int j = 0;
+        for (;;) { int a = 2 * j + 1, b = a + 1, s = j; if (a < hn && fg_curlt(&cs[heap[a]], &cs[heap[s]])) s = a; if (b < hn && fg_curlt(&cs[heap[b]], &cs[heap[s]])) s = b; if (s == j) break; int t = heap[s]; heap[s] = heap[j]; heap[j] = t; j = s; }
+    }
+    if (have) fg_process_group(&X, gm_);
+    if (X.ol) { fx_pwrite_all(X.ofd, X.ob, X.ol, X.opos); X.opos += X.ol; }
+    if (close(X.ofd)) fx_die("seg close");
+    fg_MJ.segrows[r] = X.rows; fg_MJ.segbytes[r] = X.opos; fg_MJ.seggroups[r] = X.groups; fg_MJ.segadds[r] = X.adds; fg_MJ.segtst[r] = X.tst; fg_MJ.segtmf[r] = X.tmf;
+    for (int i = 0; i < fx_nruns; i++) free(cs[i].buf);
+    free(cs); free(heap); free(X.ob); free(X.rowbuf); free(X.mk); free(X.wt); free(X.gb); free(X.goff); free(X.gk1);
+}
+static void *fg_merge_worker(void *a) { (void)a; for (;;) { int r = __atomic_fetch_add(&fg_MJ.next, 1, __ATOMIC_RELAXED); if (r >= fg_MJ.P) break; fg_merge_range(r); } return NULL; }
+
+static FILE *fg_MAN2;
+typedef struct { double tp, tm; uint64_t recs, dropped, canon_calls, groups, adds, tst; fx_W256 tmf; int nruns; } fg_PStat;
+static void fg_produce_and_merge(int k, const fx_LayerMeta *Msrc, const fx_LayerMeta *Mf, fx_LayerMeta *Mo, fg_PStat *ps) {
+    double t0 = fx_now();
+    char d[600]; fx_rm_layer(k); fx_layer_dir(fx_scratch, fx_KIND, k, d, sizeof d); fx_mkdir_p(d);
+    if (fx_MEM <= fx_CHUNK) fx_die("--mem-mb must exceed --chunk-mb");
+    size_t per = (fx_MEM - fx_CHUNK) / fx_NT;
+    fg_tbs = fx_xcalloc(fx_NT, sizeof(fg_TB));
+    for (int t = 0; t < fx_NT; t++) {
+        fg_TB *T = &fg_tbs[t]; T->t = t; T->cap = per * 7 / 8; T->buf = fx_xmalloc(T->cap);
+        T->capidx = (per / 8) / sizeof(fg_KO); if (T->capidx < 1) T->capidx = 1; T->idx = fx_xmalloc(sizeof(fg_KO) * T->capidx);
+        T->wcap = (size_t)8 << 20; if (T->wcap < 16 + (size_t)fg_MAXNS * FX_VB) T->wcap = 16 + (size_t)fg_MAXNS * FX_VB; T->wbuf = fx_xmalloc(T->wcap);
+        T->ccap = (size_t)33 * 384 * 2; T->cand = fx_xmalloc(sizeof(fg_Cand) * T->ccap);
+        char p[700]; snprintf(p, sizeof p, "%s/run_t%03d.bin", d, t);
+        T->fd = open(p, O_RDWR | O_CREAT | O_TRUNC, 0644); if (T->fd < 0) fx_die("run create");
+    }
+    fx_nruns = 0; fg_PJ.k = k;
+    if (Msrc) fg_produce_from(fx_scratch, fx_KIND, Msrc, 0);
+    if (Mf) fg_produce_from(fg_fscratch, 'f', Mf, 1);
+    memset(ps, 0, sizeof *ps);
+    for (int t = 0; t < fx_NT; t++) { fg_spill(&fg_tbs[t]); ps->recs += fg_tbs[t].recs; ps->dropped += fg_tbs[t].dropped; ps->canon_calls += fg_tbs[t].canon_calls; free(fg_tbs[t].buf); free(fg_tbs[t].idx); free(fg_tbs[t].wbuf); free(fg_tbs[t].cand); }
+    ps->tp = fx_now() - t0; t0 = fx_now(); ps->nruns = fx_nruns;
+    size_t ns = 0; for (int i = 0; i < fx_nruns; i++) ns += fx_runs[i].nsidx;
+    uint64_t *samp = fx_xmalloc(sizeof(uint64_t) * (ns + 1)); ns = 0;
+    for (int i = 0; i < fx_nruns; i++) for (size_t j = 0; j < fx_runs[i].nsidx; j++) samp[ns++] = fx_runs[i].sidx[j].key >> 8 << 8;
+    qsort(samp, ns, sizeof(uint64_t), fx_cmpu);
+    int P = fx_NT; fg_MJ.cuts = fx_xmalloc(sizeof(uint64_t) * (P + 1)); int np = 0; fg_MJ.cuts[np++] = 0;
+    for (int r = 1; r < P; r++) { uint64_t c = ns ? samp[(size_t)((double)r / P * ns)] : 0; if (c > fg_MJ.cuts[np - 1]) fg_MJ.cuts[np++] = c; }
+    fg_MJ.cuts[np] = UINT64_MAX; P = np; free(samp);
+    fg_MJ.k = k; fg_MJ.P = P; fg_MJ.lo = fx_xmalloc(sizeof(uint64_t) * 2 * (size_t)P * (fx_nruns ? fx_nruns : 1));
+    for (int i = 0; i < fx_nruns; i++) {
+        uint64_t prevoff = fx_runs[i].start;
+        for (int r = 0; r < P; r++) {
+            uint64_t e = (r + 1 < P) ? fg_run_lower_bound(&fx_runs[i], fg_MJ.cuts[r + 1], k) : fx_runs[i].end;
+            fg_MJ.lo[(size_t)r * fx_nruns + i][0] = prevoff; fg_MJ.lo[(size_t)r * fx_nruns + i][1] = e; prevoff = e;
+        }
+    }
+    size_t maxrec = 16 + (size_t)fg_MAXNS * FX_VB;
+    size_t bs = fx_nruns ? (fx_MEM / ((size_t)P * fx_nruns + P)) : maxrec; if (bs > (4u << 20)) bs = 4u << 20;
+    if (bs < 2 * maxrec) bs = 2 * maxrec;
+    fg_MJ.bufsz = bs; fg_MJ.segrows = fx_xcalloc(P, 8); fg_MJ.segbytes = fx_xcalloc(P, 8); fg_MJ.seggroups = fx_xcalloc(P, 8); fg_MJ.segadds = fx_xcalloc(P, 8); fg_MJ.segtst = fx_xcalloc(P, 8); fg_MJ.segtmf = fx_xcalloc(P, sizeof(fx_W256)); fg_MJ.next = 0;
+    { pthread_t th[256];
+      for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fg_merge_worker, NULL)) fx_die("pthread");
+      for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL); }
+    Mo->k = k; Mo->nseg = P; Mo->rows = 0; Mo->bytes = 0;
+    for (int r = 0; r < P; r++) { Mo->rows += fg_MJ.segrows[r]; Mo->bytes += fg_MJ.segbytes[r]; ps->groups += fg_MJ.seggroups[r]; ps->adds += fg_MJ.segadds[r]; ps->tst += fg_MJ.segtst[r]; fx_acc_add(&ps->tmf, &fg_MJ.segtmf[r]); }
+    for (int t = 0; t < fx_NT; t++) { close(fg_tbs[t].fd); char p[700]; snprintf(p, sizeof p, "%s/run_t%03d.bin", d, t); unlink(p); }
+    for (int i = 0; i < fx_nruns; i++) free(fx_runs[i].sidx);
+    free(fg_tbs); free(fg_MJ.cuts); free(fg_MJ.lo); free(fg_MJ.segrows); free(fg_MJ.segbytes); free(fg_MJ.seggroups); free(fg_MJ.segadds); free(fg_MJ.segtst); free(fg_MJ.segtmf);
+    ps->tm = fx_now() - t0;
+    if ((size_t)P * fx_nruns * bs > fx_MEM) fx_logf("NOTE layer %d: merge read buffers %.1f MB exceed --mem-mb (runs %d x ranges %d x %zu B floor)\n", k, (double)P * fx_nruns * bs / 1048576.0, fx_nruns, P, bs);
+}
+/* g layer n, written directly: g = 1 on the full budget (on a reachable-parity slot unless --gall) */
+static void fg_write_g_layer_n(fx_LayerMeta *Mo) {
+    char d[600]; fx_rm_layer(fx_n); fx_layer_dir(fx_scratch, 'g', fx_n, d, sizeof d); fx_mkdir_p(d);
+    char p[600]; fx_seg_path(fx_scratch, 'g', fx_n, 0, p, sizeof p); FILE *f = fopen(p, "wb"); if (!f) fx_die("layer n");
+    fg_Canon C; if (!fg_canon384_rows(fx_FULL, &C)) fx_die("full mask is not canonical");
+    if (fx_nb[fx_n] != 1 || fx_blist[fx_n][0] != fx_RR - 1) fx_die("layer n budget shape");
+    uint64_t rows = 0, bytes = 0;
+    for (uint64_t q = C.rep; q; q &= q - 1) {
+        int l = __builtin_ctzll(q), w = fx_rowpar(fx_FULL, l), W = fg_NS[fx_n][w]; uint64_t key = (uint64_t)fx_FULL << 8 | (uint64_t)l;
+        uint8_t v[FX_VB]; memset(v, 0, FX_VB); v[0] = 1;
+        if (fwrite(&key, 8, 1, f) != 1) fx_die("layer n write");
+        for (int j = 0; j < W; j++) if (fwrite(v, FX_VB, 1, f) != 1) fx_die("layer n write");
+        rows++; bytes += 8 + (uint64_t)W * FX_VB;
+    }
+    if (fclose(f)) fx_die("layer n close");
+    Mo->k = fx_n; Mo->nseg = 1; Mo->rows = rows; Mo->bytes = bytes;
+}
+/* canonical masks of layer k, by direct enumeration of all masks (independent of the push rule) */
+static struct { int k; volatile uint64_t next; uint64_t *cnt; } fg_CJ;
+static void *fg_count_worker(void *arg) {
+    int t = (int)(intptr_t)arg; uint64_t total = (uint64_t)1 << fx_n, blk = 1 << 20, c = 0; fg_Canon C;
+    for (;;) {
+        uint64_t a = __atomic_fetch_add(&fg_CJ.next, blk, __ATOMIC_RELAXED); if (a >= total) break;
+        uint64_t b = a + blk < total ? a + blk : total;
+        for (uint64_t m = a; m < b; m++) if (FX_POP((uint32_t)m) == fg_CJ.k && fg_canon384_rows((uint32_t)m, &C)) c++;
+    }
+    fg_CJ.cnt[t] = c; return NULL;
+}
+static uint64_t fg_count_canon(int k) {
+    fg_CJ.k = k; fg_CJ.next = 0; fg_CJ.cnt = fx_xcalloc(fx_NT, 8); pthread_t th[256];
+    for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fg_count_worker, (void *)(intptr_t)t)) fx_die("pthread");
+    uint64_t s = 0; for (int t = 0; t < fx_NT; t++) { pthread_join(th[t], NULL); s += fg_CJ.cnt[t]; }
+    free(fg_CJ.cnt); return s;
+}
+
+/* ---------------- digest (KCD1) and layer statistics ---------------- */
+static fx_KB *fg_kb, *fg_kb2;                 /* kb: g on reachable-parity slots, or t ; kb2: g on every slot (--gall) */
+typedef struct { uint64_t ent_f, ent_u, rows, masks, zrows, states, states_nz, ent_f2, ent_u2, states_nz2; fx_W256 sumv, mass, massfull, sumv2, mass2, massfull2; } fg_DStat;
+static struct { int k; const uint8_t *buf; size_t *rowoff; size_t nrow; fg_DStat *st; FILE *dump, *dump2; } fg_DJ;
+static inline void fg_mkrec(uint8_t *rec, uint32_t m, int l, int rid, unsigned mult, const uint8_t *v) {
+    rec[0] = m; rec[1] = m >> 8; rec[2] = m >> 16; rec[3] = m >> 24; rec[4] = (uint8_t)l; rec[5] = rid & 255; rec[6] = rid >> 8;
+    rec[7] = mult & 255; rec[8] = mult >> 8; memcpy(rec + 9, v, 24);
+}
+/* one row -> its KCD1 records (main and, for --gall, all-slot), statistics; checks the row */
+static void fg_digest_row(fg_DStat *S, int k, const uint8_t *row, uint32_t m, const fg_Canon *C, const uint32_t *mult, const uint64_t *multfull,
+                       uint8_t *recs, size_t *nrec, uint8_t *recs2, size_t *nrec2) {
+    uint64_t key; memcpy(&key, row, 8); int l = (int)(key & 255);
+    if (!((C->rep >> l) & 1)) fx_die("stored last is not a representative row");
+    int w = fx_rowpar(m, l), W = fg_NS[k][w]; const uint8_t *v = row + 8; const uint8_t *mkp = row + 8 + (size_t)W * FX_VB;
+    *nrec = *nrec2 = 0; S->rows++;
+    if (fx_KIND == 'g') {
+        unsigned fm = mult[l]; if (!fm || fm > 65535) fx_die("g row multiplicity out of range");
+        int nz = 0, nz2 = 0; S->states += fm;
+        for (int j = 0; j < W; j++, v += FX_VB) {
+            if (fx_viszero(v)) continue;
+            int b = fg_SL[k][w][j], rid = fx_blist[k][b];
+            if (fx_bodd[k][b] == w) {
+                nz++; fg_mkrec(recs + 33 * (*nrec)++, m, l, rid, fm, v);
+                fx_acc_add_mul(&S->sumv, v, 1); fx_acc_add_mul(&S->mass, v, fm); fx_acc_add_mul(&S->massfull, v, multfull[l]); S->ent_u += fm;
+            } else if (!fg_GALL) fx_die("value on a slot of the wrong parity");
+            if (fg_GALL) { nz2++; fg_mkrec(recs2 + 33 * (*nrec2)++, m, l, rid, fm, v); fx_acc_add_mul(&S->sumv2, v, 1); fx_acc_add_mul(&S->mass2, v, fm); fx_acc_add_mul(&S->massfull2, v, multfull[l]); S->ent_u2 += fm; }
+        }
+        S->ent_f += *nrec; S->ent_f2 += *nrec2;
+        if (!nz) S->zrows++;
+        if (nz) S->states_nz += fm;
+        if (nz2) S->states_nz2 += fm;
+    } else {
+        int nm = 0;
+        for (int j = 0; j < W; j++, v += FX_VB) {
+            uint32_t mk; memcpy(&mk, mkp + 4 * j, 4);
+            if (!mk) { if (!fx_viszero(v)) fx_die("t value on an unmarked slot"); continue; }
+            if (fx_viszero(v)) fx_die("marked slot with t = 0");
+            if (mk > 65535) fx_die("t mark above 65535");
+            int b = fg_SL[k][w][j]; nm++;
+            fg_mkrec(recs + 33 * (*nrec)++, m, l, fx_blist[k][b], mk, v);
+            fx_acc_add_mul(&S->sumv, v, 1); fx_acc_add_mul(&S->mass, v, mk); S->ent_u += mk; S->states += mk;
+        }
+        if (!nm) fx_die("stored t row without a mark");
+        S->ent_f += *nrec;
+    }
+}
+static void *fg_digest_worker(void *arg) {
+    int t = (int)(intptr_t)arg; fg_DStat *S = &fg_DJ.st[t]; int k = fg_DJ.k; uint32_t cm = 0xffffffffu; fg_Canon C;
+    uint32_t mult[64]; uint64_t multfull[64]; uint8_t *recs = fx_xmalloc(33 * (size_t)(fg_MAXNS + 1)), *recs2 = fx_xmalloc(33 * (size_t)(fg_MAXNS + 1));
+    for (size_t r = 0; r < fg_DJ.nrow; r++) {
+        const uint8_t *row = fg_DJ.buf + fg_DJ.rowoff[r]; uint64_t key; memcpy(&key, row, 8);
+        uint32_t m = (uint32_t)(key >> 8); int j = (int)(m % FX_NBUCKET);
+        if (j % fx_NT != t) continue;
+        if (m != cm) {
+            if (!fg_canon384_rows(m, &C)) fx_die("stored mask is not canonical");
+            if (FX_POP(m) != k) fx_die("stored mask has the wrong layer");
+            if (fx_KIND == 'g') fg_gmult_of(m, &C, mult, multfull);
+            cm = m; S->masks++;
+        }
+        size_t nr, nr2; fg_digest_row(S, k, row, m, &C, mult, multfull, recs, &nr, recs2, &nr2);
+        if (nr) { fx_sha_upd(&fg_kb->b[j], recs, 33 * nr); fg_kb->cnt[j] += nr; }
+        if (nr2) { fx_sha_upd(&fg_kb2->b[j], recs2, 33 * nr2); fg_kb2->cnt[j] += nr2; }
+    }
+    free(recs); free(recs2); return NULL;
+}
+static void fg_dump_chunk(int k) {   /* sequential, small n only */
+    uint32_t cm = 0xffffffffu; fg_Canon C; uint32_t mult[64]; uint64_t multfull[64]; fg_DStat junk; memset(&junk, 0, sizeof junk);
+    uint8_t *recs = fx_xmalloc(33 * (size_t)(fg_MAXNS + 1)), *recs2 = fx_xmalloc(33 * (size_t)(fg_MAXNS + 1));
+    for (size_t r = 0; r < fg_DJ.nrow; r++) {
+        const uint8_t *row = fg_DJ.buf + fg_DJ.rowoff[r]; uint64_t key; memcpy(&key, row, 8); uint32_t m = (uint32_t)(key >> 8);
+        if (m != cm) { fg_canon384_rows(m, &C); if (fx_KIND == 'g') fg_gmult_of(m, &C, mult, multfull); cm = m; }
+        size_t nr, nr2; fg_digest_row(&junk, k, row, m, &C, mult, multfull, recs, &nr, recs2, &nr2);
+        if (nr && fwrite(recs, 33, nr, fg_DJ.dump) != nr) fx_die("dump write");
+        if (fg_DJ.dump2 && nr2 && fwrite(recs2, 33, nr2, fg_DJ.dump2) != nr2) fx_die("dump write");
+    }
+    free(recs); free(recs2);
+}
+static void fg_digest_layer(int k, const fx_LayerMeta *M, fg_DStat *tot, double *td) {
+    double t0 = fx_now();
+    fg_kb = fx_xmalloc(sizeof(fx_KB)); fg_kb2 = fx_xmalloc(sizeof(fx_KB)); fx_kb_init(fg_kb, fx_KIND, k); fx_kb_init(fg_kb2, fx_KIND, k);
+    fg_DJ.dump = fg_DJ.dump2 = NULL;
+    if (fx_DUMP) {
+        char p[700]; snprintf(p, sizeof p, "%s/%c_%02d.kcd", fx_outdir, fx_KIND, k); fg_DJ.dump = fopen(p, "wb"); if (!fg_DJ.dump) fx_die("dump open");
+        if (fg_GALL) { snprintf(p, sizeof p, "%s/gall/%c_%02d.kcd", fx_outdir, fx_KIND, k); fg_DJ.dump2 = fopen(p, "wb"); if (!fg_DJ.dump2) fx_die("dump open"); }
+    }
+    fg_DStat *st = fx_xcalloc(fx_NT, sizeof(fg_DStat)); fg_DJ.st = st; fg_DJ.k = k;
+    fx_LReader R; fx_lr_open(&R, fx_scratch, fx_KIND, M, fx_CHUNK); size_t valid; size_t rcap = 1 << 16; size_t *ro = fx_xmalloc(sizeof(size_t) * rcap);
+    uint64_t prev = 0; int have = 0;
+    while (fx_lr_chunk(&R, &valid)) {
+        size_t nr = 0, p = 0;
+        while (p < valid) {
+            uint64_t key; memcpy(&key, R.buf + p, 8);
+            if (have && key <= prev) fx_die("stored layer keys not strictly ascending");
+            prev = key; have = 1;
+            if (nr == rcap) { rcap *= 2; ro = realloc(ro, sizeof(size_t) * rcap); if (!ro) fx_die("realloc"); }
+            ro[nr++] = p; p += fg_rowbytes(k, key);
+        }
+        fg_DJ.buf = R.buf; fg_DJ.rowoff = ro; fg_DJ.nrow = nr;
+        pthread_t th[256];
+        for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fg_digest_worker, (void *)(intptr_t)t)) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+        if (fg_DJ.dump) fg_dump_chunk(k);
+    }
+    free(R.buf); free(ro); if (R.fd >= 0) close(R.fd);
+    if (fg_DJ.dump && fclose(fg_DJ.dump)) fx_die("dump close");
+    if (fg_DJ.dump2 && fclose(fg_DJ.dump2)) fx_die("dump close");
+    memset(tot, 0, sizeof *tot);
+    for (int t = 0; t < fx_NT; t++) {
+        fg_DStat *s = &st[t];
+        tot->ent_f += s->ent_f; tot->ent_u += s->ent_u; tot->rows += s->rows; tot->masks += s->masks; tot->zrows += s->zrows; tot->states += s->states;
+        tot->states_nz += s->states_nz; tot->ent_f2 += s->ent_f2; tot->ent_u2 += s->ent_u2; tot->states_nz2 += s->states_nz2;
+        fx_acc_add(&tot->sumv, &s->sumv); fx_acc_add(&tot->mass, &s->mass); fx_acc_add(&tot->massfull, &s->massfull);
+        fx_acc_add(&tot->sumv2, &s->sumv2); fx_acc_add(&tot->mass2, &s->mass2); fx_acc_add(&tot->massfull2, &s->massfull2);
+    }
+    free(st);
+    if (tot->rows != M->rows) fx_die("digest row count differs from the merge row count");
+    fx_kb_close(fg_kb, fx_MAN, fx_KIND, k, tot->ent_f, &tot->sumv);
+    if (fg_GALL) fx_kb_close(fg_kb2, fg_MAN2, fx_KIND, k, tot->ent_f2, &tot->sumv2);
+    free(fg_kb); free(fg_kb2);
+    *td = fx_now() - t0;
+}
+
+static void fg_log_layer(int k, const fg_DStat *st, const fx_LayerMeta *Mo, const fg_PStat *ps, double td, double T0) {
+    char ms[100], mf[100], sv[100]; fx_w256_dec(&st->mass, ms); fx_w256_dec(&st->massfull, mf); fx_w256_dec(&st->sumv, sv);
+    fx_logf("FOLDGT %c layer k=%d: masks=%lu rows=%lu zero_rows=%lu entries_folded=%lu states=%lu states_nonzero=%lu entries_unfolded=%lu value_sum=%s mass_unfolded=%s mass_full=%s",
+          fx_KIND, k, (unsigned long)st->masks, (unsigned long)st->rows, (unsigned long)st->zrows, (unsigned long)st->ent_f, (unsigned long)st->states,
+          (unsigned long)st->states_nz, (unsigned long)st->ent_u, sv, ms, mf);
+    if (fg_GALL) { char m2[100], f2[100]; fx_w256_dec(&st->mass2, m2); fx_w256_dec(&st->massfull2, f2);
+        fx_logf(" ALL: entries_folded=%lu states_nonzero=%lu entries_unfolded=%lu mass_unfolded=%s mass_full=%s", (unsigned long)st->ent_f2, (unsigned long)st->states_nz2, (unsigned long)st->ent_u2, m2, f2); }
+    if (fx_KIND == 't') { char tm[100]; fx_w256_dec(&ps->tmf, tm);   /* solve.c's [kc-t] units: states with an f > 0 slot, sum of 48-orbit x t */
+        fx_logf(" T48: states=%lu mass_orbit=%s", (unsigned long)ps->tst, tm); }
+    fx_logf(" bytes=%lu runs=%d segs=%d records=%lu dup_dropped=%lu canon_calls=%lu groups=%lu adds=%lu produce=%.2fs merge=%.2fs digest=%.2fs layer_total=%.2fs rss_peak=%.2fGB elapsed=%.1fs\n",
+          (unsigned long)Mo->bytes, ps->nruns, Mo->nseg, (unsigned long)ps->recs, (unsigned long)ps->dropped, (unsigned long)ps->canon_calls, (unsigned long)ps->groups,
+          (unsigned long)ps->adds, ps->tp, ps->tm, td, ps->tp + ps->tm + td, fx_rss_peak_gb(), fx_now() - T0);
+}
+int fg_main(int argc, char **argv) {
+    fx_tag = "FOLDGT"; fx_errsfx = 1;
+    int to = 0, haveb = 0, resume = 0, nocount = 0; double budget = 0, reserve_gb = 0, memmb = 1024, chunkmb = 0;
+    fx_scratch[0] = fx_outdir[0] = fg_fscratch[0] = 0; fx_n = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--kind") && i + 1 < argc) fx_KIND = argv[++i][0];
+        else if (!strcmp(argv[i], "--pl") && i + 1 < argc) { char *s = argv[++i]; while (*s) { if (fx_n >= 31) fx_die("too many pairs"); fx_pl[fx_n++] = (int)strtol(s, &s, 10); if (*s == ',') s++; } }
+        else if (!strcmp(argv[i], "--b0") && i + 1 < argc) { char *s = argv[++i]; for (int c = 0; c < 5; c++) { fx_b0[c] = (int)strtol(s, &s, 10); if (*s == ',') s++; } haveb = 1; }
+        else if (!strcmp(argv[i], "--scratch") && i + 1 < argc) snprintf(fx_scratch, sizeof fx_scratch, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--f-scratch") && i + 1 < argc) snprintf(fg_fscratch, sizeof fg_fscratch, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--out") && i + 1 < argc) snprintf(fx_outdir, sizeof fx_outdir, "%s", argv[++i]);
+        else if (!strcmp(argv[i], "--to") && i + 1 < argc) to = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--threads") && i + 1 < argc) fx_NT = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--mem-mb") && i + 1 < argc) memmb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--chunk-mb") && i + 1 < argc) chunkmb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--budget-s") && i + 1 < argc) budget = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--reserve-gb") && i + 1 < argc) reserve_gb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--gall")) fg_GALL = 1;
+        else if (!strcmp(argv[i], "--no-count")) nocount = 1;
+        else if (!strcmp(argv[i], "--dump")) fx_DUMP = 1;
+        else if (!strcmp(argv[i], "--keep")) fx_KEEP = 1;
+        else if (!strcmp(argv[i], "--resume")) resume = 1;
+        else { fprintf(stderr, "unknown argument %s\n", argv[i]); return 2; }
+    }
+    if (!fx_n || !haveb || !fx_scratch[0] || !fx_outdir[0] || fx_NT < 1 || fx_NT > 256 || (fx_KIND != 'g' && fx_KIND != 't') || (fx_KIND == 't' && (!fg_fscratch[0] || fg_GALL))) {
+        /* the usage text keeps the former program name, so that the output is byte-identical to the stand-alone program's */
+        fprintf(stderr, "usage: foldgt --kind g|t --pl P1,..,Pn --b0 a,b,c,d,e --scratch DIR --out OUTDIR [--f-scratch FDIR (t)] [--gall (g)] [--to K] [--threads T] [--mem-mb M] [--chunk-mb C] [--dump] [--keep] [--resume] [--budget-s S] [--reserve-gb G] [--no-count]\n");
+        return 2;
+    }
+    if (to < 0 || to > fx_n) to = 0;
+    fx_MEM = (size_t)(memmb * 1048576.0); fx_CHUNK = chunkmb > 0 ? (size_t)(chunkmb * 1048576.0) : fx_MEM / 8;
+    if (fx_CHUNK < 4096) fx_CHUNK = 4096;
+    { fx_SHA s; uint8_t d[32]; char hx[65]; fx_sha_init(&s); fx_sha_upd(&s, "abc", 3); fx_sha_fin(&s, d); fx_hex32(d, hx);
+      if (strcmp(hx, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) fx_die("sha256 self-test"); }
+    fx_setup_universe();
+    double T0 = fx_now();
+    fg_build_group(); fg_build_levels();
+    fg_MAXNS = 1; for (int s = 0; s <= fx_n; s++) if (fx_nb[s] > fg_MAXNS) fg_MAXNS = fx_nb[s];
+    fx_mkdir_p(fx_scratch); fx_mkdir_p(fx_outdir);
+    if (fx_DUMP && fg_GALL) { char p[700]; snprintf(p, sizeof p, "%s/gall", fx_outdir); fx_mkdir_p(p); }
+    char p[700], p2[700]; snprintf(p, sizeof p, "%s/foldgt_%c_log.txt", fx_outdir, fx_KIND); fx_LOG = fopen(p, resume ? "a" : "w");
+    snprintf(p, sizeof p, "%s/digests_%c_ooc.txt", fx_outdir, fx_KIND); snprintf(p2, sizeof p2, "%s/digests_gall_ooc.txt", fx_outdir);
+    int k0 = -1; fx_LayerMeta M;
+    if (resume) { for (int k = to; k <= fx_n; k++) if (fx_read_meta(fx_scratch, fx_KIND, k, &M)) { k0 = k; break; } }
+    if (k0 < 0) {
+        fx_MAN = fopen(p, "w"); if (!fx_MAN) fx_die("manifest"); fx_header(fx_MAN, "P");
+        if (fg_GALL) { fg_MAN2 = fopen(p2, "w"); if (!fg_MAN2) fx_die("manifest"); fx_header(fg_MAN2, "all"); }
+        for (int k = 0; k <= fx_n; k++) fx_rm_layer(k);
+        fg_PStat ps; memset(&ps, 0, sizeof ps); double t1 = fx_now();
+        if (fx_KIND == 'g') { fg_write_g_layer_n(&M); ps.groups = 1; ps.tp = fx_now() - t1; }
+        else { fx_LayerMeta Mf; if (!fx_read_meta(fg_fscratch, 'f', fx_n, &Mf)) fx_die("f layer n is not complete in --f-scratch"); fg_produce_and_merge(fx_n, NULL, &Mf, &M, &ps); }
+        fg_DStat st; double td; fg_digest_layer(fx_n, &M, &st, &td); fx_write_meta(&M);
+        fg_log_layer(fx_n, &st, &M, &ps, td, T0);
+        k0 = fx_n;
+    } else {
+        fx_MAN = fopen(p, "a"); if (!fx_MAN) fx_die("manifest");
+        if (fg_GALL) { fg_MAN2 = fopen(p2, "a"); if (!fg_MAN2) fx_die("manifest"); }
+        fx_logf("FOLDGT RESUME %c from complete layer k=%d (rows %lu); digest lines of layers >= %d are already in the manifest\n", fx_KIND, k0, (unsigned long)M.rows, k0);
+    }
+    fx_logf("FOLDGT kind=%c gdomain=%s n=%d threads=%d mem_mb=%.0f chunk_mb=%.1f to=%d scratch=%s%s%s\n", fx_KIND, fg_GALL ? "all" : "P", fx_n, fx_NT, memmb, fx_CHUNK / 1048576.0, to, fx_scratch,
+          fx_KIND == 't' ? " f-scratch=" : "", fx_KIND == 't' ? fg_fscratch : "");
+    double tprev = -1;
+    for (int k = k0 - 1; k >= to; k--) {
+        double grow = fx_binom(fx_n, k) / fx_binom(fx_n, k + 1) * (double)fx_nb[k] / fx_nb[k + 1] * 1.25;
+        { struct statvfs sv; double need = (double)M.bytes * grow * 2.0 + 64.0 * 1048576.0 + reserve_gb * 1e9;
+          if (statvfs(fx_scratch, &sv) == 0) { double avail = (double)sv.f_bavail * (double)sv.f_frsize;
+            if (avail < need) { fx_logf("FOLDGT STOP before layer %d: scratch has %.2f GB free, layer needs about %.2f GB\n", k, avail / 1e9, need / 1e9); break; } } }
+        if (budget > 0 && tprev >= 0) {
+            double pred = tprev * grow;
+            if (fx_now() - T0 + pred > budget) { fx_logf("FOLDGT STOP before layer %d: elapsed %.0fs + predicted %.0fs > --budget-s %.0f\n", k, fx_now() - T0, pred, budget); break; }
+        }
+        fx_LayerMeta Mo, Mf; fg_PStat ps;
+        if (fx_KIND == 't' && !fx_read_meta(fg_fscratch, 'f', k, &Mf)) fx_die("f layer is not complete in --f-scratch");
+        fg_produce_and_merge(k, &M, fx_KIND == 't' ? &Mf : NULL, &Mo, &ps);
+        if (fx_KIND == 'g' && !nocount) {
+            double tc = fx_now(); uint64_t cc = fg_count_canon(k);
+            if (cc != ps.groups) { fx_logf("FOLDGT count of canonical masks at layer %d: enumeration %lu, merge groups %lu\n", k, (unsigned long)cc, (unsigned long)ps.groups); fx_die("the merge did not produce every canonical mask of the layer"); }
+            ps.tm += fx_now() - tc;
+        }
+        fg_DStat st; double td; fg_digest_layer(k, &Mo, &st, &td);
+        fx_write_meta(&Mo);
+        fg_log_layer(k, &st, &Mo, &ps, td, T0);
+        if (!fx_KEEP) fx_rm_layer(k + 1);
+        M = Mo; tprev = ps.tp + ps.tm + td;
+    }
+    fclose(fx_MAN); if (fg_MAN2) fclose(fg_MAN2);
+    fx_logf("FOLDGT DONE kind=%c last_layer=%d total=%.1fs rss_peak=%.2fGB\n", fx_KIND, M.k, fx_now() - T0, fx_rss_peak_gb());
+    if (fx_LOG) fclose(fx_LOG);
+    return 0;
+}
+
+/* ===== THE CHECKS, fc_ (--fold-cut): formerly the stand-alone program foldcut; its header comment follows ===== */
+/* STREAMING per-layer checks, digests and byte ranges of the folded f/g/t layers.
+ *
+ * The cut and recurrence checks are those of a small-n in-memory checker (not part of this file), with the same
+ * definitions (its group, class, orbit and budget-slot code is copied here unchanged in meaning). The difference: that
+ * checker loads every layer of all three ladders at once and uses 128-bit values; foldcut checks ONE layer per call,
+ * reads the big layer as a stream (raw segment files or gzip parts decompressed on the fly), holds only a slice (cut)
+ * or a window (rec) of one layer in memory (see "bounded memory" below), and uses 256-bit arithmetic with overflow
+ * aborts, so it runs at n=31.
+ *
+ *   foldcut cut     --pl .. --b0 .. --k K --f FDIR (--g GDIR | --t TDIR) [--N DEC] [--tail DEC]    (--g or --t, one per call)
+ *         I1 at layer k (with --g): S_k = sum over f rows of orbit48 x mult x f x g(class); with --N, S_k must be N.
+ *         I4 + I6 at layer k (with --t): marks recomputed from f == stored t marks; T_k = sum orbit x mult x f x t;
+ *         with --tail (sum of Fs over the layers above k), T_k must equal tail + Fs_k.
+ *         The held layer (g_k or t_k) is read once, as slices of whole rows; f is streamed once per slice.
+ *   foldcut rec     --kind g --k K --cur GDIR [--child G(K+1)DIR]           I2 at layer k: g = sum of children
+ *   foldcut rec     --kind t --k K --cur TDIR --gkeys GDIR [--child T(K+1)DIR] I3 at layer k: t = 1 + sum of children
+ *         on marked slots, t = 0 elsewhere, every t row is a g row. A window of cur is held and the child layer is
+ *         streamed once per window; cur and gkeys are read once.
+ *   foldcut rowset  --k K --g GDIR     I2 row set: the stored g rows are exactly the rows found by enumerating every mask
+ *   foldcut digest  --kind f|g|t --k K --in DIR     sha256 of the decompressed logical stream + the four section digests
+ *   foldcut cat     --in DIR --off O --len L [--sha-out FILE]   bytes [O, O+L) of the logical stream to stdout
+ *   foldcut summarize --pl .. --b0 .. FILE...     all per-layer result lines -> the I1..I6 lines + FOLDCUT=PASS|FAIL
+ *   foldcut index   --kind f|g|t --k K --in DIR     one line per row: offset, size, W, key (test tooling for mutants)
+ *   foldcut add DEC...                              exact decimal sum (the driver's I6 tail)
+ *
+ * --gdomain all (the all-states g form): every g input holds ALL-STATES rows (foldgt --gall:
+ * nb[k] slots per row, every level-k rid ascending); cut I1 reads the g value at the parity slot's rid, rec I2 checks
+ * every slot (the child slot is the stepped budget's position in the child's all-states row), rowset, digest, index and
+ * the t check's g_k key stream size g rows accordingly. Default (or --gdomain P): the reachable-parity g rows.
+ * Options: --threads T (default 1; taken by cut, rec, rowset, digest and index), --mem-gb G (cut, rec and rowset: cap
+ * on the data held in memory; a single row that does not fit: exit 4, CHECK_MEM), and for every layer input X in
+ * {f,g,t,cur,child,gkeys,in} of cut, rec, rowset and digest: --X-sha HEX (the stream read must have this sha256, else
+ * FAIL) and --X-bytes B (the expected decompressed size, checked against the bytes read, else FAIL). cut, rec, rowset,
+ * digest, index and cat stop with a fatal error (exit 9) on an option they do not take. cat reads raw segment files
+ * only.
+ * A layer DIR holds either seg_NNNN.bin files (raw, concatenated in name order) or part_NNNN.gz files (gzip parts of the
+ * logical stream, decompressed in name order with gzip -dc). Never both.
+ *
+ * Section digests (four per layer: masks, off, keys, vals): over the rows in
+ * stream order, masks = u32 LE of each distinct mask; off = u64 LE index of each mask's first row, then the row count;
+ * keys = the last byte (key & 255) of each row; vals = the row bytes after the 8-byte key (values; for t, values then
+ * marks). Each is the sha256 of that byte sequence.
+ *
+ * Output: one result line per check (CUT/REC/ROWSET/DIGEST ...) and a verdict token line; exit 0 PASS, 1 FAIL,
+ * 4 memory cap refusal, 9 fatal error (also a FAIL). */
+
+
+/* ---------------- 256-bit unsigned arithmetic, every overflow fatal ---------------- */
+typedef struct { uint64_t w[4]; } fc_U4;
+static int fc_u4_zero(const fc_U4 *a) { return !(a->w[0] | a->w[1] | a->w[2] | a->w[3]); }
+static fc_U4 fc_u4_v24(const uint8_t *p) { fc_U4 r; memcpy(r.w, p, 24); r.w[3] = 0; return r; }   /* stored values: 192-bit LE */
+static int fc_v24_zero(const uint8_t *p) { uint64_t a[3]; memcpy(a, p, 24); return !(a[0] | a[1] | a[2]); }
+static void fc_u4_add(fc_U4 *a, const fc_U4 *b) {
+    u128 c = 0; for (int i = 0; i < 4; i++) { c += (u128)a->w[i] + b->w[i]; a->w[i] = (uint64_t)c; c >>= 64; }
+    if (c) fx_die("256-bit overflow in a sum");
+}
+static fc_U4 fc_u4_mul(const fc_U4 *a, const fc_U4 *b) {
+    uint64_t r[8] = {0};
+    for (int i = 0; i < 4; i++) {
+        if (!a->w[i]) continue;
+        u128 c = 0;
+        for (int j = 0; j < 4; j++) { c += (u128)a->w[i] * b->w[j] + r[i + j]; r[i + j] = (uint64_t)c; c >>= 64; }
+        for (int t = i + 4; c && t < 8; t++) { c += r[t]; r[t] = (uint64_t)c; c >>= 64; }
+    }
+    if (r[4] | r[5] | r[6] | r[7]) fx_die("256-bit overflow in a product");
+    fc_U4 o; memcpy(o.w, r, 32); return o;
+}
+static fc_U4 fc_u4_mul64(const fc_U4 *a, uint64_t m) { fc_U4 b = {{m, 0, 0, 0}}; return fc_u4_mul(a, &b); }
+static int fc_u4_cmp(const fc_U4 *a, const fc_U4 *b) { for (int i = 3; i >= 0; i--) if (a->w[i] != b->w[i]) return a->w[i] < b->w[i] ? -1 : 1; return 0; }
+static char *fc_u4_dec(const fc_U4 *a, char *o) {
+    fc_U4 x = *a; char t[100]; int p = 0;
+    do { u128 rem = 0; for (int i = 3; i >= 0; i--) { u128 cur = (rem << 64) | x.w[i]; x.w[i] = (uint64_t)(cur / 10); rem = cur % 10; } t[p++] = (char)('0' + (int)rem); } while (!fc_u4_zero(&x));
+    for (int i = 0; i < p; i++) o[i] = t[p - 1 - i];
+    o[p] = 0; return o;
+}
+static int fc_u4_parse(const char *s, fc_U4 *o) {
+    memset(o, 0, sizeof *o); if (!*s) return 0;
+    for (; *s; s++) { if (*s < '0' || *s > '9') return 0; fc_U4 d = {{(uint64_t)(*s - '0'), 0, 0, 0}}; *o = fc_u4_mul64(o, 10); fc_u4_add(o, &d); }
+    return 1;
+}
+
+/* ---------------- universe, group, classes (the same definitions as the small-n checker) ---------------- */
+/* (the universe, the 384 maps, the 48 and fx_rtab are in the shared fx_ block) */
+static uint32_t fc_img_rem(int i, uint32_t m) { uint32_t R = fx_FULL ^ m, x = fx_rtab[i][0][R & 255] | fx_rtab[i][1][(R >> 8) & 255] | fx_rtab[i][2][(R >> 16) & 255] | fx_rtab[i][3][R >> 24]; return (x >> 31) ? 0xffffffffu : fx_FULL ^ x; }
+static uint32_t fc_img_pl(int i, uint32_t m) { uint32_t x = fx_rtab[i][0][m & 255] | fx_rtab[i][1][(m >> 8) & 255] | fx_rtab[i][2][(m >> 16) & 255] | fx_rtab[i][3][m >> 24]; if (x >> 31) fx_die("universe not closed under the 48"); return x; }
+static void fc_cls384(uint32_t m, int l, uint32_t *cm, int *cl) {
+    uint32_t best = 0xffffffffu; int bl = 255;
+    for (int i = 0; i < fx_nmap; i++) { uint32_t x = fc_img_rem(i, m); if (x == 0xffffffffu) continue; int y = fx_hmap[i][l]; if (x < best || (x == best && y < bl)) { best = x; bl = y; } }
+    *cm = best; *cl = bl;
+}
+static int fc_canon48_orbit(uint32_t m, int *orb) {
+    int ns = 0; for (int q = 0; q < fx_nfix; q++) { uint32_t x = fc_img_pl(fx_fixl[q], m); if (x < m) return 0; if (x == m) ns++; }
+    *orb = 48 / ns; return 1;
+}
+static int fc_lt48(uint32_t m, int l) { int b = 255; for (int q = 0; q < fx_nfix; q++) { int i = fx_fixl[q]; if (fc_img_pl(i, m) == m && fx_hmap[i][l] < b) b = fx_hmap[i][l]; } return b; }
+static uint64_t fc_lasts_of(uint32_t m) { if (!m) return 1ULL << FX_START; uint64_t r = 0; for (int u = 0; u < fx_n; u++) if ((m >> u) & 1) r |= (1ULL << fx_pa[u]) | (1ULL << fx_pb[u]); return r; }
+static int fc_maskpar(uint32_t m) { int p = 0; for (int u = 0; u < fx_n; u++) if ((m >> u) & 1) p ^= FX_POP(fx_pa[u] ^ fx_pb[u]) & 1; return p; }
+static int fc_rowpar(uint32_t m, int l) { return (FX_POP(l) + FX_POP(FX_START) + fc_maskpar(m)) & 1; }
+
+/* ALL-STATES g: with --gdomain all a g row holds
+ * nb[k] slots, every level-k rid ascending (foldgt --gall), instead of the npar[k][w] parity slots. f and t rows do
+ * not change. GALL is set once in main from --gdomain and only changes how g rows are sized and indexed. */
+static int fc_GALL = 0;
+static int fc_gns(int k, int w) { return fc_GALL ? fx_nb[k] : fx_npar[k][w]; }                 /* slots of a g row */
+static int fc_gidx(int k, int w, int j) { return fc_GALL ? fx_plist[k][w][j] : j; }          /* g row slot of parity slot j */
+static int fc_rowW(char kind, int k, int w) { return kind == 'g' ? fc_gns(k, w) : fx_npar[k][w]; }
+/* all-states g: the child slot (in the all-states row of layer s+1) of slot b of layer s after one class-c step */
+static int fc_child_slot_all(int s, int b, int c) {
+    int B = fx_blist[s][b]; if (fx_digit(B, c) >= fx_b0[c]) return -1;
+    return fx_bpos[s + 1][B + fx_rad[c]];
+}
+static int fc_child_slot(int s, int w, int j, int c, int *wc) {
+    int b = fx_plist[s][w][j], B = fx_blist[s][b];
+    if (fx_digit(B, c) >= fx_b0[c]) return -1;
+    int y = fx_bpos[s + 1][B + fx_rad[c]]; *wc = fx_bodd[s + 1][y]; return fx_ppos[s + 1][y];
+}
+static int fc_UNIV = 0;
+static void fc_setup_universe(const char *pls, const char *b0s) {
+    fx_n = 0; const char *s = pls;
+    while (*s) { if (fx_n >= 31) fx_die("too many pairs"); char *e; fx_pl[fx_n++] = (int)strtol(s, &e, 10); if (e == s) fx_die("--pl"); s = e; if (*s == ',') s++; }
+    s = b0s; for (int c = 0; c < 5; c++) { char *e; fx_b0[c] = (int)strtol(s, &e, 10); if (e == s) fx_die("--b0"); s = e; if (*s == ',') s++; }
+    fx_setup_universe();
+    fx_build_maps(); fx_build_rtab(); fx_build_levels_base(); fc_UNIV = 1;
+}
+static size_t fc_vbytes(char kind) { return kind == 't' ? 28 : 24; }
+/* row size from its key; 0 if the key is malformed (last >= 64) */
+static size_t fc_rsz(char kind, int k, uint64_t key) {
+    int l = (int)(key & 255); if (l >= 64) return 0;
+    int w = fc_rowpar((uint32_t)(key >> 8), l); return 8 + (size_t)fc_rowW(kind, k, w) * fc_vbytes(kind);
+}
+
+/* ---------------- layer inputs: a directory of raw segments or of gzip parts ---------------- */
+typedef struct { char **f; int nf; int gz; } fc_Spec;
+static int fc_cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+static void fc_spec_open(fc_Spec *S, const char *dir) {
+    DIR *D = opendir(dir); if (!D) fx_die("cannot open layer directory %s", dir);
+    struct dirent *e; int cap = 16, nraw = 0, ngz = 0; S->f = fx_xmalloc(sizeof(char *) * cap); S->nf = 0;
+    while ((e = readdir(D))) {
+        const char *nm = e->d_name; size_t L = strlen(nm); int israw = !strncmp(nm, "seg_", 4) && L > 8 && !strcmp(nm + L - 4, ".bin");
+        int isgz = !strncmp(nm, "part_", 5) && L > 8 && !strcmp(nm + L - 3, ".gz");
+        if (!israw && !isgz) continue;
+        nraw += israw; ngz += isgz;
+        if (S->nf == cap) { cap *= 2; S->f = realloc(S->f, sizeof(char *) * cap); if (!S->f) fx_die("realloc"); }
+        size_t z = strlen(dir) + L + 2; S->f[S->nf] = fx_xmalloc(z); snprintf(S->f[S->nf], z, "%s/%s", dir, nm); S->nf++;
+    }
+    closedir(D);
+    if (nraw && ngz) fx_die("layer directory %s holds both raw segments and gzip parts", dir);
+    if (!S->nf) fx_die("layer directory %s holds no seg_*.bin or part_*.gz", dir);
+    qsort(S->f, S->nf, sizeof(char *), fc_cmpstr); S->gz = ngz > 0;
+}
+/* sequential reader of the logical stream (whole rows), sha256 of every byte read */
+typedef struct {
+    char kind; int k; fc_Spec S; int fi, fd; pid_t pid; const char *cur;
+    uint8_t *buf; size_t cap, len, pos;     /* unconsumed data is buf[pos, len) */
+    fx_SHA sha; uint64_t nbytes, rows; uint64_t lastkey; int have, eof; long bad; char name[16];
+    uint64_t chk;                            /* stream offset up to which rows were order-checked (re-parse is harmless) */
+} fc_SR;
+static void fc_sr_next_file(fc_SR *R) {
+    if (R->fi >= R->S.nf) { R->eof = 1; return; }
+    R->cur = R->S.f[R->fi++];
+    if (!R->S.gz) { R->fd = open(R->cur, O_RDONLY); if (R->fd < 0) fx_die("open %s: %s", R->cur, strerror(errno)); R->pid = 0; return; }
+    int p[2]; if (pipe(p)) fx_die("pipe");
+    pid_t c = fork(); if (c < 0) fx_die("fork");
+    if (!c) { dup2(p[1], 1); close(p[0]); close(p[1]); execlp("gzip", "gzip", "-dc", "--", R->cur, (char *)NULL); _exit(127); }
+    close(p[1]); R->fd = p[0]; R->pid = c;
+}
+static void fc_sr_close_file(fc_SR *R) {
+    close(R->fd); R->fd = -1;
+    if (R->pid) { int st; if (waitpid(R->pid, &st, 0) < 0 || !WIFEXITED(st) || WEXITSTATUS(st)) fx_die("gzip -dc failed on %s (corrupt or truncated part)", R->cur); R->pid = 0; }
+}
+static void fc_sr_open(fc_SR *R, const char *dir, char kind, int k, size_t cap, const char *name) {
+    memset(R, 0, sizeof *R); fc_spec_open(&R->S, dir); R->kind = kind; R->k = k; R->fd = -1; R->cap = cap < (1 << 16) ? (1 << 16) : cap;
+    R->buf = fx_xmalloc(R->cap); fx_sha_init(&R->sha); snprintf(R->name, sizeof R->name, "%s", name); fc_sr_next_file(R);
+}
+static void fc_sr_fill(fc_SR *R) {   /* compact, then read until the buffer is full or the stream ends */
+    if (R->pos) { memmove(R->buf, R->buf + R->pos, R->len - R->pos); R->len -= R->pos; R->pos = 0; }
+    while (!R->eof && R->len < R->cap) {
+        ssize_t z = read(R->fd, R->buf + R->len, R->cap - R->len);
+        if (z < 0) { if (errno == EINTR) continue; fx_die("read %s: %s", R->cur, strerror(errno)); }
+        if (z == 0) { fc_sr_close_file(R); fc_sr_next_file(R); continue; }
+        R->len += (size_t)z;
+    }
+}
+/* the next block of whole rows: offsets (relative to the returned pointer) in *ro; returns the row count, 0 at the end */
+static size_t fc_sr_chunk(fc_SR *R, const uint8_t **base, size_t **ro, size_t *rocap, size_t *blen) {
+    for (;;) {
+        fc_sr_fill(R);
+        size_t p = R->pos, nr = 0; const uint8_t *b = R->buf;
+        while (p + 8 <= R->len) {
+            uint64_t key; memcpy(&key, b + p, 8); size_t z = fc_rsz(R->kind, R->k, key);
+            if (!z) fx_die("%s: malformed row key %016llx at stream byte %llu", R->name, (unsigned long long)key, (unsigned long long)(R->nbytes + p));
+            if (p + z > R->len) break;
+            uint64_t at = R->nbytes + (p - R->pos);                        /* this row's offset in the stream */
+            if (at >= R->chk) {                                            /* checked once, however often it is parsed */
+                if (R->have && key <= R->lastkey) R->bad++;               /* keys must be strictly ascending */
+                if (FX_POP((uint32_t)(key >> 8)) != R->k) R->bad++;          /* mask of the wrong layer */
+                R->lastkey = key; R->have = 1; R->chk = at + z;
+            }
+            if (nr == *rocap) { *rocap = *rocap ? 2 * *rocap : 4096; *ro = realloc(*ro, sizeof(size_t) * *rocap); if (!*ro) fx_die("realloc"); }
+            (*ro)[nr++] = p - R->pos; p += z;
+        }
+        if (nr) { *base = b + R->pos; *blen = p - R->pos; return nr; }
+        if (R->eof) { if (R->len > R->pos) fx_die("%s: truncated row at the end of the stream (%zu bytes)", R->name, R->len - R->pos); return 0; }
+        if (R->len - R->pos == R->cap) { R->cap *= 2; R->buf = realloc(R->buf, R->cap); if (!R->buf) fx_die("realloc"); }   /* one row bigger than the buffer */
+    }
+}
+static void fc_sr_consume(fc_SR *R, size_t blen, size_t nr) { fx_sha_upd(&R->sha, R->buf + R->pos, blen); R->pos += blen; R->nbytes += blen; R->rows += nr; }
+static void fc_sr_skip(fc_SR *R, size_t blen, size_t nr) { R->pos += blen; R->nbytes += blen; R->rows += nr; }   /* the caller hashes */
+static void fc_sr_free(fc_SR *R) {
+    if (R->fd >= 0) { close(R->fd); R->fd = -1; if (R->pid) { int st; kill(R->pid, SIGTERM); waitpid(R->pid, &st, 0); R->pid = 0; } }
+    free(R->buf); R->buf = NULL; for (int i = 0; i < R->S.nf; i++) free(R->S.f[i]); free(R->S.f); R->S.f = NULL; R->S.nf = 0;
+}
+
+/* ---------------- bounded memory ----------------
+ * No layer has to be held whole (a small one may fit in a single slice or window). Two shapes, both exact (every
+ * count equals the one-pass count):
+ *   cut: the HELD layer (g_k or t_k) is read once, in order, as consecutive SLICES of whole rows, key ranges [lo, hi)
+ *        whose rows, row index and (t) mark counters fit the cap; the f layer is streamed once per slice, and each f row
+ *        is checked in the one pass whose slice holds its class key (its f-only checks in pass 0).
+ *   rec: a WINDOW of the current layer (whole rows, with per-slot flags and its sorted child requests) is held; the
+ *        child layer k+1 is streamed once per window and merged with the requests (both sorted by key). The current
+ *        layer and (t) the g_k keys are read once.
+ * --mem-gb G caps everything held, the t mark counters included (an earlier form did not count them). A single row
+ * that does not fit is the only refusal (exit 4, CHECK_MEM=REFUSED). The streamed input's sha256 is taken on every
+ * pass and every pass must give the same digest. FOLDCUT_MEM (stderr) reports passes and the held peak. */
+static double fc_MEMGB = 0; static uint64_t fc_HELDB = 0;   /* --held-bytes B: the held budget itself (tests; overrides --mem-gb) */
+#define FC_STREAM_OVERHEAD ((uint64_t)320 << 20)   /* stream buffers (3 x 64 MiB), row-offset arrays, slack */
+typedef struct { uint64_t budget, caps, peak; } fc_Mem;          /* budget for held data; capacities allocated now; peak */
+static void fc_mem_init(fc_Mem *M) {
+    M->caps = 0; M->peak = 0;
+    if (fc_HELDB) { M->budget = fc_HELDB; return; }
+    if (fc_MEMGB <= 0) { M->budget = UINT64_MAX; return; }
+    uint64_t cap = (uint64_t)(fc_MEMGB * 1e9); M->budget = cap > FC_STREAM_OVERHEAD ? cap - FC_STREAM_OVERHEAD : 0;
+}
+/* grow *p (capacity *cap elements of elem bytes) to hold need elements, inside the budget: 1 ok, 0 no room */
+static int fc_mem_grow(fc_Mem *M, void **p, size_t *cap, size_t need, size_t elem) {
+    if (need <= *cap) return 1;
+    uint64_t other = M->caps - (uint64_t)*cap * elem, room = M->budget > other ? M->budget - other : 0;
+    size_t nc = *cap ? *cap : 1024; while (nc < need) nc += nc / 2 + 1;
+    if ((uint64_t)nc * elem > room) {                               /* near the cap: take half of what is left, or need */
+        uint64_t half = (room / elem + *cap) / 2; nc = half > need ? (size_t)half : need;
+        if ((uint64_t)nc * elem > room) return 0;
+    }
+    void *q = realloc(*p, nc * elem); if (!q) fx_die("realloc %zu", nc * elem);
+    *p = q; M->caps = other + (uint64_t)nc * elem; *cap = nc; if (M->caps > M->peak) M->peak = M->caps; return 1;
+}
+static void fc_mem_refuse(const char *what, const char *name, uint64_t need, const fc_Mem *M) {
+    printf("CHECK_MEM=REFUSED %s %s: one row needs %.6g GB of held memory, the cap --mem-gb %.6g leaves %.6g GB\n", what, name, need / 1e9, fc_MEMGB,
+           M->budget == UINT64_MAX ? -1.0 : M->budget / 1e9);
+    exit(4);
+}
+/* one slice of a held layer: rows, their stream bytes, and (t) per row a mark counter (u32 per slot) + touched (u32) */
+typedef struct { char kind; int k; int marks; size_t nrow, keycap, offcap, bcap; uint64_t *key; size_t *off; uint8_t *buf; uint64_t bytes; } fc_RL;
+static size_t fc_rl_extra(const fc_RL *L, uint64_t key) { return L->marks ? 4 * (size_t)fx_npar[L->k][fc_rowpar((uint32_t)(key >> 8), (int)(key & 255))] + 4 : 0; }
+/* the rows of R from its position until the cap: returns the rows loaded (the caller peeks the first key not loaded) */
+static size_t fc_rl_slice(fc_SR *R, fc_RL *L, fc_Mem *M, const char *name) {
+    L->nrow = 0; L->bytes = 0;
+    size_t *ro = NULL, rocap = 0, blen, c; const uint8_t *base; int full = 0;
+    while (!full && (c = fc_sr_chunk(R, &base, &ro, &rocap, &blen))) {
+        size_t take = 0, tb = 0;
+        for (size_t i = 0; i < c; i++) {
+            uint64_t key; memcpy(&key, base + ro[i], 8);
+            size_t end = i + 1 < c ? ro[i + 1] : blen, rb = end - ro[i], ex = fc_rl_extra(L, key);
+            if (!fc_mem_grow(M, (void **)&L->buf, &L->bcap, L->bytes + rb + ex, 1) || !fc_mem_grow(M, (void **)&L->key, &L->keycap, L->nrow + 1, 8)
+                || !fc_mem_grow(M, (void **)&L->off, &L->offcap, L->nrow + 1, sizeof(size_t))) {
+                if (!L->nrow) fc_mem_refuse("held layer", name, rb + ex + 16, M);
+                full = 1; break;
+            }
+            memcpy(L->buf + L->bytes, base + ro[i], rb); if (ex) memset(L->buf + L->bytes + rb, 0, ex);
+            L->key[L->nrow] = key; L->off[L->nrow] = L->bytes; L->nrow++; L->bytes += rb + ex; take++; tb = end;
+        }
+        if (take) fc_sr_consume(R, tb, take);
+    }
+    free(ro); return L->nrow;
+}
+static ssize_t fc_rl_idx(const fc_RL *L, uint64_t key) {
+    size_t a = 0, b = L->nrow; while (a < b) { size_t m = (a + b) / 2; if (L->key[m] < key) a = m + 1; else b = m; }
+    return (a < L->nrow && L->key[a] == key) ? (ssize_t)a : -1;
+}
+static void fc_rl_free(fc_RL *L) { free(L->buf); free(L->key); free(L->off); memset(L, 0, sizeof *L); }
+static uint64_t fc_sr_peek_key(fc_SR *R, int *ok) {   /* the key of the next unconsumed row, without consuming it */
+    size_t *ro = NULL, rocap = 0, blen; const uint8_t *base; size_t c = fc_sr_chunk(R, &base, &ro, &rocap, &blen);
+    uint64_t k = UINT64_MAX; *ok = 0; if (c) { memcpy(&k, base + ro[0], 8); *ok = 1; } free(ro); return k;
+}
+
+/* ---------------- options ---------------- */
+static const char *fc_opt(int argc, char **argv, const char *name) {
+    for (int i = 2; i + 1 < argc; i++) if (!strcmp(argv[i], name)) return argv[i + 1];
+    return NULL;
+}
+static uint64_t fc_optu(int argc, char **argv, const char *name) { const char *s = fc_opt(argc, argv, name); return s ? strtoull(s, NULL, 10) : 0; }
+static void fc_check_known(int argc, char **argv, const char *const *ok) {
+    for (int i = 2; i < argc; i++) {
+        if (strncmp(argv[i], "--", 2)) continue;
+        int f = 0; for (int j = 0; ok[j]; j++) if (!strcmp(argv[i], ok[j])) f = 1;
+        if (!f) fx_die("unknown option %s", argv[i]);
+        i++;
+    }
+}
+/* the stream digest of an input vs the --X-sha expectation: 1 ok / no expectation, 0 mismatch */
+static int fc_sha_ok(int argc, char **argv, const char *x, const char *got, int *nexp) {
+    char o[32]; snprintf(o, sizeof o, "--%s-sha", x); const char *e = fc_opt(argc, argv, o);
+    if (!e) return 1;
+    (*nexp)++;
+    if (strcmp(e, got)) { printf("INPUT_SHA_MISMATCH %s expected %s read %s\n", x, e, got); return 0; }
+    return 1;
+}
+static int fc_bytes_ok(int argc, char **argv, const char *x, uint64_t got) {
+    char o[32]; snprintf(o, sizeof o, "--%s-bytes", x); const char *e = fc_opt(argc, argv, o);
+    if (!e) return 1;
+    if (strtoull(e, NULL, 10) != got) { printf("INPUT_BYTES_MISMATCH %s expected %s read %llu\n", x, e, (unsigned long long)got); return 0; }
+    return 1;
+}
+
+/* ---------------- parallel row processing over a chunk (the stream hash runs beside the workers) ---------------- */
+typedef void (*fc_rowfn)(int t, const uint8_t *row, void *ctx);
+static struct { const uint8_t *b; const size_t *ro; size_t nr; fc_rowfn fn; void *ctx; } fc_PJ;
+static void *fc_pwork(void *a) {
+    int t = (int)(intptr_t)a; size_t lo = fc_PJ.nr * (size_t)t / fx_NT, hi = fc_PJ.nr * (size_t)(t + 1) / fx_NT;
+    for (size_t r = lo; r < hi; r++) fc_PJ.fn(t, fc_PJ.b + fc_PJ.ro[r], fc_PJ.ctx);
+    return NULL;
+}
+static struct { fc_SR *R; size_t blen; } fc_HJ;
+static void *fc_hwork(void *a) { (void)a; fx_sha_upd(&fc_HJ.R->sha, fc_HJ.R->buf + fc_HJ.R->pos, fc_HJ.blen); return NULL; }
+static void fc_run_chunk(fc_SR *R, const uint8_t *b, const size_t *ro, size_t nr, size_t blen, fc_rowfn fn, void *ctx) {
+    fc_PJ.b = b; fc_PJ.ro = ro; fc_PJ.nr = nr; fc_PJ.fn = fn; fc_PJ.ctx = ctx; fc_HJ.R = R; fc_HJ.blen = blen;
+    pthread_t th[257], hh;
+    if (pthread_create(&hh, NULL, fc_hwork, NULL)) fx_die("pthread");
+    for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fc_pwork, (void *)(intptr_t)t)) fx_die("pthread");
+    for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+    pthread_join(hh, NULL);
+    R->pos += blen; R->nbytes += blen; R->rows += nr;          /* hashed by hwork */
+}
+
+/* ================= cut: I1 (f with g), I4 + I6 (f with t) ================= */
+typedef struct { fc_U4 S, Fs, Ts; long fstates, missg, bad, i4bad; uint32_t cm; int ok, orb; uint64_t L; uint8_t lt[64]; char pad[64]; } fc_CutT;
+static struct { int k, pass, isT; uint64_t lo, hi; fc_RL *H; fc_CutT *ts; } fc_CJ;
+static void fc_cut_row(int t, const uint8_t *row, void *ctx) {
+    (void)ctx; fc_CutT *s = &fc_CJ.ts[t]; int k = fc_CJ.k; uint64_t key; memcpy(&key, row, 8);
+    uint32_t C = (uint32_t)(key >> 8); int l = (int)(key & 255);
+    if (C != s->cm) {
+        s->cm = C; s->ok = fc_canon48_orbit(C, &s->orb); s->L = fc_lasts_of(C);
+        if (s->ok) for (uint64_t q = s->L; q; q &= q - 1) { int x = __builtin_ctzll(q); s->lt[x] = (uint8_t)fc_lt48(C, x); }
+    }
+    if (!s->ok) { if (!fc_CJ.pass) s->bad++; return; }                    /* the f row's mask must be 48-canonical (counted in pass 0 only) */
+    int fm = 0; for (uint64_t q = s->L; q; q &= q - 1) if (s->lt[__builtin_ctzll(q)] == l) fm++;
+    if (!fm) { if (!fc_CJ.pass) s->bad++; return; }                         /* the f row's last must be a representative last of its mask (pass 0) */
+    uint32_t cm; int cl; fc_cls384(C, l, &cm, &cl); uint64_t gk = (uint64_t)cm << 8 | (uint64_t)cl;
+    if (gk < fc_CJ.lo || gk >= fc_CJ.hi) return;                               /* checked in the pass whose slice holds gk */
+    s->fstates += fm;
+    int w = fc_rowpar(C, l), W = fx_npar[k][w]; const uint8_t *fv = row + 8;
+    const uint8_t *gv = NULL; ssize_t ta = -1; const uint8_t *tv = NULL;
+    if (!fc_CJ.isT) { ssize_t i = fc_rl_idx(fc_CJ.H, gk); if (i < 0) { s->missg++; return; } gv = fc_CJ.H->buf + fc_CJ.H->off[i]; }
+    if (fc_rowpar(cm, cl) != w) { s->bad++; return; }                      /* the 384 class key must have the f row's budget parity */
+    if (fc_CJ.isT) { ta = fc_rl_idx(fc_CJ.H, gk); if (ta >= 0) tv = fc_CJ.H->buf + fc_CJ.H->off[ta] + 8; }
+    uint8_t *mk = NULL;
+    if (ta >= 0) { int Wt = fx_npar[k][fc_rowpar(cm, cl)]; mk = fc_CJ.H->buf + fc_CJ.H->off[ta] + 8 + 28 * (size_t)Wt; }   /* the slice's counters */
+    for (int j = 0; j < W; j++) {
+        const uint8_t *p = fv + 24 * (size_t)j; if (fc_v24_zero(p)) continue;
+        fc_U4 f = fc_u4_v24(p), wgt = fc_u4_mul64(&f, (uint64_t)s->orb * (uint64_t)fm);
+        if (gv) { fc_U4 g = fc_u4_v24(gv + 8 + 24 * (size_t)fc_gidx(k, w, j)), pr = fc_u4_mul(&wgt, &g); fc_u4_add(&s->S, &pr); }
+        fc_u4_add(&s->Fs, &wgt);
+        if (!fc_CJ.isT) continue;
+        if (ta < 0) { s->i4bad++; continue; }
+        fc_U4 tt = fc_u4_v24(tv + 24 * (size_t)j), pr = fc_u4_mul(&wgt, &tt); fc_u4_add(&s->Ts, &pr);
+        __atomic_fetch_add((uint32_t *)(void *)(mk + 4 * (size_t)j), (uint32_t)fm, __ATOMIC_RELAXED);
+        __atomic_store_n((uint32_t *)(void *)(mk + 4 * (size_t)W), 1u, __ATOMIC_RELAXED);
+    }
+}
+static int fc_cmd_cut(int argc, char **argv) {
+    static const char *const ok[] = {"--pl", "--b0", "--k", "--f", "--g", "--t", "--N", "--tail", "--threads", "--mem-gb", "--held-bytes", "--f-sha", "--g-sha", "--t-sha", "--f-bytes", "--g-bytes", "--t-bytes", NULL};
+    fc_check_known(argc, argv, ok);
+    int k = atoi(fc_opt(argc, argv, "--k") ? fc_opt(argc, argv, "--k") : "-1"); const char *fd = fc_opt(argc, argv, "--f"), *gd = fc_opt(argc, argv, "--g"), *td = fc_opt(argc, argv, "--t");
+    if (k < 0 || k > fx_n || !fd || (!gd && !td)) fx_die("usage: foldcut cut --pl .. --b0 .. --k K --f FDIR [--g GDIR] [--t TDIR] [--N DEC] [--tail DEC]");
+    if (gd && td) fx_die("cut: give --g or --t, not both (one held layer per call)");
+    fc_U4 N, tail; int haveN = 0, havetail = 0;
+    if (fc_opt(argc, argv, "--N")) { if (!fc_u4_parse(fc_opt(argc, argv, "--N"), &N)) fx_die("--N"); haveN = 1; }
+    if (fc_opt(argc, argv, "--tail")) { if (!fc_u4_parse(fc_opt(argc, argv, "--tail"), &tail)) fx_die("--tail"); havetail = 1; }
+    memset(&fc_CJ, 0, sizeof fc_CJ); fc_CJ.k = k; fc_CJ.isT = td != NULL;
+    fc_Mem M; fc_mem_init(&M);
+    fc_RL H; memset(&H, 0, sizeof H); H.kind = fc_CJ.isT ? 't' : 'g'; H.k = k; H.marks = fc_CJ.isT; fc_CJ.H = &H;
+    fc_SR HR; fc_sr_open(&HR, fc_CJ.isT ? td : gd, H.kind, k, 64u << 20, fc_CJ.isT ? "t" : "g");
+    fc_CJ.ts = fx_xcalloc(fx_NT, sizeof(fc_CutT)); for (int t = 0; t < fx_NT; t++) fc_CJ.ts[t].cm = 0xffffffffu;
+    char fsha[65] = "", f0[65] = ""; uint64_t fbytes = 0, frows = 0; long fbad = 0, i4bad = 0, i4rows = 0; int fchanged = 0, passes = 0;
+    for (uint64_t lo = 0;;) {
+        size_t nr = fc_rl_slice(&HR, &H, &M, fc_CJ.isT ? "t" : "g"); int more; uint64_t hi = fc_sr_peek_key(&HR, &more); if (!more) hi = UINT64_MAX;
+        if (!nr && passes) break;
+        fc_CJ.lo = lo; fc_CJ.hi = hi; fc_CJ.pass = passes;
+        fc_SR R; fc_sr_open(&R, fd, 'f', k, 64u << 20, "f");
+        size_t *ro = NULL, rocap = 0, blen, c; const uint8_t *base;
+        while ((c = fc_sr_chunk(&R, &base, &ro, &rocap, &blen))) fc_run_chunk(&R, base, ro, c, blen, fc_cut_row, NULL);
+        fx_sha_hex(&R.sha, fsha); free(ro);
+        if (!passes) { memcpy(f0, fsha, 65); fbytes = R.nbytes; frows = R.rows; fbad = R.bad; }
+        else if (strcmp(f0, fsha) || fbytes != R.nbytes) fchanged = 1;
+        fc_sr_free(&R);
+        if (fc_CJ.isT) for (size_t a = 0; a < H.nrow; a++) {   /* I4 on this slice: marks recomputed from f == stored marks */
+            uint64_t key = H.key[a]; int W = fx_npar[k][fc_rowpar((uint32_t)(key >> 8), (int)(key & 255))]; i4rows++;
+            const uint8_t *row = H.buf + H.off[a], *mrow = row + 8 + 24 * (size_t)W, *cnt = row + 8 + 28 * (size_t)W;
+            uint32_t touched; memcpy(&touched, cnt + 4 * (size_t)W, 4);
+            if (!touched) { i4bad++; continue; }
+            for (int j = 0; j < W; j++) { uint32_t m, e; memcpy(&m, mrow + 4 * (size_t)j, 4); memcpy(&e, cnt + 4 * (size_t)j, 4); if (m != e) i4bad++; }
+        }
+        passes++; lo = hi;
+        if (hi == UINT64_MAX) break;
+    }
+    char hsha[65]; fx_sha_hex(&HR.sha, hsha); uint64_t hbytes = HR.nbytes; long hbad = HR.bad; fc_sr_free(&HR);
+    fc_U4 S = {{0}}, Fs = {{0}}, Ts = {{0}}; long fstates = 0, missg = 0, bad = fbad + hbad;
+    for (int t = 0; t < fx_NT; t++) { fc_u4_add(&S, &fc_CJ.ts[t].S); fc_u4_add(&Fs, &fc_CJ.ts[t].Fs); fc_u4_add(&Ts, &fc_CJ.ts[t].Ts); fstates += fc_CJ.ts[t].fstates; missg += fc_CJ.ts[t].missg; bad += fc_CJ.ts[t].bad; i4bad += fc_CJ.ts[t].i4bad; }
+    fprintf(stderr, "FOLDCUT_MEM cmd=cut held=%c k=%d passes=%d held_peak_bytes=%llu cap_gb=%g\n", H.kind, k, passes, (unsigned long long)M.peak, fc_MEMGB);
+    if (fchanged) printf("INPUT_CHANGED_BETWEEN_PASSES f: pass 0 read sha256 %s, a later pass read %s\n", f0, fsha);
+    int nexp = 0, inok = fc_sha_ok(argc, argv, "f", f0, &nexp) && fc_bytes_ok(argc, argv, "f", fbytes) && !fchanged;
+    if (!fc_CJ.isT) inok = fc_sha_ok(argc, argv, "g", hsha, &nexp) && fc_bytes_ok(argc, argv, "g", hbytes) && inok;
+    else inok = fc_sha_ok(argc, argv, "t", hsha, &nexp) && fc_bytes_ok(argc, argv, "t", hbytes) && inok;
+    fc_rl_free(&H);
+    char s1[100], s2[100], s3[100];
+    printf("CUT k=%d g=%d t=%d frows=%llu fstates=%ld S=%s Fs=%s Ts=%s i4_rows=%ld i4_bad=%ld miss_g=%ld bad=%ld inputs_sha_checked=%d inputs_ok=%d sha_f=%s sha_g=%s sha_t=%s\n",
+           k, !fc_CJ.isT, fc_CJ.isT, (unsigned long long)frows, fstates, !fc_CJ.isT ? fc_u4_dec(&S, s1) : "-", fc_u4_dec(&Fs, s2), fc_CJ.isT ? fc_u4_dec(&Ts, s3) : "-",
+           fc_CJ.isT ? i4rows : 0L, fc_CJ.isT ? i4bad : 0L, missg, bad, nexp, inok, f0, !fc_CJ.isT ? hsha : "-", fc_CJ.isT ? hsha : "-");
+    int fail = (missg || bad || i4bad || !inok);
+    if (haveN && !fc_CJ.isT && fc_u4_cmp(&S, &N)) { printf("I1 layer %d: sum %s != N %s\n", k, fc_u4_dec(&S, s1), fc_u4_dec(&N, s2)); fail = 1; }
+    if (havetail && fc_CJ.isT) { fc_U4 want = tail; fc_u4_add(&want, &Fs); if (fc_u4_cmp(&Ts, &want)) { printf("I6 layer %d: %s != %s\n", k, fc_u4_dec(&Ts, s1), fc_u4_dec(&want, s2)); fail = 1; } }
+    printf("CHECK_CUT_%s_K%d=%s\n", fc_CJ.isT ? "T" : "G", k, fail ? "FAIL" : "PASS");
+    return fail;
+}
+
+/* ================= rec: I2 (g) and I3 (t), a window of the current layer at a time ================= */
+/* exact 192-bit LE subtraction in place; returns the borrow (1 = the true value went below zero) */
+static int fc_v24_sub(uint8_t *a, const uint8_t *b) {
+    uint64_t x[3], y[3], br = 0; memcpy(x, a, 24); memcpy(y, b, 24);
+    for (int i = 0; i < 3; i++) { uint64_t d = x[i] - y[i]; uint64_t b1 = x[i] < y[i]; uint64_t d2 = d - br; uint64_t b2 = d < br; x[i] = d2; br = b1 | b2; }
+    memcpy(a, x, 24); return (int)br;
+}
+static int fc_v24_sub1(uint8_t *a) { static const uint8_t one[24] = {1}; return fc_v24_sub(a, one); }
+typedef struct { long slots, bad, chmiss, mslots; fc_U4 root; int haveroot; char pad[64]; } fc_RecT;
+typedef struct { uint64_t ck; uint32_t row; uint8_t cc, cw, pad[2]; } fc_Req;
+static int fc_req_cmp(const void *a, const void *b) { uint64_t x = ((const fc_Req *)a)->ck, y = ((const fc_Req *)b)->ck; return x < y ? -1 : x > y; }
+/* the window: rows (stream bytes) each followed by W flag bytes (bit 0 = the running difference went below zero,
+ * bit 1 = a t child is missing / unmarked / of the wrong parity), padded to 8; requests per thread, sorted */
+#define FC_FL_DEAD 1
+#define FC_FL_TOK 2
+static struct {
+    char kind; int k; fc_RecT *ts;
+    uint8_t *wb; size_t wbcap, nrow, rocap; uint64_t wbytes, *roff;
+    fc_Req **rq; size_t *nrq, *rqcap, *cur, *rlo, *rhi;
+    const uint8_t *cb; const size_t *cro; size_t cnr; uint64_t clast;     /* the child chunk being merged */
+} fc_RJ;
+static size_t fc_rec_rowbytes(uint64_t key) { return fc_rsz(fc_RJ.kind, fc_RJ.k, key); }
+static size_t fc_rec_flagbytes(int W) { return ((size_t)W + 7) & ~(size_t)7; }
+static void fc_rec_init_row(int t, size_t r) {   /* the requests of row r; the running differences start at the stored values */
+    fc_RecT *s = &fc_RJ.ts[t]; int k = fc_RJ.k; uint8_t *row = fc_RJ.wb + fc_RJ.roff[r]; uint64_t key; memcpy(&key, row, 8);
+    uint32_t m = (uint32_t)(key >> 8); int l = (int)(key & 255), w = fc_rowpar(m, l), W = fc_rowW(fc_RJ.kind, k, w);
+    uint8_t *v = row + 8, *fc_fl = row + fc_rec_rowbytes(key);
+    memset(fc_fl, 0, fc_rec_flagbytes(W));
+    if (key == FX_START && k == 0) { s->root = fc_u4_v24(v); s->haveroot = 1; }   /* before the differences overwrite it */
+    if (k < fx_n) for (int u = 0; u < fx_n; u++) {
+        if ((m >> u) & 1) continue;
+        for (int o = 0; o < 2; o++) {
+            int en = o ? fx_pb[u] : fx_pa[u], x = o ? fx_pa[u] : fx_pb[u], c = fx_cls_of[FX_POP(l ^ en)];
+            if (c < 0) continue;
+            uint32_t cm; int cl; fc_cls384(m | (1u << u), x, &cm, &cl);
+            fc_Req q; q.ck = (uint64_t)cm << 8 | (uint64_t)cl; q.row = (uint32_t)r; q.cc = (uint8_t)c; q.cw = (uint8_t)fc_rowpar(cm, cl); q.pad[0] = q.pad[1] = 0;
+            fc_RJ.rq[t][fc_RJ.nrq[t]++] = q;
+        }
+    }
+    for (int j = 0; j < W; j++) {
+        if (fc_RJ.kind == 'g') {
+            if (k == fx_n && fx_blist[fx_n][fc_GALL ? j : fx_plist[fx_n][w][j]] == fx_RR - 1 && fc_v24_sub1(v + 24 * (size_t)j)) fc_fl[j] |= FC_FL_DEAD;   /* the seed 1 */
+        } else {
+            uint32_t mk; memcpy(&mk, v + 24 * (size_t)W + 4 * (size_t)j, 4);
+            if (!mk) { if (!fc_v24_zero(v + 24 * (size_t)j)) s->bad++; continue; }   /* t = 0 off the marks */
+            if (fc_v24_sub1(v + 24 * (size_t)j)) fc_fl[j] |= FC_FL_DEAD;                     /* t = 1 + ... */
+        }
+    }
+}
+static void fc_rec_apply(int t, const fc_Req *q, const uint8_t *cr) {   /* one child (cr = its row, NULL if absent) into row q->row */
+    fc_RecT *s = &fc_RJ.ts[t]; int k = fc_RJ.k; uint8_t *row = fc_RJ.wb + fc_RJ.roff[q->row]; uint64_t key; memcpy(&key, row, 8);
+    uint32_t m = (uint32_t)(key >> 8); int l = (int)(key & 255), w = fc_rowpar(m, l), W = fc_rowW(fc_RJ.kind, k, w);
+    uint8_t *v = row + 8, *fc_fl = row + fc_rec_rowbytes(key);
+    if (fc_RJ.kind == 'g' && fc_GALL) {   /* every slot; the child row is all-states too, so its slot is bpos of the stepped budget */
+        if (!cr) { s->chmiss++; return; }
+        for (int j = 0; j < W; j++) {
+            int y = fc_child_slot_all(k, j, q->cc); if (y < 0) continue;
+            if (fc_v24_sub(v + 24 * (size_t)j, cr + 8 + 24 * (size_t)y)) fc_fl[j] |= FC_FL_DEAD;
+        }
+    } else if (fc_RJ.kind == 'g') {
+        if (!cr) { s->chmiss++; return; }                                 /* I2: every child request of a g row must find its child row */
+        for (int j = 0; j < W; j++) {
+            int wc, y = fc_child_slot(k, w, j, q->cc, &wc); if (y < 0) continue;
+            if (q->cw != wc) { s->bad++; continue; }                        /* the child class must have the parity of the stepped budget slot */
+            if (fc_v24_sub(v + 24 * (size_t)j, cr + 8 + 24 * (size_t)y)) fc_fl[j] |= FC_FL_DEAD;
+        }
+    } else {
+        for (int j = 0; j < W; j++) {
+            uint32_t mk; memcpy(&mk, v + 24 * (size_t)W + 4 * (size_t)j, 4); if (!mk) continue;
+            int wc, y = fc_child_slot(k, w, j, q->cc, &wc); if (y < 0) continue;
+            if (q->cw != wc) { fc_fl[j] |= FC_FL_TOK; continue; }
+            int Wc = fx_npar[k + 1][wc]; uint32_t cmk = 0;
+            if (cr) memcpy(&cmk, cr + 8 + 24 * (size_t)Wc + 4 * (size_t)y, 4);
+            if (!cr || !cmk) fc_fl[j] |= FC_FL_TOK;
+            else if (fc_v24_sub(v + 24 * (size_t)j, cr + 8 + 24 * (size_t)y)) fc_fl[j] |= FC_FL_DEAD;
+        }
+    }
+}
+static void fc_rec_final_row(int t, size_t r) {
+    fc_RecT *s = &fc_RJ.ts[t]; int k = fc_RJ.k; uint8_t *row = fc_RJ.wb + fc_RJ.roff[r]; uint64_t key; memcpy(&key, row, 8);
+    int w = fc_rowpar((uint32_t)(key >> 8), (int)(key & 255)), W = fc_rowW(fc_RJ.kind, k, w); const uint8_t *v = row + 8, *fc_fl = row + fc_rec_rowbytes(key);
+    for (int j = 0; j < W; j++) {
+        if (fc_RJ.kind == 'g') { s->slots++; if ((fc_fl[j] & FC_FL_DEAD) || !fc_v24_zero(v + 24 * (size_t)j)) s->bad++; }
+        else {
+            uint32_t mk; memcpy(&mk, v + 24 * (size_t)W + 4 * (size_t)j, 4); if (!mk) continue;
+            s->mslots++; if (fc_fl[j] || !fc_v24_zero(v + 24 * (size_t)j)) s->bad++;
+        }
+    }
+}
+static uint64_t fc_chunk_key(size_t i) { uint64_t x; memcpy(&x, fc_RJ.cb + fc_RJ.cro[i], 8); return x; }
+static void *fc_rec_merge_work(void *a) {   /* thread t: its sorted requests against the child chunk (gallop + bsearch) */
+    int t = (int)(intptr_t)a; const fc_Req *Q = fc_RJ.rq[t]; size_t q = fc_RJ.cur[t], nq = fc_RJ.nrq[t], r = 0;
+    while (q < nq && Q[q].ck <= fc_RJ.clast) {
+        uint64_t x = Q[q].ck;
+        if (fc_chunk_key(r) < x) {
+            size_t step = 1, lo = r; while (lo + step < fc_RJ.cnr && fc_chunk_key(lo + step) < x) { lo += step; step *= 2; }
+            size_t hi = lo + step < fc_RJ.cnr ? lo + step : fc_RJ.cnr - 1;    /* chunk_key(lo) < x <= chunk_key(hi) */
+            while (hi - lo > 1) { size_t md = (lo + hi) / 2; if (fc_chunk_key(md) < x) lo = md; else hi = md; }
+            r = hi;
+        }
+        fc_rec_apply(t, &Q[q], fc_chunk_key(r) == x ? fc_RJ.cb + fc_RJ.cro[r] : NULL);
+        q++;
+    }
+    fc_RJ.cur[t] = q; return NULL;
+}
+static void *fc_rec_init_work(void *a) { int t = (int)(intptr_t)a; fc_RJ.nrq[t] = 0; for (size_t r = fc_RJ.rlo[t]; r < fc_RJ.rhi[t]; r++) fc_rec_init_row(t, r); qsort(fc_RJ.rq[t], fc_RJ.nrq[t], sizeof(fc_Req), fc_req_cmp); fc_RJ.cur[t] = 0; return NULL; }
+static void *fc_rec_rest_work(void *a) {   /* requests past the last child row: absent; then every row's verdict */
+    int t = (int)(intptr_t)a; for (size_t q = fc_RJ.cur[t]; q < fc_RJ.nrq[t]; q++) fc_rec_apply(t, &fc_RJ.rq[t][q], NULL); fc_RJ.cur[t] = fc_RJ.nrq[t];
+    for (size_t r = fc_RJ.rlo[t]; r < fc_RJ.rhi[t]; r++) fc_rec_final_row(t, r);
+    return NULL;
+}
+static struct { const uint8_t *p; uint64_t z; fx_SHA *sha; } fc_WH;
+static void *fc_win_hash(void *a) { (void)a; fx_sha_upd(fc_WH.sha, fc_WH.p, fc_WH.z); return NULL; }
+static void fc_run_threads(void *(*fn)(void *)) {
+    pthread_t th[257]; for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fn, (void *)(intptr_t)t)) fx_die("pthread");
+    for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+}
+/* the g_k keys stream for "every t row is a g row", read once across the windows */
+static struct { fc_SR G; const uint8_t *base; size_t *ro, rocap, blen, c, gi; int done; } fc_GKS;
+static int fc_gks_peek(uint64_t *key) {
+    while (!fc_GKS.done && fc_GKS.gi == fc_GKS.c) { if (fc_GKS.c) fc_sr_consume(&fc_GKS.G, fc_GKS.blen, fc_GKS.c); fc_GKS.c = fc_sr_chunk(&fc_GKS.G, &fc_GKS.base, &fc_GKS.ro, &fc_GKS.rocap, &fc_GKS.blen); fc_GKS.gi = 0; if (!fc_GKS.c) fc_GKS.done = 1; }
+    if (fc_GKS.done) return 0;
+    memcpy(key, fc_GKS.base + fc_GKS.ro[fc_GKS.gi], 8); return 1;
+}
+static int fc_cmd_rec(int argc, char **argv) {
+    static const char *const ok[] = {"--pl", "--b0", "--kind", "--k", "--cur", "--child", "--gkeys", "--threads", "--mem-gb", "--held-bytes", "--cur-sha", "--child-sha", "--gkeys-sha", "--cur-bytes", "--child-bytes", "--gkeys-bytes", NULL};
+    fc_check_known(argc, argv, ok);
+    const char *ks = fc_opt(argc, argv, "--kind"), *cd = fc_opt(argc, argv, "--cur"), *chd = fc_opt(argc, argv, "--child"), *gkd = fc_opt(argc, argv, "--gkeys");
+    int k = atoi(fc_opt(argc, argv, "--k") ? fc_opt(argc, argv, "--k") : "-1");
+    if (!ks || (ks[0] != 'g' && ks[0] != 't') || k < 0 || k > fx_n || !cd || (k < fx_n && !chd) || (ks[0] == 't' && !gkd))
+        fx_die("usage: foldcut rec --kind g|t --k K --cur DIR [--child DIR (k < n)] [--gkeys GDIR (t)]");
+    memset(&fc_RJ, 0, sizeof fc_RJ); fc_RJ.kind = ks[0]; fc_RJ.k = k;
+    fc_RJ.ts = fx_xcalloc(fx_NT, sizeof(fc_RecT)); fc_RJ.rq = fx_xcalloc(fx_NT, sizeof(fc_Req *)); fc_RJ.nrq = fx_xcalloc(fx_NT, sizeof(size_t)); fc_RJ.rqcap = fx_xcalloc(fx_NT, sizeof(size_t));
+    fc_RJ.cur = fx_xcalloc(fx_NT, sizeof(size_t)); fc_RJ.rlo = fx_xcalloc(fx_NT, sizeof(size_t)); fc_RJ.rhi = fx_xcalloc(fx_NT, sizeof(size_t));
+    fc_Mem M; fc_mem_init(&M);
+    const size_t reqmax = k < fx_n ? 2 * (size_t)(fx_n - k) : 0;          /* child requests per row, at most */
+    fc_SR R; fc_sr_open(&R, cd, fc_RJ.kind, k, 64u << 20, "cur"); fx_SHA csh; fx_sha_init(&csh);
+    if (fc_RJ.kind == 't') { memset(&fc_GKS, 0, sizeof fc_GKS); fc_sr_open(&fc_GKS.G, gkd, 'g', k, 64u << 20, "gkeys"); }
+    char c0[65] = "", cx[65] = ""; uint64_t cbytes0 = 0; long cbad0 = 0; int cchanged = 0, windows = 0; long notg = 0; uint64_t reqres = 0;
+    size_t *ro = NULL, rocap = 0, blen, c; const uint8_t *base;
+    int eof = 0;
+    while (!eof) {
+        /* 1. the window: whole rows (+ flags, + the room their requests may need) until the cap */
+        fc_RJ.nrow = 0; fc_RJ.wbytes = 0; reqres = 0; int full = 0;
+        while (!full) {
+            c = fc_sr_chunk(&R, &base, &ro, &rocap, &blen); if (!c) { eof = 1; break; }
+            size_t take = 0, tb = 0;
+            for (size_t i = 0; i < c; i++) {
+                uint64_t key; memcpy(&key, base + ro[i], 8); size_t end = i + 1 < c ? ro[i + 1] : blen, rb = end - ro[i];
+                int W = fc_rowW(fc_RJ.kind, k, fc_rowpar((uint32_t)(key >> 8), (int)(key & 255))); size_t fb = fc_rec_flagbytes(W), rq = reqmax * sizeof(fc_Req);
+                M.caps += rq;   /* reserve the row's request room before growing the window buffers */
+                if (!fc_mem_grow(&M, (void **)&fc_RJ.wb, &fc_RJ.wbcap, fc_RJ.wbytes + rb + fb, 1) || !fc_mem_grow(&M, (void **)&fc_RJ.roff, &fc_RJ.rocap, fc_RJ.nrow + 1, 8)) {
+                    M.caps -= rq; if (!fc_RJ.nrow) fc_mem_refuse("window row", "cur", rb + fb + 8 + rq, &M);
+                    full = 1; break;
+                }
+                reqres += rq; memcpy(fc_RJ.wb + fc_RJ.wbytes, base + ro[i], rb); fc_RJ.roff[fc_RJ.nrow++] = fc_RJ.wbytes; fc_RJ.wbytes += rb + fb; take++; tb = end;
+                if (M.caps > M.peak) M.peak = M.caps;
+            }
+            if (take) fc_sr_skip(&R, tb, take);          /* hashed below from the window copy */
+        }
+        if (!fc_RJ.nrow && windows) break;
+        /* 2. requests (parallel), rows split evenly over the threads; the window's stream bytes are hashed first, before the workers start */
+        for (int t = 0; t < fx_NT; t++) { fc_RJ.rlo[t] = fc_RJ.nrow * (size_t)t / fx_NT; fc_RJ.rhi[t] = fc_RJ.nrow * (size_t)(t + 1) / fx_NT;
+            size_t need = (fc_RJ.rhi[t] - fc_RJ.rlo[t]) * reqmax; if (need > fc_RJ.rqcap[t]) { free(fc_RJ.rq[t]); fc_RJ.rq[t] = fx_xmalloc(sizeof(fc_Req) * need + 1); fc_RJ.rqcap[t] = need; } }
+        /* the window's stream bytes, in order, before init overwrites the values with running differences */
+        for (size_t r = 0; r < fc_RJ.nrow; r++) { uint64_t key; memcpy(&key, fc_RJ.wb + fc_RJ.roff[r], 8); fx_sha_upd(&csh, fc_RJ.wb + fc_RJ.roff[r], fc_rec_rowbytes(key)); }
+        fc_run_threads(fc_rec_init_work);
+        /* 3. the child layer, streamed once for this window, merged with the requests */
+        if (k < fx_n) {
+            fc_SR C; fc_sr_open(&C, chd, fc_RJ.kind, k + 1, 64u << 20, "child"); size_t *cro = NULL, crocap = 0, cblen, cc; const uint8_t *cbase;
+            while ((cc = fc_sr_chunk(&C, &cbase, &cro, &crocap, &cblen))) {
+                fc_RJ.cb = cbase; fc_RJ.cro = cro; fc_RJ.cnr = cc; fc_RJ.clast = 0; memcpy(&fc_RJ.clast, cbase + cro[cc - 1], 8);
+                fc_WH.p = cbase; fc_WH.z = cblen; fc_WH.sha = &C.sha; pthread_t h2; if (pthread_create(&h2, NULL, fc_win_hash, NULL)) fx_die("pthread");
+                fc_run_threads(fc_rec_merge_work); pthread_join(h2, NULL);
+                fc_sr_skip(&C, cblen, cc);
+            }
+            fx_sha_hex(&C.sha, cx); free(cro);
+            if (!windows) { memcpy(c0, cx, 65); cbytes0 = C.nbytes; cbad0 = C.bad; }
+            else if (strcmp(c0, cx) || cbytes0 != C.nbytes) cchanged = 1;
+            fc_sr_free(&C);
+        }
+        fc_run_threads(fc_rec_rest_work);
+        /* 4. (t) every t row of the window is a g row */
+        if (fc_RJ.kind == 't') for (size_t r = 0; r < fc_RJ.nrow; r++) {
+            uint64_t tk, gk; memcpy(&tk, fc_RJ.wb + fc_RJ.roff[r], 8);
+            while (fc_gks_peek(&gk) && gk < tk) fc_GKS.gi++;
+            if (fc_gks_peek(&gk) && gk == tk) fc_GKS.gi++; else notg++;
+        }
+        M.caps -= reqres; windows++;
+        if (eof) break;
+    }
+    free(ro);
+    char csha[65]; fx_sha_hex(&csh, csha); uint64_t curbytes = R.nbytes, currows = R.rows; long sbad = R.bad + cbad0; fc_sr_free(&R);
+    long slots = 0, viol = 0, chmiss = 0, mslots = 0; fc_U4 root = {{0}}; int haveroot = 0;
+    for (int t = 0; t < fx_NT; t++) { slots += fc_RJ.ts[t].slots; viol += fc_RJ.ts[t].bad; chmiss += fc_RJ.ts[t].chmiss; mslots += fc_RJ.ts[t].mslots; if (fc_RJ.ts[t].haveroot) { root = fc_RJ.ts[t].root; haveroot = 1; } }
+    fprintf(stderr, "FOLDCUT_MEM cmd=rec kind=%c k=%d windows=%d child_passes=%d held_peak_bytes=%llu cap_gb=%g\n", fc_RJ.kind, k, windows, k < fx_n ? windows : 0, (unsigned long long)M.peak, fc_MEMGB);
+    if (cchanged) printf("INPUT_CHANGED_BETWEEN_PASSES child: pass 0 read sha256 %s, a later pass read %s\n", c0, cx);
+    int nexp = 0, inok = fc_sha_ok(argc, argv, "cur", csha, &nexp) && fc_bytes_ok(argc, argv, "cur", curbytes);
+    if (k < fx_n) inok = fc_sha_ok(argc, argv, "child", c0, &nexp) && fc_bytes_ok(argc, argv, "child", cbytes0) && !cchanged && inok;
+    char gsha[65] = "-"; uint64_t grows = 0;
+    if (fc_RJ.kind == 't') {
+        uint64_t gk; while (fc_gks_peek(&gk)) fc_GKS.gi++;          /* the rest of the g_k stream: hashed and counted */
+        sbad += fc_GKS.G.bad; grows = fc_GKS.G.rows; fx_sha_hex(&fc_GKS.G.sha, gsha); free(fc_GKS.ro);
+        inok = fc_sha_ok(argc, argv, "gkeys", gsha, &nexp) && fc_bytes_ok(argc, argv, "gkeys", fc_GKS.G.nbytes) && inok; fc_sr_free(&fc_GKS.G);
+    }
+    char s1[100];
+    if (fc_RJ.kind == 'g')
+        printf("REC kind=g k=%d rows=%llu slots=%ld violations=%ld child_missing=%ld bad=%ld root=%s inputs_sha_checked=%d inputs_ok=%d sha_cur=%s sha_child=%s%s\n",
+               k, (unsigned long long)currows, slots, viol, chmiss, sbad, haveroot ? fc_u4_dec(&root, s1) : "-", nexp, inok, csha, k < fx_n ? c0 : "-", fc_GALL ? " gdomain=all" : "");
+    else
+        printf("REC kind=t k=%d rows=%llu marked_slots=%ld violations=%ld t_rows_not_in_g=%ld g_rows=%llu bad=%ld root=%s inputs_sha_checked=%d inputs_ok=%d sha_cur=%s sha_child=%s sha_gkeys=%s\n",
+               k, (unsigned long long)currows, mslots, viol, notg, (unsigned long long)grows, sbad, haveroot ? fc_u4_dec(&root, s1) : "-", nexp, inok, csha, k < fx_n ? c0 : "-", gsha);
+    int fail = viol || sbad || chmiss || notg || !inok || (k == 0 && !haveroot);
+    printf("CHECK_REC_%c_K%d=%s\n", fc_RJ.kind == 'g' ? 'G' : 'T', k, fail ? "FAIL" : "PASS");
+    return fail;
+}
+
+/* ================= rowset: every canonical row of layer k, by enumeration of every mask ================= */
+#define FC_RBLK 65536u
+static struct { int k; uint64_t base, nblk; volatile uint64_t next; uint64_t **keys; size_t *nk; long *bad; } fc_EJ;
+static void *fc_enum_work(void *a) {
+    int t = (int)(intptr_t)a;
+    for (;;) {
+        uint64_t b = __atomic_fetch_add(&fc_EJ.next, 1, __ATOMIC_RELAXED); if (b >= fc_EJ.nblk) break;
+        uint64_t lo = (fc_EJ.base + b) * FC_RBLK, hi = lo + FC_RBLK; if (hi > (uint64_t)fx_FULL + 1) hi = (uint64_t)fx_FULL + 1;
+        size_t cap = 256, nk = 0; uint64_t *ks = fx_xmalloc(8 * cap);
+        for (uint64_t mm = lo; mm < hi; mm++) {
+            uint32_t m = (uint32_t)mm; if (FX_POP(m) != fc_EJ.k) continue;
+            int canon = 1; for (int i = 0; i < fx_nmap && canon; i++) { uint32_t x = fc_img_rem(i, m); if (x != 0xffffffffu && x < m) canon = 0; }
+            if (!canon) continue;
+            uint64_t inR = fc_lasts_of(fx_FULL ^ m), reps = 0; if (m == fx_FULL) inR = 0;
+            for (int l = 0; l < 64; l++) {
+                if ((inR >> l) & 1) continue;
+                int gen = 0; for (int i = 0; i < fx_nmap && !gen; i++) { if (fc_img_rem(i, m) == 0xffffffffu) continue; int y = fx_hmap[i][l]; gen = fc_EJ.k ? (fx_uidx[fx_pairof[y]] >= 0) : (y == FX_START); }
+                if (!gen) continue;
+                uint32_t cm; int cl; fc_cls384(m, l, &cm, &cl); if (cm != m) { fc_EJ.bad[t]++; continue; }   /* a genuine last of a canonical mask must have its 384 class on that same mask */
+                reps |= 1ULL << cl;
+            }
+            for (uint64_t q = reps; q; q &= q - 1) { if (nk == cap) { cap *= 2; ks = realloc(ks, 8 * cap); if (!ks) fx_die("realloc"); } ks[nk++] = (uint64_t)m << 8 | (uint64_t)__builtin_ctzll(q); }
+        }
+        fc_EJ.keys[b] = ks; fc_EJ.nk[b] = nk;
+    }
+    return NULL;
+}
+static int fc_cmd_rowset(int argc, char **argv) {
+    static const char *const ok[] = {"--pl", "--b0", "--k", "--g", "--threads", "--mem-gb", "--held-bytes", "--g-sha", "--g-bytes", NULL};
+    fc_check_known(argc, argv, ok);
+    int k = atoi(fc_opt(argc, argv, "--k") ? fc_opt(argc, argv, "--k") : "-1"); const char *gd = fc_opt(argc, argv, "--g");
+    if (k < 0 || k > fx_n || !gd) fx_die("usage: foldcut rowset --pl .. --b0 .. --k K --g GDIR");
+    fc_SR G; fc_sr_open(&G, gd, 'g', k, 64u << 20, "g");
+    size_t *ro = NULL, rocap = 0, blen = 0, c = 0, gi = 0; const uint8_t *base = NULL;
+    uint64_t totblk = ((uint64_t)fx_FULL + 1 + FC_RBLK - 1) / FC_RBLK, per = (uint64_t)fx_NT * 64, expect = 0; long missing = 0, ebad = 0;
+    fc_EJ.k = k; fc_EJ.keys = fx_xmalloc(sizeof(uint64_t *) * per); fc_EJ.nk = fx_xmalloc(sizeof(size_t) * per); fc_EJ.bad = fx_xcalloc(fx_NT, sizeof(long));
+    int gdone = 0;
+    for (uint64_t sb = 0; sb < totblk; sb += per) {
+        fc_EJ.base = sb; fc_EJ.nblk = (totblk - sb < per) ? totblk - sb : per; fc_EJ.next = 0;
+        pthread_t th[257]; for (int t = 0; t < fx_NT; t++) if (pthread_create(&th[t], NULL, fc_enum_work, (void *)(intptr_t)t)) fx_die("pthread");
+        for (int t = 0; t < fx_NT; t++) pthread_join(th[t], NULL);
+        for (uint64_t b = 0; b < fc_EJ.nblk; b++) {
+            for (size_t i = 0; i < fc_EJ.nk[b]; i++) {
+                uint64_t e = fc_EJ.keys[b][i]; expect++;
+                for (;;) {   /* advance the g stream to the first key >= e */
+                    if (!gdone && gi == c) { if (c) fc_sr_consume(&G, blen, c); c = fc_sr_chunk(&G, &base, &ro, &rocap, &blen); gi = 0; if (!c) gdone = 1; }
+                    if (gdone) break;
+                    uint64_t gk; memcpy(&gk, base + ro[gi], 8); if (gk >= e) break; gi++;
+                }
+                uint64_t gk = 0; if (!gdone) memcpy(&gk, base + ro[gi], 8);
+                if (gdone || gk != e) missing++; else gi++;
+            }
+            free(fc_EJ.keys[b]);
+        }
+    }
+    while (!gdone) { if (gi == c) { if (c) fc_sr_consume(&G, blen, c); c = fc_sr_chunk(&G, &base, &ro, &rocap, &blen); gi = 0; if (!c) gdone = 1; } else gi = c; }
+    for (int t = 0; t < fx_NT; t++) ebad += fc_EJ.bad[t];
+    char gsha[65]; fx_sha_hex(&G.sha, gsha);
+    int nexp = 0, inok = fc_sha_ok(argc, argv, "g", gsha, &nexp) && fc_bytes_ok(argc, argv, "g", G.nbytes);
+    long rows_bad = missing + (expect != G.rows ? 1 : 0) + ebad;
+    printf("ROWSET k=%d expect=%llu g_rows=%llu missing=%ld row_set_differences=%ld bad=%ld inputs_sha_checked=%d inputs_ok=%d sha_g=%s\n",
+           k, (unsigned long long)expect, (unsigned long long)G.rows, missing, rows_bad, G.bad, nexp, inok, gsha);
+    int fail = rows_bad || G.bad || !inok;
+    printf("CHECK_ROWSET_K%d=%s\n", k, fail ? "FAIL" : "PASS");
+    return fail;
+}
+
+/* ================= digest: stream sha256 + the four section digests ================= */
+static struct { fx_SHA sm, so, sk, sv; uint32_t lastm; int havem; uint64_t row; const uint8_t *b; const size_t *ro; size_t nr; char kind; int k; uint64_t masks; } fc_DG;
+static void *fc_sec_work(void *a) {
+    (void)a;
+    for (size_t i = 0; i < fc_DG.nr; i++) {
+        const uint8_t *r = fc_DG.b + fc_DG.ro[i]; uint64_t key; memcpy(&key, r, 8); uint32_t m = (uint32_t)(key >> 8); uint8_t l = (uint8_t)(key & 255);
+        if (!fc_DG.havem || m != fc_DG.lastm) { uint8_t m4[4] = {(uint8_t)m, (uint8_t)(m >> 8), (uint8_t)(m >> 16), (uint8_t)(m >> 24)}; uint8_t o8[8];
+            for (int q = 0; q < 8; q++) o8[q] = (uint8_t)(fc_DG.row >> (8 * q));
+            fx_sha_upd(&fc_DG.sm, m4, 4); fx_sha_upd(&fc_DG.so, o8, 8); fc_DG.lastm = m; fc_DG.havem = 1; fc_DG.masks++; }
+        fx_sha_upd(&fc_DG.sk, &l, 1); fx_sha_upd(&fc_DG.sv, r + 8, fc_rsz(fc_DG.kind, fc_DG.k, key) - 8); fc_DG.row++;
+    }
+    return NULL;
+}
+static int fc_cmd_digest(int argc, char **argv) {
+    static const char *const ok[] = {"--pl", "--b0", "--kind", "--k", "--in", "--threads", "--in-sha", "--in-bytes", NULL};
+    fc_check_known(argc, argv, ok);
+    const char *ks = fc_opt(argc, argv, "--kind"), *in = fc_opt(argc, argv, "--in"); int k = atoi(fc_opt(argc, argv, "--k") ? fc_opt(argc, argv, "--k") : "-1");
+    if (!ks || !strchr("fgt", ks[0]) || k < 0 || k > fx_n || !in) fx_die("usage: foldcut digest --kind f|g|t --k K --in DIR");
+    memset(&fc_DG, 0, sizeof fc_DG); fc_DG.kind = ks[0]; fc_DG.k = k; fx_sha_init(&fc_DG.sm); fx_sha_init(&fc_DG.so); fx_sha_init(&fc_DG.sk); fx_sha_init(&fc_DG.sv);
+    fc_SR R; fc_sr_open(&R, in, fc_DG.kind, k, 64u << 20, "in");
+    size_t *ro = NULL, rocap = 0, blen, c; const uint8_t *base;
+    while ((c = fc_sr_chunk(&R, &base, &ro, &rocap, &blen))) {
+        fc_DG.b = base; fc_DG.ro = ro; fc_DG.nr = c; fc_HJ.R = &R; fc_HJ.blen = blen;
+        pthread_t h1, h2; if (pthread_create(&h1, NULL, fc_hwork, NULL) || pthread_create(&h2, NULL, fc_sec_work, NULL)) fx_die("pthread");
+        pthread_join(h1, NULL); pthread_join(h2, NULL);
+        R.pos += blen; R.nbytes += blen; R.rows += c;
+    }
+    { uint8_t o8[8]; for (int q = 0; q < 8; q++) o8[q] = (uint8_t)(fc_DG.row >> (8 * q)); fx_sha_upd(&fc_DG.so, o8, 8); }
+    char a[65], m[65], o[65], kk[65], v[65]; fx_sha_hex(&R.sha, a); fx_sha_hex(&fc_DG.sm, m); fx_sha_hex(&fc_DG.so, o); fx_sha_hex(&fc_DG.sk, kk); fx_sha_hex(&fc_DG.sv, v);
+    int nexp = 0, inok = fc_sha_ok(argc, argv, "in", a, &nexp) && fc_bytes_ok(argc, argv, "in", R.nbytes);
+    printf("DIGEST kind=%c k=%d rows=%llu bytes=%llu masks=%llu sha256=%s sec_masks=%s sec_off=%s sec_keys=%s sec_vals=%s bad=%ld inputs_ok=%d\n",
+           fc_DG.kind, k, (unsigned long long)R.rows, (unsigned long long)R.nbytes, (unsigned long long)fc_DG.masks, a, m, o, kk, v, R.bad, inok);
+    int fail = R.bad || !inok;
+    printf("CHECK_DIGEST_%c_K%d=%s\n", fc_DG.kind ^ 32, k, fail ? "FAIL" : "PASS");
+    return fail;
+}
+
+/* ================= cat: a byte range of the raw logical stream ================= */
+static int fc_cmd_cat(int argc, char **argv) {
+    static const char *const ok[] = {"--in", "--off", "--len", "--sha-out", NULL};
+    fc_check_known(argc, argv, ok);
+    const char *in = fc_opt(argc, argv, "--in"), *so = fc_opt(argc, argv, "--sha-out");
+    if (!in || !fc_opt(argc, argv, "--off") || !fc_opt(argc, argv, "--len")) fx_die("usage: foldcut cat --in DIR --off O --len L [--sha-out FILE]");
+    uint64_t off = fc_optu(argc, argv, "--off"), len = fc_optu(argc, argv, "--len"), pos = 0, left = len;
+    fc_Spec S; fc_spec_open(&S, in); if (S.gz) fx_die("cat reads raw segments only");
+    fx_SHA sh; fx_sha_init(&sh); size_t bs = 4u << 20; uint8_t *b = fx_xmalloc(bs);
+    for (int i = 0; i < S.nf && left; i++) {
+        struct stat st; if (stat(S.f[i], &st)) fx_die("stat %s", S.f[i]);
+        uint64_t sz = (uint64_t)st.st_size; if (pos + sz <= off) { pos += sz; continue; }
+        int fd = open(S.f[i], O_RDONLY); if (fd < 0) fx_die("open %s", S.f[i]);
+        uint64_t skip = off > pos ? off - pos : 0; if (skip && lseek(fd, (off_t)skip, SEEK_SET) < 0) fx_die("lseek");
+        uint64_t avail = sz - skip;
+        while (left && avail) {
+            size_t want = bs; if (want > left) want = (size_t)left; if (want > avail) want = (size_t)avail;
+            ssize_t z = read(fd, b, want); if (z < 0) { if (errno == EINTR) continue; fx_die("read %s", S.f[i]); } if (z == 0) fx_die("short file %s", S.f[i]);
+            fx_sha_upd(&sh, b, (size_t)z);
+            for (ssize_t w = 0; w < z;) { ssize_t q = write(1, b + w, (size_t)(z - w)); if (q < 0) { if (errno == EINTR) continue; fx_die("write: %s", strerror(errno)); } w += q; }
+            left -= (uint64_t)z; avail -= (uint64_t)z;
+        }
+        close(fd); pos += sz;
+    }
+    if (left) fx_die("range past the end of the layer (%llu bytes short)", (unsigned long long)left);
+    if (so) { char h[65]; fx_sha_hex(&sh, h); FILE *f = fopen(so, "w"); if (!f || fprintf(f, "%s\n", h) < 0 || fclose(f)) fx_die("sha-out"); }
+    return 0;
+}
+
+/* ================= summarize: per-layer lines -> the I1..I6 lines ================= */
+typedef struct { int have; char *line; } fc_Slot;
+static const char *fc_field(const char *line, const char *name, char *out, size_t z) {   /* value of " name=" */
+    char pat[64]; snprintf(pat, sizeof pat, " %s=", name); const char *p = strstr(line, pat); if (!p) return NULL;
+    p += strlen(pat); size_t i = 0; while (p[i] && p[i] != ' ' && p[i] != '\n' && i + 1 < z) { out[i] = p[i]; i++; } out[i] = 0; return out;
+}
+static long fc_fl(const char *line, const char *name) { char b[128]; if (!fc_field(line, name, b, sizeof b)) return -1; return strtol(b, NULL, 10); }
+static fc_U4 fc_fu(const char *line, const char *name, int *okp) { char b[128]; fc_U4 v = {{0}}; if (!fc_field(line, name, b, sizeof b) || !fc_u4_parse(b, &v)) *okp = 0; return v; }
+static int fc_cmd_summarize(int argc, char **argv) {
+    fc_Slot cg[33] = {{0}}, ct[33] = {{0}}, rg[33] = {{0}}, rtt[33] = {{0}}, rs[33] = {{0}}; long dup = 0, missing = 0, xfail = 0;
+    for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i], "--pl") || !strcmp(argv[i], "--b0") || !strcmp(argv[i], "--threads")) { i++; continue; }
+        FILE *f = fopen(argv[i], "r"); if (!f) fx_die("open %s", argv[i]);
+        char *ln = NULL; size_t z = 0;
+        while (getline(&ln, &z, f) > 0) {
+            fc_Slot *a = NULL; int k = (int)fc_fl(ln, "k");
+            if (k < 0 || k > fx_n) continue;
+            if (!strncmp(ln, "CUT ", 4)) a = fc_fl(ln, "g") == 1 ? &cg[k] : (fc_fl(ln, "t") == 1 ? &ct[k] : NULL);
+            else if (!strncmp(ln, "REC kind=g ", 11)) a = &rg[k];
+            else if (!strncmp(ln, "REC kind=t ", 11)) a = &rtt[k];
+            else if (!strncmp(ln, "ROWSET ", 7)) a = &rs[k];
+            if (!a) continue;
+            if (a->have) { if (strcmp(a->line, ln)) dup++; continue; }
+            a->have = 1; a->line = strdup(ln);
+        }
+        free(ln); fclose(f);
+    }
+    for (int k = 0; k <= fx_n; k++) { if (!cg[k].have) missing++; if (!ct[k].have) missing++; if (!rg[k].have) missing++; if (!rtt[k].have) missing++; if (!rs[k].have) missing++; }
+    if (missing || dup) { printf("SUMMARY missing check lines %ld ; conflicting duplicate lines %ld\nFOLDCUT=FAIL\n", missing, dup); return 1; }
+    int ok = 1; char s1[100], s2[100], s3[100], s4[100], s5[100];
+    /* I1 */
+    fc_U4 N = fc_fu(cg[0].line, "S", &ok); int nl_bad = 0; long fstates = 0;
+    for (int k = 0; k <= fx_n; k++) { fc_U4 S = fc_fu(cg[k].line, "S", &ok); if (fc_u4_cmp(&S, &N)) nl_bad++; fstates += fc_fl(cg[k].line, "fstates"); xfail += fc_fl(cg[k].line, "miss_g") + fc_fl(cg[k].line, "bad") + (fc_fl(cg[k].line, "inputs_ok") != 1); }
+    printf("I1 cut identity sum orbit*mult*f*g: layers %d ; layers != N: %d ; N %s ; f states expanded %ld\n", fx_n + 1, nl_bad, fc_u4_dec(&N, s1), fstates);
+    /* I4 */
+    long i4rows = 0, i4bad = 0; for (int k = 0; k <= fx_n; k++) { i4rows += fc_fl(ct[k].line, "i4_rows"); i4bad += fc_fl(ct[k].line, "i4_bad"); xfail += fc_fl(ct[k].line, "bad") + (fc_fl(ct[k].line, "inputs_ok") != 1); }
+    printf("I4 t marks recomputed from f: t rows %ld ; mismatching slots or rows %ld\n", i4rows, i4bad);
+    /* I6 */
+    long i6bad = 0; fc_U4 tail = {{0}}, Fk[33]; int fdiff = 0;
+    for (int k = fx_n; k >= 0; k--) {
+        fc_U4 Fs = fc_fu(ct[k].line, "Fs", &ok), Ts = fc_fu(ct[k].line, "Ts", &ok), Fg = fc_fu(cg[k].line, "Fs", &ok); Fk[k] = Fg;
+        if (fc_u4_cmp(&Fs, &Fg)) fdiff++;
+        fc_u4_add(&tail, &Fs); if (fc_u4_cmp(&Ts, &tail)) i6bad++;
+    }
+    printf("I6 t identity sum orbit*mult*f*t = nodes at depth >= k: layers %d ; violations %ld ; total nodes %s\n", fx_n + 1, i6bad, fc_u4_dec(&tail, s1));
+    /* I2 */
+    long gs = 0, gb = 0, rexp = 0, rbad = 0;
+    for (int k = 0; k <= fx_n; k++) { gs += fc_fl(rg[k].line, "slots"); gb += fc_fl(rg[k].line, "violations") + fc_fl(rg[k].line, "child_missing"); xfail += fc_fl(rg[k].line, "bad") + (fc_fl(rg[k].line, "inputs_ok") != 1);
+        rexp += fc_fl(rs[k].line, "expect"); rbad += fc_fl(rs[k].line, "row_set_differences"); xfail += fc_fl(rs[k].line, "bad") + (fc_fl(rs[k].line, "inputs_ok") != 1); }
+    printf("I2 g recurrence: stored slots checked %ld ; violations %ld ; rows expected by enumeration %ld ; row-set differences %ld\n", gs, gb, rexp, rbad);
+    /* I3 */
+    long ts = 0, tb = 0;
+    for (int k = 0; k <= fx_n; k++) { ts += fc_fl(rtt[k].line, "marked_slots"); tb += fc_fl(rtt[k].line, "violations") + fc_fl(rtt[k].line, "t_rows_not_in_g"); xfail += fc_fl(rtt[k].line, "bad") + (fc_fl(rtt[k].line, "inputs_ok") != 1); }
+    printf("I3 t recurrence: marked slots checked %ld ; violations %ld\n", ts, tb);
+    /* I5 */
+    int r1 = 1, r2 = 1; fc_U4 groot = fc_fu(rg[0].line, "root", &r1), troot = fc_fu(rtt[0].line, "root", &r2);
+    int i5 = r1 && r2 && !fc_u4_cmp(&groot, &N) && !fc_u4_cmp(&Fk[fx_n], &N) && !fc_u4_cmp(&troot, &tail);
+    printf("I5 totals: g(root) %s ; N %s ; sum orbit*mult*f at layer n %s ; t(root) %s ; nodes %s : %s\n", fc_u4_dec(&groot, s1), fc_u4_dec(&N, s2), fc_u4_dec(&Fk[fx_n], s3), fc_u4_dec(&troot, s4), fc_u4_dec(&tail, s5), i5 ? "EQUAL" : "DIFFERENT");
+    printf("X cross-checks: Fs of the f pass (I1) vs the t pass (I6) differing layers %d ; structural or input failures %ld ; unparsable fields %d\n", fdiff, xfail, !ok);
+    int fail = nl_bad || i4bad || i6bad || gb || rbad || tb || !i5 || fdiff || xfail || !ok;
+    printf("FOLDCUT=%s\n", fail ? "FAIL" : "PASS");
+    return fail;
+}
+
+/* ================= index: row offsets (test tooling: lets the tests mutate one exact value) ================= */
+static int fc_cmd_index(int argc, char **argv) {
+    static const char *const ok[] = {"--pl", "--b0", "--kind", "--k", "--in", "--threads", NULL};
+    fc_check_known(argc, argv, ok);
+    const char *ks = fc_opt(argc, argv, "--kind"), *in = fc_opt(argc, argv, "--in"); int k = atoi(fc_opt(argc, argv, "--k") ? fc_opt(argc, argv, "--k") : "-1");
+    if (!ks || !strchr("fgt", ks[0]) || k < 0 || k > fx_n || !in) fx_die("usage: foldcut index --kind f|g|t --k K --in DIR");
+    fc_SR R; fc_sr_open(&R, in, ks[0], k, 64u << 20, "in"); size_t *ro = NULL, rocap = 0, blen, c; const uint8_t *base; uint64_t i = 0;
+    while ((c = fc_sr_chunk(&R, &base, &ro, &rocap, &blen))) {
+        for (size_t r = 0; r < c; r++) { uint64_t key; memcpy(&key, base + ro[r], 8); size_t z = fc_rsz(ks[0], k, key);
+            printf("ROW %llu off=%llu size=%zu W=%zu key=%016llx\n", (unsigned long long)i++, (unsigned long long)(R.nbytes + ro[r]), z, (z - 8) / fc_vbytes(ks[0]), (unsigned long long)key); }
+        fc_sr_consume(&R, blen, c);
+    }
+    return 0;
+}
+
+/* ================= sha / shatest: the SHA-256 implementation itself (SHA-NI or portable) ================= */
+static void fc_sha_of_file(const char *f, char hex[65], uint64_t *bytes) {
+    int fd = open(f, O_RDONLY); if (fd < 0) fx_die("open %s: %s", f, strerror(errno));
+    fx_SHA s; fx_sha_init(&s); size_t bs = 16u << 20; uint8_t *b = fx_xmalloc(bs); uint64_t tot = 0;
+    for (;;) { ssize_t z = read(fd, b, bs); if (z < 0) { if (errno == EINTR) continue; fx_die("read %s", f); } if (!z) break; fx_sha_upd(&s, b, (size_t)z); tot += (uint64_t)z; }
+    close(fd); free(b); fx_sha_hex(&s, hex); *bytes = tot;
+}
+static int fc_cmd_sha(int argc, char **argv) {   /* foldcut sha FILE...: "<sha256>  <file>" like sha256sum, impl on stderr */
+    fprintf(stderr, "FOLDCUT_SHA_IMPL=%s\n", fx_sha_impl_name());
+    for (int i = 2; i < argc; i++) { char h[65]; uint64_t z; fc_sha_of_file(argv[i], h, &z); printf("%s  %s\n", h, argv[i]); }
+    return 0;
+}
+static void fc_sha_buf_hex(const void *d, size_t L, size_t split, char hex[65]) {
+    fx_SHA s; fx_sha_init(&s); if (split > L) split = L; fx_sha_upd(&s, d, split); fx_sha_upd(&s, (const uint8_t *)d + split, L - split); fx_sha_hex(&s, hex);
+}
+/* FIPS 180-4 / NIST CAVP vectors on both implementations, then 2,000 random buffers (lengths 0..20,000, random split
+ * of the update) on both: every digest must agree. Exit 0 = SHA_SELFTEST=PASS. */
+static int fc_cmd_shatest(void) {
+    static const struct { const char *m; long rep; const char *h; } V[] = {
+        {"", 1, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        {"abc", 1, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+        {"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", 1, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"},
+        {"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", 1,
+         "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"},
+        {"a", 1000000, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"}};
+    int have_ni = FX_SHA_HAVE_NI ? -1 : 0, fails = 0, ni_avail;
+    __atomic_store_n(&fx_sha_impl, -1, __ATOMIC_RELAXED); ni_avail = fx_sha_use_ni(); (void)have_ni;
+    for (int impl = 0; impl <= ni_avail; impl++) {
+        __atomic_store_n(&fx_sha_impl, impl, __ATOMIC_RELAXED);
+        for (size_t v = 0; v < sizeof V / sizeof V[0]; v++) {
+            size_t L = strlen(V[v].m); fx_SHA s; fx_sha_init(&s);
+            for (long r = 0; r < V[v].rep; r++) fx_sha_upd(&s, V[v].m, L);
+            char h[65]; fx_sha_hex(&s, h); int ok = !strcmp(h, V[v].h); fails += !ok;
+            printf("SHA_VECTOR impl=%s n=%zu len=%llu %s\n", impl ? "sha-ni" : "portable", v, (unsigned long long)(L * (size_t)V[v].rep), ok ? "PASS" : "FAIL");
+        }
+    }
+    uint64_t x = 0x9e3779b97f4a7c15ULL; uint8_t *b = fx_xmalloc(20001); long cmp = 0;
+    for (int t = 0; t < 2000; t++) {
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17; size_t L = (size_t)(x % 20001);
+        for (size_t i = 0; i < L; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; b[i] = (uint8_t)x; }
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17; size_t sp = L ? (size_t)(x % (L + 1)) : 0;
+        char h0[65], h1[65];
+        __atomic_store_n(&fx_sha_impl, 0, __ATOMIC_RELAXED); fc_sha_buf_hex(b, L, sp, h0);
+        if (ni_avail) { __atomic_store_n(&fx_sha_impl, 1, __ATOMIC_RELAXED); fc_sha_buf_hex(b, L, sp, h1); if (strcmp(h0, h1)) fails++; cmp++; }
+        __atomic_store_n(&fx_sha_impl, 0, __ATOMIC_RELAXED); fc_sha_buf_hex(b, L, 0, h1); if (strcmp(h0, h1)) fails++;
+    }
+    free(b); __atomic_store_n(&fx_sha_impl, -1, __ATOMIC_RELAXED);
+    printf("SHA_RANDOM buffers=2000 ni_vs_portable_compared=%ld split_vs_whole_compared=2000\n", cmp);
+    printf("SHA_SELFTEST=%s sha_ni_available=%d impl_default=%s\n", fails ? "FAIL" : "PASS", ni_avail, fx_sha_impl_name());
+    return fails ? 1 : 0;
+}
+int fc_main(int argc, char **argv) {
+    fx_tag = "FOLDCUT"; fx_errsfx = 0;
+    /* the usage text keeps the former program name, so that the output is byte-identical to the stand-alone program's; "the header of foldcut.c" is the comment block headed THE CHECKS in this file */
+    if (argc < 2) { fprintf(stderr, "usage: foldcut cut|rec|rowset|digest|cat|summarize ... (see the header of foldcut.c)\n"); return 2; }
+    const char *cmd = argv[1];
+    if (!strcmp(cmd, "cat")) return fc_cmd_cat(argc, argv);
+    if (!strcmp(cmd, "sha")) return fc_cmd_sha(argc, argv);
+    if (!strcmp(cmd, "shatest")) return fc_cmd_shatest();
+    if (!strcmp(cmd, "add")) {   /* foldcut add DEC...: the exact sum (256-bit), for the driver's I6 tail */
+        fc_U4 t = {{0}}, v; char o[100];
+        for (int i = 2; i < argc; i++) { if (!fc_u4_parse(argv[i], &v)) fx_die("add: not a decimal: %s", argv[i]); fc_u4_add(&t, &v); }
+        printf("%s\n", fc_u4_dec(&t, o)); return 0;
+    }
+    {   /* --gdomain all|P (all-states g rows, or the reachable-parity rows): taken out of argv before the commands parse it */
+        int o = 2;
+        for (int i = 2; i < argc; i++) {
+            if (!strcmp(argv[i], "--gdomain") && i + 1 < argc) { const char *d = argv[++i]; if (!strcmp(d, "all")) fc_GALL = 1; else if (!strcmp(d, "P")) fc_GALL = 0; else fx_die("--gdomain all|P"); continue; }
+            argv[o++] = argv[i];
+        }
+        argc = o; argv[argc] = NULL;
+    }
+    const char *p = fc_opt(argc, argv, "--pl"), *b = fc_opt(argc, argv, "--b0");
+    if (!p || !b) fx_die("--pl and --b0 are required");
+    if (fc_opt(argc, argv, "--threads")) fx_NT = atoi(fc_opt(argc, argv, "--threads"));
+    if (fx_NT < 1 || fx_NT > 256) fx_die("--threads");
+    if (fc_opt(argc, argv, "--mem-gb")) fc_MEMGB = atof(fc_opt(argc, argv, "--mem-gb"));
+    if (fc_opt(argc, argv, "--held-bytes")) fc_HELDB = strtoull(fc_opt(argc, argv, "--held-bytes"), NULL, 10);
+    fc_setup_universe(p, b);
+    if (!strcmp(cmd, "cut")) return fc_cmd_cut(argc, argv);
+    if (!strcmp(cmd, "rec")) return fc_cmd_rec(argc, argv);
+    if (!strcmp(cmd, "rowset")) return fc_cmd_rowset(argc, argv);
+    if (!strcmp(cmd, "digest")) return fc_cmd_digest(argc, argv);
+    if (!strcmp(cmd, "summarize")) return fc_cmd_summarize(argc, argv);
+    if (!strcmp(cmd, "index")) return fc_cmd_index(argc, argv);
+    fx_die("unknown command %s", cmd);
+}
+
+/* ---------------- the fold dispatcher: ./verify --fold-<mode> ARGS == the former stand-alone program with ARGS ---------------- */
+int fx_fold_main(int argc, char **argv) {
+    if (!strcmp(argv[1], "--fold-build-f")) return fo_main(argc - 1, argv + 1);
+    if (!strcmp(argv[1], "--fold-build-gt")) return fg_main(argc - 1, argv + 1);
+    if (!strcmp(argv[1], "--fold-cut")) return fc_main(argc - 1, argv + 1);
+    fprintf(stderr, "usage: %s --fold-build-f ARGS | --fold-build-gt ARGS | --fold-cut CMD ARGS (see the folded-catalog section of verify.c)\n", argv[0]);
+    return 2;
 }

@@ -208,7 +208,7 @@ PREPUSH_ENV_DROP="CITGATE_BASE SHAFAIL_SEEN TOK _DG_WORKER_OF _DG_SUP_FLAG"   # 
 # Named entries: inherited reads whose names belong to no family below.
 PREPUSH_ENV_REFUSE_NAMES="ATLAS BATTERY BIN SOLVE MUT ROWRC C2C3_FORCE_STDLIB CMI_KEEP_LOGS REDACT_FILE REGADD_FILE
   CORPUS_RC DOC_CTX STRICT_FRAG CHAIN_BUDGET CHAIN_MODE PROVE_CONFIG_TIMEOUT LC_LAYERS_COMPLETE LC_RESUME
-  _DG_SRC ATLAS_PORTABILITY_TIMEOUT"
+  _DG_SRC ATLAS_PORTABILITY_TIMEOUT FOLD_SHA_IMPL"   # FOLD_SHA_IMPL (read by verify.c): the value portable forces the portable SHA-256 code. The digest is the same either way, but an inherited value changes which code the SHA self-test exercises and the implementation name a run prints, so it is refused like the other override names
 # Families (shell glob patterns, matched with `case`; never pathname-expanded).
 PREPUSH_ENV_REFUSE_FAMILIES='DOC_GATE_* DOC_GATES_* CITGATE_* CLIDECL_* G[0-9]*_* _G[0-9]*_* GROUPC_*
   TR12_* D5_[0-9]*_* Q[0-9]*_* *_ALLOW_STALE SOLVE_* KC_MIDN_* MANIFEST_ZERO_ENTRY_* EXEC_LANE_*
