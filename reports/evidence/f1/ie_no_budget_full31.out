@@ -1,0 +1,32 @@
+=== ATTEMPT 1 START 2026-07-25T12:52:18Z ===
+======================================================================
+verify.c --ie-count --ie-no-budget : independent IE recount of
+|C1 cap C2 cap C4| (C5/budget layer dropped; DP state = (last)
+ alone, no mask, no lattice; shares no machinery with solve.c)
+======================================================================
+group   : 24 induced pair-perms; every witness bit-perm re-verified
+          elementwise (bijection, fixes 0/63/start, Hamming isometry on
+          all 64x64, maps pair j to pair sigma(j)) => W(gS)=W(S) holds
+budget  : NONE (--ie-no-budget: counting |C1 cap C2 cap C4| — the
+          C5 boundary-multiset constraint is dropped entirely)
+instance: n=31 start=0 spec=full31@0  pairs=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+lattice : none (no budget; walk state = last hexagram, 64 slots)
+quotient: ON (canonical subsets x orbit size) (geff=24 restricted pair-perms)
+primes  : p0=9223372036854775783 p1=9223372036854775643 p2=9223372036854775549 (Miller-Rabin-proven at startup)
+----------------------------------------------------------------------
+[ie] pass mod=p0    subsets=93939712  weightsum=2147483648  transitions=2450933186308
+     acc=5706575414268644893  wall=341.63s  cpu=5461.0 core-s  (2.2 ns/transition/core)
+----------------------------------------------------------------------
+[ie] pass mod=p1    subsets=93939712  weightsum=2147483648  transitions=2450933186308
+     acc=8960245795293418538  wall=341.95s  cpu=5468.3 core-s  (2.2 ns/transition/core)
+----------------------------------------------------------------------
+[ie] pass mod=p2    subsets=93939712  weightsum=2147483648  transitions=2450933186308
+     acc=9168416186279775271  wall=341.65s  cpu=5463.5 core-s  (2.2 ns/transition/core)
+----------------------------------------------------------------------
+CRT     : N = 757058601340255440651419713405330315358208
+          N mod 24 = 0  (free-action gate: ok)
+          vs expected 757058601340255440651419713405330315358208 : MATCH
+======================================================================
+RESULT: pass complete; all in-run gates hold
+======================================================================
+=== ATTEMPT 1 END rc=0 2026-07-25T13:09:23Z ===

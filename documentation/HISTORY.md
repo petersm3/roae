@@ -15401,3 +15401,26 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   Six of its seven tests fail on the parent `solve.c`; eleven neighbour mutants each fail it.
 - No canonical sha, count, verdict or theorem changed. Asked for in a provenance read by Claude Fable 5.2
   (`claude-fable-5-2`), which also wrote and built the change. OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — the inventory check no longer depends on the caller's locale, the independent recount's log is public, and the certificate pages say which proofs follow from which (corrections_inventory.sh, reports/evidence/f1/, certificates README, TR-2, SAT_CLI.md)
+
+- **Inventory check (Q-1338, CX-37M-T).** `scripts/corrections_inventory.sh --check` said STALE on a correct tree
+  when the caller's locale was C, because `awk` then counts bytes and the row ids are computed per character. The
+  script now sets its own UTF-8 locale after probing that `awk` counts characters under it, and refuses with
+  `no-utf8-locale` when no such locale is found. The inventory it prints is byte-identical under every caller
+  locale tried.
+- **Recount log (Q-1365, CX-37M-T).** The pages cite a full-scale recount of |C1∩C2∩C4| by
+  `verify.c --ie-count --ie-no-budget` on 2026-07-25. Its log and three checkpoint files are now under
+  `reports/evidence/f1/`, with the log of a second run made on 2026-12-23 from the present `verify.c`. Both logs
+  give the same three residues and the published count. METHODS.md and TR-11 link the log.
+- **Certificates (Q-1368, CX-37M-T).** The certificates README said "23 independent refutations"; it now says 23
+  different proofs, of which eleven refute a formula that contains another archived formula. It named one formula
+  as decided by unit propagation alone; there are six, and for those an empty proof file verifies too. TR-2 called
+  the three `-near-k` union formulas relaxations; they are restrictions implied by the union's UNSAT. SAT_CLI.md
+  states that the King Wen control is a one-point control. No UNSAT or SAT claim changed.
+- **Tests.** `TestQ1338Q1365Q1368RankFix` is new: exact pins with neighbour mutants, the inventory under five
+  caller locales, the evidence files' arithmetic, and the six, the eleven and the twelve measured on formulas
+  built by `sat.py`. It fails on the parent tree.
+- No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Findings: the Q-1318
+  replication work (Q-1338) and Claude Fable 5.2 (Q-1365, Q-1368). Checked, worded and built by Claude Fable 5.2
+  (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.

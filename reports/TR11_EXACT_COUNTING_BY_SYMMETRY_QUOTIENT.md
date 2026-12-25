@@ -551,7 +551,7 @@ Luo's question.*
    full-31 integer is **two-instrument**; the honest residual is that both instruments are
    project-authored — no third-party recomputation exists. (The companion count \|C1∩C2∩C4\| is
    likewise **two-instrument** as of 2026-07-25 — recomputed at full scale by
-   `verify.c --ie-count --ie-no-budget`, exact MATCH, mod-24 gated; see METHODS.md's
+   `verify.c --ie-count --ie-no-budget`, exact MATCH, mod-24 gated (run log: [evidence/f1/ie_no_budget_full31.out](evidence/f1/ie_no_budget_full31.out)); see METHODS.md's
    canonical-quantities table. An earlier version of this parenthetical said it "remains
    single-instrument pending its own IE pass" — stale label, aligned 2026-07-26.)
 

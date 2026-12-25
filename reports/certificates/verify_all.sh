@@ -487,7 +487,7 @@ echo "== 3. DRAT certificates (regenerated CNF vs archived proof; all 24 archive
 #  drat-trim's leading CR) AND rc 0 as two separate legs, and writes DRAT_VERIFIED_<cert>=PASS|FAIL
 #  into $LOG per certificate. Mutation-tested against the real archive: a proof truncated to half,
 #  an empty proof, and a fake checker that prints `xs VERIFIED` / prints the line and exits 1 /
-#  prints nothing and exits 0 all FAIL; the 24 archived proofs all PASS. Note two mutations that do
+#  prints nothing and exits 0 all FAIL; the 24 archived proofs all PASS. (Q-1368, 2026-12-23: the truncated-proof and empty-proof mutants FAIL for 18 of the 24 certificates only. Six formulas are refuted by unit propagation alone, so drat-trim prints `s VERIFIED` for them whatever the proof file holds: rigidity_sc4_unsat, c3_kwpin_ge777_unsat, ccn8_kwfail_unsat, ccn8_kwchain_not_unsat, grander_strict_near2_unsat and moore-strict-near-2. reports/certificates/README.md lists them.) Note two mutations that do
 #  NOT fail and must not be expected to: a byte flipped inside a DELETION line (drat-trim warns
 #  "deleted clause … does not occur" and still verifies -- a stray deletion is harmless) and one
 #  non-core clause removed from the CNF (the proof still refutes what remains). Both are soundness,

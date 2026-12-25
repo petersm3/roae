@@ -67,10 +67,10 @@ five-rule union (`grander-strict`) minus CC-N8 *is* the
 four-rule conflict set — their regenerated CNFs differ only in the `c target=` comment line
 (measured 2026-09-21: `diff` of the non-comment lines is empty). One formula legitimately carries
 two target names, and both files stay so that each name remains checkable; but "24 certificates"
-is a count of files, and the corpus supplies 23 independent refutations, not 24. Do not read
-"24/24 verified" as 24 independent results. `scripts/doc_gates.sh cert-inventory` (GATE 77 leg 4)
+is a count of files, and the corpus supplies 23 different proofs, not 24. Do not read
+"24/24 verified" as 24 independent results, and do not read the 23 different proofs as 23 independent results either (the end of this paragraph says why). `scripts/doc_gates.sh cert-inventory` (GATE 77 leg 4)
 recomputes the distinct-proof count by decompressing every archived proof and fails when this
-sentence's number disagrees with it, so the two counts cannot drift apart silently either (Q-640).
+sentence's number disagrees with it, so the two counts cannot drift apart silently either (Q-640). **Different proofs are not independent results.** Eleven of the 23 refute a formula that contains every clause of another archived formula, so each of those eleven results already follows from a smaller archived one. They are: `grand_ccn4_unsat` (with its twin file `five_loo_ccn8_unsat`), `five_loo_parity_unsat`, `five_loo_rhythm_unsat`, `five_loo_gender_unsat`, `five_loo_ccn4_unsat` and `grander_strict_unsat`, each of which contains at least one two-rule core formula; `grander_strict_near2_unsat`, `grander_strict_near3_unsat` and `grander_strict_near4_unsat`, each of which contains the five-rule union formula once the union's auxiliary variables are renumbered (the `-near-k` counter's variables are allocated before the rule variables, which moves those up by 62, 93 and 124); and `alt-le-14` and `alt-ge-16`, which contain their `noY` subsets by construction. The other twelve contain no other archived formula clause for clause: the four two-rule cores, the two `noY` subsets, `moore-strict-near-2`, `rc4_near2_unsat`, `ccn8_kwfail_unsat`, `ccn8_kwchain_not_unsat`, `c3_kwpin_ge777_unsat` and `rigidity_sc4_unsat`. `tests.py` (`TestQ1338Q1365Q1368RankFix`) measures the containment on the regenerated CNFs. It says which results are implied by which; it makes no result wrong.
 
 ## TR-5 SC-4 rigidity kernel
 
@@ -79,11 +79,11 @@ sentence's number disagrees with it, so the two counts cannot drift apart silent
 | `rigidity_sc4_unsat.drat.gz` | `python3 sat.py --rigidity-cnf <out.cnf>` | No G₅-automorphism fixing `0` and its **six** distance-5 neighbours `N₅(0)` (\|N₅(0)\| = C(6,5) = 6) pointwise differs from the identity — i.e. the two-common-neighbour rigidity step of the symmetry-completeness theorem. UNSAT. |
 
 Note the distinct emitter flag: this kernel regenerates via `--rigidity-cnf` (which self-validates its
-own encoding before writing), not via the `--emit-cnf <target>` table used by the 20 conflict-theorem
+own encoding before writing), not via the `--emit-cnf <target>` table used by the other 23
 certificates. `verify_all.sh` special-cases it accordingly. The instance is decided by unit propagation
 alone (drat-trim reports 1 lemma in core over 3,054 core clauses) — it is an easy instance for a modern
 solver, and the certificate's value is that the step is now *machine-checked* rather than asserted in
-prose, not that it was computationally hard.
+prose, not that it was computationally hard. **Five more formulas are decided by unit propagation alone**, six in all: `c3_kwpin_ge777_unsat`, `ccn8_kwfail_unsat`, `ccn8_kwchain_not_unsat`, `grander_strict_near2_unsat` and `moore-strict-near-2`, beside this kernel. For these six, drat-trim prints `s VERIFIED` for an empty proof file and for the first half of the archived proof too, so the verdict rests on the regenerated CNF and not on the archived proof's bytes: an empty or cut-short proof file would still pass. The six claims hold (each formula refutes itself), but the control "an empty or half-truncated proof fails" holds for the other 18 files only. `tests.py` (`TestQ1338Q1365Q1368RankFix`) derives the list of six again by unit propagation on the regenerated CNFs.
 
 ## C3 positional certificates (the exactness pass, Q4(b); G = couple-slot-distance sum, C3 = 16 + 8·G, KW at G = 95)
 
@@ -121,9 +121,9 @@ encoder-arithmetic empty clause would certify nothing a reader could not check f
 | Certificate | Regenerate CNF | Establishes |
 |---|---|---|
 | grander_strict_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict f.cnf` | five-rule union UNSAT |
-| grander_strict_near2_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-2 f.cnf` | union repair ≥3 edits |
-| grander_strict_near3_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-3 f.cnf` | union repair ≥4 edits |
-| grander_strict_near4_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-4 f.cnf` | union UNSAT at any repair distance tested (≥5) |
+| grander_strict_near2_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-2 f.cnf` | no ordering that satisfies the five rules differs from King Wen in at most 2 slots (already implied by `grander_strict_unsat`: none exists at any distance) |
+| grander_strict_near3_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-3 f.cnf` | the same for at most 3 slots (implied likewise) |
+| grander_strict_near4_unsat.drat.gz | `python3 sat.py --emit-cnf grander-strict-near-4 f.cnf` | the same for at most 4 slots (implied likewise) |
 | five_loo_parity_unsat.drat.gz | `python3 sat.py --emit-cnf five-loo-parity f.cnf` | union minus [Moore](../../documentation/CITATIONS.md#moore2005) parity: still UNSAT |
 | five_loo_rhythm_unsat.drat.gz | `python3 sat.py --emit-cnf five-loo-rhythm f.cnf` | union minus [Moore](../../documentation/CITATIONS.md#moore1989) rhythm: still UNSAT |
 | five_loo_gender_unsat.drat.gz | `python3 sat.py --emit-cnf five-loo-gender f.cnf` | union minus [Schulz](../../documentation/CITATIONS.md#schulz1990-motifs) gender: still UNSAT |

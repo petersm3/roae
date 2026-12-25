@@ -208,7 +208,7 @@ not a flag) encodes "differs from KW in at most k SLOTS" — slots whose
 already says "slot-edits". And the edits are not adjacent: re-measured against the published witness
 2026-09-03, the differing slots are 7, 21 and 22 (pairs 8, 22, 23), so one of the three sits well away
 from the other two.]** The UNSAT half is
-the load-bearing one and carries its certificate (`moore-strict-near-2.drat.gz`); the SAT half is
+the load-bearing one and carries its certificate (`moore-strict-near-2.drat.gz`; the formula is refuted by unit propagation alone, so the verdict rests on the regenerated CNF, not on the proof file's bytes); the SAT half is
 self-evidencing, since it produces the ordering.
 
 This is what the report means by making the *existence-and-distance content* of a historical conjecture
@@ -246,8 +246,8 @@ distrusts every piece of our software can still reproduce the formula and re-ver
 held: the five-rule union is UNSAT; *every* leave-one-out subset of that union is still UNSAT
 (`five_loo_parity`, `five_loo_rhythm`, `five_loo_gender`, `five_loo_ccn4`, `five_loo_ccn8`); the
 conflict decomposes into minimal **two-rule cores** (four of them — corrected 2026-08-28, §4), so it is not an artifact of piling on
-constraints; and the union admits no repair at any tested edit distance (`grander-strict-near-2/3/4` all
-UNSAT). That lattice does not, on its own, exclude a single fragile encoding choice — every core
+constraints; and the union admits no repair at any edit distance, because it is UNSAT outright (`grander-strict-near-2/3/4` are each
+certified UNSAT; each is implied by the union's UNSAT and adds no separate evidence). That lattice does not, on its own, exclude a single fragile encoding choice — every core
 but {Schulz gender, CC-N8} runs through the S25–28 encoding, and that one core is unsatisfiable *by
 construction* (§Extension, below), so a wrong-but-satisfiable `ccn4` encoding could reproduce the
 whole pattern with the cores still minimal. What narrows a fragile encoding — it does not exclude one: four planted mis-encodings pass its King Wen gates (2026-10-02 note below) — is the separate CC-N4
@@ -352,7 +352,7 @@ independent hardware:
 
 1. **The five-rule union is unconditionally unsatisfiable** — not merely "no perfect ordering": no
    C1∩C2∩C4∩C5-valid ordering satisfies the five rules at ANY repair distance (the near-2/near-3/near-4
-   relaxations are all UNSAT as well).
+   restrictions are certified UNSAT as well; each is implied by the union's UNSAT and adds no separate evidence).
 2. **The conflict decomposes into minimal two-rule cores**: {Moore parity, Schulz S25–28},
    {Moore rhythm, Schulz S25–28}, {Schulz gender, CC-N8}, and **{Schulz gender, Schulz S25–28}**.
    ⚠ **[CORRECTED 2026-08-28 — this read "three minimal two-rule cores" and listed only the first

@@ -79,14 +79,14 @@
 #   log is truncated), no HEAD or no committed inventory, a working tree whose inputs (*.md, the
 #   inventory, the redaction registry) differ from HEAD (the sweep reads the working tree, so the
 #   answer would describe another tree), a failed sweep, a population under the floor, or a git row
-#   whose document cell is not GIT_SHA_W characters wide. It writes nothing. pre_push_gate.sh runs it
+#   whose document cell is not GIT_SHA_W characters wide, or no locale in which awk counts characters (Q-1338 PIN below). It writes nothing. pre_push_gate.sh runs it
 #   as a blocking leg (PREPUSH_LEG_CORRECTIONS_INVENTORY) in a checkout of EVERY commit the push adds,
 #   oldest first (Q-999). refs/replace/* is ignored here as in the hook (GIT_NO_REPLACE_OBJECTS=1).
 #
 # ERRORS: every refusal prints one `CORRECTIONS_INVENTORY=ERROR <cause> ...` line and exits 2
 # without touching the published TSV. Causes: source-failed:markdown | source-failed:git |
 # shallow-repository | mktemp-failed | sweep-failed (incl. id-collision) | population-collapsed |
-# redact-registry-unreadable | redact-list-failed (2026-09-26, see REDACTED FIGURES below).
+# redact-registry-unreadable | redact-list-failed (2026-09-26, see REDACTED FIGURES below) | no-utf8-locale (2026-12-23, Q-1338, see Q-1338 PIN below; this one line goes to stderr in every mode).
 # (Same one-line shape as the pre-existing population-collapsed line; splitting the cause onto a
 # separate whole-line cause token needs a DEVELOPMENT.md token-table row first.)
 #
@@ -103,6 +103,34 @@ cd "$(dirname "$0")/.." || exit 2
 # two could read different histories and disagree about the same commit (a replaced parent drops or
 # adds its git row). Script-wide, so the writer, --stdout and --check all read what a push sends.
 export GIT_NO_REPLACE_OBJECTS=1
+
+# Q-1338 PIN BEGIN (2026-12-23): ONE CHARACTER MODEL, WHATEVER LOCALE THE CALLER HAS.
+# classify() works in CHARACTERS: the row id hashes the text one character at a time, the text
+# column is cut at MAXTEXT characters, and tolower() folds letters. awk does that per character
+# only in a UTF-8 locale; in the C locale it does it per byte, so every row whose text holds a
+# non-ASCII character (a dash, an arrow, a Greek letter) got another id, and --check said STALE on
+# a correct tree. Measured at 56cd278d with GNU awk: MATCH under LANG=C.UTF-8 and LANG=en_US.UTF-8;
+# STALE with no LANG, under LANG=C, under LC_ALL=C (also with LANG=C.UTF-8 beside it) and under a
+# LANG that names no installed locale. The pre-push hook's leg ran this script in whatever locale
+# the pushing shell had.
+# The script now picks the locale itself and exports it as LC_ALL, which outranks LANG and every
+# LC_* the caller set. A candidate is taken only if awk, run under it, counts the two-character
+# probe below as 2. The NAME of a locale proves nothing (a locale that is not installed falls back
+# to C in silence), so the probe measures the one behaviour the ids depend on. The commands further
+# down that say LC_ALL=C on their own command line keep doing so; they read bytes on purpose.
+# If no candidate passes (no UTF-8 locale installed, or an awk that counts bytes in every locale,
+# as mawk does), CI_LOCALE stays empty and every mode refuses with `no-utf8-locale`, just above the
+# mode dispatch at the end of this file. A refusal, never a row id computed per byte.
+CI_PROBE='é—'      # two characters; five bytes in UTF-8
+CI_LOCALE=""
+for ci_l in C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8; do
+  if [ "$(CI_PROBE="$CI_PROBE" LC_ALL="$ci_l" awk 'BEGIN { print length(ENVIRON["CI_PROBE"]) }' 2>/dev/null)" = "2" ]; then
+    CI_LOCALE=$ci_l; break
+  fi
+done
+unset ci_l
+if [ -n "$CI_LOCALE" ]; then export LC_ALL="$CI_LOCALE"; fi
+# Q-1338 PIN END
 
 OUT="documentation/CORRECTIONS_INVENTORY.tsv"
 # Width of a git row's `document` cell (column 6): src_git cuts %H to it, and --check drops HEAD's
@@ -1183,6 +1211,15 @@ check() {
     echo "  [check] regenerate with scripts/corrections_inventory.sh ON THE REAL PARENT COMMIT, then commit"; } >&2
   check_verdict STALE
 }
+
+# Q-1338 (2026-12-23): no locale in which awk counts characters was found (see Q-1338 PIN near the
+# top). Refuse in every mode: --check with its own verdict line, the others with the one-line ERROR.
+if [ -z "$CI_LOCALE" ]; then
+  CI_NOLOC="no-utf8-locale: awk counts bytes, not characters, under each of C.UTF-8, C.utf8, en_US.UTF-8 and en_US.utf8 (the locale is not installed, or this awk has no multibyte support), so row ids would differ from the published ones"
+  [ "${1:-}" = "--check" ] && check_verdict ERROR "$CI_NOLOC"
+  echo "CORRECTIONS_INVENTORY=ERROR $CI_NOLOC" >&2
+  exit 2
+fi
 
 case "${1:-}" in
   --selftest) selftest; exit $? ;;

@@ -166,7 +166,7 @@ the loop. Three measured facts explain the shape. drat-trim **exits 0
 on a run that checked nothing** — an empty CNF yields
 `c ERROR: did not find p cnf line`, no `s` line, rc 0 — so its exit status
 alone is fail-open; on a truncated or empty proof of a non-trivial instance
-it prints `s NOT VERIFIED` and exits 1. drat-trim also **prefixes every
+it prints `s NOT VERIFIED` and exits 1 (that is 18 of the 24 archived certificates; the six whose formula unit propagation refutes verify with any proof file, and `reports/certificates/README.md` lists them). drat-trim also **prefixes every
 output line with a bare carriage return** (its progress-line erase):
 `grep -cx 's VERIFIED'` on a clean run's output is 0, and 1 after
 `tr -d '\r'`, which is the one byte the harness normalises. And, as above,
@@ -583,7 +583,7 @@ exactly why the legs use exclusion.
 Scope, stated: this is a **family-level** control. An over-constraint hidden
 inside a family King Wen already violates (an extra forbid under `rule
 parity`, say) is invisible to it, because that family is excluded wholesale;
-`tests.py` asserts that limitation so it cannot be read as coverage. The
+`tests.py` asserts that limitation so it cannot be read as coverage. It is also a **one-point** control: only King Wen is tried. A stray clause that King Wen satisfies (a forbid on a placement King Wen does not use, say) passes this control, and it passes the proof replay too, because a formula with one more clause has the same refutation or a shorter one. So `KW_CONTROL=PASS` beside `s VERIFIED` shows that the formula does not exclude King Wen for a reason outside the target; it does not show that the formula excludes nothing else that the target allows. `tests.py` asserts this second limitation too. The
 rigidity kernel (`--rigidity-cnf`) is not a sequence formula and has no
 target name, so `--kw-control rigidity` is refused (`unknown target`); its
 own positive control is `rigidity_validate()`, run before the file is written.

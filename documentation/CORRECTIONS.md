@@ -51201,3 +51201,114 @@ both. Eleven neighbour mutants of `solve.c` are listed above the class; each fai
 
 Developed with AI assistance (Claude, Anthropic). Asked for, designed, written and built by Claude Fable 5.2
 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change.
+
+## CX-37M-T — the correction inventory's check failed on a correct tree in the C locale; the pages said an independent full-scale recount of |C1∩C2∩C4| matched and no log of it was public; the certificate pages called 23 proofs "independent refutations", named one of six formulas that unit propagation alone refutes, and called three restrictions "relaxations" (scripts/corrections_inventory.sh; reports/evidence/f1/; reports/certificates/README.md; reports/certificates/verify_all.sh; reports/TR2_THE_RULES_CONFLICT.md; documentation/SAT_CLI.md; reports/METHODS.md; reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md; documentation/DEVELOPMENT.md; tests.py)
+
+**2026-12-23.** **Source.** Three backlog rows, taken from Claude Fable 5.2's ranking of the open backlog because
+each bears on a published claim or on a reader's own rerun. Q-1338 was found while the Q-1318 replication fixes were
+built (the push check failed in a shell with no locale set). Q-1365 and Q-1368 are findings of two Claude Fable 5.2
+reviews of 2026-12-22 (the provenance of the exact |C1∩C2∩C4| count; the SAT certificates). Every statement below
+was measured again on the tree at 56cd278d when this change was built.
+
+**1. The inventory check and the caller's locale (Q-1338; scripts/corrections_inventory.sh).**
+`scripts/corrections_inventory.sh --check` compares the committed `documentation/CORRECTIONS_INVENTORY.tsv` with
+one rebuilt from the tree and the history. The row ids hash each row's text one character at a time, and the text
+column is cut at 400 characters. `awk` counts characters only in a UTF-8 locale. In the C locale it counts bytes, so
+every row whose text holds a non-ASCII character got another id, and a text column cut at 400 bytes can end inside a
+character (the inventory printed under a C caller was not valid UTF-8). Measured at 56cd278d with GNU awk, same tree:
+
+| caller's locale | `--check` before | `--check` now |
+|---|---|---|
+| `LANG=C.UTF-8` | MATCH | MATCH |
+| `LANG=en_US.UTF-8` | MATCH | MATCH |
+| `LC_ALL=en_US.UTF-8` | MATCH | MATCH |
+| no locale variable | STALE | MATCH |
+| `LANG=C` | STALE | MATCH |
+| `LC_ALL=C` | STALE | MATCH |
+| `LC_ALL=POSIX` | STALE | MATCH |
+| `LANG=C.UTF-8` with `LC_ALL=C` | STALE | MATCH |
+| a `LANG` that names no installed locale | STALE | MATCH |
+
+So a reader in a C-locale shell saw the check fail on a correct tree, and the push check's inventory leg depended
+on the locale of the shell that pushed. No committed inventory was wrong: each was generated under a UTF-8 locale.
+The script now picks the locale itself. It tries `C.UTF-8`, `C.utf8`, `en_US.UTF-8` and `en_US.utf8`, takes the
+first under which `awk` counts a two-character probe as 2, and exports it as `LC_ALL`. It does not trust a locale's
+name, because a locale that is not installed falls back to C in silence. If none passes, every mode refuses with
+`no-utf8-locale` and exit 2 (`--check` prints `CORRECTIONS_INVENTORY_CHECK=ERROR`). "Before" is the parent
+commit and "now" is this one, each checked in its own clean clone.
+Limits: an `awk` that counts bytes in every locale (mawk does) now gets the refusal, where it got a wrong STALE
+before; the check itself still needs GNU awk or another awk that counts characters. Only this script was changed.
+`scripts/history_index.sh --check` gave the same answer under `LC_ALL=C` and `LC_ALL=C.UTF-8`; no other script's
+locale behaviour was measured. documentation/DEVELOPMENT.md's token row for the check says the new refusal.
+
+**2. The independent recount's log (Q-1365; reports/evidence/f1/, reports/METHODS.md, TR-11).**
+METHODS.md's canonical-quantities table and TR-11 §10(vi) say that the exact |C1∩C2∩C4| =
+757,058,601,340,255,440,651,419,713,405,330,315,358,208 was "independently recomputed at full scale 2026-07-25 by
+`verify.c --ie-count --ie-no-budget`, exact MATCH". No log of that run was in the repository. The claim is not
+changed; its evidence is now public:
+- `reports/evidence/f1/ie_no_budget_full31.out`: the 32-line log of the 2026-07-25 run, byte for byte as it was
+  kept (sha256 `42eb3d7e5c1c35473ebbda43de3666440d62829973f09d40983c57d53fcd4393`). Three passes modulo three
+  primes; the last gate reads MATCH.
+- `reports/evidence/f1/ie_no_budget_full31.ckpt.p0`, `.ckpt.p1`, `.ckpt.p2`: that run's three checkpoint files,
+  2,048 chunk rows each.
+- `reports/evidence/f1/ie_no_budget_full31_rerun.out`: the same recount run again on 2026-12-23 with `./verify`
+  built by the documented line from `verify.c` at 56cd278d (sha256
+  `75b54f54c1b30a44934c826e6ad1626daac63c0b879bbd29580790f46b59005f`), 8 threads. It prints the same three residues and
+  the same count, and MATCH.
+METHODS.md's row and TR-11's parenthetical each gain a link to the first file, in place; the evidence folder's
+README gains three table rows and a section that says what the files are and what they do not show.
+Limits, as that section states them: the 2026-07-25 checkpoint rows have five fields and today's `./verify`, started
+on a copy of them, computes the chunks again, so they are arithmetic evidence and not a resume point; the old log
+does not by itself show which source built the binary (the mode was committed to `verify.c` the same day, commit
+`1de24f9c`, and that commit's source prints the log's banner); the rerun's checkpoints are not archived; both
+instruments are project-authored, as TR-11 already says.
+
+**3. What the 24 certificate files are evidence of (Q-1368).** No UNSAT or SAT claim changes. Three wordings said
+more than the archive supports.
+- **"23 independent refutations" (reports/certificates/README.md).** The 24 files hold 23 different proofs; that
+  count is unchanged. They are not 23 independent results. Measured on the CNFs regenerated at 56cd278d: eleven of
+  the 23 refute a formula that contains every clause of another archived formula, so each of those results already
+  follows from a smaller archived one. `grand_ccn4_unsat` (with its twin file), four of the leave-one-out formulas
+  and the five-rule union each contain at least one two-rule core. The three `grander_strict_near{2,3,4}_unsat`
+  formulas contain the union once the union's auxiliary variables are renumbered (shifts of 62, 93 and 124).
+  `alt-le-14` and `alt-ge-16` contain their `noY` subsets by construction. The other twelve contain no other
+  archived formula clause for clause. The README sentence now says "23 different proofs", says they are not 23
+  independent results, and lists both groups.
+- **Six formulas, not one, are decided by unit propagation alone (README; verify_all.sh; SAT_CLI.md; TR-2).** The
+  README said this of the rigidity kernel only. It is also true of `c3_kwpin_ge777_unsat`, `ccn8_kwfail_unsat`,
+  `ccn8_kwchain_not_unsat`, `grander_strict_near2_unsat` and `moore-strict-near-2`. For these six, drat-trim prints
+  `s VERIFIED` for an empty proof file and for the first half of the archived proof (measured, all 24 files: 6
+  verify, 18 do not), so the verdict rests on the regenerated CNF and not on the archived proof's bytes. The claims
+  hold; each formula refutes itself. The README now lists the six. The comment in `verify_all.sh` that says a
+  truncated or empty proof fails now says "for 18 of the 24". SAT_CLI.md's sentence about a truncated or empty
+  proof says the same. TR-2 §3, which calls the `moore-strict-near-2` proof the load-bearing half, now says that
+  the formula is refuted by unit propagation alone. The README's count "the 20 conflict-theorem certificates" for
+  the `--emit-cnf` table now reads "the other 23".
+- **"Relaxations" (TR-2; README table).** TR-2's v1.6 extension section said the union is unsatisfiable "at ANY
+  repair distance (the near-2/near-3/near-4 relaxations are all UNSAT as well)", and its summary of the conflict
+  theorem listed "no repair at any tested edit distance" among the ways the result was pushed on. A `-near-k` formula is the union formula plus one more
+  constraint. It is a restriction, and its UNSAT is implied by the union's. Both sentences now say so, and say
+  that the three add no separate evidence. The README table's "union repair ≥3 edits", "≥4 edits" and "any repair
+  distance tested (≥5)" now read "no ordering that satisfies the five rules differs from King Wen in at most 2
+  slots (already implied by `grander_strict_unsat`: none exists at any distance)" and the same for 3 and 4.
+- **The King Wen control is a one-point control (SAT_CLI.md, §`--kw-control`).** The page stated one limit, that the
+  control is family-level. It now states a second: only King Wen is tried, so a stray clause that King Wen
+  satisfies passes the control and the proof replay both. `tests.py` asserts it on a planted clause.
+
+Every edit to a page is made in place, one line for one line, with no dated note on the page. The evidence
+folder's README is the one page that gains lines.
+
+No figure, count, estimate, canonical sha, verdict, theorem or certificate changed.
+
+**Tests.** `TestQ1338Q1365Q1368RankFix` is new. It pins each reworded line between its unchanged neighbours, each
+inserted block, the five evidence files, this entry and its HISTORY.md section, and applies neighbour mutants in
+memory (each must be reported). It runs the inventory under five caller locales and requires identical bytes, runs
+every mode with an `awk` that counts bytes and requires the refusal, and runs four mutants of the locale block.
+From the evidence files it checks the residues, the Chinese-remainder value and the checkpoint sums. On formulas
+built by `sat.py` in the test it derives the six by unit propagation, the eleven and the twelve by clause
+containment, and the one-point limit of the King Wen control. It fails on the parent tree. It does not run
+drat-trim and does not repeat the full recount.
+
+The Q-1338 finding came from the Q-1318 replication work. The Q-1365 and Q-1368 findings are Claude Fable 5.2's.
+Checked, worded and built by Claude Fable 5.2 (claude-fable-5-2). OpenAI Codex has not reviewed this entry.
+Developed with AI assistance (Claude, Anthropic).

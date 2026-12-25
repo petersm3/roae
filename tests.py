@@ -105108,6 +105108,672 @@ class TestQ1349F1ResumedLine(unittest.TestCase):
 # end class TestQ1349F1ResumedLine (Q-1349, CX-37M-S)
 
 
+class TestQ1338Q1365Q1368RankFix(unittest.TestCase):
+    """Backlog Q-1338, Q-1365 and Q-1368 (CX below). Three rows from Claude Fable 5.2's ranking of the open backlog,
+    built in one change.
+    Q-1338: scripts/corrections_inventory.sh gave other row ids, and so --check STALE on a correct tree, when the
+        caller's locale was C. It now picks its own UTF-8 locale and refuses when awk counts bytes in every one.
+    Q-1365: the pages said an independent full-scale recount of |C1 & C2 & C4| matched, and no log of it was public.
+        The 2026-07-25 log, its three checkpoint files and a 2026-12-23 rerun's log are under reports/evidence/f1/.
+    Q-1368: wording of reports/certificates/README.md, verify_all.sh's mutation note, TR-2 and SAT_CLI.md about what
+        the 24 proof files are evidence of.
+    Files are read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the
+    date (CX, DATE) are written as fixed tokens, so a renumbering of the id at push time needs only the constants.
+    What is asserted:
+    (1) LINES: each reworded whole line occurs exactly once in its file, between its two unchanged neighbours (by
+        sha256 of the line, so a shift of line numbers does not matter); SUBS: each reworded part of a long line
+        occurs exactly once in its file; ABSENT: each old phrase occurs zero times in its file; BLOCKS: the two
+        inserted script blocks and the evidence README's rows and section, each by sha256, each once;
+    (2) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
+        to the next "\\n## " (or the end of the file) with the pinned sha256;
+    (3) Q-1338, executed: the inventory printed by --stdout is byte-identical under a C caller, a POSIX LC_ALL beside
+        a UTF-8 LANG, a UTF-8 caller and a LANG that names no locale; with an awk that counts bytes every mode
+        refuses (exit 2, `no-utf8-locale`), --check with its own ERROR line; four neighbour mutants of the pin block
+        (no export; LANG exported in place of LC_ALL; C as the only candidate; the name trusted without the probe)
+        each fail to give a C caller the character model, and the block as written gives it;
+    (4) Q-1365, from the files: the five evidence files by sha256; in both logs the three residues equal the
+        published count modulo the three primes, the primes are prime, the Chinese-remainder value is the published
+        count and a multiple of 24; in each 2026-07-25 checkpoint the chunk numbers are 0..2047 once each and the
+        residues, weights, subset counts and transition counts add up to the log's; in-memory mutants of the log and
+        of a checkpoint are each reported;
+    (5) Q-1368, measured on CNFs built by sat.py in this process: of the 24 archived certificates' formulas (the
+        names read from verify_all.sh's CERTS map) exactly the six the README names are refuted by unit propagation;
+        exactly one pair of formulas is equal (the twin files); eleven of the 23 proofs refute a formula that holds
+        every clause of another archived formula (nine clause for clause, the -near-3 and -near-4 union formulas
+        after the stated shift of 93 and 124 variable numbers; -near-2 both ways, shift 62), twelve do not; the King
+        Wen control passes on a formula with a stray clause King Wen satisfies (the one-point limit SAT_CLI.md
+        states) and fails when the stray clause forbids a King Wen literal.
+    NOT asserted: that drat-trim prints `s VERIFIED` for an empty or half proof of the six (measured with drat-trim
+    when the change was built; here unit propagation is the instrument, which is what makes an empty proof verify);
+    that the 2026-07-25 binary was built from any particular source; any rerun of the full recount; that no awk
+    other than GNU awk passes the probe; the locale behaviour of any other script.
+    Red: on the parent tree seven of the nine tests fail, each on an assertion: the clean-tree check and the mutant
+    test's precondition, the three locale tests (other bytes under a C caller; no refusal; no pin block), the
+    evidence-file test (no files) and the six-formula test (the README names one).
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-T", "2026-12-23"   # filled at push time, here and nowhere else in this class
+    CR = "reports/certificates/README.md"
+    VA = "reports/certificates/verify_all.sh"
+    TR2 = "reports/TR2_THE_RULES_CONFLICT.md"
+    SC = "documentation/SAT_CLI.md"
+    ME = "reports/METHODS.md"
+    TR11 = "reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md"
+    DEV = "documentation/DEVELOPMENT.md"
+    CI = "scripts/corrections_inventory.sh"
+    F1 = "reports/evidence/f1/README.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    EV = "reports/evidence/f1/"
+    LOG, RERUN = EV + "ie_no_budget_full31.out", EV + "ie_no_budget_full31_rerun.out"
+    CKPT = (EV + "ie_no_budget_full31.ckpt.p0", EV + "ie_no_budget_full31.ckpt.p1", EV + "ie_no_budget_full31.ckpt.p2")
+    N_PUBLISHED = 757058601340255440651419713405330315358208
+    # (file, sha256 of the line above, sha256 of the new line, sha256 of the line below)
+    LINES = (
+        (CR, "ccede30ff44661ee650e0316bb9cbc0357dcf3d12105b9a406256ad5e6bd0172",
+         "014fa25058814831b95664fc0dc3219877cf43a319cd1ba3a832e97ce740992d",
+         "c86e5525db720c5718591cf41b0d395e5a8055588f35d600536d8f206c5bfb77"),   # line 70 at the parent
+        (CR, "014fa25058814831b95664fc0dc3219877cf43a319cd1ba3a832e97ce740992d",
+         "c86e5525db720c5718591cf41b0d395e5a8055588f35d600536d8f206c5bfb77",
+         "5b350c3ba21cfeaae97aeb3ac850305e3647905ec6f507368f769f24b7dec369"),   # line 71 at the parent
+        (CR, "5b350c3ba21cfeaae97aeb3ac850305e3647905ec6f507368f769f24b7dec369",
+         "e120a11c8abc39948be8851d4653a913f5eee0acdd789f3cedc678f346ac3d0a",
+         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),   # line 73 at the parent
+        (CR, "4dcd07fb0ad814fca83216e08ed83a304ae45bca62d69aaac8f67a0cd628cfcf",
+         "8a7c34c43a121fe3e75b7b5a2e95ac19b0adce7a323c4a255e560c8920a99772",
+         "39ad3bdc1cb0c0e486bd65ef233208cf0e99b04ba7509ba2819eac5190836eaf"),   # line 82 at the parent
+        (CR, "28eb107b5f0cc1dcc7a2e08fb3a808ac97d3d75e77cc007c4980d77837a444c5",
+         "3495268c96a1fdcbd4ad6228b412e3916543c3e6a9966ab2bd2e82e7c065b31c",
+         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),   # line 86 at the parent
+        (VA, "6dbd86df4b7657f715ca9c1f5689cfc9341ef06804f15cbfa1a52f8893d0498c",
+         "8e11c15774f6e929a0f405b41ed29b78636f4d82e647efb4ce157bbc4334929c",
+         "645748c46e033a5aa566530ebcffd5d779ba373d540d219be02dbc152ae078ee"),   # line 490 at the parent
+        (TR2, "35647fd2e975b73f11eec0a8fa5c974003429f78edbc159e491a5e118da154d2",
+         "9596371fd53be4177656dd364e4564515e07c442529aeb2a112849a353379614",
+         "61efbf7e81c81f4bfc459db038c366ecc191b70a12bdd301c492301aadcf4ff8"),   # line 211 at the parent
+        (TR2, "bd97a98d1d463a62888f71d583db6474f0d45aa6406076e0fb3371313dcb7955",
+         "f594ab6c6ce9aec69efec4c2d5fcd5b4443b02466560e9fa0635a6451bacc5a7",
+         "130989d27b7b4c34b5d9f33d0c30a6e1ea2528c4e844ae3bf0950f068c8e533b"),   # line 249 at the parent
+        (TR2, "f594ab6c6ce9aec69efec4c2d5fcd5b4443b02466560e9fa0635a6451bacc5a7",
+         "130989d27b7b4c34b5d9f33d0c30a6e1ea2528c4e844ae3bf0950f068c8e533b",
+         "734b912ff45ba10947836614ec13f8a1c45cbb800897310745d8aec32cb54386"),   # line 250 at the parent
+        (TR2, "564cc7014497fabde22ae0022243136b91374f2188bb34e0df0d59743cc42718",
+         "adf6f80d844967eacd9b18b6466f71960b7ccacbcecc4293399f60ba1d8946fa",
+         "f79abd550bc2f8314900d2dd07594ddd9306cfa98cd0e624e35da97ae24d69eb"),   # line 355 at the parent
+        (SC, "bba8d3dfb33d02717f7bccc3a2c8081688b6fffd7aa4fe8bf2efd6f5e2b2787f",
+         "40bc976ace271e5f276298eab272106c7cd1f0571c056818fbac4b2f1c34aa6d",
+         "ceb913962d705ee8f3d2ce16b84baf6c472edda43d73c820727bdaf466afdc11"),   # line 169 at the parent
+        (SC, "4207afa6148ac8c5189c65fa6772c263ba416372ebfc606909d6ed6be5c3490a",
+         "726028c88816d10894e6970372a4cf0cf3cca1decab257c7a8c78188b51dd647",
+         "296636a8a5af7aeee1b3cc5a21de02652944486285f90169cb2a319be722c41a"),   # line 586 at the parent
+        (TR11, "f751fb90e730bc22dec13cb9f20f46f64e7992d27228f9395c591531c574a27d",
+         "c74a65128f84f636d74ccbbdb1ee911e09b6b1291ccfec86b6fed18c605c85de",
+         "b7a41b7be8e27aacdc110c71caee5a1a6d26a8da5ecd9c71cfd1aeba8ecb2eca"),   # line 554 at the parent
+        (CI, "a36df05bb42f602fbf35d1f76455f95124a70a8b3f7cdf1afddff6868a5c0759",
+         "4d98dae7e020d93d488ddc7a641d966524f614f40a574139711a3a805dc09379",
+         "ac52936eb6ffa11f33327d41e84f126fe8e67b57d3e54f2c775389316ab07521"),   # line 82 at the parent
+        (CI, "7bdbce182b5a26f062b0eed025f8234296ed341ea08cb6941b7aafb4cfaa17db",
+         "9e56728b796b8ea1fc5b31ebe162ee87e80d7f10dc4bf48de3a5a52a3f7a39d1",
+         "cd12d954f3549d38304571b162b99ec37fae362bb33c4caa1b787f16b47aa1aa"),   # line 89 at the parent
+    )
+    # (file, the new part of a long line: exactly once in the file)
+    SUBS = (
+        (CR, "| no ordering that satisfies the five rules differs from King Wen in at most 2 slots (already implied by "
+             "`grander_strict_unsat`: none exists at any distance) |"),
+        (CR, "| the same for at most 3 slots (implied likewise) |"),
+        (CR, "| the same for at most 4 slots (implied likewise) |"),
+        (ME, "exact MATCH; mod-24 gated; run log: [evidence/f1/ie_no_budget_full31.out]"
+             "(evidence/f1/ie_no_budget_full31.out)) |"),
+        (DEV, "`ERROR`, never a pass: no locale in which `awk` counts characters (the script sets its own UTF-8 "
+              "locale, so the caller's `LANG` and `LC_ALL` do not change the answer; without such a locale, or with "
+              "an `awk` that counts bytes in every locale, as mawk does, it refuses with `no-utf8-locale`; Q-1338), "
+              "a shallow clone,"),
+    )
+    ABSENT = (
+        (CR, "independent refutations"),
+        (CR, "union repair"),
+        (CR, "any repair distance tested"),
+        (CR, "the 20 conflict-theorem"),
+        (TR2, "relaxations are all UNSAT"),
+        (TR2, "any tested edit distance"),
+        (ME, "exact MATCH; mod-24 gated) |"),
+        (DEV, "`ERROR`, never a pass: a shallow clone,"),
+    )
+    # (file, first line of the block, number of lines, sha256 of those lines joined with "\n")
+    BLOCKS = (
+        (CI, "# Q-1338 PIN BEGIN (2026-12-23): ONE CHARACTER MODEL, WHATEVER LOCALE THE CALLER HAS.", 27,
+         "badfde80090199c43d1c232acb1e210ad363b18a107a85fab3c349b07f6b5455"),
+        (CI, "# Q-1338 (2026-12-23): no locale in which awk counts characters was found (see Q-1338 PIN near the", 8,
+         "5430ab12bb5f7bcf37b9dfc160827efbbfc5736c8a2b316de71a7d4d30504619"),
+        (F1, "| `ie_no_budget_full31.out` | The second instrument's run log for \\|C1∩C2∩C4\\|: `verify.c --ie-count --ie-no-budget` on the full 31-pair instance, run 2026-07-25, 32 lines, as recorded. Its last gate reads `MATCH` against the count in `f1_exact.out`. See [The recount's run log](#the-recounts-run-log). |", 3,
+         "eacdc6db001cb8e89adad57b3cfc500e2dc4b600d399fc3c4b49665609c0ffe9"),
+        (F1, "## The recount's run log", 30,
+         "1f793e1b3f61e8ce8c56cb29fc12ed124bf35896994c4b0d799eda1c86fd5ef8"),
+    )
+    SECTIONS = (   # (file, heading with <CX>/<DATE>, sha256 of the section with the id and date as tokens)
+        (LEDGER, "## <CX> — the correction inventory's check failed on a correct tree in the C locale;",
+         "dc42d1a9e3394bdcb1daa52b7ab9ae47e95a2c8eeab6f1ea2d66588d034bdd4b"),
+        (HIST, "## <DATE> — the inventory check no longer depends on the caller's locale, the independent recount's "
+               "log is public,", "25dab72d2b071ea21f241867c5ca0a4410019ccbf6f3444afdcd5b7a13cce2c5"),
+    )
+    EV_SHA = (
+        (LOG, "42eb3d7e5c1c35473ebbda43de3666440d62829973f09d40983c57d53fcd4393"),
+        (CKPT[0], "8cb880e519cd12e47b6bef659c02cc1c1c1e4a6a0b0cb7fb6289e815bb2dfc1a"),
+        (CKPT[1], "faef64a153fe9f173f8b789ab3eebb6fb4f58d504dc11c544a8e1b7841c00995"),
+        (CKPT[2], "0172cabc17fff2cce25e01f91335c94e1e0f2d90d850f9a775ba7de62b123021"),
+        (RERUN, "484fa0b2a05a0de3d3d3e5a7ee20e74223bc6df8e642d65486bbaa8bbf898dd7"),
+    )
+    # in-memory neighbour mutants of the pages: (file, text that must be there, what replaces it)
+    MUTANTS = (
+        (CR, "supplies 23 different proofs, not 24", "supplies 23 independent refutations, not 24"),
+        (CR, "Eleven of the 23 refute", "Nine of the 23 refute"),
+        (CR, "The other twelve contain", "The other fourteen contain"),
+        (CR, "moves those up by 62, 93 and 124", "moves those up by 62, 93 and 125"),
+        (CR, "**Five more formulas are decided", "**Four more formulas are decided"),
+        (CR, "`ccn8_kwchain_not_unsat`, `grander_strict_near2_unsat` and", "`grander_strict_near2_unsat` and"),
+        (CR, "holds for the other 18 files only", "holds for all 24 files"),
+        (CR, "in at most 2 slots (already implied by", "in at most 2 slots (not implied by"),
+        (CR, "table used by the other 23", "table used by the 20 conflict-theorem"),
+        (VA, "FAIL for 18 of the 24 certificates only", "FAIL for all of the 24 certificates"),
+        (TR2, "restrictions are certified UNSAT as well; each is implied", "relaxations are all UNSAT as well; none is implied"),
+        (TR2, "because it is UNSAT outright", "at any tested edit distance"),
+        (TR2, "so the verdict rests on the regenerated CNF, not on the proof file's bytes", "so the verdict rests on the proof file"),
+        (SC, "(that is 18 of the 24 archived certificates;", "(that is all of the 24 archived certificates;"),
+        (SC, "It is also a **one-point** control", "It is not a **one-point** control"),
+        (ME, "; run log: [evidence/f1/ie_no_budget_full31.out](evidence/f1/ie_no_budget_full31.out)) |", ") |"),
+        (TR11, " (run log: [evidence/f1/ie_no_budget_full31.out](evidence/f1/ie_no_budget_full31.out));", ";"),
+        (DEV, "it refuses with `no-utf8-locale`; Q-1338), a shallow clone,", "a shallow clone,"),
+        (CI, "if [ -n \"$CI_LOCALE\" ]; then export LC_ALL=\"$CI_LOCALE\"; fi", "if [ -n \"$CI_LOCALE\" ]; then export LANG=\"$CI_LOCALE\"; fi"),
+        (CI, "  [ \"${1:-}\" = \"--check\" ] && check_verdict ERROR \"$CI_NOLOC\"\n", ""),
+        (F1, "does not take their rows as done", "takes their rows as done"),
+        (F1, "| `ie_no_budget_full31_rerun.out` | ", "| `ie_no_budget_full31_again.out` | "),
+    )
+    SIX = frozenset(("rigidity_sc4_unsat", "c3_kwpin_ge777_unsat", "ccn8_kwfail_unsat", "ccn8_kwchain_not_unsat",
+                     "grander_strict_near2_unsat", "moore-strict-near-2"))
+    CORES = ("core_parity_ccn4_unsat", "core_rhythm_ccn4_unsat", "core_gender_ccn4_unsat", "core_gender_ccn8_unsat")
+    HOLD_A_CORE = ("grand_ccn4_unsat", "five_loo_parity_unsat", "five_loo_rhythm_unsat", "five_loo_gender_unsat",
+                   "five_loo_ccn4_unsat", "grander_strict_unsat")
+    NEAR = (("grander_strict_near2_unsat", 62), ("grander_strict_near3_unsat", 93), ("grander_strict_near4_unsat", 124))
+    ELEVEN = frozenset(HOLD_A_CORE + tuple(n for n, _ in NEAR) + ("alt-le-14", "alt-ge-16"))
+    TWELVE = frozenset(CORES + ("alt_le_14_noY_unsat", "alt_ge_16_noY_unsat", "moore-strict-near-2", "rc4_near2_unsat",
+                                "ccn8_kwfail_unsat", "ccn8_kwchain_not_unsat", "c3_kwpin_ge777_unsat",
+                                "rigidity_sc4_unsat"))
+    TWIN = ("five_loo_ccn8_unsat", "grand_ccn4_unsat")
+    _formulas = None   # (clause pool, cert -> (number of variables, clause numbers)), built once for the class
+    _by_number = None
+
+    # ------------------------------------------------------------------ reading and pins
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as f:
+            return f.read().decode("utf-8")
+
+    def _sha(self, s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _texts(self):
+        files = dict.fromkeys([x[0] for x in self.LINES] + [x[0] for x in self.SUBS] + [x[0] for x in self.ABSENT]
+                              + [x[0] for x in self.BLOCKS] + [x[0] for x in self.SECTIONS])
+        return {rel: self._read(rel) for rel in files}
+
+    def _problems(self, texts):
+        out = []
+        split = {rel: t.split("\n") for rel, t in texts.items()}
+        shas = {rel: [self._sha(ln) for ln in L] for rel, L in split.items()}
+        for rel, above, new, below in self.LINES:
+            hit = [i for i, h in enumerate(shas[rel]) if h == new]
+            if len(hit) != 1:
+                out.append("%s: the new line %s.. occurs %d times" % (rel, new[:12], len(hit)))
+            elif not (0 < hit[0] < len(shas[rel]) - 1 and shas[rel][hit[0] - 1] == above
+                      and shas[rel][hit[0] + 1] == below):
+                out.append("%s: the new line %s.. is not between its two neighbours" % (rel, new[:12]))
+        for rel, sub in self.SUBS:
+            if texts[rel].count(sub) != 1:
+                out.append("%s: %r occurs %d times" % (rel, sub[:60], texts[rel].count(sub)))
+        for rel, old in self.ABSENT:
+            if old in texts[rel]:
+                out.append("%s: the old phrase %r is there" % (rel, old))
+        for rel, first, n, want in self.BLOCKS:
+            hit = [i for i, ln in enumerate(split[rel]) if ln == first]
+            if len(hit) != 1:
+                out.append("%s: the block line %r occurs %d times" % (rel, first[:60], len(hit)))
+            elif self._sha("\n".join(split[rel][hit[0]:hit[0] + n])) != want:
+                out.append("%s: the block starting %r differs" % (rel, first[:60]))
+        for rel, head, want in self.SECTIONS:
+            h = head.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+            t = texts[rel]
+            starts = [m.start() for m in re.finditer(re.escape(h), t) if m.start() == 0 or t[m.start() - 1] == "\n"]
+            if len(starts) != 1:
+                out.append("%s: heading %r occurs %d times at the start of a line" % (rel, h[:60], len(starts)))
+                continue
+            j = t.find("\n## ", starts[0] + 1)
+            sec = t[starts[0]:] if j < 0 else t[starts[0]:j + 1]
+            if "<CX>" in sec or "<DATE>" in sec:
+                out.append("%s: the section holds a literal token" % rel)
+                continue
+            got = self._sha(sec.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>"))
+            if got != want:
+                out.append("%s: section %r has sha256 %s" % (rel, h[:60], got))
+        return out
+
+    def test_the_tree_carries_the_change(self):
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def test_page_neighbour_mutants_are_reported_and_controls_are_not(self):
+        base = self._texts()
+        self.assertEqual(self._problems(base), [], "precondition: the unedited texts are clean")
+        for rel, old, new in self.MUTANTS:
+            with self.subTest(mutant=(rel, old[:50])):
+                self.assertEqual(base[rel].count(old), 1, "precondition: the mutant finds its text once")
+                t = dict(base); t[rel] = base[rel].replace(old, new)
+                self.assertNotEqual(self._problems(t), [])
+        for rel, old in self.ABSENT:
+            with self.subTest(old_phrase_back=(rel, old)):
+                t = dict(base); t[rel] = base[rel] + old + "\n"
+                self.assertEqual(len(self._problems(t)), 1)
+        for rel in (self.CR, self.TR2, self.SC, self.CI):   # controls: an unrelated line at the end is not reported
+            with self.subTest(control=rel):
+                t = dict(base); t[rel] = base[rel] + "an unrelated line\n"
+                self.assertEqual(self._problems(t), [])
+
+    # ------------------------------------------------------------------ Q-1338
+    def _env(self, **kw):
+        env = {k: v for k, v in os.environ.items() if k != "LANG" and k != "LANGUAGE" and not k.startswith("LC_")}
+        env.update(kw)
+        return env
+
+    def _ci(self, mode, env, timeout=900):
+        return subprocess.run(["bash", os.path.join(self.ROOT, self.CI)] + ([mode] if mode else []), cwd=self.ROOT,
+                              env=env, capture_output=True, timeout=timeout)
+
+    def test_q1338_the_inventory_is_the_same_under_every_caller_locale(self):
+        runs = (("no locale variable", {}), ("LC_ALL=C", {"LC_ALL": "C"}),
+                ("LANG=C.UTF-8 LC_ALL=POSIX", {"LANG": "C.UTF-8", "LC_ALL": "POSIX"}),
+                ("LANG=C.UTF-8", {"LANG": "C.UTF-8"}), ("LANG names no locale", {"LANG": "xx_YY.UTF-8"}))
+        got = {}
+        for tag, kw in runs:
+            r = self._ci("--stdout", self._env(**kw))
+            self.assertEqual(r.returncode, 0, "%s: %s" % (tag, r.stderr.decode("utf-8", "replace")[-400:]))
+            got[tag] = r.stdout
+        first = got[runs[0][0]]
+        for tag, _ in runs[1:]:
+            self.assertEqual(hashlib.sha256(got[tag]).hexdigest(), hashlib.sha256(first).hexdigest(),
+                             "the inventory under '%s' differs from the one under '%s'" % (tag, runs[0][0]))
+        try:
+            rows = first.decode("utf-8").split("\n")
+        except UnicodeDecodeError as e:   # a text column cut per byte can end inside a character
+            self.fail("the inventory is not valid UTF-8: %s" % e)
+        self.assertGreater(len(rows), 50)
+        self.assertTrue(rows[0].startswith("id\t"), rows[0][:40])
+        # the corpus exercises the character model (rows whose text holds a non-ASCII character)
+        self.assertGreater(sum(1 for ln in rows[1:] if any(ord(c) > 127 for c in ln)), 100)
+
+    def test_q1338_every_mode_refuses_when_awk_counts_bytes(self):
+        real = shutil.which("awk")
+        self.assertTrue(real)
+        with tempfile.TemporaryDirectory() as d:
+            shim = os.path.join(d, "awk")
+            with open(shim, "w") as f:
+                f.write("#!/bin/sh\nLC_ALL=C exec %s \"$%s\"\n" % (real, chr(64)))   # chr(64): every argument
+            os.chmod(shim, 0o755)
+            env = self._env(LANG="C.UTF-8", PATH=d + os.pathsep + os.environ.get("PATH", ""))
+            # precondition: under the shim awk counts bytes whatever locale is asked for
+            p = subprocess.run(["awk", "BEGIN { print length(ENVIRON[\"P\"]) }"], env=dict(env, P="\u00e9\u2014", LC_ALL="C.UTF-8"),
+                               capture_output=True, text=True)
+            self.assertEqual(p.stdout.strip(), "5")
+            r = self._ci("--check", env)
+            self.assertEqual((r.returncode, r.stdout.decode()), (2, "CORRECTIONS_INVENTORY_CHECK=ERROR\n"))
+            self.assertIn("no-utf8-locale", r.stderr.decode())
+            for mode in ("--stdout", "--summary", "--selftest"):
+                r = self._ci(mode, env)
+                self.assertEqual((r.returncode, r.stdout), (2, b""), mode)
+                self.assertTrue(r.stderr.decode().startswith("CORRECTIONS_INVENTORY=ERROR no-utf8-locale: "), mode)
+        # control: without the shim the same call does not refuse (the usage line of an unknown mode, exit 2, is
+        # reached only past the refusal)
+        r = self._ci("--no-such-mode", self._env(LC_ALL="C"))
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stdout.decode().startswith("usage: "), r.stdout[:80])
+
+    def _pin_block(self):
+        t = self._read(self.CI)
+        a, b = "# Q-1338 PIN BEGIN", "# Q-1338 PIN END\n"
+        self.assertEqual((t.count(a), t.count(b)), (1, 1))
+        return t[t.index(a):t.index(b) + len(b)]
+
+    def _pin_run(self, block):
+        """Run the pin block in bash under a C caller; return (CI_LOCALE, what awk then counts for two characters)."""
+        tail = ("\nprintf '%s|' \"$CI_LOCALE\"\n"
+                "P='\u00e9\u2014' awk 'BEGIN { print length(ENVIRON[\"P\"]) }'\n")
+        r = subprocess.run(["bash", "-c", block + tail], env=self._env(LC_ALL="C", LANG="C"), capture_output=True,
+                           timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        loc, n = r.stdout.decode("utf-8").strip().split("|")
+        return loc, n
+
+    def test_q1338_pin_block_and_its_four_neighbour_mutants(self):
+        block = self._pin_block()
+        loc, n = self._pin_run(block)
+        self.assertTrue(loc, "the block as written finds a locale")
+        self.assertEqual(n, "2", "and a C caller then gets the character model")
+        export = "if [ -n \"$CI_LOCALE\" ]; then export LC_ALL=\"$CI_LOCALE\"; fi"
+        cands = "for ci_l in C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8; do"
+        probe = ("  if [ \"$(CI_PROBE=\"$CI_PROBE\" LC_ALL=\"$ci_l\" awk 'BEGIN { print length(ENVIRON[\"CI_PROBE\"]) }' "
+                 "2>/dev/null)\" = \"2\" ]; then")
+        mutants = (
+            ("no export", ((export, ":"),), "bytes"),
+            ("LANG exported in place of LC_ALL", ((export, export.replace("export LC_ALL=", "export LANG=")),), "bytes"),
+            ("C is the only candidate", ((cands, "for ci_l in C POSIX; do"),), "none"),
+            ("the name is trusted without the probe",
+             ((cands, "for ci_l in xx_YY.UTF-8 C.UTF-8; do"), (probe, "  if true; then")), "bytes"),
+        )
+        for tag, reps, want in mutants:
+            with self.subTest(mutant=tag):
+                m = block
+                for old, new in reps:
+                    self.assertEqual(m.count(old), 1, "precondition: the mutant finds its text once")
+                    m = m.replace(old, new)
+                loc, n = self._pin_run(m)
+                if want == "none":
+                    self.assertEqual(loc, "", "no candidate may pass")
+                else:
+                    self.assertEqual(n, "5", "the C caller is left with bytes")
+
+    # ------------------------------------------------------------------ Q-1365
+    def _is_prime(self, n):
+        if n < 2:
+            return False
+        for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+            if n % p == 0:
+                return n == p
+        d, s = n - 1, 0
+        while d % 2 == 0:
+            d //= 2; s += 1
+        for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):   # deterministic below 3.3e24
+            x = pow(a, d, n)
+            if x == 1 or x == n - 1:
+                continue
+            for _ in range(s - 1):
+                x = x * x % n
+                if x == n - 1:
+                    break
+            else:
+                return False
+        return True
+
+    def _log_problems(self, log, N):
+        """What is wrong with a recount log, read as text against the published integer N."""
+        out = []
+        m = re.search(r"^primes  : p0=(\d+) p1=(\d+) p2=(\d+) ", log, re.M)
+        if not m:
+            return ["no primes line"]
+        P = [int(x) for x in m.groups()]
+        if len(set(P)) != 3 or not all(self._is_prime(p) and 2 ** 62 < p < 2 ** 63 for p in P):
+            out.append("the three moduli are not three distinct primes between 2^62 and 2^63")
+        passes = re.findall(r"^\[ie\] pass mod=(p[012]) +subsets=(\d+) +weightsum=(\d+) +transitions=(\d+)\n +acc=(\d+) ",
+                            log, re.M)
+        if [x[0] for x in passes] != ["p0", "p1", "p2"]:
+            return out + ["the log does not hold the three passes p0, p1, p2 once each, in order"]
+        acc = [int(x[4]) for x in passes]
+        for i in range(3):
+            if acc[i] != N % P[i]:
+                out.append("pass p%d: acc is not the published count modulo the prime" % i)
+        if len(set(x[1:4] for x in passes)) != 1:
+            out.append("the three passes disagree on subsets, weightsum or transitions")
+        M = P[0] * P[1] * P[2]
+        x = sum(a * (M // p) * pow(M // p, -1, p) for a, p in zip(acc, P)) % M
+        if x != N or N >= M or N % 24 != 0:
+            out.append("the Chinese-remainder value of the three residues is not the published count")
+        if len(re.findall(r"^CRT     : N = %d$" % N, log, re.M)) != 1:
+            out.append("the CRT line does not print the published count once")
+        if len(re.findall(r"^ +N mod 24 = 0 ", log, re.M)) != 1:
+            out.append("no `N mod 24 = 0` line")
+        if len(re.findall(r"^ +vs (expected|published) %d : MATCH" % N, log, re.M)) != 1:
+            out.append("no MATCH line against the published count")
+        return out
+
+    def _ckpt_problems(self, text, i, log):
+        m = re.search(r"^primes  : p0=(\d+) p1=(\d+) p2=(\d+) ", log, re.M)
+        p = int(m.group(1 + i))
+        ps = re.search(r"^\[ie\] pass mod=p%d +subsets=(\d+) +weightsum=(\d+) +transitions=(\d+)\n +acc=(\d+) " % i, log, re.M)
+        subsets, weightsum, transitions, acc = (int(x) for x in ps.groups())
+        L = text.split("\n")
+        out = []
+        if L[-1] != "" or not L[0].startswith("IEv1 n=31 start=0 b0=0,0,0,0,0 mod=p%d quot=1 chunkbits=20 lo=0 hi=2147483648 " % i) \
+                or not L[0].endswith(" nb=1"):
+            out.append("header or final newline")
+        rows = [ln.split(" ") for ln in L[1:-1]]
+        if not all(len(r) == 6 and r[0] == "C" and all(x.isdigit() for x in r[1:]) for r in rows):
+            return out + ["a row is not `C` and five numbers"]
+        if sorted(int(r[1]) for r in rows) != list(range(2048)):
+            out.append("the chunk numbers are not 0..2047 once each")
+        if sum(int(r[2]) for r in rows) % p != acc:
+            out.append("the chunk residues do not add up to the pass's acc")
+        if (sum(int(r[3]) for r in rows), sum(int(r[4]) for r in rows), sum(int(r[5]) for r in rows)) != \
+                (weightsum, subsets, transitions):
+            out.append("the weights, subset counts or transition counts do not add up to the log's")
+        return out
+
+    def test_q1365_logs_and_checkpoints_carry_the_published_count(self):
+        N = self.N_PUBLISHED
+        # the integer is the one the pages publish and the first instrument's output file prints
+        self.assertIn("| 757,058,601,340,255,440,651,419,713,405,330,315,358,208 ", self._read(self.ME))
+        self.assertEqual("{:,}".format(N), "757,058,601,340,255,440,651,419,713,405,330,315,358,208")
+        self.assertIn("F1 EXACT |C1 & C2 & C4| = %d\n" % N, self._read(self.EV + "f1_exact.out"))
+        for rel, want in self.EV_SHA:
+            self.assertTrue(os.path.isfile(os.path.join(self.ROOT, rel)), "no evidence file " + rel)
+        for rel, want in self.EV_SHA:
+            with open(os.path.join(self.ROOT, rel), "rb") as f:
+                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), want, rel)
+        log, rerun = self._read(self.LOG), self._read(self.RERUN)
+        self.assertEqual(log.count("\n"), 32)
+        self.assertIn("verify.c --ie-count --ie-no-budget : independent IE recount of\n", log)
+        self.assertEqual(self._log_problems(log, N), [])
+        self.assertEqual(self._log_problems(rerun, N), [])
+        for tag, t in (("2026-07-25", log), ("rerun", rerun)):
+            self.assertIn("subsets=93939712  weightsum=2147483648  transitions=2450933186308\n", t, tag)
+            self.assertIn("instance: n=31 start=0 spec=full31", t, tag)
+            self.assertIn("budget  : NONE (--ie-no-budget", t, tag)
+        acc = lambda t: re.findall(r"^\[ie\] pass mod=p[012] .*\n +acc=(\d+) ", t, re.M)
+        self.assertEqual(acc(log), acc(rerun))
+        self.assertEqual(len(acc(log)), 3)
+        cks = [self._read(rel) for rel in self.CKPT]
+        for i in range(3):
+            self.assertEqual(self._ckpt_problems(cks[i], i, log), [], self.CKPT[i])
+        # in-memory mutants of the log (each must find its text, each must be reported)
+        a0 = acc(log)[0]
+        for tag, old, new in (("a residue digit", "acc=" + a0, "acc=" + a0[:-1] + str((int(a0[-1]) + 1) % 10)),
+                              ("the count", "CRT     : N = %d" % N, "CRT     : N = %d" % (N + 24)),
+                              ("the verdict", ": MATCH", ": DIFFERS"),
+                              ("a pass dropped", "[ie] pass mod=p1 ", "[ie] skip mod=p1 "),
+                              ("a modulus", "p0=9223372036854775783 ", "p0=9223372036854775781 ")):
+            with self.subTest(log_mutant=tag):
+                self.assertEqual(log.count(old), 1)
+                self.assertNotEqual(self._log_problems(log.replace(old, new), N), [])
+        self.assertNotEqual(self._log_problems(log, N + 24), [], "another integer does not fit the residues")
+        # in-memory mutants of a checkpoint
+        L = cks[1].split("\n")
+        r7 = L[7].split(" ")
+        for tag, mut in (("a row dropped", L[:7] + L[8:]), ("a row twice", L[:8] + [L[7]] + L[8:]),
+                         ("a residue changed", L[:7] + [" ".join(r7[:2] + [str(int(r7[2]) + 1)] + r7[3:])] + L[8:]),
+                         ("a subset count changed", L[:7] + [" ".join(r7[:4] + [str(int(r7[4]) + 1)] + r7[5:])] + L[8:]),
+                         ("another pass's file", cks[2].split("\n"))):
+            with self.subTest(checkpoint_mutant=tag):
+                self.assertNotEqual(self._ckpt_problems("\n".join(mut), 1, log), [])
+
+    # ------------------------------------------------------------------ Q-1368
+    def _certs(self):
+        """cert name -> sat.py target, read from verify_all.sh's CERTS map (24 entries)."""
+        t = self._read(self.VA)
+        a = t.index("declare -A CERTS=(")
+        body = t[a:t.index(")\n", a)]
+        pairs = re.findall(r"\[([A-Za-z0-9_-]+)\]=\"([^\"]+)\"", body)
+        self.assertEqual(len(pairs), 24)
+        self.assertEqual(len(dict(pairs)), 24)
+        return dict(pairs)
+
+    def _build_all(self):
+        """(pool, formulas): pool maps a clause (a sorted tuple of literals) to its number; formulas maps a certificate
+        name to (number of variables, list of clause numbers in the order sat.py emits them). Equal clauses of two
+        formulas share one tuple, which keeps 24 formulas of about 250,000 clauses each in a few hundred MB."""
+        cls = type(self)
+        if cls._formulas is None:
+            import sat
+            pool, out, alt = {}, {}, {}
+            for cert, target in sorted(self._certs().items()):
+                if cert == "rigidity_sc4_unsat":
+                    cnf = sat.build_rigidity()[0]
+                elif cert == "c3_kwpin_ge777_unsat":
+                    cnf = sat.build("kw-pin", c3_min=777)[0]
+                elif target.endswith("-noY"):
+                    base = target[:-len("-noY")]
+                    if base not in alt:
+                        alt[base] = sat.build(base)[0]
+                    cnf = sat.noy_subset(alt[base], len(sat.SLOTS) * sat.NJ)[0]
+                else:
+                    cnf = sat.build(target)[0]
+                    if target in ("alt-le-14", "alt-ge-16"):
+                        alt[target] = cnf
+                out[cert] = (cnf.n, [pool.setdefault(tuple(sorted(c)), len(pool)) for c in cnf.cl])
+            cls._formulas = (pool, out)
+        return cls._formulas
+
+    def _clauses(self, cert):
+        pool, F = self._build_all()
+        cls = type(self)
+        if getattr(cls, "_by_number", None) is None or len(cls._by_number) != len(pool):
+            by = [None] * len(pool)
+            for t, i in pool.items():
+                by[i] = t
+            cls._by_number = by
+        return [cls._by_number[i] for i in F[cert][1]]
+
+    def _up_refuted(self, clauses):
+        """True iff unit propagation from the formula's own unit clauses reaches a conflict (or a clause is empty)."""
+        val, occ, queue = {}, {}, []
+        for i, c in enumerate(clauses):
+            if not c:
+                return True
+            for l in c:
+                occ.setdefault(l, []).append(i)
+            if len(c) == 1:
+                queue.append(c[0])
+        while queue:
+            l = queue.pop()
+            v = val.get(abs(l))
+            if v is not None:
+                if v != (l > 0):
+                    return True
+                continue
+            val[abs(l)] = l > 0
+            for i in occ.get(-l, ()):
+                free, nfree, sat_ = None, 0, False
+                for m in clauses[i]:
+                    w = val.get(abs(m))
+                    if w is None:
+                        nfree += 1; free = m
+                    elif w == (m > 0):
+                        sat_ = True
+                        break
+                if sat_:
+                    continue
+                if nfree == 0:
+                    return True
+                if nfree == 1:
+                    queue.append(free)
+        return False
+
+    def test_q1368_exactly_the_six_named_formulas_are_refuted_by_unit_propagation(self):
+        # the instrument can say yes and no
+        self.assertTrue(self._up_refuted([(1,), (-1, 2), (-2,)]))
+        self.assertFalse(self._up_refuted([(1, 2), (1, -2), (-1, 2), (-1, -2)]), "UNSAT, but not by unit propagation")
+        self.assertFalse(self._up_refuted([(1,), (-1, 2)]))
+        pool, F = self._build_all()
+        self.assertEqual(len(F), 24)
+        self.assertEqual((len(F["alt_le_14_noY_unsat"][1]), len(F["alt-le-14"][1])), (11073, 240039), "as the README counts them")
+        self.assertEqual((len(F["alt_ge_16_noY_unsat"][1]), len(F["alt-ge-16"][1])), (11134, 240100))
+        got = frozenset(c for c in sorted(F) if self._up_refuted(self._clauses(c)))
+        self.assertEqual(got, self.SIX)
+        # the page names the same six: five after the bold words, and the rigidity kernel whose section it is
+        t = self._read(self.CR)
+        self.assertEqual(t.count("**Five more formulas are decided by unit propagation alone**"), 1,
+                         "the README does not name the five beside the rigidity kernel")
+        a = t.index("**Five more formulas are decided by unit propagation alone**")
+        named = re.findall(r"`([A-Za-z0-9_-]+)`", t[a:t.index("beside this kernel", a)])
+        self.assertEqual(len(named), 5)
+        self.assertEqual(frozenset(named) | {"rigidity_sc4_unsat"}, got)
+        self.assertLess(t.rfind("\n## ", 0, a), a)
+        self.assertTrue(t[t.rfind("\n## ", 0, a):].startswith("\n## TR-5 SC-4 rigidity kernel\n"))
+        # verify_all.sh's note names the same six
+        note = [ln for ln in self._read(self.VA).split("\n") if "FAIL for 18 of the 24 certificates only" in ln]
+        self.assertEqual(len(note), 1)
+        for c in got:
+            self.assertEqual(note[0].count(c), 1, c)
+
+    def test_q1368_which_formulas_hold_another_archived_formula(self):
+        pool, F = self._build_all()
+        ids = {c: frozenset(F[c][1]) for c in F}
+        certs = sorted(F)
+        equal = [(a, b) for a in certs for b in certs if a < b and ids[a] == ids[b]]
+        self.assertEqual(equal, [self.TWIN], "one pair of equal formulas: the twin files")
+        proofs = [c for c in certs if c != self.TWIN[0]]          # 23: the twin is counted once
+        self.assertEqual(len(proofs), 23)
+        holds = {b: sorted(a for a in proofs if a != b and ids[a] < ids[b]) for b in proofs}
+        plain = frozenset(b for b in proofs if holds[b])
+        self.assertEqual(plain, self.ELEVEN - {"grander_strict_near3_unsat", "grander_strict_near4_unsat"})
+        for b in self.HOLD_A_CORE:
+            self.assertTrue(set(holds[b]) & set(self.CORES), b)
+        self.assertEqual(holds["alt-le-14"], ["alt_le_14_noY_unsat"])
+        self.assertEqual(holds["alt-ge-16"], ["alt_ge_16_noY_unsat"])
+        self.assertEqual(holds["grander_strict_near2_unsat"], ["moore-strict-near-2", "rc4_near2_unsat"])
+
+        def shifted_in(a, b):
+            """(shift, number of a's clauses missing from b) when a's variables above one threshold move up by the
+            difference of the two variable counts; the threshold is read from the clauses b lacks as written."""
+            delta = F[b][0] - F[a][0]
+            ca = self._clauses(a)
+            miss = [c for c in ca if pool[c] not in ids[b]]
+            if not miss:
+                return 0, 0
+            t = min(max(abs(l) for l in c) for c in miss) - 1
+            sh = lambda l: l if abs(l) <= t else (l + delta if l > 0 else l - delta)
+            return delta, sum(1 for c in ca if pool.get(tuple(sorted(sh(l) for l in c)), -1) not in ids[b])
+
+        for near, delta in self.NEAR:
+            self.assertEqual(shifted_in("grander_strict_unsat", near), (delta, 0), near)
+        # control: the shift does not make any formula fit any other
+        self.assertGreater(shifted_in("grander_strict_unsat", "five_loo_parity_unsat")[1], 0)
+        self.assertGreater(shifted_in("grander_strict_near3_unsat", "grander_strict_near2_unsat")[1], 0)
+        self.assertEqual(plain | {"grander_strict_near3_unsat", "grander_strict_near4_unsat"}, self.ELEVEN)
+        self.assertEqual(frozenset(proofs) - self.ELEVEN, self.TWELVE)
+        self.assertEqual((len(self.ELEVEN), len(self.TWELVE)), (11, 12))
+
+    def test_q1368_the_king_wen_control_is_a_one_point_control(self):
+        import sat
+        lits = sat.kw_lits()
+        exp = sat.kw_control_expected("grander-strict")
+        self.assertEqual(sat.NJ, 62, "one slot is 62 pair/orientation atoms")
+        cnf, Y = sat.build("grander-strict")
+        units = set(c[0] for c in cnf.cl if len(c) == 1)
+        # the stray clause: forbid King Wen's content of the NEXT slot in this slot (King Wen holds something else
+        # here, so it satisfies the clause). The first slot is taken for which the formula has no such unit clause.
+        i = next(k for k in range(30) if -(lits[k + 1] - 62) not in units)
+        stray = lits[i + 1] - 62
+        self.assertNotIn(stray, lits)
+        self.assertEqual(Y[(i + 1, (lits[i + 1] - 1) % 62)], stray, "the stray literal is an ordering atom of that slot")
+        self.assertNotIn([-stray], cnf.cl, "precondition: the formula does not already hold the stray clause")
+        cnf.mark("C5 boundary multiset budget"); cnf.add(-stray)
+        r = sat.kw_control_check(cnf, lits, exp)
+        self.assertTrue(r["ok"], "the stated limit: a stray clause King Wen satisfies passes the control")
+        self.assertEqual(r["rest_falsified"], 0)
+        # the harness can fail: the same clause on a King Wen literal is caught
+        cnf, Y = sat.build("grander-strict")
+        cnf.mark("C5 boundary multiset budget"); cnf.add(-lits[5])
+        self.assertFalse(sat.kw_control_check(cnf, lits, exp)["ok"])
+
+
+# end class TestQ1338Q1365Q1368RankFix
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
