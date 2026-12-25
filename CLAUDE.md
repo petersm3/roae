@@ -476,3 +476,50 @@ add something, first check if it belongs in a more topic-specific doc
 — this file only earns entries for things that no other doc already
 says, AND that Claude specifically needs loaded in context to do the
 right thing.
+
+## The folded f/g/t catalog's files (`reviewer/folded/`)
+
+The folded catalog stores the n=31 f, g and t ladders once per symmetry family: 96 layers in 224 files. Its two hash
+lists are in `runs/20261130_folded_ladders_n31/`. The code that builds, stores, reads and checks it is held by exact
+sha256 pins in `tests.py` (`TestFoldedCatalogPublicPins`). Do not edit these files to make a test or a gate pass. A
+needed change is its own reviewed change that updates the pin and says why.
+
+The catalog was rebuilt on the reference workstation with a `verify.c` (sha256
+`f6612f598d55961b9b39cc6631ca48729a70a5f2481992fc4caf23136b71c927`) that holds the same folded-catalog section and
+the same `--fold-` dispatch line as `verify.c` at the build commit named on the workstation page; that page says how
+to make the file again. The tests pin the build commit's file, pin the section and the dispatch line of today's
+`verify.c`, and re-make the workstation's file from today's `verify.c` and an older public one. A later change to
+`verify.c` outside the section, the two lines above it and the dispatch line changes none of the bytes these tests
+hold. A change inside the section or to the dispatch line changes the code the build ran, and is reviewed as that.
+
+| file | role |
+|---|---|
+| `verify.c`, the folded-catalog section (`--fold-build-f`, `--fold-build-gt`, `--fold-cut`) | the builders and the per-layer checks. They extend the one independent C verifier, as the INDEPENDENCE exception above requires, and share no code with `solve.c`. The published files were built by three earlier stand-alone forms of these modes; the section's header lists the differences |
+| `reviewer/folded/solve_fold_r1.patch` | the store program as it ran: applied to `solve.c` at commit `8af5e55c8eed`, it gives the source that wrote every stored file. It is used only to say what wrote the files, never to read them |
+| `reviewer/folded/solve_fold_r5.patch` | the reader of a stored catalog, with its read index |
+| `reviewer/folded/solve_unfold_r5.patch` | writes an unfolded layer back to disk from the folded catalog. Tested at n = 9 and n = 16 only; a run at n = 31 writes about 15 TB and is an operator decision |
+| `reviewer/folded/solve_unfold_hash_r5.patch` | rebuilds an unfolded layer file in memory and hashes it (sha256 and md5), to compare with given values |
+| `reviewer/folded/make_solve_*.sh` (four) | one POSIX shell maker per patch: it checks the base file, the patch and the patched source against sha256 pins, then compiles |
+| `reviewer/folded/build_folded.sh` | the build script: builds, checks, stores and hashes the catalog one layer at a time, and resumes after a stop |
+| `reviewer/folded/test_build_folded.sh` | the build script's small-n test |
+| `reviewer/folded/expected/n31_expect_kcd.txt`, `reviewer/folded/expected/n31_expect_kcd_gall.txt` | reference digest lines for the build: a layer that has a line there must reproduce it, or the build stops |
+| `reviewer/folded/FOLDED_FORMAT.md` | what every byte of the folded files means, and what each program was tested on |
+| `reviewer/folded/REFERENCE_WORKSTATION.md` | how to rebuild and check the catalog on one 16 GB workstation, with the times measured there |
+
+- The four patches are diffs on `solve.c` at commit `8af5e55c8eed`, not `.c` files (operator-approved 2026-12-03:
+  the store program is published as it ran; operator-approved 2026-12-04: the reader and the two unfold programs
+  are published as they run, and all four programs as patches with shell makers). They add no entry to the
+  approved separates, and `git ls-files '*.py' '*.c'` does not change. Each r5 patch also carries the store
+  program's code. Each maker pins its patched source by sha256, and the store program's value is the one the
+  build's own records name, so the patches are not edited. Their comments, and the build script's, name working
+  notes that are not in this repository.
+- The store program (r1) wrote the files and the reader (r5) reads them. Never use r1 to read a catalog.
+- No `.py` file belongs in `reviewer/folded/`. A helper there is a shell script (the makers are POSIX `sh`; the
+  build script is `bash`).
+- The words for what the public code did: it **reproduced** the published files and hashes. Do not write that it
+  made them, or that it is independent of the build that made them; it is the same code, merged, run on another
+  machine. The exact sentence is on the workstation page: quote it, do not reword it.
+- For the small-n tests of the reader, write that the battery's answers are identical on the two sides, not that
+  the battery passes.
+- Times and sizes on the workstation page are measured on the reference workstation or labelled as projections. A
+  check that has not run is printed as not yet measured.
