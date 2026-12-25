@@ -15602,3 +15602,17 @@ with the project's private records and is not in this repository. Backlog row Q-
 - **Tests.** `TestQ1326B2NotesMoved` requires the notes gone from the pages and present in the ledger entry, pins the
   entry and this section, and applies neighbour mutants. It fails on the parent tree.
 - No figure, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-23 — `solve --c3-min` refuses a file with zero records, and `./verify` refuses an unknown `--` option
+
+- **`--c3-min` (Q-1427, CX-37N-G).** On a file whose header declares zero records the mode printed a minimum of
+  100000 (a sentinel), `-nan%` and a King Wen verdict, all from no records, and exited 0. It now prints `C3MIN=ERROR`
+  and exits 30, as `--verify` and the three audit readers already do.
+- **`./verify` (Q-1427, CX-37N-G).** An unknown option such as `--nosuchmode` was read as a run-log path and failed
+  as a mass check, exit 1. A first argument that begins with `--` and is not a mode is now refused with
+  `VERIFY_C_ARGS=REFUSED`, exit 2. A run log named with a leading `--` is given as `./NAME`.
+- **Tests.** `TestQ1427ExitPathGuards` is new. It fails on the parent tree.
+- No line moves in `solve.c` or `verify.c`. No published figure, count, canonical sha, verdict or theorem changed.
+  `_GATE_STAMP.txt` is restamped, since `tests.py`, `solve.c` and `verify.c` are fingerprinted inputs. Found and fixed
+  by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
+  this change.

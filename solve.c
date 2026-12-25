@@ -13735,7 +13735,7 @@ static void run_c3_min(const char *filename) {
     }
     long long n_records = (long long)hdr_records;
     printf("# C3-min analysis: %s\n", filename);
-    printf("Records: %lld\n", n_records);
+    printf("Records: %lld\n", n_records); if (n_records == 0) { fprintf(stderr, "ERROR: %s contains no records; nothing was analysed\n", filename); printf("C3MIN=ERROR\n"); gzclose(f); exit(30); }   /* Q-1427 (Fable sweep_exit P2-6): no verdict from zero records, as in --verify (Q-285) and the audit readers (Q-275) */
     printf("KW C3 (reference): 776\n");
     /* 🔴 SCOPED 2026-09-04 (Codex v2 `solve.c:12991`). Every verdict this mode prints is
      * relative to the RECORDS IN THIS FILE. A solutions.bin is a NODE-BUDGETED C1-C5

@@ -108710,6 +108710,147 @@ class TestQ1326B2NotesMoved(unittest.TestCase):
 # end class TestQ1326B2NotesMoved
 
 
+class TestQ1427ExitPathGuards(unittest.TestCase):
+    """Q-1427 (CX-37N-G): two exit-path defects found by Claude Fable 5.2's sweep of documented exit statuses
+    (FABLE_SWEEP_EXIT P2-6 and P2-8, 2026-12-23).
+
+    P2-6. `solve --c3-min` on a file whose header declares zero records printed `Records: 0` and went on to print
+    verdict lines computed from no records (`Minimum C3 observed: 100000`, a sentinel, and `-nan%`), rc 0. It now
+    refuses the file: `ERROR: <file> contains no records; nothing was analysed` on stderr, `C3MIN=ERROR` on stdout,
+    exit 30 -- the treatment `--verify` (Q-285) and the three audit readers (Q-275) already give a zero-record file.
+    P2-8. `./verify` given an unknown option such as `--nosuchmode` read it as a run-log path: it printed the banner
+    and the B0 derivation and failed with `*** FAIL: no per-layer mass lines parsed from --nosuchmode`, rc 1. A first
+    argument that begins with `--` and is no mode is now refused before any file is read: `ERROR: unknown mode ...`
+    and `VERIFY_C_ARGS=REFUSED` on stderr, rc 2. A run log whose name begins with `--` is named `./NAME`.
+
+    Both fixes change one existing line each (no line moves in solve.c or verify.c).
+    RED on the parent: every refusal test fails there; the controls pass on both.
+    Neighbour mutants (run by the EXITFIX lane with ROAE_TESTS_SOLVE_SRC / ROAE_TESTS_VERIFY_SRC; each must turn
+    this class red): S1 guard removed; S2 exit(0); S3 exit(20); S4 no C3MIN=ERROR line; S5 guard `n_records <= 1`
+    (refuses the one-record control); S6 the stderr line dropped; S7 the guard moved below the verdict lines;
+    V1 guard removed; V2 return 1; V3 no VERIFY_C_ARGS=REFUSED line; V4 guard on one dash (refuses a run log named
+    `-r.out`); V5 guard moved above the mode dispatch (refuses `--rev-partner`); V6 the guard writes to stdout.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    def _class_setup(cls):
+        import struct
+        cls.tmp = _class_tmpdir(cls, prefix="q1427_")
+        cls.sbin = os.path.join(cls.tmp, "solve_q1427")
+        cls.vbin = os.path.join(cls.tmp, "verify_q1427")
+        ssrc = os.environ.get("ROAE_TESTS_SOLVE_SRC", "solve.c")
+        vsrc = os.environ.get("ROAE_TESTS_VERIFY_SRC", "verify.c")
+        r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, ssrc, "-lm", "-lz"],
+                           capture_output=True, text=True)
+        cls.sbuild = (r.returncode == 0 and os.path.exists(cls.sbin), "solve gcc rc %d: %s" % (r.returncode, r.stderr[-2000:]))
+        r = subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", "-o", cls.vbin, vsrc, "-lz", "-lpthread", "-lm"],
+                           capture_output=True, text=True)
+        cls.vbuild = (r.returncode == 0 and os.path.exists(cls.vbin), "verify gcc rc %d: %s" % (r.returncode, r.stderr[-2000:]))
+        hdr = lambda n: b"ROAE" + struct.pack("<I", 1) + struct.pack("<Q", n) + b"\0" * 16
+        kw = bytes(i << 2 for i in range(32))           # King Wen: pairs 0..31 in order, orientation 0
+        cls.files = {}
+        for name, data in (("zero.bin", hdr(0)), ("zero_gz.bin", gzip.compress(hdr(0))), ("kw.bin", hdr(1) + kw)):
+            path = os.path.join(cls.tmp, name)
+            with open(path, "wb") as f:
+                f.write(data)
+            cls.files[name] = path
+
+    setUpClass = classmethod(_class_setup)
+
+    def tearDownClass(cls):
+        if getattr(cls, "tmp", None) and os.path.isdir(cls.tmp):
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    tearDownClass = classmethod(tearDownClass)
+
+    def _solve(self, *args):
+        self.assertTrue(self.sbuild[0], self.sbuild[1])
+        return subprocess.run([self.sbin] + list(args), capture_output=True, text=True, cwd=self.tmp,
+                              env=dict(os.environ, OMP_NUM_THREADS="2"), timeout=600)
+
+    def _verify(self, *args):
+        self.assertTrue(self.vbuild[0], self.vbuild[1])
+        return subprocess.run([self.vbin] + list(args), capture_output=True, text=True, cwd=self.tmp, timeout=600)
+
+    # ---- P2-6: --c3-min
+    def test_c3min_refuses_a_zero_record_file_raw_and_gz(self):
+        for name in ("zero.bin", "zero_gz.bin"):
+            with self.subTest(file=name):
+                path = self.files[name]
+                r = self._solve("--c3-min", path)
+                self.assertEqual(r.returncode, 30, r.stdout[-600:] + r.stderr[-600:])
+                self.assertIn("C3MIN=ERROR", r.stdout.splitlines())
+                self.assertIn("ERROR: %s contains no records; nothing was analysed" % path, r.stderr.splitlines())
+                for verdict in ("Minimum C3 observed", "Count of records at min", "Maximum C3 observed", "Interpretation:"):
+                    self.assertNotIn(verdict, r.stdout)
+
+    def test_c3min_one_record_control_still_analysed(self):
+        r = self._solve("--c3-min", self.files["kw.bin"])
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-600:])
+        lines = r.stdout.splitlines()
+        self.assertIn("C3MIN_SCOPE=FILE", lines)
+        self.assertNotIn("C3MIN=ERROR", lines)
+        self.assertIn("  Minimum C3 observed:     776", lines)
+        self.assertIn("  Maximum C3 observed:     776", lines)
+        self.assertNotIn("contains no records", r.stderr)
+
+    def test_c3min_absent_file_keeps_exit_10(self):
+        r = self._solve("--c3-min", os.path.join(self.tmp, "absent.bin"))
+        self.assertEqual(r.returncode, 10, r.stderr[-600:])
+        self.assertNotIn("C3MIN=ERROR", r.stdout.splitlines())
+
+    # ---- P2-8: ./verify
+    def _refused(self, arg, r):
+        self.assertEqual(r.returncode, 2, r.stdout[-600:] + r.stderr[-600:])
+        errl = r.stderr.splitlines()
+        self.assertIn("VERIFY_C_ARGS=REFUSED", errl)
+        self.assertTrue([l for l in errl if l.startswith("ERROR: unknown mode %s (" % arg)], r.stderr[-600:])
+        self.assertEqual(r.stdout, "")                  # refused before the banner and before any file is read
+        self.assertNotIn("no per-layer mass lines parsed", r.stdout + r.stderr)
+
+    def test_verify_refuses_unknown_double_dash_options(self):
+        for arg in ("--nosuchmode", "--check-layer", "--scan-layer", "--", "--rev-partners"):
+            with self.subTest(arg=arg):
+                self._refused(arg, self._verify(arg))
+                self._refused(arg, self._verify(arg, "6"))
+
+    def test_verify_run_log_paths_are_still_read_as_run_logs(self):
+        # ./--odd.out (the escape the message names) and a one-dash name are run-log paths: the default mode reads
+        # them and, as neither file exists, fails with its own line, rc 1.
+        for arg in ("./--odd.out", "-r.out", "absent.out"):
+            with self.subTest(arg=arg):
+                r = self._verify(arg)
+                self.assertEqual(r.returncode, 1, r.stdout[-600:] + r.stderr[-600:])
+                self.assertIn("*** FAIL: no per-layer mass lines parsed from %s" % arg, r.stdout.splitlines())
+                self.assertNotIn("VERIFY_C_ARGS=REFUSED", r.stdout + r.stderr)
+
+    def test_verify_known_mode_and_usage_unchanged(self):
+        r = self._verify("--rev-partner")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-600:])
+        self.assertIn("REV_EQUALS_PARTNER_COUNT=56", r.stdout.splitlines())
+        self.assertNotIn("VERIFY_C_ARGS=REFUSED", r.stdout + r.stderr)
+        r = self._verify()
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.startswith("usage: "), r.stderr[:200])
+        self.assertNotIn("VERIFY_C_ARGS=REFUSED", r.stderr)
+
+    def test_each_fix_is_inside_one_existing_line(self):
+        # The fixes change one line each and move no line: documents cite solve.c and verify.c by line.
+        root = os.path.dirname(os.path.abspath(__file__))
+        s = open(os.path.join(root, "solve.c"), encoding="utf-8").read().split("\n")
+        v = open(os.path.join(root, "verify.c"), encoding="utf-8").read().split("\n")
+        hit = [i for i, l in enumerate(s) if "Q-1427 (Fable sweep_exit P2-6)" in l]
+        self.assertEqual(len(hit), 1)
+        self.assertTrue(s[hit[0]].startswith('    printf("Records: %lld\\n", n_records); if (n_records == 0) {'))
+        self.assertEqual(s[hit[0] + 1], '    printf("KW C3 (reference): 776\\n");')
+        hit = [i for i, l in enumerate(v) if "Q-1427 (Fable sweep_exit P2-8)" in l]
+        self.assertEqual(len(hit), 1)
+        self.assertTrue(v[hit[0]].endswith("int maxk = argc > 2 ? q1344_maxlayer(argv[2]) : 6; "
+                                           "if (maxk == -100000) return 2;"))
+        self.assertEqual(v[hit[0] - 1].strip(), "argv[0]); return 2; }")
+
+# end class TestQ1427ExitPathGuards
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

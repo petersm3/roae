@@ -8160,7 +8160,7 @@ int main(int argc, char **argv) { int q1344_maxk(const char *s), q1344_maxlayer(
                                     argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0]); return 2; }
-    int maxk = argc > 2 ? q1344_maxlayer(argv[2]) : 6; if (maxk == -100000) return 2;
+    if (argv[1][0] == '-' && argv[1][1] == '-') { fprintf(stderr, "ERROR: unknown mode %s (run %s with no argument for the list; name a run log that begins with -- as ./NAME)\nVERIFY_C_ARGS=REFUSED\n", argv[1], argv[0]); return 2; }   /* Q-1427 (Fable sweep_exit P2-8): an unknown --option is not a run log */ int maxk = argc > 2 ? q1344_maxlayer(argv[2]) : 6; if (maxk == -100000) return 2;
     if (maxk < 1) maxk = 1;
     if (maxk > 31) maxk = 31;
 

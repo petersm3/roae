@@ -51969,3 +51969,41 @@ the parent tree.
 
 No figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed
 with AI assistance (Claude, Anthropic).
+
+## CX-37N-G — `solve --c3-min` no longer prints verdicts from a file with zero records, and `./verify` refuses an unknown `--` option instead of reading it as a run log
+
+**2026-12-23.** **Source.** Backlog Q-1427. Claude Fable 5.2 (`claude-fable-5-2`) ran every documented exit status
+and verdict token of `solve` and `verify` at commit `97c1aa71` (131 probe rows) and found two code defects, P2-6 and
+P2-8 of that sweep. Both were measured again at commit `56cd278d`, before the fix.
+
+- **`--c3-min` on a zero-record file (P2-6).** A file whose header declares zero records was analysed anyway. The mode
+  printed `Records: 0` and then a minimum of `100000` (the starting sentinel, not a C3 value), a percentage of
+  `-nan%`, a maximum of 0 and the line that "minimize C3" does not pick King Wen, all from no records. It exited 0.
+  `--verify` (Q-285) and the three audit readers (Q-275) already refuse such a file with exit 30. `--c3-min` now does
+  the same: it prints `ERROR: <file> contains no records; nothing was analysed` on stderr and `C3MIN=ERROR` on
+  stdout, and exits 30, before any verdict line. A gzip-framed zero-record file is refused the same way. A file with
+  records is analysed as before.
+- **`./verify` with an unknown option (P2-8).** `verify.c` tests its mode names one by one and treats anything else
+  as the path of a run log. So `./verify` given an unknown option (the sweep used the made-up name `--nosuchmode`;
+  a misspelt mode such as `--check-layer` does the same) printed the banner and the B0 derivation and then failed
+  with `*** FAIL: no per-layer mass lines parsed from --nosuchmode`, exit 1. That reads as a failed mass check, not
+  a usage error. A first argument that begins with `--` and is not a mode is now refused before any file is read:
+  `ERROR: unknown mode …` and `VERIFY_C_ARGS=REFUSED` on stderr, exit 2.
+  `solve` has refused unknown options this way since Q-849. A run log whose name begins with `--` can still be read
+  by naming it `./NAME`. A name that begins with one dash is still read as a run log.
+
+Each fix is made inside one existing line of `solve.c` and of `verify.c`, so no line moves in either file; documents
+cite both by line. The pages that describe the two modes are brought up to date in the next entry, CX-37N-K.
+
+No published figure, count, canonical sha, verdict or theorem changed. No published number comes from a zero-record
+file, and the `./verify` change touches only arguments that were never a valid run-log name in any documented
+command. `./solve --selftest` still matches its canonical baseline.
+
+**Tests.** `TestQ1427ExitPathGuards` builds both binaries and runs a raw and a gzip-framed zero-record file, a
+one-record King Wen file (still analysed, minimum and maximum 776), an absent file (still exit 10), five unknown
+`--` arguments with and without a second argument, three run-log paths (`./--odd.out`, `-r.out`, an absent name) and
+the `--rev-partner` mode and the no-argument usage as controls. Thirteen neighbour mutants of the two fixes were each
+shown to turn it red. It fails on the parent tree.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`), which also gave both fixes. Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
