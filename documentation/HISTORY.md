@@ -15389,3 +15389,15 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   corrected docstring phrases. It fails on the parent tree.
 - No existing test, count, figure or verdict changed. Found and worded by Claude Fable 5.2 (`claude-fable-5-2`);
   built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line)
+
+- **Solver output (CX-37M-S).** `solve --f1-exact-c1c2c4` now ends with one stdout line after its result: `F1_RESUMED=0` for
+  a process that started at layer 0, or `F1_RESUMED=1 from_layer=K layer_digest=OK` (or `UNVERIFIED`, under the
+  opt-out) for one that resumed from a layer file. Before, for the full-31 run only a stderr line told the two apart,
+  and an archived output file holds stdout only. The line describes the one process that printed the total.
+- **Page.** SOLVE_C_CLI.md's `--f1-exact-c1c2c4` section states the lines. No line is added to the page.
+- **Tests.** `TestQ1349F1ResumedLine` runs fresh, stopped, resumed, unattested and refused runs of a 6-pair subset.
+  Six of its seven tests fail on the parent `solve.c`; eleven neighbour mutants each fail it.
+- No canonical sha, count, verdict or theorem changed. Asked for in a provenance read by Claude Fable 5.2
+  (`claude-fable-5-2`), which also wrote and built the change. OpenAI Codex has not reviewed this change.

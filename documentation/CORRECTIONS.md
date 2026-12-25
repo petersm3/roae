@@ -51137,3 +51137,67 @@ Found by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the corrected docs
 text. Built in a Claude Opus 5.5 lane (claude-opus-5-5), which measured the ten red cases and the 23 of 26 lines
 again on the tree it is built on. OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude,
 Anthropic).
+
+## CX-37M-S — the output of `solve --f1-exact-c1c2c4` did not say whether its total came from a resumed run; it now ends with one `F1_RESUMED=` line (solve.c; documentation/SOLVE_C_CLI.md; tests.py)
+
+**2026-12-25.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`), 2026-12-22, in its provenance read of the fold review's
+finding P-1 (backlog Q-1349). CX-37J-Y fixed P-1 itself: a resume of the plain exact count now checks the resume
+layer's sha256. The same read asked for one more thing, which CX-37J-Y did not build: a result line that says whether
+a run resumed. This entry adds it. No published statement is corrected.
+
+**What was missing.** `--layers-dir` lets `--f1-exact-c1c2c4` stop and start again from the last complete layer file.
+A total from a process that resumed depends on that layer file; a total from a process that started at layer 0 does
+not. On the full-31 branch, and for a subset of more than 16 pairs (where the plain cross-check is skipped), the two
+outputs could be told apart only by a stderr line, `[f1] RESUME from last complete layer k=K`: the result lines on
+stdout were the same. A smaller subset's stdout did differ in one place: its mass-equality line names the range
+`k=K+1..n` after a resume and `k=0..n` otherwise. An archived output file holds stdout only, so the file by itself did
+not say which kind of run made the integer. For the published full-31 count the question had to be answered from the
+run's progress log: [reports/evidence/f1/f1_exact.progress.log](../reports/evidence/f1/f1_exact.progress.log) has the
+run line with `layers_dir=(none)`, 31 layer lines and no `RESUME from` line, so that run did not resume.
+
+**What it does now.** A run that prints a total ends with one more stdout line, after the last result line:
+
+- `F1_RESUMED=0`: the process started at layer 0.
+- `F1_RESUMED=1 from_layer=K layer_digest=OK`: it resumed from layer K, and that layer's sha256 matched its line in
+  `f1_layer_sha.ledger` (the CX-37J-Y check).
+- `F1_RESUMED=1 from_layer=K layer_digest=UNVERIFIED`: it resumed a layer that has no ledger line, which only
+  `SOLVE_F1_ADOPT_UNVERIFIED=1` allows.
+
+Both result branches print it, the `--f1-subset` branch and the full-31 branch: they are the two arms of one
+if-else, and the call is the next statement. No other output line, exit status or computed value changes.
+
+**Limits, stated.** The line describes the one process that printed the total. A run stopped before its total (a
+kill, a `SOLVE_F1_MAX_LAYER` probe) prints no total and no `F1_RESUMED` line; its own resume verdict, if it resumed,
+is the `F1_RESUME_DIGEST=` line on its stderr. So for a ladder resumed more than once, `layer_digest=OK` says that
+the last resume layer was attested, not that every earlier resume was. A refused resume exits 71 before any total and
+prints no such line. The source also has a fourth value, `layer_digest=UNCHECKED`, for a resume that returns with no
+verdict recorded. No path in the file does that today (the digest check records `OK` or `UNVERIFIED`, or exits 71);
+the value is there so a later edit that breaks the pairing prints something other than `OK`. The full-31 branch was
+not run for this change (it needs minutes on 64 cores); the tests run the subset branch and pin the shared call site
+by reading the source. The archived output file `reports/evidence/f1/f1_exact.out` is from 2026-07 and is not
+regenerated, so it has no such line.
+
+**Code.** The two helpers are defined at the end of `solve.c` and declared on the callers' own lines, as CX-37J-Y's
+are, so no existing line of `solve.c` moves: three lines are edited in place and 20 lines are added at the end. No
+`solve.c` line citation moves.
+
+**Page.** documentation/SOLVE_C_CLI.md, the `--f1-exact-c1c2c4` section, states the three lines and the one-process
+limit. The sentence is added to an existing line; the page has the same number of lines.
+
+**Not changed.** No published number, count, estimate, canonical sha, verdict or theorem. The rest of backlog Q-1349
+(the fold review's lower-graded findings on the ladder verifier, the adopt gate and the folded-catalog readers) is not
+built here.
+
+**Tests.** `TestQ1349F1ResumedLine` is new. It builds the tree's `solve.c` and runs the 6-pair subset `3.0,3.1`
+(total 23,040, cross-checked by the plain layered DP). A fresh run, with and without `--layers-dir`, must end with
+`F1_RESUMED=0`. Runs stopped after layer 2 and layer 4 and then resumed must end with `from_layer=2` and
+`from_layer=4` and `layer_digest=OK`, with the same total. A resume from layer 0 (the manifest of a run stopped at
+layer 1 is pointed back at layer 0, which is still on disk) must read `F1_RESUMED=1 from_layer=0`, not `0`. With the
+ledger removed, the resume must be refused with no line, and with the opt-out it must end with
+`layer_digest=UNVERIFIED`. A stopped run and a refused resume must print no `F1_RESUMED` line on either stream. Each
+test first checks the solver's own stderr lines for the state it means to test. On the parent tree six of the seven
+tests fail; the seventh is a control (a resume refused for a changed layer prints no total and no line) and passes on
+both. Eleven neighbour mutants of `solve.c` are listed above the class; each fails it.
+
+Developed with AI assistance (Claude, Anthropic). Asked for, designed, written and built by Claude Fable 5.2
+(`claude-fable-5-2`). OpenAI Codex has not reviewed this change.

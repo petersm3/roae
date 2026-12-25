@@ -35631,7 +35631,7 @@ class TestSourceStringsAndCLI2SweepFixes(unittest.TestCase):
     CLI = "documentation/SOLVE_C_CLI.md"
     LEDGER = "documentation/CORRECTIONS.md"
     HIST = "documentation/HISTORY.md"
-    NLINES = {SC: 56688, CLI: 4238}   # "\n"-split lengths at the parent (56,687 and 4,237 lines + the final newline)
+    NLINES = {SC: 56708, CLI: 4238}   # "\n"-split lengths at the parent (56,687 and 4,237 lines + the final newline)
     LINES = (   # (file, finding, whole line that occurs once)
         (SC, "3", " * STATUS is EXHAUSTED (DFS finished), BUDGETED (hit the per-sub-branch node budget) or"),
         (SC, "3", " * INTERRUPTED (signal or time limit). On restart EXHAUSTED cells are skipped, BUDGETED cells"),
@@ -98049,7 +98049,7 @@ class TestQ1348CorrectionSiblings(unittest.TestCase):
         'documentation/SYMMETRY_SEARCH.md': 510,
         'reports/TR12_QUERY_PROGRAM.md': 2872,
         'sat.py': 2987,
-        'solve.c': 56687,
+        'solve.c': 56707,
         'solve.py': 21278,
         'verify.py': 8436,
     }
@@ -104915,6 +104915,197 @@ class TestQ1404LedgerNarrowsDocstringClaims(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestQ1404LedgerNarrowsDocstringClaims
+
+
+# Neighbour mutants for TestQ1349F1ResumedLine (each is one edit of this tree's solve.c, built through
+# ROAE_TESTS_SOLVE_SRC, and each must fail the class): M1 the call removed, so no line is printed; M2 the line is
+# always F1_RESUMED=0; M3 the layer passed without the minus one, so a fresh run reads as a resume from layer 0 and a
+# resume names the next layer; M4 the OK verdict is not recorded (layer_digest=UNCHECKED on an attested resume); M5 an
+# unattested resume is recorded as OK; M6 a resume from layer 0 is printed as F1_RESUMED=0; M7 the resumed line goes
+# to stderr; M8 the line is keyed on --layers-dir being given instead of on a resume; M9 the line is also printed
+# when a SOLVE_F1_MAX_LAYER probe stops with no total; M10 the fresh line goes to stderr; M11 the UNVERIFIED verdict
+# is not recorded (layer_digest=UNCHECKED on an opt-out resume).
+class TestQ1349F1ResumedLine(unittest.TestCase):
+    """Q-1349: `solve --f1-exact-c1c2c4` ends with one stdout line that says whether the process that printed the
+    total started at layer 0 or resumed from a layer file.
+
+    Before this change, on the full-31 branch only a stderr line told the two apart, and an archived output file holds
+    stdout only (the provenance read of the fold review's P-1 by Claude Fable 5.2, claude-fable-5-2, 2026-12-22, had
+    to use the stderr log of the published run to show it was not resumed). The lines:
+        F1_RESUMED=0
+        F1_RESUMED=1 from_layer=K layer_digest=OK
+        F1_RESUMED=1 from_layer=K layer_digest=UNVERIFIED
+    Each test drives a binary built from this tree's solve.c (ROAE_TESTS_SOLVE_SRC names another source, so the
+    red-before run uses the parent's) on the 6-pair subset 3.0,3.1, where the plain layered DP cross-checks the
+    total. A resume is made the way the P-1 test makes it: SOLVE_F1_MAX_LAYER stops the run after layer K with the
+    layers checkpointed, and the same command without it resumes. Preconditions are asserted first: the stop
+    printed no total, the resume printed the solver's own "[f1] RESUME from last complete layer k=K" line, and the
+    digest verdict on stderr is the one the test expects.
+    The full-31 result branch is not run (it needs minutes on 64 cores). Both result branches fall through to the
+    one statement that prints the line, and test_the_call_is_the_statement_both_result_branches_reach pins that by
+    reading the source.
+    RED before (parent 56cd278d): every test fails except test_a_refused_resume_prints_no_total_and_no_line, which
+    is a control and passes on both trees. The neighbour mutants are listed in the comment above this class."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SPEC = "3.0,3.1"
+    TOTAL = "23040"
+    CLI_SENTENCE = (
+        " A run that prints a total ends with one stdout line that says which kind of process made it: "
+        "`F1_RESUMED=0` (the process started at layer 0), `F1_RESUMED=1 from_layer=K layer_digest=OK` (it resumed "
+        "from layer K of `--layers-dir`, and that layer's sha256 matched `f1_layer_sha.ledger`), or "
+        "`F1_RESUMED=1 from_layer=K layer_digest=UNVERIFIED` (it resumed a layer that has no ledger line, under "
+        "`SOLVE_F1_ADOPT_UNVERIFIED=1`). The line describes that one process: after more than one resume, "
+        "`layer_digest=OK` covers the last resume layer only. A `SOLVE_F1_MAX_LAYER` probe, a "
+        "killed run and a refused resume (exit 71) print no total and no `F1_RESUMED` line.")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1349_")
+        cls.sbin = os.path.join(cls.tmp, "solve_q1349")
+        cls.src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
+        r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, cls.src, "-lm", "-lz"],
+                           capture_output=True, text=True, timeout=1800)
+        cls.build_ok = r.returncode == 0
+        cls.build_err = r.stderr[-2000:]
+
+    @classmethod
+    def tearDownClass(cls):
+        t = getattr(cls, "tmp", None)
+        if t and os.path.basename(t).startswith("q1349_"):
+            shutil.rmtree(t, ignore_errors=True)
+
+    def setUp(self):
+        self.assertTrue(self.build_ok, self.build_err)
+
+    def _run(self, layers=None, extra=None):
+        env = dict(os.environ, OMP_NUM_THREADS="2")
+        for k in ("SOLVE_F1_MAX_LAYER", "SOLVE_F1_ADOPT_UNVERIFIED", "SOLVE_F1_TEST_LAYER_DELAY_MS"):
+            env.pop(k, None)
+        if extra:
+            env.update(extra)
+        argv = [self.sbin, "--f1-exact-c1c2c4", "--f1-subset", self.SPEC]
+        if layers:
+            argv += ["--layers-dir", layers]
+        r = subprocess.run(argv, cwd=self.tmp, env=env, capture_output=True, text=True, timeout=300)
+        return r.returncode, r.stdout.splitlines(), r.stderr
+
+    def _total(self, out):
+        m = [l.split("=")[-1].strip() for l in out if l.startswith("  orbit-quotient DP total = ")]
+        return m[-1] if m else None
+
+    def _tokens(self, out, err):
+        """Every F1_RESUMED line of stdout, and every one of stderr (there must never be one on stderr)."""
+        return ([l for l in out if l.startswith("F1_RESUMED")],
+                [l for l in err.splitlines() if l.startswith("F1_RESUMED")])
+
+    def _stopped(self, name, k):
+        """A layers dir stopped after layer k by SOLVE_F1_MAX_LAYER: no total and no F1_RESUMED line."""
+        d = os.path.join(self.tmp, name)
+        shutil.rmtree(d, ignore_errors=True)
+        rc, out, err = self._run(d, {"SOLVE_F1_MAX_LAYER": str(k)})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertIn("[f1] PROBE STOP after layer k=%d (SOLVE_F1_MAX_LAYER); partial state checkpointed. "
+                      "No total computed." % k, err.splitlines(), "precondition: the run stopped after layer %d" % k)
+        self.assertIsNone(self._total(out), "precondition: a stopped run prints no total")
+        self.assertEqual(self._tokens(out, err), ([], []), "a run that prints no total prints no F1_RESUMED line")
+        self.assertTrue(os.path.isfile(os.path.join(d, "f1_layer_%02d.bin" % k)), "precondition: layer %d on disk" % k)
+        return d
+
+    def _assert_resumed(self, rc, out, err, k, verdict, digest_token):
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(len([l for l in err.splitlines()
+                              if l.startswith("[f1] RESUME from last complete layer k=%d " % k)]), 1,
+                         "precondition: the solver itself says it resumed from layer %d\n%s" % (k, err[-800:]))
+        self.assertIn(digest_token, err.splitlines(), "precondition: the digest verdict on stderr")
+        self.assertEqual(self._total(out), self.TOTAL, "the resumed total")
+        want = "F1_RESUMED=1 from_layer=%d layer_digest=%s" % (k, verdict)
+        self.assertEqual(self._tokens(out, err), ([want], []))
+        self.assertEqual(out[-1], want, "the line is the last line of stdout")
+
+    def test_a_fresh_run_ends_with_f1_resumed_0(self):
+        fresh_dir = os.path.join(self.tmp, "fresh_layers")
+        shutil.rmtree(fresh_dir, ignore_errors=True)
+        for layers in (None, fresh_dir):
+            rc, out, err = self._run(layers)
+            self.assertEqual(rc, 0, err[-800:])
+            self.assertFalse([l for l in err.splitlines() if l.startswith("[f1] RESUME from")],
+                             "precondition: not a resume (layers=%r)" % layers)
+            self.assertEqual(self._total(out), self.TOTAL, "precondition: the subset total")
+            self.assertIn("F1 SUBSET VERIFY: PASS", out, "precondition: the plain DP agrees")
+            self.assertEqual(self._tokens(out, err), (["F1_RESUMED=0"], []), "layers=%r" % layers)
+            self.assertEqual(out[-1], "F1_RESUMED=0", "the line is the last line of stdout")
+        self.assertTrue(os.path.isfile(os.path.join(fresh_dir, "f1_manifest.txt")),
+                        "precondition: the second run did checkpoint into --layers-dir")
+
+    def test_a_resumed_run_names_its_layer_and_an_ok_digest(self):
+        for k in (2, 4):
+            d = self._stopped("stop_%d" % k, k)
+            rc, out, err = self._run(d)
+            self._assert_resumed(rc, out, err, k, "OK", "F1_RESUME_DIGEST=OK")
+
+    def test_a_resume_from_layer_0_is_still_a_resume(self):
+        d = self._stopped("stop_1_to_0", 1)
+        self.assertTrue(os.path.isfile(os.path.join(d, "f1_layer_00.bin")),
+                        "precondition: layer 0 is still on disk after a stop at layer 1")
+        man = os.path.join(d, "f1_manifest.txt")
+        with open(man, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(text.count("last_complete_k=1\n"), 1, "precondition: the manifest names layer 1")
+        with open(man, "w", encoding="utf-8") as fh:
+            fh.write(text.replace("last_complete_k=1\n", "last_complete_k=0\n"))
+        rc, out, err = self._run(d)
+        self._assert_resumed(rc, out, err, 0, "OK", "F1_RESUME_DIGEST=OK")
+
+    def test_an_unattested_resume_says_unverified(self):
+        d = self._stopped("stop_3_noledger", 3)
+        os.unlink(os.path.join(d, "f1_layer_sha.ledger"))
+        rc, out, err = self._run(d)
+        self.assertEqual(rc, 71, "precondition: with no ledger line the resume is refused\n" + err[-800:])
+        self.assertIn("F1_RESUME_DIGEST=MISSING", err.splitlines())
+        self.assertIsNone(self._total(out))
+        self.assertEqual(self._tokens(out, err), ([], []), "a refused resume prints no F1_RESUMED line")
+        rc, out, err = self._run(d, {"SOLVE_F1_ADOPT_UNVERIFIED": "1"})
+        self._assert_resumed(rc, out, err, 3, "UNVERIFIED", "F1_RESUME_DIGEST=UNVERIFIED")
+
+    def test_a_refused_resume_prints_no_total_and_no_line(self):
+        d = self._stopped("stop_3_flip", 3)
+        p = os.path.join(d, "f1_layer_03.bin")
+        with open(p, "rb") as fh:
+            data = bytearray(fh.read())
+        import struct as _st
+        nm = _st.unpack_from("<Q", data, 32)[0]
+        nz = [i for i in range(40 + 4 * nm, len(data)) if data[i] != 0]
+        self.assertTrue(nz, "precondition: the layer holds a non-zero value byte")
+        data[nz[0]] ^= 0x01
+        with open(p, "wb") as fh:
+            fh.write(bytes(data))
+        rc, out, err = self._run(d)
+        self.assertEqual(rc, 71, err[-800:])
+        self.assertIn("F1_RESUME_DIGEST=MISMATCH", err.splitlines())
+        self.assertIsNone(self._total(out))
+        self.assertEqual(self._tokens(out, err), ([], []))
+
+    def test_the_call_is_the_statement_both_result_branches_reach(self):
+        with open(self.src, encoding="utf-8") as fh:
+            src = fh.read()
+        call = "{ void q1349_f1_resumed_line(int); q1349_f1_resumed_line(masses_valid_from - 1); }"
+        self.assertEqual(src.count("q1349_f1_resumed_line(masses_valid_from"), 1, "one call site")
+        self.assertEqual(src.count(
+            "        printf(\"F1 EXACT: DONE (%.1fs)\\n\", omp_get_wtime() - T0);\n"
+            "    }\n"
+            "    " + call + " f1_layer_free(&cur);"), 1,
+            "the call must follow the close of the subset / full-31 if-else, straight after the full-31 DONE line")
+        self.assertEqual(src.count("        free(pmasses);\n    } else {\n        /* Result protocol: the order-48 lift"), 1,
+                         "precondition: the subset branch and the full-31 branch are the two arms of one if-else")
+
+    def test_the_cli_page_states_the_line(self):
+        with open(os.path.join(self.ROOT, "documentation", "SOLVE_C_CLI.md"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertEqual(page.count("Sha-neutral (argv-dispatched, never on the enumeration path)." + self.CLI_SENTENCE
+                                    + "\n\n### --f1-exact-c1c2c4c5\n"), 1)
+        self.assertEqual(page.count("F1_RESUMED"), 4, "the page names the line in that sentence only")
+# end class TestQ1349F1ResumedLine (Q-1349, CX-37M-S)
 
 
 if __name__ == "__main__":

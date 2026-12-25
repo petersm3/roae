@@ -1286,7 +1286,7 @@ made at `--f1-exact-c1c2c4c5`. The landed integer is ≡ 0 (mod 48). The gate is
 not a restatement of the method: the quotient DP computes each partial state's stabiliser and never
 assumes the free action on complete sequences.)* `--layers-dir` checkpoints per-layer state for
 resume; `--f1-subset` restricts to group-closed subsets (validation gates).
-Sha-neutral (argv-dispatched, never on the enumeration path).
+Sha-neutral (argv-dispatched, never on the enumeration path). A run that prints a total ends with one stdout line that says which kind of process made it: `F1_RESUMED=0` (the process started at layer 0), `F1_RESUMED=1 from_layer=K layer_digest=OK` (it resumed from layer K of `--layers-dir`, and that layer's sha256 matched `f1_layer_sha.ledger`), or `F1_RESUMED=1 from_layer=K layer_digest=UNVERIFIED` (it resumed a layer that has no ledger line, under `SOLVE_F1_ADOPT_UNVERIFIED=1`). The line describes that one process: after more than one resume, `layer_digest=OK` covers the last resume layer only. A `SOLVE_F1_MAX_LAYER` probe, a killed run and a refused resume (exit 71) print no total and no `F1_RESUMED` line.
 
 ### --f1-exact-c1c2c4c5
 

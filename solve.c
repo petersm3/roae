@@ -14966,7 +14966,7 @@ static int f1_exact_main(const char *layers_dir, const char *subset_spec) {
                f1_to_double(&total) / 7.571e41);
         printf("F1 EXACT: DONE (%.1fs)\n", omp_get_wtime() - T0);
     }
-    f1_layer_free(&cur);
+    { void q1349_f1_resumed_line(int); q1349_f1_resumed_line(masses_valid_from - 1); } f1_layer_free(&cur);   /* Q-1349: the last stdout line says whether a resume made this total */
     free(omasses); free(c);
     return rc;
 }
@@ -56670,7 +56670,7 @@ void q1347_f1_resume_digest(const char *dir, int k, const char *lpath) {
         }
         fprintf(stderr, "WARN: [f1] resume layer %s has no recorded digest, so its values are NOT attested (SOLVE_F1_ADOPT_UNVERIFIED=1)\n"
                         "F1_RESUME_DIGEST=UNVERIFIED\n", lpath);
-        return;
+        { void q1349_f1_note_digest(int); q1349_f1_note_digest(2); } return;   /* Q-1349 */
     }
     if (sha256_of_logical(lpath, now, sizeof now) != 0) {
         fprintf(stderr, "ERROR: [f1] cannot recompute the sha256 of resume layer %s (no sha256 tool, or the read failed); its ledger\n"
@@ -56683,5 +56683,25 @@ void q1347_f1_resume_digest(const char *dir, int k, const char *lpath) {
                         "       Restore the layer, or delete the layers dir to rebuild.\nF1_RESUME_DIGEST=MISMATCH\n", lpath, want, now);
         exit(71);
     }
-    fprintf(stderr, "[f1] resume layer %02d digest VERIFIED against f1_layer_sha.ledger (%s)\nF1_RESUME_DIGEST=OK\n", k, now);
+    fprintf(stderr, "[f1] resume layer %02d digest VERIFIED against f1_layer_sha.ledger (%s)\nF1_RESUME_DIGEST=OK\n", k, now); { void q1349_f1_note_digest(int); q1349_f1_note_digest(1); }   /* Q-1349 */
+}
+
+/* Q-1349 (Fable provenance read of the fold review's P-1, 2026-12-22). The output of --f1-exact-c1c2c4 did not say whether its total came from
+ * one uninterrupted process or from a process that resumed from a layer file: on the full-31 branch only the stderr line "[f1] RESUME from last
+ * complete layer" told the two apart (a subset of 16 pairs or fewer shows it in the k-range of its mass-equality line), and an archived .out
+ * file holds stdout only. The run now ends with one stdout line, after the last result line, on both result branches (subset and full-31):
+ *     F1_RESUMED=0                                   this process started at layer 0
+ *     F1_RESUMED=1 from_layer=K layer_digest=OK      it resumed from layer K; K's sha256 matched f1_layer_sha.ledger
+ *     F1_RESUMED=1 from_layer=K layer_digest=UNVERIFIED   it resumed K with no ledger line (SOLVE_F1_ADOPT_UNVERIFIED=1)
+ * layer_digest=UNCHECKED is printed if a resume returned with no verdict recorded; no path in this file does that
+ * (q1347_f1_resume_digest records OK or UNVERIFIED, or exits 71), so it marks a later edit that broke the pairing.
+ * Scope: the line describes THIS process. A ladder resumed more than once has one such line per process that
+ * printed a total; a process stopped before the total (a kill, SOLVE_F1_MAX_LAYER) prints none, and its own resume
+ * verdict is the F1_RESUME_DIGEST= line on its stderr. A refused resume exits 71 before any total, so it prints none. */
+static int g_q1349_f1_digest = 0;   /* 0 = no resume layer checked in this process, 1 = OK, 2 = UNVERIFIED */
+void q1349_f1_note_digest(int state) { g_q1349_f1_digest = state; }
+void q1349_f1_resumed_line(int from_layer) {
+    if (from_layer < 0) { printf("F1_RESUMED=0\n"); return; }
+    printf("F1_RESUMED=1 from_layer=%d layer_digest=%s\n", from_layer,
+           g_q1349_f1_digest == 1 ? "OK" : g_q1349_f1_digest == 2 ? "UNVERIFIED" : "UNCHECKED");
 }
