@@ -92446,9 +92446,9 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
     PLACES = (   # (file, changed line, sha256 of lines n-1 .. n+1)
         (TR6, 55, "5b889ffecf724a740790e6d9d180b482632a8614cf768e940382a3cb26bd25f3"),
         (TR5, 45, "0f2f7903816ecb7dc41466118aab0acfcf2112eb8f6255e4e41a10dacdcecada"),
-        (TR1, 27, "7409c127f38798b230bda42d48faa22edab1153328c266cdd62bc53ccd13b131"),
+        (TR1, 27, "faaed2653e9377cb940e364a098c7867060407becaccaca997f50a7c044e14dc"),
         (TR1, 55, "834cd39763fb6617fb385990ac37ad44263a23b759e8a59190545ec1e7f462ee"),
-        (CD, 39, "623b80769a22e5f462ae40b7315cc5f4b5a18994841c3e9d043b9d4a47bd5b9c"),
+        (CD, 39, "7cd1fdc7018cc623923edef72ad3c596d335deccc64f91af62879ef1462b3814"),
         (SS, 473, "6e9da185e12ff313e0beba72e06ffcbd64f22bd6fc9ae41e81e3f5026de81a7a"),
     )
     ABSENT = (   # (file, phrase that occurs nowhere in it)
@@ -106831,6 +106831,468 @@ class TestQ1437ReadingOrderNoteCitesLand(unittest.TestCase):
         print("\nQ1437_CASES_RUN=%d" % len(seen))
 
 # end class TestQ1437ReadingOrderNoteCitesLand
+
+
+class TestQ1369Q1357Q1423RankFix2(unittest.TestCase):
+    """Backlog Q-1369, Q-1357 and Q-1423 (CX below). Three rows from Claude Fable 5.2's ranking of the open backlog,
+    built in one change.
+    Q-1369: TR-1 line 26 and CLAIMS_DECIDED.md line 39 said the eight rules are Lean theorems; they now say
+        that for r4 Lean states the histogram, not the sum 120; lean/README.md line 621 no longer calls two
+        arithmetic theorems "the DP-free mean identity".
+    Q-1357: lean/README.md, DEVELOPMENT.md and VERIFY.md said an 8 GB machine cannot check KingWen.lean. That was
+        inferred from a peak resident size and never measured. Measured with memory caps and swap off, the file
+        completes under a cap below 8 GB (FLOOR below). The log is reports/evidence/lean_memory/. The same
+        sentence in reports/certificates/verify_all.sh (two comments, one echo line) is reworded too.
+    Q-1423: HISTORY.md's "~691 M unique solutions" before the 100T pilot's eviction was a per-worker sum. HISTORY.md
+        is append-only: a new section and the ledger entry say so, and the old lines are not edited.
+    Files are read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the
+    date (CX, DATE) are written as fixed tokens, so a renumbering of the id at push time needs only the constants.
+    What is asserted:
+    (1) LINES: each reworded whole line occurs exactly once in its file, between its two unchanged neighbours (by
+        sha256 of the line, so a shift of line numbers does not matter); SUBS: each reworded part of a long line
+        occurs exactly once in its file; ABSENT: each old phrase occurs zero times in its file;
+    (2) SECTIONS: the ledger entry and the two HISTORY.md sections, each heading once at the start of a line, the
+        text up to the next "\\n## " (or the end of the file) with the pinned sha256; the evidence folder's two
+        files by sha256;
+    (3) Q-1369, from the Lean sources as text: `c2_hist_const` states the counts 12, 12 and 8 at distances 2, 4
+        and 6; no theorem of C1RuleConstants.lean is named for r4 and no theorem statement there holds 120;
+        2*12 + 4*12 + 6*8 = 120; `null_mean_linearity` is a closed equation between numerals, true by arithmetic,
+        and `sum_absdiff_31` is a statement about one fixed sum (neither is a statement about a mean);
+    (4) Q-1357, from the evidence log: every run line parses; for each of the two files every cap that ended with
+        exit status 0 is above every cap under which the run was killed; the least passing and the greatest
+        killed cap are the ones the three pages name; a passing run printed all its axiom reports; the log says
+        swap was off; KingWen.lean's least passing cap is below 8 GB (7,629 MiB) and Automorphism.lean's greatest
+        killed cap is above it; in-memory
+        mutants of the log (a killed run made to pass, a passing run made to fail, a cap changed, the swap line
+        changed) are each reported;
+    (5) Q-1423: HISTORY.md lines 1029-1030, 1069 and 1093-1094 still hold the old text word for word (append-only;
+        the entry cites them by number); "691" occurs in HISTORY.md outside the two new sections only on line
+        1030; the figures of the new section agree with each other (691,244,082 - 664,086,250 rounds to 27 M;
+        691,244,082 - 680,282,462 is under 12 M; 425,124,835 is under 680,282,462; 664,086,250 is under
+        880,750,121); the same figures stand in the ledger entry.
+    NOT asserted: that Lean checks any file (no Lean run here); the memory a run needs on any other machine,
+    kernel, Lean version or with a cold file cache; that an 8 GB machine does or does not check KingWen.lean; any
+    line of the pilot's run log, which is not in this repository; that no record was lost at the pilot's first
+    resume.
+    Red: on the parent tree the clean-tree check, the mutant test's precondition, the evidence test (no log file)
+    and the HISTORY test (no new section) fail, each on an assertion. The Lean-source test passes there: the
+    sources were right and the pages were not.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-X", "2026-12-24"   # filled at push time, here and nowhere else in this class
+    TR1 = "reports/TR1_EIGHT_CENTURIES_MEASURED.md"
+    CD = "documentation/CLAIMS_DECIDED.md"
+    LR = "lean/README.md"
+    DEV = "documentation/DEVELOPMENT.md"
+    VER = "documentation/VERIFY.md"
+    VA = "reports/certificates/verify_all.sh"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    C1L = "lean/C1RuleConstants.lean"
+    C3L = "lean/C3Decomposition.lean"
+    EV = "reports/evidence/lean_memory/"
+    LOG = EV + "summary_2026-12-24.txt"
+    R4 = ("or r4 Lean states the histogram {2:12, 4:12, 6:8} (`c2_hist_const`), not the sum 120; the sum is one line "
+          "of arithmetic outside Lean")
+    # (file, sha256 of the line above, sha256 of the new line, sha256 of the line below)
+    LINES = (
+        (LR, "642aff1987007a7d9285e390c2e3b637a729d7558dd0aa1f84546a05c61e5616",
+         "2d7755d03b60c27a84d9704bbe51198337b27e77f29163b96c40ba87b6d2b5d9",
+         "a4d0634b13f5a78d22f2f3bffdc6d41beea1664ff7ab35e26471225b5c4adf88"),   # line 621 at the parent
+        (LR, "9297a0f519fadf3564d0b758af04d9d20372ab1724e75e7e3d52a0ed6c33f9e2",
+         "241765207ed8c1ed5435b7aad9cda769c4b78204b10242906c9f18672f419f53",
+         "b32f655cca764e249f6b0fd4b2f92ec2b4ff0c6ddb3ec6ba7e4f0a810ab3b2ec"),   # line 113 at the parent
+        (LR, "36baaea4ad59e9da5af2b1e85076f1ec0324f7df7916fca33d33700a460ce6fb",
+         "310964574a8511b357a59e93e4af037d3f2de954720b530a487d95bf7283f141",
+         "ee4cfda089f8efbc6285b12cfef493cdd377a718e127efa64ea24a2fbe045187"),   # line 372 at the parent
+        (LR, "310964574a8511b357a59e93e4af037d3f2de954720b530a487d95bf7283f141",
+         "ee4cfda089f8efbc6285b12cfef493cdd377a718e127efa64ea24a2fbe045187",
+         "ab34c172f239c0b284265bc0654a6b35e87de2a09eac966e4bacb2ec619a1f7a"),   # line 373 at the parent
+        (DEV, "fbe51bf8a4c42ff1c5a4f6cffdd4cca685395c600396b508e31e15ae24715bf1",
+         "6d6445abd2a0fde48a8065222806cda9fd3ded27bd0446048177e055535312fb",
+         "dd6fb9cce72af11669666febaae01064ba75b3b11ce6c8e34cf07238614a73bd"),   # line 75 at the parent
+        (VA, "7553e29f5f55cc55d5c90254f8972e2cfb3e1e34ba1b564a2a0e54b6edb5bcff",
+         "ddd5124a0cae4f484b7ed1923c95ba6dae9750053e9f4ffca64c622b5d5bef0c",
+         "075bb10ad0641428074e79c821eeb8870f373f22636b1ed2764d78da45c8d3bd"),   # line 9 at the parent
+        (VA, "04262bc9c852a068c65d581c9dc96a9258c8185682198e381f9c766d158a2776",
+         "cff3b82576c04ac6c59ce4ece48bcdd52a903e24718c25eaf8715e77fc947324",
+         "daaad0992b758f7f26296f57b6178c3e032bfbbd830b8206eea776761d4114eb"),   # line 73 at the parent
+        (VA, "cff3b82576c04ac6c59ce4ece48bcdd52a903e24718c25eaf8715e77fc947324",
+         "daaad0992b758f7f26296f57b6178c3e032bfbbd830b8206eea776761d4114eb",
+         "3a11a4cced7e170e31ac9db281da442177fc5318bbf8d0bbd88ab0c4fd1ddbb4"),   # line 74 at the parent
+        (VA, "f48e059044c8812011004f10507d16683810314b27fcf613dd39d8f680dec47e",
+         "ae1acae99a507c40e84a0c84c30db30606b8897a361054260534c9265eb84012",
+         "312b1e1759c84f6c613ca99c70f359f800d0e685c70aa94abfe1cd1073eca5af"),   # line 1478 at the parent
+    )
+    # (file, the new part of a long line: exactly once in the file)
+    SUBS = (
+        (TR1, "; see [lean/README.md](../lean/README.md))*. F" + R4 + ". The twenty billion"),
+        (CD, "; see [lean/README.md](../lean/README.md))* (f" + R4 + "); the zero-violation"),
+        (VER, "**an 8 GB host cannot check `Automorphism.lean`, and checks `KingWen.lean` only if nearly all of its "
+              "memory is free** (under a memory cap with swap off `KingWen.lean` completed under 7,300 MiB and was "
+              "killed under 7,200 MiB; `Automorphism.lean` completed under 9,216 MiB and was killed under "
+              "8,500 MiB; 8 GB is 7,629 MiB; [reports/evidence/lean_memory/](../reports/evidence/lean_memory/README.md))."),
+    )
+    ABSENT = (
+        (TR1, "; see [lean/README.md](../lean/README.md))*. The twenty billion"),
+        (CD, "; see [lean/README.md](../lean/README.md))*; the zero-violation"),
+        (LR, "plus the DP-free mean identity"),
+        (LR, "cannot verify those two files"),
+        (LR, "an 8 GB host cannot verify `Automorphism.lean` or"),
+        (LR, "`KingWen.lean` at all**"),
+        (DEV, "`lean/Automorphism.lean` or `lean/KingWen.lean`)"),
+        (VER, "cannot check those two files"),
+        (VA, "CANNOT check those two files"),
+        (VA, "Automorphism.lean or KingWen.lean"),
+    )
+    SECTIONS = (   # (file, heading with <CX>/<DATE>, sha256 of the section with the id and date as tokens)
+        (LEDGER, "## <CX> — two summary sites did not say what Lean states for r4, a Lean README line misnamed",
+         "7538ad32316c1a248332405957cf2e1b127cba5bcf3247a423eb9fded30642d3"),
+        (HIST, "## <DATE> — the 100T pilot's \"~691 M unique\" before the eviction was a per-worker sum",
+         "1b0323aae413d97231976b7268599b92d85f2d377264f2113f99e547dfbd93cd"),
+        (HIST, "## <DATE> — two summary sites say what Lean states for r4, the memory `KingWen.lean` needs is "
+               "measured,", "ad5d59280a5dd133dd0440c5f27e5545f0ed2f81ca17e2503d2cd8509ce82aba"),
+    )
+    EV_SHA = (
+        ("reports/evidence/lean_memory/README.md", "6c8673ddcdf39a4b0ac788dfcc9a4b152ac438f419121b6ca477122bd03c55cf"),
+        ("reports/evidence/lean_memory/measure.sh", "47511f52a4d5c72c69fde4717729fdb16d819affc0db5bb7de44c11c6b4c7800"),
+        ("reports/evidence/lean_memory/summary_2026-12-24.txt", "a7ca07acd1edf12f5a64eb2cc552757c00fb8ac24abf0353f8e3b9b2f09a1274"),
+    )
+    # in-memory neighbour mutants of the pages: (file, text that must be there, what replaces it)
+    MUTANTS = (
+        (TR1, "not the sum 120; the sum is one line of arithmetic outside Lean. The twenty", "and the sum 120. The twenty"),
+        (TR1, "histogram {2:12, 4:12, 6:8} (`c2_hist_const`), not the sum 120; the sum is one line of arithmetic "
+              "outside Lean. The", "histogram {2:12, 4:12, 6:6} (`c2_hist_const`), not the sum 120; the sum is one "
+              "line of arithmetic outside Lean. The"),
+        (CD, " (f" + R4 + "); the zero-violation", "; the zero-violation"),
+        (CD, "(`c2_hist_const`), not the sum 120; the sum is one line of arithmetic outside Lean); the zero",
+             "(`r4_const`), not the sum 120; the sum is one line of arithmetic outside Lean); the zero"),
+        (LR, "the DP-free arithmetic of the mean identity (`sum_absdiff_31` / `null_mean_linearity`; the linearity "
+             "step is prose) and", "the DP-free mean identity (`sum_absdiff_31` / `null_mean_linearity`) and"),
+        (LR, "; the linearity step is prose) and", "; the linearity step is proved) and"),
+        (LR, "cannot verify `Automorphism.lean`, and verifies `KingWen.lean` only if nearly all of its memory is free (run",
+             "cannot verify `Automorphism.lean` or `KingWen.lean` (run"),
+        (LR, "swap off, `KingWen.lean` completed under 7,300 MiB and was killed under 7,200 MiB;",
+             "swap off, `KingWen.lean` completed under 7,200 MiB and was killed under 7,300 MiB;"),
+        (LR, "The peak-RSS column below is what a run reached on a larger host, not the least memory that works.",
+             "The peak-RSS column below is the least memory that works."),
+        (LR, "`Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB. 8 GB is 7,629 MiB, so",
+             "`Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB. 8 GB is 8,192 MiB, so"),
+        (DEV, "and checks `lean/KingWen.lean` only if nearly all of its memory is free: under", "or `lean/KingWen.lean`: under"),
+        (DEV, "`KingWen.lean` completed under 7,300 MiB and", "`KingWen.lean` completed under 7,000 MiB and"),
+        (VER, "and checks `KingWen.lean` only if nearly all of its memory is free** (under", "or `KingWen.lean`** (under"),
+        (VER, "`Automorphism.lean` completed under 9,216 MiB and was killed", "`Automorphism.lean` completed under 7,600 MiB and was killed"),
+        (VA, "CANNOT check Automorphism.lean, and checks KingWen.lean only if nearly all of its memory is free (measured",
+             "CANNOT check Automorphism.lean or KingWen.lean (measured"),
+        (VA, "KingWen.lean needs between 7,200 and 7,300 MiB,", "KingWen.lean needs between 8,100 and 8,200 MiB,"),
+        (VA, "# and checks KingWen.lean only if nearly all of its memory is free — so", "# or KingWen.lean — so"),
+        (VA, "cannot check Automorphism.lean, and checks KingWen.lean only if nearly all of its memory is free).\"",
+             "cannot check Automorphism.lean or KingWen.lean).\""),
+    )
+    OLD_HISTORY = (   # (line number, the whole line): the lines the entry cites, which stay as they were
+        (1029, "64-thread enumeration at ~1,300 M nodes/s, accumulating ~55 T nodes and"),
+        (1030, "~691 M unique solutions before a spot eviction at 17:59 UTC."),
+        (1069, "(20 GB), 664,086,250 unique canonical orderings. Coverage: 2,380 of"),
+        (1093, "The 664 M total stored is correct (consolidated worker hash + cross-"),
+        (1094, "worker dedup); the per-cell distribution within the lex-first half"),
+    )
+    PILOT = {"stored_before": 691244082, "snapshots": 680282462, "after_resume": 425124835,
+             "stored_end": 880750121, "written": 664086250}
+    # what the pages name, in MiB: file -> (least cap under which the run ended with exit status 0, greatest cap
+    # under which it was killed)
+    FLOOR = {"KingWen.lean": (7300, 7200), "Automorphism.lean": (9216, 8500)}
+
+    # ------------------------------------------------------------------ reading and pins
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as f:
+            return f.read().decode("utf-8")
+
+    def _sha(self, s):
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tok(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _texts(self):
+        files = dict.fromkeys([x[0] for x in self.LINES] + [x[0] for x in self.SUBS] + [x[0] for x in self.ABSENT]
+                              + [x[0] for x in self.SECTIONS])
+        return {rel: self._read(rel) for rel in files}
+
+    def _section(self, text, head):
+        """(number of headings, the section's text or None)."""
+        k = ("\n" + text).count("\n" + head)
+        if k != 1:
+            return k, None
+        i = ("\n" + text).index("\n" + head)
+        j = text.find("\n## ", i)
+        return 1, (text[i:] if j < 0 else text[i:j])
+
+    def _problems(self, texts):
+        out = []
+        split = {rel: t.split("\n") for rel, t in texts.items()}
+        shas = {rel: [self._sha(ln) for ln in L] for rel, L in split.items()}
+        for rel, above, new, below in self.LINES:
+            hit = [i for i, h in enumerate(shas[rel]) if h == new]
+            if len(hit) != 1:
+                out.append("%s: the new line %s.. occurs %d times" % (rel, new[:12], len(hit)))
+            elif not (0 < hit[0] < len(shas[rel]) - 1 and shas[rel][hit[0] - 1] == above
+                      and shas[rel][hit[0] + 1] == below):
+                out.append("%s: the new line %s.. is not between its two neighbours" % (rel, new[:12]))
+        for rel, sub in self.SUBS:
+            if texts[rel].count(sub) != 1:
+                out.append("%s: %r occurs %d times" % (rel, sub[:60], texts[rel].count(sub)))
+        for rel, old in self.ABSENT:
+            if old in texts[rel]:
+                out.append("%s: the old phrase %r is there" % (rel, old))
+        for rel, head, want in self.SECTIONS:
+            head = head.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+            k, sec = self._section(texts[rel], head)
+            if k != 1:
+                out.append("%s: the heading %r occurs %d times" % (rel, head[:50], k))
+            elif "<CX>" in sec or "<DATE>" in sec or self._sha(self._tok(sec.rstrip("\n") + "\n")) != want:
+                out.append("%s: the section %r differs from the pin" % (rel, head[:50]))
+        return out
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._texts()), [])
+        for rel, want in self.EV_SHA:
+            with open(os.path.join(self.ROOT, rel), "rb") as f:
+                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), want, rel)
+
+    def test_each_mutant_is_reported(self):
+        base = self._texts()
+        self.assertEqual(self._problems(base), [], "precondition: the tree is clean")
+        seen = 0
+        for rel, there, repl in self.MUTANTS:
+            self.assertEqual(base[rel].count(there), 1, "mutant precondition: %r once in %s" % (there[:50], rel))
+            t = dict(base)
+            t[rel] = base[rel].replace(there, repl)
+            self.assertNotEqual(self._problems(t), [], "mutant not reported: %s %r" % (rel, there[:50]))
+            seen += 1
+        # the two ledgers: one word changed inside each section, a second copy of a heading, a lost token
+        for k, (rel, head, _) in enumerate(self.SECTIONS):
+            head = head.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+            i = ("\n" + base[rel]).index("\n" + head)
+            for there, repl in ((" the ", " a "), (self.CX, "<CX>")):
+                j = base[rel].find(there, i)
+                self.assertGreater(j, 0, "mutant precondition: %r after the heading in %s" % (there, rel))
+                t = dict(base)
+                t[rel] = base[rel][:j] + repl + base[rel][j + len(there):]
+                self.assertNotEqual(self._problems(t), [], "section mutant %d %r not reported" % (k, there))
+                seen += 1
+            t = dict(base)
+            t[rel] = base[rel] + "\n" + head + "\n"
+            self.assertNotEqual(self._problems(t), [], "second heading %d not reported" % k)
+            seen += 1
+        # a control: text added outside every pin is not reported
+        t = dict(base)
+        t[self.LR] = base[self.LR] + "\nA line that no pin covers.\n"
+        self.assertEqual(self._problems(t), [], "control: an unpinned line was reported")
+        self.assertEqual(seen, len(self.MUTANTS) + 3 * len(self.SECTIONS))
+
+    # ------------------------------------------------------------------ Q-1369: what the Lean sources state
+    def _lean_problems(self, c1, c3):
+        out = []
+        stmts = {}   # theorem name -> statement text (from "theorem" to ":=")
+        for src in (c1, c3):
+            for m in re.finditer(r"(?m)^theorem\s+(\S+)(.*?):=", src, re.S):
+                stmts[m.group(1)] = m.group(2)
+        hist = stmts.get("c2_hist_const")
+        if hist is None:
+            out.append("no theorem c2_hist_const")
+        else:
+            got = dict((int(a), int(b)) for a, b in re.findall(r"pcount l \(hdIs (\d)\) = (\d+)", hist))
+            if got != {0: 0, 1: 0, 2: 12, 3: 0, 4: 12, 5: 0, 6: 8}:
+                out.append("c2_hist_const states %r" % (got,))
+            elif sum(d * k for d, k in got.items()) != 120:
+                out.append("the histogram does not add up to 120")
+        c1_names = [m.group(1) for m in re.finditer(r"(?m)^theorem\s+(\S+)", c1)]
+        if len(c1_names) < 7:
+            out.append("fewer than seven theorems found in C1RuleConstants.lean")
+        for name in c1_names:
+            if "r4" in name:
+                out.append("C1RuleConstants.lean has a theorem named for r4: %s" % name)
+            if re.search(r"(?<!\d)120(?!\d)", stmts.get(name, "")):
+                out.append("the statement of %s holds 120" % name)
+        lin = stmts.get("null_mean_linearity")
+        if lin is None or re.sub(r"\s+", " ", lin).strip(" :") != "12 * 9920 = 128 * (31 * 30)":
+            out.append("null_mean_linearity is not the closed equation 12 * 9920 = 128 * (31 * 30): %r" % (lin,))
+        elif 12 * 9920 != 128 * (31 * 30):
+            out.append("the closed equation is false")
+        sab = stmts.get("sum_absdiff_31")
+        if sab is None or "9920" not in sab or re.search(r"mean|expect|average", sab, re.I):
+            out.append("sum_absdiff_31 is not a statement about the one sum 9920: %r" % (sab,))
+        return out
+
+    def test_q1369_what_lean_states(self):
+        c1, c3 = self._read(self.C1L), self._read(self.C3L)
+        self.assertEqual(self._lean_problems(c1, c3), [])
+        self.assertEqual(2 * 12 + 4 * 12 + 6 * 8, 120)
+        mutants = (
+            ("a theorem for r4", lambda a, b: (a + "\ntheorem r4_const : 2 * 12 + 4 * 12 + 6 * 8 = 120 := by decide\n", b)),
+            ("a 120 in a statement", lambda a, b: (a.replace("pcount l (hdIs 6) = 8 := by", "pcount l (hdIs 6) = 8 ∧ 120 = 120 := by", 1), b)),
+            ("another histogram", lambda a, b: (a.replace("pcount l (hdIs 4) = 12 ∧", "pcount l (hdIs 4) = 11 ∧", 1), b)),
+            ("no histogram theorem", lambda a, b: (a.replace("theorem c2_hist_const", "theorem c2_hist_konst", 1), b)),
+            ("a quantified linearity", lambda a, b: (a, b.replace("theorem null_mean_linearity : 12 * 9920 = 128 * (31 * 30) := by decide",
+                                                                 "theorem null_mean_linearity (n : Nat) : 12 * n = n * 12 := by omega", 1))),
+            ("no sum theorem", lambda a, b: (a, b.replace("theorem sum_absdiff_31", "theorem sum_absdiff_32", 1))),
+        )
+        for name, fn in mutants:
+            a, b = fn(c1, c3)
+            self.assertTrue((a, b) != (c1, c3), "mutant precondition: %s changes a source" % name)
+            self.assertNotEqual(self._lean_problems(a, b), [], "Lean-source mutant not reported: %s" % name)
+
+    # ------------------------------------------------------------------ Q-1357: the evidence log
+    def _log_problems(self, log, floor):
+        out = []
+        if "--- swapon --show (empty = no swap)\n--- end swapon\n" not in log:
+            out.append("the log does not show an empty swap list")
+        if not re.search(r"(?m)^Swap:\s+0\s+0\s+0$", log):
+            out.append("the log's free -m does not show zero swap")
+        runs = {}
+        for ln in log.split("\n"):
+            if not ln.startswith("RUN "):
+                continue
+            m = re.match(r"RUN file=(\S+) cap=(\S+) rc=(\d+) exit_status=(\S+) .*?max_rss_kB=(\S+) "
+                         r"out_lines=(\d+) axioms_lines=(\d+) ", ln)
+            if not m:
+                out.append("a RUN line does not parse: %r" % ln[:80])
+                continue
+            f, cap, rc, est, rss, ol, ax = m.groups()
+            ok = (rc == "0" and est == "0")
+            if cap == "none":
+                mib = None
+            elif cap.endswith("G"):
+                mib = int(cap[:-1]) * 1024
+            elif cap.endswith("M"):
+                mib = int(cap[:-1])
+            else:
+                out.append("cap %r is not in G or M" % cap)
+                continue
+            if (f, mib) in runs:
+                out.append("%s cap %s is in the log twice" % (f, cap))
+            runs[(f, mib)] = (ok, None if rss == "NA" else int(rss), int(ax))
+        for f, (least_ok, greatest_killed) in sorted(floor.items()):
+            mine = {mib: v for (g, mib), v in runs.items() if g == f}
+            if None not in mine or not mine[None][0]:
+                out.append("%s: no uncapped run with exit status 0" % f)
+                continue
+            full = mine[None][2]
+            passed = sorted(m for m, v in mine.items() if m is not None and v[0])
+            killed = sorted(m for m, v in mine.items() if m is not None and not v[0])
+            if len(passed) < 2 or len(killed) < 2:
+                out.append("%s: fewer than two passing or two killed capped runs" % f)
+                continue
+            if passed[0] <= killed[-1]:
+                out.append("%s: a cap of %d MiB passed and a cap of %d MiB did not" % (f, passed[0], killed[-1]))
+            if (passed[0], killed[-1]) != (least_ok, greatest_killed):
+                out.append("%s: the log gives %d / %d MiB, the pages %d / %d" % (f, passed[0], killed[-1], least_ok, greatest_killed))
+            for m_ in passed:
+                if mine[m_][2] != full or full == 0:
+                    out.append("%s: the run under %d MiB printed %d axiom reports, the uncapped run %d" % (f, m_, mine[m_][2], full))
+            for m_ in killed:
+                if mine[m_][2] != 0:
+                    out.append("%s: the killed run under %d MiB printed axiom reports" % (f, m_))
+        kw, au = runs.get(("KingWen.lean", None)), runs.get(("Automorphism.lean", None))
+        if not (kw and au and kw[1] and au[1] and kw[1] < au[1]):
+            out.append("the uncapped peak of KingWen.lean is not below that of Automorphism.lean")
+        return out
+
+    def test_q1357_the_memory_log_and_the_pages(self):
+        self.assertTrue(os.path.isfile(os.path.join(self.ROOT, self.LOG)), "the memory log %s is in the tree" % self.LOG)
+        log = self._read(self.LOG)
+        self.assertEqual(self._log_problems(log, self.FLOOR), [])
+        kw_ok, kw_no = self.FLOOR["KingWen.lean"]
+        au_ok, au_no = self.FLOOR["Automorphism.lean"]
+        self.assertLess(kw_ok, 8 * 10 ** 9 // 2 ** 20, "KingWen.lean's least passing cap is below 8 GB")
+        self.assertGreater(au_no, 8 * 10 ** 9 // 2 ** 20, "Automorphism.lean was killed under a cap above 8 GB")
+        for rel in (self.LR, self.DEV, self.VER):
+            page = self._read(rel)
+            for n in (kw_ok, kw_no, au_ok, au_no):
+                self.assertIn("{:,} MiB".format(n), page, "%s names %d MiB" % (rel, n))
+            self.assertIn("reports/evidence/lean_memory/", page, rel)
+        line_ok = "RUN file=KingWen.lean cap=%dM rc=0 exit_status=0 " % kw_ok
+        line_no = "RUN file=KingWen.lean cap=%dM rc=143 exit_status=NA " % kw_no
+        for there in (line_ok, line_no):
+            self.assertEqual(log.count(there), 1, "mutant precondition: %r once in the log" % there)
+        mutants = (
+            ("a killed run made to pass", log.replace(line_no, line_ok.replace("%dM" % kw_ok, "%dM" % kw_no))),
+            ("a passing run made to fail", log.replace(line_ok, line_no.replace("%dM" % kw_no, "%dM" % kw_ok))),
+            ("a cap changed", log.replace(line_ok, line_ok.replace("%dM" % kw_ok, "%dM" % (kw_ok + 50)))),
+            ("a run line cut", log.replace(line_ok, "RUN file=KingWen.lean cap=%dM rc=0 " % kw_ok)),
+            ("a swap device listed", log.replace("--- swapon --show (empty = no swap)\n--- end swapon\n",
+                                               "--- swapon --show (empty = no swap)\n/swapfile file 4G 0B -2\n--- end swapon\n")),
+            ("the same cap twice", log + line_ok + " wall=2:03.00 secs=124 max_rss_kB=7700000 out_lines=47 axioms_lines=47 x\n"),
+        )
+        for name, mlog in mutants:
+            self.assertNotEqual(mlog, log, "mutant precondition: %s changes the log" % name)
+            self.assertNotEqual(self._log_problems(mlog, self.FLOOR), [], "log mutant not reported: %s" % name)
+        other = dict(self.FLOOR)
+        other["KingWen.lean"] = (kw_ok + 100, kw_no)
+        self.assertNotEqual(self._log_problems(log, other), [], "pages that name another cap are not reported")
+
+    # ------------------------------------------------------------------ Q-1423: HISTORY.md is appended to, not edited
+    def _pilot_problems(self, hist, ledger):
+        out = []
+        L = hist.split("\n")
+        for n, want in self.OLD_HISTORY:
+            if len(L) < n or L[n - 1] != want:
+                out.append("HISTORY.md line %d is no longer %r" % (n, want[:40]))
+        heads = [h.replace("<CX>", self.CX).replace("<DATE>", self.DATE) for rel, h, _ in self.SECTIONS if rel == self.HIST]
+        k, sec = self._section(hist, heads[0])
+        k2, sec2 = self._section(hist, heads[1])
+        if k != 1 or k2 != 1:
+            return out + ["HISTORY.md: a new section is missing or doubled (%d, %d)" % (k, k2)]
+        rest = hist.replace(sec, "").replace(sec2, "")
+        where = [i + 1 for i, ln in enumerate(rest.split("\n")) if "691" in ln]
+        if where != [1030]:
+            out.append("HISTORY.md outside the new sections holds 691 on lines %r" % (where,))
+        k3, entry = self._section(ledger, self.SECTIONS[0][1].replace("<CX>", self.CX))
+        if k3 != 1:
+            return out + ["CORRECTIONS.md: the entry is missing or doubled"]
+        P = self.PILOT
+        for name, text in (("the HISTORY.md section", sec), ("the ledger entry", entry)):
+            for key in ("stored_before", "snapshots", "stored_end", "written"):
+                if "{:,}".format(P[key]) not in text:
+                    out.append("%s does not hold %s" % (name, "{:,}".format(P[key])))
+        if "{:,}".format(P["after_resume"]) not in sec:
+            out.append("the HISTORY.md section does not hold the first figure after the resume")
+        for name, text in (("the HISTORY.md section", sec), ("the ledger entry's part 3", entry[entry.find("### 3."):])):
+            for num in re.findall(r"(?<![\d,])\d{3},\d{3},\d{3}(?![\d,])", text):
+                if int(num.replace(",", "")) not in P.values():
+                    out.append("%s holds a figure that is not one of the five: %s" % (name, num))
+        for text, need in ((sec, ("did not lose 27 M", "about 424 M", "about 12 M pre-merge", "lower bound")),
+                           (entry, ("27 M records", "about 424 M", "about 12 M", "lower bound", "1029-1030", "1093-1094"))):
+            for phrase in need:
+                if phrase not in re.sub(r"\s+", " ", text):
+                    out.append("a section does not say %r" % phrase)
+        if round((P["stored_before"] - P["written"]) / 1e6) != 27:
+            out.append("691,244,082 - 664,086,250 does not round to 27 M")
+        if not 10 ** 7 < P["stored_before"] - P["snapshots"] < 12 * 10 ** 6:
+            out.append("the pre-merge records not in a snapshot are not between 10 M and 12 M")
+        if not 423 * 10 ** 6 < P["after_resume"] < 426 * 10 ** 6 or not P["after_resume"] < P["snapshots"] < P["stored_before"]:
+            out.append("the figure after the resume is not about 424 M, or the order of the figures is wrong")
+        if not P["written"] < P["stored_end"]:
+            out.append("the end-of-run sum is not above the count written")
+        return out
+
+    def test_q1423_history_is_appended_to(self):
+        hist, ledger = self._read(self.HIST), self._read(self.LEDGER)
+        self.assertEqual(self._pilot_problems(hist, ledger), [])
+        mutants = (
+            ("line 1030 reworded in place", hist.replace("\n~691 M unique solutions before", "\n~691 M stored solutions before", 1), ledger),
+            ("a line added above", "\n" + hist, ledger),
+            ("691 somewhere else", hist.replace("\n(20 GB), 664,086,250 unique", "\n(20 GB), 664,086,250 (of 691 M) unique", 1), ledger),
+            ("another final count in the section", hist.replace("held 664,086,250 records", "held 664,086,251 records", 1), ledger),
+            ("the loss claimed", hist.replace("The run did not lose 27 M records.", "The run lost 27 M records.", 1), ledger),
+            ("the entry without the snapshot count", hist, ledger.replace("held 680,282,462 pre-merge records", "held many pre-merge records", 1)),
+            ("the entry cites other lines", hist, "1095-1096".join(ledger.rsplit("1093-1094", 1))),
+        )
+        for name, h, l in mutants:
+            self.assertTrue((h, l) != (hist, ledger), "mutant precondition: %s changes a file" % name)
+            self.assertNotEqual(self._pilot_problems(h, l), [], "HISTORY mutant not reported: %s" % name)
+# end class TestQ1369Q1357Q1423RankFix2
 
 
 if __name__ == "__main__":

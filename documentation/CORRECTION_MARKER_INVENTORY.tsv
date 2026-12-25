@@ -149,7 +149,7 @@ documentation/CITATIONS.md	2677	marker	CORRECTED	1	-	reviewed:caveat-already-say
 documentation/CITATIONS.md	2701	ledger-link	CORRECTION	n/a	-	not-a-marker	5010ba1c00b4
 documentation/CITATIONS.md	2778	marker	Corrected	1	-	reviewed:sentence-already-says-an-exception-is-forced	70008db57739
 documentation/CITATIONS.md	2782	ledger-link	CORRECTION	n/a	-	not-a-marker	d81839b5edc8
-documentation/CLAIMS_DECIDED.md	39	ledger-link	CORRECTION	n/a	-	not-a-marker	8fcbc279c4d4
+documentation/CLAIMS_DECIDED.md	39	ledger-link	CORRECTION	n/a	-	not-a-marker	0007582404db
 documentation/CLAIMS_DECIDED.md	46	marker	Corrected	1	-	reviewed:row-already-gives-the-one-5-line-transition	5675b59012d1
 documentation/CLAIMS_DECIDED.md	54	ledger-link	CORRECTION	n/a	-	not-a-marker	ff081f2a9227
 documentation/CLAIMS_DECIDED.md	80	marker	CORRECTED	1	-	reviewed:clause-already-says-orientation-is-definitional	1d8b91106749
@@ -634,7 +634,7 @@ documentation/SYMMETRY_SEARCH.md	507	marker	Corrected	1	-	reviewed:note-already-
 documentation/TRIGRAM_STRUCTURE.md	255	marker	Corrected	1	-	reviewed:sentence-already-says-kernel-evaluated-for-all-three	553c4e750078
 documentation/TRIGRAM_STRUCTURE.md	328	marker	Corrected	3	GATE 66	stays:verbatim-copy-of-the-lean/TrigramTheorems.lean-header;moves-only-with-the-Lean-file	5edd45dc0476
 documentation/TRIGRAM_STRUCTURE.md	332	marker	Corrected	3	GATE 66	stays:verbatim-copy-of-the-lean/TrigramTheorems.lean-header;moves-only-with-the-Lean-file	58a1c902d08a
-documentation/VERIFY.md	15	marker	Corrected	1	-	reviewed:row-already-names-KingWen.lean	c8a94784a806
+documentation/VERIFY.md	15	marker	Corrected	1	-	reviewed:row-already-names-KingWen.lean	2c310860cf37
 documentation/VERIFY.md	16	marker	Corrected	1	-	reviewed:row-already-gives-the-16-MB-requirement	1469cd949612
 documentation/VERIFY.md	75	marker	Corrected	1	-	reviewed:dated-note-CX-37B-B-gives-the-new-counts	6c2ab2403dd5
 documentation/VERIFY.md	76	marker	CORRECTED	1	-	reviewed:row-already-attributes-to-Yu-Fan-and-scopes-the-12-16-band	9afbbe585ef3

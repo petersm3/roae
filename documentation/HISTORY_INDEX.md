@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 22 place(s) over all 409 dated sections, 21 of them among the 333 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 23 place(s) over all 411 dated sections, 22 of them among the 335 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -32,6 +32,7 @@
 - line 15265: 2026-12-23 ([section](HISTORY.md#2026-12-23--the-drivers-and-the-lean-runners-behind-the-n12-and-n10-certified-counts-a-resumed-ledger-keeps-its-mode-no-pass-on-no-pieces-a-retry-finishes-sigterm-reaches-the-tools)), below line 15249: 2026-12-24
 - line 15405: 2026-12-23 ([section](HISTORY.md#2026-12-23--the-inventory-check-no-longer-depends-on-the-callers-locale-the-independent-recounts-log-is-public-and-the-certificate-pages-say-which-proofs-follow-from-which-corrections_inventorysh-reportsevidencef1-certificates-readme-tr-2-sat_climd)), below line 15393: 2026-12-25
 - line 15448: 2026-12-24 ([section](HISTORY.md#2026-12-24--the-three-runners-behind-the-n12-and-n10-certified-counts-when-they-are-stopped-lrat_runpy-ends-on-sigterm-no-process-of-a-tool-is-left-a-stop-is-not-a-final-failure)), below line 15428: 2026-12-25
+- line 15485: 2026-12-24 ([section](HISTORY.md#2026-12-24--the-100t-pilots-691-m-unique-before-the-eviction-was-a-per-worker-sum)), below line 15462: 2026-12-25
 
 ## Dated sections, in date order
 
@@ -443,9 +444,11 @@
 | 404 | 2026-12-24 | iso | 15372 | [open](HISTORY.md#2026-12-24--the-page-notes-of-cx-37m-p-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-24 — the page notes of CX-37M-P are taken off the pages and kept in the ledger |
 | 405 | 2026-12-24 | iso | 15381 | [open](HISTORY.md#2026-12-24--nine-ledger-sentences-that-said-more-than-a-test-checks-are-narrowed) 2026-12-24 — nine ledger sentences that said more than a test checks are narrowed |
 | 406 | 2026-12-24 | iso | 15448 | [open](HISTORY.md#2026-12-24--the-three-runners-behind-the-n12-and-n10-certified-counts-when-they-are-stopped-lrat_runpy-ends-on-sigterm-no-process-of-a-tool-is-left-a-stop-is-not-a-final-failure) 2026-12-24 — the three runners behind the n=12 and n=10 certified counts when they are stopped: `lrat_run.py` ends on SIGTERM, no process of a tool is left, a stop is not a final failure |
-| 407 | 2026-12-25 | iso | 15393 | [open](HISTORY.md#2026-12-25--the-plain-exact-count-says-on-stdout-whether-it-resumed-solvec-f1_resumed-line) 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line) |
-| 408 | 2026-12-25 | iso | 15428 | [open](HISTORY.md#2026-12-25--a-test-now-reports-the-four-defects-it-let-through-and-three-page-texts-on-proof-replay-awk-and-the-certificates-say-only-what-holds-testspy-sat_climd-developmentmd-certificates-readme) 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README) |
-| 409 | 2026-12-25 | iso | 15462 | [open](HISTORY.md#2026-12-25--a-lean-section-heading-the-summary-pages-twins-sentence-gate-40s-wording-and-two-citations-of-historymd-now-say-what-their-sources-say) 2026-12-25 — a Lean section heading, the summary page's twins sentence, GATE 40's wording and two citations of HISTORY.md now say what their sources say |
+| 407 | 2026-12-24 | iso | 15485 | [open](HISTORY.md#2026-12-24--the-100t-pilots-691-m-unique-before-the-eviction-was-a-per-worker-sum) 2026-12-24 — the 100T pilot's "~691 M unique" before the eviction was a per-worker sum |
+| 408 | 2026-12-24 | iso | 15506 | [open](HISTORY.md#2026-12-24--two-summary-sites-say-what-lean-states-for-r4-the-memory-kingwenlean-needs-is-measured-and-the-pilots-691-m-unique-is-explained-tr-1-claims_decidedmd-leanreadmemd-developmentmd-verifymd-verify_allsh) 2026-12-24 — two summary sites say what Lean states for r4, the memory `KingWen.lean` needs is measured, and the pilot's "~691 M unique" is explained (TR-1, CLAIMS_DECIDED.md, lean/README.md, DEVELOPMENT.md, VERIFY.md, verify_all.sh) |
+| 409 | 2026-12-25 | iso | 15393 | [open](HISTORY.md#2026-12-25--the-plain-exact-count-says-on-stdout-whether-it-resumed-solvec-f1_resumed-line) 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line) |
+| 410 | 2026-12-25 | iso | 15428 | [open](HISTORY.md#2026-12-25--a-test-now-reports-the-four-defects-it-let-through-and-three-page-texts-on-proof-replay-awk-and-the-certificates-say-only-what-holds-testspy-sat_climd-developmentmd-certificates-readme) 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README) |
+| 411 | 2026-12-25 | iso | 15462 | [open](HISTORY.md#2026-12-25--a-lean-section-heading-the-summary-pages-twins-sentence-gate-40s-wording-and-two-citations-of-historymd-now-say-what-their-sources-say) 2026-12-25 — a Lean section heading, the summary page's twins sentence, GATE 40's wording and two citations of HISTORY.md now say what their sources say |
 
 ## Sections with no date in the heading, in file order
 

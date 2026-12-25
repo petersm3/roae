@@ -51534,3 +51534,86 @@ classes fail on the parent tree. The test line that pins the script's comment ca
 
 Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed
 with AI assistance (Claude, Anthropic).
+
+## CX-37M-X — two summary sites did not say what Lean states for r4, a Lean README line misnamed two arithmetic theorems; "an 8 GB machine cannot check `KingWen.lean`" was never measured; the 100T pilot's "~691 M unique" was a per-worker sum (reports/TR1_EIGHT_CENTURIES_MEASURED.md; documentation/CLAIMS_DECIDED.md; lean/README.md; documentation/DEVELOPMENT.md; documentation/VERIFY.md; reports/certificates/verify_all.sh; reports/evidence/lean_memory/; documentation/HISTORY.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **Source.** Three rows of the open backlog, taken from Claude Fable 5.2's ranking of it: Q-1369, Q-1357
+and Q-1423. All three findings are Claude Fable 5.2's (`claude-fable-5-2`), made while it reviewed other changes.
+Each statement below was checked again on the tree at `56cd278d` when this change was built.
+
+### 1. What Lean states for r4, and two arithmetic theorems (Q-1369)
+
+*What was published.* `reports/TR1_EIGHT_CENTURIES_MEASURED.md` line 26 and `documentation/CLAIMS_DECIDED.md` line
+39 say that each of the eight literature rules is a theorem, machine-checked in `lean/C1RuleConstants.lean`, up
+to a transcription step. For r4 (pairing cost 120) there is one more step, and neither line named it.
+`lean/README.md` line 621 called `sum_absdiff_31` / `null_mean_linearity` "the DP-free mean identity".
+
+*What is right.* For r4 Lean states the histogram of within-pair distances, {2:12, 4:12, 6:8} (`c2_hist_const`).
+It does not state the sum. 2·12 + 4·12 + 6·8 = 120 is one line of arithmetic outside Lean, as the header of
+`lean/C1RuleConstants.lean` already says. `null_mean_linearity` is the closed equation
+`12 * 9920 = 128 * (31 * 30)` and `sum_absdiff_31` is a statement about one fixed sum. They are the arithmetic of
+the mean identity. The step from them to a statement about a mean (linearity of expectation) is prose.
+
+*What changed.* One sentence is added on TR-1 line 26 and one parenthesis on CLAIMS_DECIDED.md line 39, each
+inside the line. lean/README.md line 621 now reads "the DP-free arithmetic of the mean identity
+(`sum_absdiff_31` / `null_mean_linearity`; the linearity step is prose)". `TestTRSweepF1ToF3StaleSentences` pins
+those two page lines with their neighbours; its two pins are taken again on the new text. No theorem, file of
+Lean or published value changed.
+
+### 2. The memory `KingWen.lean` needs (Q-1357)
+
+*What was published.* Seven places said that a machine with 8 GB of memory cannot check `lean/Automorphism.lean` or
+`lean/KingWen.lean`: `lean/README.md` lines 113 and 372-373, `documentation/DEVELOPMENT.md` lines 74-75,
+`documentation/VERIFY.md` line 15, and `reports/certificates/verify_all.sh` lines 9, 73-74 and 1478 (two
+comments and one line of its closing note). The statement was inferred from the peak resident size of runs on
+larger machines (9.6 GB and 8.04 GB). It was never measured, and a run of `KingWen.lean` on a machine with 8 GB
+during a review on 2026-12-22 ended with exit status 0 (the swap state of that machine was not recorded).
+
+*What was measured.* On 2026-12-24 each file was checked with `/usr/bin/time -v lean <File>.lean` under
+`systemd-run --scope -p MemoryMax=<cap> -p MemorySwapMax=0`, on an 8-core machine with 15,982 MiB and no swap,
+Lean 4.31.0, the tree at `56cd278d`. `KingWen.lean` ended with exit status 0 under a cap of 7,300 MiB and was
+killed under 7,200 MiB. `Automorphism.lean` ended with exit status 0 under 9,216 MiB and was killed under
+8,500 MiB. With no cap the peak resident sizes were 7,611 MiB and 9,114 MiB. 8 GB is 7,629 MiB. The
+script, the log and their limits are in `reports/evidence/lean_memory/`.
+
+*What is right.* An 8 GB machine cannot check `Automorphism.lean`. For `KingWen.lean` "cannot" was wrong: the
+file needs between 7,200 and 7,300 MiB, which is under 8 GB, so an 8 GB machine checks it only if nearly all
+of its memory is free. The seven places now say that and give the four caps. The advice that the whole suite needs
+about 10 GB free, and `verify_all.sh`'s 12 GB check, are unchanged. The peak resident sizes already on the pages
+are unchanged; they are what runs reached on larger machines, not the least memory that works.
+
+*Limits.* One machine, one Lean version, each cap run once. A cap on a 16 GB machine is not an 8 GB machine, and
+no run on an 8 GB machine is in the public log. The cap does not count library files that were already in the
+file cache.
+
+`documentation/VERIFY.md` line 15 carries a dated marker that `scripts/correction_marker_inventory.sh` keys on
+the line's text. The marker (about which file is second-heaviest) is not touched. Its key is taken again on the
+changed line, and its verdict, read again, stands.
+
+### 3. The 100T pilot's "~691 M unique" (Q-1423)
+
+*What was wrong.* HISTORY.md:1029-1030 says the pilot had accumulated "~691 M unique solutions" before the
+eviction. 691,244,082 is the last progress line's `stored` value: the sum of the 64 per-worker table sizes, before
+cross-worker merging. Read as unique, it sits above the final 664,086,250 and looks like a loss of 27 M records.
+
+*What is right.* The eviction checkpoint held 680,282,462 pre-merge records, about 424 M unique once loaded into
+one table. The final file holds 664,086,250. At the clean end of the run the same `stored` field read 880,750,121
+for those 664,086,250 records.
+
+*Scope note on HISTORY.md:1093-1094.* "The 664 M total stored is correct" means the count of the file written,
+after merging. It is a lower bound for the walked cells, not a proof that no record was lost at the first resume;
+the solver of that date could skip a just-finished task whose last records were not yet saved (at most about 12 M
+pre-merge records exposed; none shown lost). No published count, sha or conclusion changes.
+
+*Evidence.* The pilot's run log (private records; it is not part of this repository) and `solve.c` at commit `2c936e6`
+(progress line and resume loader). HISTORY.md is append-only and is not edited; a dated entry there says the same.
+
+**Tests.** `TestQ1369Q1357Q1423RankFix2` pins the changed lines, the absence of each old phrase, this entry and
+the two HISTORY.md sections, and applies neighbour mutants in memory. It reads the two Lean sources as text for
+what the three theorems state. It reads the memory log: every passing cap is above every killed cap, and the
+caps the pages name are the log's. It requires the five old HISTORY.md lines to stand word for word. It fails on
+the parent tree. It runs no Lean and no memory measurement.
+
+No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Checked, worded and built by
+Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed with AI assistance
+(Claude, Anthropic).

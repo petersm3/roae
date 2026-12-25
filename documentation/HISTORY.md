@@ -15481,3 +15481,44 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No line is added or removed in the Lean file, the summary page or the three scripts. No theorem, proof, canonical
   sha, count or verdict changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has
   not reviewed this section.
+
+## 2026-12-24 — the 100T pilot's "~691 M unique" before the eviction was a per-worker sum
+
+The April 28-29 entry says the pilot on `22_0_30_1_20_0` had accumulated "~691 M unique solutions" before the
+eviction, and later gives 664,086,250 as the final count. The run did not lose 27 M records. The 691 M figure
+was read from the progress line's `stored` field (691,244,082 on the last line before the eviction). In the
+solver of that date this field is the sum of the 64 workers' private table sizes, taken before records found by
+more than one worker are merged. It is not a count of unique records.
+
+The pilot's run log gives the unique count directly. The eviction checkpoint held 680,282,462 records across the
+64 worker snapshots. Loaded into one table on resume, they came to about 424 M (the first progress line after the
+resume, ten seconds in, shows 425,124,835 stored). The run then continued to its end, where the same field read
+880,750,121 and the file written held 664,086,250 records. So the unique count rose from about 424 M at the
+eviction to 664,086,250 at the end.
+
+One limit stays. The solver of that date marked a task done in a single run-wide list while each worker's records
+were saved on their own schedule, so a task that finished shortly before the eviction could be skipped on resume
+with its last records unsaved. The log puts an upper limit of about 12 M pre-merge records on that at the first
+resume and cannot show whether any were lost. The pilot count was already published as a lower bound, and it
+stays one: a loss of this kind can only mean the walked cells hold more than 664,086,250. The run log is kept
+with the project's private records and is not in this repository. Backlog row Q-1423; [CORRECTIONS.md](CORRECTIONS.md) CX-37M-X.
+
+## 2026-12-24 — two summary sites say what Lean states for r4, the memory `KingWen.lean` needs is measured, and the pilot's "~691 M unique" is explained (TR-1, CLAIMS_DECIDED.md, lean/README.md, DEVELOPMENT.md, VERIFY.md, verify_all.sh)
+
+- **What Lean states for r4 (Q-1369, CX-37M-X).** TR-1 line 26 and CLAIMS_DECIDED.md line 39 now say that for r4
+  Lean states the histogram {2:12, 4:12, 6:8} (`c2_hist_const`), not the sum 120; the sum is one line of arithmetic
+  outside Lean. lean/README.md line 621 called two arithmetic theorems "the DP-free mean identity"; it now says
+  they are the arithmetic of that identity and that the linearity step is prose.
+- **Memory for `KingWen.lean` (Q-1357, CX-37M-X).** Seven places said an 8 GB machine cannot check
+  `Automorphism.lean` or `KingWen.lean`. That was inferred from peak resident sizes and never measured. Measured
+  under a memory cap with swap off, `KingWen.lean` completed under 7,300 MiB and was killed under 7,200 MiB;
+  `Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB. 8 GB is 7,629 MiB. The places
+  now say that an 8 GB machine cannot check `Automorphism.lean` and checks `KingWen.lean` only if nearly all of
+  its memory is free. The script and the log are in `reports/evidence/lean_memory/`.
+- **The pilot's "~691 M unique" (Q-1423, CX-37M-X).** The section above this one explains the figure. The April
+  28-29 entry is not edited.
+- **Tests.** `TestQ1369Q1357Q1423RankFix2` is new: exact pins with neighbour mutants, what the three Lean theorems
+  state, the memory log against the pages, and the old HISTORY.md lines word for word. It fails on the parent
+  tree. `TestTRSweepF1ToF3StaleSentences` is re-pinned on the two lines it shares with this change.
+- No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Findings, wording and build:
+  Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.

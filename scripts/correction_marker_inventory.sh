@@ -978,7 +978,7 @@ REVIEWED = {
         ('1', 'reviewed:text-already-compares-the-Actual-sha256-line'),
     ('documentation/VERIFY.md', 'b0831baa9ed2'):
         ('2', 'reviewed:the-sentence-it-withdraws-still-stands-immediately-above-it'),
-    ('documentation/VERIFY.md', 'c8a94784a806'):
+    ('documentation/VERIFY.md', '2c310860cf37'):
         ('1', 'reviewed:row-already-names-KingWen.lean'),
     ('documentation/VERIFY.md', 'ccc7478b2a31'):
         ('1', 'reviewed:dated-label;row-already-cites-Lemma-1'),

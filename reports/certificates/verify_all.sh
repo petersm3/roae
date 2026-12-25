@@ -6,7 +6,7 @@
 #   sections 5-7). See reports/METHODS.md for versions.
 # Requirements (HARDWARE) -- added 2026-08-21, and they are NOT optional:
 #   RAM   : >= 12 GB free. The Lean phase peaks at ~9.6 GB resident on Automorphism.lean and
-#           ~8.0 GB on KingWen.lean; an 8 GB host CANNOT check those two files
+#           ~8.0 GB on KingWen.lean; an 8 GB host CANNOT check Automorphism.lean, and checks KingWen.lean only if nearly all of its memory is free (measured under a memory cap: KingWen.lean needs between 7,200 and 7,300 MiB, Automorphism.lean between 8,500 and 9,216 MiB; reports/evidence/lean_memory/)
 #           [CORRECTED 2026-08-28: this named PruneGInvariance.lean as the second-heaviest file.
 #            It is not, and lean/README.md's own table said so all along (~4.1 GB). Full 13-module
 #            re-measurement on an 8 vCPU / 31 GB host: Automorphism 9.33 GB, KingWen 7.98 GB,
@@ -70,8 +70,8 @@ trap 'rm -rf "${SCRATCH:?}"' EXIT
 #
 # A HOST THAT RAN OUT OF MEMORY IS A THIRD OUTCOME (added 2026-08-09), the same principle applied
 # once more. The Lean checks are memory-hungry — lean/README.md §"Verify yourself" measures the
-# suite ceiling at ~9.6 GB peak RSS and states outright that an 8 GB host CANNOT check
-# Automorphism.lean or KingWen.lean — so the OOM killer reaching a `lean` process is a routine
+# suite ceiling at ~9.6 GB peak RSS and states outright that an 8 GB host CANNOT check Automorphism.lean
+# and checks KingWen.lean only if nearly all of its memory is free — so the OOM killer reaching a `lean` process is a routine
 # replicator experience, not an exotic one. Until 2026-08-09 that arrived as "FAIL lean/…",
 # indistinguishable in the summary from a proof the kernel rejected: the same wrong conclusion the
 # tool probing above was written to prevent. Such a check is now reported ERROR and tallied
@@ -1475,7 +1475,7 @@ if [ "$RESOURCE" -gt 0 ]; then
   echo "      crash or a kill, not a rejected proof: nothing was disproved. The Lean files are the usual"
   echo "      cause, and there are TWO distinct limits — check which one you hit before buying a host:"
   echo "        (a) RSS: lean/README.md §\"Verify yourself\" gives measured per-file peak RSS (~9.6 GB"
-  echo "            worst case; an 8 GB host cannot check Automorphism.lean or KingWen.lean)."
+  echo "            worst case; an 8 GB host cannot check Automorphism.lean, and checks KingWen.lean only if nearly all of its memory is free)."
   echo "        (b) ADDRESS SPACE / thread creation: 'failed to create thread' at low RSS means a"
   echo "            ulimit -v cap (containers and CI commonly set one), NOT a shortage of RAM."
   echo "            Measured 2026-08-28: all 13 Lean checks ERROR'd at ~480 MB RSS under a 4 GB -v"

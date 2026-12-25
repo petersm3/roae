@@ -72,7 +72,7 @@ sudo apt-get install -y build-essential zlib1g-dev
   `elan default leanprover/lean4:v4.31.0` is a convenience for running from elsewhere, not the pin;
   `reports/certificates/verify_all.sh` §4 runs from `lean/` and prints the kernel it used as
   `LEAN_ID=`. Memory matters: the heaviest files need ~10 GB free RAM to verify (an 8 GB host cannot check
-  `lean/Automorphism.lean` or `lean/KingWen.lean`) — see the measured per-file wall/RSS table in
+  `lean/Automorphism.lean`, and checks `lean/KingWen.lean` only if nearly all of its memory is free: under a memory cap with swap off `KingWen.lean` completed under 7,300 MiB and was killed under 7,200 MiB; `Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB; 8 GB is 7,629 MiB; [reports/evidence/lean_memory/](../reports/evidence/lean_memory/README.md)) — see the measured per-file wall/RSS table in
   [lean/README.md](../lean/README.md) §"Verify yourself" before running the Lean suite. *(These
   figures were re-confirmed against measurement 2026-08-07 after the final `native_decide` →
   kernel migration tranche: the two newly-migrated files peak below the pre-existing ceiling, so

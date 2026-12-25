@@ -1,0 +1,31 @@
+start 2026-12-24T01:39:21Z head=56cd278d975a9d32fd8a5cf407b00e1c720dad93
+nproc=8
+--- free -m
+               total        used        free      shared  buff/cache   available
+Mem:           15982         785       12085           4        3459       15197
+Swap:              0           0           0
+--- swapon --show (empty = no swap)
+--- end swapon
+MemTotal_kB=16366064
+lean: Lean (version 4.31.0, x86_64-unknown-linux-gnu, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)
+systemd: systemd 255 (255.4-1ubuntu8.19)
+7287175d6b302ea3f789602ef90e61e64f7d689b2f8a4ca154aef937ec38c33e  KingWen.lean
+612dd8f5374edf6c70439a39d6c999ec821bf83ad6589b00adc7f40a4bd61686  Automorphism.lean
+efac0b94923b2d8b6840cd35be9177ad0fc5ab2332f4f4311c98712cee92fdee  lean-toolchain
+RUN file=KingWen.lean cap=none rc=0 exit_status=0  wall=2:03.27 secs=124 max_rss_kB=7793716 out_lines=47 axioms_lines=47 oom_kills_since_boot=4
+RUN file=KingWen.lean cap=8G rc=0 exit_status=0  wall=2:05.23 secs=125 max_rss_kB=7786168 out_lines=47 axioms_lines=47 oom_kills_since_boot=4
+RUN file=KingWen.lean cap=7500M rc=0 exit_status=0  wall=2:04.73 secs=125 max_rss_kB=7757692 out_lines=47 axioms_lines=47 oom_kills_since_boot=4
+RUN file=KingWen.lean cap=7400M rc=0 exit_status=0  wall=2:07.02 secs=127 max_rss_kB=7762836 out_lines=47 axioms_lines=47 oom_kills_since_boot=4
+RUN file=KingWen.lean cap=7300M rc=0 exit_status=0  wall=2:04.51 secs=124 max_rss_kB=7777824 out_lines=47 axioms_lines=47 oom_kills_since_boot=4
+RUN file=KingWen.lean cap=7200M rc=143 exit_status=NA  wall=NA secs=52 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=5
+RUN file=KingWen.lean cap=7100M rc=143 exit_status=NA  wall=NA secs=52 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=6
+RUN file=KingWen.lean cap=7G rc=143 exit_status=NA  wall=NA secs=52 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=7
+RUN file=KingWen.lean cap=6G rc=143 exit_status=NA  wall=NA secs=48 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=8
+RUN file=Automorphism.lean cap=none rc=0 exit_status=0  wall=4:11.62 secs=252 max_rss_kB=9332316 out_lines=8 axioms_lines=8 oom_kills_since_boot=8
+RUN file=Automorphism.lean cap=10G rc=0 exit_status=0  wall=4:13.67 secs=254 max_rss_kB=9241960 out_lines=8 axioms_lines=8 oom_kills_since_boot=8
+RUN file=Automorphism.lean cap=9500M rc=0 exit_status=0  wall=4:17.44 secs=257 max_rss_kB=9163376 out_lines=8 axioms_lines=8 oom_kills_since_boot=8
+RUN file=Automorphism.lean cap=9G rc=0 exit_status=0  wall=4:21.98 secs=262 max_rss_kB=9287888 out_lines=8 axioms_lines=8 oom_kills_since_boot=8
+RUN file=Automorphism.lean cap=8500M rc=143 exit_status=NA  wall=NA secs=115 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=9
+RUN file=Automorphism.lean cap=8G rc=143 exit_status=NA  wall=NA secs=110 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=10
+RUN file=Automorphism.lean cap=7500M rc=143 exit_status=NA  wall=NA secs=68 max_rss_kB=NA out_lines=0 axioms_lines=0 oom_kills_since_boot=11
+end 2026-12-24T02:15:08Z

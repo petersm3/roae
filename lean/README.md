@@ -110,7 +110,7 @@ trust-base note below for what that means and how it came to hold). What that bu
   with three time exceptions and **no memory exceptions** — and that was false at every revision
   since the kernel migrations landed: kernel evaluation of the heavy finite obligations is
   memory-hungry, peaking at **~9.6 GB resident for `Automorphism.lean` and 8.04 GB for
-  `KingWen.lean`**, so an 8 GB machine cannot verify those two files at all (this is the price of
+  `KingWen.lean`**, so an 8 GB machine cannot verify `Automorphism.lean`, and verifies `KingWen.lean` only if nearly all of its memory is free (run under a memory cap with swap off, `KingWen.lean` completed under 7,300 MiB and was killed under 7,200 MiB; `Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB; 8 GB is 7,629 MiB; log in [reports/evidence/lean_memory/](../reports/evidence/lean_memory/README.md)) (this is the price of
   their kernel-only trust base, independent of anything else in the tree). Half the files check in
   about a second at under 0.7 GB; the expensive ones are `Automorphism.lean` (~4 min, ~9.6 GB),
   `KingWen.lean` (~2 min, ~8.0 GB), `C3Decomposition.lean` (~1¼ min, ~4.7 GB, the null-law DP),
@@ -369,8 +369,8 @@ lean HammingOptimalMatching.lean  # C1 is THE unique Hamming-cost-minimizing com
 
 **Hardware requirements (measured, 2026-08-07).** Kernel evaluation trades compiler trust for
 time and memory, and the memory is the binding constraint: **a host with ~10 GB of free RAM
-verifies every file; 16 GB is comfortable; an 8 GB host cannot verify `Automorphism.lean` or
-`KingWen.lean` at all** (the two heaviest single `decide +kernel` obligations exceed its
+verifies every file; 16 GB is comfortable; an 8 GB host cannot verify `Automorphism.lean`, and
+verifies `KingWen.lean` only if nearly all of its memory is free** (measured 2026-12-24 under a memory cap with swap off: `KingWen.lean` completed under 7,300 MiB and was killed under 7,200 MiB; `Automorphism.lean` completed under 9,216 MiB and was killed under 8,500 MiB. 8 GB is 7,629 MiB, so `KingWen.lean` fits an 8 GB host only when little else holds memory, and `Automorphism.lean` does not fit. The peak-RSS column below is what a run reached on a larger host, not the least memory that works. Script and log: [reports/evidence/lean_memory/](../reports/evidence/lean_memory/README.md). The heaviest single `decide +kernel` obligation of `Automorphism.lean` exceeds an 8 GB host's
 capacity — no flag changes this; the kernel allocates what the term it is checking needs).
 Measured per-file cost — wall clock and peak resident set of a single `lean <File>.lean`, on a
 16-core / 31 GB Azure VM, Lean 4.31.0 pinned via `./lean-toolchain` (the
@@ -618,7 +618,7 @@ with the same recurrence (same (o, c) state, weights and G increments; not an in
 (ii) the **semantic** step at production size — that bin g of `NullHist` counts exactly the
 pair-orders whose slot-distance sum is g. That equivalence is kernel-proved only at (2,1,5),
 (2,3,7) and (3,1,7) by `nullHist_matches_brute_*`; at 12 couples / 31 slots it is carried by the
-validated recurrence plus the DP-free mean identity (`sum_absdiff_31` / `null_mean_linearity`) and
+validated recurrence plus the DP-free arithmetic of the mean identity (`sum_absdiff_31` / `null_mean_linearity`; the linearity step is prose) and
 the closed-form endpoint counts, not by a theorem. Every figure in the table above is therefore
 exact **about the DP-defined law**; reading them as statements about the 31! orderings uses both
 steps. A generic `nullHist = bruteHist` proof is queued as Lean backlog and would retire (ii). This is the C1∩C4 null ONLY — no C2, no C5, no budget truncation; it is not
