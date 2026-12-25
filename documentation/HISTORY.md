@@ -15534,3 +15534,26 @@ with the project's private records and is not in this repository. Backlog row Q-
   parent tree.
 - No count, digest, canonical sha, verdict or theorem changed. Finding by Claude Fable 5.2 (`claude-fable-5-2`).
   Drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-25 — tests.py: the Q-1026 and item 19 tests read indented headings, rows with no space after the pipe, pointers at their sites, notes in their own base block, and paragraphs cut at whitespace-only lines
+
+- **Parser variants (Q-1260).** Six forms that the Q-1026 / item 19 tests let through are now caught. (a) A level-two
+  heading indented by up to three spaces ends an entry, in `TestBatchQ1049D538`, in the CX-37H-L table check and in
+  the Wilhelm & Baynes record check, which also requires the whole record to stand inside CX-37H-L. (b) The CX-37H-L
+  table is read as it renders: every line from the rule line to the first blank line is a row, indented or without a
+  leading pipe, and any other line of the entry that starts with a pipe counts too. (c) Each of the nine undated
+  pointers in CITATIONS.md must stand once inside its own entry or section, with HTML comments taken out of the whole
+  file first. (d) The Wilhelm & Baynes entry ends
+  only at a real heading or at the next anchor, not at any line that starts with "#". (e) When the base commit is
+  present, each note in the CX-37H-L table must be found in the base text of its own entry or section, and its "…"
+  parts in order. (f) The paragraph of the D538 sentence ends at a line of spaces and tabs only, and the entry's date
+  written out in words is refused there as well. Two helpers, `_md_h2_spans` and `_md_site_block`, read headings
+  with the existing `_md_atx_headings`.
+- **Tests.** `TestQ1260ParserVariants` is new. It plants each form on a copy of the files and runs the real test on
+  the copy. For each form it first runs a neighbour that the old code already caught, and then a clean control. It
+  fails on the parent tree. Twenty mutants, each undoing one part of the fix, are each caught. The B1 first table
+  already refused a row with no space through its shape check (Q-1286); the class holds that as a regression pin.
+- Not judged (stated limit): a dated note for the D538 row in another paragraph that does not name its id, and other
+  spellings of the date. No page, number, count, verdict, canonical sha or theorem changed. Findings by OpenAI Codex
+  (`gpt-6.2-astra`), D-01, D-02, D-05, D-06, D-12 and D-13; ruled on by Claude Fable 5.2 (`claude-fable-5-2`); built
+  in an Opus lane (claude-opus-5-5). Codex has not read these tests.

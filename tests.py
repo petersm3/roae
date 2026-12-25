@@ -69792,6 +69792,44 @@ def _md_atx_headings(text):
     return out
 
 
+def _md_h2_spans(text, prefix):
+    """Q-1260 (a) (2026-12-24): the level-two headings of text whose title starts with prefix, each as (line index
+    of the heading, line index where its entry ends), in file order. Headings are read by _md_atx_headings, so a
+    heading indented by up to three spaces counts and a line inside a code fence does not. An entry ends at the next
+    heading of level one or two, or at the end of the text. Line indices are those of text.split("\n")."""
+    hs = _md_atx_headings(text)
+    n = text.count("\n") + 1
+    out = []
+    for k, (i, lvl, title) in enumerate(hs):
+        if lvl == 2 and title.startswith(prefix):
+            out.append((i, next((j for j, l2, _ in hs[k + 1:] if l2 <= 2), n)))
+    return out
+
+
+def _md_site_block(text, site):
+    """Q-1260 (c), (e) (2026-12-24): the text of one site of a Markdown file, or None unless the site stands exactly
+    once. site is ("anchor", id): from `<a id="id"></a>` to the next `<a id=` or the next heading line (any level);
+    or ("section", title prefix): from the one heading whose title starts with the prefix to the next heading of the
+    same or a higher level. Headings are read by _md_atx_headings."""
+    kind, key = site
+    starts = [0] + [m.end() for m in re.finditer("\n", text)]
+    hs = _md_atx_headings(text)
+    if kind == "anchor":
+        tag = '<a id="%s"></a>' % key
+        if text.count(tag) != 1:
+            return None
+        a = text.index(tag)
+        ends = [m.start() for m in re.finditer("<a id=", text) if m.start() > a]
+        ends += [starts[i] for i, _, _ in hs if starts[i] > a]
+        return text[a:min(ends) if ends else len(text)]
+    hit = [(k, i, lvl) for k, (i, lvl, title) in enumerate(hs) if title.startswith(key)]
+    if len(hit) != 1:
+        return None
+    k, i, lvl = hit[0]
+    nxt = [j for j, l2, _ in hs[k + 1:] if l2 <= lvl]
+    return text[starts[i]:starts[nxt[0]] if nxt else len(text)]
+
+
 class TestLeanCheckerPinsQ1099(unittest.TestCase):
     """Q-1099 (CX-37G-X): the "Lean checker source pins" section of reports/certificates/README.md. The sha256 of
     every scripts/lratcheck/ file the table names is recomputed here and must equal the table; the toolchain line
@@ -73592,6 +73630,9 @@ class TestBatchQ1049D538(unittest.TestCase):
             "plausible but not provable from the\ntexts;"),
     )
     ENTRY_DATE = "2026-12-13"   # the date of the ledger entry and of the two dated notes (G and F)
+    # Q-1260 (f): the same date spelled out, in the two English orders (checked on the whitespace-folded paragraph)
+    ENTRY_DATE_WORDS = re.compile(r"\b13(?:th)? Dec(?:ember|\.)? 2026\b|\bDec(?:ember|\.)? 13(?:th)?,? 2026\b")
+    PARA_BREAK = re.compile(r"\n[ \t]*\n")   # Q-1260 (f): a blank line, or a line of spaces and tabs only
     LINES = {G: 933, S: 510, F: 193}
     # Q-1286: CITATIONS.md (C) is no longer held here: its count moved with every added source; TestQ1026CitationsB1 holds the body's floor.
 
@@ -73641,10 +73682,15 @@ class TestBatchQ1049D538(unittest.TestCase):
             new = [n for r, _, _, n in self.SITES if r == rel]
             self.assertEqual(len(new), 1, rel)
             k = t.index(new[0].replace("CX-37H-M", self.CX))
-            a = t.rfind("\n\n", 0, k) + 2
-            b = t.find("\n\n", k)
-            para = t[a:b if b >= 0 else len(t)]
+            # Q-1260 (f) (Codex Q1026I19D-01): a line of whitespace only ends a paragraph, as in Markdown; the entry's
+            # date is also refused when spelled out. Not judged (stated limit): a dated note for this row in another
+            # paragraph that does not name the id (the id-once check above catches one that does), and other spellings.
+            a = max([m.end() for m in self.PARA_BREAK.finditer(t, 0, k)] or [0])
+            mb = self.PARA_BREAK.search(t, k)
+            para = t[a:mb.start() if mb else len(t)]
             self.assertNotIn(self.ENTRY_DATE, para, rel + ": a dated note in the paragraph of the new sentence")
+            self.assertIsNone(self.ENTRY_DATE_WORDS.search(" ".join(para.split())),
+                              rel + ": the entry's date, spelled out, in the paragraph of the new sentence")
 
     def test_d538_caveats_and_line_counts_kept(self):
         texts = self._texts()
@@ -73655,10 +73701,11 @@ class TestBatchQ1049D538(unittest.TestCase):
 
     def test_d538_ledger_entry_and_history(self):
         led = self._r("documentation/CORRECTIONS.md")
-        self.assertEqual(led.count("\n## %s — " % self.CX), 1, "the ledger entry exists once")
-        i = led.index("\n## %s — " % self.CX)
-        j = led.find("\n## ", i + 1)   # Codex Q1026I19-08: this entry only; the next heading ends the search
-        body = " ".join(led[i:j if j >= 0 else len(led)].split())
+        # Codex Q1026I19-08: this entry only; the next heading ends the search. Q-1260 (a): headings are read by
+        # _md_atx_headings, so a heading indented by up to three spaces ends the entry too (Codex Q1026I19D-02)
+        sp = _md_h2_spans(led, self.CX + " — ")
+        self.assertEqual(len(sp), 1, "the ledger entry exists once")
+        body = " ".join(" ".join(led.split("\n")[sp[0][0]:sp[0][1]]).split())
         for old in self.LEDGER_OLD:
             self.assertEqual(body.count(old), 1, "the ledger entry keeps the old words: " + old[:40])
         self.assertEqual(self._r("documentation/HISTORY.md").count(
@@ -84049,7 +84096,10 @@ class TestQ1026CitationsPointers(unittest.TestCase):
         self.assertEqual(cit.count(self.WB_ENTRY), 1, "the Wilhelm & Baynes entry is not the citation + fact + pointer")
         # Codex Q1026I19-16: "nothing else" -- from its anchor to the next heading or anchor the entry IS that text
         i0 = cit.index('<a id="%s"></a>' % self.WB)
-        j0 = min(x for x in (cit.find("\n<a id=", i0), cit.find("\n#", i0)) if x > 0) + 1
+        # Q-1260 (d) (Codex Q1026I19D-12): the entry ends at a real heading (up to three spaces, one to six `#`, then a
+        # space, a tab or the line end) or at the next anchor, not at any line that starts with "#"
+        m0 = re.compile(r"\n(?: {0,3}#{1,6}(?=[ \t\n]|\Z)|<a id=)").search(cit, i0 + 1)
+        j0 = m0.start() + 1 if m0 else len(cit)
         self.assertEqual(cit[i0:j0], self.WB_ENTRY, "something else stands in the Wilhelm & Baynes entry")
         self.assertNotIn(self.WB_FIRST, cit)
         self.assertNotIn("NARROWED THE SAME DAY", cit)
@@ -84058,16 +84108,19 @@ class TestQ1026CitationsPointers(unittest.TestCase):
         self.assertEqual((L.count(self.WB_FIRST), L.count(self.WB_LAST)), (1, 1), "the record's first and last lines")
         i, j = L.index(self.WB_FIRST), L.index(self.WB_LAST)
         self.assertEqual(j - i + 1, self.WB_LINES)
-        cx = max(k for k in range(i) if L[k].startswith("## "))
-        self.assertTrue(L[cx].startswith("## CX-37H-L — "), L[cx])
+        # Q-1260 (a): the CX-37H-L entry is cut with _md_h2_spans (an indented heading counts), and the whole record
+        # stands inside it
+        sp = _md_h2_spans(cor, "CX-37H-L — ")
+        self.assertEqual(len(sp), 1, "the CX-37H-L entry, once")
+        cx, cx_end = sp[0]
+        self.assertTrue(cx < i and j < cx_end, "the record does not stand inside the CX-37H-L entry")
         moved = "\n".join(L[i:j + 1]) + "\n"
         self.assertEqual(hashlib.sha256(moved.encode("utf-8")).hexdigest(), self.WB_MOVED_SHA, "the moved record changed")
         self.assertEqual(moved.count(self.WB_SUBST), 1)
         self.assertEqual(self.WB_PRIVATE_NAME.findall(moved), [], "a private file name in public text")
         # fix A: the 09-08 entry exists once, and CX-37H-L names it in its pointer sentence (whitespace-folded)
         self.assertEqual(L.count("## " + self.WB_0908), 1, "precondition: the 2026-09-08 entry, once")
-        nxt = [k for k in range(cx + 1, len(L)) if L[k].startswith("## ")]
-        sec = " ".join(" ".join(L[cx:nxt[0] if nxt else len(L)]).split())
+        sec = " ".join(" ".join(L[cx:cx_end]).split())
         for p in self.WB_0908_POINTER:
             self.assertEqual(sec.count(p), 1, "CX-37H-L must point to the 2026-09-08 entry: " + p[:60])
         # against the base commit itself, when this clone has it (the constant above was measured from it)
@@ -84099,6 +84152,24 @@ class TestQ1026CitationsPointers(unittest.TestCase):
         "(room c ties another window) (corrected; [CORRECTIONS](CORRECTIONS.md) CX-37C-J), so the",
         "under the same opening) (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37C-C)\n",
     )
+    # Q-1260 (c) (Codex Q1026I19D-05): the site of each pointer, in the order of POINTERS; each pointer must stand once in
+    # its own site, HTML comments taken out, as well as once in the file
+    POINTER_SITES = (("anchor", "kongyingda"), ("section", "C2 — absence of 5-line transitions"), ("anchor", "ouyang1992"),
+                     ("anchor", "curie1894"), ("anchor", "cakelpr2021"), ("anchor", "oeis-a102241"),
+                     ("section", "What is original to ROAE"), ("anchor", "drasny2007"), ("anchor", "vandenberghe1999"))
+    # Q-1260 (e) (Codex Q1026I19D-13): the site in the base file of each table row, by its first cell
+    B3_ROW_SITES = {
+        "[#kongyingda](CITATIONS.md#kongyingda), C1": ("anchor", "kongyingda"),
+        "§C2, the status line": ("section", "C2 — absence of 5-line transitions"),
+        "[#ouyang1992](CITATIONS.md#ouyang1992)": ("anchor", "ouyang1992"),
+        "[#curie1894](CITATIONS.md#curie1894)": ("anchor", "curie1894"),
+        "[#cakelpr2021](CITATIONS.md#cakelpr2021)": ("anchor", "cakelpr2021"),
+        '§"What is original to ROAE", item 3': ("section", "What is original to ROAE"),
+        "[#drasny2007](CITATIONS.md#drasny2007)": ("anchor", "drasny2007"),
+        "[#vandenberghe1999](CITATIONS.md#vandenberghe1999)": ("anchor", "vandenberghe1999"),
+        "[#oeis-a102241](CITATIONS.md#oeis-a102241)": ("anchor", "oeis-a102241"),
+        "[#benjamini-yekutieli2001](CITATIONS.md#benjamini-yekutieli2001)": ("anchor", "benjamini-yekutieli2001"),
+    }
     B3_TABLE_ROWS = 10
     B3_TABLE_SHA = "42f8d002aeff452b6a3e7440ea903ea82255fcc786e04132a47b3f479f9d86df"
     B3_RECORDED = ('1. CITATIONS.md\'s C2 status line said that ROAE "independently verifies it across the canonical datasets".',
@@ -84108,16 +84179,34 @@ class TestQ1026CitationsPointers(unittest.TestCase):
 
     def _b3_problems(self, cit, cor, base_text=None):
         probs = []
-        for p in self.POINTERS:
+        for p, site in zip(self.POINTERS, self.POINTER_SITES):
             if cit.count(p) != 1:
                 probs.append("pointer:" + p[-34:].strip())
+            # HTML comments are taken out of the whole file BEFORE the site is cut, so an anchor that stands inside
+            # a comment is no site (an unclosed `<!--` runs to the end of the file)
+            blk = _md_site_block(re.sub(r"<!--.*?(?:-->|\Z)", "", cit, flags=re.S), site)
+            if blk is None or blk.count(p) != 1:
+                probs.append("pointer-site:" + site[1])
         L = cor.split("\n")
-        cx = [k for k, l in enumerate(L) if l.startswith("## CX-37H-L — ")]
-        if len(cx) != 1:
+        sp = _md_h2_spans(cor, "CX-37H-L — ")   # Q-1260 (a): an indented heading counts
+        if len(sp) != 1:
             return probs + ["entry"]
-        nxt = [k for k in range(cx[0] + 1, len(L)) if L[k].startswith("## ")]
-        sec = L[cx[0]:nxt[0] if nxt else len(L)]
-        rows = [l for l in sec if l.startswith("| ") and not l.startswith("| site in CITATIONS.md |")]
+        sec = L[sp[0][0]:sp[0][1]]
+        # Q-1260 (b) (Codex Q1026I19D-06): every line of the section that starts with a pipe, with or without a space
+        # after it, except the heading line and the rule line. A line indented before its pipe is not counted: the moved
+        # W&B record in this entry holds a table of its own, indented two spaces.
+        # The table itself is read as Markdown renders it: its one heading line, its rule line, then EVERY line up
+        # to the first blank line, whatever its shape (indented, or with no leading pipe: both are rows on the page).
+        # A second heading line, or no rule line under it, is `table-head`.
+        hd = [k for k, l in enumerate(sec) if l.lstrip(" ").startswith(("| site in CITATIONS.md |", "|site in CITATIONS.md"))]
+        if len(hd) != 1 or hd[0] + 1 >= len(sec) or not re.fullmatch(r"\|[ :|-]*", sec[hd[0] + 1]):
+            probs.append("table-head")
+            rows = []
+        else:
+            e = hd[0] + 2
+            while e < len(sec) and sec[e].strip():
+                e += 1
+            rows = sec[hd[0] + 2:e] + [l for k, l in enumerate(sec) if l.startswith("|") and not hd[0] <= k < e]
         if len(rows) != self.B3_TABLE_ROWS:
             probs.append("table-rows")
         if hashlib.sha256(("\n".join(rows) + "\n").encode("utf-8")).hexdigest() != self.B3_TABLE_SHA:
@@ -84127,12 +84216,22 @@ class TestQ1026CitationsPointers(unittest.TestCase):
             if folded.count(r) != 1:
                 probs.append("recorded:" + r[:2])
         if base_text is not None:
+            # Q-1260 (e): each note is looked for inside the base block of its own site, and its "…" parts in order
             for l in rows:
                 cells = l.split(" | ")
+                site = self.B3_ROW_SITES.get(cells[0][2:])
+                blk = _md_site_block(base_text, site) if site else None
+                if blk is None or len(cells) < 2:
+                    probs.append("note-site:" + cells[0][2:40])
+                    continue
                 note = cells[1].replace(*self.B3_LINK_AS_PRINTED)
+                pos = 0
                 for part in note.split(" … "):
-                    if part not in base_text:
+                    q = blk.find(part, pos)
+                    if q < 0:
                         probs.append("note-not-at-base:" + cells[0][2:40])
+                        break
+                    pos = q + len(part)
         return probs
 
     def test_nine_pointers_and_the_ledger_table(self):
@@ -84148,6 +84247,208 @@ class TestQ1026CitationsPointers(unittest.TestCase):
                                     "NOT-RUN (%s absent; the table hash still holds)" % sha[:8]))
 
 # end class TestQ1026CitationsPointers (Q-1026 B3/B4)
+
+
+class TestQ1260ParserVariants(unittest.TestCase):
+    """Q-1260 (2026-12-24): the parser variants of the Q-1026 / item 19 tests (Codex delta read SFB-Q1026-I19-DELTA-20261211,
+    findings D-01, D-02, D-05, D-06, D-12, D-13; ruled by Claude Fable 5.2 on 2026-12-11 as one hardening row). Each leg
+    plants a form on a copy of the files and runs the real test (or its problem function) on the copy. For each
+    variant the neighbour that the earlier code already caught is run first, so a leg cannot pass for want of teeth,
+    and a clean control (a form that must stay green) is run after. On the tree before Q-1260 every variant passes
+    silently, so this class is red there; the control of (f) is red there too (a false alarm).
+    (a) an indented level-two heading ends an entry (D538 ledger entry, the CX-37H-L table, the W&B record);
+    (b) the CX-37H-L table is read as it renders: every line from its rule line to the first blank line is a row,
+        indented or without a leading pipe, and any other line of the entry that starts with a pipe counts too; the
+        B1 first table refuses a row with no space after the pipe through its shape check (Q-1286), held here as a
+        regression pin;
+    (c) each of the nine pointers stands in its own site, HTML comments taken out of the whole file first;
+    (d) the W&B entry ends only at a real heading or anchor;
+    (e) each recorded note is in the base block of its own site, its "…" parts in order (needs the base commit;
+        skipped by name without it);
+    (f) the D538 paragraph ends at a whitespace-only line, and the entry date spelled out is refused.
+    Limits: only the forms written here are tried; a setext heading is not read; a dated note for the D538 row in
+    another paragraph that does not name the id is not judged.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    COR = "documentation/CORRECTIONS.md"
+    CIT = "documentation/CITATIONS.md"
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _green(self, cls, method, files, plant=None):
+        """Run cls.method on a temporary copy of files (plant: {rel: function(text) -> text}); True when it passes."""
+        import io, contextlib
+        tmp = tempfile.mkdtemp(prefix="q1260_")
+        try:
+            for rel in files:
+                t = self._read(rel)
+                if plant and rel in plant:
+                    t = plant[rel](t)
+                dst = os.path.join(tmp, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "w", encoding="utf-8") as fh:
+                    fh.write(t)
+            sub = type(cls.__name__ + "Q1260Copy", (cls,), {"ROOT": tmp})
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                res = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(sub(method))
+            return res.wasSuccessful()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    @staticmethod
+    def _after_line(text, needle, insert):
+        """text with insert placed after the line that holds needle (needle must stand once)."""
+        if text.count(needle) != 1:
+            raise ValueError("the needle must stand once: %r" % needle)
+        j = text.index(needle) + len(needle)
+        k = j if needle.endswith("\n") else text.index("\n", j) + 1
+        return text[:k] + insert + text[k:]
+
+    def _b3(self, cit, cor, base=None):
+        return TestQ1026CitationsPointers("test_nine_pointers_and_the_ledger_table")._b3_problems(cit, cor, base)
+
+    # ---- (a) ----
+    def test_a_indented_heading_ends_an_entry(self):
+        d538 = (TestBatchQ1049D538, "test_d538_ledger_entry_and_history", (self.COR, "documentation/HISTORY.md"))
+        head = "\n## CX-37H-M — "
+        self.assertTrue(self._green(*d538), "precondition: the D538 ledger test is green on the live files")
+        def cut(ind):
+            return {self.COR: lambda t: self._after_line(t, head, "\n" + ind + "## Moved below\n")}
+        self.assertFalse(self._green(*d538, plant=cut("")), "neighbour: a margin heading after the entry heading")
+        for ind in (" ", "   "):
+            self.assertFalse(self._green(*d538, plant=cut(ind)), "D-02: a heading indented by %d space(s)" % len(ind))
+        self.assertTrue(self._green(*d538, plant=cut("    ")), "control: four spaces is indented code, not a heading")
+        cit, cor = self._read(self.CIT), self._read(self.COR)
+        h37 = "\n## CX-37H-L — "
+        self.assertEqual(self._b3(cit, cor), [], "precondition: the B3 problems are none on the live files")
+        self.assertIn("table-rows", self._b3(cit, self._after_line(cor, h37, "\n## Moved below\n")), "neighbour")
+        self.assertIn("table-rows", self._b3(cit, self._after_line(cor, h37, "\n  ## Moved below\n")), "D-02 in B3")
+        self.assertEqual(self._b3(cit, self._after_line(cor, h37, "\n    ## code\n")), [], "control: indented code")
+        self.assertIn("table-rows", self._b3(cit, self._after_line(cor, h37, "\n# Moved below\n")), "a level-one heading ends the entry")
+        wb = (TestQ1026CitationsPointers, "test_wilhelm_baynes_record_moved_word_for_word", (self.CIT, self.COR))
+        self.assertTrue(self._green(*wb), "precondition: the W&B test is green on the live files")
+        first = TestQ1026CitationsPointers.WB_FIRST
+        def before_record(ind):
+            return {self.COR: lambda t: t.replace("\n" + first, "\n" + ind + "## Moved below\n\n" + first, 1)}
+        self.assertFalse(self._green(*wb, plant=before_record("")), "neighbour: a margin heading before the record")
+        self.assertFalse(self._green(*wb, plant=before_record(" ")), "D-02 in W&B: an indented heading before the record")
+
+    # ---- (b) ----
+    def test_b_pipe_row_without_space(self):
+        cit, cor = self._read(self.CIT), self._read(self.COR)
+        last = "| [#benjamini-yekutieli2001](CITATIONS.md#benjamini-yekutieli2001) |"
+        self.assertIn("table-rows", self._b3(cit, self._after_line(cor, last, "| [#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G |\n")),
+                      "neighbour: a row with a space")
+        self.assertIn("table-rows", self._b3(cit, self._after_line(cor, last, "|[#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G |\n")),
+                      "D-06: a row with no space after the pipe")
+        for name, row in (("indented by one space", " | [#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G |\n"),
+                          ("indented by three, no space", "   |[#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G |\n"),
+                          ("no leading pipe", "[#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G\n"),
+                          ("a second heading line", "| site in CITATIONS.md | invented wording | CX-35T-G |\n")):
+            self.assertTrue(self._b3(cit, self._after_line(cor, last, row)), "a rendered row, " + name)
+        self.assertTrue(self._b3(cit, self._after_line(cor, last, "\n| [#curie1894](CITATIONS.md#curie1894) | invented wording | CX-35T-G |\n")),
+                        "a column-one pipe line of the entry, apart from the table")
+        self.assertEqual(self._b3(cit, self._after_line(cor, last, "\n  | an indented table | of another record |\n")), [],
+                         "control: an indented pipe line after the blank line that ends the table")
+        # regression pin (Q-1286 shape check): the B1 first table refuses a `|[#` row as well
+        b1 = TestQ1026CitationsB1("test_g_rows_pinned_and_word_for_word_at_base")
+        _, app = b1._split(cit)
+        first = b1._tables(app)[0]
+        self.assertEqual(b1._row_problems(first), [], "precondition: B1 first table clean")
+        k = max(i for i, l in enumerate(first) if l.startswith("| [#"))
+        planted = first[:k + 1] + ["|[#curie1894](#curie1894) | read | 2026-01 | x |"] + first[k + 1:]
+        self.assertIn(b1.SHAPE_1, b1._row_problems(planted), "B1: a `|[#` row breaks the table shape")
+
+    # ---- (c) ----
+    def test_c_pointers_in_their_sites(self):
+        cit, cor = self._read(self.CIT), self._read(self.COR)
+        p1 = TestQ1026CitationsPointers.POINTERS[0]
+        p1g = p1.replace("CX-35T-L", "CX-35T-G")
+        self.assertTrue(self._b3(cit.replace(p1, p1g), cor), "neighbour: the pointer changed, no copy kept")
+        self.assertTrue(self._b3(cit.replace(p1, p1g + " <!-- " + p1 + " -->"), cor),
+                        "D-05: the pointer changed, the old text kept in an HTML comment")
+        p4 = TestQ1026CitationsPointers.POINTERS[3]
+        moved = cit.replace(p4, "is not covered — so", 1)
+        moved = moved.replace('<a id="kongyingda"></a>', '<a id="kongyingda"></a>\n' + p4, 1)
+        self.assertIn("pointer-site:curie1894", self._b3(moved, cor), "a pointer moved to another entry")
+        self.assertTrue(self._b3(cit.replace(p1, p1g + " <!-- " + p1), cor), "the old text after an unclosed `<!--`")
+        own = _md_site_block(cit, ("anchor", "kongyingda"))
+        self.assertIn("pointer-site:kongyingda", self._b3(cit.replace(own, "<!--\n" + own.rstrip("\n") + "\n-->\n", 1), cor),
+                      "the whole entry inside a comment that opens before its anchor")
+        self.assertIn("pointer-site:curie1894", self._b3(cit.replace('<a id="curie1894"></a>', '<a id="curie1894"></a>\n## Split\n', 1), cor),
+                      "a heading ends an anchor block")
+        self.assertTrue(self._b3(cit.replace('<a id="curie1894"></a>', '<a id="curie1894"></a>\n' + p1 + "\n", 1), cor),
+                        "a second, visible copy of a pointer in another entry")
+        self.assertEqual(self._b3(cit.replace('<a id="curie1894"></a>', '<a id="curie1894"></a><!-- reviewed -->', 1), cor), [],
+                         "control: an HTML comment that holds no pointer")
+
+    # ---- (d) ----
+    def test_d_wb_entry_ends_at_a_real_heading(self):
+        wb = (TestQ1026CitationsPointers, "test_wilhelm_baynes_record_moved_word_for_word", (self.CIT, self.COR))
+        entry = TestQ1026CitationsPointers.WB_ENTRY
+        def after(s):
+            return {self.CIT: lambda t: t.replace(entry, entry + s, 1)}
+        self.assertFalse(self._green(*wb, plant=after("Additional prose.\n\n")), "neighbour: a prose line after the entry")
+        self.assertFalse(self._green(*wb, plant=after("#erratum Additional prose.\n\n")), "D-12: a prose line that starts with #")
+        self.assertTrue(self._green(*wb, plant=after("### A real heading\n\n")), "control: a real heading after the entry")
+        self.assertTrue(self._green(*wb, plant=after("  ### An indented heading\n\n")), "control: an indented real heading")
+
+    # ---- (e) ----
+    def test_e_notes_in_their_own_base_block(self):
+        sha = TestQ1026CitationsPointers.WB_BASE[0]
+        if subprocess.run(["git", "-C", self.ROOT, "cat-file", "-e", sha + "^{commit}"],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            self.skipTest("Q1260_E=NOT-RUN (%s absent)" % sha[:8])
+        base = subprocess.run(["git", "-C", self.ROOT, "show", sha + ":" + self.CIT], stdout=subprocess.PIPE,
+                              check=True).stdout.decode("utf-8")
+        cit, cor = self._read(self.CIT), self._read(self.COR)
+        notes = lambda probs: [p for p in probs if p.startswith(("note-", "pointer"))]
+        self.assertEqual(self._b3(cit, cor, base), [], "precondition: the base leg is clean on the live files")
+        L = cor.split("\n")
+        def row(prefix):
+            k = [i for i, l in enumerate(L) if l.startswith(prefix)]
+            self.assertEqual(len(k), 1, prefix)
+            return k[0]
+        ka, kd = row("| [#kongyingda](CITATIONS.md#kongyingda), C1 | "), row("| [#drasny2007](CITATIONS.md#drasny2007) | ")
+        ca, cd = L[ka].split(" | "), L[kd].split(" | ")
+        nb = list(L)
+        nb[ka] = " | ".join(ca[:1] + ["(words never in the entry)"] + ca[2:])
+        self.assertTrue(notes(self._b3(cit, "\n".join(nb), base)), "neighbour: a note that is nowhere at base")
+        sw = list(L)
+        sw[ka] = " | ".join(ca[:1] + cd[1:2] + ca[2:])
+        sw[kd] = " | ".join(cd[:1] + ca[1:2] + cd[2:])
+        self.assertTrue(notes(self._b3(cit, "\n".join(sw), base)), "D-13: two note cells swapped (hash re-pinned)")
+        un = list(L)
+        un[kd] = L[kd].replace("[#drasny2007](CITATIONS.md#drasny2007)", "[#drasny2008](CITATIONS.md#drasny2008)", 1)
+        self.assertTrue([p for p in self._b3(cit, "\n".join(un), base) if p.startswith("note-site:")], "a row whose site is unknown")
+        kc = row("| [#cakelpr2021](CITATIONS.md#cakelpr2021) | ")
+        cc = L[kc].split(" | ")
+        parts = cc[1].split(" … ")
+        self.assertGreaterEqual(len(parts), 2, "precondition: the CakeLPR note has a '…'")
+        rv = list(L)
+        rv[kc] = " | ".join(cc[:1] + [" … ".join(parts[::-1])] + cc[2:])
+        self.assertTrue(notes(self._b3(cit, "\n".join(rv), base)), "D-13: the CakeLPR parts reversed (hash re-pinned)")
+
+    # ---- (f) ----
+    def test_f_d538_paragraph_cut(self):
+        d538 = (TestBatchQ1049D538, "test_d538_old_wordings_kept_in_dated_notes",
+                tuple(sorted({s[0] for s in TestBatchQ1049D538.SITES})))
+        self.assertTrue(self._green(*d538), "precondition: green on the live files")
+        new = [n for r, _, _, n in TestBatchQ1049D538.SITES if r == self.CIT][0]
+        def plant(s):
+            return {self.CIT: lambda t: t.replace(new, new + s, 1)}
+        self.assertFalse(self._green(*d538, plant=plant("Read 2026-12-13.\n")), "neighbour: the ISO date in the paragraph")
+        self.assertFalse(self._green(*d538, plant=plant("Read 13 December\n2026.\n")), "D-01: the date spelled out, wrapped")
+        self.assertFalse(self._green(*d538, plant=plant("Read December 13, 2026.\n")), "D-01: the other order")
+        self.assertTrue(self._green(*d538, plant=plant("\nRetrieved 2026-12-13.\n")), "control: an empty line, then a date")
+        self.assertTrue(self._green(*d538, plant=plant(" \t\nRetrieved 2026-12-13.\n")),
+                        "D-01 (c): a whitespace-only line ends the paragraph; no false alarm")
+
+# end class TestQ1260ParserVariants (Q-1260)
 
 
 class TestXing1997Citations(unittest.TestCase):
