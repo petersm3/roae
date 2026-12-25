@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 23 place(s) over all 411 dated sections, 22 of them among the 335 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 23 place(s) over all 412 dated sections, 22 of them among the 336 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -449,6 +449,7 @@
 | 409 | 2026-12-25 | iso | 15393 | [open](HISTORY.md#2026-12-25--the-plain-exact-count-says-on-stdout-whether-it-resumed-solvec-f1_resumed-line) 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line) |
 | 410 | 2026-12-25 | iso | 15428 | [open](HISTORY.md#2026-12-25--a-test-now-reports-the-four-defects-it-let-through-and-three-page-texts-on-proof-replay-awk-and-the-certificates-say-only-what-holds-testspy-sat_climd-developmentmd-certificates-readme) 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README) |
 | 411 | 2026-12-25 | iso | 15462 | [open](HISTORY.md#2026-12-25--a-lean-section-heading-the-summary-pages-twins-sentence-gate-40s-wording-and-two-citations-of-historymd-now-say-what-their-sources-say) 2026-12-25 — a Lean section heading, the summary page's twins sentence, GATE 40's wording and two citations of HISTORY.md now say what their sources say |
+| 412 | 2026-12-25 | iso | 15526 | [open](HISTORY.md#2026-12-25--two-silent-figure-changes-in-dated-tr-revision-rows-disclosed) 2026-12-25 — two silent figure changes in dated TR revision rows disclosed |
 
 ## Sections with no date in the heading, in file order
 

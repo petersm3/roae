@@ -107295,6 +107295,226 @@ class TestQ1369Q1357Q1423RankFix2(unittest.TestCase):
 # end class TestQ1369Q1357Q1423RankFix2
 
 
+# Neighbour mutants for TestQ1403SilentRevisionRowFigures, listed before the class.
+# Each is applied in memory to the text of the four files and must be reported by _problems; the controls must not be.
+#   R01  TR-10 row v1.4: "91-observable ledger (≈5.5×10⁻⁴ bar" put back to "~83-observable ledger (≈6.0×10⁻⁴ bar"
+#   R02  TR-10 row v1.4: only the bar put back ("≈5.5×10⁻⁴ bar" -> "≈6.0×10⁻⁴ bar"); R03 only the count ("91-" -> "~83-")
+#   R04  TR-10 row v1.4: its last words "No measured number changes" removed
+#   R05  TR-10: a second row starting "| v1.4 | 2026-07-11 |" put after the first
+#   R06  TR-9 row v1.10: "1/23.325 = 4.2872%" put back to "1/23.325 = 4.2874%"
+#   R07  TR-9 row v1.10: "×690.0850…" put back to "×690.0868…"
+#   R08  TR-9 row v1.10: its date changed (2026-07-18 -> 2026-07-19), so no row starts with the pinned prefix
+#   R09  TR-9 row v1.10: "4.5437 bits" changed to "4.5438 bits"
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  a second copy of the entry's heading put at byte zero of the ledger
+#   H01  one word of the HISTORY.md section changed
+#   T01  the date of the entry written as the literal token <DATE>
+# Controls (none reported): C01 a later "## " section appended to the ledger and to HISTORY.md; C02 TR-9's body
+# sentence "C1∩C2∩C4 = ×690.0850…" changed (outside the row); C03 a later revision row appended after TR-10's v1.4 row.
+
+
+class TestQ1403SilentRevisionRowFigures(unittest.TestCase):
+    """Q-1403 (CX below): exact pins for that change, and nothing more. Every file is read as bytes and decoded as
+    UTF-8 with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed
+    tokens, so renumbering those two constants, and the same strings in the ledger and HISTORY.md, needs no re-pin.
+    A pinned text that already holds one of the two tokens in its literal form matches no pin.
+    What is asserted:
+    (1) ROWS: TR-10 has exactly one line that starts with its v1.4 row prefix and TR-9 exactly one that starts with
+        its v1.10 row prefix; each such row holds every text the entry gives as its figures now, exactly once, and
+        none of the texts the entry gives as the old figures; TR-10's row still ends "No measured number changes |";
+    (2) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256: the ledger entry and the
+        HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first find
+    the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; the two commits' dates or diffs (a clone may not hold them; read them with
+    `git log -1 --format='%H %cI %s' <commit>` and `git diff -U0 <commit>^ <commit> -- reports/`); any other row or
+    line of the two reports; any other file. A later change to a pinned row or section needs the class changed.
+    Red: the parent tree fails the clean-tree check (no entry, no section) and the mutant test's clean-baseline
+    precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, on the form of
+    TestBatchQ1408Q1424Q1425LedgerFixes, from the finding of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37N-B", "2026-12-25"   # renumbered at push time, here and nowhere else in this class
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    TR10 = "reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md"
+    TR9 = "reports/TR9_PRICING_THE_CONSTRAINTS.md"
+    ROWS = (   # (file, row prefix, texts it must hold once, texts it must not hold, text it must end with)
+        (TR10, "| v1.4 | 2026-07-11 | Global-ledger qualifier on the trigarray",
+         ("not the global 91-observable ledger (≈5.5×10⁻⁴ bar; measured 6.8×10⁻⁴)",),
+         ("~83-observable", "≈6.0×10⁻⁴"),
+         "No measured number changes |"),
+        (TR9, "| v1.10 | 2026-07-18 | **Exact-marginals note added to the ledger (§2)**",
+         ("(4.5437 bits; 1/23.325 = 4.2872%,", "C5\\|C1∩C2∩C4 = ×690.0850… (9.4306 bits)"),
+         ("4.2874%", "690.0868"),
+         None),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — figures changed with no note inside two dated revision rows, TR-10 v1.4 and TR-9 v1.10",
+         "562e28a4574d4eb5518808e98a4dc93f5a2ad50f594157a6b3ccc49fc10e7ada"),
+        (HIST, "## %DATE% — two silent figure changes in dated TR revision rows disclosed",
+         "9b71287e6d9088d679b2bb074e1da933ffc8fe46fa3b0fbdb6b7f3e64c1ce9db"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.LEDGER, self.HIST, self.TR10, self.TR9):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _section(self, text, head):
+        """(count of `head` at a line start, the text from it to the next "\n## " or the end, or None)."""
+        n = ("\n" + text).count("\n" + head)
+        if n != 1:
+            return n, None
+        i = ("\n" + text).index("\n" + head)
+        j = text.find("\n## ", i)
+        return 1, (text[i:] if j < 0 else text[i:j])
+
+    def _problems(self, tree):
+        P = []
+        for rel, prefix, must, must_not, end in self.ROWS:
+            rows = [ln for ln in tree[rel].split("\n") if ln.startswith(prefix)]
+            if len(rows) != 1:
+                P.append("ROW %s: %d line(s) start with %r" % (rel, len(rows), prefix))
+                continue
+            row = rows[0]
+            for s in must:
+                if row.count(s) != 1:
+                    P.append("ROW %s: %r occurs %d time(s), not once" % (rel, s, row.count(s)))
+            for s in must_not:
+                if s in row:
+                    P.append("ROW %s: holds the old text %r" % (rel, s))
+            if end is not None and not row.endswith(end):
+                P.append("ROW %s: does not end with %r" % (rel, end))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n, sec = self._section(tree[rel], head)
+            if sec is None:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+            elif self._sha(sec) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _row_start(self, tree, k):
+        rel, prefix = self.ROWS[k][0], self.ROWS[k][1]
+        i = ("\n" + tree[rel]).find("\n" + prefix)
+        self.assertGreaterEqual(i, 0, "mutant precondition: row %d not found" % k)
+        return rel, i
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = tree[rel].find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: section %d not found" % k)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+
+        def on_row(k, old, new):
+            def f(t):
+                rel, i = self._row_start(t, k)
+                self._rep(t, rel, old, new, i)
+            return f
+        M.append(("R01", on_row(0, "91-observable ledger (≈5.5×10⁻⁴ bar", "~83-observable ledger (≈6.0×10⁻⁴ bar")))
+        M.append(("R02", on_row(0, "≈5.5×10⁻⁴ bar", "≈6.0×10⁻⁴ bar")))
+        M.append(("R03", on_row(0, "global 91-observable", "global ~83-observable")))
+        M.append(("R04", on_row(0, " No measured number changes |", " |")))
+
+        def r05(t):
+            rel, i = self._row_start(t, 0)
+            j = t[rel].index("\n", i)
+            t[rel] = t[rel][:j] + "\n" + t[rel][i:j] + t[rel][j:]
+        M.append(("R05", r05))
+        M.append(("R06", on_row(1, "1/23.325 = 4.2872%", "1/23.325 = 4.2874%")))
+        M.append(("R07", on_row(1, "×690.0850…", "×690.0868…")))
+        M.append(("R08", on_row(1, "| v1.10 | 2026-07-18 |", "| v1.10 | 2026-07-19 |")))
+        M.append(("R09", on_row(1, "(4.5437 bits;", "(4.5438 bits;")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "This entry records both rows in full.", "This entry records one row in full.", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + " (copy)\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            t[self.LEDGER] = self._fill(self.SECTIONS[0][1]) + " (copy)\n\n" + t[self.LEDGER]
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "The rows are not edited again.", "The rows are edited again.", i)
+        M.append(("H01", h01))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.**" % self.DATE, "**<DATE>.**", i)
+        M.append(("T01", t01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nOPB3_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C01
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)                                                              # C02
+        rel, i = self._row_start(t, 1)
+        j = t[rel].find("C1∩C2∩C4 = ×690.0850…")
+        self.assertTrue(0 <= j < i, "control precondition: TR-9's body sentence is not above the row")
+        self._rep(t, rel, "C1∩C2∩C4 = ×690.0850…", "C1∩C2∩C4 = ×690.0851…")
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)                                                              # C03
+        rel, i = self._row_start(t, 0)
+        j = t[rel].index("\n", i)
+        t[rel] = t[rel][:j] + "\n| v1.4.1 | 2026-07-12 | a later row |" + t[rel][j:]
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestQ1403SilentRevisionRowFigures (Q-1403, CX-37N-B)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

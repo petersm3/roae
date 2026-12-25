@@ -15522,3 +15522,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   tree. `TestTRSweepF1ToF3StaleSentences` is re-pinned on the two lines it shares with this change.
 - No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Findings, wording and build:
   Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
+
+## 2026-12-25 — two silent figure changes in dated TR revision rows disclosed
+
+- **TR-10 v1.4 and TR-9 v1.10 (Q-1403, CX-37N-B).** Two dated revision rows were changed in place on 2026-07-19
+  with no note: TR-10's v1.4 row went from a "~83-observable" ledger and a bar of about 6.0×10⁻⁴ to the
+  91-observable ledger and a bar of about 5.5×10⁻⁴ (`c1a7fc6f`), and TR-9's v1.10 row went from 4.2874% to
+  4.2872% and from ×690.0868… to ×690.0850… (`03d27b12`). The ledger entry names both changes and both commits.
+  The rows are not edited again. (TR-1's v1.11 row, same commit, is in CX-37K-P.)
+- **Tests.** `TestQ1403SilentRevisionRowFigures` is new and is exact pins, with neighbour mutants. It fails on the
+  parent tree.
+- No count, digest, canonical sha, verdict or theorem changed. Finding by Claude Fable 5.2 (`claude-fable-5-2`).
+  Drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.

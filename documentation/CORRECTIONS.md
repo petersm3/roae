@@ -51617,3 +51617,39 @@ the parent tree. It runs no Lean and no memory measurement.
 No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Checked, worded and built by
 Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37N-B — figures changed with no note inside two dated revision rows, TR-10 v1.4 and TR-9 v1.10 (reports/TR10_TEXTUAL_ARCHAEOLOGY_MEASURED.md; reports/TR9_PRICING_THE_CONSTRAINTS.md)
+
+**2026-12-25.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) found both while it checked a measurement of
+which commits changed an already-committed row of a report's revision table (backlog Q-1363). Its follow-on row is
+Q-1403. A dated revision row records what a version changed on its date. These two rows were later changed in place,
+with no note in the row. CX-37K-P (Q-1362) records the same change to TR-1's row v1.11 and says that commit also
+changed the "~83" mention in TR-10; it does not name TR-10's row v1.4, the row's old bar or its closing words.
+Nothing in this ledger or in HISTORY.md records the TR-9 change. This entry records both rows in full. The two rows
+are not edited again. After each commit the row agreed with its report's body. Later rows carry the later changes:
+TR-9's row v1.17 corrected "4.5437 bits" to 4.5438 in the body, and TR-10's row v1.26 re-derived the global-ledger
+clearances at the observable roster's total of 1,452 (CX-37C-K).
+
+**TR-10, revision row v1.4 (dated 2026-07-11).** Commit `c1a7fc6f7e6222104e1f91f60f87e5ca52c572df`
+(2026-07-19, "methods: freeze observable ledger at 91 ...") changed the row's global-ledger figures from
+"~83-observable ledger (≈6.0×10⁻⁴ bar" to "91-observable ledger (≈5.5×10⁻⁴ bar". The row still ends "No measured
+number changes". The same commit changed TR-10's body from a "~88-observable" ledger and a bar of about 5.7×10⁻⁴
+to the 91-observable ledger and a bar of about 5.5×10⁻⁴, and changed TR-1's revision row v1.11 from "~83-observable"
+to "91-observable" in the same way (recorded in CX-37K-P). The measured value in the row, 6.8×10⁻⁴, did not change,
+and it fails the bar on both readings.
+
+**TR-9, revision row v1.10 (dated 2026-07-18).** Commit `03d27b124330db2d95c0673062bee954b12c8766` (2026-07-19,
+"reports: adversarial-review factual fixes ...") changed two figures in the row: "1/23.325 = 4.2874%" became
+"1/23.325 = 4.2872%", and the C5 marginal "×690.0868…" became "×690.0850…". The same commit made the same two changes
+in TR-9's body. The new percentage is the right arithmetic: 1/23.325025987 = 4.2872%. The bits values in the row
+(4.5437 and 9.4306) did not change.
+
+No count, digest, canonical sha, verdict or theorem changed. No page is edited.
+
+**Tests.** `TestQ1403SilentRevisionRowFigures` pins this entry and its HISTORY.md section, and checks that each of
+the two rows still reads as this entry says. In memory it applies neighbour mutants (each must be reported) and
+controls (none may be). It fails on the parent tree.
+
+Drafted in an Opus lane (claude-opus-5-5) from the finding of Claude Fable 5.2; its wording was corrected by a read
+of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed with AI assistance
+(Claude, Anthropic).
