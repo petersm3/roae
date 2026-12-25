@@ -1,0 +1,2144 @@
+--- solve.c
++++ solve.c
+@@ -16319,7 +16319,12 @@
+     uint8_t *cbuf;             /* one compressed block (v2 only) */
+     uint8_t *dbuf;             /* one decompressed block / raw chunk */
+     uint64_t dcap;
++    void *fold;                /* Q-1131 G6: non-NULL = virtual unfolded layer of a folded catalog */
++    int fold_kind, fold_k;
++    uint64_t fold_b0, fold_bn; int fold_bsec;   /* Q-1131 ALLSTATES_G: the batch of blocks synthesised in parallel */
+ } F1c5LayerStream;
++static int fr_lstream_open(const char *path, F1c5LayerStream *S);              /* Q-1131 G6 */
++static uint64_t fr_lstream_next(F1c5LayerStream *S, const uint8_t **out);     /* Q-1131 G6 */
+ 
+ static void f1c5_lstream_close(F1c5LayerStream *S) {
+     if (S->f) fclose(S->f);
+@@ -16332,6 +16337,7 @@
+ static int f1c5_lstream_open(const char *path, F1c5LayerStream *S) {
+     memset(S, 0, sizeof(*S));
+     S->path = path;
++    { const int frv = fr_lstream_open(path, S); if (frv) return frv > 0 ? 0 : -1; }   /* Q-1131 G6 */
+     S->f = fopen(path, "rb");
+     if (!S->f) { fprintf(stderr, "ERROR: cannot open %s\n", path); return -1; }
+     if (fread(&S->h, sizeof(S->h), 1, S->f) != 1) {
+@@ -16434,6 +16440,7 @@
+  * sets *out to an internal buffer valid until the next call. Hard-fails
+  * (F1_CHECK) on short reads / inflate errors. */
+ static uint64_t f1c5_lstream_next(F1c5LayerStream *S, const uint8_t **out) {
++    if (S->fold) return fr_lstream_next(S, out);   /* Q-1131 G6 */
+     while (S->section < 4) {
+         int raw = (S->section <= 1) || !S->is_v2;
+         if (raw) {
+@@ -16480,6 +16487,7 @@
+     const uint64_t e0 = b * (uint64_t)F1C5_OOC_BLK;
+     F1_CHECK(e0 < S->ne, "%s: seek to block %llu past the last entry (ne=%llu)", S->path,
+              (unsigned long long)b, (unsigned long long)S->ne);
++    if (S->fold) { S->blk = b; S->raw_left = 0; S->section = section; return; }   /* Q-1131 G6 */
+     uint64_t pos;
+     if (S->is_v2) {
+         const uint64_t base = f1c5_v2_kblk_base(S->nm, S->ne);
+@@ -20259,7 +20267,23 @@
+     uint64_t max_inflate_blk;
+     int borrowed;                  /* 1 = a kc_ooc_clone_cache() clone: L[] (fds + index
+                                     * arrays) belong to the source reader, NOT to this one */
++    struct FoldCat *fold;          /* Q-1131 G6: non-NULL = served from a folded catalog */
++    int fold_kind;                 /* 0 f, 1 g, 2 t */
+ } KcOoc;
++struct FoldCat;
++static void fr_block_fill(const struct FoldCat *F, int kind, int k, uint64_t e0, uint64_t cnt,
++                          uint32_t *keys, F1U192 *vals);                              /* Q-1131 G6 */
++static F1U192 fr_lookup_dispatch(const struct FoldCat *F, int kind, int k, uint32_t m, int last,
++                                 uint32_t rid);                                      /* Q-1131 G6 */
++static int fr_view(const char *dir, char *root, size_t rz, char *kind);              /* Q-1131 G6 */
++static int kc_fold_open(KC *kc, const char *dir, int is_g, int cache_mb, const char *root, char vk);
++/* Q-1131 G4b: folded v2 layer magics (deviation D1); kc_ooc_open_ext accepts them only while fr_accept_folded is set */
++static int fr_accept_folded = 0;
++/* Q-1131 ALLSTATES_G (2026-11-17; Fable finding 19): an ALL-STATES g layer (every level-k budget slot per row) has its
++ * own magic F1FDGAL2, so it can never be read as a reachable-parity g layer (F1FDGLY2) or the other way round; the g
++ * store open accepts exactly one of the two, the one fr_accept_gall names */
++static int fr_accept_gall = 0;
++static const char *fr_fold_magic(int kind) { static const char *M[3] = {"F1FDLAY2", "F1FDGLY2", "F1FDTLY2"}; return kind == 1 && fr_accept_gall ? "F1FDGAL2" : M[kind]; }
+ 
+ static inline uint32_t kc_ooc_hash(const KcOoc *o, int k, uint64_t blk) {
+     uint64_t h = (uint64_t)k * 0x9E3779B97F4A7C15ull ^ (blk + 0x632BE59BD9B4E019ull);
+@@ -20303,7 +20327,9 @@
+     F1_CHECK(bn > 0 && blk < L->nblk, "[kc-ooc] block %llu/%llu out of range (layer %d)",
+              (unsigned long long)blk, (unsigned long long)L->nblk, k);
+     KcCacheSlot *S = &o->slot[v];
+-    if (L->is_v2) {
++    if (o->fold) {
++        fr_block_fill(o->fold, o->fold_kind, k, e0, bn, S->keys, S->vals);   /* Q-1131 G6 */
++    } else if (L->is_v2) {
+         uint64_t kcb = L->kidx[blk + 1] - L->kidx[blk];
+         f1c5_ooc_pread(L->fd, o->cbuf, kcb, L->kbase + L->kidx[blk], L->path, &o->io);
+         double ti = omp_get_wtime();
+@@ -20347,7 +20373,8 @@
+     for (int k = 0; k <= KC_MAX_PAIRS; k++) {
+         KcOocLayer *L = &o->L[k];
+         if (L->fd >= 0) close(L->fd);
+-        free(L->masks); free(L->off); free(L->kidx); free(L->vidx);
++        if (!o->fold) { free(L->masks); free(L->off); }   /* Q-1131 G6: folded index arrays are mmapped */
++        free(L->kidx); free(L->vidx);
+     }
+     if (o->slot)
+         for (int s = 0; s < o->nslot; s++) { free(o->slot[s].keys); free(o->slot[s].vals); }
+@@ -20406,6 +20433,7 @@
+     F1_CHECK(o != NULL, "[kc-ooc] clone alloc");
+     memcpy(o->L, src->L, sizeof(o->L));
+     o->borrowed = 1;
++    o->fold = src->fold; o->fold_kind = src->fold_kind;   /* Q-1131 G6 */
+     kc_ooc_cache_alloc(o, cache_mb > 0 ? kc_ooc_nslot_for_mb(cache_mb) : src->nslot);
+     return o;
+ }
+@@ -20437,6 +20465,11 @@
+  * is NOT computed in that mode (layers n/0 may be absent). */
+ static int kc_ooc_open_ext(KC *kc, const char *dir, const char *pfx, int is_g,
+                            int cache_mb, int only_k) {
++    { char frr[4096], frk;   /* Q-1131 G6 */
++      if (fr_view(dir, frr, sizeof frr, &frk)) {
++          if (only_k >= 0) { fprintf(stderr, "ERROR: [kc-fold] single-layer open of a folded view is not supported\n"); return -1; }
++          return kc_fold_open(kc, dir, is_g, cache_mb, frr, frk);
++      } }
+     f1_binom_init();
+     f1_build_group();
+     char path[4300], expect1[64];
+@@ -20512,8 +20545,8 @@
+         F1C5LayerHdr h;
+         ssize_t got = pread(L->fd, &h, sizeof(h), 0);
+         F1_CHECK(got == (ssize_t)sizeof(h), "[kc-ooc] %s: short header read", L->path);
+-        int is_v1 = (memcmp(h.magic, f1c5_kind_magic(is_g, 0), 8) == 0 && h.version == 1);
+-        int is_v2 = (memcmp(h.magic, f1c5_kind_magic(is_g, 1), 8) == 0 && h.version == 2);
++        int is_v1 = !fr_accept_folded && (memcmp(h.magic, f1c5_kind_magic(is_g, 0), 8) == 0 && h.version == 1);
++        int is_v2 = (memcmp(h.magic, fr_accept_folded ? fr_fold_magic(is_g) : f1c5_kind_magic(is_g, 1), 8) == 0 && h.version == 2);   /* Q-1131 G4b */
+         F1_CHECK(is_v1 || is_v2, "[kc-ooc] %s: not a %s-ladder layer file", L->path,
+                  f1c5_kind_name(is_g));
+         F1_CHECK((int)h.n == n && (int)h.k == k && (int)h.start_exit == start_exit &&
+@@ -20586,6 +20619,7 @@
+     if (only_k >= 0) {
+         F1U192 z = {0, 0, 0};
+         kc->total = z;
++        if (!fr_accept_folded)   /* Q-1131 G4b: a folded store open is internal; the view prints its own line */
+         fprintf(stderr, "[kc-ooc] opened %s: n=%d SINGLE LAYER k=%d kind=%s "
+                 "(read-only partial open; no total)\n",
+                 dir, n, only_k, f1c5_kind_name(is_g));
+@@ -20612,6 +20646,7 @@
+         }
+         kc->total = total;
+     }
++    if (!fr_accept_folded)   /* Q-1131 G4b */
+     fprintf(stderr, "[kc-ooc] opened %s: n=%d layers=0..%d kind=%s format=%s index=%.1f MB "
+             "cache=%d MB (%d blocks of %u entries)\n",
+             dir, n, n, f1c5_kind_name(is_g), n_v2 == 0 ? "v1" : (n_v2 == n + 1 ? "v2" : "mixed"),
+@@ -20619,6 +20654,1959 @@
+     return 0;
+ }
+ 
++/* ===================== Q-1131 G6 + G4b: FOLDED CATALOG READER AND V2 STORE =====================
++ * G6 written 2026-11-16 by an Opus build lane (Claude Opus 5.5); G4b (the folded v2 store) the same day by another
++ * Opus lane, on the orchestrator's and operator's direction to mimic the 15 TB catalog's compression and lookup format.
++ * Developed with AI assistance (Claude, Anthropic). Spliced into a copy of the 2026-09-22 battery engine (solve.c
++ * sha256 ed9c65b2...) by reader/make_solve_fold.sh.
++ *
++ * STORAGE (G4b). Each folded layer is ONE solve.c v2 layer file, written in the engine's own layout and codec:
++ *   F1C5LayerHdr | masks[nm] u32 | off[nm+1] u64 | kidx[nblk+1] | vidx[nblk+1] | key blocks | value blocks,
++ *   F1C5_OOC_BLK = 65,536 entries per block, each block one compress2() stream (f1c5_deflate_block) at the engine's
++ *   level (f1c5_ooc_gzip_level: SOLVE_F1_OOC_GZIP_LEVEL, default 6), finalized by the engine's f1c5_v2out_finalize.
++ * It is opened by the engine's own kc_ooc_open_ext (one-layer or all-layer open, every index/size validation) and
++ * read through the engine's kc_ooc_block LRU cache and v2 inflate (per-thread clones, kc_ooc_clone_cache).
++ * Deviations from the 15 TB layer format, all forced by the folded key space (G4B_REPORT.md section 3):
++ *   D1 magic F1FDLAY2 / F1FDGLY2 / F1FDTLY2 instead of F1C5LAY2 / GLY2 / TLY2, so no 15 TB reader (patched or not)
++ *      can ever open a folded layer as an unfolded one; accepted only while this block opens its own store.
++ *   D2 masks are the fold's canonical masks: f the 48 maps fixing hexagram 0 (the same canonical masks as the 15 TB f
++ *      layer), g and t the 384 applicable pair-preserving maps (suffix action).
++ *   D3 entries: one entry per stored parity slot, zero values INCLUDED, key = (representative last << 16) | rid.
++ *      The 15 TB layers store every last and drop zeros; the fold stores one representative last per class and only
++ *      the parity slots, and keeps zeros so that the folded row stream (the canonical identity) is rebuilt exactly.
++ *   D4 t only: the t marks (u32 per entry) are a sidecar t_marks_NN.bin in the same block geometry and codec
++ *      (hdr | midx[nblk+1] | mark blocks). Lookups do not need it; the identity stream and the checks do.
++ * IDENTITY. The canonical identity stays the sha256 of the folded ROW stream (key u64, values, [t: marks]) that the
++ * builders write and FOLDED_MANIFEST.tsv records; --kc-fold-unpack / --kc-fold-index rebuild that stream from the v2
++ * store byte for byte (and check its structure), so the identity does not change with the storage format.
++ *
++ * WHAT THE READER DOES (G6). Lets the UNCHANGED query, battery and atlas-scan code of solve.c read the folded f/g/t
++ * catalog instead of the 15 TB ladders. Hooks:
++ *   1. kc_open_as / kc_ooc_open_ext: a directory holding FOLDED_VIEW.txt (catalog=ROOT, kind=f|g|t) opens as an
++ *      out-of-core KC whose KcOoc carries a FoldCat pointer.
++ *   2. kc_ooc_flookup (all f/g/t point lookups): the raw state (mask, last, rid) is canonicalised over the fold group
++ *      and the value is found in the folded v2 store by the engine's own search (kc_ooc_flookup's mask bsearch + key
++ *      bsearch over kc_ooc_key_at / kc_ooc_val_at).
++ *   3. kc_ooc_block and f1c5_lstream_* (every streaming consumer): f and t layers are served as a VIRTUAL UNFOLDED
++ *      LAYER -- the exact masks / off / keys / vals logical stream of the 15 TB layer -- synthesised from the store.
++ * NOT ANSWERABLE BY DESIGN (each fails loudly, never a silent 0):
++ *   - g at an in-domain state whose budget parity no prefix from the anchor can reach (the fold drops those slots);
++ *   - any streaming read of a g layer (the 15 TB g layer holds those unreachable entries, so it cannot be rebuilt);
++ *   - byte identity of 15 TB layer FILES (header, zlib blocks): only the decompressed logical stream is rebuilt.
++ * ALL-STATES g (Q-1131 ALLSTATES_G, 2026-11-17, an Opus build lane; the operator's decision of 2026-11-16): a g store
++ * whose layers carry the magic F1FDGAL2 holds every level-k budget slot in each row (foldgt --gall; Fable finding 19:
++ * its own magic, so it is never read as a reachable-parity g layer, F1FDGLY2, and a mixed store fails to open). The
++ * domain is read from the magic (fr_peek_gall); the packer writes it from --gdomain all. With it: g is answered at
++ * EVERY in-domain state (the parity refusal above does not apply), and a VIRTUAL 15 TB g layer (masks = the f store's,
++ * every last of the mask, every nonzero g; FOLDED_FORMAT_SPEC 7.3) is served to the layer stream (--f1c5-layer-sha),
++ * to block reads (--kc-g-check, scans) and to the chunk binding, which then equals the 15 TB binding byte for byte.
++ * Its index is reader_index/gNN.vix (FOLDVIX1 layout), written by --kc-fold-index and bound through VERIFIED. The
++ * virtual f / g / t streams are synthesised in parallel batches (SOLVE_KC_FOLD_VSTREAM_THREADS), byte-identical to
++ * the serial path. The packer also prints the identity's four section digests (FOLD_PACK_DIGEST, finding 3b).
++ * CATALOG ROOT: ROOT/FOLDED_UNIVERSE.txt, ROOT/f/f1c5_layer_NN.bin, ROOT/g/g_layer_NN.bin, ROOT/t/t_layer_NN.bin +
++ * t_marks_NN.bin (each store directory with its <pfx>_manifest.txt), and ROOT/reader_index/fNN.vix (the virtual f
++ * index, written once by `solve --kc-fold-index`). This is exactly build_folded.sh's catalog / destination layout.
++ * Group / canonical-form / budget-slot code is copied from foldgt.c (same definitions as the builders). */
++#include <sys/mman.h>
++
++#define FR_MAXK 33
++#define FR_BAD 0x80000000u
++#define FR_START 0
++static const int FR_KW[64] = {63,0,17,34,23,58,2,16,55,59,7,56,61,47,4,8,25,38,3,48,41,37,32,1,57,39,33,30,18,45,28,14,
++                              60,15,40,5,53,43,20,10,35,49,31,62,24,6,26,22,29,46,9,36,52,11,13,44,54,27,50,19,51,12,21,42};
++
++typedef struct { uint64_t vnm, vne; const uint64_t *voff; } FrVLayer;   /* f only: the virtual unfolded layer index */
++typedef struct FoldCat {
++    char root[4096];
++    int n, pl[32], b0[5], rad[6], RR; uint32_t FULL;
++    int pa[32], pb[32], pairof[64], uidx[32];
++    int nmap; uint8_t hmap[384][64];
++    int NG; uint8_t gm[48][64];
++    uint32_t gtab[48][4][256], rtab[384][4][256];
++    int nb[FR_MAXK], *blist[FR_MAXK], *bpos[FR_MAXK]; uint8_t *bodd[FR_MAXK];
++    int npar[FR_MAXK][2], *plist[FR_MAXK][2], *ppos[FR_MAXK];
++    uint32_t *srid[FR_MAXK][2];        /* slot j of a parity-w row of layer k -> rid (ascending) */
++    KC *skc[3];                        /* the folded v2 store per kind (0 f, 1 g, 2 t), opened by kc_ooc_open_ext */
++    FrVLayer V[FR_MAXK];
++    FrVLayer VG[FR_MAXK];              /* all-states g only: the virtual 15 TB g layer index (masks = the f store's) */
++    int gall;                          /* 1 = the g store holds ALL-STATES rows (F1FDGAL2; operator decision 2026-11-16) */
++    int indexed;
++    struct FoldCat *next;
++} FoldCat;
++
++/* ---------- sha256 (plain C; copied from foldooc.c) ---------- */
++typedef struct { uint32_t h[8]; uint64_t len; uint8_t buf[64]; size_t nb; } FrSha;
++static const uint32_t FR_K256[64] = {
++ 0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
++ 0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
++ 0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,
++ 0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
++ 0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
++ 0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
++/* SHA-256 compression with the x86 SHA extensions (SHA-NI), chosen at run time by CPUID, with the portable C code
++ * as the fallback (Q-1131 FIXES_ADVERSARIAL, 2026-11-16; finding 3 / G4C open question 1). The digest is the FIPS
++ * 180-4 SHA-256 either way; only the speed differs. FOLD_SHA_IMPL=portable forces the fallback (tests compare both).
++ * The SHA-NI round structure is the standard one (Intel SHA extensions white paper, 2013). */
++#if defined(__x86_64__) || defined(__i386__)
++#include <immintrin.h>
++#include <cpuid.h>
++#define fr_sha_HAVE_NI 1
++__attribute__((target("sha,sse4.1,ssse3")))
++static void fr_sha_compress_ni(uint32_t st[8], const uint8_t *p, size_t nblk) {
++    const __m128i MASK = _mm_set_epi64x(0x0c0d0e0f08090a0bULL, 0x0405060700010203ULL);
++    __m128i TMP = _mm_loadu_si128((const __m128i *)&st[0]), S1 = _mm_loadu_si128((const __m128i *)&st[4]), S0, W[4], MSG, A0, C0;
++    TMP = _mm_shuffle_epi32(TMP, 0xB1); S1 = _mm_shuffle_epi32(S1, 0x1B);
++    S0 = _mm_alignr_epi8(TMP, S1, 8); S1 = _mm_blend_epi16(S1, TMP, 0xF0);
++    while (nblk--) {
++        A0 = S0; C0 = S1;
++        _Pragma("GCC unroll 16")
++        for (int g = 0; g < 16; g++) {
++            if (g < 4) W[g] = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i *)(p + 16 * g)), MASK);
++            MSG = _mm_add_epi32(W[g & 3], _mm_loadu_si128((const __m128i *)&FR_K256[4 * g]));
++            S1 = _mm_sha256rnds2_epu32(S1, S0, MSG);
++            if (g >= 3 && g <= 14) {
++                TMP = _mm_alignr_epi8(W[g & 3], W[(g + 3) & 3], 4);
++                W[(g + 1) & 3] = _mm_sha256msg2_epu32(_mm_add_epi32(W[(g + 1) & 3], TMP), W[g & 3]);
++            }
++            MSG = _mm_shuffle_epi32(MSG, 0x0E);
++            S0 = _mm_sha256rnds2_epu32(S0, S1, MSG);
++            if (g >= 1 && g <= 12) W[(g + 3) & 3] = _mm_sha256msg1_epu32(W[(g + 3) & 3], W[g & 3]);
++        }
++        S0 = _mm_add_epi32(S0, A0); S1 = _mm_add_epi32(S1, C0); p += 64;
++    }
++    TMP = _mm_shuffle_epi32(S0, 0x1B); S1 = _mm_shuffle_epi32(S1, 0xB1);
++    S0 = _mm_blend_epi16(TMP, S1, 0xF0); S1 = _mm_alignr_epi8(S1, TMP, 8);
++    _mm_storeu_si128((__m128i *)&st[0], S0); _mm_storeu_si128((__m128i *)&st[4], S1);
++}
++#else
++#define fr_sha_HAVE_NI 0
++#endif
++/* 1 = SHA-NI in use, 0 = portable; decided once (the answer is the same on every call, so a race is harmless) */
++static int fr_sha_impl = -1;
++static int fr_sha_use_ni(void) {
++    int v = __atomic_load_n(&fr_sha_impl, __ATOMIC_RELAXED);
++    if (v >= 0) return v;
++    v = 0;
++#if fr_sha_HAVE_NI
++    { const char *e = getenv("FOLD_SHA_IMPL"); unsigned a, b, c, d;
++      if (!(e && !strcmp(e, "portable")) && __get_cpuid(1, &a, &b, &c, &d) && (c & (1u << 19)) && (c & (1u << 9))
++          && __get_cpuid_count(7, 0, &a, &b, &c, &d) && (b & (1u << 29))) v = 1; }
++#endif
++    __atomic_store_n(&fr_sha_impl, v, __ATOMIC_RELAXED); return v;
++}
++static const char *fr_sha_impl_name(void) { return fr_sha_use_ni() ? "sha-ni" : "portable"; }
++#define FR_ROR(x, r) (((x) >> (r)) | ((x) << (32 - (r))))
++static void fr_sha_block(FrSha *s, const uint8_t *p) {
++    uint32_t w[64], a, b, c, d, e, f, g, h;
++    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4*i] << 24 | (uint32_t)p[4*i+1] << 16 | (uint32_t)p[4*i+2] << 8 | p[4*i+3];
++    for (int i = 16; i < 64; i++) {
++        uint32_t s0 = FR_ROR(w[i-15], 7) ^ FR_ROR(w[i-15], 18) ^ (w[i-15] >> 3), s1 = FR_ROR(w[i-2], 17) ^ FR_ROR(w[i-2], 19) ^ (w[i-2] >> 10);
++        w[i] = w[i-16] + s0 + w[i-7] + s1;
++    }
++    a = s->h[0]; b = s->h[1]; c = s->h[2]; d = s->h[3]; e = s->h[4]; f = s->h[5]; g = s->h[6]; h = s->h[7];
++    for (int i = 0; i < 64; i++) {
++        uint32_t S1 = FR_ROR(e, 6) ^ FR_ROR(e, 11) ^ FR_ROR(e, 25), ch = (e & f) ^ (~e & g), t1 = h + S1 + ch + FR_K256[i] + w[i];
++        uint32_t S0 = FR_ROR(a, 2) ^ FR_ROR(a, 13) ^ FR_ROR(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = S0 + mj;
++        h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
++    }
++    s->h[0] += a; s->h[1] += b; s->h[2] += c; s->h[3] += d; s->h[4] += e; s->h[5] += f; s->h[6] += g; s->h[7] += h;
++}
++static void fr_sha_init(FrSha *s) {
++    static const uint32_t iv[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
++    memcpy(s->h, iv, sizeof iv); s->len = 0; s->nb = 0;
++}
++static void fr_sha_upd(FrSha *s, const void *data, size_t L) {
++    const uint8_t *p = (const uint8_t *)data; s->len += L;
++    if (s->nb) { while (L && s->nb < 64) { s->buf[s->nb++] = *p++; L--; } if (s->nb == 64) {
++#if fr_sha_HAVE_NI
++        if (fr_sha_use_ni()) fr_sha_compress_ni(s->h, s->buf, 1); else
++#endif
++        fr_sha_block(s, s->buf);
++        s->nb = 0; } }
++    if (L >= 64) {
++        const size_t nb = L / 64;
++#if fr_sha_HAVE_NI
++        if (fr_sha_use_ni()) fr_sha_compress_ni(s->h, p, nb); else
++#endif
++        for (size_t i = 0; i < nb; i++) fr_sha_block(s, p + 64 * i);
++        p += 64 * nb; L -= 64 * nb;
++    }
++    while (L) { s->buf[s->nb++] = *p++; L--; }
++}
++static void fr_sha_hex(FrSha *s, char out[65]) {
++    uint64_t bits = s->len * 8; uint8_t pad = 0x80; fr_sha_upd(s, &pad, 1); pad = 0;
++    while (s->nb != 56) fr_sha_upd(s, &pad, 1);
++    uint8_t lb[8]; for (int i = 0; i < 8; i++) lb[i] = (uint8_t)(bits >> (56 - 8 * i));
++    fr_sha_upd(s, lb, 8);
++    for (int i = 0; i < 8; i++) sprintf(out + 8 * i, "%08x", s->h[i]);
++}
++
++/* ---------- universe, group (foldgt.c build_group), budget slots (foldgt.c build_levels) ---------- */
++static inline int fr_digit(const FoldCat *F, int rid, int c) { return (rid / F->rad[c]) % (F->b0[c] + 1); }
++static void fr_build(FoldCat *F) {
++    F->FULL = (F->n == 32) ? 0xffffffffu : ((1u << F->n) - 1u);
++    for (int p = 0; p < 32; p++) { F->pairof[FR_KW[2*p]] = p; F->pairof[FR_KW[2*p+1]] = p; F->uidx[p] = -1; }
++    for (int u = 0; u < F->n; u++) {
++        F1_CHECK(F->pl[u] >= 1 && F->pl[u] <= 31 && F->uidx[F->pl[u]] < 0, "[kc-fold] bad pair list");
++        F->pa[u] = FR_KW[2 * F->pl[u]]; F->pb[u] = FR_KW[2 * F->pl[u] + 1]; F->uidx[F->pl[u]] = u;
++    }
++    int idx[6], used[6]; F->nmap = 0;
++    for (idx[0] = 0; idx[0] < 6; idx[0]++) for (idx[1] = 0; idx[1] < 6; idx[1]++) for (idx[2] = 0; idx[2] < 6; idx[2]++)
++    for (idx[3] = 0; idx[3] < 6; idx[3]++) for (idx[4] = 0; idx[4] < 6; idx[4]++) for (idx[5] = 0; idx[5] < 6; idx[5]++) {
++        memset(used, 0, sizeof used); int ok = 1;
++        for (int i = 0; i < 6; i++) if (used[idx[i]]++) ok = 0;
++        if (!ok) continue;
++        for (int x = 0; x < 64; x++) {
++            uint8_t m[64];
++            for (int h = 0; h < 64; h++) { int r = 0; for (int i = 0; i < 6; i++) if ((h >> i) & 1) r |= 1 << idx[i]; m[h] = (uint8_t)(r ^ x); }
++            int good = 1;
++            for (int p = 0; p < 32 && good; p++) if (F->pairof[m[FR_KW[2*p]]] != F->pairof[m[FR_KW[2*p+1]]]) good = 0;
++            if (!good) continue;
++            F1_CHECK(F->nmap < 384, "[kc-fold] more than 384 maps");
++            memcpy(F->hmap[F->nmap++], m, 64);
++        }
++    }
++    F->NG = 0;
++    for (int i = 0; i < F->nmap; i++) if (F->hmap[i][0] == 0) memcpy(F->gm[F->NG++], F->hmap[i], 64);
++    F1_CHECK(F->nmap == 384 && F->NG == 48, "[kc-fold] group order is not 384 / 48");
++    for (int i = 0; i < F->nmap; i++)
++        for (int c = 0; c < 4; c++) for (int b = 0; b < 256; b++) {
++            uint32_t r = 0;
++            for (int j = 0; j < 8; j++) { int u = 8 * c + j; if (((b >> j) & 1) && u < F->n) { int v = F->uidx[F->pairof[F->hmap[i][F->pa[u]]]]; r |= (v < 0) ? FR_BAD : (1u << v); } }
++            F->rtab[i][c][b] = r;
++        }
++    for (int i = 0; i < F->NG; i++)
++        for (int c = 0; c < 4; c++) for (int b = 0; b < 256; b++) {
++            uint32_t r = 0;
++            for (int j = 0; j < 8; j++) { int u = 8 * c + j; if (((b >> j) & 1) && u < F->n) { int v = F->uidx[F->pairof[F->gm[i][F->pa[u]]]]; F1_CHECK(v >= 0, "[kc-fold] universe not closed under the 48"); r |= 1u << v; } }
++            F->gtab[i][c][b] = r;
++        }
++    int r = 1; for (int c = 0; c < 5; c++) { F->rad[c] = r; r *= F->b0[c] + 1; } F->rad[5] = r; F->RR = r;
++    for (int s = 0; s <= F->n; s++) {
++        F->blist[s] = (int *)malloc(sizeof(int) * F->RR); F->bpos[s] = (int *)malloc(sizeof(int) * F->RR); F->nb[s] = 0;
++        F1_CHECK(F->blist[s] && F->bpos[s], "[kc-fold] alloc");
++        for (int B = 0; B < F->RR; B++) {
++            int sum = 0; for (int c = 0; c < 5; c++) sum += fr_digit(F, B, c);
++            F->bpos[s][B] = -1; if (sum == s) { F->bpos[s][B] = F->nb[s]; F->blist[s][F->nb[s]++] = B; }
++        }
++        F->bodd[s] = (uint8_t *)malloc(F->nb[s] + 1); F->ppos[s] = (int *)malloc(sizeof(int) * (F->nb[s] + 1));
++        for (int w = 0; w < 2; w++) { F->plist[s][w] = (int *)malloc(sizeof(int) * (F->nb[s] + 1)); F->srid[s][w] = (uint32_t *)malloc(4 * (F->nb[s] + 1)); }
++        F->npar[s][0] = F->npar[s][1] = 0;
++        for (int b = 0; b < F->nb[s]; b++) {
++            int B = F->blist[s][b], w = (fr_digit(F, B, 0) + fr_digit(F, B, 2)) & 1;
++            F->bodd[s][b] = (uint8_t)w; F->ppos[s][b] = F->npar[s][w];
++            F->srid[s][w][F->npar[s][w]] = (uint32_t)B; F->plist[s][w][F->npar[s][w]++] = b;
++        }
++    }
++}
++static inline uint32_t fr_gapply(const FoldCat *F, int i, uint32_t m) {
++    return F->gtab[i][0][m & 255] | F->gtab[i][1][(m >> 8) & 255] | F->gtab[i][2][(m >> 16) & 255] | F->gtab[i][3][m >> 24];
++}
++static inline uint32_t fr_rapply(const FoldCat *F, int i, uint32_t R) {
++    return F->rtab[i][0][R & 255] | F->rtab[i][1][(R >> 8) & 255] | F->rtab[i][2][(R >> 16) & 255] | F->rtab[i][3][R >> 24];
++}
++static inline uint64_t fr_lasts_of(const FoldCat *F, uint32_t m) {
++    if (!m) return 1ULL << FR_START;
++    uint64_t r = 0;
++    for (uint32_t q = m; q; q &= q - 1) { int w = __builtin_ctz(q); r |= (1ULL << F->pa[w]) | (1ULL << F->pb[w]); }
++    return r;
++}
++static inline int fr_rowpar(const FoldCat *F, uint32_t m, int l) {
++    int p = 0;
++    for (uint32_t r = m; r; r &= r - 1) { int u = __builtin_ctz(r); p ^= __builtin_popcount(F->pa[u] ^ F->pb[u]) & 1; }
++    return (__builtin_popcount(l) + __builtin_popcount(FR_START) + p) & 1;
++}
++/* 48 fold of a raw state: C = smallest image of m; LT[x] = smallest image of x over the maps sending m to C */
++static uint32_t fr_canon48(const FoldCat *F, uint32_t m, uint8_t LT[64]) {
++    uint32_t best = 0xffffffffu;
++    for (int i = 0; i < F->NG; i++) { uint32_t x = fr_gapply(F, i, m); if (x < best) best = x; }
++    if (LT) {
++        memset(LT, 255, 64);
++        for (int i = 0; i < F->NG; i++) if (fr_gapply(F, i, m) == best)
++            for (int l = 0; l < 64; l++) if (F->gm[i][l] < LT[l]) LT[l] = F->gm[i][l];
++    }
++    return best;
++}
++/* 384 fold of a raw state (suffix action, applicable maps only; foldgt.c canon384_full) */
++static uint32_t fr_canon384(const FoldCat *F, uint32_t m, uint8_t LT[64]) {
++    uint32_t R = F->FULL ^ m, best = 0xffffffffu;
++    for (int i = 0; i < F->nmap; i++) { uint32_t x = fr_rapply(F, i, R); if (x & FR_BAD) continue; if ((F->FULL ^ x) < best) best = F->FULL ^ x; }
++    F1_CHECK(best != 0xffffffffu, "[kc-fold] no applicable map");
++    if (LT) {
++        memset(LT, 255, 64);
++        for (int i = 0; i < F->nmap; i++) {
++            uint32_t x = fr_rapply(F, i, R); if (x & FR_BAD) continue;
++            if ((F->FULL ^ x) == best) for (int l = 0; l < 64; l++) if (F->hmap[i][l] < LT[l]) LT[l] = F->hmap[i][l];
++        }
++    }
++    return best;
++}
++/* per-thread memo of mask canonical forms (direct-mapped): a scan or a descent asks about the same few child masks
++ * over and over, so the 384 (or 48) map pass is paid once per mask instead of once per lookup. Pure function of
++ * (catalog, group, mask): a hit returns exactly what a recomputation would. */
++#define FR_MEMO 8192
++typedef struct { const FoldCat *F; uint32_t m, best; int g384; uint8_t LT[64]; } FrMemo;
++static __thread FrMemo *fr_memo;
++static inline uint32_t fr_canon_memo(const FoldCat *F, int g384, uint32_t m, int last, int *lrep) {
++    if (!fr_memo) { fr_memo = (FrMemo *)calloc(FR_MEMO, sizeof(FrMemo)); F1_CHECK(fr_memo != NULL, "[kc-fold] memo alloc"); }
++    uint32_t h = (m * 0x9E3779B1u) ^ (uint32_t)g384; h ^= h >> 15; h &= FR_MEMO - 1;
++    FrMemo *e = &fr_memo[h];
++    if (!(e->F == F && e->m == m && e->g384 == g384)) {
++        e->F = NULL;
++        e->best = g384 ? fr_canon384(F, m, e->LT) : fr_canon48(F, m, e->LT);
++        e->m = m; e->g384 = g384; e->F = F;
++    }
++    *lrep = e->LT[last];
++    return e->best;
++}
++/* slots of a stored row and the rid of its slot j: the parity slots (f, t, reachable g), or for an all-states g every
++ * level-k rid ascending (Q-1131 ALLSTATES_G) */
++static inline int fr_ns(const FoldCat *F, int kind, int k, int w) { return (kind == 1 && F->gall) ? F->nb[k] : F->npar[k][w]; }
++static inline uint32_t fr_rid(const FoldCat *F, int kind, int k, int w, int j) { return (kind == 1 && F->gall) ? (uint32_t)F->blist[k][j] : F->srid[k][w][j]; }
++static inline uint64_t fr_rowbytes(const FoldCat *F, int kind, int k, int w) {
++    return 8 + (uint64_t)fr_ns(F, kind, k, w) * (kind == 2 ? 28u : 24u);
++}
++static int fr_cmp_str(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
++
++/* ---------- universe (FOLDED_UNIVERSE.txt or a store manifest: n=, pl=, b0=) ---------- */
++static int fr_read_universe_file(FoldCat *F, const char *p) {
++    FILE *f = fopen(p, "r");
++    if (!f) { fprintf(stderr, "ERROR: [kc-fold] no %s\n", p); return -1; }
++    char line[1024]; int haven = 0, havep = 0, haveb = 0;
++    while (fgets(line, sizeof line, f)) {
++        if (sscanf(line, "n=%d", &F->n) == 1) haven = 1;
++        else if (!strncmp(line, "pl=", 3)) { int c = 0; for (char *t = strtok(line + 3, ",\n"); t && c < 32; t = strtok(NULL, ",\n")) F->pl[c++] = atoi(t); havep = c; }
++        else if (sscanf(line, "b0=%d,%d,%d,%d,%d", &F->b0[0], &F->b0[1], &F->b0[2], &F->b0[3], &F->b0[4]) == 5) haveb = 1;
++    }
++    fclose(f);
++    if (!haven || havep != F->n || !haveb || F->n < 1 || F->n > 31) { fprintf(stderr, "ERROR: [kc-fold] %s unusable\n", p); return -1; }
++    return 0;
++}
++static int fr_read_universe(FoldCat *F) {
++    char p[4400]; snprintf(p, sizeof p, "%s/FOLDED_UNIVERSE.txt", F->root);
++    return fr_read_universe_file(F, p);
++}
++static int fr_parse_universe(FoldCat *F, const char *pls, const char *b0s) {
++    F->n = 0; for (const char *s = pls; *s;) { if (F->n >= 31) return -1; char *e; F->pl[F->n++] = (int)strtol(s, &e, 10); if (e == s) return -1; s = e; if (*s == ',') s++; }
++    const char *s = b0s; for (int c = 0; c < 5; c++) { char *e; F->b0[c] = (int)strtol(s, &e, 10); if (e == s) return -1; s = e; if (*s == ',') s++; }
++    if (*s) return -1;   /* r5 (e): nothing may follow the five budgets */
++    return 0;
++}
++static void fr_mkdirs(const char *d) {   /* mkdir -p */
++    char p[4400]; snprintf(p, sizeof p, "%s", d);
++    for (char *q = p + 1; *q; q++) if (*q == '/') { *q = 0; mkdir(p, 0755); *q = '/'; }
++    mkdir(p, 0755);
++}
++static const char *fr_pfx(int kind) { return kind == 0 ? "f1c5" : kind == 1 ? "g" : "t"; }
++/* the store directory's ladder manifest (kc_ooc_open_ext reads it; same format as a 15 TB ladder's) */
++static int fr_write_store_manifest(const FoldCat *F, const char *dir, int kind) {
++    char p[4400], pt[4500]; snprintf(p, sizeof p, "%s/%s_manifest.txt", dir, fr_pfx(kind)); snprintf(pt, sizeof pt, "%s.tmp", p);
++    f1_binom_init(); f1_build_group();
++    F1Ctx c; f1_ctx_init(&c, F->n, (int *)F->pl, FR_START);
++    FILE *mf = fopen(pt, "w"); if (!mf) return -1;
++    fprintf(mf, "%s_manifest_v1\nn=%d\nstart_exit=%d\npl=", fr_pfx(kind), F->n, FR_START);
++    for (int i = 0; i < F->n; i++) fprintf(mf, "%s%d", i ? "," : "", F->pl[i]);
++    fprintf(mf, "\npl_hash=%016llx\nb0=%d,%d,%d,%d,%d\nlast_complete_k=%d\nfolded_format=FOLDV2 (Q-1131 G4b)\n", (unsigned long long)f1_pl_hash(&c),
++            F->b0[0], F->b0[1], F->b0[2], F->b0[3], F->b0[4], kind == 0 ? F->n : 0);
++    if (fclose(mf)) return -1;
++    return rename(pt, p);
++}
++
++/* ---------- the folded v2 store: the engine's kc-ooc reader over folded layer files ---------- */
++static const char *fr_kind_dir(int kind) { return kind == 0 ? "f" : kind == 1 ? "g" : "t"; }
++/* open the store directory DIR of kind (all layers, or layer only_k) with the engine's kc_ooc_open_ext; the folded
++ * magic is accepted only inside this call (fr_mu held by every caller that can race) */
++/* Its stderr is captured: on success the only text is the engine's one-time "[f1] group self-checks" lines, which are
++ * held back (fr_group_msg) and printed where an unfolded run prints them -- when a KC view opens (kc_fold_open) -- so
++ * a command that opens no KC (a layer-stream tool) prints exactly what it prints on a 15 TB ladder. On failure the
++ * captured text is printed at once. */
++static char *fr_group_msg = NULL;
++/* FIXES_ADVERSARIAL finding 6 (2026-11-16): the engine's open reports a damaged file through F1_CHECK, which exits
++ * (status 71) INSIDE the captured call, so the message used to stay in the capture file and the process died silent.
++ * While the capture is active an atexit handler now restores fd 2, replays the captured text and names the store. */
++static int fr_cap_saved = -1; static FILE *fr_cap_tf = NULL; static const char *fr_cap_dir = NULL; static int fr_cap_reg = 0;
++static void fr_cap_atexit(void) {
++    if (fr_cap_saved < 0 || !fr_cap_tf) return;
++    fflush(stderr); dup2(fr_cap_saved, 2); close(fr_cap_saved); fr_cap_saved = -1;
++    long z = ftell(fr_cap_tf); if (z > 0) { char b[4096]; size_t r; rewind(fr_cap_tf); while ((r = fread(b, 1, sizeof b, fr_cap_tf)) > 0) fwrite(b, 1, r, stderr); }
++    fprintf(stderr, "ERROR: [kc-fold] the folded store %s failed its open checks (message above, if the engine gave one); the process exits\n",
++            fr_cap_dir ? fr_cap_dir : "?");
++    fflush(stderr);
++}
++/* the g domain of the layer files in a g store directory, from their magic: 1 all-states (F1FDGAL2), 0 reachable
++ * (F1FDGLY2), -1 none readable. only_k >= 0: that layer's file; else the first existing g_layer_KK.bin. The engine's
++ * open then requires every layer to carry the magic this names (a mixed store fails to open). */
++static int fr_peek_gall(const char *dir, int only_k) {
++    for (int k = only_k >= 0 ? only_k : 0; k <= (only_k >= 0 ? only_k : FR_MAXK - 1); k++) {
++        char p[4400]; snprintf(p, sizeof p, "%s/g_layer_%02d.bin", dir, k);
++        int fd = open(p, O_RDONLY); if (fd < 0) continue;
++        char m[8]; const ssize_t r = pread(fd, m, 8, 0); close(fd);
++        if (r != 8) return -1;
++        if (!memcmp(m, "F1FDGAL2", 8)) return 1;
++        if (!memcmp(m, "F1FDGLY2", 8)) return 0;
++        return -1;
++    }
++    return -1;
++}
++static KC *fr_store_open(const char *dir, int kind, int only_k, int gall) {
++    KC *kc = (KC *)calloc(1, sizeof(KC));
++    F1_CHECK(kc != NULL, "[kc-fold] alloc");
++    fflush(stderr); int saved = dup(2); FILE *tf = tmpfile();
++    if (saved >= 0 && tf) { dup2(fileno(tf), 2); fr_cap_saved = saved; fr_cap_tf = tf; fr_cap_dir = dir; if (!fr_cap_reg) { atexit(fr_cap_atexit); fr_cap_reg = 1; } }
++    fr_accept_folded = 1; fr_accept_gall = kind == 1 && gall;
++    int rc = kc_ooc_open_ext(kc, dir, fr_pfx(kind), kind, 8, only_k);
++    fr_accept_folded = 0; fr_accept_gall = 0;
++    fflush(stderr);
++    if (saved >= 0 && tf) {
++        fr_cap_saved = -1; fr_cap_tf = NULL; fr_cap_dir = NULL;
++        dup2(saved, 2); close(saved);
++        long z = ftell(tf); if (z < 0) z = 0;
++        char *buf = (char *)calloc(1, (size_t)z + 1); rewind(tf);
++        if (buf && z) { size_t got = fread(buf, 1, (size_t)z, tf); buf[got] = 0; }
++        fclose(tf);
++        if (buf && buf[0]) {
++            if (rc != 0) fputs(buf, stderr);
++            else { size_t a = fr_group_msg ? strlen(fr_group_msg) : 0; fr_group_msg = (char *)realloc(fr_group_msg, a + strlen(buf) + 1); F1_CHECK(fr_group_msg != NULL, "alloc"); strcpy(fr_group_msg + a, buf); }
++        }
++        free(buf);
++    }
++    if (rc != 0) { free(kc); return NULL; }
++    return kc;
++}
++/* per-thread cache clones of the store readers (the engine's cache is single-threaded by design) */
++typedef struct { const FoldCat *F; KcOoc *o[3]; } FrTls;
++static pthread_key_t fr_tls_key; static pthread_once_t fr_tls_once = PTHREAD_ONCE_INIT;
++static void fr_tls_free(void *p) { FrTls *t = (FrTls *)p; for (int i = 0; i < 3; i++) if (t->o[i]) kc_ooc_free_clone(t->o[i]); free(t); }
++static void fr_tls_init(void) { pthread_key_create(&fr_tls_key, fr_tls_free); }
++static int fr_store_mb(void) { const char *e = getenv("SOLVE_KC_FOLD_CACHE_MB"); int v = (e && *e) ? atoi(e) : 0; return v > 0 ? v : 256; }
++static KcOoc *fr_store(const FoldCat *F, int kind) {
++    pthread_once(&fr_tls_once, fr_tls_init);
++    FrTls *t = (FrTls *)pthread_getspecific(fr_tls_key);
++    if (!t) { t = (FrTls *)calloc(1, sizeof(FrTls)); F1_CHECK(t != NULL, "[kc-fold] tls alloc"); pthread_setspecific(fr_tls_key, t); }
++    if (t->F != F) { for (int i = 0; i < 3; i++) if (t->o[i]) { kc_ooc_free_clone(t->o[i]); t->o[i] = NULL; } t->F = F; }
++    if (!t->o[kind]) t->o[kind] = kc_ooc_clone_cache(F->skc[kind]->ooc, fr_store_mb());
++    return t->o[kind];
++}
++/* entry index of key in canonical mask C of stored layer k, -1 if absent: kc_ooc_flookup's search, verbatim in
++ * meaning (mask bsearch over the in-RAM index, then key bsearch through the block cache) */
++static int64_t fr_find(KcOoc *o, int k, uint32_t C, uint32_t key) {
++    KcOocLayer *L = &o->L[k];
++    int64_t mi = f1_bsearch_u32(L->masks, L->nm, C);
++    if (mi < 0) return -1;
++    uint64_t lo = L->off[mi], hi = L->off[mi + 1];
++    while (lo < hi) { uint64_t mid = (lo + hi) >> 1; if (kc_ooc_key_at(o, k, mid) < key) lo = mid + 1; else hi = mid; }
++    if (lo < L->off[mi + 1] && kc_ooc_key_at(o, k, lo) == key) return (int64_t)lo;
++    return -1;
++}
++
++/* ---------- t marks sidecar: <dir>/t_marks_NN.bin = hdr("F1FDTMK2") | midx[nblk+1] | blocks (u32 per entry) ---------- */
++typedef struct { int fd; uint64_t ne, nblk, base, *midx; int64_t cb; uint32_t *buf; uint8_t *cbuf; char path[4200]; } FrMarks;
++static int fr_marks_open(FrMarks *M, const char *dir, int k, const F1C5LayerHdr *lh) {
++    memset(M, 0, sizeof *M); M->cb = -1;
++    snprintf(M->path, sizeof M->path, "%s/t_marks_%02d.bin", dir, k);
++    M->fd = open(M->path, O_RDONLY);
++    if (M->fd < 0) { fprintf(stderr, "ERROR: [kc-fold] missing %s\n", M->path); return -1; }
++    F1C5LayerHdr h;
++    if (pread(M->fd, &h, sizeof h, 0) != (ssize_t)sizeof h || memcmp(h.magic, "F1FDTMK2", 8) || h.version != 2 || h.k != (uint32_t)k ||
++        h.n != lh->n || h.pl_hash != lh->pl_hash || h.n_masks != lh->n_masks || h.n_entries != lh->n_entries || h.pad != F1C5_OOC_BLK) {
++        fprintf(stderr, "ERROR: [kc-fold] %s: header does not match its t layer\n", M->path); return -1; }
++    M->ne = h.n_entries; M->nblk = (M->ne + F1C5_OOC_BLK - 1) / F1C5_OOC_BLK;
++    M->midx = (uint64_t *)malloc(8 * (M->nblk + 1)); M->buf = (uint32_t *)malloc(4ull * F1C5_OOC_BLK);
++    M->cbuf = (uint8_t *)malloc(compressBound(4ull * F1C5_OOC_BLK));
++    F1_CHECK(M->midx && M->buf && M->cbuf, "[kc-fold] marks alloc");
++    if (pread(M->fd, M->midx, 8 * (M->nblk + 1), sizeof h) != (ssize_t)(8 * (M->nblk + 1))) { fprintf(stderr, "ERROR: [kc-fold] %s: short index\n", M->path); return -1; }
++    M->base = sizeof h + 8 * (M->nblk + 1);
++    const uint64_t maxblk = compressBound(4ull * F1C5_OOC_BLK);
++    int ok = M->midx[0] == 0;
++    for (uint64_t b = 0; b < M->nblk && ok; b++) ok = M->midx[b + 1] >= M->midx[b] && M->midx[b + 1] - M->midx[b] <= maxblk;
++    struct stat st; ok = ok && fstat(M->fd, &st) == 0 && (uint64_t)st.st_size == M->base + M->midx[M->nblk];
++    if (!ok) { fprintf(stderr, "ERROR: [kc-fold] %s: block index or size corrupt\n", M->path); return -1; }
++    return 0;
++}
++static uint32_t fr_mark_at(FrMarks *M, uint64_t e) {
++    F1_CHECK(e < M->ne, "[kc-fold] mark %llu past the end", (unsigned long long)e);
++    const int64_t b = (int64_t)(e / F1C5_OOC_BLK);
++    if (b != M->cb) {
++        uint64_t e0 = (uint64_t)b * F1C5_OOC_BLK, e1 = e0 + F1C5_OOC_BLK; if (e1 > M->ne) e1 = M->ne;
++        const uint64_t cl = M->midx[b + 1] - M->midx[b];
++        F1_CHECK(pread(M->fd, M->cbuf, cl, (off_t)(M->base + M->midx[b])) == (ssize_t)cl, "[kc-fold] %s: short read", M->path);
++        f1c5_inflate_block(M->cbuf, cl, (Bytef *)M->buf, 4ull * (e1 - e0));
++        M->cb = b;
++    }
++    return M->buf[e % F1C5_OOC_BLK];
++}
++static void fr_marks_close(FrMarks *M) { if (M->fd >= 0) close(M->fd); free(M->midx); free(M->buf); free(M->cbuf); M->fd = -1; }
++
++static void fr_free_cat(FoldCat *F) {   /* only on a failed open */
++    for (int i = 0; i < 3; i++) if (F->skc[i]) { kc_ooc_free(F->skc[i]->ooc); free(F->skc[i]); }
++    free(F);
++}
++/* ---------- FIXES_ADVERSARIAL finding 5 (2026-11-16): the pre-query verification is enforced ----------
++ * `solve --kc-fold-index ROOT --manifest FOLDED_MANIFEST.tsv` writes, per layer that rebuilt to its manifest identity,
++ * reader_index/verified/<layer>.rec (identity sha256, rows, bytes, and the size / mtime_ns / inode of every stored file
++ * of the layer and of its reader index file, whose sha256 is recorded too), and, once all 3(n+1) records exist and every
++ * listed file is unchanged, reader_index/VERIFIED (the records + the manifest's sha256). Every folded view refuses to
++ * open unless VERIFIED exists and every file it lists is unchanged (SOLVE_KC_FOLD_UNVERIFIED=1 overrides, loudly). An
++ * index run without --manifest, or a failed one, leaves no VERIFIED. */
++static int fr_stat_sig(const char *p, char *out, size_t z) {
++    struct stat st; if (stat(p, &st)) return -1;
++    snprintf(out, z, "size=%lld mtime_ns=%lld inode=%llu", (long long)st.st_size, (long long)st.st_mtim.tv_sec * 1000000000LL + (long long)st.st_mtim.tv_nsec, (unsigned long long)st.st_ino);
++    return 0;
++}
++static int fr_file_sha(const char *p, char hex[65]) {
++    int fd = open(p, O_RDONLY); if (fd < 0) return -1;
++    FrSha h; fr_sha_init(&h); uint8_t *b = (uint8_t *)malloc(1u << 22); ssize_t r;
++    F1_CHECK(b != NULL, "alloc");
++    while ((r = read(fd, b, 1u << 22)) > 0) fr_sha_upd(&h, b, (size_t)r);
++    free(b); close(fd); if (r < 0) return -1; fr_sha_hex(&h, hex); return 0;
++}
++/* the files a layer's record lists, in record order (r3: shared by fr_write_rec and the assembly check, Codex F3) */
++static int fr_rec_rels(int kind, int k, int gall, char rel[5][64]) {
++    const char *pf = fr_pfx(kind), *kd = fr_kind_dir(kind); int nr = 0;
++    snprintf(rel[nr++], 64, "%s/%s_layer_%02d.bin", kd, pf, k);
++    snprintf(rel[nr++], 64, "%s/%s_erows_%02d.bin", kd, pf, k);
++    if (kind == 2) snprintf(rel[nr++], 64, "t/t_marks_%02d.bin", k);
++    if (kind == 0) snprintf(rel[nr++], 64, "reader_index/f%02d.vix", k);
++    if (kind == 1 && gall) snprintf(rel[nr++], 64, "reader_index/g%02d.vix", k);
++    return nr;
++}
++static int fr_write_rec(const char *root, int kind, int k, const char *sha, uint64_t rows, uint64_t bytes, int gall) {
++    char d[4400], p[4500], pt[4600], f[4400], sig[128];
++    snprintf(d, sizeof d, "%s/reader_index/verified", root); mkdir(d, 0755);
++    snprintf(p, sizeof p, "%s/%c%02d.rec", d, "fgt"[kind], k); snprintf(pt, sizeof pt, "%s.tmp.%d", p, (int)getpid());
++    FILE *o = fopen(pt, "w"); if (!o) return -1;
++    fprintf(o, "layer %c%02d identity_sha256=%s rows=%llu bytes=%llu\n", "fgt"[kind], k, sha, (unsigned long long)rows, (unsigned long long)bytes);
++    char rel[5][64]; const int nr = fr_rec_rels(kind, k, gall, rel);
++    for (int i = 0; i < nr; i++) {
++        snprintf(f, sizeof f, "%s/%s", root, rel[i]);
++        if (fr_stat_sig(f, sig, sizeof sig)) { fclose(o); unlink(pt); return -1; }
++        if (!strncmp(rel[i], "reader_index/", 13)) { char h[65]; if (fr_file_sha(f, h)) { fclose(o); unlink(pt); return -1; } fprintf(o, "file %s %s sha256=%s\n", rel[i], sig, h); }
++        else fprintf(o, "file %s %s\n", rel[i], sig);
++    }
++    /* r4c (Codex A1 H5): a write error anywhere in the record (the stream's error flag) or at close publishes nothing */
++    const int werr = ferror(o) != 0;
++    if (fclose(o) || werr || rename(pt, p)) { unlink(pt); return -1; }
++    return 0;
++}
++/* every "file REL SIG..." line of text T must still match the file on disk: 0, or -1 with *bad = the first differing REL */
++static int fr_check_sigs(const char *root, const char *T, char *bad, size_t bz) {
++    const char *q = T;
++    while ((q = strstr(q, "\nfile ")) != NULL) {
++        q += 6; char rel[512], want[128], got[128], f[4700]; long long a, b; unsigned long long c;
++        if (sscanf(q, "%511s size=%lld mtime_ns=%lld inode=%llu", rel, &a, &b, &c) != 4) { snprintf(bad, bz, "(unparsable line)"); return -1; }
++        snprintf(want, sizeof want, "size=%lld mtime_ns=%lld inode=%llu", a, b, c); snprintf(f, sizeof f, "%s/%s", root, rel);
++        if (fr_stat_sig(f, got, sizeof got) || strcmp(want, got)) { snprintf(bad, bz, "%s", rel); return -1; }
++    }
++    return 0;
++}
++/* r4c (Codex A1 M10): a regular file only, a usable size (ftell checked, at most 64 MiB: records and VERIFIED are a few
++ * KB), and a complete read; anything else is NULL, as a missing file is */
++static char *fr_slurp(const char *p) {
++    FILE *f = fopen(p, "rb"); if (!f) return NULL;
++    struct stat st; if (fstat(fileno(f), &st) || !S_ISREG(st.st_mode)) { fclose(f); return NULL; }
++    if (fseek(f, 0, SEEK_END)) { fclose(f); return NULL; }
++    const long z = ftell(f); if (z < 0 || z > (64L << 20) || fseek(f, 0, SEEK_SET)) { fclose(f); return NULL; }
++    char *b = (char *)malloc((size_t)z + 2); if (!b) { fclose(f); return NULL; }
++    b[0] = '\n'; const size_t r = fread(b + 1, 1, (size_t)z, f); b[r + 1] = 0;   /* leading newline: line matching */
++    if (r != (size_t)z || ferror(f)) { free(b); fclose(f); return NULL; }
++    fclose(f); return b;
++}
++static int fr_manifest_lookup(const char *mf, const char *layer, char sha[80], uint64_t *bytes);
++/* r3 (Codex F3, Fable ruling 2026-12-01): record text R (leading newline, as fr_slurp gives it) is bound to manifest MAN:
++ * exactly one layer line, first, naming this layer, whose identity sha256 and byte count equal MAN's row; then exactly the
++ * file lines fr_write_rec writes for this layer (so an empty or foreign record is refused). 0, or -1 with *why */
++static int fr_rec_bound(const char *root, const char *R, int kind, int k, int gall, const char *man, char *why, size_t wz) {
++    char nm[16], gn[16], gs[80], ms[80], rel[5][64], want[600]; unsigned long long rows, bytes; uint64_t mb = 0;
++    snprintf(nm, sizeof nm, "%c%02d", "fgt"[kind], k);
++    if (sscanf(R + 1, "layer %15s identity_sha256=%79s rows=%llu bytes=%llu", gn, gs, &rows, &bytes) != 4 || strcmp(gn, nm)) {
++        snprintf(why, wz, "%s.rec does not start with the layer line of %s", nm, nm); return -1; }
++    if (strstr(R + 1, "\nlayer ")) { snprintf(why, wz, "%s.rec holds more than one layer line", nm); return -1; }
++    if (fr_manifest_lookup(man, nm, ms, &mb)) { snprintf(why, wz, "%s: no row in the manifest", nm); return -1; }
++    if (strcmp(ms, gs) || mb != (uint64_t)bytes) { snprintf(why, wz, "%s.rec identity %s bytes %llu != manifest %s %llu", nm, gs, bytes, ms, (unsigned long long)mb); return -1; }
++    const int nr = fr_rec_rels(kind, k, gall, rel); int lines = 0;
++    for (const char *q = R + 1; *q; q++) lines += *q == '\n';
++    if (lines != 1 + nr || R[strlen(R) - 1] != '\n') { snprintf(why, wz, "%s.rec has %d lines, not the layer line + %d file lines", nm, lines, nr); return -1; }
++    for (int i = 0; i < nr; i++) { snprintf(want, sizeof want, "\nfile %s size=", rel[i]);
++        if (!strstr(R, want)) { snprintf(why, wz, "%s.rec does not list %s", nm, rel[i]); return -1; } }
++    /* r4c (Codex A1 H1): each reader_index file (.vix) the record lists must carry a 64-hex sha256= ending its line, and
++     * the file on disk must hash to it now, so a reused record cannot certify a .vix changed under the same metadata */
++    for (int i = 0; i < nr; i++) {
++        if (strncmp(rel[i], "reader_index/", 13)) continue;
++        snprintf(want, sizeof want, "\nfile %s size=", rel[i]);
++        const char *L = strstr(R, want), *E = strchr(L + 1, '\n'), *h = NULL;
++        for (const char *s = L + 1; (s = strstr(s, " sha256=")) != NULL && s < E; s += 8) h = s + 8;   /* the line's last sha256= */
++        char hex[65], f[4700]; int okh = h && E - h == 64;
++        for (int j = 0; okh && j < 64; j++) okh = (h[j] >= '0' && h[j] <= '9') || (h[j] >= 'a' && h[j] <= 'f');
++        if (!okh) { snprintf(why, wz, "%s.rec: the line of %s has no 64-hex sha256= at its end", nm, rel[i]); return -1; }
++        snprintf(f, sizeof f, "%s/%s", root, rel[i]);
++        if (fr_file_sha(f, hex)) { snprintf(why, wz, "%s.rec: cannot read %s to hash it", nm, rel[i]); return -1; }
++        if (strncmp(hex, h, 64)) { snprintf(why, wz, "%s.rec: %s sha256 %s != recorded %.64s", nm, rel[i], hex, h); return -1; }
++    }
++    return 0;
++}
++/* assemble VERIFIED when every layer has its record and nothing changed since; returns 1 written, 0 not yet (a record is
++ * missing and MISS_IS_PENDING is set: an index-only run), -1 failed (r3, Codex F11: message on stderr; a missing record in
++ * a full run, a read, write or signature failure, or a record not bound to MAN, is a failure, never "pending") */
++static int fr_assemble_verified(const char *root, int n, const char *man, int gall, int miss_is_pending) {
++    char p[4500], pt[4600], ms[65], bad[600], why[5200];
++    #define FR_ASM_FAIL_(...) do { snprintf(why, sizeof why, __VA_ARGS__); fclose(o); unlink(pt); \
++        fprintf(stderr, "ERROR: [kc-fold] VERIFIED not assembled: %s\n", why); return -1; } while (0)
++    if (fr_file_sha(man, ms)) { fprintf(stderr, "ERROR: [kc-fold] VERIFIED not assembled: cannot read the manifest %s\n", man); return -1; }
++    snprintf(pt, sizeof pt, "%s/reader_index/VERIFIED.tmp.%d", root, (int)getpid());
++    FILE *o = fopen(pt, "w"); if (!o) { fprintf(stderr, "ERROR: [kc-fold] VERIFIED not assembled: cannot create %s\n", pt); return -1; }
++    fprintf(o, "FOLDED_VERIFIED v1\nmanifest_sha256=%s\nn=%d\nlayers=%d\n", ms, n, 3 * (n + 1));
++    for (int kind = 0; kind < 3; kind++) for (int k = 0; k <= n; k++) {
++        snprintf(p, sizeof p, "%s/reader_index/verified/%c%02d.rec", root, "fgt"[kind], k);
++        struct stat st;
++        if (stat(p, &st) && errno == ENOENT) {
++            if (miss_is_pending) { fclose(o); unlink(pt); return 0; }
++            FR_ASM_FAIL_("%c%02d.rec is missing after a full index run", "fgt"[kind], k);
++        }
++        char *r = fr_slurp(p); if (!r) FR_ASM_FAIL_("cannot read %s", p);
++        if (fr_check_sigs(root, r, bad, sizeof bad)) { free(r); FR_ASM_FAIL_("%s changed after its record %c%02d.rec (size, mtime or inode)", bad, "fgt"[kind], k); }
++        if (fr_rec_bound(root, r, kind, k, gall, man, bad, sizeof bad)) { free(r); FR_ASM_FAIL_("%s", bad); }
++        fputs(r + 1, o); free(r);
++    }
++    fprintf(o, "END\n");
++    snprintf(p, sizeof p, "%s/reader_index/VERIFIED", root);
++    /* r4c (Codex A1 H5): an earlier failed fprintf/fputs leaves the stream's error flag set even if fclose succeeds */
++    const int werr = ferror(o) != 0;
++    if (fclose(o) || werr || rename(pt, p)) { unlink(pt); fprintf(stderr, "ERROR: [kc-fold] VERIFIED not assembled: cannot write %s\n", p); return -1; }
++    return 1;
++    #undef FR_ASM_FAIL_
++}
++static int fr_verified_ok(const FoldCat *F) {
++    char p[4500], bad[600]; snprintf(p, sizeof p, "%s/reader_index/VERIFIED", F->root);
++    const char *ov = getenv("SOLVE_KC_FOLD_UNVERIFIED"); const int override = ov && !strcmp(ov, "1");
++    char *T = fr_slurp(p); int ok = 0; char why[700] = "reader_index/VERIFIED is missing (run solve --kc-fold-index ROOT --manifest FOLDED_MANIFEST.tsv)";
++    if (T) {
++        char hdr[64]; int nn = -1, nl = -1;
++        const char *a = strstr(T, "\nn="), *b = strstr(T, "\nlayers=");
++        if (sscanf(T + 1, "%63s", hdr) == 1 && !strcmp(hdr, "FOLDED_VERIFIED") && a && b && sscanf(a + 3, "%d", &nn) == 1 && sscanf(b + 8, "%d", &nl) == 1
++            && nn == F->n && nl == 3 * (F->n + 1) && strstr(T, "\nEND\n")) {
++            if (fr_check_sigs(F->root, T, bad, sizeof bad) == 0) ok = 1;
++            else snprintf(why, sizeof why, "%s changed after the verification (size, mtime or inode)", bad);
++        } else snprintf(why, sizeof why, "reader_index/VERIFIED is malformed or for another universe");
++        free(T);
++    }
++    if (ok) return 1;
++    if (override) { fprintf(stderr, "WARNING: [kc-fold] UNVERIFIED CATALOG %s: %s; SOLVE_KC_FOLD_UNVERIFIED=1 lets it open anyway\n", F->root, why); return 1; }
++    fprintf(stderr, "ERROR: [kc-fold] the folded catalog %s is not verified: %s\n", F->root, why);
++    return 0;
++}
++static pthread_mutex_t fr_mu = PTHREAD_MUTEX_INITIALIZER;
++static FoldCat *fr_cats = NULL;
++static int fr_load_vix(FoldCat *F, int k, int g);
++/* open (once per process) the catalog at root; with_index=0 only for the index builder */
++static FoldCat *fr_open_cat(const char *root, int with_index) {
++    pthread_mutex_lock(&fr_mu);
++    for (FoldCat *c = fr_cats; c; c = c->next) if (!strcmp(c->root, root) && c->indexed >= with_index) { pthread_mutex_unlock(&fr_mu); return c; }
++    FoldCat *F = (FoldCat *)calloc(1, sizeof(FoldCat));
++    F1_CHECK(F != NULL, "[kc-fold] alloc");
++    snprintf(F->root, sizeof F->root, "%s", root);
++    int rc = fr_read_universe(F);
++    if (rc == 0) {
++        fr_build(F);
++        { char gd[4400]; snprintf(gd, sizeof gd, "%s/g", root); F->gall = fr_peek_gall(gd, -1);
++          if (F->gall < 0) { fprintf(stderr, "ERROR: [kc-fold] %s: no readable g layer (magic F1FDGAL2 or F1FDGLY2)\n", gd); rc = -1; } }
++        for (int kind = 0; kind < 3 && rc == 0; kind++) {
++            char d[4400]; snprintf(d, sizeof d, "%s/%s", root, fr_kind_dir(kind));
++            F->skc[kind] = fr_store_open(d, kind, -1, F->gall);
++            if (!F->skc[kind]) { rc = -1; break; }
++            F1_CHECK(F->skc[kind]->n == F->n, "[kc-fold] %s: store n differs from FOLDED_UNIVERSE.txt", d);
++            for (int c = 0; c < 5; c++) F1_CHECK((int)F->skc[kind]->B.b0[c] == F->b0[c], "[kc-fold] %s: store budget differs", d);
++            { F1Ctx rc_; f1_ctx_init(&rc_, F->n, (int *)F->pl, FR_START);   /* r5 (d): the root's pair list is the stores' pair list */
++              F1_CHECK(f1_pl_hash(&rc_) == f1_pl_hash(&F->skc[kind]->c), "[kc-fold] %s: store pair list differs from FOLDED_UNIVERSE.txt", d); }
++        }
++        for (int k = 0; k <= F->n && rc == 0 && with_index; k++) rc = fr_load_vix(F, k, 0);
++        for (int k = 0; k <= F->n && rc == 0 && with_index && F->gall; k++) rc = fr_load_vix(F, k, 1);   /* the virtual g index */
++        if (rc == 0 && with_index && !fr_verified_ok(F)) rc = -1;   /* finding 5 */
++    }
++    if (rc != 0) { pthread_mutex_unlock(&fr_mu); fr_free_cat(F); return NULL; }
++    F->indexed = with_index;
++    F->next = fr_cats; fr_cats = F;
++    pthread_mutex_unlock(&fr_mu);
++    return F;
++}
++
++/* ---------- point lookups ---------- */
++static inline int fr_iszero(const F1U192 *v) { return !(v->l0 | v->l1 | v->l2); }
++/* slot of rid in a parity-w row of layer k, -1 if rid is not a level-k budget vector of that parity */
++static inline int fr_slot(const FoldCat *F, int k, uint32_t rid, int w, int *wrong_parity) {
++    *wrong_parity = 0;
++    if (rid >= (uint32_t)F->RR) return -1;
++    int b = F->bpos[k][rid];
++    if (b < 0) return -1;
++    if (F->bodd[k][b] != w) { *wrong_parity = 1; return -1; }
++    return F->ppos[k][b];
++}
++static inline int fr_in_domain(const FoldCat *F, int k, uint32_t m, int last) {
++    if (last < 0 || last > 63 || __builtin_popcount(m) != k || (m & ~F->FULL)) return 0;
++    return (int)((fr_lasts_of(F, m) >> last) & 1);
++}
++static F1U192 fr_lookup_f(const FoldCat *F, int k, uint32_t m, int last, uint32_t rid) {
++    F1U192 z = {0, 0, 0};
++    if (k < 0 || k > F->n || !fr_in_domain(F, k, m, last)) return z;
++    int wp, w = fr_rowpar(F, m, last), j = fr_slot(F, k, rid, w, &wp);
++    if (j < 0) return z;                 /* not a level-k rid, or a parity-infeasible one: f = 0 there (no prefix) */
++    int lr; const uint32_t C = fr_canon_memo(F, 0, m, last, &lr);
++    KcOoc *o = fr_store(F, 0);
++    const int64_t e = fr_find(o, k, C, ((uint32_t)lr << 16) | rid);
++    return e < 0 ? z : kc_ooc_val_at(o, k, (uint64_t)e);   /* row not stored: every slot 0 */
++}
++static F1U192 fr_lookup_g(const FoldCat *F, int k, uint32_t m, int last, uint32_t rid) {
++    F1U192 z = {0, 0, 0};
++    if (k < 0 || k > F->n || !fr_in_domain(F, k, m, last)) return z;   /* not stored in the 15 TB g either */
++    if (F->gall) {   /* all-states g: every level-k rid of every in-domain state is stored (the 15 TB g domain) */
++        if (rid >= (uint32_t)F->RR || F->bpos[k][rid] < 0) return z;
++        int lr; const uint32_t C = fr_canon_memo(F, 1, m, last, &lr);
++        KcOoc *o = fr_store(F, 1);
++        const int64_t e = fr_find(o, k, C, ((uint32_t)lr << 16) | rid);
++        F1_CHECK(e >= 0, "[kc-fold] g row (0x%x,%d) of layer %d missing (catalog defect)", C, lr, k);
++        return kc_ooc_val_at(o, k, (uint64_t)e);
++    }
++    int wp, w = fr_rowpar(F, m, last), j = fr_slot(F, k, rid, w, &wp);
++    F1_CHECK(!wp, "[kc-fold] NOT ANSWERABLE BY DESIGN: g at k=%d mask=0x%x last=%d rid=%u is a state no prefix from the "
++             "anchor reaches (budget parity); the folded catalog does not store g there", k, m, last, rid);
++    if (j < 0) return z;
++    int lr; const uint32_t C = fr_canon_memo(F, 1, m, last, &lr);
++    KcOoc *o = fr_store(F, 1);
++    const int64_t e = fr_find(o, k, C, ((uint32_t)lr << 16) | rid);
++    F1_CHECK(e >= 0, "[kc-fold] g row (0x%x,%d) of layer %d missing (catalog defect)", C, lr, k);
++    return kc_ooc_val_at(o, k, (uint64_t)e);
++}
++static F1U192 fr_lookup_t(const FoldCat *F, int k, uint32_t m, int last, uint32_t rid) {
++    F1U192 z = {0, 0, 0};
++    F1U192 fv = fr_lookup_f(F, k, m, last, rid);
++    if (fr_iszero(&fv)) return z;        /* the 15 TB t layer is the f geometry: no f entry, no t entry */
++    int lr; const uint32_t C = fr_canon_memo(F, 1, m, last, &lr);
++    KcOoc *o = fr_store(F, 2);
++    const int64_t e = fr_find(o, k, C, ((uint32_t)lr << 16) | rid);
++    F1U192 v = e < 0 ? z : kc_ooc_val_at(o, k, (uint64_t)e);
++    /* the builder stores t on marked slots only, and a slot is marked iff some f > 0 state of its class has it */
++    F1_CHECK(e >= 0 && !fr_iszero(&v), "[kc-fold] t missing or zero at an f>0 state (k=%d mask=0x%x last=%d rid=%u; catalog defect)", k, m, last, rid);
++    return v;
++}
++
++/* ---------- the virtual unfolded g layer of an ALL-STATES g catalog (Q-1131 ALLSTATES_G, FOLDED_FORMAT_SPEC 7.3) ----------
++ * masks = the f store's masks (every 48-canonical mask of popcount k, the 15 TB mask list); for each mask C ascending,
++ * each x in lasts_of(C) ascending: the stored all-states row of the 384-class (C3, LT3[x]) (it must exist: x is a
++ * genuine member), and for each level-k rid ascending with g != 0 one entry, key x << 16 | rid, value g. Entries
++ * [e0, e0+cnt) of 15 TB g layer k. With nnz (count mode, keys = vals = NULL) it instead returns in nnz[mi] the entry
++ * count of mask mi of [mi0, mi1) (the virtual g index, written once by --kc-fold-index). */
++static void fr_vfill_g(const FoldCat *F, int k, uint64_t e0, uint64_t cnt, uint32_t *keys, F1U192 *vals, uint64_t mi0, uint64_t mi1, uint64_t *nnz) {
++    KcOoc *fo = fr_store(F, 0), *go = fr_store(F, 1);
++    const KcOocLayer *FL = &fo->L[k];
++    const int nb = F->nb[k]; const int *bl = F->blist[k];
++    uint64_t mi, skip = 0, got = 0;
++    if (nnz) mi = mi0;
++    else {
++        const FrVLayer *V = &F->VG[k];
++        F1_CHECK(e0 + cnt <= V->vne, "[kc-fold] virtual g read past the end of layer %d", k);
++        if (!cnt) return;
++        uint64_t lo = 0, hi = V->vnm - 1;
++        while (lo < hi) { uint64_t mid = lo + (hi - lo + 1) / 2; if (V->voff[mid] <= e0) lo = mid; else hi = mid - 1; }
++        while (lo + 1 < V->vnm && V->voff[lo + 1] <= e0) lo++;
++        while (lo > 0 && V->voff[lo] > e0) lo--;
++        mi = lo; skip = e0 - V->voff[mi]; mi1 = V->vnm;
++    }
++    for (; mi < mi1 && (nnz || got < cnt); mi++) {
++        const uint32_t C = FL->masks[mi];
++        uint8_t LT3[64]; const uint32_t C3 = fr_canon384(F, C, LT3);
++        int64_t rs[64]; uint8_t have[64]; memset(have, 0, sizeof have); uint64_t c = 0;
++        for (uint64_t q = fr_lasts_of(F, C); q && (nnz || got < cnt); q &= q - 1) {
++            const int x = __builtin_ctzll(q), l3 = LT3[x];
++            if (!have[l3]) {
++                rs[l3] = fr_find(go, k, C3, ((uint32_t)l3 << 16) | (uint32_t)bl[0]); have[l3] = 1;
++                F1_CHECK(rs[l3] >= 0, "[kc-fold] g row (0x%x,%d) of layer %d missing at the 15 TB state (mask 0x%x, last %d) (catalog defect)", C3, l3, k, C, x);
++            }
++            for (int j = 0; j < nb && (nnz || got < cnt); j++) {
++                F1_CHECK(kc_ooc_key_at(go, k, (uint64_t)rs[l3] + j) == (((uint32_t)l3 << 16) | (uint32_t)bl[j]), "[kc-fold] g%02d row (0x%x,%d) is not dense (catalog defect)", k, C3, l3);
++                F1U192 v = kc_ooc_val_at(go, k, (uint64_t)rs[l3] + j);
++                if (fr_iszero(&v)) continue;
++                if (nnz) { c++; continue; }
++                if (skip) { skip--; continue; }
++                if (keys) keys[got] = ((uint32_t)x << 16) | (uint32_t)bl[j];
++                if (vals) vals[got] = v;
++                got++;
++            }
++        }
++        if (nnz) nnz[mi - mi0] = c;
++    }
++    F1_CHECK(nnz || got == cnt, "[kc-fold] virtual g index overrun (defect)");
++}
++/* ---------- the virtual unfolded f / t layer: entries [e0, e0+cnt) of 15 TB layer k ---------- */
++static void fr_vfill(const FoldCat *F, int kind, int k, uint64_t e0, uint64_t cnt, uint32_t *keys, F1U192 *vals) {
++    if (kind == 1) { fr_vfill_g(F, k, e0, cnt, keys, vals, 0, 0, NULL); return; }
++    const FrVLayer *V = &F->V[k];
++    KcOoc *fo = fr_store(F, 0), *to = kind == 2 ? fr_store(F, 2) : NULL;
++    const KcOocLayer *FL = &fo->L[k];
++    F1_CHECK(e0 + cnt <= V->vne, "[kc-fold] virtual read past the end of layer %d", k);
++    if (!cnt) return;
++    uint64_t lo = 0, hi = V->vnm - 1;
++    while (lo < hi) { uint64_t mid = lo + (hi - lo + 1) / 2; if (V->voff[mid] <= e0) lo = mid; else hi = mid - 1; }
++    while (lo + 1 < V->vnm && V->voff[lo + 1] <= e0) lo++;
++    while (lo > 0 && V->voff[lo] > e0) lo--;
++    uint64_t mi = lo, skip = e0 - V->voff[mi], got = 0;
++    while (got < cnt) {
++        F1_CHECK(mi < V->vnm, "[kc-fold] virtual index overrun (defect)");
++        const uint32_t C = FL->masks[mi];
++        uint8_t LT[64], LT3[64]; uint32_t C3 = 0;
++        fr_canon48(F, C, LT);
++        if (kind == 2) C3 = fr_canon384(F, C, LT3);
++        for (uint64_t q = fr_lasts_of(F, C); q && got < cnt; q &= q - 1) {
++            const int x = __builtin_ctzll(q), w = fr_rowpar(F, C, x), ns = F->npar[k][w];
++            if (!ns) continue;
++            const uint32_t *sr = F->srid[k][w];
++            const int64_t rs = fr_find(fo, k, C, ((uint32_t)LT[x] << 16) | sr[0]);
++            if (rs < 0) continue;                                          /* row absent: every slot 0 */
++            int64_t ts = -1;
++            for (int j = 0; j < ns && got < cnt; j++) {
++                F1_CHECK(kc_ooc_key_at(fo, k, (uint64_t)rs + j) == (((uint32_t)LT[x] << 16) | sr[j]), "[kc-fold] f%02d row (0x%x,%d) is not dense (catalog defect)", k, C, LT[x]);
++                F1U192 v = kc_ooc_val_at(fo, k, (uint64_t)rs + j);
++                if (fr_iszero(&v)) continue;
++                if (skip) { skip--; continue; }
++                if (keys) keys[got] = ((uint32_t)x << 16) | sr[j];
++                if (vals) {
++                    if (kind == 2) {
++                        if (ts < 0) {
++                            ts = fr_find(to, k, C3, ((uint32_t)LT3[x] << 16) | sr[0]);
++                            F1_CHECK(ts >= 0, "[kc-fold] t row missing at an f>0 state (layer %d mask 0x%x last %d; catalog defect)", k, C, x);
++                        }
++                        F1_CHECK(kc_ooc_key_at(to, k, (uint64_t)ts + j) == (((uint32_t)LT3[x] << 16) | sr[j]), "[kc-fold] t%02d row is not dense (catalog defect)", k);
++                        F1U192 tv = kc_ooc_val_at(to, k, (uint64_t)ts + j);
++                        F1_CHECK(!fr_iszero(&tv), "[kc-fold] t zero at an f>0 state (layer %d mask 0x%x last %d; catalog defect)", k, C, x);
++                        vals[got] = tv;
++                    } else vals[got] = v;
++                }
++                got++;
++            }
++        }
++        mi++;
++    }
++}
++
++static F1U192 fr_lookup_dispatch(const FoldCat *F, int kind, int k, uint32_t m, int last, uint32_t rid) {
++    return kind == 0 ? fr_lookup_f(F, k, m, last, rid) : kind == 1 ? fr_lookup_g(F, k, m, last, rid) : fr_lookup_t(F, k, m, last, rid);
++}
++/* one synthesised block per thread, keys and values together: the scan reads a block's keys and its values through
++ * two streams in turn, so the second read is served from here instead of being synthesised again */
++typedef struct { const FoldCat *F; int kind, k; uint64_t e0, cnt; uint32_t *keys; F1U192 *vals; } FrBlkCache;
++static __thread FrBlkCache fr_tc;
++static void fr_block_fill(const FoldCat *F, int kind, int k, uint64_t e0, uint64_t cnt, uint32_t *keys, F1U192 *vals) {
++    F1_CHECK(kind != 1 || F->gall, "[kc-fold] NOT ANSWERABLE BY DESIGN: a g layer block (layer %d) was requested; this folded catalog "
++             "keeps the reachable-parity g only and serves g by point lookup (the 15 TB g layer holds unreachable states the fold drops)", k);
++    FrBlkCache *c = &fr_tc;
++    if (!(c->F == F && c->kind == kind && c->k == k && c->e0 == e0 && c->cnt == cnt)) {
++        if (!c->keys) { c->keys = (uint32_t *)malloc(4ull * F1C5_OOC_BLK); c->vals = (F1U192 *)malloc(24ull * F1C5_OOC_BLK);
++                        F1_CHECK(c->keys && c->vals, "[kc-fold] block cache alloc"); }
++        F1_CHECK(cnt <= F1C5_OOC_BLK, "[kc-fold] block larger than the cache (defect)");
++        c->F = NULL;
++        fr_vfill(F, kind, k, e0, cnt, c->keys, c->vals);
++        c->F = F; c->kind = kind; c->k = k; c->e0 = e0; c->cnt = cnt;
++    }
++    if (keys) memcpy(keys, c->keys, 4ull * cnt);
++    if (vals) memcpy(vals, c->vals, 24ull * cnt);
++}
++
++/* ---------- identity: rebuild the folded ROW stream of a stored layer (sequential; structure checked) ----------
++ * For each stored mask (ascending, canonical, popcount k): its entries in key order form whole rows; a row is the
++ * run of entries with one last l (a representative, in the mask's domain, ascending), and must hold exactly the
++ * npar[k][w] parity slots in srid order (dense). Emits u64 key (C << 8 | l), the slot values (24 B each) and for t
++ * the slot marks (u32 each) = the builder's row stream. Optional: the f virtual index (nonzero entries per mask,
++ * every last of the class expanded). Returns 0, or -1 with a message. */
++typedef struct { uint64_t *a; uint64_t n, cap; } FrV64;
++/* rows with NO parity slot (npar[k][w] = 0: a bare 8-byte key in the row stream) cannot be v2 entries; they are listed
++ * in <pfx>_erows_NN.bin = "F1FDERW1" | u32 k, n | u64 count | count row keys ascending (deviation D5) */
++typedef struct { uint64_t n, pos; uint64_t *key; } FrErows;
++static int fr_erows_load(FrErows *E, const char *dir, int kind, int k, int n) {
++    memset(E, 0, sizeof *E);
++    char p[4400]; snprintf(p, sizeof p, "%s/%s_erows_%02d.bin", dir, fr_pfx(kind), k);
++    FILE *f = fopen(p, "rb"); uint8_t h[24];
++    if (!f) { fprintf(stderr, "ERROR: [kc-fold] missing %s\n", p); return -1; }
++    int ok = fread(h, 1, 24, f) == 24 && !memcmp(h, "F1FDERW1", 8);
++    uint32_t hk[2]; memcpy(hk, h + 8, 8); memcpy(&E->n, h + 16, 8);
++    ok = ok && (int)hk[0] == k && (int)hk[1] == n && E->n < (1ull << 32);
++    if (ok) { E->key = (uint64_t *)malloc(8 * (E->n + 1)); ok = E->key && fread(E->key, 8, E->n, f) == E->n && fgetc(f) == EOF; }
++    fclose(f);
++    if (!ok) { fprintf(stderr, "ERROR: [kc-fold] %s unusable\n", p); free(E->key); E->key = NULL; return -1; }
++    return 0;
++}
++static void fr_p64(FrV64 *v, uint64_t x) { if (v->n == v->cap) { v->cap = v->cap ? 2 * v->cap : 1024; v->a = (uint64_t *)realloc(v->a, 8 * v->cap); F1_CHECK(v->a != NULL, "alloc"); } v->a[v->n++] = x; }
++static int fr_write_all(int fd, const void *p, uint64_t z) {
++    const uint8_t *q = (const uint8_t *)p;
++    while (z) { ssize_t w = write(fd, q, z > (1u << 30) ? (1u << 30) : z); if (w <= 0) return -1; q += w; z -= (uint64_t)w; }
++    return 0;
++}
++/* G4c (Q-1131, 2026-11-16, an Opus build lane; developed with AI assistance (Claude, Anthropic)): the rebuild is
++ * PARALLEL. fr_unit is the serial walk above, restricted to a run of whole masks [mi0, mi1), emitting into a buffer.
++ * fr_punpack cuts the layer into units of whole masks of about FR_UNIT_BLK (SOLVE_KC_FOLD_UNIT_BLK, default 2) blocks
++ * of entries, and decodes and checks the units in waves of 4 x threads units, each on its own thread with its own
++ * clone of the engine's block cache (kc_ooc_clone_cache) and its own marks reader. Per wave, the units' offsets in
++ * the row stream are the prefix sums of their lengths, so the stream is the units in order: exactly the bytes the
++ * serial walk emitted. Then each unit is, as asked: compared with the raw layer (RAW: the build's per-layer check),
++ * written at its offset (OUT: an input rebuilt for a later layer), and/or hashed in order (SHA: one thread hashes
++ * wave w-1 while the others decode wave w; sha256 itself cannot be split, so this part runs at one core's speed).
++ * The checks are the serial walk's, per unit, plus what a cut needs: the empty-row list strictly ascending, each
++ * unit's share of it starting at the lower bound of its first mask, and the shares contiguous and covering the list
++ * (a key belonging to no stored mask breaks the contiguity, exactly where the serial walk failed on it). */
++typedef struct { uint8_t *a; uint64_t n, cap; } FrBuf;
++static inline void fr_buf_put(FrBuf *b, const void *p, uint64_t z) {
++    if (b->n + z > b->cap) {
++        uint64_t c = b->cap ? b->cap : (1u << 20); while (c < b->n + z) c *= 2;
++        b->a = (uint8_t *)realloc(b->a, c); F1_CHECK(b->a != NULL, "[kc-fold] unit buffer alloc"); b->cap = c;
++    }
++    memcpy(b->a + b->n, p, z); b->n += z;
++}
++#define FR_BADU_(...) do { char m_[600]; int z_ = snprintf(m_, sizeof m_, "FOLD_UNPACK %c%02d: ", "fgt"[kind], k); \
++    snprintf(m_ + z_, sizeof m_ - (size_t)z_, __VA_ARGS__); fprintf(stderr, "%s\n", m_); return -1; } while (0)
++static int fr_unit(const FoldCat *F, KcOoc *o, int kind, int k, FrMarks *M, const FrErows *ER, uint64_t mi0, uint64_t mi1,
++                   uint64_t *epos, FrBuf *B, uint64_t *rows_out, uint64_t *vcnt, uint8_t *rl, uint16_t *rnz, uint64_t rcap) {
++    const KcOocLayer *L = &o->L[k];
++    uint64_t p = *epos, rows = 0; B->n = 0;
++    for (uint64_t mi = mi0; mi < mi1; mi++) {
++        const uint32_t C = L->masks[mi]; uint8_t LT[64]; uint64_t nnz[64] = {0}, present = 0;
++        if (mi && C <= L->masks[mi - 1]) FR_BADU_("masks not ascending at %llu", (unsigned long long)mi);
++        if (__builtin_popcount(C) != k || (C & ~F->FULL)) FR_BADU_("mask 0x%x is not a layer-%d mask", C, k);
++        const uint32_t cc = kind == 0 ? fr_canon48(F, C, LT) : fr_canon384(F, C, LT);
++        if (cc != C) FR_BADU_("mask 0x%x is not canonical", C);
++        uint64_t e = L->off[mi]; const uint64_t end = L->off[mi + 1]; int prevl = -1;
++        const uint64_t dom = fr_lasts_of(F, C);
++        if (e == end && !(p < ER->n && (uint32_t)(ER->key[p] >> 8) == C)) FR_BADU_("mask 0x%x has no rows", C);
++        for (;;) {
++            const int le = (p < ER->n && (uint32_t)(ER->key[p] >> 8) == C) ? (int)(ER->key[p] & 255) : 999;
++            const int ld = e < end ? (int)(kc_ooc_key_at(o, k, e) >> 16) : 999;
++            if (le == 999 && ld == 999) break;
++            const int l = le < ld ? le : ld;
++            if (l == le && l == ld) FR_BADU_("mask 0x%x last %d is both an empty row and a row with slots", C, l);
++            if (l > 63 || l <= prevl || LT[l] != l) FR_BADU_("mask 0x%x: last %d is not a new representative (ascending, the class minimum)", C, l);
++            const int w = fr_rowpar(F, C, l), ns = fr_ns(F, kind, k, w);
++            const uint64_t rk = ((uint64_t)C << 8) | (uint64_t)l;
++            if (l == le) {   /* a row without slots: the bare key */
++                if (ns) FR_BADU_("mask 0x%x last %d: listed as an empty row but has %d slots", C, l, ns);
++                fr_buf_put(B, &rk, 8); p++;
++                present |= 1ULL << l; prevl = l; rows++; continue;
++            }
++            if (!ns || e + (uint64_t)ns > end) FR_BADU_("mask 0x%x last %d: row not whole", C, l);
++            fr_buf_put(B, &rk, 8);
++            for (int j = 0; j < ns; j++) {
++                if (kc_ooc_key_at(o, k, e + j) != (((uint32_t)l << 16) | fr_rid(F, kind, k, w, j))) FR_BADU_("mask 0x%x last %d: slot %d key is not dense", C, l, j);
++                F1U192 v = kc_ooc_val_at(o, k, e + j); fr_buf_put(B, &v, 24);
++                if (!fr_iszero(&v)) nnz[l]++;
++            }
++            if (rnz) {   /* GVIX-FUSE: all-states g rows are dense, nb[k] slots each, so row r = entries [r*ns, (r+1)*ns) */
++                if (e % (uint64_t)ns) FR_BADU_("mask 0x%x last %d: row does not start on a whole-row boundary", C, l);
++                /* r3 (Codex F6, Fable ruling 2026-12-01): the row must lie inside the row arrays (rcap = entries / nb rows) */
++                if (e / (uint64_t)ns >= rcap) FR_BADU_("mask 0x%x last %d: row %llu is past the layer's %llu whole rows", C, l, (unsigned long long)(e / (uint64_t)ns), (unsigned long long)rcap);
++                rl[e / (uint64_t)ns] = (uint8_t)l; rnz[e / (uint64_t)ns] = (uint16_t)nnz[l];
++            }
++            if (kind == 2) {
++                if (!M) FR_BADU_("t layer without its marks sidecar");
++                for (int j = 0; j < ns; j++) { uint32_t mk = fr_mark_at(M, e + j); fr_buf_put(B, &mk, 4); }
++            }
++            present |= 1ULL << l; prevl = l; rows++; e += (uint64_t)ns;
++        }
++        /* r3 (Codex F2, Fable ruling 2026-12-01): every stored entry of the mask was consumed. A stored key whose last reads
++         * as 999 (the no-row sentinel above) would otherwise end the loop early and its entries would vanish unchecked */
++        if (e != end) FR_BADU_("mask 0x%x: %llu stored entries after its last row (stored last %d; catalog defect)", C,
++                               (unsigned long long)(end - e), (int)(kc_ooc_key_at(o, k, e) >> 16));
++        if (vcnt) {   /* every stored f mask, as the engine's layer (masks whose expansion is all zero included) */
++            uint64_t c = 0; for (uint64_t q = dom; q; q &= q - 1) { const int x = __builtin_ctzll(q); if ((present >> LT[x]) & 1) c += nnz[LT[x]]; }
++            vcnt[mi] = c;
++        }
++    }
++    *epos = p; *rows_out = rows; return 0;
++}
++#undef FR_BADU_
++/* the raw layer in scratch: RAWDIR/seg_*.bin in name order = one logical byte stream (as the builders write it) */
++typedef struct { int nf; int *fd; uint64_t *start; uint64_t total; } FrRaw;
++static int fr_raw_open(FrRaw *W, const char *dir) {
++    memset(W, 0, sizeof *W);
++    DIR *D = opendir(dir); if (!D) { fprintf(stderr, "ERROR: [kc-fold] cannot open %s\n", dir); return -1; }
++    char **nm = NULL; int n = 0, cap = 0; struct dirent *e;
++    while ((e = readdir(D))) if (!strncmp(e->d_name, "seg_", 4) && strstr(e->d_name, ".bin")) {
++        if (n == cap) { cap = cap ? 2 * cap : 64; nm = (char **)realloc(nm, sizeof(char *) * (size_t)cap); F1_CHECK(nm != NULL, "alloc"); }
++        size_t z = strlen(dir) + strlen(e->d_name) + 2; nm[n] = (char *)malloc(z); F1_CHECK(nm[n] != NULL, "alloc"); snprintf(nm[n++], z, "%s/%s", dir, e->d_name); }
++    closedir(D);
++    if (!n) { fprintf(stderr, "ERROR: [kc-fold] no seg_*.bin in %s\n", dir); return -1; }
++    qsort(nm, (size_t)n, sizeof(char *), fr_cmp_str);
++    W->nf = n; W->fd = (int *)malloc(sizeof(int) * (size_t)n); W->start = (uint64_t *)malloc(8 * ((size_t)n + 1)); F1_CHECK(W->fd && W->start, "alloc");
++    for (int i = 0; i < n; i++) {
++        struct stat st; W->fd[i] = open(nm[i], O_RDONLY);
++        if (W->fd[i] < 0 || fstat(W->fd[i], &st)) { fprintf(stderr, "ERROR: [kc-fold] cannot read %s\n", nm[i]); return -1; }
++        W->start[i] = W->total; W->total += (uint64_t)st.st_size; free(nm[i]);
++    }
++    W->start[n] = W->total; free(nm); return 0;
++}
++static int fr_raw_pread(const FrRaw *W, uint8_t *buf, uint64_t z, uint64_t off) {   /* 0, or -1 (short / error) */
++    if (off + z > W->total) return -1;
++    int i = 0; while (i + 1 < W->nf && W->start[i + 1] <= off) i++;
++    while (z) {
++        const uint64_t in = W->start[i + 1] - off, take = z < in ? z : in;
++        uint64_t got = 0;
++        while (got < take) { ssize_t r = pread(W->fd[i], buf + got, take - got, (off_t)(off - W->start[i] + got)); if (r < 0 && errno == EINTR) continue; if (r <= 0) return -1; got += (uint64_t)r; }
++        buf += take; off += take; z -= take; i++;
++    }
++    return 0;
++}
++static void fr_raw_close(FrRaw *W) { for (int i = 0; i < W->nf; i++) close(W->fd[i]); free(W->fd); free(W->start); memset(W, 0, sizeof *W); }
++/* a second reader of the same marks sidecar for another thread: shares the fd (pread) and the index, own buffers */
++static void fr_marks_dup(FrMarks *d, const FrMarks *s) {
++    *d = *s; d->cb = -1; d->buf = (uint32_t *)malloc(4ull * F1C5_OOC_BLK); d->cbuf = (uint8_t *)malloc(compressBound(4ull * F1C5_OOC_BLK));
++    F1_CHECK(d->buf && d->cbuf, "[kc-fold] marks alloc");
++}
++static int fr_unit_blk(void) { const char *e = getenv("SOLVE_KC_FOLD_UNIT_BLK"); int v = (e && *e) ? atoi(e) : 0; return v > 0 ? v : 2; }
++static void fr_timing(const char *what, int kind, int k, uint64_t bytes, double t) {
++    const char *e = getenv("SOLVE_KC_FOLD_TIMING"); if (!e || !*e || *e == '0') return;
++    const int nth = omp_get_max_threads();
++    fprintf(stderr, "FOLD_TIMING %s kind=%c k=%d threads=%d bytes=%llu seconds=%.4f MBps_total=%.1f MBps_per_thread=%.1f\n", what, "fgt"[kind], k, nth,
++            (unsigned long long)bytes, t, t > 0 ? bytes / t / 1e6 : 0.0, t > 0 ? bytes / t / 1e6 / nth : 0.0);
++}
++typedef struct { const FrRaw *raw; int outfd; int do_sha; uint64_t *vcnt; uint8_t *rl; uint16_t *rnz; uint64_t rcap; } FrSink;   /* vcnt: L->nm counts, or NULL;
++   rl/rnz (GVIX-FUSE, all-states g only): per stored row, its last and its nonzero-slot count, or NULL; rcap (r3): their row count */
++/* returns 0 (structure good; *diff = UINT64_MAX if RAW given and equal, else the first differing byte), -1 on a
++ * structure / write failure (message printed) */
++static int fr_punpack(const FoldCat *F, KcOoc *src, int kind, int k, const FrMarks *M0, const FrErows *ER, const FrSink *S,
++                      char sha[65], uint64_t *bytes_out, uint64_t *rows_out, uint64_t *diff, uint64_t *units_out) {
++    const KcOocLayer *L = &src->L[k];
++    #define FR_BADP_(...) do { fprintf(stderr, "FOLD_UNPACK %c%02d: ", "fgt"[kind], k); fprintf(stderr, __VA_ARGS__); fprintf(stderr, "\n"); return -1; } while (0)
++    if (M0 && M0->ne != L->ne) FR_BADP_("marks sidecar holds %llu entries, the layer %llu", (unsigned long long)M0->ne, (unsigned long long)L->ne);
++    for (uint64_t i = 1; i < ER->n; i++) if (ER->key[i] <= ER->key[i - 1]) FR_BADP_("empty-row list not strictly ascending at entry %llu", (unsigned long long)i);
++    /* r3 (Codex F6, Fable ruling 2026-12-01): the layer's offset table runs from 0 to its entry count without descending,
++     * before any unit reads an entry or stores a row (the opener checks only the two ends); f, g and t alike */
++    if (L->off[0] != 0 || L->off[L->nm] != L->ne) FR_BADP_("offset table ends %llu..%llu, not 0..%llu", (unsigned long long)L->off[0], (unsigned long long)L->off[L->nm], (unsigned long long)L->ne);
++    for (uint64_t mi = 0; mi < L->nm; mi++) if (L->off[mi] > L->off[mi + 1]) FR_BADP_("offset table descends at mask %llu (%llu > %llu)", (unsigned long long)mi, (unsigned long long)L->off[mi], (unsigned long long)L->off[mi + 1]);
++    const uint64_t UE = (uint64_t)fr_unit_blk() * F1C5_OOC_BLK;
++    FrV64 mb = {0}; fr_p64(&mb, 0);
++    for (uint64_t mi = 0; mi < L->nm;) { const uint64_t s0 = mi; mi++; while (mi < L->nm && L->off[mi] - L->off[s0] < UE) mi++; fr_p64(&mb, mi); }
++    const uint64_t nu = mb.n - 1;
++    uint64_t *ep = (uint64_t *)malloc(8 * (nu + 1)); F1_CHECK(ep != NULL, "alloc");
++    for (uint64_t u = 0; u < nu; u++) {   /* lower bound of (first mask << 8) in the empty-row list */
++        const uint64_t want = (uint64_t)L->masks[mb.a[u]] << 8; uint64_t lo = 0, hi = ER->n;
++        while (lo < hi) { const uint64_t md = (lo + hi) >> 1; if (ER->key[md] < want) lo = md + 1; else hi = md; }
++        ep[u] = lo;
++    }
++    ep[nu] = ER->n;
++    if ((nu && ep[0] != 0) || (!nu && ER->n)) { free(ep); free(mb.a); FR_BADP_("empty-row list entry 0 (key %llx) belongs to no stored mask", (unsigned long long)ER->key[0]); }
++    int nth = omp_get_max_threads(); if (nth < 1) nth = 1;
++    const uint64_t W = 4ull * (uint64_t)nth;
++    KcOoc **cl = (KcOoc **)calloc((size_t)nth, sizeof(KcOoc *)); FrMarks *Mt = (FrMarks *)calloc((size_t)nth, sizeof(FrMarks));
++    FrBuf *B[2], *T = (FrBuf *)calloc((size_t)nth, sizeof(FrBuf)); uint64_t *UR[2], *UO = (uint64_t *)malloc(8 * W);
++    for (int s = 0; s < 2; s++) { B[s] = (FrBuf *)calloc(W, sizeof(FrBuf)); UR[s] = (uint64_t *)calloc(W, 8); F1_CHECK(B[s] && UR[s], "alloc"); }
++    F1_CHECK(cl && Mt && T && UO, "alloc");
++    for (int t = 0; t < nth; t++) { cl[t] = kc_ooc_clone_cache(src, 8); if (M0) fr_marks_dup(&Mt[t], M0); }
++    FrSha H; fr_sha_init(&H);
++    uint64_t pos = 0, rows = 0, dmin = UINT64_MAX, prev_n = 0; int err = 0, prev_set = -1;
++    for (uint64_t w0 = 0, wi = 0; w0 < nu && !err; w0 += W, wi++) {
++        const int set = (int)(wi & 1); const uint64_t nw = nu - w0 < W ? nu - w0 : W;
++        #pragma omp parallel
++        {
++            #pragma omp single nowait
++            { if (S->do_sha && prev_set >= 0) for (uint64_t i = 0; i < prev_n; i++) fr_sha_upd(&H, B[prev_set][i].a, B[prev_set][i].n); }
++            #pragma omp for schedule(dynamic, 1)
++            for (uint64_t i = 0; i < nw; i++) {
++                const int t = omp_get_thread_num(); uint64_t p = ep[w0 + i];
++                if (fr_unit(F, cl[t], kind, k, M0 ? &Mt[t] : NULL, ER, mb.a[w0 + i], mb.a[w0 + i + 1], &p, &B[set][i], &UR[set][i], S->vcnt, S->rl, S->rnz, S->rcap)) {
++                    #pragma omp atomic write
++                    err = 1;
++                } else if (p != ep[w0 + i + 1]) {
++                    fprintf(stderr, "FOLD_UNPACK %c%02d: empty-row list entry %llu (key %llx) belongs to no stored mask\n", "fgt"[kind], k, (unsigned long long)p,
++                            (unsigned long long)(p < ER->n ? ER->key[p] : 0));
++                    #pragma omp atomic write
++                    err = 1;
++                }
++            }
++        }
++        if (err) break;
++        for (uint64_t i = 0; i < nw; i++) { UO[i] = pos; pos += B[set][i].n; rows += UR[set][i]; }
++        if (S->raw || S->outfd >= 0) {
++            #pragma omp parallel for schedule(dynamic, 1)
++            for (uint64_t i = 0; i < nw; i++) {
++                const int t = omp_get_thread_num(); const FrBuf *b = &B[set][i];
++                if (S->raw) {
++                    uint64_t d = UINT64_MAX;
++                    if (UO[i] + b->n > S->raw->total) d = S->raw->total < UO[i] ? S->raw->total : UO[i];   /* conservative: the unit runs past the raw end */
++                    else {
++                        T[t].n = 0; if (T[t].cap < b->n) { T[t].a = (uint8_t *)realloc(T[t].a, b->n); F1_CHECK(T[t].a != NULL, "alloc"); T[t].cap = b->n; }
++                        if (fr_raw_pread(S->raw, T[t].a, b->n, UO[i])) d = UO[i];
++                        else if (memcmp(T[t].a, b->a, b->n)) { uint64_t j = 0; while (T[t].a[j] == b->a[j]) j++; d = UO[i] + j; }
++                    }
++                    if (d != UINT64_MAX) {
++                        #pragma omp critical(fr_dmin)
++                        { if (d < dmin) dmin = d; }
++                    }
++                }
++                if (S->outfd >= 0) {
++                    uint64_t got = 0;
++                    while (got < b->n) { ssize_t r = pwrite(S->outfd, b->a + got, b->n - got > (1u << 30) ? (1u << 30) : b->n - got, (off_t)(UO[i] + got)); if (r < 0 && errno == EINTR) continue; if (r <= 0) break; got += (uint64_t)r; }
++                    if (got != b->n) {
++                        #pragma omp atomic write
++                        err = 2;
++                    }
++                }
++            }
++        }
++        prev_set = set; prev_n = nw;
++    }
++    if (!err && S->do_sha && prev_set >= 0) for (uint64_t i = 0; i < prev_n; i++) fr_sha_upd(&H, B[prev_set][i].a, B[prev_set][i].n);
++    for (int t = 0; t < nth; t++) { kc_ooc_free_clone(cl[t]); if (M0) { free(Mt[t].buf); free(Mt[t].cbuf); } free(T[t].a); }
++    for (int s = 0; s < 2; s++) { for (uint64_t i = 0; i < W; i++) free(B[s][i].a); free(B[s]); free(UR[s]); }
++    free(cl); free(Mt); free(T); free(UO); free(ep); free(mb.a);
++    if (err == 2) FR_BADP_("write failed");
++    if (err) return -1;
++    if (S->raw && S->raw->total != pos && dmin == UINT64_MAX) dmin = S->raw->total < pos ? S->raw->total : pos;
++    if (S->do_sha) fr_sha_hex(&H, sha); else snprintf(sha, 65, "deferred");
++    *bytes_out = pos; *rows_out = rows; if (diff) *diff = dmin; if (units_out) *units_out = nu;
++    return 0;
++    #undef FR_BADP_
++}
++/* the serial-signature wrapper the G4b callers use: full rebuild + sha256 (+ optional output, + f virtual index) */
++static int fr_unpack_rows(const FoldCat *F, KcOoc *src, int kind, int k, FrMarks *M, FrErows *ER, int outfd, char sha[65], uint64_t *bytes_out,
++                          uint64_t *rows_out, FrV64 *voff, uint8_t *rl, uint16_t *rnz, uint64_t rcap) {
++    uint64_t *vc = NULL; const uint64_t nm = src->L[k].nm;
++    if (voff) { vc = (uint64_t *)calloc(nm + 1, 8); F1_CHECK(vc != NULL, "alloc"); }
++    FrSink S = {NULL, outfd, 1, vc, rl, rnz, rcap};
++    int rc = fr_punpack(F, src, kind, k, M, ER, &S, sha, bytes_out, rows_out, NULL, NULL);
++    if (rc == 0 && voff) { uint64_t v = 0; for (uint64_t mi = 0; mi < nm; mi++) { fr_p64(voff, v); v += vc[mi]; } fr_p64(voff, v); }
++    free(vc); return rc;
++}
++static int fr_unpack(const FoldCat *F, KcOoc *src, int kind, int k, FrMarks *M, FrErows *ER, int outfd, char sha[65], uint64_t *bytes_out,
++                     uint64_t *rows_out, FrV64 *voff) {
++    return fr_unpack_rows(F, src, kind, k, M, ER, outfd, sha, bytes_out, rows_out, voff, NULL, NULL, 0);
++}
++/* GVIX-FUSE (2026-12-01, an Opus lane, Claude Opus 5.5; proposed, not adopted): the virtual g index entry count of f-store
++ * mask mi, from the per-row nonzero counts the index pass's own decode of g layer k recorded (rl/rnz), instead of
++ * re-reading every g row through the block cache in f-mask order (fr_vfill_g count mode). Same sum: for each x in
++ * lasts_of(C) ascending, the nonzero slots of the stored all-states row (C3, LT3[x]); the row must exist (catalog defect
++ * otherwise, the same check fr_vfill_g makes); its density was checked by fr_unit in the same pass. */
++static uint64_t fr_gvix_count(const FoldCat *F, int k, const uint8_t *rl, const uint16_t *rnz, uint64_t mi) {
++    const KcOocLayer *FL = &F->skc[0]->ooc->L[k], *GL = &F->skc[1]->ooc->L[k];
++    const uint64_t nb = (uint64_t)F->nb[k];
++    const uint32_t C = FL->masks[mi]; uint8_t LT3[64]; const uint32_t C3 = fr_canon384(F, C, LT3);
++    const int64_t gi = f1_bsearch_u32(GL->masks, GL->nm, C3);
++    F1_CHECK(gi >= 0, "[kc-fold] g mask 0x%x of layer %d missing at the 15 TB mask 0x%x (catalog defect)", C3, k, C);
++    const uint64_t r0 = GL->off[gi] / nb, r1 = GL->off[gi + 1] / nb;
++    uint64_t c = 0;
++    for (uint64_t q = fr_lasts_of(F, C); q; q &= q - 1) {
++        const int x = __builtin_ctzll(q), l3 = LT3[x];
++        uint64_t r = r0; while (r < r1 && rl[r] != l3) r++;
++        F1_CHECK(r < r1, "[kc-fold] g row (0x%x,%d) of layer %d missing at the 15 TB state (mask 0x%x, last %d) (catalog defect)", C3, l3, k, C, x);
++        c += rnz[r];
++    }
++    return c;
++}
++
++/* ---------- reader_index/fNN.vix: "FOLDVIX1" | u32 k, n | u64 nm, vne | voff[nm+1] ---------- */
++static int fr_load_vix(FoldCat *F, int k, int g) {   /* g = 1: reader_index/gKK.vix, the virtual g index (all-states g only) */
++    char p[4400]; snprintf(p, sizeof p, "%s/reader_index/%c%02d.vix", F->root, g ? 'g' : 'f', k);
++    int fd = open(p, O_RDONLY); struct stat st;
++    if (fd < 0 || fstat(fd, &st) != 0) { fprintf(stderr, "ERROR: [kc-fold] no reader index %s (run solve --kc-fold-index first)\n", p); if (fd >= 0) close(fd); return -1; }
++    uint8_t *mp = (uint8_t *)mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_SHARED, fd, 0); close(fd);
++    F1_CHECK(mp != MAP_FAILED, "[kc-fold] mmap %s", p);
++    F1_CHECK(st.st_size >= 32 && !memcmp(mp, "FOLDVIX1", 8), "[kc-fold] %s: not a reader index", p);
++    uint32_t h[2]; uint64_t q[2]; memcpy(h, mp + 8, 8); memcpy(q, mp + 16, 16);
++    const KcOocLayer *FL = &F->skc[0]->ooc->L[k];
++    F1_CHECK((int)h[0] == k && (int)h[1] == F->n && q[0] == FL->nm, "[kc-fold] %s: stale index (layer, n or mask count differ from the store)", p);
++    F1_CHECK((uint64_t)st.st_size == 32 + 8 * (q[0] + 1), "[kc-fold] %s: size mismatch", p);
++    FrVLayer *V = g ? &F->VG[k] : &F->V[k];
++    V->vnm = q[0]; V->vne = q[1]; V->voff = (const uint64_t *)(mp + 32);
++    F1_CHECK(V->voff[0] == 0 && V->voff[q[0]] == q[1], "[kc-fold] %s: corrupt", p);
++    return 0;
++}
++
++/* ---------- the KC open hook ---------- */
++static int fr_view(const char *dir, char *root, size_t rz, char *kind) {
++    char p[4400]; snprintf(p, sizeof p, "%s/FOLDED_VIEW.txt", dir);
++    FILE *f = fopen(p, "r"); if (!f) return 0;
++    char line[4400]; root[0] = 0; *kind = 0;
++    while (fgets(line, sizeof line, f)) {
++        line[strcspn(line, "\n")] = 0;
++        if (!strncmp(line, "catalog=", 8)) snprintf(root, rz, "%s", line + 8);
++        else if (!strncmp(line, "kind=", 5)) *kind = line[5];
++    }
++    fclose(f);
++    F1_CHECK(root[0] && (*kind == 'f' || *kind == 'g' || *kind == 't'), "[kc-fold] %s unusable", p);
++    return 1;
++}
++static int kc_fold_open(KC *kc, const char *dir, int is_g, int cache_mb, const char *root, char vk) {
++    const int want = is_g == 2 ? 't' : (is_g ? 'g' : 'f');
++    if (vk != want) { fprintf(stderr, "ERROR: [kc-fold] %s is a folded %c view, opened as a %c ladder\n", dir, vk, want); return -1; }
++    FoldCat *F = fr_open_cat(root, 1);
++    if (!F) return -1;
++    f1_binom_init();
++    f1_build_group();
++    pthread_mutex_lock(&fr_mu);
++    if (fr_group_msg) { fputs(fr_group_msg, stderr); free(fr_group_msg); fr_group_msg = NULL; }
++    pthread_mutex_unlock(&fr_mu);
++    kc->n = F->n;
++    kc->start_exit = FR_START;
++    f1_ctx_init(&kc->c, F->n, F->pl, FR_START);
++    kc_finish_init(kc, F->b0);
++    for (int q = 0; q < F->n; q++)
++        F1_CHECK((kc->c.pa[q] == F->pa[q] && kc->c.pb[q] == F->pb[q]) || (kc->c.pa[q] == F->pb[q] && kc->c.pb[q] == F->pa[q]),
++                 "[kc-fold] pair %d hexagrams differ between the engine and the fold (defect)", q);
++    for (int c = 0; c < 5; c++) F1_CHECK((int)kc->B.rad[c] == F->rad[c] && kc->B.b0[c] == F->b0[c], "[kc-fold] budget radix mismatch");
++    KcOoc *o = (KcOoc *)calloc(1, sizeof(KcOoc));
++    F1_CHECK(o != NULL, "[kc-ooc] alloc");
++    double idx_bytes = 0;
++    const int sk = want == 'f' ? 0 : want == 'g' ? 1 : 2;
++    for (int k = 0; k <= KC_MAX_PAIRS; k++) o->L[k].fd = -1;
++    for (int k = 0; k <= F->n; k++) {
++        KcOocLayer *L = &o->L[k];
++        const KcOocLayer *SF = &F->skc[0]->ooc->L[k], *SL = &F->skc[sk]->ooc->L[k];
++        snprintf(L->path, sizeof(L->path), "%s/%c%02d (folded)", root, want, k);
++        if (want != 'g' || F->gall) {   /* f, t, and the all-states g: the virtual 15 TB layer (masks = the f store's) */
++            const FrVLayer *VV = want == 'g' ? &F->VG[k] : &F->V[k];
++            L->nm = VV->vnm; L->ne = VV->vne;
++            L->nblk = (L->ne + F1C5_OOC_BLK - 1) / F1C5_OOC_BLK;
++            L->masks = SF->masks; L->off = (uint64_t *)VV->voff;
++            idx_bytes += 8.0 * (double)L->nm + 8.0;
++        }
++        idx_bytes += 12.0 * (double)SL->nm + 8.0 + 16.0 * (double)(SL->nblk + 1);
++        if (sk == 2 || (sk == 1 && F->gall)) idx_bytes += 12.0 * (double)SF->nm + 8.0 + 16.0 * (double)(SF->nblk + 1);
++    }
++    if (cache_mb <= 0) {
++        const char *e = getenv("SOLVE_KC_CACHE_MB");
++        cache_mb = (e && *e) ? atoi(e) : 0;
++        if (cache_mb <= 0) cache_mb = 2048;
++    }
++    kc_ooc_cache_alloc(o, kc_ooc_nslot_for_mb(cache_mb));
++    o->fold = F; o->fold_kind = sk;
++    kc->ooc = o;
++    F1U192 total = {0, 0, 0};
++    if (want == 'f') {
++        const uint32_t full = F->FULL;
++        F1_CHECK(o->L[F->n].nm == 1 && o->L[F->n].masks[0] == full, "[kc-ooc] final layer must be the full mask");
++        for (uint64_t e = 0; e < o->L[F->n].ne; e++) {
++            F1_CHECK((kc_ooc_key_at(o, F->n, e) & 0xffffu) == kc->B.rid_full, "[kc-ooc] final-layer residual != B0 (sum invariant violated)");
++            F1U192 v = kc_ooc_val_at(o, F->n, e);
++            f1_add(&total, &v);
++        }
++    } else {
++        total = want == 'g' ? fr_lookup_g(F, 0, 0, FR_START, 0) : fr_lookup_t(F, 0, 0, FR_START, 0);
++    }
++    kc->total = total;
++    fprintf(stderr, "[kc-ooc] opened %s: n=%d layers=0..%d kind=%s format=FOLDED_V2(Q-1131) catalog=%s index=%.1f MB "
++            "cache=%d MB (%d blocks of %u entries)\n", dir, F->n, F->n, f1c5_kind_name(is_g), root,
++            idx_bytes / 1e6, cache_mb, o->nslot, (unsigned)F1C5_OOC_BLK);
++    return 0;
++}
++
++/* ---------- the layer-stream hook (virtual f / t logical stream) ---------- */
++static int fr_vs_threads(void) { const char *e = getenv("SOLVE_KC_FOLD_VSTREAM_THREADS"); int v = (e && *e) ? atoi(e) : 0; if (v <= 0) v = omp_get_max_threads(); return v < 1 ? 1 : v; }
++static int fr_vs_batch(void) { return 4 * fr_vs_threads(); }
++static int fr_lstream_open(const char *path, F1c5LayerStream *S) {
++    const char *sl = strrchr(path, '/');
++    if (!sl) return 0;
++    char dir[4400]; size_t dl = (size_t)(sl - path); if (dl >= sizeof dir) return 0;
++    memcpy(dir, path, dl); dir[dl] = 0;
++    char root[4096], vk;
++    if (!fr_view(dir, root, sizeof root, &vk)) return 0;
++    int k = -1; char pfx[16] = {0};
++    if (sscanf(sl + 1, "f1c5_layer_%d.bin", &k) == 1) pfx[0] = 'f';
++    else if (sscanf(sl + 1, "g_layer_%d.bin", &k) == 1) pfx[0] = 'g';
++    else if (sscanf(sl + 1, "t_layer_%d.bin", &k) == 1) pfx[0] = 't';
++    if (!pfx[0] || pfx[0] != vk) { fprintf(stderr, "ERROR: %s: not a layer of the folded %c view %s\n", path, vk, dir); return -1; }
++    FoldCat *F = fr_open_cat(root, 1);
++    if (!F) return -1;
++    if (vk == 'g' && !F->gall) {
++        fprintf(stderr, "ERROR: [kc-fold] NOT ANSWERABLE BY DESIGN: %s -- the 15 TB g layer stores g at states no prefix "
++                "reaches, which this folded catalog (reachable-parity g) drops, so a g layer stream cannot be rebuilt (point lookups only)\n", path);
++        return -1;
++    }
++    if (k < 0 || k > F->n) { fprintf(stderr, "ERROR: %s: no such layer\n", path); return -1; }
++    S->fold = F; S->fold_kind = vk == 'f' ? 0 : vk == 'g' ? 1 : 2; S->fold_k = k;
++    const FrVLayer *VV = vk == 'g' ? &F->VG[k] : &F->V[k];
++    memcpy(S->h.magic, f1c5_kind_magic(S->fold_kind, 1), 8);
++    S->h.version = 2; S->h.n = (uint32_t)F->n; S->h.k = (uint32_t)k; S->h.start_exit = FR_START;
++    S->nm = S->h.n_masks = VV->vnm; S->ne = S->h.n_entries = VV->vne;
++    for (int c = 0; c < 5; c++) S->h.b0[c] = (uint32_t)F->b0[c];
++    S->h.pad = F1C5_OOC_BLK;
++    S->is_v2 = 1; S->kind = S->fold_kind;
++    S->nblk = (S->ne + F1C5_OOC_BLK - 1) / F1C5_OOC_BLK;
++    S->section = 0; S->raw_left = 4ull * S->nm;
++    /* Q-1131 ALLSTATES_G: the key and value sections are synthesised in batches of fr_vs_batch() blocks, in parallel
++     * (SOLVE_KC_FOLD_VSTREAM_THREADS, default all OpenMP threads; 1 = the serial G6 path). Each block is a pure function
++     * of (catalog, layer, entry range) and the batch is handed out in block order, so the stream is byte-identical
++     * for every thread count (tested). */
++    S->fold_bn = 0; S->fold_bsec = -1;
++    S->dcap = 24ull * F1C5_OOC_BLK * (uint64_t)fr_vs_batch();
++    S->dbuf = (uint8_t *)malloc(S->dcap);
++    F1_CHECK(S->dbuf != NULL, "layer-stream buffer alloc failed");
++    return 1;
++}
++static uint64_t fr_lstream_next(F1c5LayerStream *S, const uint8_t **out) {
++    const FoldCat *F = (const FoldCat *)S->fold;
++    const FrVLayer *V = S->fold_kind == 1 ? &F->VG[S->fold_k] : &F->V[S->fold_k];
++    const uint32_t *vm = F->skc[0]->ooc->L[S->fold_k].masks;
++    while (S->section < 4) {
++        if (S->section <= 1) {
++            const uint64_t tot = S->section == 0 ? 4ull * S->nm : 8ull * (S->nm + 1);
++            if (S->raw_left == 0) {
++                S->section++;
++                if (S->section == 1) S->raw_left = 8ull * (S->nm + 1);
++                else S->blk = 0;
++                continue;
++            }
++            uint64_t want = S->raw_left < S->dcap ? S->raw_left : S->dcap, at = tot - S->raw_left;
++            memcpy(S->dbuf, (const uint8_t *)(S->section == 0 ? (const void *)vm : (const void *)V->voff) + at, want);
++            S->fold_bsec = -1;   /* dbuf now holds index bytes, not a batch */
++            S->raw_left -= want; S->logical += want; *out = S->dbuf;
++            return want;
++        }
++        if (S->blk >= S->nblk) { S->section++; S->blk = 0; continue; }
++        const uint64_t b = S->blk++, unit = S->section == 2 ? 4ull : 24ull;
++        if (!(S->fold_bsec == S->section && b >= S->fold_b0 && b < S->fold_b0 + S->fold_bn)) {   /* the next batch */
++            const int nth = fr_vs_threads(); uint64_t nbt = (uint64_t)fr_vs_batch(); if (nbt > S->nblk - b) nbt = S->nblk - b;
++            const int sec = S->section, fk = S->fold_kind, kk = S->fold_k; uint8_t *db = S->dbuf; const uint64_t ne = S->ne;
++            #pragma omp parallel for schedule(dynamic, 1) num_threads(nth) if (nth > 1)
++            for (uint64_t i = 0; i < nbt; i++) {
++                const uint64_t f0 = (b + i) * F1C5_OOC_BLK, f1 = f0 + F1C5_OOC_BLK < ne ? f0 + F1C5_OOC_BLK : ne;
++                uint8_t *dst = db + i * unit * F1C5_OOC_BLK;
++                if (sec == 2) fr_block_fill(F, fk, kk, f0, f1 - f0, (uint32_t *)(void *)dst, NULL);
++                else fr_block_fill(F, fk, kk, f0, f1 - f0, NULL, (F1U192 *)(void *)dst);
++            }
++            S->fold_b0 = b; S->fold_bn = nbt; S->fold_bsec = sec;
++        }
++        uint64_t e0 = b * F1C5_OOC_BLK, e1 = e0 + F1C5_OOC_BLK;
++        if (e1 > S->ne) e1 = S->ne;
++        S->blocks++;
++        S->logical += unit * (e1 - e0);
++        *out = S->dbuf + (b - S->fold_b0) * unit * F1C5_OOC_BLK;
++        return unit * (e1 - e0);
++    }
++    return 0;
++}
++
++/* The chunked scan binds every chunk to the digest of the g layers it read (G2 F2), and the merge recomputes it.
++ * A 15 TB g layer stream cannot be rebuilt from the fold, so for a folded g view the binding digest is the sha256 of
++ * the FOLDED g layer row stream (the canonical identity in FOLDED_MANIFEST.tsv, column sha256_decompressed),
++ * recomputed from the stored bytes on every call exactly as the 15 TB digest is. */
++static int fr_g_bind_sha_hex(const char *path, char hex[65]) {
++    const char *sl = strrchr(path, '/'); char dir[4400], root[4096], vk; int k;
++    if (sl && (size_t)(sl - path) < sizeof dir) {
++        memcpy(dir, path, (size_t)(sl - path)); dir[sl - path] = 0;
++        if (fr_view(dir, root, sizeof root, &vk) && vk == 'g' && sscanf(sl + 1, "g_layer_%d.bin", &k) == 1) {
++            FoldCat *F = fr_open_cat(root, 1);
++            if (!F || k < 0 || k > F->n) return 2;
++            /* all-states g: the virtual 15 TB g layer exists, so the binding is the 15 TB one, byte for byte */
++            if (F->gall) return f1c5_layer_sha_hex(path, hex, NULL, NULL, NULL);
++            uint64_t by, rw; FrErows E; char gd[4400]; snprintf(gd, sizeof gd, "%s/g", root);
++            if (fr_erows_load(&E, gd, 1, k, F->n)) return 2;
++            const int rc = fr_unpack(F, F->skc[1]->ooc, 1, k, NULL, &E, -1, hex, &by, &rw, NULL); free(E.key);
++            return rc == 0 ? 0 : 2;
++        }
++    }
++    return f1c5_layer_sha_hex(path, hex, NULL, NULL, NULL);
++}
++
++/* ---------- solve --kc-fold-pack f|g|t K RAWDIR OUTDIR --pl P1,..,Pn --b0 a,b,c,d,e  (G4b writer) ----------
++ * Reads one folded layer's raw row stream (RAWDIR/seg_*.bin in name order, as the builders write it) and writes it
++ * as a folded v2 layer file OUTDIR/<pfx>_layer_KK.bin (+ t_marks_KK.bin for t) in the engine's layout and codec:
++ * entry blocks of F1C5_OOC_BLK, f1c5_deflate_block at f1c5_ooc_gzip_level(), the engine's F1C5V2Out sidecars and
++ * f1c5_v2out_finalize. Blocks are compressed in parallel (OpenMP); each block is one independent compress2() call
++ * on fixed input, so the file is byte-identical for every thread count. Prints FOLD_PACK with the raw stream
++ * sha256 (= the identity the digest step recorded) and the v2 logical-stream sha256 the engine computes inline. */
++typedef struct { uint32_t *a; uint64_t n, cap; } FrV32;
++static void fr_p32(FrV32 *v, uint32_t x) { if (v->n == v->cap) { v->cap = v->cap ? 2 * v->cap : 1024; v->a = (uint32_t *)realloc(v->a, 4 * v->cap); F1_CHECK(v->a != NULL, "alloc"); } v->a[v->n++] = x; }
++/* G4c: the raw reader is BUFFERED (FR_RD_CHUNK-byte chunks over the concatenated segments; G4b issued two read() calls
++ * per row) and the identity sha256 of the raw stream runs on its OWN thread over the chunks, in order, while the main
++ * thread parses rows and the OpenMP threads compress blocks. A chunk slot is refilled only after the hasher is done
++ * with it (ring of FR_RD_NR slots). The hasher sees every byte the reader returned, in order; at a clean end every
++ * byte read was consumed as whole rows, so its digest is the sha256 of exactly the rows packed (as G4b's per-row hash). */
++/* test knob (Fable finding 28, 2026-11-17): SOLVE_KC_FOLD_RD_CHUNK_TEST=B makes the chunk B bytes (>= 1), so small test
++ * layers cross chunk boundaries and wrap the ring; build_folded.sh sets it only from FOLDED_TEST_RD_CHUNK (test hooks
++ * need FOLDED_TEST=1; the engine itself refuses the knob without FOLDED_TEST=1). The packer prints the chunk in use
++ * (rd_chunk=). Default 16 MiB. */
++static uint64_t fr_rd_chunk(void) {
++    static uint64_t c = 0;
++    if (!c) {
++        const char *e = getenv("SOLVE_KC_FOLD_RD_CHUNK_TEST"), *t = getenv("FOLDED_TEST");
++        /* Fable finding 35: a test knob never acts in a production run; set without FOLDED_TEST=1 it stops the packer */
++        F1_CHECK(!(e && *e) || (t && !strcmp(t, "1")), "[kc-fold] SOLVE_KC_FOLD_RD_CHUNK_TEST is set without FOLDED_TEST=1: a test knob in a production run (unset it)");
++        const long long v = (e && *e) ? atoll(e) : 0; c = v > 0 ? (uint64_t)v : (16u << 20);
++    }
++    return c;
++}
++#define FR_RD_CHUNK fr_rd_chunk()
++#define FR_RD_NR 4
++typedef struct {
++    char **f; int nf, fi, fd;
++    uint8_t *ring[FR_RD_NR]; uint64_t len[FR_RD_NR]; uint64_t produced, hashed; int eof, cur_ok; uint64_t cpos, cur;
++    pthread_mutex_t mu; pthread_cond_t cv; pthread_t th; int th_on; FrSha H;
++    /* Q-1131 ALLSTATES_G finding 3b: the four section digests (foldcut digest's sec_masks / sec_off / sec_keys /
++     * sec_vals) on a SECOND consumer thread over the same chunks, so the build no longer reads the layer a separate time
++     * for its digest. The sectioner parses rows itself (row size from the key, as the packer's own parser). */
++    const FoldCat *SF; int skind, sk, sec_on; pthread_t th2; uint64_t sectd;
++    FrSha Sm, So, Sk, Sv; uint8_t kb[8]; int kfill; uint64_t body_left, srows, smasks; uint32_t lastm; int havem;
++} FrRd;
++static void fr_sec_feed(FrRd *R, const uint8_t *p, uint64_t z) {
++    while (z) {
++        if (R->body_left) { const uint64_t t = z < R->body_left ? z : R->body_left; fr_sha_upd(&R->Sv, p, t); p += t; z -= t; R->body_left -= t; continue; }
++        const uint64_t t = (uint64_t)(8 - R->kfill) < z ? (uint64_t)(8 - R->kfill) : z;
++        memcpy(R->kb + R->kfill, p, t); R->kfill += (int)t; p += t; z -= t;
++        if (R->kfill < 8) break;
++        R->kfill = 0; uint64_t key; memcpy(&key, R->kb, 8); const uint32_t m = (uint32_t)(key >> 8); const uint8_t l = (uint8_t)(key & 255);
++        if (!R->havem || m != R->lastm) { fr_sha_upd(&R->Sm, &m, 4); fr_sha_upd(&R->So, &R->srows, 8); R->lastm = m; R->havem = 1; R->smasks++; }
++        fr_sha_upd(&R->Sk, &l, 1);
++        R->body_left = fr_rowbytes(R->SF, R->skind, R->sk, fr_rowpar(R->SF, m, l & 63)) - 8; R->srows++;
++    }
++}
++static void *fr_rd_sectioner(void *a) {
++    FrRd *R = (FrRd *)a;
++    for (;;) {
++        pthread_mutex_lock(&R->mu);
++        while (R->sectd == R->produced && !R->eof) pthread_cond_wait(&R->cv, &R->mu);
++        if (R->sectd == R->produced) { pthread_mutex_unlock(&R->mu); break; }
++        const uint64_t j = R->sectd; pthread_mutex_unlock(&R->mu);
++        fr_sec_feed(R, R->ring[j % FR_RD_NR], R->len[j % FR_RD_NR]);
++        pthread_mutex_lock(&R->mu); R->sectd++; pthread_cond_broadcast(&R->cv); pthread_mutex_unlock(&R->mu);
++    }
++    return NULL;
++}
++static void *fr_rd_hasher(void *a) {
++    FrRd *R = (FrRd *)a;
++    for (;;) {
++        pthread_mutex_lock(&R->mu);
++        while (R->hashed == R->produced && !R->eof) pthread_cond_wait(&R->cv, &R->mu);
++        if (R->hashed == R->produced) { pthread_mutex_unlock(&R->mu); break; }
++        const uint64_t j = R->hashed; pthread_mutex_unlock(&R->mu);
++        fr_sha_upd(&R->H, R->ring[j % FR_RD_NR], R->len[j % FR_RD_NR]);
++        pthread_mutex_lock(&R->mu); R->hashed++; pthread_cond_broadcast(&R->cv); pthread_mutex_unlock(&R->mu);
++    }
++    return NULL;
++}
++static int fr_rd_open(FrRd *R, const char *dir) {
++    memset(R, 0, sizeof *R); R->fd = -1;
++    DIR *D = opendir(dir); if (!D) { fprintf(stderr, "ERROR: [kc-fold] cannot open %s\n", dir); return -1; }
++    struct dirent *e; R->f = (char **)calloc(4096, sizeof(char *));
++    while ((e = readdir(D))) if (!strncmp(e->d_name, "seg_", 4) && strstr(e->d_name, ".bin") && R->nf < 4096) {
++        size_t z = strlen(dir) + strlen(e->d_name) + 2; R->f[R->nf] = (char *)malloc(z); snprintf(R->f[R->nf++], z, "%s/%s", dir, e->d_name); }
++    closedir(D);
++    if (!R->nf) { fprintf(stderr, "ERROR: [kc-fold] no seg_*.bin in %s\n", dir); return -1; }
++    qsort(R->f, R->nf, sizeof(char *), fr_cmp_str);
++    for (int s = 0; s < FR_RD_NR; s++) { R->ring[s] = (uint8_t *)malloc(FR_RD_CHUNK); F1_CHECK(R->ring[s] != NULL, "[kc-fold] reader alloc"); }
++    fr_sha_init(&R->H); pthread_mutex_init(&R->mu, NULL); pthread_cond_init(&R->cv, NULL);
++    F1_CHECK(pthread_create(&R->th, NULL, fr_rd_hasher, R) == 0, "[kc-fold] hasher thread"); R->th_on = 1;
++    return 0;
++}
++static void fr_rd_sections_on(FrRd *R, const FoldCat *F, int kind, int k) {   /* before the first read */
++    R->SF = F; R->skind = kind; R->sk = k; fr_sha_init(&R->Sm); fr_sha_init(&R->So); fr_sha_init(&R->Sk); fr_sha_init(&R->Sv);
++    R->sec_on = 1; F1_CHECK(pthread_create(&R->th2, NULL, fr_rd_sectioner, R) == 0, "[kc-fold] sectioner thread");
++}
++/* fill the next chunk slot from the segments; returns its length (0 = end of stream), -1 on a read error */
++static int64_t fr_rd_fill(FrRd *R) {
++    pthread_mutex_lock(&R->mu);
++    while (R->produced - R->hashed >= FR_RD_NR || (R->sec_on && R->produced - R->sectd >= FR_RD_NR)) pthread_cond_wait(&R->cv, &R->mu);
++    const uint64_t i = R->produced; pthread_mutex_unlock(&R->mu);
++    uint8_t *b = R->ring[i % FR_RD_NR]; uint64_t got = 0;
++    while (got < FR_RD_CHUNK) {
++        if (R->fd < 0) { if (R->fi >= R->nf) break; R->fd = open(R->f[R->fi++], O_RDONLY); if (R->fd < 0) return -1; }
++        ssize_t r = read(R->fd, b + got, FR_RD_CHUNK - got);
++        if (r < 0) { if (errno == EINTR) continue; return -1; }
++        if (r == 0) { close(R->fd); R->fd = -1; continue; }
++        got += (uint64_t)r;
++    }
++    if (!got) return 0;
++    pthread_mutex_lock(&R->mu); R->len[i % FR_RD_NR] = got; R->produced++; pthread_cond_broadcast(&R->cv); pthread_mutex_unlock(&R->mu);
++    R->cur = i; R->cpos = 0; R->cur_ok = 1;
++    return (int64_t)got;
++}
++/* exactly z bytes of the concatenated segments; returns z, 0 at a clean end, -1 on a short tail or error */
++static int64_t fr_rd(FrRd *R, void *buf, uint64_t z) {
++    uint64_t got = 0; uint8_t *b = (uint8_t *)buf;
++    while (got < z) {
++        if (!R->cur_ok || R->cpos == R->len[R->cur % FR_RD_NR]) { const int64_t f = fr_rd_fill(R); if (f < 0) return -1; if (f == 0) break; }
++        const uint64_t have = R->len[R->cur % FR_RD_NR] - R->cpos, take = z - got < have ? z - got : have;
++        memcpy(b + got, R->ring[R->cur % FR_RD_NR] + R->cpos, take); R->cpos += take; got += take;
++    }
++    return got == z ? (int64_t)z : (got == 0 ? 0 : -1);
++}
++/* stop the hasher (after the last chunk) and return the sha256 of every byte read */
++static void fr_rd_finish(FrRd *R, char hex[65]) {
++    pthread_mutex_lock(&R->mu); R->eof = 1; pthread_cond_broadcast(&R->cv); pthread_mutex_unlock(&R->mu);
++    if (R->th_on) { pthread_join(R->th, NULL); R->th_on = 0; }
++    if (R->sec_on) { pthread_join(R->th2, NULL); R->sec_on = 2; fr_sha_upd(&R->So, &R->srows, 8); }   /* sec_off ends with the row count */
++    if (hex) fr_sha_hex(&R->H, hex);
++    if (R->fd >= 0) { close(R->fd); R->fd = -1; }
++    for (int s = 0; s < FR_RD_NR; s++) { free(R->ring[s]); R->ring[s] = NULL; }
++}
++static int kc_fold_pack_main(int argc, char *argv[]) {
++    if (argc < 6 || !strchr("fgt", argv[2][0]) || argv[2][1]) { fprintf(stderr, "Usage: solve --kc-fold-pack f|g|t K RAWDIR OUTDIR --pl P1,..,Pn --b0 a,b,c,d,e [--gdomain all|P (g)]\n"); return 2; }
++    const int kind = argv[2][0] == 'f' ? 0 : argv[2][0] == 'g' ? 1 : 2, k = atoi(argv[3]);
++    const char *raw = argv[4], *od = argv[5], *pls = NULL, *b0s = NULL, *gdom = NULL;
++    for (int i = 6; i + 1 < argc; i++) { if (!strcmp(argv[i], "--pl")) pls = argv[++i]; else if (!strcmp(argv[i], "--b0")) b0s = argv[++i]; else if (!strcmp(argv[i], "--gdomain")) gdom = argv[++i]; }
++    FoldCat *F = (FoldCat *)calloc(1, sizeof(FoldCat)); F1_CHECK(F != NULL, "alloc");
++    if (!pls || !b0s || fr_parse_universe(F, pls, b0s) || k < 0 || k > F->n) { fprintf(stderr, "FOLD_PACK=FAIL (usage / universe)\n"); return 2; }
++    if (gdom && (kind != 1 || (strcmp(gdom, "all") && strcmp(gdom, "P")))) { fprintf(stderr, "FOLD_PACK=FAIL (--gdomain all|P is for g only)\n"); return 2; }
++    F->gall = gdom && !strcmp(gdom, "all");   /* all-states g rows (foldgt --gall): nb[k] slots, every level-k rid; magic F1FDGAL2 */
++    fr_build(F);
++    f1_binom_init(); f1_build_group();
++    F1Ctx c; f1_ctx_init(&c, F->n, F->pl, FR_START);
++    fr_mkdirs(od);
++    { char mp[4400]; snprintf(mp, sizeof mp, "%s/%s_manifest.txt", od, fr_pfx(kind)); struct stat st; if (stat(mp, &st) && fr_write_store_manifest(F, od, kind)) { fprintf(stderr, "FOLD_PACK=FAIL (manifest)\n"); return 1; } }
++    FrRd R; if (fr_rd_open(&R, raw)) { printf("FOLD_PACK=FAIL\n"); return 1; }
++    fr_rd_sections_on(&R, F, kind, k);
++    char ofin[4400], otmp[4500], mfin[4400], mtmp[4500], mblk[4500];
++    snprintf(ofin, sizeof ofin, "%s/%s_layer_%02d.bin", od, fr_pfx(kind), k); snprintf(otmp, sizeof otmp, "%s.tmp", ofin);
++    snprintf(mfin, sizeof mfin, "%s/t_marks_%02d.bin", od, k); snprintf(mtmp, sizeof mtmp, "%s.tmp", mfin); snprintf(mblk, sizeof mblk, "%s.mblk.tmp", mfin);
++    const int level = f1c5_ooc_gzip_level();
++    /* G4c: the engine's inline v2 logical-stream sha256 (finalize re-inflates EVERY block serially and pipes it to
++     * sha256sum) is provenance only, not the identity; on only with SOLVE_KC_FOLD_V2_STREAM_SHA=1 (build_folded.sh
++     * --v2-stream-sha 1). Off, the manifest column says not_computed. */
++    const int v2sha = getenv("SOLVE_KC_FOLD_V2_STREAM_SHA") && !strcmp(getenv("SOLVE_KC_FOLD_V2_STREAM_SHA"), "1");
++    F1C5V2Out o; f1c5_v2out_init(&o, ofin, level);
++    int mfd = -1; FrV64 midx = {0};
++    if (kind == 2) { mfd = open(mblk, O_WRONLY | O_CREAT | O_TRUNC, 0644); F1_CHECK(mfd >= 0, "[kc-fold] open %s", mblk); fr_p64(&midx, 0); }
++    int nth = omp_get_max_threads(); if (nth < 1) nth = 1;
++    const uint64_t NBB = 2ull * (uint64_t)nth, CAP = NBB * F1C5_OOC_BLK;
++    uint32_t *bk = (uint32_t *)malloc(4 * CAP), *bm = kind == 2 ? (uint32_t *)malloc(4 * CAP) : NULL; F1U192 *bv = (F1U192 *)malloc(24 * CAP);
++    const uLong kcap = compressBound(4ull * F1C5_OOC_BLK), vcap = compressBound(24ull * F1C5_OOC_BLK);
++    Bytef *kc = (Bytef *)malloc(kcap * NBB), *vc = (Bytef *)malloc(vcap * NBB), *mc = kind == 2 ? (Bytef *)malloc(kcap * NBB) : NULL;
++    uLongf *kl = (uLongf *)malloc(sizeof(uLongf) * NBB), *vl = (uLongf *)malloc(sizeof(uLongf) * NBB), *ml = (uLongf *)malloc(sizeof(uLongf) * NBB);
++    F1_CHECK(bk && bv && kc && vc && kl && vl && ml && (kind != 2 || (bm && mc)), "[kc-fold] pack alloc");
++    uint64_t fill = 0, ne = 0, rows = 0, rawb = 0, prev = 0;
++    FrV32 masks = {0}; FrV64 off = {0}, er = {0};
++    uint8_t *row = (uint8_t *)malloc(8 + 28ull * (F->RR + 1)); F1_CHECK(row != NULL, "alloc");
++    #define FR_FLUSH_BATCH() do { \
++        const uint64_t nb_ = (fill + F1C5_OOC_BLK - 1) / F1C5_OOC_BLK; const double tc0_ = omp_get_wtime(); \
++        _Pragma("omp parallel for schedule(dynamic, 1)") \
++        for (uint64_t b_ = 0; b_ < nb_; b_++) { \
++            const uint64_t e0_ = b_ * F1C5_OOC_BLK, n_ = (fill - e0_ < F1C5_OOC_BLK) ? fill - e0_ : F1C5_OOC_BLK; \
++            kl[b_] = kcap; f1c5_deflate_block(bk + e0_, 4ull * n_, kc + b_ * kcap, &kl[b_], level); \
++            vl[b_] = vcap; f1c5_deflate_block(bv + e0_, 24ull * n_, vc + b_ * vcap, &vl[b_], level); \
++            if (bm) { ml[b_] = kcap; f1c5_deflate_block(bm + e0_, 4ull * n_, mc + b_ * kcap, &ml[b_], level); } \
++        } \
++        tcomp += omp_get_wtime() - tc0_; \
++        for (uint64_t b_ = 0; b_ < nb_; b_++) { \
++            if (o.nblk >= o.idx_cap) { o.idx_cap *= 2; o.kidx = (uint64_t *)realloc(o.kidx, 8 * (o.idx_cap + 1)); o.vidx = (uint64_t *)realloc(o.vidx, 8 * (o.idx_cap + 1)); \
++                                       F1_CHECK(o.kidx && o.vidx, "v2out idx realloc failed"); } \
++            f1c5_v2out_write_all(o.kfd, kc + b_ * kcap, kl[b_], o.kpath); o.kidx[o.nblk + 1] = o.kidx[o.nblk] + kl[b_]; \
++            f1c5_v2out_write_all(o.vfd, vc + b_ * vcap, vl[b_], o.vpath); o.vidx[o.nblk + 1] = o.vidx[o.nblk] + vl[b_]; \
++            if (bm) { f1c5_v2out_write_all(mfd, mc + b_ * kcap, ml[b_], mblk); fr_p64(&midx, midx.a[midx.n - 1] + ml[b_]); } \
++            o.nblk++; \
++        } \
++        fill = 0; } while (0)
++    int bad = 0; const double tp0 = omp_get_wtime(); double tcomp = 0;   /* tcomp: wall inside the parallel compress */
++    for (;;) {
++        uint64_t key; int64_t r = fr_rd(&R, &key, 8);
++        if (r == 0) break;
++        if (r < 0) { fprintf(stderr, "FOLD_PACK %c%02d: truncated row key at byte %llu\n", "fgt"[kind], k, (unsigned long long)rawb); bad = 1; break; }
++        const uint32_t m = (uint32_t)(key >> 8); const int l = (int)(key & 255);
++        if (l > 63 || __builtin_popcount(m) != k || (m & ~F->FULL) || (rows && key <= prev)) {
++            fprintf(stderr, "FOLD_PACK %c%02d: bad or unordered key %llx at byte %llu\n", "fgt"[kind], k, (unsigned long long)key, (unsigned long long)rawb); bad = 1; break; }
++        const int w = fr_rowpar(F, m, l), ns = fr_ns(F, kind, k, w); const uint64_t body = (uint64_t)ns * (kind == 2 ? 28u : 24u);
++        memcpy(row, &key, 8);
++        if (fr_rd(&R, row + 8, body) != (int64_t)body && body) { fprintf(stderr, "FOLD_PACK %c%02d: truncated row at byte %llu\n", "fgt"[kind], k, (unsigned long long)rawb); bad = 1; break; }
++        rawb += 8 + body;   /* hashed by the reader's hasher thread (fr_rd_hasher) */
++        if (!masks.n || masks.a[masks.n - 1] != m) { fr_p32(&masks, m); fr_p64(&off, ne); }
++        if (!ns) fr_p64(&er, key);
++        for (int j = 0; j < ns; j++) {
++            bk[fill] = ((uint32_t)l << 16) | fr_rid(F, kind, k, w, j);
++            memcpy(&bv[fill], row + 8 + 24ull * j, 24);
++            if (bm) memcpy(&bm[fill], row + 8 + 24ull * ns + 4ull * j, 4);
++            fill++; ne++;
++            if (fill == CAP) FR_FLUSH_BATCH();
++        }
++        prev = key; rows++;
++    }
++    char rsha[65]; fr_rd_finish(&R, rsha);
++    if (bad) { unlink(o.kpath); unlink(o.vpath); if (mfd >= 0) { close(mfd); unlink(mblk); } printf("FOLD_PACK=FAIL\n"); return 1; }
++    FR_FLUSH_BATCH();
++    #undef FR_FLUSH_BATCH
++    const double tloop = omp_get_wtime() - tp0;
++    fr_p64(&off, ne);
++    F1C5LayerHdr h; memset(&h, 0, sizeof h);
++    fr_accept_gall = F->gall; memcpy(h.magic, fr_fold_magic(kind), 8); fr_accept_gall = 0;
++    h.version = 2; h.n = (uint32_t)F->n; h.k = (uint32_t)k; h.start_exit = FR_START; h.pl_hash = f1_pl_hash(&c);
++    h.n_masks = masks.n; h.n_entries = ne;
++    for (int d = 0; d < 5; d++) h.b0[d] = (uint32_t)F->b0[d];
++    h.pad = F1C5_OOC_BLK;
++    F1C5OocIo io; memset(&io, 0, sizeof io);
++    uint64_t *okidx = NULL, *ovidx = NULL, fbytes = 0; char vsha[80] = "";
++    const uint64_t nblk = o.nblk;
++    f1c5_v2out_finalize(&o, otmp, ofin, &h, masks.a ? masks.a : (uint32_t *)&prev, off.a, masks.n, ne, od, &okidx, &ovidx, &io, v2sha ? vsha : NULL, &fbytes);
++    {   /* the empty-row list (always written; usually empty) */
++        char ep[4400], et[4500]; snprintf(ep, sizeof ep, "%s/%s_erows_%02d.bin", od, fr_pfx(kind), k); snprintf(et, sizeof et, "%s.tmp", ep);
++        uint8_t eh[24]; memcpy(eh, "F1FDERW1", 8); uint32_t hk[2] = {(uint32_t)k, (uint32_t)F->n}; memcpy(eh + 8, hk, 8); memcpy(eh + 16, &er.n, 8);
++        int efd = open(et, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++        F1_CHECK(efd >= 0 && !fr_write_all(efd, eh, 24) && (!er.n || !fr_write_all(efd, er.a, 8 * er.n)) && !fsync(efd) && !close(efd) && !rename(et, ep), "[kc-fold] write %s", ep);
++    }
++    uint64_t mbytes = 0;
++    if (kind == 2) {   /* the marks sidecar: hdr | midx | blocks */
++        F1_CHECK(fsync(mfd) == 0 && close(mfd) == 0, "[kc-fold] marks sidecar");
++        F1_CHECK(midx.n == nblk + 1, "[kc-fold] marks block count drift");
++        F1C5LayerHdr mh = h; memcpy(mh.magic, "F1FDTMK2", 8);
++        int tfd = open(mtmp, O_WRONLY | O_CREAT | O_TRUNC, 0644), rfd = open(mblk, O_RDONLY);
++        F1_CHECK(tfd >= 0 && rfd >= 0, "[kc-fold] open marks tmp");
++        F1_CHECK(!fr_write_all(tfd, &mh, sizeof mh) && !fr_write_all(tfd, midx.a, 8 * midx.n), "[kc-fold] write marks");
++        uint8_t *cp = (uint8_t *)malloc(1u << 22); ssize_t z;
++        while ((z = read(rfd, cp, 1u << 22)) > 0) F1_CHECK(!fr_write_all(tfd, cp, (uint64_t)z), "[kc-fold] write marks");
++        F1_CHECK(z == 0, "[kc-fold] read marks tmp");
++        free(cp); close(rfd); unlink(mblk);
++        F1_CHECK(fsync(tfd) == 0 && close(tfd) == 0 && rename(mtmp, mfin) == 0, "[kc-fold] finalize marks");
++        mbytes = sizeof mh + 8 * midx.n + midx.a[midx.n - 1];
++    }
++    printf("FOLD_PACK kind=%c k=%d rows=%llu masks=%llu entries=%llu blocks=%llu level=%d raw_bytes=%llu raw_sha256=%s file_bytes=%llu "
++           "v2_stream_sha256=%s marks_bytes=%llu empty_rows=%llu rd_chunk=%llu%s\n", "fgt"[kind], k, (unsigned long long)rows, (unsigned long long)masks.n,
++           (unsigned long long)ne, (unsigned long long)nblk, level, (unsigned long long)rawb, rsha, (unsigned long long)fbytes,
++           !v2sha ? "not_computed" : vsha[0] ? vsha : "unavailable", (unsigned long long)mbytes, (unsigned long long)er.n,
++           (unsigned long long)FR_RD_CHUNK, kind == 1 ? (F->gall ? " gdomain=all" : " gdomain=P") : "");
++    {   /* finding 3b: the identity's section digests, from the same read (= foldcut digest's DIGEST line fields) */
++        char h1[65], h2[65], h3[65], h4[65]; fr_sha_hex(&R.Sm, h1); fr_sha_hex(&R.So, h2); fr_sha_hex(&R.Sk, h3); fr_sha_hex(&R.Sv, h4);
++        printf("FOLD_PACK_DIGEST kind=%c k=%d rows=%llu bytes=%llu masks=%llu sha256=%s sec_masks=%s sec_off=%s sec_keys=%s sec_vals=%s\n", "fgt"[kind], k,
++               (unsigned long long)R.srows, (unsigned long long)rawb, (unsigned long long)R.smasks, rsha, h1, h2, h3, h4);
++    }
++    fr_timing("pack", kind, k, rawb, omp_get_wtime() - tp0);
++    if (getenv("SOLVE_KC_FOLD_TIMING") && *getenv("SOLVE_KC_FOLD_TIMING") == '1')
++        fprintf(stderr, "FOLD_TIMING pack_split kind=%c k=%d compress_parallel_s=%.4f serial_s=%.4f = rows_loop_s %.4f (read, parse, sha256, block writes) + finalize_s %.4f\n", "fgt"[kind], k, tcomp,
++                omp_get_wtime() - tp0 - tcomp, tloop - tcomp, omp_get_wtime() - tp0 - tloop);
++    printf("FOLD_PACK=PASS\n");
++    return 0;
++}
++
++/* ---------- solve --kc-fold-unpack f|g|t K STOREDIR [--out FILE] [--no-sha]: rebuild one layer's folded row stream ----------
++ * Opens the one layer with the engine's kc_ooc_open_ext (single-layer open: header, index, size validations), checks
++ * its structure while it rebuilds the builder's row stream (in parallel, fr_punpack; OMP_NUM_THREADS threads), and
++ * prints the stream's sha256 and size (the identity). With --out the stream is written to FILE (for the G3 checks and
++ * the resume, which read raw rows). --no-sha (G4c) skips the in-order sha256, the one serial part: build_folded.sh uses
++ * it only for an input whose every consumer hashes it in-stream against the done record (foldcut --X-sha), and prints
++ * stream_sha256=deferred. SOLVE_KC_FOLD_TIMING=1 adds a timing line on stderr. */
++typedef struct { FoldCat *F; KC *kc; FrMarks M; int haveM; FrErows E; } FrOne;
++static int fr_one_open(FrOne *O, const char *dir, int kind, int k) {
++    memset(O, 0, sizeof *O);
++    O->F = (FoldCat *)calloc(1, sizeof(FoldCat)); F1_CHECK(O->F != NULL, "alloc");
++    char mp[4400]; snprintf(mp, sizeof mp, "%s/%s_manifest.txt", dir, fr_pfx(kind));
++    if (fr_read_universe_file(O->F, mp) || k < 0 || k > O->F->n) return -1;
++    fr_build(O->F);
++    if (kind == 1) { O->F->gall = fr_peek_gall(dir, k); if (O->F->gall < 0) { fprintf(stderr, "ERROR: [kc-fold] %s/g_layer_%02d.bin: not a folded g layer\n", dir, k); return -2; } }
++    O->kc = fr_store_open(dir, kind, k, O->F->gall);
++    if (!O->kc) return -2;
++    if (kind == 2) {
++        F1C5LayerHdr lh; char lp[4400]; snprintf(lp, sizeof lp, "%s/t_layer_%02d.bin", dir, k);
++        int fd = open(lp, O_RDONLY); F1_CHECK(fd >= 0 && pread(fd, &lh, sizeof lh, 0) == (ssize_t)sizeof lh, "[kc-fold] %s", lp); close(fd);
++        if (fr_marks_open(&O->M, dir, k, &lh)) return -3;
++        O->haveM = 1;
++    }
++    if (fr_erows_load(&O->E, dir, kind, k, O->F->n)) return -4;
++    return 0;
++}
++static int kc_fold_unpack_main(int argc, char *argv[]) {
++    if (argc < 5 || !strchr("fgt", argv[2][0]) || argv[2][1]) { fprintf(stderr, "Usage: solve --kc-fold-unpack f|g|t K STOREDIR [--out FILE] [--no-sha]\n"); return 2; }
++    const int kind = argv[2][0] == 'f' ? 0 : argv[2][0] == 'g' ? 1 : 2, k = atoi(argv[3]);
++    const char *dir = argv[4], *out = NULL; int nosha = 0;
++    for (int i = 5; i < argc; i++) { if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i]; else if (!strcmp(argv[i], "--no-sha")) nosha = 1; }
++    FrOne O; const int orc = fr_one_open(&O, dir, kind, k);
++    if (orc) { printf("FOLD_UNPACK=FAIL%s\n", orc == -2 ? " (open)" : orc == -3 ? " (marks)" : orc == -4 ? " (empty-row list)" : ""); return 1; }
++    int ofd = -1; char otmp[4500] = "";
++    if (out) { snprintf(otmp, sizeof otmp, "%s.tmp", out); ofd = open(otmp, O_WRONLY | O_CREAT | O_TRUNC, 0644); F1_CHECK(ofd >= 0, "[kc-fold] open %s", otmp); }
++    char sha[65]; uint64_t bytes = 0, rows = 0;
++    const double t0 = omp_get_wtime();
++    FrSink S = {NULL, ofd, !nosha, NULL};
++    int rc = fr_punpack(O.F, O.kc->ooc, kind, k, O.haveM ? &O.M : NULL, &O.E, &S, sha, &bytes, &rows, NULL, NULL); free(O.E.key);
++    if (O.haveM) fr_marks_close(&O.M);
++    if (ofd >= 0) { if (rc == 0 && (fsync(ofd) || close(ofd) || rename(otmp, out))) rc = -1; else if (rc != 0) { close(ofd); unlink(otmp); } }
++    fr_timing(nosha ? "unpack_nosha" : "unpack", kind, k, bytes, omp_get_wtime() - t0);
++    if (rc != 0) { printf("FOLD_UNPACK=FAIL\n"); return 1; }
++    printf("FOLD_UNPACK kind=%c k=%d rows=%llu bytes=%llu stream_sha256=%s\nFOLD_UNPACK=PASS\n", "fgt"[kind], k, (unsigned long long)rows, (unsigned long long)bytes, sha);
++    return 0;
++}
++
++/* ---------- solve --kc-fold-verify f|g|t K STOREDIR RAWDIR [--sha]  (G4c: the build's per-layer check) ----------
++ * Rebuilds the stored layer in parallel (fr_punpack: the same structure checks as --kc-fold-unpack) and compares every
++ * rebuilt byte with the raw layer still in scratch (RAWDIR/seg_*.bin, the bytes the digest step and the packer
++ * hashed), and the raw size with the rebuilt size. PASS = structure good and the two streams byte-identical. The
++ * whole-layer identity (sha256 of the row stream) is the packer's raw_sha256, computed while it compressed, which the
++ * driver requires to equal the digest; --sha also recomputes it from the rebuilt stream (in order, one core). */
++static int kc_fold_verify_main(int argc, char *argv[]) {
++    if (argc < 6 || !strchr("fgt", argv[2][0]) || argv[2][1]) { fprintf(stderr, "Usage: solve --kc-fold-verify f|g|t K STOREDIR RAWDIR [--sha]\n"); return 2; }
++    const int kind = argv[2][0] == 'f' ? 0 : argv[2][0] == 'g' ? 1 : 2, k = atoi(argv[3]);
++    const char *dir = argv[4], *rawdir = argv[5]; int dosha = 0;
++    for (int i = 6; i < argc; i++) if (!strcmp(argv[i], "--sha")) dosha = 1;
++    FrOne O; const int orc = fr_one_open(&O, dir, kind, k);
++    if (orc) { printf("FOLD_VERIFY=FAIL%s\n", orc == -2 ? " (open)" : orc == -3 ? " (marks)" : orc == -4 ? " (empty-row list)" : " (universe)"); return 1; }
++    FrRaw R; if (fr_raw_open(&R, rawdir)) { printf("FOLD_VERIFY=FAIL (raw layer)\n"); return 1; }
++    char sha[65]; uint64_t bytes = 0, rows = 0, diff = UINT64_MAX, nu = 0;
++    const double t0 = omp_get_wtime();
++    FrSink S = {&R, -1, dosha, NULL};
++    int rc = fr_punpack(O.F, O.kc->ooc, kind, k, O.haveM ? &O.M : NULL, &O.E, &S, sha, &bytes, &rows, &diff, &nu); free(O.E.key);
++    if (O.haveM) fr_marks_close(&O.M);
++    fr_timing(dosha ? "verify_sha" : "verify", kind, k, bytes, omp_get_wtime() - t0);
++    const uint64_t rawb = R.total; fr_raw_close(&R);
++    if (rc != 0) { printf("FOLD_VERIFY=FAIL (structure)\n"); return 1; }
++    char dtx[24] = "-"; if (diff != UINT64_MAX) snprintf(dtx, sizeof dtx, "%llu", (unsigned long long)diff);
++    printf("FOLD_VERIFY kind=%c k=%d rows=%llu bytes=%llu raw_bytes=%llu units=%llu threads=%d compare=%s first_diff=%s stream_sha256=%s\n", "fgt"[kind], k,
++           (unsigned long long)rows, (unsigned long long)bytes, (unsigned long long)rawb, (unsigned long long)nu, omp_get_max_threads(),
++           diff == UINT64_MAX ? "EQUAL" : "DIFFER", dtx, dosha ? sha : "not_computed");
++    if (diff != UINT64_MAX) { printf("FOLD_VERIFY %c%02d: the stored layer differs from the raw layer at byte %llu\nFOLD_VERIFY=FAIL\n", "fgt"[kind], k, (unsigned long long)diff); return 1; }
++    printf("FOLD_VERIFY=PASS\n");
++    return 0;
++}
++
++/* ---------- solve --kc-fold-index ROOT [--pl P1,..,Pn --b0 a,b,c,d,e] [--manifest FOLDED_MANIFEST.tsv] ----------
++ * One sequential pass per layer through the engine's v2 decode path: rebuilds and checks the folded row stream
++ * (fr_unpack), prints its sha256 and size, writes the f virtual index, and with --manifest requires the sha256 and
++ * size of every layer to equal FOLDED_MANIFEST.tsv (sha256_decompressed, bytes). --pl/--b0 also write
++ * FOLDED_UNIVERSE.txt and the store manifests (a catalog copied from the build destination needs them once). */
++static int fr_manifest_lookup(const char *mf, const char *layer, char sha[80], uint64_t *bytes) {
++    FILE *f = fopen(mf, "r"); if (!f) return -1;
++    char line[16384]; int cl = -1, cb = -1, cs = -1, found = -1;
++    if (fgets(line, sizeof line, f)) { int c = 0; for (char *t = strtok(line, "\t\n"); t; t = strtok(NULL, "\t\n"), c++) {
++        if (!strcmp(t, "layer")) cl = c; else if (!strcmp(t, "bytes")) cb = c; else if (!strcmp(t, "sha256_decompressed")) cs = c; } }
++    while (found < 0 && cl >= 0 && cb >= 0 && cs >= 0 && fgets(line, sizeof line, f)) {
++        int c = 0; char *L = NULL, *B = NULL, *S = NULL;
++        for (char *t = strtok(line, "\t\n"); t; t = strtok(NULL, "\t\n"), c++) { if (c == cl) L = t; if (c == cb) B = t; if (c == cs) S = t; }
++        if (L && B && S && !strcmp(L, layer)) { snprintf(sha, 80, "%s", S); *bytes = strtoull(B, NULL, 10); found = 0; }
++    }
++    fclose(f); return found;
++}
++/* r3 (Codex F10, Fable ruling 2026-12-01): an index run that a check ends with exit() (F1_CHECK: status 71, its ERROR line on
++ * stderr) still prints a FOLD_INDEX=FAIL token as its last stdout line, so no caller can read that exit as a quiet one. The
++ * exit status is unchanged. fr_ix_mid: a FOLD_INDEX layer line has been started but not ended */
++static volatile int fr_ix_due = 0, fr_ix_mid = 0; static int fr_ix_reg = 0;
++static void fr_ix_atexit(void) {
++    if (!fr_ix_due) return;
++    fr_ix_due = 0;
++    printf("%sFOLD_INDEX=FAIL (abort: a check ended the index run; its ERROR line is on stderr)\n", fr_ix_mid ? "\n" : "");
++    fflush(stdout);
++}
++static int kc_fold_index_run(int argc, char *argv[]);
++static int kc_fold_index_main(int argc, char *argv[]) {
++    if (!fr_ix_reg) {   /* r4c (Codex A1 M12): a failed registration is a setup failure, never a silently unarmed token */
++        if (atexit(fr_ix_atexit)) { printf("FOLD_INDEX=FAIL (setup: cannot register the abort-token handler)\n"); fflush(stdout); return 2; }
++        fr_ix_reg = 1;
++    }
++    fr_ix_mid = 0; fr_ix_due = 1;
++    const int rc = kc_fold_index_run(argc, argv);
++    fr_ix_due = 0;   /* every return prints its own verdict */
++    return rc;
++}
++static int kc_fold_index_run(int argc, char *argv[]) {
++    /* r4c (Codex A1 L13): argument and setup failures print a FOLD_INDEX=FAIL verdict too; their status stays 2 */
++    #define FR_IX_SETUP_FAIL_(...) do { printf("FOLD_INDEX=FAIL (setup: "); printf(__VA_ARGS__); printf(")\n"); return 2; } while (0)
++    if (argc < 3) { fprintf(stderr, "Usage: solve --kc-fold-index ROOT [--pl P1,..,Pn --b0 a,b,c,d,e] [--manifest M]\n"); FR_IX_SETUP_FAIL_("usage"); }
++    const char *root = argv[2]; const char *pls = NULL, *b0s = NULL, *man = NULL;
++    for (int i = 3; i + 1 < argc; i++) { if (!strcmp(argv[i], "--pl")) pls = argv[++i]; else if (!strcmp(argv[i], "--b0")) b0s = argv[++i]; else if (!strcmp(argv[i], "--manifest")) man = argv[++i]; }
++    if (pls && b0s) {
++        FoldCat *U = (FoldCat *)calloc(1, sizeof(FoldCat)); if (!U || fr_parse_universe(U, pls, b0s)) FR_IX_SETUP_FAIL_("--pl/--b0 do not give a universe");
++        char p[4400]; snprintf(p, sizeof p, "%s/FOLDED_UNIVERSE.txt", root);
++        FILE *f = fopen(p, "w"); if (!f) { fprintf(stderr, "cannot write %s\n", p); FR_IX_SETUP_FAIL_("cannot write %s", p); }
++        fprintf(f, "FOLDED_UNIVERSE_v1\nn=%d\npl=%s\nb0=%s\nstart_exit=%d\n", U->n, pls, b0s, FR_START);
++        if (fclose(f)) FR_IX_SETUP_FAIL_("cannot write %s", p);
++        for (int kind = 0; kind < 3; kind++) { char d[4400]; snprintf(d, sizeof d, "%s/%s", root, fr_kind_dir(kind)); mkdir(d, 0755); if (fr_write_store_manifest(U, d, kind)) FR_IX_SETUP_FAIL_("cannot write the %s store manifest", fr_kind_dir(kind)); }
++        free(U);
++    }
++    #undef FR_IX_SETUP_FAIL_
++    FoldCat *F = fr_open_cat(root, 0);
++    if (!F) { printf("FOLD_INDEX=FAIL (open)\n"); return 1; }
++    const char *only = getenv("SOLVE_KC_FOLD_INDEX_ONLY");
++    char d[4400]; snprintf(d, sizeof d, "%s/reader_index", root); mkdir(d, 0755);
++    /* r4c (Codex A1 M9): every invalidating unlink is checked (only "absent" is fine), and VERIFIED goes when the first
++     * selected layer is reached, not before the selector has matched anything */
++    #define FR_IX_UNLINK_(path) do { if (unlink(path) && errno != ENOENT) { const int e_ = errno; \
++        printf("FOLD_INDEX=FAIL (cannot remove %s: %s)\n", (path), strerror(e_)); return 1; } } while (0)
++    int done = 0, mis = 0, vgone = 0;
++    for (int kind = 0; kind < 3; kind++)
++        for (int k = 0; k <= F->n; k++) {
++            char nm[8]; snprintf(nm, sizeof nm, "%c%02d", "fgt"[kind], k);
++            if (only && *only && strcmp(only, nm)) continue;
++            if (!vgone) { char vp[4500]; snprintf(vp, sizeof vp, "%s/VERIFIED", d); FR_IX_UNLINK_(vp); vgone = 1; }   /* any index run invalidates it first */
++            {   /* r3 (Codex F11): this layer's old record and index go before it is read, so a failure leaves none of either */
++                char rp[4500]; snprintf(rp, sizeof rp, "%s/verified/%s.rec", d, nm); FR_IX_UNLINK_(rp);
++                if (kind == 0 || (kind == 1 && F->gall)) { snprintf(rp, sizeof rp, "%s/%s.vix", d, nm); FR_IX_UNLINK_(rp); }
++            }
++            FrMarks M; int haveM = 0;
++            if (kind == 2) {
++                F1C5LayerHdr lh; char lp[4400]; snprintf(lp, sizeof lp, "%s/t/t_layer_%02d.bin", root, k);
++                int fd = open(lp, O_RDONLY); F1_CHECK(fd >= 0 && pread(fd, &lh, sizeof lh, 0) == (ssize_t)sizeof lh, "[kc-fold] %s", lp); close(fd);
++                char td[4400]; snprintf(td, sizeof td, "%s/t", root);
++                if (fr_marks_open(&M, td, k, &lh)) { printf("FOLD_INDEX=FAIL\n"); return 1; }
++                haveM = 1;
++            }
++            FrV64 voff = {0}; char sha[65]; uint64_t bytes = 0, rows = 0; FrErows E;
++            { char sd[4400]; snprintf(sd, sizeof sd, "%s/%s", root, fr_kind_dir(kind)); if (fr_erows_load(&E, sd, kind, k, F->n)) { printf("FOLD_INDEX=FAIL\n"); return 1; } }
++            uint8_t *grl = NULL; uint16_t *grnz = NULL; uint64_t gnr = 0;   /* GVIX-FUSE: per-row last + nonzero count of the all-states g layer */
++            if (kind == 1 && F->gall) {
++                const uint64_t nbk = (uint64_t)F->nb[k], ne = F->skc[1]->ooc->L[k].ne;
++                F1_CHECK(nbk > 0 && nbk <= 65535 && ne % nbk == 0, "[kc-fold] g%02d: %llu entries are not whole rows of %llu slots", k, (unsigned long long)ne, (unsigned long long)nbk);
++                gnr = ne / nbk;
++                /* r3 (Codex F7): both array sizes, gnr + 1 bytes and 2 (gnr + 1) bytes, are computed in size_t without wrapping */
++                F1_CHECK(gnr < (uint64_t)(SIZE_MAX / sizeof(uint16_t)), "[kc-fold] g%02d: %llu rows exceed this build's size_t", k, (unsigned long long)gnr);
++                grl = (uint8_t *)malloc((size_t)gnr + 1); grnz = (uint16_t *)malloc(sizeof(uint16_t) * ((size_t)gnr + 1)); F1_CHECK(grl && grnz, "alloc");
++                memset(grl, 0xFF, (size_t)gnr + 1);   /* r2 (Fable finding 4): no last is 255, so a row the pass never wrote cannot pass as one */
++            }
++            const double ti0 = omp_get_wtime();
++            int rc = fr_unpack_rows(F, F->skc[kind]->ooc, kind, k, haveM ? &M : NULL, &E, -1, sha, &bytes, &rows, kind == 0 ? &voff : NULL, grl, grnz, gnr);
++            fr_timing("index", kind, k, bytes, omp_get_wtime() - ti0);
++            free(E.key);
++            if (haveM) fr_marks_close(&M);
++            if (rc != 0) { free(grl); free(grnz); printf("FOLD_INDEX=FAIL\n"); return 1; }
++            if (grl) {   /* r2 (Fable finding 4): the pass stored exactly entries / nb rows, and wrote every one of them */
++                const uint64_t nr = gnr; uint64_t unw = 0;
++                for (uint64_t r = 0; r < nr; r++) unw += grl[r] == 0xFF;
++                if (rows != nr || unw) {
++                    fprintf(stderr, "ERROR: [kc-fold] %s: the index pass stored %llu rows for %llu whole rows (entries / nb), %llu rows not written (catalog defect)\n",
++                            nm, (unsigned long long)rows, (unsigned long long)nr, (unsigned long long)unw);
++                    free(grl); free(grnz); printf("FOLD_INDEX=FAIL\n"); return 1;
++                }
++            }
++            const KcOocLayer *SL = &F->skc[kind]->ooc->L[k];
++            printf("FOLD_INDEX %s rows=%llu masks=%llu bytes=%llu stream_sha256=%s entries=%llu blocks=%llu", nm, (unsigned long long)rows,
++                   (unsigned long long)SL->nm, (unsigned long long)bytes, sha, (unsigned long long)SL->ne, (unsigned long long)SL->nblk);
++            fr_ix_mid = 1;
++            if (kind == 1 && F->gall) {   /* the virtual 15 TB g layer index: entries per f-store mask, every last, nonzero g */
++                const KcOocLayer *FL = &F->skc[0]->ooc->L[k]; const uint64_t nm = FL->nm;
++                uint64_t *cnt = (uint64_t *)calloc(nm + 1, 8); F1_CHECK(cnt != NULL, "alloc");
++                const double tg0 = omp_get_wtime();
++                #pragma omp parallel for schedule(dynamic, 1024)
++                for (uint64_t mi = 0; mi < nm; mi++) cnt[mi] = fr_gvix_count(F, k, grl, grnz, mi);
++                fr_timing("index_gvix", kind, k, 8 * nm, omp_get_wtime() - tg0);
++                free(grl); free(grnz); grl = NULL; grnz = NULL;
++                uint64_t v = 0; for (uint64_t mi = 0; mi < nm; mi++) { fr_p64(&voff, v); v += cnt[mi]; } fr_p64(&voff, v); free(cnt);
++            }
++            const int hasvix = kind == 0 || (kind == 1 && F->gall);
++            char vxp[4500], vxt[4600]; snprintf(vxp, sizeof vxp, "%s/%c%02d.vix", d, "fgt"[kind], k); snprintf(vxt, sizeof vxt, "%s.tmp", vxp);
++            if (hasvix) {   /* r4c (Codex A1 M9): written and synced to .vix.tmp here; renamed into place only after the manifest compare */
++                printf(" virtual_masks=%llu virtual_entries=%llu", (unsigned long long)(voff.n - 1), (unsigned long long)voff.a[voff.n - 1]);
++                int fd = open(vxt, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++                uint8_t hdr[32]; memset(hdr, 0, 32); memcpy(hdr, "FOLDVIX1", 8);
++                uint32_t h2[2] = {(uint32_t)k, (uint32_t)F->n}; uint64_t q2[2] = {voff.n - 1, voff.a[voff.n - 1]};
++                memcpy(hdr + 8, h2, 8); memcpy(hdr + 16, q2, 16);
++                if (fd < 0 || fr_write_all(fd, hdr, 32) || fr_write_all(fd, voff.a, 8 * voff.n) || fsync(fd) || close(fd)) { unlink(vxt); printf("\nFOLD_INDEX=FAIL (write %s)\n", vxp); return 1; }
++            }
++            printf("\n"); fr_ix_mid = 0;
++            free(voff.a);
++            { char rp[4500]; snprintf(rp, sizeof rp, "%s/verified/%s.rec", d, nm); FR_IX_UNLINK_(rp); }
++            int lay_ok = 1;
++            if (man) {
++                char ms[80]; uint64_t mb = 0;
++                if (fr_manifest_lookup(man, nm, ms, &mb) != 0) { printf("FOLD_INDEX_MANIFEST %s: no row in %s\n", nm, man); mis++; lay_ok = 0; }
++                else if (strcmp(ms, sha) || mb != bytes) { printf("FOLD_INDEX_MANIFEST %s: stream sha256 %s bytes %llu != manifest %s %llu\n", nm, sha, (unsigned long long)bytes, ms, (unsigned long long)mb); mis++; lay_ok = 0; }
++            }
++            if (hasvix) {
++                if (!lay_ok) FR_IX_UNLINK_(vxt);   /* a layer that differs from the manifest publishes no .vix */
++                else if (rename(vxt, vxp)) { unlink(vxt); printf("FOLD_INDEX=FAIL (write %s)\n", vxp); return 1; }
++            }
++            if (man && lay_ok && fr_write_rec(root, kind, k, sha, rows, bytes, F->gall)) {
++                if (hasvix) unlink(vxp);   /* r4c (Codex A1 H5): no record, so no .vix either */
++                printf("FOLD_INDEX=FAIL (cannot write the verification record of %s)\n", nm); return 1;
++            }
++            done++;
++        }
++    #undef FR_IX_UNLINK_
++    if (!done) { printf("FOLD_INDEX=FAIL (no layer matched)\n"); return 1; }
++    if (mis) { printf("FOLD_INDEX=FAIL (%d layers differ from the manifest)\n", mis); return 1; }
++    const int verified = man ? fr_assemble_verified(root, F->n, man, F->gall, only && *only) : 0;
++    if (verified < 0) { printf("FOLD_INDEX=FAIL (layers=%d of %d manifest=EQUAL, but VERIFIED could not be assembled: see stderr)\n", done, 3 * (F->n + 1)); return 1; }
++    printf("FOLD_INDEX=PASS n=%d layers=%d of %d%s verified=%s\n", F->n, done, 3 * (F->n + 1), man ? " manifest=EQUAL" : "",
++           verified ? "WRITTEN(reader_index/VERIFIED)" : man ? "PENDING(other layers not yet verified)" : "NO(no --manifest: queries will refuse this catalog)");
++    return 0;
++}
++/* solve --kc-fold-init ROOT --pl P1,..,Pn --b0 a,b,c,d,e : FOLDED_UNIVERSE.txt and the three store manifests (the
++ * catalog layout build_folded.sh writes into; derived from the universe only, so a resume can always rewrite them) */
++static int kc_fold_init_main(int argc, char *argv[]) {
++    const char *pls = NULL, *b0s = NULL;
++    for (int i = 3; i + 1 < argc; i++) { if (!strcmp(argv[i], "--pl")) pls = argv[++i]; else if (!strcmp(argv[i], "--b0")) b0s = argv[++i]; }
++    FoldCat *U = (FoldCat *)calloc(1, sizeof(FoldCat));
++    if (argc < 3 || !pls || !b0s || !U || fr_parse_universe(U, pls, b0s)) { fprintf(stderr, "Usage: solve --kc-fold-init ROOT --pl P1,..,Pn --b0 a,b,c,d,e\n"); return 2; }
++    fr_mkdirs(argv[2]);
++    char p[4400], pt[4500]; snprintf(p, sizeof p, "%s/FOLDED_UNIVERSE.txt", argv[2]); snprintf(pt, sizeof pt, "%s.tmp", p);
++    FILE *f = fopen(pt, "w"); if (!f) return 2;
++    fprintf(f, "FOLDED_UNIVERSE_v1\nn=%d\npl=%s\nb0=%s\nstart_exit=%d\n", U->n, pls, b0s, FR_START);
++    if (fclose(f) || rename(pt, p)) return 2;
++    for (int kind = 0; kind < 3; kind++) { char d[4400]; snprintf(d, sizeof d, "%s/%s", argv[2], fr_kind_dir(kind)); fr_mkdirs(d); if (fr_write_store_manifest(U, d, kind)) return 2; }
++    printf("FOLD_INIT=PASS n=%d\n", U->n);
++    return 0;
++}
++/* solve --kc-fold-view ROOT KIND DIR : make DIR a folded view (FOLDED_VIEW.txt) usable as --fdir / --gdir / --tdir */
++static int kc_fold_view_main(int argc, char *argv[]) {
++    if (argc != 5 || (argv[3][0] != 'f' && argv[3][0] != 'g' && argv[3][0] != 't') || argv[3][1]) {
++        fprintf(stderr, "Usage: solve --kc-fold-view ROOT f|g|t DIR\n"); return 2;
++    }
++    mkdir(argv[4], 0755);
++    char p[4400]; snprintf(p, sizeof p, "%s/FOLDED_VIEW.txt", argv[4]);
++    FILE *f = fopen(p, "w"); if (!f) return 2;
++    fprintf(f, "FOLDED_VIEW_v1\ncatalog=%s\nkind=%c\n", argv[2], argv[3][0]);
++    if (fclose(f)) return 2;
++    /* empty name stubs, so tools that list a ladder directory see its layers; every read is served by the hooks */
++    FoldCat *Up = (FoldCat *)calloc(1, sizeof(FoldCat)); if (!Up) return 2;
++    FoldCat *const UU = Up;
++    snprintf(UU->root, sizeof UU->root, "%s", argv[2]);
++    if (fr_read_universe(UU) != 0) return 2;
++#define U (*UU)
++    const char *pfx = argv[3][0] == 'f' ? "f1c5" : argv[3][0] == 'g' ? "g" : "t";
++    for (int k = 0; k <= U.n; k++) {
++        snprintf(p, sizeof p, "%s/%s_layer_%02d.bin", argv[4], pfx, k);
++        FILE *z = fopen(p, "w"); if (!z || fclose(z)) return 2;
++    }
++    /* the ladder manifest (universe context only; derived from FOLDED_UNIVERSE.txt), so tools that read a ladder
++     * directory's manifest -- e.g. --f1c5-sidecar-retrofit, which recomputes the layer-stats sidecars from the
++     * (virtual) layer streams -- find the same context as in a 15 TB ladder directory */
++    f1_binom_init(); f1_build_group();
++    F1Ctx c; f1_ctx_init(&c, U.n, U.pl, FR_START);
++    snprintf(p, sizeof p, "%s/%s_manifest.txt", argv[4], pfx);
++    FILE *mf = fopen(p, "w"); if (!mf) return 2;
++    fprintf(mf, "%s_manifest_v1\nn=%d\nstart_exit=%d\npl=", pfx, U.n, FR_START);
++    for (int i = 0; i < U.n; i++) fprintf(mf, "%s%d", i ? "," : "", U.pl[i]);
++    fprintf(mf, "\npl_hash=%016llx\nb0=%d,%d,%d,%d,%d\nlast_complete_k=%d\n", (unsigned long long)f1_pl_hash(&c),
++            U.b0[0], U.b0[1], U.b0[2], U.b0[3], U.b0[4], argv[3][0] == 'f' ? U.n : 0);
++#undef U
++    return fclose(mf) ? 2 : 0;
++}
++/* solve --kc-fold-verify-g GDIR GVIEW : every entry of an unfolded g ladder against the folded g lookup (test tool).
++ * Reachable-parity entries must be equal; the others are counted as "not stored by design". Also: every
++ * reachable-parity, in-domain slot of every stored mask that is NOT in the unfolded ladder must read 0 from the fold. */
++static int kc_open_as(KC *kc, const char *dir, const char *pfx, int is_g, int force_ooc, int cache_mb);
++static F1U192 kc_flookup(const KC *kc, int k, uint32_t m, int last, uint32_t rid);
++static int kc_fold_verify_g_main(int argc, char *argv[]) {
++    if (argc != 4) { fprintf(stderr, "Usage: solve --kc-fold-verify-g GDIR GVIEW\n"); return 2; }
++    KC *a = (KC *)calloc(1, sizeof(KC)), *b = (KC *)calloc(1, sizeof(KC));
++    if (kc_open_as(a, argv[2], "g", 1, 1, 64) != 0 || kc_open_as(b, argv[3], "g", 1, 0, 64) != 0) return 2;
++    const FoldCat *F = b->ooc->fold;
++    F1_CHECK(F && !a->ooc->fold, "[kc-fold] verify-g: need an unfolded GDIR and a folded GVIEW");
++    uint64_t eq = 0, bad = 0, unreach = 0, extra0 = 0, extra_bad = 0;
++    for (int k = 0; k <= a->n; k++) {
++        KcOocLayer *L = &a->ooc->L[k];
++        for (uint64_t i = 0; i < L->nm; i++) {
++            const uint32_t m = L->masks[i];
++            for (uint64_t e = L->off[i]; e < L->off[i + 1]; e++) {
++                const uint32_t key = kc_ooc_key_at(a->ooc, k, e); const int last = (int)(key >> 16); const uint32_t rid = key & 0xffffu;
++                int wp; fr_slot(F, k, rid, fr_rowpar(F, m, last), &wp);
++                if (wp && !F->gall) { unreach++; continue; }   /* all-states g: every entry is compared */
++                F1U192 x = kc_ooc_val_at(a->ooc, k, e), y = fr_lookup_g(F, k, m, last, rid);
++                if (memcmp(&x, &y, sizeof x) == 0) eq++; else { if (bad < 5) printf("G_MISMATCH k=%d m=0x%x last=%d rid=%u\n", k, m, last, rid); bad++; }
++            }
++            /* the complement: in-domain reachable slots absent from the unfolded ladder must be 0 in the fold */
++            for (uint64_t q = fr_lasts_of(F, m); q; q &= q - 1) {
++                const int x = __builtin_ctzll(q), w = fr_rowpar(F, m, x);
++                for (int j = 0; j < fr_ns(F, 1, k, w); j++) {
++                    const uint32_t rid = fr_rid(F, 1, k, w, j);
++                    F1U192 u = kc_flookup(a, k, m, x, rid);
++                    if (!f1_is_zero(&u)) continue;
++                    F1U192 y = fr_lookup_g(F, k, m, x, rid);
++                    if (f1_is_zero(&y)) extra0++; else { if (extra_bad < 5) printf("G_EXTRA_NONZERO k=%d m=0x%x last=%d rid=%u\n", k, m, x, rid); extra_bad++; }
++                }
++            }
++        }
++    }
++    printf("FOLD_VERIFY_G n=%d equal=%llu mismatch=%llu not_stored_by_design=%llu absent_and_zero=%llu absent_but_nonzero=%llu\n", a->n,
++           (unsigned long long)eq, (unsigned long long)bad, (unsigned long long)unreach, (unsigned long long)extra0, (unsigned long long)extra_bad);
++    const int ok = bad == 0 && extra_bad == 0 && eq > 0;
++    printf("FOLD_VERIFY_G=%s\n", ok ? "PASS" : "FAIL");
++    return ok ? 0 : 1;
++}
++/* solve --kc-fold-layer-info PATH : the virtual 15 TB layer's header counts (ALLSTATES_G 2026-11-17; the LAYERSHA gate
++ * checks the registry's n_entries with it, since --f1c5-layer-sha prints only the digest, blocks and bytes) */
++static int kc_fold_layer_info_main(int argc, char *argv[]) {
++    if (argc != 3) { fprintf(stderr, "Usage: solve --kc-fold-layer-info VIEWDIR/LAYERFILE\n"); return 2; }
++    F1c5LayerStream S; memset(&S, 0, sizeof S);
++    const int rc = fr_lstream_open(argv[2], &S);
++    if (rc <= 0) { fprintf(stderr, "ERROR: %s is not a layer of a folded view\n", argv[2]); return 2; }
++    printf("FOLD_VLAYER kind=%c k=%d n_masks=%llu n_entries=%llu\n", "fgt"[S.fold_kind], S.fold_k, (unsigned long long)S.nm, (unsigned long long)S.ne);
++    free(S.dbuf); return 0;
++}
++/* ===================== end Q-1131 G6 reader ===================== */
++
+ static int kc_ooc_open_as(KC *kc, const char *dir, const char *pfx, int is_g, int cache_mb) {
+     return kc_ooc_open_ext(kc, dir, pfx, is_g, cache_mb, -1);
+ }
+@@ -20632,6 +22620,11 @@
+  * the f (default) or g (suffix-DP) ladder conventions (Stage G, 2026-07-16). */
+ static int kc_open_as(KC *kc, const char *dir, const char *pfx, int is_g,
+                       int force_ooc, int cache_mb) {
++    { char frr[4096], frk;   /* Q-1131 G6 */
++      if (fr_view(dir, frr, sizeof frr, &frk)) return kc_fold_open(kc, dir, is_g, cache_mb, frr, frk);
++      /* reference runs at small n: open ladders under this path prefix out-of-core, as every n=31 ladder is */
++      const char *fo = getenv("SOLVE_KC_FORCE_OOC_UNDER");
++      if (fo && *fo && strncmp(dir, fo, strlen(fo)) == 0) force_ooc = 1; }
+     char path[4300];
+     int n = -1;
+     snprintf(path, sizeof(path), "%s/%s_manifest.txt", dir, pfx);
+@@ -20680,6 +22673,7 @@
+  * OOC block cache (identical arithmetic — the A9/--kc-oocverify gates hold
+  * the two paths byte-equal). */
+ static F1U192 kc_ooc_flookup(const KC *kc, int k, uint32_t m, int last, uint32_t rid) {
++    if (kc->ooc->fold) return fr_lookup_dispatch(kc->ooc->fold, kc->ooc->fold_kind, k, m, last, rid);   /* Q-1131 G6 */
+     F1U192 z = {0, 0, 0};
+     KcOoc *o = kc->ooc;
+     KcOocLayer *L = &o->L[k];
+@@ -29921,7 +31915,7 @@
+     for (int k = k_lo + 1; k <= k_hi; k++) {
+         char lpath[4400];
+         snprintf(lpath, sizeof(lpath), "%s/g_layer_%02d.bin", gdir, k);
+-        if (f1c5_layer_sha_hex(lpath, gsha[k], NULL, NULL, NULL) != 0) {
++        if (fr_g_bind_sha_hex(lpath, gsha[k]) != 0) {   /* Q-1131 G6 */
+             fprintf(stderr, "ERROR: [kc-scan] cannot digest %s\n", lpath);
+             free(fsha); free(gsha);
+             return kc_h_scan_chunk_abort(f, outp);
+@@ -31097,7 +33091,7 @@
+                 if (!ghave[j]) {
+                     snprintf(lpath, sizeof(lpath), "%s/g_layer_%02d.bin", gdir, j);
+                     dw0 = kc_h_mono_sec();
+-                    if (f1c5_layer_sha_hex(lpath, gh, NULL, NULL, NULL) != 0) {
++                    if (fr_g_bind_sha_hex(lpath, gh) != 0) {   /* Q-1131 G6 */
+                         fprintf(stderr, "ERROR: [kc-scan-merge] cannot digest %s\n", lpath);
+                         ladder_bad = 1;
+                         break;
+@@ -36824,6 +38818,14 @@
+     if (strcmp(cmd, "--kc-scan-par-selftest") == 0) return kc_scan_par_selftest();
+     if (strcmp(cmd, "--kc-layers-selftest") == 0) return kc_layers_selftest();
+     if (strcmp(cmd, "--kc-scan-merge") == 0) return kc_scan_merge_main(argc, argv);
++    if (strcmp(cmd, "--kc-fold-index") == 0) return kc_fold_index_main(argc, argv);   /* Q-1131 G6 */
++    if (strcmp(cmd, "--kc-fold-view") == 0) return kc_fold_view_main(argc, argv);     /* Q-1131 G6 */
++    if (strcmp(cmd, "--kc-fold-pack") == 0) return kc_fold_pack_main(argc, argv);     /* Q-1131 G4b */
++    if (strcmp(cmd, "--kc-fold-unpack") == 0) return kc_fold_unpack_main(argc, argv); /* Q-1131 G4b */
++    if (strcmp(cmd, "--kc-fold-verify") == 0) return kc_fold_verify_main(argc, argv); /* Q-1131 G4c */
++    if (strcmp(cmd, "--kc-fold-init") == 0) return kc_fold_init_main(argc, argv);     /* Q-1131 G4b */
++    if (strcmp(cmd, "--kc-fold-verify-g") == 0) return kc_fold_verify_g_main(argc, argv);   /* Q-1131 G6 test tool */
++    if (strcmp(cmd, "--kc-fold-layer-info") == 0) return kc_fold_layer_info_main(argc, argv);   /* Q-1131 ALLSTATES_G */
+     if (strcmp(cmd, "--kc-scan") == 0) return kc_scan_main(argc, argv);
+     /* KC-P: the TR-12 Q3 / EW-1 / V4 rarity-surprise profile (KC-P module
+      * header above). argv[2]=FDIR argv[3]=GDIR argv[4]=WALK, so it belongs in
