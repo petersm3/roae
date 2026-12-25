@@ -15632,3 +15632,14 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No line is added or removed on either page. No figure, count, canonical sha, verdict or theorem changed. Found and
   worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-25 — the CLI doc gate now covers verify.c
+
+- **verify.c pair (Q-1329 part A, CX-37N-L).** GATE 2 checked that the flags of five programs are documented, but not
+  those of `verify.c`. It now pairs `verify.c` with the whole of `VERIFY.md`. The one undocumented flag,
+  `--rev-partner`, is now named in the page's `--recount-finite` row; no line of the page moves. The gate comment
+  states that `verify.py` and `verify.c` share the page, and that both declare 2 of the same flag names.
+- **Tests.** `TestQ1329VerifyCPairInGate2` is new: pins, a re-measure of the stated limit, and GATE 2 runs on the
+  tree and on two planted cases. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5).
+  OpenAI Codex has not reviewed this section.

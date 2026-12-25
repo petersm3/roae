@@ -52069,3 +52069,34 @@ replaced texts to be gone and pins this entry and its HISTORY.md section. In mem
 
 Found and worded by Claude Fable 5.2 (`claude-fable-5-2`), except the texts named above. Built in a Claude Opus 5.5
 lane (`claude-opus-5-5`). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-L — the CLI doc gate never paired verify.c with VERIFY.md (scripts/doc_gates.d/10_numbers_cli_citations.sh; documentation/VERIFY.md; tests.py)
+
+**2026-12-25.** **Source.** Backlog Q-1329 (part A), filed 2026-12-17 from a coordinator measurement at public 9047efbc.
+
+**What was wrong.** GATE 2 (`bash scripts/doc_gates.sh cli`) checks that every long flag a program declares is named
+in its CLI doc. It did this for `roae.py`, `solve.py`, `solve.c`, `sat.py` and `verify.py`, but not for `verify.c`,
+although `documentation/VERIFY.md` documents it. Measured on 2026-12-24 at 56cd278d before the change: `verify.c`
+declares 50 flags, and one of them, `--rev-partner`, was not named in `VERIFY.md`.
+
+**What changed.**
+- GATE 2 now runs `check_pair verify.c documentation/VERIFY.md c`, against the whole page. Against the page's
+  "`verify.c` full option synopsis" section alone, 12 of the 50 flags are absent: that section covers Routes B and D
+  and the scan driver, and the other `verify.c` modes are rows of the page's mode table.
+- The `--recount-finite` row of `VERIFY.md` now names `./verify --rev-partner`, the C instrument for that mode's
+  rev/partner leg. The sentence is added to the existing line, so no line of the page moves.
+
+Limit, stated in the gate comment: `verify.py` and `verify.c` are both paired with the same page, so a flag name that
+both programs declare is satisfied for both by one mention. Measured at 56cd278d: the two programs both declare 2
+names (`--check-artifact`, `--check-repr`); 5 documented names occur in the code of both. GATE 2 still checks only one
+direction, code to doc: a flag removed from a program but still named in its doc is not reported.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1329VerifyCPairInGate2` pins the pair inside `gate_cli`, the comment's limit, and the `VERIFY.md`
+sentence; re-measures the limit with GATE 2's own extractor; runs GATE 2 on the tree (one `verify.c` line, at least 50
+flags); and runs it on two overlay trees (the sentence removed, a new `verify.c` flag), each of which must fail and
+name the flag. It fails on the parent tree.
+
+Drafted in an Opus lane (claude-opus-5-5). The design was confirmed by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI
+Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

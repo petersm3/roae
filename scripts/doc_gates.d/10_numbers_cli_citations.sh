@@ -254,6 +254,17 @@ CLIPY
   # declarations — see the extractor above for the measurement that widening is safe for the
   # two pairs that already existed.
   check_pair verify.py documentation/VERIFY.md      py
+  # verify.c (Q-1329): the second independent instrument, paired with the same page in c mode. The
+  # whole page, not only its "verify.c full option synopsis" section: that section covers Routes B
+  # and D and the scan driver, and the other verify.c modes are rows of the page's mode table
+  # (against the section alone, 12 of the 50 flags are absent). MEASURED 2026-12-24 at 56cd278d
+  # before wiring: 50 flags, one undocumented (--rev-partner), which the same change documents.
+  # LIMIT, stated: both pairs read the same page, so a flag name that both programs declare is
+  # satisfied for both by one mention. Measured at 56cd278d: verify.py and verify.c both declare 2
+  # names (--check-artifact, --check-repr); 5 documented names occur in the code of both (those
+  # two, and --recount-finite, --ie-expect, --ie-spec, each declared by one and named in the
+  # other's code text).
+  check_pair verify.c  documentation/VERIFY.md      c
 
   # ---- LEG: a documented flag's ARGUMENT GRAMMAR must match the one the binary prints -------
   # Q-410. GATE 2 above compares the SET OF FLAG NAMES and it works -- it is what caught

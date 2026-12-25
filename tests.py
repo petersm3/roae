@@ -109031,6 +109031,146 @@ class TestQ1426ExitStatusPages(unittest.TestCase):
 # end class TestQ1426ExitStatusPages
 
 
+class TestQ1329VerifyCPairInGate2(unittest.TestCase):
+    """Q-1329 part A: GATE 2 (`doc_gates.sh cli`) compared the long flags of roae.py, solve.py, solve.c, sat.py and
+    verify.py with their CLI docs, but never verify.c. gate_cli now runs `check_pair verify.c documentation/VERIFY.md
+    c` against the whole page, and VERIFY.md names `./verify --rev-partner`, the one verify.c flag it did not name.
+    The gate comment states the limit of a shared page and the measured size of that limit; a test re-measures it.
+    Red on the parent: the pair, the comment and the sentence are absent, and GATE 2 prints no verify.c line.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    MOD = "scripts/doc_gates.d/10_numbers_cli_citations.sh"
+    VMD = "documentation/VERIFY.md"
+    PAIR = "\n  check_pair verify.c  documentation/VERIFY.md      c\n"
+    SENTENCE = ("The rev/partner leg has a second instrument in C, `./verify --rev-partner`: it shares no code with "
+                "this file, reads nothing, and prints the same `REV_EQUALS_PARTNER_COUNT=` and `REV_FIXES_ALL_PAIRS=` "
+                "lines.")
+    OK_RE = re.compile(r"^  \[ok\] verify\.c fully documented in documentation/VERIFY\.md \((\d+) flag\(s\) compared",
+                       re.M)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _overlay(self, changes):
+        """A tree that reads as ROOT (symlinks to every entry) except at the paths in `changes` ({rel: text}),
+        which are real files in real parent directories. scripts/ is always a real directory, so doc_gates.sh
+        (which re-executes itself by its resolved directory) runs on the overlay and not on ROOT."""
+        d = tempfile.mkdtemp(prefix="q1329a_")
+        self.addCleanup(shutil.rmtree, d, True)
+        done = set()
+
+        def mirror(rel_dir):
+            if rel_dir in done:
+                return
+            done.add(rel_dir)
+            src, dst = os.path.join(self.ROOT, rel_dir), os.path.join(d, rel_dir)
+            if os.path.islink(dst):
+                os.remove(dst)
+            os.makedirs(dst, exist_ok=True)
+            for e in os.listdir(src):
+                if e != ".git":
+                    os.symlink(os.path.join(src, e), os.path.join(dst, e))
+        mirror("")
+        mirror("scripts")
+        for rel, text in changes.items():
+            parts = rel.split("/")
+            for i in range(1, len(parts)):
+                mirror("/".join(parts[:i]))
+            p = os.path.join(d, rel)
+            if os.path.lexists(p):
+                os.remove(p)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        return d
+
+    def _gate2(self, root):
+        e = dict(os.environ)
+        if root != self.ROOT:
+            # GATE 2's preflight asks git for the tracked corpus: the overlay reads ROOT's repository (read only,
+            # no optional locks, so the index is not rewritten) with the overlay as its work tree.
+            g = subprocess.run(["git", "-C", self.ROOT, "rev-parse", "--absolute-git-dir"], capture_output=True,
+                               text=True, timeout=60)
+            self.assertEqual(g.returncode, 0, "precondition: ROOT is a git checkout")
+            e.update(GIT_DIR=g.stdout.strip(), GIT_WORK_TREE=root, GIT_OPTIONAL_LOCKS="0")
+        return subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", "cli"], cwd=root,
+                              capture_output=True, text=True, env=e)
+
+    def test_pair_sits_inside_gate_cli_after_the_verify_py_pair(self):
+        m = self._r(self.MOD)
+        self.assertEqual(m.count(self.PAIR), 1, "the verify.c pair")
+        i, j = m.find("\ngate_cli() {\n"), m.find("\ngate_citation_lines() {\n")
+        k = m.find("\n  check_pair verify.py documentation/VERIFY.md      py\n")
+        r = m.find("\n  return $bad\n", k)
+        self.assertTrue(0 <= i < k < m.find(self.PAIR) < r < j, "the pair runs inside gate_cli, before its return")
+
+    def test_comment_states_the_shared_page_limit(self):
+        m = self._r(self.MOD)
+        k = m.find(self.PAIR)
+        c = m[m.rfind("\n  # verify.c (Q-1329)", 0, k):k]
+        flat = re.sub(r"\s*\n\s*#\s*", " ", c)
+        for needle in ("against the section alone, 12 of the 50 flags are absent",
+                       "50 flags, one undocumented (--rev-partner)",
+                       "a flag name that both programs declare is satisfied for both by one mention",
+                       "verify.py and verify.c both declare 2 names (--check-artifact, --check-repr)",
+                       "5 documented names occur in the code of both"):
+            self.assertIn(needle, flat)
+
+    def test_stated_limit_still_measures_true(self):
+        # The comment's numbers are re-measured with GATE 2's own extractor, so the stated limit cannot drift.
+        prog = ('. scripts/doc_gates.d/word_match.sh; . scripts/doc_gates.d/src_parse.sh; '
+                'eval "$(awk \'/^  _cli_flags\\(\\) \\{/{p=1} p{print} p&&/^  \\}$/{exit}\' %s)"; '
+                '_cli_flags py verify.py code > "$1/py" && _cli_flags c verify.c code > "$1/c"' % self.MOD)
+        d = tempfile.mkdtemp(prefix="q1329a_m_")
+        self.addCleanup(shutil.rmtree, d, True)
+        r = subprocess.run(["bash", "-c", prog, "x", d], cwd=self.ROOT, capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        py = set(open(os.path.join(d, "py")).read().split())
+        c = set(open(os.path.join(d, "c")).read().split())
+        self.assertGreaterEqual(len(py), 40, "precondition: verify.py's declared flags were read")
+        self.assertEqual(len(c), 50, "verify.c declares 50 flags, as the comment says")
+        self.assertEqual(py & c, {"--check-artifact", "--check-repr"})
+        self.assertIn("--rev-partner", c)
+
+    def test_verify_md_names_rev_partner(self):
+        self.assertIn('strcmp(argv[1], "--rev-partner") == 0', self._r("verify.c"), "precondition: verify.c has it")
+        v = self._r(self.VMD)
+        self.assertEqual(v.count(self.SENTENCE), 1)
+        self.assertEqual(v.count("--rev-partner"), 1, "the sentence is the page's one mention")
+        row = [l for l in v.split("\n") if l.startswith("| `python3 verify.py --recount-finite` |")]
+        self.assertEqual(len(row), 1)
+        self.assertIn(self.SENTENCE, row[0], "the sentence is on the --recount-finite row, so no line moves")
+
+    def test_gate2_pairs_verify_c_on_the_tree(self):
+        r = self._gate2(self.ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
+        m = self.OK_RE.findall(r.stdout)
+        self.assertEqual(len(m), 1, "exactly one verify.c pair line:\n" + r.stdout[-3000:])
+        self.assertGreaterEqual(int(m[0]), 50)
+
+    def test_gate2_reports_an_undocumented_verify_c_flag(self):
+        v, vc = self._r(self.VMD), self._r("verify.c")
+        self.assertEqual(vc.count('"--rev-partner"'), 1, "precondition: one --rev-partner literal")
+        cases = (
+            ("the sentence removed", {self.VMD: v.replace(" " + self.SENTENCE, "")}, "--rev-partner"),
+            ("a new verify.c flag", {"verify.c": vc + '\nstatic const char *q1329a_new = "--q1329a-new-flag";\n'},
+             "--q1329a-new-flag"),
+        )
+        for name, changes, flag in cases:
+            with self.subTest(case=name):
+                self.assertNotEqual(changes.get(self.VMD, v) + changes.get("verify.c", vc), v + vc,
+                                    "precondition: the case changes the tree")
+                r = self._gate2(self._overlay(changes))
+                self.assertEqual(r.returncode, 1, name + ":\n" + r.stdout[-3000:])
+                k = r.stdout.find("  [FAIL] in verify.c but NOT in documentation/VERIFY.md:\n")
+                self.assertGreaterEqual(k, 0, name + ":\n" + r.stdout[-3000:])
+                self.assertIn("\n      " + flag + "\n", r.stdout[k:], name)
+                self.assertEqual(self.OK_RE.findall(r.stdout), [], name)
+
+# end class TestQ1329VerifyCPairInGate2
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
