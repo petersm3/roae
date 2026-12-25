@@ -6,7 +6,7 @@
 # WHY. HISTORY.md is APPEND-ONLY: a section stays where it was first written and is never moved or
 # reworded. Some sections were written after later-dated ones (a recovered entry appended at the
 # end, a date range whose first day precedes the section above it), so reading the file top to
-# bottom is not reading it in date order. HISTORY.md:11399-11407 discloses those reversals; this
+# bottom is not reading it in date order. HISTORY.md:11399-11407 (the note that starts "Batch 49, reading order in this file") discloses those reversals; this
 # index gives the date order beside the file so a reader need not reconstruct it (FV2-G3a, Codex
 # gpt-6-astra F06-011#3: this comment used to say "nothing in the file says so"). Moving the
 # sections would break append-only. This index leaves the file alone.

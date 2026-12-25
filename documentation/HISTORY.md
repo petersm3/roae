@@ -15458,3 +15458,26 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
   published passes had no signal and no retry. The passes over the pieces were not run again. Found in the build
   and the code read of CX-37M-O by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Fable 5.2 lane. OpenAI
   Codex has not reviewed this change.
+
+## 2026-12-25 — a Lean section heading, the summary page's twins sentence, GATE 40's wording and two citations of HISTORY.md now say what their sources say
+
+- **Lean heading (Q-1433, CX-37M-W).** Section 6 of lean/PartitionInvariance.lean was headed as merge-hierarchy
+  invariance. T4 is five theorems, each about one level of pre-merging. The heading (line 489) now says dedup
+  placement irrelevance, one merge level at a time, and the paragraph under it (line 496) says the form for any merge
+  hierarchy follows by iterating the theorems. Comments only. The module was built with Lean 4.31.0 before and
+  after: exit 0, and the same `#print axioms` reports byte for byte.
+- **Twins sentence (Q-1435).** documentation/SOLVE_SUMMARY.md line 253 glossed the 23 twins as relabelings that the
+  rules cannot tell apart. With the count, that can be read as the question TR-5 leaves open. The line now carries
+  TR-5's wording: twins that no criterion invariant under hexagram relabeling can distinguish.
+- **GATE 40 wording (Q-1435).** The gate's comments and FAIL message called the 8×8 grid of trigram pairs a complete
+  Latin square. It is a Cartesian product. They now say the full 8x8 grid of trigram pairs. The gate's pattern is
+  unchanged. documentation/MCKENNA.md is not changed here.
+- **Two citations (Q-1437).** scripts/history_index.sh line 9 and the test line that pins it cited the reading-order
+  note of this file by line numbers only, so the citation line gate could not check them. Both now quote the first
+  words of the note, and both citations land.
+- **Tests.** `TestQ1433Q1435HeadingTwinsAndGridWording` is exact pins with neighbour mutants.
+  `TestQ1437ReadingOrderNoteCitesLand` runs the citation line gate on a fixture, with the parent's lines and seven
+  neighbour mutants as failing cases. Both fail on the parent tree.
+- No line is added or removed in the Lean file, the summary page or the three scripts. No theorem, proof, canonical
+  sha, count or verdict changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has
+  not reviewed this section.

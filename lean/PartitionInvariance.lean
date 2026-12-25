@@ -486,14 +486,14 @@ theorem mem_merge_iff (h : MergeOrder le key) {l : List α} {x : α} :
     rw [e]
     exact ha
 
-/-! ### §6 T4 — merge-hierarchy invariance (dedup placement irrelevance).
+/-! ### §6 T4 — dedup placement irrelevance, one merge level at a time (merge-hierarchy invariance follows by iteration).
 
     Min-selection is an idempotent, commutative, associative aggregation
     (design §1, bridge fact B3): dedup may happen at any intermediate point
     — per-thread hash table, per-cell shard, final merge, Phase-B re-merge
     of archived shards, --merge-layers composition (min-selection only: the
     shipped --merge-layers replaces a same-named earlier shard wholesale, see
-    the T4 note in the header) — without changing the final bytes. -/
+    the T4 note in the header) — without changing the final bytes (the theorems below state this one merge level at a time; the form for any merge hierarchy follows by iterating them). -/
 
 /-- being class-minimal over `merge A ++ B` transfers down to `A ++ B`
     (route the class through A's retained representative + transitivity). -/

@@ -250,7 +250,7 @@ logic solver that can settle "does any ordering with property X exist?" question
 measurement technique that samples the full space of valid orderings without enumerating it — produced a
 second wave of results, each with a full [technical report](../reports/README.md):
 
-- **Every valid ordering has 23 mathematical "twins"** (counted at the record level) — relabelings that the rules cannot tell apart.
+- **Every valid ordering has 23 mathematical "twins"** (counted at the record level) — twins that no criterion invariant under hexagram relabeling can distinguish.
   King Wen is not special in this respect: the twins are a property of the rules themselves.
   [[TR-5](../reports/TR5_SYMMETRY.md)]
 - **Some "design choices" turn out to be forced.** Eight rules — stating **seven** distinct regularities, since r3 and p1c4 turn out to be the same fact under two scholars' names (TR-1 §3(2)) — that scholars across eight

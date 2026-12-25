@@ -60009,7 +60009,7 @@ class TestBatchFV2G3a(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stdout[-500:] + r.stderr[-500:])
         self.assertIn("HISTORY_INDEX=ERROR", r.stdout)
         self.assertNotIn("Traceback", r.stdout + r.stderr)
-        self.assertIn("HISTORY.md:11399-11407 discloses those reversals", self._r("scripts/history_index.sh"))   # F06-011#3
+        self.assertIn('HISTORY.md:11399-11407 (the note that starts "Batch 49, reading order in this file") discloses those reversals', self._r("scripts/history_index.sh"))   # F06-011#3
 
     def test_claim_ledger_etc_ends_a_sentence_before_a_formatting_mark(self):
         """F05-007#1: `etc. **This` did not end the sentence, so the next sentence's premise qualified the
@@ -106485,6 +106485,352 @@ class TestSatRunnersStopQ1432Q1434(unittest.TestCase):
         self.assertIn("what is left 35 s after the first sweep gets SIGKILL (CX-37M-V;", n12)
         self.assertIn("since\n    CX-37M-V the full mode refuses before the out dir is made or bound", self._r(self.N10))
 # end class TestSatRunnersStopQ1432Q1434 (CX-37M-V, Q-1432, Q-1434)
+
+
+class TestQ1433Q1435HeadingTwinsAndGridWording(unittest.TestCase):
+    """Q-1433 and Q-1435 (CX-37M-W). Nine lines, each replaced by one line. lean/PartitionInvariance.lean: the heading
+    of section 6 read as a merge-hierarchy theorem and the paragraph under it said dedup may happen at any point; T4
+    is stated one merge level at a time (two comment lines). documentation/SOLVE_SUMMARY.md: the 23 twins were
+    glossed as relabelings the rules cannot tell apart; the line now carries TR-5's wording. GATE 40
+    (scripts/doc_gates.d/90_claim_artifacts.sh, scripts/doc_gates.sh): comments and the FAIL message called the 8x8
+    grid of trigram pairs a complete Latin square. This class pins each new line (exactly once, between the two
+    lines it stood between), the absence of each old line and withdrawn phrase, the ledger entry and the HISTORY.md
+    section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It reads
+    text only: it does not run Lean or GATE 40, and it does not assert that a sentence is true. Pins are by content,
+    not by line number. Red: the parent tree fails every place and both sections.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-W", "2026-12-25"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PI = "lean/PartitionInvariance.lean"
+    SS = "documentation/SOLVE_SUMMARY.md"
+    G40 = "scripts/doc_gates.d/90_claim_artifacts.sh"
+    DG = "scripts/doc_gates.sh"
+    # (file, the line above, the new line, the line below, the old line)
+    PLACES = (
+        (PI, '',
+         '/-! ### §6 T4 — dedup placement irrelevance, one merge level at a time (merge-hierarchy invariance follows by iteration).',
+         '',
+         '/-! ### §6 T4 — merge-hierarchy invariance (dedup placement irrelevance).'),
+        (PI, '    shipped --merge-layers replaces a same-named earlier shard wholesale, see',
+         '    the T4 note in the header) — without changing the final bytes (the theorems below state this one merge level at a time; the form for any merge hierarchy follows by iterating them). -/',
+         '',
+         '    the T4 note in the header) — without changing the final bytes. -/'),
+        (SS, '',
+         '- **Every valid ordering has 23 mathematical "twins"** (counted at the record level) — twins that no criterion invariant under hexagram relabeling can distinguish.',
+         '  King Wen is not special in this respect: the twins are a property of the rules themselves.',
+         '- **Every valid ordering has 23 mathematical "twins"** (counted at the record level) — relabelings that the rules cannot tell apart.'),
+        (G40, '# information between upper and lower trigram **transitions**" and then explained that',
+         '# value with the full 8x8 grid of trigram pairs, which the page called a complete Latin square (it is a Cartesian product, not a Latin square: CX-35X-G). The analysis prints TWO figures and the explanation',
+         '# belongs to the other one: the TRANSITION MI (changed/unchanged indicators across the 63',
+         '# value with the complete Latin square. The analysis prints TWO figures and the explanation'),
+        (G40, "MI  = re.compile(r'--mutual-info|mutual information', re.I)",
+         '# The full 8x8 grid of (upper, lower) trigram pairs, under the names pages have given it. It is a Cartesian product, not a Latin square (CX-35X-G); the pattern keeps the old name because pages used it. It forces the STATIC 8-state MI and nothing else.',
+         "LSQ = re.compile(r'Latin square|complete square|all 64 \\(upper|every \\(upper, ?lower\\) combination', re.I)",
+         '# The complete-Latin-square construction. It forces the STATIC 8-state MI and nothing else.'),
+        (G40, '      POP)   saw=1; echo "  [info] $a" ;;',
+         '      HIT)   echo "  [FAIL] $a:$b explains a mutual-information figure with the full 8x8 grid of trigram pairs (once called a complete Latin square)"',
+         '             echo "         $c"',
+         '      HIT)   echo "  [FAIL] $a:$b explains a mutual-information figure with the complete Latin square"'),
+        (G40, '             echo "         $c"',
+         '             echo "         The grid forces the STATIC 8-state MI (0.000000 bits) only. The TRANSITION"',
+         '             echo "         MI (0.0078 bits, 7th percentile) is not forced and varies across permutations."',
+         '             echo "         The square forces the STATIC 8-state MI (0.000000 bits) only. The TRANSITION"'),
+        (DG, '#   scripts/doc_gates.sh mi-disambig # GATE 40: a --mutual-info citation explained by the',
+         '#                                   # full 8x8 grid of trigram pairs must name the STATIC 8-state MI —',
+         '#                                   # the grid forces that one and not the transition MI',
+         '#                                   # complete Latin square must name the STATIC 8-state MI —'),
+        (DG, '#                                   # full 8x8 grid of trigram pairs must name the STATIC 8-state MI —',
+         '#                                   # the grid forces that one and not the transition MI',
+         '#   scripts/doc_gates.sh cell-space # GATE 41: 65,281 is the PRODUCTIVE 41.2% subset, not the',
+         '#                                   # the square forces that one and not the transition MI'),
+    )
+    ABSENT = (
+        (PI, "merge-hierarchy invariance (dedup placement irrelevance)"),
+        (PI, "without changing the final bytes. -/"),
+        (SS, "that the rules cannot tell apart"),
+        (G40, "the complete Latin square"),
+        (G40, "complete-Latin-square construction"),
+        (G40, "The square forces"),
+        (DG, "complete Latin square must name"),
+        (DG, "the square forces that one"),
+    )
+    # (file, heading with <CX>/<DATE> tokens, sha256 of the section with the id and the date written as tokens)
+    SECTIONS = (
+        (LEDGER, '## <CX> — a section heading of lean/PartitionInvariance.lean read as a merge-hierarchy theorem, the summary page glossed the 23 twins as relabelings the rules cannot tell apart, GATE 40 still spoke of a complete Latin square, and two citations of the reading-order note in HISTORY.md named no words of it', '36db4ec438724b4fabecaaa2e8fe47baa5f3bea7baefef1d27e4603d16e8e3b4'),
+        (HIST, "## <DATE> — a Lean section heading, the summary page's twins sentence, GATE 40's wording and two citations of HISTORY.md now say what their sources say", '2ec3328c7c0a8d732e5ee68d6ffb6bd555ae4ddf44d5678574462487fe82b880'),
+    )
+
+    def _tree(self):
+        t = {}
+        for rel in (self.PI, self.SS, self.G40, self.DG, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                t[rel] = fh.read().decode("utf-8")
+        return t
+
+    def _fill(self, s):
+        return s.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+
+    def _section(self, text, head):
+        h = self._fill(head)
+        lines = text.split("\n")
+        starts = [i for i, l in enumerate(lines) if l.startswith(h)]
+        if len(starts) != 1:
+            return None
+        j = starts[0] + 1
+        while j < len(lines) and not lines[j].startswith("## "):
+            j += 1
+        return "\n".join(lines[starts[0]:j]).rstrip("\n") + "\n"
+
+    def _problems(self, t):
+        import hashlib
+        out = []
+        for k, (rel, above, new, below, old) in enumerate(self.PLACES, 1):
+            lines = t[rel].split("\n")
+            hits = [i for i, l in enumerate(lines) if l == new]
+            if len(hits) != 1:
+                out.append("place %d (%s): the new line occurs %d times, not once" % (k, rel, len(hits)))
+            elif hits[0] == 0 or lines[hits[0] - 1] != above:
+                out.append("place %d (%s): the line above the new line is not the one it followed" % (k, rel))
+            elif hits[0] + 1 >= len(lines) or lines[hits[0] + 1] != below:
+                out.append("place %d (%s): the line below the new line is not the one it preceded" % (k, rel))
+            if old in lines:
+                out.append("place %d (%s): the old line is back" % (k, rel))
+        for rel, phrase in self.ABSENT:
+            if phrase in t[rel]:
+                out.append("%s: withdrawn wording is back: %r" % (rel, phrase))
+        for rel, head, want in self.SECTIONS:
+            sec = self._section(t[rel], head)
+            if sec is None:
+                out.append("%s: the section %r is not there exactly once" % (rel, self._fill(head)[:60]))
+                continue
+            got = hashlib.sha256(sec.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+            if got != want:
+                out.append("%s: the section %r changed (sha256 %s)" % (rel, self._fill(head)[:60], got))
+        return out
+
+    def test_the_nine_lines_the_entry_and_the_section(self):
+        self.assertEqual(len(self.PLACES), 9)
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _rep(self, t, rel, old, new):
+        self.assertEqual(t[rel].count(old), 1, "mutant precondition: %r occurs once in %s" % (old[:50], rel))
+        t[rel] = t[rel].replace(old, new)
+
+    def _mutants(self):
+        M = []
+        for k, (rel, above, new, below, old) in enumerate(self.PLACES, 1):
+            M.append(("R%d" % k, lambda t, rel=rel, new=new, old=old: self._rep(t, rel, "\n" + new + "\n", "\n" + old + "\n")))
+            M.append(("D%d" % k, lambda t, rel=rel, new=new: t.__setitem__(rel, t[rel] + new + "\n")))            # twice
+            M.append(("V%d" % k, lambda t, rel=rel, new=new, above=above:
+                      self._rep(t, rel, above + "\n" + new + "\n", above + "\nan inserted line\n" + new + "\n")))
+            M.append(("W%d" % k, lambda t, rel=rel, new=new, below=below:
+                      self._rep(t, rel, "\n" + new + "\n" + below, "\n" + new + "\nan inserted line\n" + below)))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("O%d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase + "\n")))
+        N = (
+            (self.PI, "one merge level at a time (merge-hierarchy invariance follows by iteration)",
+             "every merge level at once (merge-hierarchy invariance follows by iteration)"),
+            (self.PI, "(merge-hierarchy invariance follows by iteration).", "(merge-hierarchy invariance is proved below)."),
+            (self.PI, "state this one merge level at a time; the form", "state this for every merge hierarchy; the form"),
+            (self.PI, "follows by iterating them). -/", "is one of them). -/"),
+            (self.SS, "no criterion invariant under hexagram relabeling can distinguish.", "no criterion can distinguish."),
+            (self.SS, "twins that no criterion invariant under hexagram relabeling", "twins that no hexagram relabeling"),
+            (self.SS, "relabeling can distinguish.", "relabeling can distinguish, so the rules cannot tell them apart."),
+            (self.G40, "(it is a Cartesian product, not a Latin square: CX-35X-G)", "(it is a Latin square: CX-35X-G)"),
+            (self.G40, "with the full 8x8 grid of trigram pairs (once called a complete Latin square)\"",
+             "with the complete Latin square\""),
+            (self.G40, "The grid forces the STATIC 8-state MI", "The grid forces the TRANSITION MI"),
+            (self.DG, "# full 8x8 grid of trigram pairs must name the STATIC 8-state MI", "# full 8x8 grid of trigram pairs must name the TRANSITION MI"),
+        )
+        for k, (rel, a, b) in enumerate(N, 1):
+            M.append(("N%d" % k, lambda t, rel=rel, a=a, b=b: self._rep(t, rel, a, b)))
+        M.append(("L1", lambda t: self._rep(t, self.LEDGER, "None quantifies over a merge tree.", "Each quantifies over a merge tree.")))
+        M.append(("L2", lambda t: t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n")))
+        M.append(("L3", lambda t: self._rep(t, self.LEDGER, "stale unchanged at 55", "stale unchanged at 56")))
+        M.append(("H1", lambda t: self._rep(t, self.HIST, "- **Twins sentence (Q-1435).**", "- **Twins sentences (Q-1435).**")))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(names), 59)
+        print("\nSMALL3_TEXT_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        for rel in (self.PI, self.SS, self.G40, self.DG):
+            t[rel] = t[rel] + "# a later line\n"                                               # C1
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C1 is reported")
+        t = dict(base)
+        for rel in (self.PI, self.SS, self.G40, self.DG):
+            t[rel] = "a line added above\n" + t[rel]                                           # C2: the pins are by content
+        self.assertEqual(self._problems(t), [], "control C2 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"                        # C3
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C3 is reported")
+
+# end class TestQ1433Q1435HeadingTwinsAndGridWording
+
+
+class TestQ1437ReadingOrderNoteCitesLand(unittest.TestCase):
+    """Q-1437 (CX-37M-W): line 9 of scripts/history_index.sh, and the test line that pins that line's text, cite lines
+    11399 to 11407 of HISTORY.md (the note on the reading order of the file). Before the fix neither citing line
+    named any words those lines hold, so the citation line gate could not check either citation, and a later
+    HISTORY.md section that typed one of the other quoted words near the citing line (`HISTORY_INDEX=ERROR` for the
+    test line) turned the citation stale and failed the gate. Both citing lines now quote the first words of the
+    note, so both citations land and are checked whatever HISTORY.md types later. The pattern is that of Q-1421.
+    Fixture (modelled on TestQ1141DocGateCommentPointers, whose _env is reused): solve.c is that class's SOLVE,
+    doc.md holds one landing citation (so the gate never measures nothing), scripts/history_index.sh is the first 14
+    lines of the real script, tests.py is the real citing line and the three lines above it, and HISTORY.md is the
+    first 11420 lines of the real file, all read at run time; documentation/HISTORY_INDEX.md exists, as in the real
+    tree, so the gate does not take that file's stem for an anchor. Preconditions are asserted first, so a moved medium
+    fails loudly. NOT asserted: the real tree's other citations.
+    Red: on the parent tree both tests fail at the first precondition (the citing lines lack the quoted words).
+    The parent's citing lines are cases R01 to R03, run here.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37M-W"   # every "<file>:<n>" text below writes its colon as \x3a, so the citation line gate does not read
+                    # this class as citing the real files
+    SH = "scripts/history_index.sh"
+    HIST = "documentation/HISTORY.md"
+    CITE = "HISTORY.md\x3a11399-11407"
+    PHRASE = "Batch 49, reading order in this file"
+    NOTE = ' (the note that starts "' + PHRASE + '")'
+    TAIL = " discloses those reversals"
+    SH_NEW = "# bottom is not reading it in date order. " + CITE + NOTE + TAIL + "; this"
+    PY_NEW = "        self.assertIn('" + CITE + NOTE + TAIL + "', self._r(\"scripts/history_index.sh\"))   # F06-011#3"
+    PY_OLD = "        self.assertIn(\"" + CITE + TAIL + "\", self._r(\"scripts/history_index.sh\"))   # F06-011#3"
+    LINE11399 = "**Batch 49, reading order in this file (CX-351, Q-686).**"
+    NHIST = 11420
+    ANCHORS = ("HISTORY_INDEX=ERROR", "Traceback", "nothing in the file says so", "). Moving the")
+    P_ERR = "\n- probe: the gate printed HISTORY_INDEX=ERROR\n"
+    P_SAYS = "\n- probe: the comment used to say nothing in the file says so\n"
+    FROM = " [documentation/HISTORY.md] names "
+    _env = TestQ1141DocGateCommentPointers._env
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read().decode("utf-8")
+
+    def _sh14(self):
+        return "\n".join(self._read(self.SH).split("\n")[:14])
+
+    def _py4(self):
+        lines = self._read("tests.py").split("\n")
+        hits = [i for i, l in enumerate(lines) if l == self.PY_NEW]
+        self.assertEqual(len(hits), 1, "the fixed citing line is in tests.py exactly once")
+        return "\n".join(lines[hits[0] - 3:hits[0] + 1])
+
+    def _hist(self):
+        return "\n".join(self._read(self.HIST).split("\n")[:self.NHIST])
+
+    def _run(self, sh, py, hist):
+        d = tempfile.mkdtemp(prefix="q1437_")
+        self.addCleanup(shutil.rmtree, d, True)
+        files = {"solve.c": TestQ1141DocGateCommentPointers.SOLVE, "doc.md": "The anchor `good_anchor` is at solve.c\x3a1.\n",
+                 self.SH: sh + "\n", "tests.py": py + "\n", self.HIST: hist + "\n",
+                 "documentation/HISTORY_INDEX.md": "an index page\n"}   # as in the real tree: a file's stem is no anchor
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"]):
+            r = subprocess.run(["git", "-C", d] + args, capture_output=True, text=True, env=self._env())
+            self.assertEqual(r.returncode, 0, r.stderr)
+        r = subprocess.run(["bash", "scripts/citation_line_gate.sh", "--all-files", "--all-targets"], cwd=self.ROOT,
+                           capture_output=True, text=True, timeout=600,
+                           env=self._env(CITGATE_ROOT=d, CITGATE_ALL_PINS="", CITGATE_TARGET_PINS="",
+                                         CITGATE_CONTENT_PINS=""))
+        v = [l for l in r.stdout.split("\n") if l.startswith("CITATION_LINE_GATE=")]
+        return (v[-1] if v else "NONE"), r.stdout + r.stderr
+
+    def _sub(self, s, old, new):
+        self.assertEqual(s.count(old), 1, "case precondition: %r occurs once" % old)
+        return s.replace(old, new)
+
+    def _cases(self):
+        sh, py, h = self._sh14(), self._py4(), self._hist()
+        sh_parent = self._sub(sh, self.NOTE, "")
+        py_parent = self._sub(py, self.PY_NEW, self.PY_OLD)
+        h50 = h.split("\n")
+        h50[11398] = self._sub(h50[11398], "Batch 49", "Batch 50")
+        ok = "legB total=3 checked=3 stale=0 uncheckable=0"
+        new_py = "[NEW] tests.py\x3a4 "
+        new_sh = "[NEW] scripts/history_index.sh\x3a9 "
+        err = self.CITE + self.FROM + "HISTORY_INDEX=ERROR"
+        says = self.CITE + self.FROM + "nothing in the file says so"
+        moved = "HISTORY.md\x3a11409-11417" + self.FROM + self.PHRASE
+        return (
+            ("T1", sh, py, h, "PASS", [ok]),
+            ("T2", sh, py, h + self.P_ERR, "PASS", [ok]),
+            ("T3", sh, py, h + self.P_SAYS, "PASS", [ok]),
+            ("T4", sh, py, h + self.P_ERR + self.P_SAYS, "PASS", [ok]),
+            ("R01", sh, py_parent, h + self.P_ERR, "FAIL", [new_py + err]),
+            ("R02", sh_parent, py, h + self.P_SAYS, "FAIL", [new_sh + says]),
+            ("R03", sh_parent, py_parent, h, "PASS", ["legB total=3 checked=1 stale=0 uncheckable=2"]),
+            ("N01", sh, self._sub(py, self.CITE + " (", "HISTORY.md\x3a11409-11417 ("), h, "FAIL", [new_py + moved]),
+            ("N02", self._sub(sh, self.CITE + " (", "HISTORY.md\x3a11409-11417 ("), py, h, "FAIL", [new_sh + moved]),
+            ("N03", sh, self._sub(py, "reading order in this file", "reading order of this file"), h + self.P_ERR,
+             "FAIL", [new_py + err]),
+            ("N04", self._sub(sh, "reading order in this file", "reading order of this file"), py, h + self.P_SAYS,
+             "FAIL", [new_sh + says]),
+            ("N05", sh, self._sub(py, '"' + self.PHRASE + '"', self.PHRASE), h + self.P_ERR, "FAIL", [new_py + err]),
+            ("N06", self._sub(sh, '"' + self.PHRASE + '"', self.PHRASE), py, h + self.P_SAYS, "FAIL", [new_sh + says]),
+            ("N07", sh, py, "\n".join(h50) + self.P_ERR + self.P_SAYS, "FAIL", [new_py + err, new_sh + says]),
+            ("C01", sh, self._sub(py, self.CITE + " (", "HISTORY.md\x3a11401-11409 ("), h, "PASS", [ok]),
+        )
+
+    def test_preconditions(self):
+        sh = self._read(self.SH).split("\n")
+        self.assertEqual(sh[8], self.SH_NEW, "line 9 of the script holds the fixed citation")
+        self.assertEqual(self._read(self.SH).count(self.CITE), 1, "the script cites the note once")
+        py = self._read("tests.py").split("\n")
+        self.assertEqual(py.count(self.PY_NEW), 1, "the fixed citing line is in tests.py exactly once")
+        self.assertEqual(py.count(self.PY_OLD), 0, "the old citing line is not in tests.py")
+        full = self._read(self.HIST).split("\n")
+        self.assertGreaterEqual(len(full), self.NHIST)
+        self.assertEqual(full[11398], self.LINE11399)
+        h = self._hist()
+        self.assertEqual(h.count(self.PHRASE), 1, "the quoted words occur once in the first %d lines" % self.NHIST)
+        for a in self.ANCHORS:
+            self.assertNotIn(a, h, "the first %d lines of HISTORY.md already hold %r" % (self.NHIST, a))
+        gate = self._read("scripts/citation_line_gate.sh").split("\n")
+        for citer in (self.SH, "tests.py"):
+            pre = citer + "\tdocumentation/HISTORY.md\t"
+            self.assertEqual([l for l in gate if l.startswith(pre)], [], "no pin row stands in for the anchor (%s)" % citer)
+
+    def test_cases(self):
+        self.test_preconditions()
+        seen = []
+        for name, sh, py, hist, want, needles in self._cases():
+            with self.subTest(case=name):
+                v, out = self._run(sh, py, hist)
+                self.assertEqual(v, "CITATION_LINE_GATE=" + want, "%s:\n%s" % (name, out[-2500:]))
+                for n in needles:
+                    self.assertIn(n, out, "%s:\n%s" % (name, out[-2500:]))
+                if name.startswith(("T", "C")):
+                    self.assertNotIn("[NEW]", out, name)
+                seen.append(name)
+        self.assertEqual(len(seen), 15)
+        print("\nQ1437_CASES_RUN=%d" % len(seen))
+
+# end class TestQ1437ReadingOrderNoteCitesLand
 
 
 if __name__ == "__main__":

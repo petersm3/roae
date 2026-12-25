@@ -425,7 +425,7 @@ PY
 # `--mutual-info` must disambiguate" which of the two statistics it means.
 # THE DEFECT (152c986c): MCKENNA.md:107@152c986c read "`--mutual-info` shows near-zero mutual
 # information between upper and lower trigram **transitions**" and then explained that
-# value with the complete Latin square. The analysis prints TWO figures and the explanation
+# value with the full 8x8 grid of trigram pairs, which the page called a complete Latin square (it is a Cartesian product, not a Latin square: CX-35X-G). The analysis prints TWO figures and the explanation
 # belongs to the other one: the TRANSITION MI (changed/unchanged indicators across the 63
 # transitions) is 0.0078 bits at the 7th percentile and is NOT forced by the construction —
 # random permutations contain the same 64 hexagrams and their transition MI varies. It is
@@ -451,7 +451,7 @@ gate_mi_disambig() {
   out=$( { _g1_prelude; cat <<'PY'
 floor = int(sys.argv[1])
 MI  = re.compile(r'--mutual-info|mutual information', re.I)
-# The complete-Latin-square construction. It forces the STATIC 8-state MI and nothing else.
+# The full 8x8 grid of (upper, lower) trigram pairs, under the names pages have given it. It is a Cartesian product, not a Latin square (CX-35X-G); the pattern keeps the old name because pages used it. It forces the STATIC 8-state MI and nothing else.
 LSQ = re.compile(r'Latin square|complete square|all 64 \(upper|every \(upper, ?lower\) combination', re.I)
 STATIC = re.compile(r'\bstatic\b|8-state|eight-state|trigram identit', re.I)
 pop = 0
@@ -497,9 +497,9 @@ PY
     case "$tag" in
       ERROR) echo "  [FAIL] $a"; rc=1 ;;
       POP)   saw=1; echo "  [info] $a" ;;
-      HIT)   echo "  [FAIL] $a:$b explains a mutual-information figure with the complete Latin square"
+      HIT)   echo "  [FAIL] $a:$b explains a mutual-information figure with the full 8x8 grid of trigram pairs (once called a complete Latin square)"
              echo "         $c"
-             echo "         The square forces the STATIC 8-state MI (0.000000 bits) only. The TRANSITION"
+             echo "         The grid forces the STATIC 8-state MI (0.000000 bits) only. The TRANSITION"
              echo "         MI (0.0078 bits, 7th percentile) is not forced and varies across permutations."
              echo "         Name which of the two the sentence means."
              rc=1 ;;

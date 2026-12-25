@@ -88,8 +88,8 @@
 #                                   # must be true of the evidence file it names), LEG 4 the
 #                                   # n-ladder integers are orientation-explicit, not canonical
 #   scripts/doc_gates.sh mi-disambig # GATE 40: a --mutual-info citation explained by the
-#                                   # complete Latin square must name the STATIC 8-state MI —
-#                                   # the square forces that one and not the transition MI
+#                                   # full 8x8 grid of trigram pairs must name the STATIC 8-state MI —
+#                                   # the grid forces that one and not the transition MI
 #   scripts/doc_gates.sh cell-space # GATE 41: 65,281 is the PRODUCTIVE 41.2% subset, not the
 #                                   # 158,364-cell depth-3 space, and is not G-closed
 #   scripts/doc_gates.sh band-status # GATE 42: the x15-17 weakest-remaining-boundary band must

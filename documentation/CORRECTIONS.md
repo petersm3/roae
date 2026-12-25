@@ -51455,3 +51455,82 @@ tool at a time and on a signal lets it finish.
 The `lrat_run.py` defect was measured in the build of CX-37M-O; R1 to R4 were found and specified by Claude
 Fable 5.2 (`claude-fable-5-2`) in its code read of that build. Built and measured in a Claude Fable 5.2 lane.
 OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-W — a section heading of lean/PartitionInvariance.lean read as a merge-hierarchy theorem, the summary page glossed the 23 twins as relabelings the rules cannot tell apart, GATE 40 still spoke of a complete Latin square, and two citations of the reading-order note in HISTORY.md named no words of it (lean/PartitionInvariance.lean; documentation/SOLVE_SUMMARY.md; scripts/doc_gates.d/90_claim_artifacts.sh; scripts/doc_gates.sh; scripts/history_index.sh; tests.py)
+
+**2026-12-25.** **Source.** Three notes from reads by Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-23 (backlog
+Q-1433, Q-1435 and Q-1437). All three are fixed here in one commit. Each fix replaces one line by one line (eleven
+lines in six files), so no line moves in the Lean file, the summary page or the three scripts. No theorem, proof,
+count, canonical sha, verdict or certificate changed.
+
+**lean/PartitionInvariance.lean, two comment lines (Q-1433).** The heading of section 6 read as the name of a
+theorem about merge hierarchies, and the paragraph under it says that dedup may happen at any intermediate point
+"without changing the final bytes". T4 in that file is five theorems: `merge_merge_append`, `merge_append_merge`,
+`merge_both`, `merge_append_congr` and `merge_map_merge_flatten`. Each is about one level of pre-merging.
+None quantifies over a merge tree. The form for any merge hierarchy follows by iterating them; it is not stated as
+one theorem. The paragraph is true, and it credits the algebra of min-selection, not a Lean theorem. Read under the
+old heading it could be taken for one.
+- Line 489. Was: "/-! ### §6 T4 — merge-hierarchy invariance (dedup placement irrelevance)." Now: "/-! ### §6 T4 — dedup placement irrelevance, one merge level at a time (merge-hierarchy invariance follows by iteration)."
+- Line 496. Was: "the T4 note in the header) — without changing the final bytes. -/" Now: "the T4 note in the header) — without changing the final bytes (the theorems below state this one merge level at a time; the form for any merge hierarchy follows by iterating them). -/"
+
+Only comments changed: no declaration, no proof and no `#print axioms` directive. The module was built with the
+pinned toolchain (Lean 4.31.0) from the parent tree and from this tree. Both builds exit 0. The module prints the
+same eight `#print axioms` reports before and after, byte for byte, and the axiom census of the module is the same
+too. The docstring of `merge_map_merge_flatten` already says "hence, by iteration" and is not changed.
+
+**documentation/SOLVE_SUMMARY.md, line 253 (Q-1435).** The line said every valid ordering has 23 twins,
+"relabelings that the rules cannot tell apart". It now ends "twins that no criterion invariant under hexagram
+relabeling can distinguish". Those are the words of TR-5's own summary (reports/TR5_SYMMETRY.md, lines 16 to 17).
+The entry of 2026-09-02 about that summary withdrew, from TR-5, the wording that the rules cannot tell the twins
+apart: it is the reading that TR-5 section 1 leaves open, namely whether some hexagram relabeling outside the group
+of 48 preserves the solution set as a whole. That entry kept this page's wording on purpose. Its subject is
+relabelings, and read that way it says only that the C1–C5 predicate is unchanged by them, which is proved. That
+reading is still true. But the line also gives a count, and "23 ... relabelings that the rules cannot tell apart"
+can be read as saying that these are all the relabelings the rules cannot tell apart. Whether they are is the open
+question. So the wording is replaced. The note that asked for this proposed "twins that no hexagram relabeling can
+distinguish"; CX-36C-A had already scoped those words on the front page, adding that no S₄-invariant criterion
+distinguishes the twins, so TR-5's present sentence is used. The start of the line and the lines around it are
+unchanged.
+
+Not part of this change. The same "cannot tell apart" wording at reports/CAPSTONE_GUIDE.md lines 355 to 356 is the
+subject of a separate change. The registry row for the retired TR-5 summary phrase
+(documentation/RETRACTED_PHRASES.tsv, line 202) still describes this page's old wording as live; the row is a record
+of the 2026-09-02 review and is not edited.
+
+**GATE 40: comments and the FAIL message (Q-1435).** GATE 40 fails a sentence that explains a `--mutual-info` figure
+by the 8×8 grid of (upper, lower) trigram pairs without naming the static mutual information. Its comments and its
+FAIL message called that grid "the complete Latin square". The grid is the Cartesian product of the eight trigrams
+with themselves. It is not a Latin square (CX-35X-G). Changed: scripts/doc_gates.d/90_claim_artifacts.sh lines 428,
+454, 500 and 502, and the usage comment in scripts/doc_gates.sh, lines 91 and 92. The comments now say "the full 8x8
+grid of trigram pairs" and say that pages called it a complete Latin square. The FAIL message now reads "explains a
+mutual-information figure with the full 8x8 grid of trigram pairs (once called a complete Latin square)", and its
+third line starts "The grid forces" where it had "The square forces". What the gate matches is unchanged: its
+pattern still holds the words "Latin square", because pages used them.
+
+Not changed here: documentation/MCKENNA.md line 111. The bullet on that line carries a note dated 2026-09-02 that
+speaks of "the Latin-square construction". What the note names is the same 8×8 grid, which is a Cartesian product
+and not a Latin square. The note is a dated record and is not reworded; this paragraph is the correction to its
+wording. The sentence of the bullet itself is the subject of a separate change.
+
+**Two citations of the reading-order note (Q-1437).** Line 9 of scripts/history_index.sh, a comment, cites lines
+11399 to 11407 of documentation/HISTORY.md, the note that lists where that file is out of date order. One line of
+tests.py pins the comment's text and so cites the same lines. Neither citing line named any words of the cited
+lines, so the citation line gate (scripts/citation_line_gate.sh) could not check either citation and counted both
+as uncheckable. A citation in that state turns stale, and the gate fails, on the day a HISTORY.md section types one
+of the other words quoted near the citing line. For the test line one such word is the gate token
+`HISTORY_INDEX=ERROR`. Both citing lines now add, after the line numbers: (the note that starts "Batch 49, reading
+order in this file"). Those are the first words of line 11399. Both citations now land, and they stay checked
+whatever HISTORY.md types later. No pin row is added to the gate. Measured with the gate over all files and all
+targets, on the parent tree and on this tree: checked 497 and 499, uncheckable 227 and 225,
+stale unchanged at 55, verdict PASS both times.
+
+**Tests.** `TestQ1433Q1435HeadingTwinsAndGridWording` pins the nine changed lines of the Lean file, the summary page
+and GATE 40 (each exactly once, between the two lines it stood between), the absence of the old lines and phrases,
+this entry and its HISTORY.md section, with in-memory neighbour mutants (each must be reported) and controls (none
+may be). `TestQ1437ReadingOrderNoteCitesLand` runs the citation line gate on a fixture made of the real lines. The
+fixed lines pass, with and without a probe line added to HISTORY.md. The parent's lines fail with the probe. Seven
+neighbour mutants (a moved line number, a changed word, quotes left out, a changed cited line) each fail. Both
+classes fail on the parent tree. The test line that pins the script's comment carries the new text.
+
+Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed
+with AI assistance (Claude, Anthropic).
