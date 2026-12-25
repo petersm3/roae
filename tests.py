@@ -109171,6 +109171,1008 @@ class TestQ1329VerifyCPairInGate2(unittest.TestCase):
 # end class TestQ1329VerifyCPairInGate2
 
 
+# Module-level so that tests.py keeps one place for the two folder names of the batch. Prefixed _FCPIN_ so that no
+# other tests.py name can collide with them.
+_FCPIN_RF = "reviewer/folded/"
+_FCPIN_RUN = "runs/20261130_folded_ladders_n31/"
+
+
+class TestFoldedCatalogPublicPins(unittest.TestCase):
+    """The folded f/g/t catalog's public code, pages and hash lists, held by exact pins.
+
+    What is pinned. FILE_PINS: the sha256 of whole files (the four patches on `solve.c` and their four shell makers
+    under `reviewer/folded/`; the build script, its small-n test and the two files of reference digest lines; the two
+    pages; the four files of `runs/20261130_folded_ladders_n31/`). BLOCK_PINS: the sha256 of the folded-catalog
+    section of `verify.c`, from its start marker to its end marker inclusive, each marker found exactly once.
+    LINE_PINS: two whole lines, each the one line of its file that holds a marker, split on LF only and taken with
+    its line end: the `--fold-` dispatch line of `verify.c` (held by its sha256; the line also holds the `--c67-join`
+    dispatch) and the heading of this batch's section of `documentation/HISTORY.md` (held as its bytes, built from the
+    push date and the title). GIT_PINS: the sha256 of `solve.c` at the base commit every patch applies to, of
+    `verify.c` at the build commit and at each of that commit's parents, and of `verify.c` at the old public commit
+    (p3base) from which the reference workstation's `verify.c` was made.
+    The workstation's `verify.c` (P3_FILE_SHA) is not in the tree. It is re-made from public bytes: the p3base
+    `verify.c`, with its one `--c67-join` dispatch line replaced by the held `--fold-` dispatch line, then the two lines
+    before the folded-catalog section and the section itself, both taken from the tree. The result must hash to
+    P3_FILE_SHA.
+    A commit id must be 40 lower-case hex digits, must
+    name a commit, and `git rev-parse` must give back the same 40 digits. `verify.c` and `HISTORY.md` keep changing,
+    so they are held by a section and by a line; every other file is frozen and held whole.
+
+    Placeholders. A placeholder is a name in capitals between two pairs of braces; while the class was in draft it
+    stood for a value not yet known. There is no skip path: a placeholder value fails its own pin and the shape
+    test, and `test_no_placeholder_left` names every one, by table, row and field, wherever it sits in a field.
+    A name of one letter is a placeholder too: the planted controls use a one-letter name as well as a longer one.
+
+    Controls. The controls are generated from the tables and the checked-out bytes, not listed by hand. For each
+    byte-hash pin (each file pin, and the section with offsets taken from its start): one bit flipped at the first two,
+    the middle and the last two bytes and around every power of two from 512 up; the case of the first, middle and last
+    letter flipped; one byte dropped at either end; a line end or a zero byte added (at the end of a file; in the
+    section, just before its closing line end, so inside the end marker); the first tab made a space; a UTF-8 byte-order
+    mark put before a file; the file emptied; line ends rewritten (one, the last, all to CRLF; all LF to CR; the final
+    one removed); the first, middle and last pair of lines exchanged; a line doubled; the content replaced by each other
+    pinned file; the file absent or a directory. Each must fail exactly the pins that hold the changed bytes, worked out
+    by position from the tables. For the section also: one byte changed just before it and one just after it, or, when
+    the section ends the file, text added after its end (no section pin may fail); the start marker copied to the start
+    and to the end of the file; the end marker copied to just before the section and to the end of the file; and each
+    marker changed in the file and in the table together. For every pinned value: each of its 64 digits changed, one
+    digit dropped at either end, cut to 32 digits, one digit added, upper case, a space added, a space or a 0 put before
+    it, emptied, a placeholder as the whole value; exactly that pin must fail, and the shape test too when the value is
+    no longer 64 lower-case digits. For each held line: a bit flipped at its first, middle and last byte; text put
+    before or after it on its line; a `#` put before it; its line end made CRLF; the line end before it made a lone CR;
+    the case changed; the line removed, the file cut just before its line end, doubled next to itself and at either end
+    of the file, and run together with the line before and the line after; for the heading also a second heading dated
+    the day before at four places, and the date changed. Two limits are asserted to stay green, so that they are
+    recorded: a held line exchanged with its neighbour, and a second heading whose title differs in letter case. A
+    placeholder is planted at the start, the middle and the end of every text field of every row, and as the whole
+    field. Rows are dropped from and doubled in every table, and in every table of two or more rows the second row is
+    replaced by a copy of the first (the count is unchanged); one path made absolute, one commit id cut to 12 digits,
+    a parent value set to the built value and the build row's parent value taken out must each fail the shape test.
+    The build commit is replaced by its parent, by a
+    later commit with the same `verify.c`, by a short, an upper-case and a malformed id, and by an id that names no
+    object; the later commit is skipped by name when no later commit holds the same `verify.c`; with that later commit,
+    a parent value equal to the built value must fail. A stand-in git that answers from the real one but reports the
+    build commit as a merge with one or two more parents must fail when the built file is placed at each position of
+    a two-parent and of a three-parent list, and pass when the added parent holds the old file, placed last or first.
+    The re-made file must change when one byte changes in the section, in the dispatch line or in the two lines
+    before the section, and when the p3base commit is replaced by its child (which changed one line of `verify.c`).
+    The skip rule of the git tests is driven by a stand-in git: on a
+    shallow clone a missing commit is skipped; on a full clone it fails; when every git call fails it fails. The
+    generator checks itself: it must make at least 64 digit controls per value and the 4096 and 8192 offsets for every
+    byte-hash pin longer than 8193 bytes.
+
+    Limits. A sha256 pin says the bytes are the pinned bytes; it does not say they are right. Nothing here compiles or
+    runs the code. `verify.c` is held whole only at the build commit; in the tree, only its section and its dispatch
+    line are held. The position of the two held lines is not held (a held line exchanged with its neighbour passes), and
+    a second heading whose title differs only in letter case is not this batch's heading. Any other line that holds the
+    whole title, such as a second heading whose title adds a `!` to it, means no single line holds the title, so the
+    class fails, though that heading is not this batch's heading. Whether a maker's own pins agree with
+    this class is held only by the maker's file pin. A tag object given as the build id is not exercised, and a commit
+    that puts the built bytes back after a revert is a commit that changed `verify.c` to them. File modes are not
+    pinned. A checkout that rewrites line ends fails the pins. The git tests need the history of the checkout: on a
+    shallow clone that does not hold a commit they are skipped by name; in a full clone a missing commit is a failure,
+    and so is a tree that is not a git checkout. On a shallow clone that holds the build commit but not its parent, the
+    build test fails. The build commit need not be an ancestor of the checked-out commit. The git pins have value
+    controls only: no byte of a file at a commit is changed, so a checker that reads only the start of a long file at a
+    commit is not caught by these tests. The re-make holds the two lines before the section only through
+    P3_FILE_SHA; no pin of the tree holds them. The class is not a defence against a person who rewrites the class and the
+    files together. Empty lines next to a held line are held in part, though no pin holds them: when the line just
+    above a held line is empty and so is the one above that, or the line just below is empty and is followed by
+    another empty line or by the end of the file, the class fails (a precondition of its join controls); it also fails
+    when a held line is the second line of the file under an empty first line.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2, claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    PH = re.compile(r"\{\{[A-Z0-9_]+\}\}")
+    HEX64 = re.compile(r"[0-9a-f]{64}")
+    HEX40 = re.compile(r"[0-9a-f]{40}")
+    DIR = "directory"   # what _read gives for a directory (None for a path that does not exist)
+    RF, RUN = _FCPIN_RF, _FCPIN_RUN
+
+    PUSH_DATE = "2026-12-25"
+    TITLE = "the folded f/g/t catalog: its code, file format and hash lists".encode("utf-8")
+
+    FILE_PINS = (   # (path, sha256)
+        (RF + "solve_fold_r1.patch", "113b344947d4e8d8aa2795f10cee5aceee27d85e9e3763dffe874476a2958358"),
+        (RF + "solve_fold_r5.patch", "278c2ed50b48e81d6624cd3d53aaf5c0de593eb639f05d7a8f1834a7295ab669"),
+        (RF + "solve_unfold_r5.patch", "990d624ee3ec231cdfdda5c1a584cef7b577b0d1f8212d682b096d63b9270cee"),
+        (RF + "solve_unfold_hash_r5.patch", "71709b0074f7f3faeeca3ca0117fa231e1c10afeb0e6319a0f388e5862d95f4b"),
+        (RF + "make_solve_fold_r1.sh", "4ca227182f0b50290bf57191a14660463474022727d1c4fa8fe9af3886976942"),
+        (RF + "make_solve_fold_r5.sh", "8fb1e0128b131ee261890f6819b6010387ead5b54d9bf9329095db44661dbeb9"),
+        (RF + "make_solve_unfold_r5.sh", "a7fc29e886f0575be788921eb885d0acfb48dd6ce6025c17873c6d95a220942a"),
+        (RF + "make_solve_unfold_hash_r5.sh", "b96b83d34d0c54fbef8ec6028b815618e55c60997a1d1a5ba07f639bbba1ae84"),
+        (RF + "build_folded.sh", "0b74fcf7f1b96751344716315db8391584fa7cbb702035aa9ec4778851e8599a"),
+        (RF + "test_build_folded.sh", "3b899dd22564ed6cf364df4e000470a238acaf58992bec89510d9445d6801506"),
+        (RF + "expected/n31_expect_kcd.txt", "fff283ab001db51ac266d773fd975b6bd6d0d138272eab764cb76f0ef71a9cbb"),
+        (RF + "expected/n31_expect_kcd_gall.txt", "51db409f8a06f2edc94873f1637ee48f4171ac2ce6103fb764a9cc3d36375c82"),
+        (RUN + "FOLDED_FILES.tsv", "886d15254ffca2137fed362f930f54059a61a297c26bbe360887494459bf9f70"),
+        (RUN + "FOLDED_MANIFEST.tsv", "b2564e3a8e2c2cacc0e082fb80b4c2ddba3d6b9b18cac292945d8829058c6b53"),
+        (RUN + "SHA256SUMS", "4943257efb76a72d3c7e2add37f9ceeaf31a3771d78e2f85c358c6a811c7c8c3"),
+        (RUN + "README.md", "a653fd4a58b70e4e05932453755c2fc2d9c3a9dd36032a1fff5d56a92e49dc81"),
+        (RF + "FOLDED_FORMAT.md", "9ceb5e08c16b92fdf0caac0491facff12d56d1f1f2aed0696b58243ec9c7d27e"),
+        (RF + "REFERENCE_WORKSTATION.md", "a42d6f9aaf7bd259676827c91919233be7e4e73fd838aa35a86d8de4134a5b4d"),
+    )
+
+    BLOCK_PINS = (   # (path, start marker, end marker, sha256 of start..end inclusive)
+        ("verify.c",
+         b" * FOLDED-CATALOG BUILDERS AND CHECKS  (--fold-build-f, --fold-build-gt, --fold-cut)\n",
+         b'see the folded-catalog section of verify.c)\\n", argv[0]);\n    return 2;\n}\n',
+         "05b15f3043738e170d87edd3c44c06a2e7e77ed7d9d766423e985f5b152b23ef"),
+    )
+
+    LINE_PINS = (   # (path, marker, the whole line with its LF: its sha256, or its bytes)
+        ("verify.c", b'strncmp(argv[1], "--fold-", 7)',
+         "69c9dbc3448303432fd44af94cc77c7eafa70dd7e507be36671ebd57e02ead40"),
+        ("documentation/HISTORY.md", TITLE,
+         b"## " + PUSH_DATE.encode("utf-8") + " — ".encode("utf-8") + TITLE + b"\n"),
+    )
+
+    GIT_PINS = (   # (name, full commit id, path, sha256 of path at the commit, sha256 at its parent or None)
+        ("base", "8af5e55c8eed8abd7b6fc846a25690bc2ceefdef", "solve.c",
+         "ed9c65b24e9f2ff9cab05eef9f817dca9453ea2edf25b9186fc1f667abe063c9", None),
+        ("build", "d9a164e19a41455d2d72fbcfd6b142d469798f41", "verify.c",
+         "161a456160a76ac030b7556cba752556c9fba191df403ad537173b7733224368",
+         "26157c66eab624e3957cd1c31457eb00c7c2b95f63c11df7f7018587f267a542"),
+        ("p3base", "bc6c5ccbbb67adbf3d7119ff2e28831cef3098f8", "verify.c",
+         "e3540e64ab68ac4926f5f71dc119e575cc5b8485a0dbc728de26019882824ef7", None),
+    )
+
+    P3_FILE_SHA = "f6612f598d55961b9b39cc6631ca48729a70a5f2481992fc4caf23136b71c927"   # the workstation's verify.c
+    P3_JOIN = b'strcmp(argv[1], "--c67-join") == 0'   # the one p3base line that the held dispatch line replaces
+    P3_CHILD = "335d4a5914aa4995d9758d5558fe8e8ee571e64e"   # a child of p3base with another verify.c (a control)
+
+    ALL_TABLES = ("FILE_PINS", "BLOCK_PINS", "LINE_PINS", "GIT_PINS")
+    COUNTS = (("FILE_PINS", 18), ("BLOCK_PINS", 1), ("LINE_PINS", 2), ("GIT_PINS", 3))
+    NO_PARENT = ("base", "p3base")   # the git rows that hold no parent value; every other git row must hold one
+
+    # ---------------------------------------------------------------- the primitives: every check goes through them
+    @classmethod
+    def _read(cls, root, path):
+        """The bytes of the file; None when nothing is there; DIR for a directory."""
+        full = os.path.join(root, path)
+        if os.path.isdir(full):
+            return cls.DIR
+        try:
+            with open(full, "rb") as fh:
+                return fh.read()
+        except OSError:
+            return None
+
+    @classmethod
+    def _skip(cls, got, want):
+        """Part of the read primitive: whether a pin is left unchecked. Never: absent, directory and any value fail."""
+        return False
+
+    @staticmethod
+    def _sha(b):
+        return hashlib.sha256(b).hexdigest()
+
+    @staticmethod
+    def _eq(got, want):
+        return got == want
+
+    @staticmethod
+    def _lines(b):
+        """The lines of b, each with its LF; split on LF only, so a lone CR is not a line end."""
+        parts = b.split(b"\n")
+        return [p + b"\n" for p in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+
+    @classmethod
+    def _ph(cls, v):
+        """The placeholders anywhere in one text field."""
+        return cls.PH.findall(v.decode("latin-1") if isinstance(v, bytes) else v)
+
+    # ---------------------------------------------------------------- the checks, built on the primitives
+    @staticmethod
+    def _section(b, start, end):
+        """start..end inclusive, each marker exactly once and the end after the start; else None."""
+        if b.count(start) != 1 or b.count(end) != 1:
+            return None
+        s, e = b.index(start), b.index(end)
+        return b[s:e + len(end)] if e >= s + len(start) else None
+
+    @classmethod
+    def _held_line(cls, b, marker):
+        """The one line of b that holds marker, with its line end; None unless exactly one line holds it."""
+        hits = [line for line in cls._lines(b) if marker in line]
+        return hits[0] if len(hits) == 1 else None
+
+    @classmethod
+    def _line_ok(cls, line, want):
+        if isinstance(want, bytes):
+            return line == want
+        return cls._eq(cls._sha(line), want)
+
+    @classmethod
+    def _tables(cls):
+        return dict((name, getattr(cls, name)) for name in cls.ALL_TABLES)
+
+    @classmethod
+    def _failures(cls, read, tables=None):
+        """The pin ids that fail when each path reads as read(path). A pure function of read and the tables."""
+        t = cls._tables() if tables is None else tables
+        bad = set()
+        for path, want in t["FILE_PINS"]:
+            b = read(path)
+            if cls._skip(b, want):
+                continue
+            if not isinstance(b, bytes) or not cls._eq(cls._sha(b), want):
+                bad.add(("file", path))
+        for path, start, end, want in t["BLOCK_PINS"]:
+            b = read(path)
+            if cls._skip(b, want):
+                continue
+            sec = cls._section(b, start, end) if isinstance(b, bytes) else None
+            if sec is None or not cls._eq(cls._sha(sec), want):
+                bad.add(("block", path))
+        for path, marker, want in t["LINE_PINS"]:
+            b = read(path)
+            if cls._skip(b, want):
+                continue
+            line = cls._held_line(b, marker) if isinstance(b, bytes) else None
+            if line is None or not cls._line_ok(line, want):
+                bad.add(("line", path))
+        return frozenset(bad)
+
+    @classmethod
+    def _reader(cls, root):
+        memo = {}
+
+        def read(path):
+            if path not in memo:
+                memo[path] = cls._read(root, path)
+            return memo[path]
+        return read
+
+    @staticmethod
+    def _pin_ids(t):
+        """Every byte pin id, by index from the tables."""
+        return [("file", r[0]) for r in t["FILE_PINS"]] + [("block", r[0]) for r in t["BLOCK_PINS"]] \
+            + [("line", r[0]) for r in t["LINE_PINS"]]
+
+    @classmethod
+    def _placeholders(cls, t):
+        """(table, row, field, placeholder) for every placeholder in every text field of every row, sorted."""
+        out = set()
+        for name in cls.ALL_TABLES:
+            for ri, row in enumerate(t[name]):
+                for fi, field in enumerate(row):
+                    if isinstance(field, (str, bytes)):
+                        for m in cls._ph(field):
+                            out.add((name, ri, fi, m))
+        return sorted(out)
+
+    @classmethod
+    def _shape_errors(cls, t):
+        err = []
+
+        def hexv(where, v):
+            if not (isinstance(v, str) and cls.HEX64.fullmatch(v)):
+                err.append(where + ": not 64 lower-case hex digits")
+        for i, (p, v) in enumerate(t["FILE_PINS"]):
+            hexv("FILE_PINS[%d]" % i, v)
+        for i, (p, start, end, v) in enumerate(t["BLOCK_PINS"]):
+            hexv("BLOCK_PINS[%d]" % i, v)
+            for which, m in (("start", start), ("end", end)):
+                if not (isinstance(m, bytes) and len(m) > 1 and m.endswith(b"\n")):
+                    err.append("BLOCK_PINS[%d]: the %s marker must end with a line end" % (i, which))
+        for i, (p, m, v) in enumerate(t["LINE_PINS"]):
+            if isinstance(v, bytes):
+                if not (v.endswith(b"\n") and v.count(b"\n") == 1 and isinstance(m, bytes) and m in v):
+                    err.append("LINE_PINS[%d]: not one whole line holding its marker" % i)
+            else:
+                hexv("LINE_PINS[%d]" % i, v)
+            if not (isinstance(m, bytes) and m and b"\n" not in m):
+                err.append("LINE_PINS[%d]: the marker must be one line's text" % i)
+        for i, (name, rev, p, v, parent) in enumerate(t["GIT_PINS"]):
+            if not (isinstance(rev, str) and cls.HEX40.fullmatch(rev)):
+                err.append("GIT_PINS[%d]: not 40 lower-case hex digits" % i)
+            hexv("GIT_PINS[%d]" % i, v)
+            if (parent is None) != (name in cls.NO_PARENT):
+                err.append("GIT_PINS[%d]: a parent value is %s" % (i, "missing" if parent is None else "not expected"))
+            if parent is not None:   # None: the row has no parent check; "" is a value, and fails
+                hexv("GIT_PINS[%d] parent" % i, parent)
+                if parent == v:
+                    err.append("GIT_PINS[%d]: the parent's sha256 equals the commit's" % i)
+        for name in cls.ALL_TABLES:
+            for i, row in enumerate(t[name]):
+                p = row[2] if name == "GIT_PINS" else row[0]
+                if not (isinstance(p, str) and p and not os.path.isabs(p) and ".." not in p.split("/")
+                        and "\\" not in p):
+                    err.append("%s[%d]: not a relative path" % (name, i))
+        # row counts and repeated keys (one block)
+        for name, n in cls.COUNTS:
+            if len(t[name]) != n:
+                err.append("%s has %d rows, not %d" % (name, len(t[name]), n))
+            keys = [row[0] for row in t[name]]
+            if len(keys) != len(set(keys)):
+                err.append("%s names a key twice" % name)
+        return err
+
+    # ---------------------------------------------------------------- git
+    @classmethod
+    def _git(cls, *args):
+        r = subprocess.run(["git", "-C", cls.ROOT] + list(args), capture_output=True)
+        return r.returncode, r.stdout
+
+    @classmethod
+    def _shallow(cls, git):
+        rc, out = git("rev-parse", "--is-shallow-repository")
+        return rc == 0 and out.strip() == b"true"
+
+    @classmethod
+    def _commit(cls, git, rev):
+        """'ok' for the full lower-case id of a commit here; 'missing' when no object has the id; else 'bad'."""
+        if not (isinstance(rev, str) and cls.HEX40.fullmatch(rev)):
+            return "bad"
+        rc, out = git("cat-file", "-t", rev)
+        if rc != 0:
+            return "missing"
+        if out.strip() != b"commit":
+            return "bad"
+        rc, out = git("rev-parse", "--verify", rev + "^{commit}")
+        return "ok" if rc == 0 and out.strip() == rev.encode("ascii") else "bad"
+
+    @classmethod
+    def _show(cls, git, rev, path):
+        rc, out = git("show", rev + ":" + path)
+        return out if rc == 0 else None
+
+    @classmethod
+    def _parent_ok(cls, git, rev, path, want, parent):
+        rc, out = git("rev-list", "--parents", "-n", "1", rev)
+        ps = out.decode("ascii", "replace").split()[1:] if rc == 0 else []
+        if not ps or cls._eq(want, parent):
+            return False
+        for x in ps:   # every parent, not only the first: a merge that brings the built file in is not the build
+            p = cls._show(git, x, path)
+            if not (isinstance(p, bytes) and cls._eq(cls._sha(p), parent)):
+                return False
+        return True
+
+    @classmethod
+    def _git_failures(cls, git, rows):
+        """(the failing git pin ids, the ids of the commits that are missing)."""
+        bad, missing = set(), []
+        for name, rev, path, want, parent in rows:
+            ids = [("git", name)] + ([("git", name, "parent")] if parent is not None else [])
+            state = cls._commit(git, rev)
+            if state != "ok":
+                bad.update(ids)
+                if state == "missing":
+                    missing.append(rev)
+                continue
+            b = cls._show(git, rev, path)
+            if not cls._skip(b, want) and (b is None or not cls._eq(cls._sha(b), want)):
+                bad.add(ids[0])
+            if parent is not None and not cls._skip(b, parent) and not cls._parent_ok(git, rev, path, want, parent):
+                bad.add(ids[1])
+        return frozenset(bad), missing
+
+    def _memo_git(self):
+        memo = {}
+
+        def git(*args):
+            if args not in memo:
+                memo[args] = self._git(*args)
+            return memo[args]
+        return git
+
+    def _git_check(self, git, rows):
+        bad, missing = self._git_failures(git, rows)
+        if missing and self._shallow(git):
+            self.skipTest("NOT-RUN: shallow clone -- commit %s is not reachable here; run on a full clone" % missing[0])
+        return bad
+
+    @classmethod
+    def _p3_remade(cls, git, read, rev):
+        """The workstation's verify.c re-made from rev's verify.c and the tree's held dispatch line, the two lines
+        before the section and the section; None when a part is missing or is not exactly one."""
+        old, b = cls._show(git, rev, "verify.c"), read("verify.c")
+        if not isinstance(old, bytes) or not isinstance(b, bytes):
+            return None
+        start, end = cls.BLOCK_PINS[0][1:3]
+        sec, line = cls._section(b, start, end), cls._held_line(b, cls.LINE_PINS[0][1])
+        if sec is None or line is None or not line.endswith(b"\n"):
+            return None
+        s = b.index(start)
+        k = b.rfind(b"\n", 0, b.rfind(b"\n", 0, s - 1))   # the line end before the two lines before the section
+        if k < 0:
+            return None
+        ol = old.split(b"\n")
+        hits = [i for i, x in enumerate(ol) if cls.P3_JOIN in x]
+        if len(hits) != 1:
+            return None
+        ol[hits[0]] = line[:-1]
+        return b"\n".join(ol) + b[k + 1:s] + sec
+
+    # ---------------------------------------------------------------- the generated controls
+    @staticmethod
+    def _value_mutants(v):
+        """(name, changed value, whether the shape test must fail) for one pinned 64-digit value."""
+        hx = "0123456789abcdef"
+        out = []
+        for i, c in enumerate(v):
+            out.append(("digit %d" % i, v[:i] + (hx[(hx.index(c) + 1) % 16] if c in hx else "0") + v[i + 1:], False))
+        out += [("last digit dropped", v[:-1], True), ("first digit dropped", v[1:], True),
+                ("first 32 digits", v[:32], True), ("one digit added", v + "0", True),
+                ("upper case", v.upper(), True), ("a space added", v + " ", True),
+                ("a space put before it", " " + v, True), ("a 0 put before it", "0" + v, True), ("emptied", "", True),
+                ("a placeholder as the whole value", "{" * 2 + "X_1" + "}" * 2, True)]
+        return out
+
+    def _controls(self, base, t):
+        """Yield the controls as dicts: pin, name, overlay {path: bytes | None | DIR}, tables (or None), want (the
+        pin ids that must fail, by position from the tables), shape (None, or whether the shape test must fail),
+        pre (preconditions as (label, bool))."""
+        import datetime
+        ids = self._pin_ids(t)
+
+        def held(path, b):   # (pin id, kind, first byte, one past the last byte) of each pin on path, by index
+            out = []
+            for p, want in t["FILE_PINS"]:
+                if p == path:
+                    out.append((("file", p), "file", 0, len(b)))
+            for p, start, end, want in t["BLOCK_PINS"]:
+                if p == path:
+                    out.append((("block", p), "block", b.index(start), b.index(end) + len(end)))
+            for p, marker, want in t["LINE_PINS"]:
+                if p == path:   # the line, from the LF before it, to its own LF
+                    i = b.index(marker)
+                    out.append((("line", p), "line", b.rfind(b"\n", 0, i), b.index(b"\n", i) + 1))
+            return out
+
+        def touched(path, b, lo, hi):   # pins whose bytes change when b[lo:hi] is replaced (lo == hi: an insertion)
+            got = set()
+            for pid, kind, a, z in held(path, b):
+                if hi > lo:
+                    hit = lo < z and hi > a
+                else:
+                    hit = kind == "file" or a < lo < z
+                if hit:
+                    got.add(pid)
+            return got
+
+        def on(path):
+            return set(i for i in ids if i[1] == path)
+
+        def edit(pin, name, path, b, lo, hi, new, want=None, pre=(), delta=None):
+            m = b[:lo] + new + b[hi:]
+            pre = [("changed", m != b)] + ([("length changed by %d" % delta, len(m) - len(b) == delta)]
+                                           if delta is not None else []) + list(pre)
+            return {"pin": pin, "name": name, "overlay": {path: m}, "tables": None,
+                    "want": frozenset(touched(path, b, lo, hi) if want is None else want), "shape": None, "pre": pre}
+
+        def whole(pin, name, path, new, pre=()):
+            return {"pin": pin, "name": name, "overlay": {path: new}, "tables": None, "want": frozenset(on(path)),
+                    "shape": None, "pre": list(pre)}
+
+        def spans(b, a, z):   # (start, end) of each line of b[a:z], in file offsets
+            out, i = [], a
+            while i < z:
+                j = b.find(b"\n", i, z)
+                j = z if j < 0 else j + 1
+                out.append((i, j))
+                i = j
+            return out
+
+        def byte_hash(pin, path, b, a, z, section):
+            L = z - a
+            offs = sorted(set([0, 1, L // 2, L - 2, L - 1] + [o for k in range(9, 64) if 2 ** k + 1 < L
+                                                              for o in (2 ** k - 1, 2 ** k, 2 ** k + 1)]))
+            for o in offs:
+                k = a + o
+                yield edit(pin, "xor01 at +%d" % o, path, b, k, k + 1, bytes([b[k] ^ 1]), delta=0)
+            letters = [k for k in range(a, z) if 65 <= b[k] <= 90 or 97 <= b[k] <= 122]
+            for label, k in (("first", letters[0]), ("middle", letters[len(letters) // 2]), ("last", letters[-1])):
+                yield edit(pin, "xor20 at the %s letter" % label, path, b, k, k + 1, bytes([b[k] ^ 32]), delta=0)
+            yield edit(pin, "first byte dropped", path, b, a, a + 1, b"", delta=-1)
+            yield edit(pin, "last byte dropped", path, b, z - 1, z, b"", delta=-1)
+            at = z - 2 if section else z   # inside the section: before its closing brace and line end
+            yield edit(pin, "a line end added", path, b, at, at, b"\n", delta=1)
+            yield edit(pin, "a zero byte added", path, b, at, at, b"\x00", delta=1)
+            yield edit(pin, "emptied", path, b, a, z, b"", delta=-L)
+            tab = b.find(b"\t", a, z)
+            if tab >= 0:
+                yield edit(pin, "the first tab made a space", path, b, tab, tab + 1, b" ", delta=0)
+            if not section:
+                yield edit(pin, "a byte-order mark put before the file", path, b, a, a, b"\xef\xbb\xbf", delta=3)
+            lf = [k for k in range(a, z) if b[k:k + 1] == b"\n"]
+            yield edit(pin, "first line end to CRLF", path, b, lf[0], lf[0] + 1, b"\r\n", delta=1)
+            yield edit(pin, "last line end to CRLF", path, b, lf[-1], lf[-1] + 1, b"\r\n", delta=1)
+            yield edit(pin, "all line ends to CRLF", path, b, a, z, b[a:z].replace(b"\n", b"\r\n"))
+            yield edit(pin, "all LF to CR", path, b, a, z, b[a:z].replace(b"\n", b"\r"))
+            if b[z - 1:z] == b"\n":
+                yield edit(pin, "final line end removed", path, b, z - 1, z, b"")
+            ls = spans(b, a, z)
+            n = len(ls)
+            for label, i in (("first", 0), ("middle", n // 2 - 1), ("last", n - 2)):
+                (p0, p1), (q0, q1) = ls[i], ls[i + 1]
+                if b[p0:p1] != b[q0:q1] and b[q1 - 1:q1] == b"\n":
+                    yield edit(pin, "the %s pair of lines exchanged" % label, path, b, p0, q1, b[q0:q1] + b[p0:p1])
+            if section:   # a copy of the last line just after it would lie outside the section; double the middle one
+                m0, m1 = ls[n // 2]
+                yield edit(pin, "the middle line doubled", path, b, m0, m0, b[m0:m1])
+            else:
+                l0, l1 = ls[-1]
+                yield edit(pin, "the last line doubled", path, b, z, z, (b"" if b[z - 1:z] == b"\n" else b"\n") + b[l0:l1])
+
+        for p, want in t["FILE_PINS"]:
+            b = base(p)
+            pin = ("file", p)
+            for c in byte_hash(pin, p, b, 0, len(b), False):
+                yield c
+        for p, start, end, want in t["BLOCK_PINS"]:
+            b = base(p)
+            pin = ("block", p)
+            s, e = b.index(start), b.index(end) + len(end)
+            for c in byte_hash(pin, p, b, s, e, True):
+                yield c
+            if s > 0:
+                yield edit(pin, "xor01 just before the section", p, b, s - 1, s, bytes([b[s - 1] ^ 1]),
+                           pre=[("outside", not s <= s - 1 < e)])
+            if e < len(b):
+                yield edit(pin, "xor01 just after the section", p, b, e, e + 1, bytes([b[e] ^ 1]),
+                           pre=[("outside", not s <= e < e)])
+            else:
+                yield edit(pin, "text added just after the section", p, b, e, e, b"/* */\n")
+            yield edit(pin, "start marker copied to the end of the file", p, b, len(b), len(b), start,
+                       want=touched(p, b, len(b), len(b)) | {pin})
+            yield edit(pin, "start marker copied to the start of the file", p, b, 0, 0, start,
+                       want=touched(p, b, 0, 0) | {pin})
+            yield edit(pin, "end marker copied to just before the section", p, b, s, s, end,
+                       want=touched(p, b, s, s) | {pin})
+            yield edit(pin, "end marker copied to the end of the file", p, b, len(b), len(b), end,
+                       want=touched(p, b, len(b), len(b)) | {pin})
+            for fi, m, at in ((1, start, s), (2, end, e - len(end))):
+                k = len(m) // 2
+                m2 = m[:k] + bytes([m[k] ^ 1]) + m[k + 1:]
+                row = t["BLOCK_PINS"][0][:fi] + (m2,) + t["BLOCK_PINS"][0][fi + 1:]
+                c = edit(pin, "%s marker changed in the file and the table together" % ("start", "end")[fi - 1],
+                         p, b, at, at + len(m), m2)
+                c["tables"] = dict(t, BLOCK_PINS=(row,) + t["BLOCK_PINS"][1:])
+                yield c
+        # every pinned value of the byte pins (the git values are in test_git_controls)
+        for tn, vi, pin_of in (("FILE_PINS", 1, lambda r: ("file", r[0])), ("BLOCK_PINS", 3, lambda r: ("block", r[0])),
+                               ("LINE_PINS", 2, lambda r: ("line", r[0]))):
+            for ri, row in enumerate(t[tn]):
+                v = row[vi]
+                if not isinstance(v, str):
+                    continue
+                for name, v2, shape in self._value_mutants(v):
+                    rows = t[tn][:ri] + (row[:vi] + (v2,) + row[vi + 1:],) + t[tn][ri + 1:]
+                    pre = [("changed", v2 != v)] + ([("has a letter", v.upper() != v)] if name == "upper case" else [])
+                    yield {"pin": pin_of(row), "name": "value: " + name, "overlay": {}, "tables": dict(t, **{tn: rows}),
+                           "want": frozenset([pin_of(row)]), "shape": shape, "pre": pre}
+        # the held lines
+        for ri, (p, marker, want) in enumerate(t["LINE_PINS"]):
+            b = base(p)
+            pin = ("line", p)
+            i = b.index(marker)
+            ls, le = b.rfind(b"\n", 0, i) + 1, b.index(b"\n", i) + 1
+            line = b[ls:le]
+            mid = ls + (le - ls) // 2
+            for label, k in (("first", ls), ("middle", mid), ("last", le - 1)):
+                yield edit(pin, "xor01 at the %s byte of the line" % label, p, b, k, k + 1, bytes([b[k] ^ 1]))
+            yield edit(pin, "prefixed with //", p, b, ls, ls, b"// ")
+            yield edit(pin, "suffixed with //", p, b, le - 1, le - 1, b" //")
+            yield edit(pin, "one space put before it", p, b, ls, ls, b" ")
+            yield edit(pin, "one tab put before it", p, b, ls, ls, b"\t")
+            yield edit(pin, "a # put before it", p, b, ls, ls, b"#")
+            yield edit(pin, "one space put before its line end", p, b, le - 1, le - 1, b" ")
+            yield edit(pin, "its line end made CRLF", p, b, le - 1, le, b"\r\n")
+            yield edit(pin, "the line end before it made a lone CR", p, b, ls - 1, ls, b"\r")
+            for label, f in (("upper", bytes.upper), ("lower", bytes.lower), ("swapcase", bytes.swapcase)):
+                if f(line) != line:
+                    yield edit(pin, "the line in %s case" % label, p, b, ls, le, f(line))
+            lets = [k for k in range(ls, le) if chr(b[k]).isalpha() and b[k] < 128]
+            for label, k in (("first", lets[0]), ("middle", lets[len(lets) // 2]), ("last", lets[-1])):
+                yield edit(pin, "case of the %s letter flipped" % label, p, b, k, k + 1, bytes([b[k] ^ 32]))
+            yield edit(pin, "removed", p, b, ls, le, b"")
+            yield edit(pin, "the file cut just before its line end", p, b, le - 1, len(b), b"",
+                       pre=[("text after the line", le < len(b))])
+            yield edit(pin, "doubled next to itself", p, b, le, le, line, want=touched(p, b, le, le) | {pin})
+            yield edit(pin, "doubled at the file start", p, b, 0, 0, line, want=touched(p, b, 0, 0) | {pin})
+            tail = (b"" if b.endswith(b"\n") else b"\n") + line
+            yield edit(pin, "doubled at the file end", p, b, len(b), len(b), tail,
+                       want=touched(p, b, len(b), len(b)) | {pin})
+            if b[ls - 2:ls - 1] == b"\n":   # the line before is empty: run the held line into the text above it
+                yield edit(pin, "joined with the line before (the empty line between removed too)", p, b, ls - 2, ls,
+                           b"", pre=[("text above", ls >= 3 and b[ls - 3:ls - 2] != b"\n")])
+            else:
+                yield edit(pin, "joined with the line before", p, b, ls - 1, ls, b"")
+            if b[le:le + 1] == b"\n":   # the line after is empty: run the held line into the text below it
+                yield edit(pin, "joined with the line after (the empty line between removed too)", p, b, le - 1,
+                           le + 1, b"", pre=[("text below", b[le + 1:le + 2] not in (b"", b"\n"))])
+            else:
+                yield edit(pin, "joined with the line after", p, b, le - 1, le, b"")
+            n0, n1 = le, b.index(b"\n", le) + 1
+            yield edit(pin, "LIMIT: exchanged with the line after (position is not held)", p, b, ls, n1,
+                       b[n0:n1] + line, want=touched(p, b, ls, n1) - {pin},
+                       pre=[("the next line differs and has no marker", b[n0:n1] != line and marker not in b[n0:n1])])
+            if ri == 1:
+                day = datetime.date.fromisoformat(self.PUSH_DATE) - datetime.timedelta(days=1)
+                other = b"## " + day.isoformat().encode("ascii") + " — ".encode("utf-8") + self.TITLE + b"\n"
+                for label, at in (("before it", ls), ("after it", le), ("at the file start", 0),
+                                  ("at the file end", len(b))):
+                    yield edit(pin, "a heading dated the day before, %s" % label, p, b, at, at, other,
+                               want=touched(p, b, at, at) | {pin})
+                d = self.PUSH_DATE.encode("ascii")
+                yield edit(pin, "the date changed to the day before", p, b, ls + 3, ls + 3 + len(d),
+                           day.isoformat().encode("ascii"), pre=[("the date sits at column 4", b[ls + 3:ls + 3 + len(d)] == d)])
+                k = line.index(self.TITLE)
+                cased = line[:k] + bytes([line[k] ^ 32]) + line[k + 1:]
+                yield edit(pin, "LIMIT: a second heading whose title differs in letter case", p, b, len(b), len(b),
+                           (b"" if b.endswith(b"\n") else b"\n") + cased, want=touched(p, b, len(b), len(b)),
+                           pre=[("the case differs", cased != line)])
+        # absent, a directory, emptied (every path), and replaced by another pinned file (every byte-hash path)
+        paths = []
+        for i in ids:
+            if i[1] not in paths:
+                paths.append(i[1])
+        fpaths = [r[0] for r in t["FILE_PINS"]]
+        for p in paths:
+            pin = sorted(on(p))[0]
+            yield whole(pin, "absent", p, None)
+            yield whole(pin, "a directory", p, self.DIR)
+            if ("file", p) not in on(p):   # a file pin's own byte-hash controls already empty the file
+                yield whole(pin, "the file emptied", p, b"")
+            if ("file", p) in on(p) or ("block", p) in on(p):
+                for q in fpaths:
+                    if q != p:
+                        yield whole(pin, "replaced by " + q, p, base(q), pre=[("differs", base(q) != base(p))])
+
+    # ---------------------------------------------------------------- the tests
+    def test_pins_hold(self):
+        self.assertEqual(sorted(self._failures(self._reader(self.ROOT))), [])
+
+    def test_base_solve_c(self):
+        rows = [r for r in self.GIT_PINS if r[0] == "base"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(sorted(self._git_check(self._memo_git(), rows)), [])
+
+    def test_build_commit_verify_c(self):
+        rows = [r for r in self.GIT_PINS if r[0] == "build"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(sorted(self._git_check(self._memo_git(), rows)), [])
+
+    def test_p3_file_remade(self):
+        rows = [r for r in self.GIT_PINS if r[0] == "p3base"]
+        self.assertEqual(len(rows), 1)
+        git = self._memo_git()
+        self.assertEqual(sorted(self._git_check(git, rows)), [])
+        got = self._p3_remade(git, self._reader(self.ROOT), rows[0][1])
+        self.assertIsNotNone(got, "a part of the re-make is missing or not exactly one")
+        self.assertEqual(self._sha(got), self.P3_FILE_SHA)
+
+    def test_p3_file_remade_controls(self):
+        rc, out = self._git("rev-parse", "--is-shallow-repository")
+        if rc == 0 and out.strip() == b"true":
+            self.skipTest("NOT-RUN: shallow clone -- the re-make controls need the history; run on a full clone")
+        git = self._memo_git()
+        base = self._reader(self.ROOT)
+        rev = [r for r in self.GIT_PINS if r[0] == "p3base"][0][1]
+        self.assertEqual(self._sha(self._p3_remade(git, base, rev)), self.P3_FILE_SHA, "the unchanged tree re-makes it")
+        b = base("verify.c")
+        start, end = self.BLOCK_PINS[0][1:3]
+        s, e = b.index(start), b.index(end) + len(end)
+        line = self._held_line(b, self.LINE_PINS[0][1])
+        li = b.index(line)
+        k = b.rfind(b"\n", 0, b.rfind(b"\n", 0, s - 1))
+
+        def flip(at):
+            return b[:at] + bytes([b[at] ^ 1]) + b[at + 1:]
+        n = 0
+        for label, at in (("one byte of the section", s + (e - s) // 2), ("one byte of the dispatch line", li + len(line) - 2),
+                          ("one byte of the two lines before the section", k + 1 + (s - k - 1) // 2)):
+            m = flip(at)
+            with self.subTest(control=label):
+                got = self._p3_remade(git, lambda p, m=m: m if p == "verify.c" else base(p), rev)
+                self.assertIsNotNone(got, "precondition: the changed tree still has every part")
+                self.assertNotEqual(self._sha(got), self.P3_FILE_SHA)
+            n += 1
+        with self.subTest(control="the p3base commit replaced by its child"):
+            ps = git("rev-list", "--parents", "-n", "1", self.P3_CHILD)[1].decode("ascii", "replace").split()
+            self.assertEqual(ps[1:], [rev], "precondition: the child's one parent is the p3base commit")
+            self.assertNotEqual(self._show(git, self.P3_CHILD, "verify.c"), self._show(git, rev, "verify.c"),
+                                "precondition: the child changed verify.c")
+            got = self._p3_remade(git, base, self.P3_CHILD)
+            self.assertIsNotNone(got, "precondition: the child's file has the one --c67-join line")
+            self.assertNotEqual(self._sha(got), self.P3_FILE_SHA)
+        n += 1
+        self.assertEqual(n, 4)
+
+    def test_a_missing_commit_is_skipped_on_a_shallow_clone_and_fails_elsewhere(self):
+        rc, out = self._git("rev-parse", "--is-shallow-repository")
+        shallow = rc == 0 and out.strip() == b"true"
+        rev = "0" * 40
+        self.assertNotEqual(self._git("cat-file", "-e", rev)[0], 0, "precondition: no object has this id")
+        try:   # not assertRaises: a skip raised inside it would skip this control without a word
+            bad = self._git_check(self._memo_git(), [("missing", rev, "verify.c", "0" * 64, None)])
+            outcome = "failed" if ("git", "missing") in bad else "passed"
+        except unittest.SkipTest:
+            outcome = "skipped"
+        self.assertEqual(outcome, "skipped" if shallow else "failed")
+
+    def test_the_skip_rule_with_a_stand_in_git(self):
+        rows = [("stand-in", "0" * 40, "verify.c", "0" * 64, None)]
+
+        def stand_in(shallow_rc, shallow_out):
+            def git(*args):
+                if args[:2] == ("rev-parse", "--is-shallow-repository"):
+                    return shallow_rc, shallow_out
+                return 128, b""   # every other call fails: the commit is not there
+            return git
+        cases = (("shallow clone, commit absent", stand_in(0, b"true\n"), "skipped"),
+                 ("full clone, commit absent", stand_in(0, b"false\n"), "failed"),
+                 ("not a git checkout: every git call fails", stand_in(128, b""), "failed"))
+        for label, git, want in cases:
+            with self.subTest(case=label):
+                self.assertEqual(self._commit(git, rows[0][1]), "missing", "precondition: the commit is missing")
+                try:   # not assertRaises: a skip raised inside it would skip this control without a word
+                    outcome = "failed" if ("git", "stand-in") in self._git_check(git, rows) else "passed"
+                except unittest.SkipTest:
+                    outcome = "skipped"
+                self.assertEqual(outcome, want)
+
+    def test_no_placeholder_left(self):
+        left = self._placeholders(self._tables())
+        self.assertEqual(left, [], "placeholders not yet filled: " + ", ".join("%s[%d][%d] %s" % x for x in left))
+
+    def test_a_planted_placeholder_is_named(self):
+        names = ["{" * 2 + x + "}" * 2 for x in ("X_1", "X")]   # R2-2: a name of one letter is planted too
+        t0 = self._tables()
+        before = self._placeholders(t0)
+        n = fields = 0
+        for tn in self.ALL_TABLES:
+            rows = t0[tn]
+            for ri, row in enumerate(rows):
+                for fi, f in enumerate(row):
+                    if not isinstance(f, (str, bytes)):
+                        continue
+                    fields += 1
+                    h = len(f) // 2
+                    for name in names:
+                        nm = name.encode("ascii") if isinstance(f, bytes) else name
+                        for where, v in (("start", nm + f), ("middle", f[:h] + nm + f[h:]), ("end", f + nm),
+                                         ("whole", nm)):
+                            t = dict(t0, **{tn: rows[:ri] + (row[:fi] + (v,) + row[fi + 1:],) + rows[ri + 1:]})
+                            got = self._placeholders(t)
+                            with self.subTest(table=tn, row=ri, field=fi, at=where, name=name):
+                                self.assertIn((tn, ri, fi, name), got)
+                                self.assertEqual([x for x in got if x[:3] != (tn, ri, fi)],
+                                                 [x for x in before if x[:3] != (tn, ri, fi)])
+                            n += 1
+        self.assertEqual(n, 4 * len(names) * fields)
+        self.assertGreaterEqual(fields, 2 * 18 + 4 + 2 * 3 + 3 * 5 - 2)   # the base and p3base rows have no parent value
+
+    def test_table_shape(self):
+        self.assertEqual(self._shape_errors(self._tables()), [])
+
+    def test_table_shape_controls(self):
+        t0 = self._tables()
+        n = 0
+        for tn in self.ALL_TABLES:
+            rows = t0[tn]
+            for label, changed in (("first row dropped", rows[1:]), ("last row dropped", rows[:-1]),
+                                   ("first row doubled", rows[:1] + rows), ("last row doubled", rows + rows[-1:])) \
+                    + ((("the second row replaced by a copy of the first", rows[:1] + rows[:1] + rows[2:]),)
+                       if len(rows) >= 2 else ()):
+                with self.subTest(table=tn, change=label):
+                    self.assertNotEqual(changed, rows)
+                    self.assertNotEqual(self._shape_errors(dict(t0, **{tn: changed})), [])
+                n += 1
+        k = sum(1 for tn in self.ALL_TABLES if len(t0[tn]) >= 2)
+        self.assertGreaterEqual(k, 2, "precondition: two tables of two or more rows")
+        f0, g0 = t0["FILE_PINS"][0], t0["GIT_PINS"][0]
+        for label, tn, row in (("one path made absolute", "FILE_PINS", ("/" + f0[0],) + f0[1:]),
+                               ("one commit id cut to 12 digits", "GIT_PINS", g0[:1] + (g0[1][:12],) + g0[2:])):
+            with self.subTest(change=label):
+                self.assertNotEqual(row, t0[tn][0])
+                self.assertNotEqual(self._shape_errors(dict(t0, **{tn: (row,) + t0[tn][1:]})), [])
+            n += 1
+        start, end = t0["BLOCK_PINS"][0][1:3]
+        for fi, m in ((1, start), (2, end)):
+            row = t0["BLOCK_PINS"][0][:fi] + (m[:-1],) + t0["BLOCK_PINS"][0][fi + 1:]
+            with self.subTest(table="BLOCK_PINS", change="marker %d without its line end" % fi):
+                self.assertNotEqual(self._shape_errors(dict(t0, BLOCK_PINS=(row,) + t0["BLOCK_PINS"][1:])), [])
+            n += 1
+        gi = [i for i, r in enumerate(t0["GIT_PINS"]) if r[4] is not None][0]
+        g = t0["GIT_PINS"][gi]
+        with self.subTest(change="a parent value set to the built value"):
+            self.assertNotEqual(g[4], g[3])
+            rows = t0["GIT_PINS"][:gi] + (g[:4] + (g[3],),) + t0["GIT_PINS"][gi + 1:]
+            self.assertNotEqual(self._shape_errors(dict(t0, GIT_PINS=rows)), [])
+        n += 1
+        with self.subTest(change="the build row's parent value taken out"):
+            rows = t0["GIT_PINS"][:gi] + (g[:4] + (None,),) + t0["GIT_PINS"][gi + 1:]
+            self.assertNotEqual(rows, t0["GIT_PINS"])
+            self.assertNotEqual(self._shape_errors(dict(t0, GIT_PINS=rows)), [])
+        n += 1
+        self.assertEqual(n, 4 * len(self.ALL_TABLES) + k + 2 + 4)
+
+    def test_generated_controls(self):
+        base = self._reader(self.ROOT)
+        t = self._tables()
+        self.assertEqual(sorted(self._failures(base, t)), [], "the unchanged tree passes")
+        names, bypath = {}, {}
+        for c in self._controls(base, t):
+            names.setdefault(c["pin"], []).append(c["name"])
+            for q in c["overlay"]:
+                bypath.setdefault(q, []).append(c["name"])
+            with self.subTest(pin=c["pin"], control=c["name"]):
+                for label, ok in c["pre"]:
+                    self.assertTrue(ok, "precondition: " + label)
+                ov = c["overlay"]
+                got = self._failures(lambda p, ov=ov: ov[p] if p in ov else base(p), c["tables"] or t)
+                self.assertEqual(sorted(got), sorted(c["want"]))
+                if c["shape"] is not None:
+                    self.assertEqual(self._shape_errors(c["tables"]) != [], c["shape"])
+        # the generator is itself controlled
+        long_files = [r[0] for r in t["FILE_PINS"] if len(base(r[0])) > 8193]
+        self.assertGreaterEqual(len(long_files), 2, "precondition: two file-pinned files longer than 8193 bytes")
+        for p, start, end, want in t["BLOCK_PINS"]:
+            b = base(p)
+            L = b.index(end) + len(end) - b.index(start)
+            self.assertGreater(L, 8193, "precondition: the section is longer than 8193 bytes")
+        self.assertGreaterEqual(sum(1 for v in names.values() for x in v if x == "the first tab made a space"), 1,
+                                "precondition: at least one pinned file holds a tab")
+        for pid in self._pin_ids(t):
+            got = names.get(pid, [])
+            if pid[0] != "line" or isinstance(dict((r[0], r[2]) for r in t["LINE_PINS"])[pid[1]], str):
+                self.assertGreaterEqual(len([x for x in got if x.startswith("value: digit ")]), 64, pid)
+            if pid[0] in ("file", "block"):
+                b = base(pid[1])
+                if pid[0] == "block":
+                    r = [x for x in t["BLOCK_PINS"] if x[0] == pid[1]][0]
+                    L = b.index(r[2]) + len(r[2]) - b.index(r[1])
+                else:
+                    L = len(b)
+                if L > 8193:
+                    for o in (4095, 4096, 4097, 8191, 8192, 8193):
+                        self.assertIn("xor01 at +%d" % o, got, pid)
+            self.assertIn("absent", bypath.get(pid[1], []), pid)
+            self.assertIn("a directory", bypath.get(pid[1], []), pid)
+
+    def test_absent_directory_and_empty_file_on_disk(self):
+        t = self._tables()
+        ids = self._pin_ids(t)
+        paths = []
+        for i in ids:
+            if i[1] not in paths:
+                paths.append(i[1])
+        with tempfile.TemporaryDirectory() as td:
+            for p in paths:
+                os.makedirs(os.path.dirname(os.path.join(td, p)) or td, exist_ok=True)
+                shutil.copyfile(os.path.join(self.ROOT, p), os.path.join(td, p))
+            self.assertEqual(sorted(self._failures(lambda p: self._read(td, p))), [], "the unchanged copy passes")
+            for p in paths:
+                want = sorted(i for i in ids if i[1] == p)
+                full = os.path.join(td, p)
+                keep = full + ".keep"
+                os.rename(full, keep)
+                try:
+                    with self.subTest(path=p, case="absent"):
+                        self.assertIsNone(self._read(td, p))
+                        self.assertEqual(sorted(self._failures(lambda q: self._read(td, q))), want)
+                    os.mkdir(full)
+                    try:
+                        with self.subTest(path=p, case="a directory"):
+                            self.assertEqual(self._read(td, p), self.DIR)
+                            self.assertEqual(sorted(self._failures(lambda q: self._read(td, q))), want)
+                    finally:
+                        os.rmdir(full)
+                    with open(full, "wb"):
+                        pass
+                    try:
+                        with self.subTest(path=p, case="empty"):
+                            self.assertEqual(self._read(td, p), b"")
+                            self.assertEqual(sorted(self._failures(lambda q: self._read(td, q))), want)
+                    finally:
+                        os.remove(full)
+                finally:
+                    os.rename(keep, full)
+            self.assertEqual(sorted(self._failures(lambda p: self._read(td, p))), [])
+
+    def test_git_controls(self):
+        rc, out = self._git("rev-parse", "--is-shallow-repository")
+        if rc == 0 and out.strip() == b"true":
+            self.skipTest("NOT-RUN: shallow clone -- the git controls need the history; run on a full clone")
+        git = self._memo_git()
+        rows = self.GIT_PINS
+        self.assertEqual(sorted(self._git_failures(git, rows)[0]), [], "the unchanged rows pass")
+        bi = [r[0] for r in rows].index("build")
+        build = rows[bi]
+        rev = build[1]
+        bids = {("git", "build"), ("git", "build", "parent")}
+
+        def with_rev(r):
+            return rows[:bi] + (build[:1] + (r,) + build[2:],) + rows[bi + 1:]
+        parent = git("rev-parse", "--verify", rev + "^")[1].strip().decode("ascii")
+        hx = "0123456789abcdef"
+        absent = [x for x in (rev[:-1] + hx[(hx.index(rev[-1]) + d) % 16] for d in range(1, 16))
+                  if git("cat-file", "-e", x)[0] != 0][0]
+        later = []
+        for x in git("rev-list", "--ancestry-path", "--reverse", rev + "..HEAD")[1].decode("ascii").split():
+            if hashlib.sha256(git("show", x + ":" + build[2])[1]).hexdigest() == build[3]:
+                later = [x]
+                break
+        cases = [("its parent", parent), ("its first 12 digits", rev[:12]), ("upper case", rev.upper()),
+                 ("40 g", "g" * 40), ("an id no object has", absent)]
+        cases += [("a later commit with the same file", later[0])] if later else []
+        for label, r in cases:
+            with self.subTest(build_rev=label):
+                self.assertNotEqual(r, rev)
+                bad = self._git_failures(git, with_rev(r))[0]
+                self.assertTrue(bad & bids)
+                self.assertLessEqual(bad, bids)
+        if later:   # its parent holds the built file too: a parent value equal to the built value must fail
+            with self.subTest(build_rev="a later commit with the same file, its parent value set to the built value"):
+                self.assertEqual(hashlib.sha256(git("show", later[0] + "^:" + build[2])[1]).hexdigest(), build[3],
+                                 "precondition: the later commit's parent holds the built file")
+                r = build[:1] + (later[0],) + build[2:4] + (build[3],)
+                bad = self._git_failures(git, rows[:bi] + (r,) + rows[bi + 1:])[0]
+                self.assertEqual(sorted(bad), [("git", "build", "parent")])
+        with self.subTest(build_rev="a later commit with the same file"):
+            if not later:
+                self.skipTest("NOT-RUN: no later commit with the same verify.c in this checkout")
+        # R2-1: a merge, by a stand-in git that answers every call from the real one, except that it reports the build
+        # commit with one more parent, and shows that parent's file as the bytes of the commit named here
+        ask = ("rev-list", "--parents", "-n", "1", rev)
+        rc, out = git(*ask)
+        ps = out.split()
+        real = ps[1:]
+        xb, xo = b"f" * 40, b"e" * 40   # two made-up parents: xb shows the built file, xo the old file
+        shown = {xb: git("show", rev + ":" + build[2]), xo: git("show", parent + ":" + build[2])}
+        fail = [("git", "build", "parent")]
+        # the built file sits at each place of a list of two and of a list of three: no place may go unread
+        for label, listed, at in (("a merge whose second parent holds the built file", real + [xb], len(real)),
+                                  ("a merge whose first parent holds the built file", [xb] + real, 0),
+                                  ("a merge of three whose first parent holds the built file", [xb, xo] + real, 0),
+                                  ("a merge of three whose middle parent holds the built file", [xo, xb] + real, 1),
+                                  ("a merge of three whose last parent holds the built file", [xo] + real + [xb],
+                                   len(real) + 1),
+                                  ("a merge of two parents that hold the old file", real + [xo], None),
+                                  ("a merge of two parents that hold the old file, the added one first", [xo] + real,
+                                   None)):
+            def merge_git(*args, listed=listed):
+                if args == ask:
+                    return 0, b" ".join(ps[:1] + listed) + b"\n"
+                for x in (xb, xo):
+                    if args == ("show", x.decode("ascii") + ":" + build[2]):
+                        return shown[x]
+                return git(*args)
+            with self.subTest(build_rev=label):
+                self.assertEqual((rc, ps[:1]), (0, [rev.encode("ascii")]), "precondition: git lists the build commit")
+                self.assertTrue(real and xb not in real and xo not in real, "precondition: real parents, none made up")
+                self.assertEqual(merge_git(*ask)[1].split()[1:], listed, "precondition: the stand-in lists these")
+                self.assertGreater(len(listed), len(real), "precondition: at least one more parent")
+                self.assertEqual([i for i, x in enumerate(listed) if x == xb], [] if at is None else [at],
+                                 "precondition: where the built file sits in the list")
+                self.assertEqual((self._sha(shown[xb][1]), self._sha(shown[xo][1])), (build[3], build[4]),
+                                 "precondition: one made-up parent holds the built file, the other the old file")
+                self.assertEqual(sorted(self._git_failures(merge_git, rows)[0]), [] if at is None else fail)
+        # every pinned value of the git rows
+        n = {}
+        for ri, row in enumerate(rows):
+            for vi, pid in ((3, ("git", row[0])), (4, ("git", row[0], "parent"))):
+                v = row[vi]
+                if v is None:
+                    continue
+                for name, v2, shape in self._value_mutants(v):
+                    changed = rows[:ri] + (row[:vi] + (v2,) + row[vi + 1:],) + rows[ri + 1:]
+                    with self.subTest(pin=pid, value=name):
+                        self.assertNotEqual(v2, v)
+                        if name == "upper case":
+                            self.assertNotEqual(v.upper(), v, "precondition: the value has a letter")
+                        self.assertEqual(sorted(self._git_failures(git, changed)[0]), [pid])
+                        self.assertEqual(self._shape_errors(dict(self._tables(), GIT_PINS=changed)) != [], shape)
+                    if name.startswith("digit "):
+                        n[pid] = n.get(pid, 0) + 1
+        self.assertEqual(sorted(n), sorted([("git", "base"), ("git", "build"), ("git", "build", "parent"), ("git", "p3base")]))
+        for pid, k in n.items():
+            self.assertGreaterEqual(k, 64, pid)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
