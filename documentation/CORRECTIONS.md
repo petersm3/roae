@@ -52007,3 +52007,65 @@ shown to turn it red. It fails on the parent tree.
 
 Found by Claude Fable 5.2 (`claude-fable-5-2`), which also gave both fixes. Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-K — SOLVE_C_CLI.md and VERIFY.md now state the exit statuses and verdict tokens that `solve` and `verify` return, where they gave a wrong code or none
+
+**2026-12-23.** **Source.** Backlog Q-1426. Claude Fable 5.2 (`claude-fable-5-2`) ran every documented exit status
+and verdict token of `solve` and `verify` at commit `97c1aa71` (131 probe rows, about 400 command runs) and compared
+each with the page. It found one P1 and six P2 statements on `documentation/SOLVE_C_CLI.md` that gave a wrong code,
+too few verdict values or no code at all. Every probe that a new sentence rests on was run again on `56cd278d`
+and gave the same status and token. The new text is Fable's, except where noted.
+
+- **`--verify` (P1).** The page gave two verdicts, PASS and FAIL, and the EXIT STATUS table put a truncated record
+  under exit 20. The code has a third verdict, `VERIFY=ERROR`, with exit 30. A truncated, short or surplus file with
+  a valid header, a record byte with reserved bit 0 set and a file with zero records all give exit 30. A file that
+  cannot be opened (10), and a bad magic with a size that is not a whole number of records or an unsupported version
+  (20), print no `VERIFY=` line. The `--verify` section now lists the three verdicts and their codes, row 20 points a
+  count/size disagreement in a file with a valid header to row 30, and row 30 lists every mode that returns 30.
+  Every path was already non-zero, so nothing passed that should have failed.
+- **The three audit readers (P2-1).** `--verify-rule2`, `--verify-9th-six` and `--verify-wrap-parity`: the page did
+  not give the token values or exits 1 and 30. A zero-record file is exit 30 with the mode's `*=ERROR`; two exit-20
+  paths print no token of the mode's own (a short read, and surplus data, which prints `VERIFY=ERROR`). Now stated.
+- **`--verify-shard-manifest` (P2-2).** "Exits 22 on any anomaly" did not cover a manifest that cannot be opened,
+  which is exit 30, as is a missing SHA-256 tool. Both still print the `FAIL - resume path corrupted shards` line.
+  Now stated beside that sentence, which an in-flight change also edits.
+- **No SHA-256 tool on PATH (P2-3).** Eight modes exit 30 when neither `sha256sum` nor `shasum` is on PATH. Only two
+  mode sections said so. The `--selftest` section now also gives exit 30 for that, exit 10 for a scratch directory
+  that cannot be made, and exit 40 for a failed child run; the `--validate-canonical` exit list gains 30; and the
+  paragraph on subcommand-specific codes lists the eight modes, and exit 10 for `--merge` and the enumeration modes.
+- **`--compare-provenance` (P2-4).** The page said exit 1 means FAIL and that FAIL prints a per-field diff. Exit 1 is
+  also the code for too few arguments and for a file that cannot be read, is empty or is over 16 MiB, with no
+  per-field lines, and the mode prints no `KEY=value` token. Now stated.
+- **`--validate`, `--analyze`, `--c3-dist` (P2-5).** These three do not use the table's 10 and 20: an absent or
+  malformed file is exit 1, and `--validate` prints no `VALIDATE=` line when it stops at the open or the header. Now
+  stated.
+- **`--show` (P2-7).** The page said any argument outside the listed forms is refused with exit 2 and
+  `SHOW_ARGS=REFUSED`. An unknown `--mode` or `--format` value is exit 1 with no such line. Now stated; the code is
+  not changed here.
+- **The two fixes of CX-37N-G.** The `--c3-min` section now says a zero-record file is refused with `C3MIN=ERROR`,
+  exit 30, and row 30 names it. VERIFY.md's paragraph on `verify.c` now says how the plain-DP mode is run and that a
+  first argument beginning with `--` that is no mode is refused with exit 2 and `VERIFY_C_ARGS=REFUSED`. Row 30's
+  clause and the VERIFY.md text are the lane's, the VERIFY.md text with one phrase corrected by Fable; Fable gave the
+  code fixes and the `--c3-min` sentence.
+
+**Placement.** Tests and documents pin these two pages by line, so every new text is written into the end of an
+existing line or sentence and no line is added or removed. Two of Fable's placements were changed for that reason: the
+two new bullets under the EXIT STATUS table are two sentences at the end of the paragraph on subcommand-specific
+codes, and the new paragraph after the `--verify-rule2` description is a sentence at the end of that description's
+last line. The `--selftest` text is a sentence of its own after the dated note that ends that
+paragraph, not a change to the first sentence: another in-flight change edits the sentence's first line, and its
+second line carries a reviewed correction marker. Fable's facts and codes are kept; the wording of that sentence is
+the lane's.
+
+Not done here: the sweep's table of sixteen exit paths that no page documents gives no replacement text, and is left
+for a later change.
+
+No published figure, count, canonical sha, verdict or theorem changed. Only statements about exit codes and tokens
+changed.
+
+**Tests.** `TestQ1426ExitStatusPages` pins each of the thirteen new texts on its line, exactly once, requires two
+replaced texts to be gone and pins this entry and its HISTORY.md section. In memory it applies 28 neighbour mutants
+(each must be reported) and three controls (none may be). It fails on the parent tree.
+
+Found and worded by Claude Fable 5.2 (`claude-fable-5-2`), except the texts named above. Built in a Claude Opus 5.5
+lane (`claude-opus-5-5`). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

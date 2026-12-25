@@ -15616,3 +15616,19 @@ with the project's private records and is not in this repository. Backlog row Q-
   `_GATE_STAMP.txt` is restamped, since `tests.py`, `solve.c` and `verify.c` are fingerprinted inputs. Found and fixed
   by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
   this change.
+
+## 2026-12-23 — SOLVE_C_CLI.md and VERIFY.md state the exit statuses and verdict tokens that `solve` and `verify` return
+
+- **Exit statuses (Q-1426, CX-37N-K).** A sweep that ran every documented exit status found seven statements on
+  SOLVE_C_CLI.md that gave a wrong code or none. The page now says that `--verify` has a third verdict,
+  `VERIFY=ERROR`, with exit 30 (the table had given 20 for a truncated file); gives the tokens and exits 1 and 30 of
+  the three audit readers; gives exit 30 for an unopenable shard manifest and for a missing SHA-256 tool in eight
+  modes; says that `--compare-provenance`'s exit 1 also covers usage errors and unreadable files; says that
+  `--validate`, `--analyze` and `--c3-dist` use exit 1, not 10 or 20; and says that `--show` gives exit 1 for an
+  unknown `--mode` or `--format` value.
+- **The two code fixes.** The `--c3-min` section and row 30 describe the zero-record refusal of CX-37N-G. VERIFY.md
+  says that `./verify` refuses an unknown `--` option with exit 2.
+- **Tests.** `TestQ1426ExitStatusPages` is new and is exact pins, with neighbour mutants. It fails on the parent tree.
+- No line is added or removed on either page. No figure, count, canonical sha, verdict or theorem changed. Found and
+  worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

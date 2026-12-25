@@ -112,7 +112,7 @@ independence claim; `verify.c`'s header says so in the same words), recomputes t
 instance** and compares against the run.out rows — agreeing at every layer
 within its memory reach (the plain state space grows ~16× per layer, so it
 exhausts long before k = 31; it is corroboration, **not** the independent
-full-scale recomputation §10(vi) asks for).
+full-scale recomputation §10(vi) asks for). Run as `./verify RUN.OUT [max_layer]`. A first argument that begins with `--` and is not one of `verify.c`'s modes is refused with exit 2 and a `VERIFY_C_ARGS=REFUSED` line before any file is read; name a run log whose name begins with `--` as `./NAME`.
 
 ## Analyses over large artifacts — reproducible *at a stated price*
 

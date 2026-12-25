@@ -108851,6 +108851,186 @@ class TestQ1427ExitPathGuards(unittest.TestCase):
 # end class TestQ1427ExitPathGuards
 
 
+class TestQ1426ExitStatusPages(unittest.TestCase):
+    """Q-1426 (CX-37N-K): the exit statuses and verdict tokens that SOLVE_C_CLI.md and VERIFY.md state for `solve`
+    and `verify`, as Claude Fable 5.2 measured them (FABLE_SWEEP_EXIT P1-1, P2-1..P2-5, P2-7, 2026-12-23), and the
+    behaviour Q-1427 (CX-37N-G) gave `--c3-min` and `./verify` (P2-6, P2-8).
+
+    What it checks: each of the thirteen new texts stands, exactly once in its file, on the line it was written into
+    (no line was added, because tests and documents pin these pages by line); two replaced texts are gone; the
+    ledger entry and the HISTORY.md section exist once. It reads files only.
+    Neighbour mutants (test_each_mutant_is_reported): R01-R13 each new text taken out; V01-V09 a code in a new
+    text changed to a neighbouring code (30->20 in P1-1, 30->22 in P2-2, 1->10 in P2-5, 2->1 in P2-8, 16 MiB->16 MB
+    in P2-4, 30->0 for --c3-min, the --c3-min clause dropped from row 30, 30->20 for the audit readers, 10->20 for
+    the selftest scratch directory); S01 a text moved one line up; D01 a text written twice; O01 the old
+    `--compare-provenance` sentence put back beside the new one; N01 a line inserted above every site; L01 the
+    ledger entry removed; H01 the HISTORY.md section removed. Controls: C01 a line appended to each page; C02 a later
+    ledger entry and HISTORY.md section; C03 an unrelated line edited. It fails on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXB, CXA, DATE = "CX-37N-K", "CX-37N-G", "2026-12-23"
+    CLI, VER = "documentation/SOLVE_C_CLI.md", "documentation/VERIFY.md"
+    LEDGER, HIST = "documentation/CORRECTIONS.md", "documentation/HISTORY.md"
+    HIST_HEAD = ("## 2026-12-23 — SOLVE_C_CLI.md and VERIFY.md state the exit statuses and verdict tokens that "
+                 "`solve` and `verify` return")
+    T = {
+        "P11": ("Verdict and exit: `VERIFY=PASS` exit 0; `VERIFY=FAIL` exit 1 (a C1-C5, decode, sort-order or "
+                "duplicate failure, or King Wen absent under `--expect-kw`); `VERIFY=ERROR` exit **30** when nothing "
+                "could be vouched for: the header's record count and the file's size disagree (truncated, short or "
+                "surplus data), a record byte has reserved bit 0 set, or the file holds zero records. Exit 10 (file "
+                "cannot be opened) and exit 20 (bad magic with a size that is not a whole number of records, or an "
+                "unsupported header version) print no `VERIFY=` line."),
+        "ROW20": (" — for `--verify`, a count/size disagreement in a file with a valid header is exit 30 with "
+                  "`VERIFY=ERROR`, see row 30"),
+        "ROW30": ("; `--verify` with `VERIFY=ERROR` (framing mismatch, reserved bit set, zero records); "
+                  "`--verify-rule2`, `--verify-9th-six`, `--verify-wrap-parity` on a zero-record file; `--c3-min` on "
+                  "a zero-record file (`C3MIN=ERROR`); no SHA-256 tool on PATH in the modes listed under the table; "
+                  "`--verify-shard-manifest` when the manifest cannot be opened"),
+        "P21": ("Verdict and exit, all three readers: `RULE2=TABULATED …` (a tabulation, never a FAIL), "
+                "`NINTH_SIX=PASS|FAIL`, `WRAP_PARITY=PASS|FAIL`; FAIL is exit 1. A file with zero records prints "
+                "`RULE2=ERROR` / `NINTH_SIX=ERROR` / `WRAP_PARITY=ERROR` and exits **30**. A bad magic, a reserved "
+                "bit or an out-of-range pair index prints the same `*=ERROR` token and exits 20. Two exit-20 paths "
+                "do not print the mode's own token: a short read prints only `ERROR: short read near record N` on "
+                "stderr, and data after the declared records prints `VERIFY=ERROR`. An absent file is exit 10 with "
+                "no token. Gate on the exit code."),
+        "P22": ("A manifest that cannot be opened is exit **30**, not 22 (`ERROR: cannot open manifest …`), and a "
+                "missing SHA-256 tool is exit 30 too; both still print the `FAIL - resume path corrupted shards` "
+                "line, which in those two cases says nothing about the shards."),
+        "P23A": ("It also exits **40** on a failed child run, **30** when no SHA-256 tool is on PATH, and **10** when "
+                 "its scratch directory cannot be made."),
+        "P23B": ("- `--validate-canonical`: **33** sha mismatch, **40** enum error, **30** no SHA-256 tool on PATH "
+                 "(in addition to 0/2/10)."),
+        "P23C": ("No SHA-256 tool on PATH (`sha256sum` / `shasum`): **30** from `--selftest`, `--selftest-resume`, "
+                 "`--selftest-resume-d3`, `--validate-canonical`, `--regression-test`, `--double-regression-test`, "
+                 "`--emit-shard-manifest` and `--verify-shard-manifest`; **10** from `--merge` and the enumeration "
+                 "modes."),
+        "P25": ("`--validate`, `--analyze` and `--c3-dist` do not use 10 and 20: an absent, unmappable or malformed "
+                "file is exit **1**. `--validate` prints `VALIDATE=FAIL` when it read the records, and no `VALIDATE=` "
+                "line when it stopped at the open or at the header (absent file, bad magic, unsupported version)."),
+        "P24": ("Exits 0 on PASS and 1 on FAIL, with one `[PASS]` / `[FAIL]` line per field. Exit 1 is also "
+                "returned, with no per-field lines, when fewer than two files are given (usage line) and when either "
+                "file cannot be read, is empty or is larger than 16 MiB (`ERROR: cannot read provenance file(s): "
+                "A=… B=…`). All output is on stderr and there is no `KEY=value` verdict token: gate on the exit code, "
+                "and read stderr to tell a mismatch from an unreadable file. Used"),
+        "P27": ("An unknown value for `--mode` or `--format` is a different path: `ERROR: unknown --mode …` / "
+                "`ERROR: unknown --format …`, exit **1**, no `SHOW_ARGS` line."),
+        "P26": "A file with zero records is refused: `C3MIN=ERROR`, exit 30.",
+        "P28": ("Run as `./verify RUN.OUT [max_layer]`. A first argument that begins with `--` and is not one of "
+                "`verify.c`'s modes is refused with exit 2 and a `VERIFY_C_ARGS=REFUSED` line before any file is "
+                "read; name a run log whose name begins with `--` as `./NAME`."),
+    }
+    # (key, file, 1-based line at this commit)
+    SITES = (("P23A", CLI, 287), ("P11", CLI, 778), ("P21", CLI, 866), ("P27", CLI, 2832), ("P26", CLI, 2929),
+             ("P22", CLI, 3146), ("P24", CLI, 3182), ("ROW20", CLI, 3345), ("ROW30", CLI, 3354), ("P23C", CLI, 3359),
+             ("P25", CLI, 3359), ("P23B", CLI, 3360), ("P28", VER, 115))
+    GONE = ((CLI, "Exits 0 on PASS, 1 on FAIL (and prints per-field diff on FAIL)."),
+            (CLI, "**40** enum error (in addition to 0/2/10)."))
+
+    def _tree(self):
+        t = {}
+        for rel in (self.CLI, self.VER, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+                t[rel] = f.read()
+        return t
+
+    def _problems(self, t):
+        p = []
+        for key, rel, line in self.SITES:
+            frag = self.T[key]
+            n = t[rel].count(frag)
+            if n != 1:
+                p.append("%s: %d copies in %s" % (key, n, rel))
+                continue
+            lines = t[rel].split("\n")
+            if len(lines) < line or frag.split("\n")[0] not in lines[line - 1]:
+                p.append("%s: not on %s:%d" % (key, rel, line))
+        for rel, old in self.GONE:
+            if old in t[rel]:
+                p.append("old text still in %s: %s" % (rel, old[:50]))
+        heads = [l for l in t[self.LEDGER].split("\n") if l.startswith("## %s — " % self.CXB)]
+        if len(heads) != 1:
+            p.append("ledger: %d headings for %s" % (len(heads), self.CXB))
+        if t[self.HIST].split("\n").count(self.HIST_HEAD) != 1:
+            p.append("HISTORY.md: section heading count != 1")
+        for rel in (self.CLI, self.VER):
+            if self.CXB in t[rel] or self.CXA in t[rel]:
+                p.append("%s names a ledger id; pages state facts" % rel)
+        return p
+
+    def test_pages_ledger_and_history(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _line(self, t, rel, n, fn):
+        L = t[rel].split("\n")
+        L[n - 1] = fn(L[n - 1])
+        t[rel] = "\n".join(L)
+
+    def _mutants(self):
+        M = []
+        for i, (key, rel, line) in enumerate(self.SITES):
+            M.append(("R%02d" % (i + 1), lambda t, k=key, r=rel: t.__setitem__(r, t[r].replace(self.T[k], "", 1))))
+        slips = (("V01", "P11", "exit **30** when nothing", "exit **20** when nothing"),
+                 ("V02", "P22", "exit **30**, not 22", "exit **22**"),
+                 ("V03", "P25", "exit **1**.", "exit **10**."),
+                 ("V04", "P28", "exit 2 and", "exit 1 and"),
+                 ("V05", "P24", "16 MiB", "16 MB"),
+                 ("V06", "P26", "exit 30.", "exit 0."),
+                 ("V07", "ROW30", "`--c3-min` on a zero-record file (`C3MIN=ERROR`); ", ""),
+                 ("V08", "P21", "exits **30**", "exits **20**"),
+                 ("V09", "P23A", "**10** when its scratch", "**20** when its scratch"))
+        for name, key, a, b in slips:
+            rel = [r for k, r, _ in self.SITES if k == key][0]
+            M.append((name, lambda t, k=key, r=rel, a=a, b=b:
+                      t.__setitem__(r, t[r].replace(self.T[k], self.T[k].replace(a, b, 1), 1))))
+
+        def s01(t):
+            t[self.CLI] = t[self.CLI].replace(" " + self.T["P11"], "", 1)
+            self._line(t, self.CLI, 777, lambda l: l + " " + self.T["P11"])
+        M.append(("S01", s01))
+        M.append(("D01", lambda t: self._line(t, self.CLI, 100, lambda l: l + " " + self.T["P21"])))
+        M.append(("O01", lambda t: self._line(t, self.CLI, 3183, lambda l: "Exits 0 on PASS, 1 on FAIL (and prints "
+                                                                        "per-field diff on FAIL). " + l)))
+        M.append(("N01", lambda t: t.__setitem__(self.CLI, "A new first line.\n" + t[self.CLI])))
+
+        def l01(t):
+            L = t[self.LEDGER].split("\n")
+            t[self.LEDGER] = "\n".join(l for l in L if not l.startswith("## %s — " % self.CXB))
+        M.append(("L01", l01))
+        M.append(("H01", lambda t: t.__setitem__(self.HIST, t[self.HIST].replace(self.HIST_HEAD + "\n", "", 1))))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nEXITFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        for rel in (self.CLI, self.VER):                                          # C01
+            t[rel] = t[rel] + "A later line.\n"
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)                                                           # C02
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)                                                           # C03
+        self._line(t, self.CLI, 100, lambda l: l + " later")
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestQ1426ExitStatusPages
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
