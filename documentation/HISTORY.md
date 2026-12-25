@@ -15557,3 +15557,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   spellings of the date. No page, number, count, verdict, canonical sha or theorem changed. Findings by OpenAI Codex
   (`gpt-6.2-astra`), D-01, D-02, D-05, D-06, D-12 and D-13; ruled on by Claude Fable 5.2 (`claude-fable-5-2`); built
   in an Opus lane (claude-opus-5-5). Codex has not read these tests.
+
+## 2026-12-25 — GATE 18 credits an anchor only with uses the line counts
+
+- **An anchor no longer covers a voided use (Q-1395; CX-37N-A).** GATE 18 counted the uses an `allow` anchor quotes by
+  reading the anchor alone, so an anchor ending in the alias was credited with a use even where the line runs the
+  alias on into a longer expression, and that credit hid a second, bare use on the same line. Now each counted use
+  on the line must be held by an anchor.
+- **Tests.** `TestQ1395AnchorHoldsOnlyCountedUses` plants Fable's fixture and its controls in a small repository;
+  it fails on the parent tree. On the published tree the gate prints the same output as before.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Found and specified by Claude
+  Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+  change.

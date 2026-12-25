@@ -107816,6 +107816,84 @@ class TestQ1403SilentRevisionRowFigures(unittest.TestCase):
 # end class TestQ1403SilentRevisionRowFigures (Q-1403, CX-37N-B)
 
 
+class TestQ1395AnchorHoldsOnlyCountedUses(unittest.TestCase):
+    """Q-1395 (Q-1245 F60-3): GATE 18 (scripts/doc_gates.d/60_scoreboard_alias_reach.sh) lets an `allow` anchor hold a
+    use of the alias only where that use is itself a counted use on the line. Before, the stop character was applied
+    inside the anchor alone, so the anchor `the conjunction C1+C2+C3` held a use on `the conjunction C1+C2+C3+C4`,
+    where the line voids it, and that held position stood in for a second, unquoted use: the line passed. Rule and
+    red fixture specified by Claude Fable 5.2 (claude-fable-5-2) in
+    reviews/review_2026_12_23/fable_spec_live5/FABLE_SPEC_LIVE5.md section 2.8 (a private review folder). Each case
+    runs `doc_gates.sh alias-reach` in a scratch repo that holds this tree's gate scripts, a small registry and one
+    page (the helpers of TestQ1224AliasUseCountedOnce).
+    Red on the parent tree: test_fable_fixture (its first line passes the gate there),
+    test_voided_use_stands_in_for_nothing (its first case passes there) and test_both_star_readings_still_count (its
+    case with one use in each '*' reading, only one of them held, passes there).
+    Neighbour mutants of the fix, each made red here (run by the draft lane, listed in its record): N1 the old test
+    `c > len(held)`; N2 the line's uses taken in the 'x' star reading only; N3 in the '' reading only; N4 the set
+    difference reversed (held minus uses); N5 the line not lower-cased under a `nocase` rule; N6 the stop character
+    not applied to the line's uses; N7 the line's uses keyed by their position in the folded line, not the raw one
+    (killed by the case "a fold before the held use"); N8 the count form `c > len(held & (uses[0] | uses[1]))`
+    (killed by the case with one use in each '*' reading).
+    LIMITS: the cases are small synthetic pages; the live registry is checked by the gate itself. Developed with AI
+    assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    EXACT = "rule\tC1+C2+C3\texact\t+\tLegacy shorthand\tMETHODS.md\tlegacy alias for C1-C5\n"
+    NOCASE = "rule\tC1+C2+C3\tnocase\t+\tLegacy shorthand\tMETHODS.md\tlegacy alias for C1-C5\n"
+    CONJ = "the conjunction C1+C2+C3"
+    SIMUL = "Simultaneous C1+C2+C3 satisfaction"
+    _env = TestQ1224AliasUseCountedOnce._env
+    _gate1224 = TestQ1224AliasUseCountedOnce._gate
+
+    def _gate(self, rules, anchors, line):
+        self.RULES = rules
+        return self._gate1224(anchors, line, "C1+C2+C3")
+
+    def _check(self, cases):
+        for name, rules, anchors, line, want_fail in cases:
+            with self.subTest(case=name):
+                rc, fails = self._gate(rules, anchors, line)
+                self.assertEqual(rc != 0, want_fail, fails)
+                if want_fail:
+                    self.assertTrue(any(f.startswith("[FAIL] doc/A.md:3 ") for f in fails), fails)
+                else:
+                    self.assertEqual(fails, [])
+
+    def test_fable_fixture(self):
+        """Fable's three lines, under both rule modes."""
+        cases = []
+        for mode, rules in (("exact", self.EXACT), ("nocase", self.NOCASE)):
+            cases += [
+                ("anchor over a longer expression, then a bare use (%s)" % mode, rules, [self.CONJ],
+                 "Here the conjunction C1+C2+C3+C4 holds, and the legacy C1+C2+C3 count is used.", True),
+                ("anchor alone (%s)" % mode, rules, [self.CONJ], "Here the conjunction C1+C2+C3 holds.", False),
+                ("bare use alone (%s)" % mode, rules, [self.CONJ], "Here the legacy C1+C2+C3 count is used.", True)]
+        self._check(cases)
+
+    def test_voided_use_stands_in_for_nothing(self):
+        """A held position that the line voids does not cover anything, and does not need to be a use."""
+        self._check((
+            ("lower-case bare use beside a voided anchor use, nocase rule", self.NOCASE, ["the conjunction c1+c2+c3"],
+             "Here the conjunction c1+c2+c3+c4 holds, and the legacy C1+C2+C3 count is used.", True),
+            ("a second anchor holds the one counted use", self.EXACT, [self.CONJ, self.SIMUL],
+             "Simultaneous C1+C2+C3 satisfaction beats the conjunction C1+C2+C3+C4.", False),
+            ("the anchor's use counted, a later use voided by the stop character", self.EXACT, [self.CONJ],
+             "Here the conjunction C1+C2+C3 holds, and C1+C2+C3+C4 too.", False),
+            ("a fold before the held use", self.EXACT, [self.CONJ],
+             "A + B: here the conjunction C1+C2+C3 holds.", False)))
+
+    def test_both_star_readings_still_count(self):
+        """A second use seen in one '*' reading only still fails the line, as before this change."""
+        self._check((
+            ("second use counted only with '*' read as a letter", self.EXACT, [self.CONJ],
+             "Here the conjunction C1+C2+C3 holds, and C1+C2+C3*+C4 is used.", True),
+            ("second use counted only with '*' dropped", self.EXACT, [self.CONJ],
+             "Here the conjunction C1+C2+C3 holds, and C1+C2+*C3 is used.", True),
+            ("one use in each '*' reading, only one held", self.EXACT, ["the conjunction C1+C2+C3*"],
+             "Here the conjunction C1+C2+C3*+C4 holds, and C1+C2+*C3 is used.", True)))
+
+# end class TestQ1395AnchorHoldsOnlyCountedUses
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

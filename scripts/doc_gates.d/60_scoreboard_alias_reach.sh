@@ -543,8 +543,17 @@ for m in mds:
                         while p >= 0:
                             held.update(p + q for q in rel)
                             p = line.find(a, p + len(a))
-                    covered = len(held)
-                    if c > covered:
+                    # Q-1395 (Q-1245 F60-3): A HELD USE MUST BE A COUNTED USE ON THE LINE. The stop
+                    # character was applied inside the anchor only, so the anchor `the conjunction
+                    # C1+C2+C3` held a use on `the conjunction C1+C2+C3+C4`, where the line itself
+                    # voids it; that held position then stood in for a second, unquoted use and the
+                    # line passed. Now the line's own counted uses are keyed by raw position, in both
+                    # '*' readings (the two that give `c` above), and every one of them must be held.
+                    uses = []
+                    for star in ('x', ''):
+                        cl, il = canon_at(line, star, r['mode'] == 'nocase')
+                        uses.append({il[q] for q in occ_at(cl, needle, r['stop'])})
+                    if any(u - held for u in uses):
                         for a, _ in ah:
                             used_allow.add((m, r['alias'], a))
                         bad.append((m, i, r['alias'], r, line.strip()))

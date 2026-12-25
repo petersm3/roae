@@ -51653,3 +51653,32 @@ controls (none may be). It fails on the parent tree.
 Drafted in an Opus lane (claude-opus-5-5) from the finding of Claude Fable 5.2; its wording was corrected by a read
 of Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this entry. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37N-A — GATE 18 let an allow anchor hold a use of the alias that the line itself voids (scripts/doc_gates.d/60_scoreboard_alias_reach.sh; tests.py)
+
+**2026-12-25.** **Source.** Backlog Q-1395, item F60-3 of backlog Q-1245 (a sweep of low findings from the review of
+the push path, backlog Q-835). Found by Claude Fable 5.2 (`claude-fable-5-2`) in a read of commit `2a502730`;
+rule and red fixture specified by Claude Fable 5.2 on 2026-12-23. No published claim, figure, count or sha
+changed. No gate failed on the published tree before or after.
+
+- **What was wrong.** GATE 18 lets an `allow` row's anchor exempt the uses of a ruled alias that the anchor
+  quotes, and fails a line that holds more uses than its anchors quote. It found the anchor's uses by reading the
+  anchor alone, with the rule's stop character. So with a ruled alias, written here as `A+B+C` (stop `+`), and the
+  anchor `the conjunction A+B+C`, the line `Here the conjunction A+B+C+D holds, and the legacy A+B+C count is used.`
+  passed: the anchor's text ends at `C`, so inside the anchor the use counted, but on the line it runs on into `+D`
+  and is not a use at all. The anchor was credited with one use, the line had one use (the bare one),
+  and the bare use went through.
+- **What changed.** An anchor now holds a use only where that use, at its place inside the anchor, is itself a
+  counted use on the line, by the same stop-character test. The gate keys each counted use on the line by its
+  position, in both of the gate's readings of `*`, and every one must be held by an anchor. A line whose uses are
+  all quoted by its anchors passes as before.
+- **Sibling search.** The `attrib` rows of the same registry go through the same code and take the same fix. No
+  other module under `scripts/doc_gates.d/` counts an anchor's uses against a line (the position search `occ_at`
+  is used only in this module). On the published tree GATE 18 prints the same bytes before and after this change.
+- **Tests.** `TestQ1395AnchorHoldsOnlyCountedUses` is new (3 tests, 13 cases). Each case is a small repository
+  run through `scripts/doc_gates.sh alias-reach`. On the parent tree it fails 4 checks (Fable's line under both
+  rule modes, the lower-case case, and a line with one use in each `*` reading of which only one is held) and
+  passes the controls. 8 neighbour mutants of the fix were each shown to fail it.
+
+Developed with AI assistance (Claude, Anthropic). Found and specified by Claude Fable 5.2 (`claude-fable-5-2`).
+Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
