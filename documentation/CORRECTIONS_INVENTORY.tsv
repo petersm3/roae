@@ -3877,6 +3877,8 @@ INL-8a15c36	-	C3	transcription	inline	reviewer/README.md	129	transcription again
 INL-29ad677a	-	C3	transcription	inline	reviewer/README.md	391	13. **The aggregate table is the log** (*transcription check*, with one *consistency check* and one
 INL-1aac35c4	-	C3	consistency	inline	reviewer/README.md	398	headline count. That count is divisible by 24, as the theory requires; this is a consistency
 INL-36a401b2	-	C3	corrections	inline	reviewer/README.md	490	`CITATION.cff`; please send corrections to him. The package was prepared by Claude (Opus 5.5),
+INL-180454ff	-	C4	caveats	inline	reviewer/folded/REFERENCE_WORKSTATION.md	660	## 9. Limits and caveats
+INL-1ac1f518	-	C3	corrections	inline	reviewer/folded/REFERENCE_WORKSTATION.md	701	- This page describes one build on one machine. Corrections are welcome.
 INL-6153adf	-	C3	corrections	inline	runs/20260418_10T_d3_fresh/README.md	26	Added from Codex's final review (gpt-6-astra); the record above is kept as written. [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-35X-K.
 INL-210df169	-	C3	corrections	inline	runs/20260418_10T_d3_v1/README.md	26	Added from Codex's final review (gpt-6-astra); the record above is kept as written. [CORRECTIONS.md](../../documentation/CORRECTIONS.md) CX-35X-K.
 INL-3ed298f	2026-04-20	C3	superseded	inline	runs/20260419_100T_d3_d128westus3/README.md	3	*Completed run 2026-04-20 00:45 UTC. **Superseded as deepest 2026-06-08 by 560T canonical `9a968fa21f74e36ad1d57b53453c867e1324ef9494856bd2a5d5f94ae3b5ee0e`** (10,525,271,997 orderings). 100T canonical remains the standing partition-invariance witness + sha anchor; see [`../../../documentation/CANONICAL_HASHES.md`](../../documentation/CANONICAL_HASHES.md) for the registry and [`../../../documentat [...truncated]
