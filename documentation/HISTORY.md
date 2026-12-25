@@ -15643,3 +15643,50 @@ with the project's private records and is not in this repository. Backlog row Q-
   tree and on two planted cases. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Drafted in an Opus lane (claude-opus-5-5).
   OpenAI Codex has not reviewed this section.
+
+## 2026-12-25 — the folded f/g/t catalog: its code, file format and hash lists
+
+- **Hash lists.** `runs/20261130_folded_ladders_n31/` publishes two lists for a folded copy of the n=31 f, g and t
+  ladders: one row per file (224 files, 3,639,977,581,054 bytes) and one row per layer (96 layers). The files are not
+  distributed. The directory's README says what was checked when the build finished and on a read-back, which
+  program ran each check and so which checks a holder of the files can re-run with the code in this repository,
+  and which step did not finish: the read index stopped at its time limit after 48 of the 96 layers.
+- **Code.** `verify.c` gains three modes, `--fold-build-f`, `--fold-build-gt` and `--fold-cut`: the builders and
+  per-layer checks, merged from the three stand-alone programs that built the published files. The folded-catalog
+  section of `verify.c` lists the differences between the two. In `reviewer/folded/`: the store program as it ran, as a
+  patch on `solve.c` at commit `8af5e55c8eed`; the reader and the two unfold programs as patches on the same base; one
+  shell maker per patch that checks three sha256 values before it compiles; the build script `build_folded.sh`, its
+  small-n test `test_build_folded.sh` and the two files of reference digest lines under `expected/`. `solve.c` is not
+  changed, and no `.c` or `.py` file is added.
+- **Pages.** `reviewer/folded/FOLDED_FORMAT.md` says what every byte of the folded files means.
+  `reviewer/folded/REFERENCE_WORKSTATION.md` says how to rebuild and check the catalog on one 16 GB workstation,
+  with the times measured there. The folded-catalog builders and checks, built and run on the reference workstation,
+  reproduced every published folded-catalog file and hash byte for byte. The workstation ran them in a `verify.c` with
+  sha256 `f6612f59...`. The public `verify.c` holds the same folded-catalog section and the same dispatch line, byte for
+  byte; its other modes carry later fixes, so the whole file has another sha256, and the public file itself was not run
+  at 31 pairs. The published files themselves were made earlier, in the cloud, by three stand-alone programs from which
+  this code was merged; the differences between the two are listed in `verify.c`.
+  The page also gives the layer-by-layer check that followed the build: the folded catalog rebuilt all 96 original layer files with their published sha256, md5 and content digests. Query answers at 31 pairs are not yet measured.
+- **Pointer and notes.** `runs/20260906_kc_ladders_n31/README.md` gains a section that points to the hash lists.
+  `CLAUDE.md` gains a section naming the new files and their roles.
+- **Tests.** `TestFoldedCatalogPublicPins` holds by sha256: the four patches, the four makers, the build script, its
+  small-n test and the two reference files; the two pages; the four files of the hash-list directory; the folded-catalog
+  section of `verify.c`; the `--fold-` dispatch line of `verify.c`; `solve.c` at the base commit of the patches;
+  `verify.c` at the build commit and at each of that commit's parents; and `verify.c` at the older commit from which the
+  reference workstation's `verify.c` was made. One test makes the workstation's file again from that commit's `verify.c`
+  and the tree's folded-catalog section, the two lines above it and the dispatch line, and holds its sha256. It holds
+  the heading of this section by its bytes. Its controls are generated from the pin tables: changed, dropped and added
+  bytes and lines in each pinned file, and changed digits in each pinned value, must each fail exactly the pins that
+  hold them. The class compiles and runs nothing; its limits are in its docstring.
+- No canonical sha or count of solutions changed. OpenAI Codex (`gpt-6.2-astra`) reviewed the merged builders and checks
+  in draft and the reader before its last revision. The changes made to those two for its findings were read by Claude
+  Fable 5.2 and were not sent to Codex again. The rest of the batch's code had its own review: OpenAI Codex
+  (`gpt-6.2-astra`) reviewed the build script, its small-n test, the four makers and the test class in three code
+  rounds. In the last round it read the six files of `reviewer/folded/` named above as they are published here, byte for
+  byte, and reported no HIGH finding, 6 MEDIUM and 5 LOW; none was changed in the code. The 6 MEDIUM and one LOW are
+  listed as limits in `REFERENCE_WORKSTATION.md`; the other four LOW were about wording and notes, not about what the
+  code does. In that round Codex could not write files: it compiled nothing and did not run the small-n test; it
+  reviewed by reading and by running single functions. The builds and the small-n test were run in Claude Opus lanes.
+  For the test class, Codex read the last fix and reported no HIGH, 1 MEDIUM and 1 LOW; the controls added to the class
+  for that MEDIUM, one sentence of its limits, the re-make test and its controls, and the filling of its pins were
+  checked by Claude Fable 5.2 only and were not sent to Codex. Rulings by Claude Fable 5.2; built in Opus lanes.
