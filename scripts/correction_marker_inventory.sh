@@ -1258,10 +1258,6 @@ REVIEWED = {
         ('1', 'reviewed:dated-change-note;the-k19-bar-already-has-19-marks-and-no-count-changed'),
     ('runs/20260906_kc_ladders_n31/README.md', '5a56ba8ff38d'):
         ('1', 'reviewed:text-already-says-the-sidecar-re-reads-the-file'),
-    ('scripts/tr12_expected/README.md', 'f830b198793f'):
-        ('1', 'reviewed:sentence-above-already-scopes-to-what-a-row-prints'),
-    ('viz/archive/viz_narrative.md', '6804ad0845dd'):
-        ('1', 'reviewed:block-already-says-the-figures-exist-and-are-held'),
     ('viz/viz_kc_field.md', 'd3c5eb82e912'):
         ('1', 'reviewed:text-already-says-seven-plus-the-zero-row'),
     ('viz/viz_kc_grammar.md', '496a379935f2'):

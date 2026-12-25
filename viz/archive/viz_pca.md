@@ -108,7 +108,7 @@ differ in at least 2 slots).
   distribution, not the tail). Being typical in PCA space and
   typical at the C3 ceiling are two views of the same story in the
   *pair-placement* geometry: KW is not a geometric extremum there.
-- **Relation to the distributional analysis (updated 2026-07-26):** the
+- **Relation to the distributional analysis:** the
   2026-04-21 joint-density "extremity" (rank < 10⁻⁵) formerly contrasted
   here was **withdrawn** by the 2026-07-26 circularity audit — five of its
   seven KDE dimensions were KW-referencing, and the de-circularized re-run
@@ -126,9 +126,7 @@ differ in at least 2 slots).
 **What's colored:** each solution's total complement distance
 (the sum of `|pos[v] - pos[v^63]|` across all 64 hexagrams).
 Range: 392-776 on the 560T dataset shown (424-776 at d3 10T/100T;
-776 is KW's value — C3 enforces ≤ 776. *Caption corrected 2026-07-26:
-previously carried the 10T/100T minimum 424 under the 560T figure; the
-560T minimum is 392 — see CLAIMS_DECIDED/SPECIFICATION.*)
+776 is KW's value — C3 enforces ≤ 776.)
 
 **How to read it:**
 
@@ -269,8 +267,6 @@ can overlay them mentally:
   - `viz_adjacency.png` and `.svg`
 
 PNGs are raster (good for quick viewing). SVGs keep axes, labels and markers as vectors, but the
-dense scatter cloud is embedded raster content at the rendered resolution (`rasterized=True`; Q-897, 2026-09-28: this read "SVGs are vector"), so zooming sharpens text, not points.
+dense scatter cloud is embedded raster content at the rendered resolution (`rasterized=True`), so zooming sharpens text, not points.
 
 See [README.md](../README.md) for data provenance and the regeneration recipe.
-
-*Correction 2026-08-20: plot 4's caption and image alt text had **C6 and C7 swapped** — they read "C6 at positions 25–26, C7 at positions 27–28". `solve.c` is the authority here (it prints `Legacy C6 (boundary 27)` and `Legacy C7 (boundary 25)`), and [SPECIFICATION.md](../../documentation/SPECIFICATION.md) and [DISTRIBUTIONAL_ANALYSIS.md](../../documentation/DISTRIBUTIONAL_ANALYSIS.md) agree with it. **The figure itself is unaffected and was not regenerated**: the plot colors each point by `c6_c7_count`, how many of the two constraints hold (0/1/2), which is symmetric in C6 and C7 — only the naming was wrong. Found while answering a question about where C6 and C7 come from.*

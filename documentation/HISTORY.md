@@ -15593,3 +15593,12 @@ with the project's private records and is not in this repository. Backlog row Q-
 - **Tests.** `TestQ1326B1NotesMoved` requires the notes gone from the pages and present in the ledger entry, pins the
   entry and this section, and applies neighbour mutants. It fails on the parent tree.
 - No figure, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-25 — the dated notes on two archived figure pages and the TR-12 golden-block README move to the ledger
+
+- **Notes moved to the ledger (CX-37N-F, Q-1326 second batch).** The six dated notes on viz/archive/viz_narrative.md,
+  viz/archive/viz_pca.md and scripts/tr12_expected/README.md are removed from the pages; CORRECTIONS.md CX-37N-F
+  records each one word for word. One of them held a live statement, which stays on the page without the note.
+- **Tests.** `TestQ1326B2NotesMoved` requires the notes gone from the pages and present in the ledger entry, pins the
+  entry and this section, and applies neighbour mutants. It fails on the parent tree.
+- No figure, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

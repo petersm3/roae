@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 24 place(s) over all 416 dated sections, 23 of them among the 340 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 24 place(s) over all 417 dated sections, 23 of them among the 341 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -455,6 +455,7 @@
 | 414 | 2026-12-25 | iso | 15538 | [open](HISTORY.md#2026-12-25--testspy-the-q-1026-and-item-19-tests-read-indented-headings-rows-with-no-space-after-the-pipe-pointers-at-their-sites-notes-in-their-own-base-block-and-paragraphs-cut-at-whitespace-only-lines) 2026-12-25 — tests.py: the Q-1026 and item 19 tests read indented headings, rows with no space after the pipe, pointers at their sites, notes in their own base block, and paragraphs cut at whitespace-only lines |
 | 415 | 2026-12-25 | iso | 15561 | [open](HISTORY.md#2026-12-25--gate-18-credits-an-anchor-only-with-uses-the-line-counts) 2026-12-25 — GATE 18 credits an anchor only with uses the line counts |
 | 416 | 2026-12-25 | iso | 15588 | [open](HISTORY.md#2026-12-25--the-dated-notes-on-three-pages-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-25 — the dated notes on three pages are taken off the pages and kept in the ledger |
+| 417 | 2026-12-25 | iso | 15597 | [open](HISTORY.md#2026-12-25--the-dated-notes-on-two-archived-figure-pages-and-the-tr-12-golden-block-readme-move-to-the-ledger) 2026-12-25 — the dated notes on two archived figure pages and the TR-12 golden-block README move to the ledger |
 
 ## Sections with no date in the heading, in file order
 

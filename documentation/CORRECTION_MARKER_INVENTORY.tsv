@@ -989,11 +989,9 @@ runs/20260906_kc_ladders_n31/README.md	202	ledger-link	CORRECTION	n/a	-	not-a-ma
 runs/20260906_kc_ladders_n31/README.md	227	ledger-link	CORRECTION	n/a	-	not-a-marker	8af62c515c79
 runs/20261003_tr8_dof_sampler_35782834/README.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	103edf34a7db
 runs/20261003_tr8_dof_sampler_35782834/README.md	50	ledger-link	CORRECTION	n/a	-	not-a-marker	8540705e4223
-scripts/tr12_expected/README.md	32	marker	CORRECTED	1	-	reviewed:sentence-above-already-scopes-to-what-a-row-prints	f830b198793f
 viz/README.md	271	ledger-link	CORRECTION	n/a	-	not-a-marker	869b2339f85a
 viz/README.md	330	ledger-link	CORRECTION	n/a	-	not-a-marker	913a18257ddb
 viz/archive/viz_graphs.md	27	ledger-link	CORRECTION	n/a	-	not-a-marker	1775eff9095a
-viz/archive/viz_narrative.md	15	marker	Corrected	1	-	reviewed:block-already-says-the-figures-exist-and-are-held	6804ad0845dd
 viz/viz_kc_field.md	4	marker	Corrected	1	-	reviewed:text-already-says-seven-plus-the-zero-row	d3c5eb82e912
 viz/viz_kc_grammar.md	108	marker	Corrected	1	-	reviewed:text-already-gives-the-3-2-2-split	496a379935f2
 viz/viz_kc_river.md	283	marker	Corrected	1	-	reviewed:bullet-already-says-population-marginals-not-a-walk	9b90d85f5548

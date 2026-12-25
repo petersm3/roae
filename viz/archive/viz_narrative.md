@@ -11,14 +11,6 @@
 > illustrate has **no public counterpart** — it lives only in the project's private staging
 > repository. Publishing the figures here would strand two images whose referent a reader of this
 > repository cannot obtain. They land with the document, not before.
->
-> ⚠ *(corrected 2026-09-23: the title read "PLAN ROWS, not yet drawn" and this block read "planned,
-> [cost redacted], not drafted" — both were stale, since the figures had been drawn. This block also
-> cited `TASK_GATED_CAPSTONE_NARRATIVE_DOCUMENT.md` by name; **no file of that name is present in
-> the private repository** as of this date — the narrative document carried there
-> has a different name. Whether the task doc was renamed or never existed under the cited name
-> is not established here, so the dangling citation is replaced with a description rather than with
-> a different filename asserted to be the same thing.)*
 
 The narrative document's audience is a reader who is not going to run anything. For that reader a
 figure is not decoration; it is the only load-bearing evidence they will actually inspect. Two are

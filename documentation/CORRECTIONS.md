@@ -51896,3 +51896,76 @@ fails on the parent tree.
 
 No figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed
 with AI assistance (Claude, Anthropic).
+
+## CX-37N-F — the dated notes on viz/archive/viz_narrative.md, viz/archive/viz_pca.md and scripts/tr12_expected/README.md are taken off the pages and kept here (viz/archive/viz_narrative.md; viz/archive/viz_pca.md; scripts/tr12_expected/README.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-25.** **What changed.** Public pages should state current facts; dated notes that record a correction, a
+clarification, a qualification or a revision belong in this ledger and in git. This entry is the second batch of that
+move (backlog Q-1326). It takes six dated notes off three pages (viz/archive/viz_narrative.md one,
+viz/archive/viz_pca.md four, scripts/tr12_expected/README.md one) and records each one below, word for word as it
+stood; line breaks and indentation inside a note are not kept, nor are the `> ` blockquote markers of the
+viz_narrative.md note, and the two links in the viz_pca.md line 276 note point at the same files from this folder.
+Line numbers are those of the parent tree. Each sentence the notes qualified already carries what its note recorded,
+so no sentence is reworded except where a note was kept in part, listed next.
+
+**Kept in part.** One note held a live statement as well as a record of a change; the statement stays on the page.
+scripts/tr12_expected/README.md lines 32-39: the label "⚠ **[CORRECTED 2026-09-11 (V3A-129#1)**" and the first
+sentence, which described the old wording, go; the rest stays word for word as a plain paragraph, without the bracket:
+the consumer's TSV tables are in no expected block, row `c_xcheck` and the emitter's own gates check them, and at n=31
+every block is minted, not diffed. At viz/archive/viz_pca.md line 129 the closing bracket after the removed note now
+follows "C3 enforces ≤ 776."; at line 272 the bracket now holds only `rasterized=True`. The blank blockquote line
+above the viz_narrative.md note goes with it, and so does the blank line above the viz_pca.md footer note.
+
+**The notes, as they stood.**
+- **viz/archive/viz_narrative.md lines 15-21.** ⚠ *(corrected 2026-09-23: the title read "PLAN ROWS, not yet drawn" and
+  this block read "planned, [cost redacted], not drafted" — both were stale, since the figures had been drawn. This
+  block also cited `TASK_GATED_CAPSTONE_NARRATIVE_DOCUMENT.md` by name; **no file of that name is present in the
+  private repository** as of this date — the narrative document carried there has a different name. Whether the task
+  doc was renamed or never existed under the cited name is not established here, so the dangling citation is replaced
+  with a description rather than with a different filename asserted to be the same thing.)*
+- **viz/archive/viz_pca.md line 111.** (updated 2026-07-26)
+- **viz/archive/viz_pca.md lines 129-131.** *Caption corrected 2026-07-26: previously carried the 10T/100T minimum 424
+  under the 560T figure; the 560T minimum is 392 — see CLAIMS_DECIDED/SPECIFICATION.*
+- **viz/archive/viz_pca.md line 272.** ; Q-897, 2026-09-28: this read "SVGs are vector"
+- **viz/archive/viz_pca.md line 276.** *Correction 2026-08-20: plot 4's caption and image alt text had **C6 and C7
+  swapped** — they read "C6 at positions 25–26, C7 at positions 27–28". `solve.c` is the authority here (it prints
+  `Legacy C6 (boundary 27)` and `Legacy C7 (boundary 25)`), and [SPECIFICATION.md](SPECIFICATION.md) and
+  [DISTRIBUTIONAL_ANALYSIS.md](DISTRIBUTIONAL_ANALYSIS.md) agree with it. **The figure itself is unaffected and was
+  not regenerated**: the plot colors each point by `c6_c7_count`, how many of the two constraints hold (0/1/2), which
+  is symmetric in C6 and C7 — only the naming was wrong. Found while answering a question about where C6 and C7 come
+  from.*
+- **scripts/tr12_expected/README.md lines 32-39.** ⚠ **[CORRECTED 2026-09-11 (V3A-129#1)** — this sentence read "Every
+  count … is diffed **verbatim**" without the qualifier, and that overstated what the blocks cover. The **consumer's**
+  TSV tables (`$ARTDIR/consumer/**`, written by `solve.py --atlas-queries`) are in **no** expected block at all: row
+  `c_consumer` captures its messages and verdict lines, not its tables. They are checked instead by row `c_xcheck` —
+  cell-for-cell against the shell-side tables and, for the Q3 profile the V4 figure plots, against the
+  `q3_profile_exact.tsv` that row `a2_q3_reader` has already validated — and by the emitter's own gates. And at n=31
+  every block is **minted, not diffed**, because no golden for that universe exists.]**
+
+**What stays on the pages.** Dates that are facts stay: when the narrative figures were drawn and accepted
+(viz_narrative.md); the 2026-06 scope of the archived viz_pca.md page, the date of the joint-density result, the date
+of the circularity audit that withdrew it and the date the "3.9th percentile" figure was flagged; and the date of the
+attribution line of scripts/tr12_expected/README.md. The archive banner at the top of viz_pca.md, which lists six
+undated corrections a reader should apply to that archived page, is the page's own statement of how to read it and
+stays. So do the attribution lines that invite corrections.
+
+**Sibling search.** This entry repairs no defect. On the parent tree, `git grep -n -E
+'(Corrected|CORRECTED|corrected|Correction|updated) 20[0-9]{2}-[01][0-9]-[0-3][0-9]|20[0-9]{2}-[01][0-9]-[0-3][0-9]:
+this read'` over the three pages returns six lines, one for each note listed above (for the viz_pca.md line 129 note,
+its first line); on this tree it returns none. A comment in scripts/tr12_repro.sh quotes the README's "Every count ...
+is diffed verbatim"; that sentence stays on the page, so the comment still reads true, and it is left as it stands.
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` loses the rows of the removed notes, and
+`scripts/correction_marker_inventory.sh` loses their two REVIEWED keys (one on viz/archive/viz_narrative.md, one on
+scripts/tr12_expected/README.md); no other key changes. The inventory stays COMPLETE, with no unreviewed row and no
+stale key. viz/archive/viz_pca.md had no row. `documentation/CORRECTIONS_INVENTORY.tsv` and
+`documentation/HISTORY_INDEX.md` are regenerated, and `scripts/tr12_expected/_GATE_STAMP.txt` is re-stamped, because
+the README is one of the files that stamp declares.
+
+**Tests.** `TestQ1326B2NotesMoved` requires that no note of this kind is left on the three pages (a dated-label
+pattern and a list of phrases), that each note stands in this entry word for word, and that the kept statements stand
+on the pages; it pins this entry and its HISTORY.md section, and it applies neighbour mutants in memory. It fails on
+the parent tree.
+
+No figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed
+with AI assistance (Claude, Anthropic).

@@ -108469,6 +108469,247 @@ class TestQ1326B1NotesMoved(unittest.TestCase):
 # end class TestQ1326B1NotesMoved
 
 
+
+# Neighbour mutants for TestQ1326B2NotesMoved, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   N01-N06  each moved note put back: its text, as it stood, appended to the end of its own page
+#   N07      a dated note of a kind the batch did not meet ("*(Clarified <date>: ...)*") appended to each page
+#   N08      a moved note written onto a different one of the three pages
+#   N09      a "<date>: this read ..." note with no label word, appended to each page
+#   L01-L06  in the ledger entry, the last character of each note's bullet replaced by "#"
+#   L07      a second copy of the entry's heading appended to the ledger
+#   L08      the entry's date written as the literal token <DATE>
+#   H01      one word of the HISTORY.md section changed
+#   K01-K..  each kept statement removed from its page, one at a time
+# Controls (none reported): C01 a later "## " section appended to the ledger and to HISTORY.md; C02 a dated fact
+# ("measured on <date>") appended to each page; C03 a word appended to the last line of viz_narrative.md.
+
+
+class TestQ1326B2NotesMoved(unittest.TestCase):
+    """Q-1326, second batch (CX below): the dated notes on viz/archive/viz_narrative.md, viz/archive/viz_pca.md
+    and scripts/tr12_expected/README.md are off the pages and stand word for word in one CORRECTIONS.md entry.
+    Every file is read as bytes and decoded as UTF-8 with no newline conversion. The entry id and the date (CX,
+    DATE) are written as fixed tokens before hashing, so a renumbering at push time needs only the constants
+    changed.
+    What is asserted:
+    (1) GONE: no line of the three pages carries a dated correction-kind label (the pattern LABEL), and none
+        holds any phrase of ABSENT;
+    (2) LEDGER: each note of NOTES, in its ledger form (the page text; the viz_narrative.md note without its
+        '> ' blockquote markers) and with its whitespace collapsed, occurs exactly once in the entry, with its
+        whitespace collapsed (the entry wraps the notes, so line breaks inside a note are not compared);
+    (3) KEPT: each statement of KEPT occurs exactly once on its page;
+    (4) SECTIONS: the entry heading and the HISTORY.md heading each occur once at the start of a line, and the
+        text from each up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any other page; any text of the three pages
+    outside KEPT, ABSENT and LABEL.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37N-F", "2026-12-25"   # filled at push time, here and nowhere else in this class
+    NAR = "viz/archive/viz_narrative.md"
+    PCA = "viz/archive/viz_pca.md"
+    T12 = "scripts/tr12_expected/README.md"
+    PAGES = (NAR, PCA, T12)
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    LABEL = re.compile(r"(?:Corrected|CORRECTED|corrected|Conditioned|Scoped|scoped|Qualified|qualified|added|"
+                       r"Clarified|clarified|Reworded|reworded|Revised|revised|Updated|updated|Withdrawn|withdrawn|"
+                       r"Retracted|retracted|noted|until|Correction|correction) 20\d\d-[01]\d-[0-3]\d|"
+                       r"20\d\d-[01]\d-[0-3]\d: this (?:read|said)|made this correction on")
+    ABSENT = (   # (page, phrase that occurs nowhere on it)
+        (NAR, "corrected 2026-09-23"), (NAR, "PLAN ROWS, not yet drawn"),
+        (NAR, "TASK_GATED_CAPSTONE_NARRATIVE_DOCUMENT"), (NAR, "dangling citation"),
+        (PCA, "updated 2026-07-26"), (PCA, "Caption corrected"), (PCA, "previously carried the 10T/100T minimum"),
+        (PCA, "Q-897, 2026-09-28"), (PCA, 'this read "SVGs are vector"'), (PCA, "Correction 2026-08-20"),
+        (PCA, "C6 and C7 swapped"), (PCA, "only the naming was wrong"),
+        (T12, "CORRECTED 2026-09-11"), (T12, "this sentence read"), (T12, "overstated what the blocks cover"),
+        (T12, "universe exists.]**"),
+    )
+    NOTES = (
+        ('viz/archive/viz_narrative.md', '> ⚠ *(corrected 2026-09-23: the title read "PLAN ROWS, not yet drawn" and this block read "planned,\n> [cost redacted], not drafted" — both were stale, since the figures had been drawn. This block also\n> cited `TASK_GATED_CAPSTONE_NARRATIVE_DOCUMENT.md` by name; **no file of that name is present in\n> the private repository** as of this date — the narrative document carried there\n> has a different name. Whether the task doc was renamed or never existed under the cited name\n> is not established here, so the dangling citation is replaced with a description rather than with\n> a different filename asserted to be the same thing.)*', '⚠ *(corrected 2026-09-23: the title read "PLAN ROWS, not yet drawn" and this block read "planned,\n[cost redacted], not drafted" — both were stale, since the figures had been drawn. This block also\ncited `TASK_GATED_CAPSTONE_NARRATIVE_DOCUMENT.md` by name; **no file of that name is present in\nthe private repository** as of this date — the narrative document carried there\nhas a different name. Whether the task doc was renamed or never existed under the cited name\nis not established here, so the dangling citation is replaced with a description rather than with\na different filename asserted to be the same thing.)*'),
+        ('viz/archive/viz_pca.md', '(updated 2026-07-26)', '(updated 2026-07-26)'),
+        ('viz/archive/viz_pca.md', '*Caption corrected 2026-07-26:\npreviously carried the 10T/100T minimum 424 under the 560T figure; the\n560T minimum is 392 — see CLAIMS_DECIDED/SPECIFICATION.*', '*Caption corrected 2026-07-26:\npreviously carried the 10T/100T minimum 424 under the 560T figure; the\n560T minimum is 392 — see CLAIMS_DECIDED/SPECIFICATION.*'),
+        ('viz/archive/viz_pca.md', '; Q-897, 2026-09-28: this read "SVGs are vector"', '; Q-897, 2026-09-28: this read "SVGs are vector"'),
+        ('viz/archive/viz_pca.md', '*Correction 2026-08-20: plot 4\'s caption and image alt text had **C6 and C7 swapped** — they read "C6 at positions 25–26, C7 at positions 27–28". `solve.c` is the authority here (it prints `Legacy C6 (boundary 27)` and `Legacy C7 (boundary 25)`), and [SPECIFICATION.md](../../documentation/SPECIFICATION.md) and [DISTRIBUTIONAL_ANALYSIS.md](../../documentation/DISTRIBUTIONAL_ANALYSIS.md) agree with it. **The figure itself is unaffected and was not regenerated**: the plot colors each point by `c6_c7_count`, how many of the two constraints hold (0/1/2), which is symmetric in C6 and C7 — only the naming was wrong. Found while answering a question about where C6 and C7 come from.*', '*Correction 2026-08-20: plot 4\'s caption and image alt text had **C6 and C7 swapped** — they read "C6 at positions 25–26, C7 at positions 27–28". `solve.c` is the authority here (it prints `Legacy C6 (boundary 27)` and `Legacy C7 (boundary 25)`), and [SPECIFICATION.md](SPECIFICATION.md) and [DISTRIBUTIONAL_ANALYSIS.md](DISTRIBUTIONAL_ANALYSIS.md) agree with it. **The figure itself is unaffected and was not regenerated**: the plot colors each point by `c6_c7_count`, how many of the two constraints hold (0/1/2), which is symmetric in C6 and C7 — only the naming was wrong. Found while answering a question about where C6 and C7 come from.*'),
+        ('scripts/tr12_expected/README.md', '⚠ **[CORRECTED 2026-09-11 (V3A-129#1)** — this sentence read "Every count … is diffed **verbatim**"\nwithout the qualifier, and that overstated what the blocks cover. The **consumer\'s** TSV tables\n(`$ARTDIR/consumer/**`, written by `solve.py --atlas-queries`) are in **no** expected block at all:\nrow `c_consumer` captures its messages and verdict lines, not its tables. They are checked instead\nby row `c_xcheck` — cell-for-cell against the shell-side tables and, for the Q3 profile the V4\nfigure plots, against the `q3_profile_exact.tsv` that row `a2_q3_reader` has already validated — and\nby the emitter\'s own gates. And at n=31 every block is **minted, not diffed**, because no golden for\nthat universe exists.]**', '⚠ **[CORRECTED 2026-09-11 (V3A-129#1)** — this sentence read "Every count … is diffed **verbatim**"\nwithout the qualifier, and that overstated what the blocks cover. The **consumer\'s** TSV tables\n(`$ARTDIR/consumer/**`, written by `solve.py --atlas-queries`) are in **no** expected block at all:\nrow `c_consumer` captures its messages and verdict lines, not its tables. They are checked instead\nby row `c_xcheck` — cell-for-cell against the shell-side tables and, for the Q3 profile the V4\nfigure plots, against the `q3_profile_exact.tsv` that row `a2_q3_reader` has already validated — and\nby the emitter\'s own gates. And at n=31 every block is **minted, not diffed**, because no golden for\nthat universe exists.]**'),
+    )
+    KEPT = (   # (page, statement that occurs once on it)
+        (NAR, "repository cannot obtain. They land with the document, not before.\n\nThe narrative document's audience"),
+        (PCA, "- **Relation to the distributional analysis:** the\n  2026-04-21 joint-density"),
+        (PCA, "776 is KW's value — C3 enforces ≤ 776.)\n\n**How to read it:**"),
+        (PCA, "at the rendered resolution (`rasterized=True`), so zooming sharpens text, not points."),
+        (PCA, "See [README.md](../README.md) for data provenance and the regeneration recipe.\n"),
+        (T12, "next to the reason for each one.\n\nThe **consumer's** TSV tables\n(`$ARTDIR/consumer/**`, written by "
+              "`solve.py --atlas-queries`) are in **no** expected block at all:\n"),
+        (T12, "And at n=31 every block is **minted, not diffed**, because no golden for\nthat universe exists.\n\n"
+              "`_MANIFEST.txt` records"),
+    )
+    SECTIONS = (   # (file, heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — the dated notes on viz/archive/viz_narrative.md, viz/archive/viz_pca.md and scripts/tr12_expected/README.md are taken off the pages and kept here (viz/archive/viz_narrative.md; viz/archive/viz_pca.md; scripts/tr12_expected/README.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)", "042926fab191015d27306a727dc7a22e72c674817d4fcacca743302ff72045f0"),
+        (HIST, "## %DATE% — the dated notes on two archived figure pages and the TR-12 golden-block README move to the ledger", "d0ac877f19ed8cee13e01699c7273d6f34684e675efc243faee7266eb5ef4a12"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _norm(self, s):
+        return " ".join(s.split())
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _section(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        head = self._fill(head)
+        t = tree[rel]
+        if ("\n" + t).count("\n" + head) != 1:
+            return None
+        i = ("\n" + t).index("\n" + head)
+        j = t.find("\n## ", i)
+        return t[i:] if j < 0 else t[i:j]
+
+    def _problems(self, tree):
+        P = []
+        for rel in self.PAGES:
+            for n, line in enumerate(tree[rel].split("\n"), 1):
+                m = self.LABEL.search(line)
+                if m:
+                    P.append("LABEL %r on %s line %d" % (m.group(0), rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, s in self.KEPT:
+            k = tree[rel].count(s)
+            if k != 1:
+                P.append("KEPT statement occurs %d time(s) in %s: %r" % (k, rel, s[:60]))
+        entry = self._section(tree, 0)
+        if entry is None:
+            P.append("SECTION ledger heading does not occur exactly once")
+        else:
+            ne = self._norm(entry)
+            for rel, _page, note in self.NOTES:
+                k = ne.count(self._norm(note))
+                if k != 1:
+                    P.append("LEDGER note from %s occurs %d time(s) in the entry: %r" % (rel, k, note[:60]))
+        for k, (rel, head, want) in enumerate(self.SECTIONS):
+            sec = self._section(tree, k)
+            if sec is None:
+                P.append("SECTION heading does not occur exactly once in %s" % rel)
+            elif self._sha(sec) != want:
+                P.append("SECTION text differs from the pin in %s" % rel)
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def _mutants(self, tree):
+        M = []
+        for k, (rel, note, _ledger) in enumerate(self.NOTES):
+            def put_back(t, rel=rel, note=note):
+                t[rel] = t[rel] + "\n" + note + "\n"
+            M.append(("N%02d" % (k + 1), put_back))
+
+        def clarified(t):
+            for rel in self.PAGES:
+                t[rel] = t[rel] + "\n*(Clarified 2026-12-24: this said something else.)*\n"
+        M.append(("N%02d" % (len(self.NOTES) + 1), clarified))
+
+        def wrong_page(t):
+            rel, note, _ledger = self.NOTES[0]
+            other = self.PCA if rel != self.PCA else self.NAR
+            t[other] = t[other] + "\n" + note + "\n"
+        M.append(("N%02d" % (len(self.NOTES) + 2), wrong_page))
+
+        def bare_date(t):
+            for rel in self.PAGES:
+                t[rel] = t[rel] + "\nThe figure is sharp (2026-12-24: this read \"blurred\").\n"
+        M.append(("N%02d" % (len(self.NOTES) + 3), bare_date))
+        for k in range(len(self.NOTES)):
+            def one_word(t, k=k):
+                r, i = self._sec_start(t, 0)
+                a = t[r].find("**The notes, as they stood.**", i)
+                self.assertGreaterEqual(a, 0, "mutant precondition: the list of notes is not in the entry")
+                for _ in range(k + 1):
+                    a = t[r].find("\n- **", a + 1)
+                    self.assertGreaterEqual(a, 0, "mutant precondition: bullet %d not found" % (k + 1))
+                ends = [e for e in (t[r].find("\n- **", a + 1), t[r].find("\n\n", a + 1)) if e >= 0]
+                e = min(ends)
+                self.assertNotEqual(t[r][e - 1], "#", "mutant precondition: the bullet already ends in #")
+                t[r] = t[r][:e - 1] + "#" + t[r][e:]
+            M.append(("L%02d" % (k + 1), one_word))
+
+        def dup_head(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n"
+        M.append(("L%02d" % (len(self.NOTES) + 1), dup_head))
+
+        def date_token(t):
+            r, i = self._sec_start(t, 0)
+            self._rep(t, r, "**" + self.DATE + ".**", "**<DATE>.**", i)
+        M.append(("L%02d" % (len(self.NOTES) + 2), date_token))
+
+        def hist_word(t):
+            r, i = self._sec_start(t, 1)
+            self._rep(t, r, "word for word", "word by word", i)
+        M.append(("H01", hist_word))
+        for k, (rel, s) in enumerate(self.KEPT):
+            def drop(t, rel=rel, s=s):
+                self._rep(t, rel, s, "")
+            M.append(("K%02d" % (k + 1), drop))
+        return M
+
+    def _controls(self):
+        def later_sections(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n## CX-99Z-Z — a later entry\n\nText.\n"
+            t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\n- Text.\n"
+
+        def dated_fact(t):
+            for rel in self.PAGES:
+                t[rel] = t[rel] + "\nThis was measured on 2026-12-24.\n"
+
+        def last_word(t):
+            t[self.NAR] = t[self.NAR].rstrip("\n") + " word\n"
+        return [("C01", later_sections), ("C02", dated_fact), ("C03", last_word)]
+
+    def test_clean_tree(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_neighbour_mutants_and_controls(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [], "precondition: the clean tree must report nothing")
+        for name, fn in self._mutants(base):
+            t = dict(base)
+            fn(t)
+            self.assertTrue(self._problems(t), "mutant %s was not reported" % name)
+        for name, fn in self._controls():
+            t = dict(base)
+            fn(t)
+            self.assertEqual(self._problems(t), [], "control %s was reported" % name)
+        print("MUTANTS_REPORTED=%d CONTROLS_CLEAN=3" % len(self._mutants(base)))
+# end class TestQ1326B2NotesMoved
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
