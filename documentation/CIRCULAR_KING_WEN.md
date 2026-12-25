@@ -11,14 +11,11 @@ including the wrap; see [MCKENNA.md](MCKENNA.md) and [CITATIONS.md](CITATIONS.md
 - **The wrap-around parity theorem** ([SPECIFICATION.md](SPECIFICATION.md)): for any C4+C5 sequence the
   wrap distance d(s₆₃, s₀) is odd — proven via the XOR parity identity. KW's wrap is d = 3.
 - **McKenna's 3:1 even:odd transition ratio** is the circular reading of that theorem plus C5 (15 odd transitions of 63 linearly; the odd wrap makes
-  it 16 of 64 — corrected 2026-10-17, CX-35T-J, from "16 odd of 64") — **forced given C4 + C5**, and hence not an independent design choice *within* that constraint
+  it 16 of 64) — **forced given C4 + C5**, and hence not an independent design choice *within* that constraint
   system. C5 is itself a regularity read off King Wen — [SPECIFICATION.md](SPECIFICATION.md) grades it
   "**extracted from KW** — King Wen's own multiset" — so "forced" here is relative to KW-derived
   constraints, not to an unconstrained arranger ([MCKENNA.md](MCKENNA.md);
-  [TR-7](../reports/TR7_CIRCULAR_READING.md) §3, which made this correction on 2026-07-20).
-  *(Conditioned 2026-09-02, Codex V2-F32 #2, prose batch P45: this bullet asserted the forcing in the
-  unconditioned short form. The retired wording is registered in
-  [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*
+  [TR-7](../reports/TR7_CIRCULAR_READING.md) §3).
 
 ## What changes under closure
 - **C5 (circular form):** the transition multiset gains the wrap value. For KW: {1:2, 2:20, **3:14**,
@@ -57,11 +54,6 @@ it. Reproduce from this repository's clean-room C3, no build required:
 `python3 -c "import verify as v; c=v.c3_of_ordering; r=lambda k:[(s+k)%32 for s in range(32)]; print(c(r(0)), c(r(4)), c(r(16)), sum(c(r(k))>776 for k in range(1,32)))"`
 → `776 888 1240 21`. Under the actual system (C4 kept), the circular reading changes nothing about the
 symmetry group.
-
-*(Corrected 2026-09-02, Codex V2-F32 #1, prose batch P36: this paragraph asserted the rotation
-invariance without the C3 exclusion. The identical sentence at
-[TR-7](../reports/TR7_CIRCULAR_READING.md) §6 was corrected in the same pass; the phrasing is
-registered in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*
 
 *Attribution: the circular reading of the sequence is McKenna & McKenna (1975); the wrap-parity theorem,
 its 560T measurement, the alternation corollary, and the wrap-d5 SAT decision are ROAE (to our knowledge —

@@ -104,9 +104,6 @@ documentation/CANONICAL_HASHES.md	591	marker	Corrected	1	-	reviewed:bullet-alrea
 documentation/CANONICAL_HASHES.md	617	marker	CORRECTED	1	-	reviewed:convention-already-reads-logical-decompressed-size	466f5d4840e1
 documentation/CANONICAL_HASHES.md	619	marker	WITHDRAWN	3	GATE 26,GATE 27	reanchored:GATE-26=ledger-anchor+GATE-27=ledger-anchor	46cabaff2300
 documentation/CANONICAL_HASHES.md	628	ledger-link	CORRECTION	n/a	-	not-a-marker	6d9a9c9312a2
-documentation/CIRCULAR_KING_WEN.md	21	ledger-link	RETRACTED	n/a	-	not-a-marker	0a9af710aaee
-documentation/CIRCULAR_KING_WEN.md	61	marker	Corrected	1	-	reviewed:paragraph-above-already-says-C3-alone-breaks-rotation	24de4f00e658
-documentation/CIRCULAR_KING_WEN.md	64	ledger-link	RETRACTED	n/a	-	not-a-marker	8a37cde55342
 documentation/CITATIONS.md	3	ledger-link	CORRECTION	n/a	-	not-a-marker	f7da5e814db2
 documentation/CITATIONS.md	33	marker	CORRECTED	1	-	reviewed:sentence-already-attributes-the-operations-to-Yu-Fan	6bb134b4104a
 documentation/CITATIONS.md	45	ledger-link	CORRECTION	n/a	-	not-a-marker	f179b960ce99
@@ -349,10 +346,6 @@ documentation/MCKENNA.md	124	marker	Corrected	1	-	reviewed:line-already-gives-th
 documentation/MCKENNA.md	129	marker	Corrected	1	-	reviewed:sentence-already-reads-monotone-4-then-5	c47fc212f0c8
 documentation/MCKENNA.md	139	ledger-link	CORRECTION	n/a	-	not-a-marker	f34b428c0194
 documentation/MCKENNA.md	139	marker	Corrected	1	-	reviewed:sentence-already-reads-correctly	f34b428c0194
-documentation/PARITY_ALTERNATION.md	37	marker	Corrected	1	-	reviewed:text-above-already-names-the-two-outside-figures	367c803f71d8
-documentation/PARITY_ALTERNATION.md	40	ledger-link	RETRACTED	n/a	-	not-a-marker	39c9dfa8ef67
-documentation/PARITY_ALTERNATION.md	94	marker	Corrected	1	-	reviewed:item-already-says-the-question-is-open	a9970f00d5eb
-documentation/PARITY_ALTERNATION.md	96	ledger-link	RETRACTED	n/a	-	not-a-marker	d0b066a41998
 documentation/PARTITION_INVARIANCE.md	94	marker	CORRECTED	1	-	reviewed:consequence-already-reads-identical-record-sets	303730ca7ac0
 documentation/PARTITION_STABILITY_BOUNDARIES.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	0e25dd1c67d7
 documentation/PARTITION_STABILITY_BOUNDARIES.md	26	ledger-link	CORRECTION	n/a	-	not-a-marker	2435473d9c8c
@@ -364,14 +357,7 @@ documentation/PARTITION_STABILITY_BOUNDARIES.md	52	marker	CORRECTED	1	-	reviewed
 documentation/PARTITION_STABILITY_BOUNDARIES.md	60	marker	Corrected	1	-	reviewed:paragraph-already-reads-monotone-and-stable	c493913c2067
 documentation/PARTITION_STABILITY_BOUNDARIES.md	92	ledger-link	CORRECTION	n/a	-	not-a-marker	9e7817bee3c4
 documentation/PARTITION_STABILITY_BOUNDARIES.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	198f330262e1
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	3	marker	CORRECTED	1	-	reviewed:result-already-reads-under-1-percent-from-1e11	80a096bb8146
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	45	ledger-link	CORRECTION	n/a	-	not-a-marker	9e7979fcdfc3
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	45	marker	Corrected	1	-	reviewed:paragraph-already-says-the-matching-rule-is-reproducible	9e7979fcdfc3
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	47	marker	Corrected	1	-	reviewed:sentence-already-carries-the-sampling-caveat	aa0563dffc6f
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	65	marker	CORRECTED	1	-	reviewed:list-already-itemises-both-missing-commits	36ee2235a004
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	67	marker	CORRECTED	1	-	reviewed:sentence-already-says-consistent-with-but-cannot-confirm	74eb5fead8b8
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	81	marker	CORRECTED	1	-	reviewed:item-already-says-not-a-basis-for-projection	8f7805de5217
-documentation/PASS1_TRAJECTORY_DETERMINISM.md	103	marker	CORRECTED	1	-	reviewed:paragraph-above-already-gives-the-manual-procedure	e9766e71f678
+documentation/PASS1_TRAJECTORY_DETERMINISM.md	41	ledger-link	CORRECTION	n/a	-	not-a-marker	84e5840222e6
 documentation/PERFORMANCE_HISTORY.md	21	marker	Corrected	1	-	reviewed:sentence-already-limits-the-public-leg-to-entries-with-commits-and-parameters	fe06af327db9
 documentation/PERFORMANCE_HISTORY.md	86	ledger-link	CORRECTION	n/a	-	not-a-marker	68cb213c7c42
 documentation/PERFORMANCE_HISTORY.md	121	marker	Corrected	1	-	reviewed:sentence-already-excepts-raw-files	8e46fc4202a5

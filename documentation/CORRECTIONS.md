@@ -51759,3 +51759,140 @@ re-stamped.
 No canonical sha, record count, verdict or theorem changed. One count is now attributed, on three more lines, to the
 dataset whose log prints it. Decided, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not
 reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-E — the dated notes on CIRCULAR_KING_WEN.md, PARITY_ALTERNATION.md and PASS1_TRAJECTORY_DETERMINISM.md are taken off the pages and kept here (documentation/CIRCULAR_KING_WEN.md; documentation/PARITY_ALTERNATION.md; documentation/PASS1_TRAJECTORY_DETERMINISM.md; scripts/exec_lane.sh; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-25.** **What changed.** Public pages should state current facts; dated notes that record a correction, a
+clarification, a qualification or a revision belong in this ledger and in git. This entry is the first batch of that
+move (backlog Q-1326). It takes twenty dated notes off three pages (CIRCULAR_KING_WEN.md four, PARITY_ALTERNATION.md
+six, PASS1_TRAJECTORY_DETERMINISM.md ten) and records each one below, word for word as it stood; line breaks and
+indentation inside a note are not kept. Line numbers are those of the parent tree. Each sentence the notes qualified
+already reads correctly without its note, so no sentence is reworded except where a note was kept in part, listed
+next.
+
+**Kept in part.** Three notes held a live statement as well as a record of a change; the statement stays on the page.
+PARITY_ALTERNATION.md lines 7-12: the scope of "forced" stays, under the label **Scope of "forced":** with no date;
+its last sentence goes, and the paragraph now ends with a pointer to TR-7 §3, which states the same condition.
+PASS1_TRAJECTORY_DETERMINISM.md lines 16-29: the label becomes **Status note.**, and the facts stay: no 1000T
+single-branch run was completed, 1000T was the requested budget, the run stopped at ~154T on 2026-04-27 after the
+structural finding named there, and the determinism result is unaffected. The sentences that described the old wording
+and the defect go; because the sentence that named the row goes with them, "1000T was the *requested budget*;" now
+reads "1000T was the *requested budget* of the second row above;". PASS1_TRAJECTORY_DETERMINISM.md line 103: the last
+sentence stays as plain text, without the bracket: "**No public script currently automates this comparison**; the
+manual procedure above is the honest state of it." At PARITY_ALTERNATION.md line 17 the full stop after the command,
+which closed the removed revision note, now closes the sentence before it.
+
+**The notes, as they stood.**
+- **CIRCULAR_KING_WEN.md line 14.** — corrected 2026-10-17, CX-35T-J, from "16 odd of 64"
+- **CIRCULAR_KING_WEN.md line 18.** , which made this correction on 2026-07-20
+- **CIRCULAR_KING_WEN.md lines 19-21.** *(Conditioned 2026-09-02, Codex V2-F32 #2, prose batch P45: this bullet asserted
+  the forcing in the unconditioned short form. The retired wording is registered in
+  [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*
+- **CIRCULAR_KING_WEN.md lines 61-64.** *(Corrected 2026-09-02, Codex V2-F32 #1, prose batch P36: this paragraph
+  asserted the rotation invariance without the C3 exclusion. The identical sentence at
+  [TR-7](../reports/TR7_CIRCULAR_READING.md) §6 was corrected in the same pass; the phrasing is registered in
+  [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*
+- **PARITY_ALTERNATION.md lines 7-12.** ⚠ **Scope of "forced" (added 2026-09-02, Codex V2-F08 #1, prose batch P37):** C5
+  is itself a regularity **read off King Wen** — [reports/METHODS.md](../reports/METHODS.md) grades it "Extracted from
+  KW (confirmatory, not predictive)" — so "forced" here is relative to KW-derived constraints, **not** to an
+  unconstrained arranger. This is the same conditional-forcing correction [TR-7](../reports/TR7_CIRCULAR_READING.md)
+  §3 made on 2026-07-20 (revision v2.1, adversarial-review F-14a); the prior phrasing smuggled the KW-derived
+  constraints in as premise.
+- **PARITY_ALTERNATION.md line 18.** (added 2026-08-16)
+- **PARITY_ALTERNATION.md lines 33-36.** *(Scoped 2026-10-17, CX-35T-L: this said the figure is "the same non-exempt
+  slot count and the same two violating slots that `reports/evidence/r11/r11_calibration.py` asserts as its KW gate";
+  that gate asserts totals only — not which two slots violate, which are [21, 22], nor an independent count of the 18
+  non-exempt slots, which `solve.r11_axes` fixes as a constant.)*
+- **PARITY_ALTERNATION.md lines 37-43.** *(Corrected 2026-09-02, Codex V2-F42 #2 and #3, prose batch P42: the promise
+  above read as covering every figure on the page, and the lemma cited in the well-definedness clause was the wrong
+  one — well-definedness is this document's Lemma 1; Lemma 3 is the transition-parity result. The retired phrasings
+  are registered in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv) as RP-dc836305, RP-1734cf96 and RP-2857f455. Both
+  defects were live a second time in [VERIFY.md](VERIFY.md)'s row for this command — the promise there is worded
+  differently and no needle on this page's wording would have reached it — and both are fixed in the same pass.)*
+- **PARITY_ALTERNATION.md lines 94-98.** *(Corrected 2026-09-02, Codex V2-F42 #1, prose batch P42: this item stated the
+  sha change as certain for an unwritten prune; the retired phrasing is registered as RP-8717d434 in
+  [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv). The sibling analysis at [CIRCULAR_KING_WEN.md](CIRCULAR_KING_WEN.md)
+  §"Status decision" already carried the correct filter-versus-prune form and was left as it stands.)*
+- **PARITY_ALTERNATION.md line 113.** ; this site named Cook alone until 2026-10-01
+- **PASS1_TRAJECTORY_DETERMINISM.md line 3.** ⚠ **[CORRECTED 2026-09-01 — this read "to within **0.2%** at every matched
+  node count from 10¹⁰ through 10¹³", which the report's own comparison table refutes: the seven ratios are 1.331,
+  1.027, 0.999, 1.008, 0.994, 0.996, 0.998, i.e. deviations of 33.1%, 2.7%, 0.1%, 0.8%, 0.6%, 0.4% and 0.2%. Only two
+  of the seven rows are within 0.2% and the first misses it by 165×. The body already stated the table-supported
+  envelope twice ("From 10¹¹ onward, the two runs agree to under 1%"; "expect <1% agreement"), so the headline
+  contradicted its own report. The raw logs cannot settle it any finer: the fresh run's log is recorded below as never
+  archived. Not a re-measurement — the claim is shrunk to the evidence that exists.]**
+- **PASS1_TRAJECTORY_DETERMINISM.md lines 16-29.** **Status note (added 2026-08-01, stale-status sweep; sharpened after
+  operator correction).** **No 1000T single-branch run was ever completed.** The second row above was labelled "Fresh
+  1000T" with budget "1000T (in flight)" and "3,666 lines and growing" from 2026-04-24 until today — a snapshot frozen
+  mid-run, left in the present tense, in a doc cited under "Stable paper-citable findings". 1000T was the *requested
+  budget*; the run was **stopped at ~154T on 2026-04-27** after a structural finding — the budget was enforced
+  globally rather than per task, so all 64 workers stayed on their initially-claimed sub-subtasks and none was ever
+  exhausted ([HISTORY.md](HISTORY.md), §"April 27, 2026 evening"). Naming a run after a budget it never reached is the
+  same defect as leaving it "in flight": both describe an intention as an accomplishment. **The determinism result is
+  unaffected**: every comparison below is at a matched node budget of 10¹⁰–10¹³, all of which the ~154T run passed
+  with room to spare, so no row in the comparison table depended on the run continuing. What was wrong was the
+  description of the run, not any measurement taken from it.
+- **PASS1_TRAJECTORY_DETERMINISM.md line 45.** ⚠ *(Corrected 2026-09-25, Q-763: this said the node-matching rule could
+  not be re-derived either; the correction was owed since that CORRECTIONS.md entry.)*
+- **PASS1_TRAJECTORY_DETERMINISM.md line 47.** ⚠ *(Corrected 2026-09-25, Q-763: this read "indistinguishable from 10¹⁰"
+  and stated the agreement without the sampling caveat.)*
+- **PASS1_TRAJECTORY_DETERMINISM.md line 55.** ⚠ *(Qualified 2026-09-25, Q-763: this said the deviations were "not
+  differences in actual work performed".)*
+- **PASS1_TRAJECTORY_DETERMINISM.md line 65.** , itemised here for the first time,
+- **PASS1_TRAJECTORY_DETERMINISM.md line 65.** ⚠ **[CORRECTED 2026-09-01 — this list was previously introduced with a
+  word asserting it was exhaustive. It was not: the eight items above map to six of the eight commits in the range,
+  and the two named last were missing. Verified by `git log cca1a40..3eb00c2 -- solve.c`. The list's conclusion is
+  unaffected — both additions are bookkeeping — but the claim of completeness was false, and a reader checking the
+  range would have found more commits than the sentence admitted.]**
+- **PASS1_TRAJECTORY_DETERMINISM.md line 67.** ⚠ **[CORRECTED 2026-09-01 — this sentence previously presented the
+  unchanged selftest sha as positive proof of the DFS-neutrality claimed just above. It cannot be: the relation runs
+  the wrong way, and the test does not cover the path being compared. Not a re-measurement — the sha is unchanged, as
+  stated; what is withdrawn is its status as evidence.]**
+- **PASS1_TRAJECTORY_DETERMINISM.md line 81.** ⚠ **[CORRECTED 2026-09-01 — this item previously declared projection
+  beyond the 10T budget to be trustworthy, and offered one fitted exponent — attributed to the run's closing phase,
+  quoted over a node range just under 10¹⁰ — as a sound basis for projecting into a 1000T regime. Re-derived from the
+  shipped log (`runs/20260422_passA_10T_d64_laggard/22_0_30_1_20_0/run.log.gz`, 1,094 progress lines), every link
+  fails: **(a)** the node range the exponent was quoted over holds **exactly one sample** — the log's first line, at
+  9.1B nodes; the next sample is already at 18.5B, so no slope is computable over that range at all; **(b)** the ≈0.97
+  figure is not a closing-phase slope but the average over the **whole 3.04-decade run**; **(c)** the exponent is not
+  stable across the run (measured spread below); **(d)** **nothing beyond 10¹³ nodes was ever observed**, so no
+  out-of-sample residual exists; **(e)** the fresh run's log was never archived (§Reproducibility), so none can be
+  computed now; and **(f)** no 1000T single-branch run exists (§Status note above). Not a re-measurement — the
+  trajectory data and the determinism result are unchanged and unaffected; what is withdrawn is only the projection
+  built on top of them.]**
+- **PASS1_TRAJECTORY_DETERMINISM.md line 103.** ⚠ **[CORRECTED 2026-09-01 — this section previously offered a fenced
+  shell block that contained only comments and no runnable statement, and whose one concrete pointer named a
+  subcommand of a script in the private staging repository. Three defects, all verified: a private script cannot make
+  a public number reproducible, per the project's standing rule; the fence was not executable; and the pointer was
+  wrong even about the private tree — the flag it named does not exist on the file it named, and is implemented in a
+  different file entirely. The pointer is removed rather than repaired, since naming a private script was itself the
+  defect. **No public script currently automates this comparison**; the manual procedure above is the honest state of
+  it.]**
+
+**What stays on the pages.** Dates that are facts stay: when the circular-reading question was queued, the SAT result,
+the wrap-mass replicates and the status decision on CIRCULAR_KING_WEN.md; the date of the theorem on
+PARITY_ALTERNATION.md; the dates of the two runs on PASS1_TRAJECTORY_DETERMINISM.md. So do the undated pointers (Codex
+finding ids, Q-763, TR-7) and the attribution lines that invite corrections.
+
+**Sibling search.** This entry repairs no defect. On the parent tree, `git grep -n -E
+'(Corrected|CORRECTED|corrected|Conditioned|Scoped|Qualified|added|until) 20[0-9]{2}-[01][0-9]-[0-3][0-9]|made this
+correction on'` over the three pages returns nineteen lines, each one a line listed above
+(PASS1_TRAJECTORY_DETERMINISM.md line 65 holds two of the notes); on this tree it returns none. One line citation
+points into a moved part of these pages: a comment in scripts/exec_lane.sh names CIRCULAR_KING_WEN.md:57, the `python3
+-c` rotation one-liner, which is now line 54; the comment now says 54. No other citation moves (citation gate, all
+files and all targets).
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` loses the fifteen rows of the removed notes
+(ten `marker` rows and five `ledger-link` rows) and gains one: the `ledger-link` row of
+PASS1_TRAJECTORY_DETERMINISM.md line 45, whose link to CORRECTIONS.md stays on the page, now stands at line 41 with a
+new key, because the line lost its note. `scripts/correction_marker_inventory.sh` loses the ten REVIEWED keys of the
+removed markers (one on CIRCULAR_KING_WEN.md, two on PARITY_ALTERNATION.md, seven on PASS1_TRAJECTORY_DETERMINISM.md);
+no other key changes. The inventory stays COMPLETE, with no unreviewed row and no stale key.
+
+**Tests.** `TestQ1326B1NotesMoved` requires that no note of this kind is left on the three pages (a dated-label
+pattern and twenty-three phrases), that each note stands in this entry word for word, and that the kept statements
+stand on the pages; it pins this entry and its HISTORY.md section, and it applies neighbour mutants in memory. It
+fails on the parent tree.
+
+No figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). Developed
+with AI assistance (Claude, Anthropic).

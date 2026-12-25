@@ -108205,6 +108205,270 @@ class TestQ1395AnchorHoldsOnlyCountedUses(unittest.TestCase):
 # end class TestQ1395AnchorHoldsOnlyCountedUses
 
 
+
+# Neighbour mutants for TestQ1326B1NotesMoved, listed before the class.
+# Each is applied in memory to the text of the tree and must be reported by _problems; the controls must not be.
+#   N01-N20  each moved note put back: its text appended to the end of its own page
+#   N21      a dated note of a kind the batch did not meet ("*(Clarified <date>: ...)*") appended to each page
+#   N22      a moved note written onto a different one of the three pages
+#   L01-L20  in the ledger entry, the last character of each note's bullet replaced by "#"
+#   L21      a second copy of the entry's heading appended to the ledger
+#   L22      the entry's date written as the literal token <DATE>
+#   H01      one word of the HISTORY.md section changed
+#   K01-K..  each kept statement removed from its page, one at a time
+# Controls (none reported): C01 a later "## " section appended to the ledger and to HISTORY.md; C02 a dated fact
+# ("measured on <date>") appended to each page; C03 a word appended to the last line of CIRCULAR_KING_WEN.md.
+
+
+class TestQ1326B1NotesMoved(unittest.TestCase):
+    """Q-1326, first batch (CX below): the dated notes on CIRCULAR_KING_WEN.md, PARITY_ALTERNATION.md and
+    PASS1_TRAJECTORY_DETERMINISM.md are off the pages and stand word for word in one CORRECTIONS.md entry.
+    Every file is read as bytes and decoded as UTF-8 with no newline conversion. The entry id and the date (CX,
+    DATE) are written as fixed tokens before hashing, so a renumbering at push time needs only the constants
+    changed.
+    What is asserted:
+    (1) GONE: no line of the three pages carries a dated correction-kind label (the pattern LABEL), and none
+        holds any phrase of ABSENT;
+    (2) LEDGER: each note of NOTES, with its whitespace collapsed, occurs exactly once in the entry, with its
+        whitespace collapsed (the entry wraps the notes, so line breaks inside a note are not compared);
+    (3) KEPT: each statement of KEPT occurs exactly once on its page;
+    (4) SECTIONS: the entry heading and the HISTORY.md heading each occur once at the start of a line, and the
+        text from each up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any other page; any text of the three pages
+    outside KEPT, ABSENT and LABEL.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37N-E", "2026-12-25"   # filled at push time, here and nowhere else in this class
+    CKW = "documentation/CIRCULAR_KING_WEN.md"
+    PAR = "documentation/PARITY_ALTERNATION.md"
+    P1 = "documentation/PASS1_TRAJECTORY_DETERMINISM.md"
+    PAGES = (CKW, PAR, P1)
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    LABEL = re.compile(r"(?:Corrected|CORRECTED|corrected|Conditioned|Scoped|scoped|Qualified|qualified|added|"
+                       r"Clarified|clarified|Reworded|reworded|Revised|revised|Updated|updated|Withdrawn|withdrawn|"
+                       r"Retracted|retracted|noted|until) 20\d\d-[01]\d-[0-3]\d|made this correction on")
+    ABSENT = (   # (page, phrase that occurs nowhere on it)
+        (CKW, "corrected 2026-10-17"), (CKW, "16 odd of 64"), (CKW, "which made this correction"),
+        (CKW, "Conditioned 2026-09-02"), (CKW, "Corrected 2026-09-02"),
+        (PAR, "added 2026-09-02"), (PAR, "conditional-forcing correction"), (PAR, "added 2026-08-16"),
+        (PAR, "Scoped 2026-10-17"), (PAR, "Corrected 2026-09-02"), (PAR, "this site named Cook alone"),
+        (PAR, "smuggled the KW-derived constraints"),
+        (P1, "CORRECTED 2026-09-01"), (P1, "added 2026-08-01"), (P1, "left in the present tense"),
+        (P1, "Naming a run after a budget"), (P1, "What was wrong was the description"),
+        (P1, "Corrected 2026-09-25"), (P1, "Qualified 2026-09-25"), (P1, "itemised here for the first time"),
+        (P1, "Fresh 1000T"), (P1, "3,666 lines and growing"), (P1, "Three defects, all verified"),
+    )
+    NOTES = (
+        ('documentation/CIRCULAR_KING_WEN.md', '— corrected 2026-10-17, CX-35T-J, from "16 odd of 64"'),
+        ('documentation/CIRCULAR_KING_WEN.md', ', which made this correction on 2026-07-20'),
+        ('documentation/CIRCULAR_KING_WEN.md', '*(Conditioned 2026-09-02, Codex V2-F32 #2, prose batch P45: this bullet asserted the forcing in the\n  unconditioned short form. The retired wording is registered in\n  [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*'),
+        ('documentation/CIRCULAR_KING_WEN.md', '*(Corrected 2026-09-02, Codex V2-F32 #1, prose batch P36: this paragraph asserted the rotation\ninvariance without the C3 exclusion. The identical sentence at\n[TR-7](../reports/TR7_CIRCULAR_READING.md) §6 was corrected in the same pass; the phrasing is\nregistered in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv).)*'),
+        ('documentation/PARITY_ALTERNATION.md', '⚠ **Scope of "forced" (added 2026-09-02, Codex V2-F08 #1, prose batch P37):**\nC5 is itself a regularity **read off King Wen** — [reports/METHODS.md](../reports/METHODS.md) grades it\n"Extracted from KW (confirmatory, not predictive)" — so "forced" here is relative to KW-derived\nconstraints, **not** to an unconstrained arranger. This is the same conditional-forcing correction\n[TR-7](../reports/TR7_CIRCULAR_READING.md) §3 made on 2026-07-20 (revision v2.1, adversarial-review\nF-14a); the prior phrasing smuggled the KW-derived constraints in as premise.'),
+        ('documentation/PARITY_ALTERNATION.md', '(added 2026-08-16)'),
+        ('documentation/PARITY_ALTERNATION.md', '*(Scoped 2026-10-17, CX-35T-L: this said the figure is "the same non-exempt slot count and the same two\nviolating slots that `reports/evidence/r11/r11_calibration.py` asserts as its KW gate"; that gate asserts\ntotals only — not which two slots violate, which are [21, 22], nor an independent count of the 18\nnon-exempt slots, which `solve.r11_axes` fixes as a constant.)*'),
+        ('documentation/PARITY_ALTERNATION.md', "*(Corrected 2026-09-02, Codex V2-F42 #2 and #3, prose batch P42: the promise above read as\ncovering every figure on the page, and the lemma cited in the well-definedness clause was the\nwrong one — well-definedness is this document's Lemma 1; Lemma 3 is the transition-parity\nresult. The retired phrasings are registered in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv)\nas RP-dc836305, RP-1734cf96 and RP-2857f455. Both defects were live a second time in\n[VERIFY.md](VERIFY.md)'s row for this command — the promise there is worded differently and no\nneedle on this page's wording would have reached it — and both are fixed in the same pass.)*"),
+        ('documentation/PARITY_ALTERNATION.md', '*(Corrected 2026-09-02, Codex V2-F42 #1, prose batch P42: this item\n   stated the sha change as certain for an unwritten prune; the retired phrasing is registered as\n   RP-8717d434 in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv). The sibling analysis at\n   [CIRCULAR_KING_WEN.md](CIRCULAR_KING_WEN.md) §"Status decision" already carried the correct\n   filter-versus-prune form and was left as it stands.)*'),
+        ('documentation/PARITY_ALTERNATION.md', '; this site named Cook alone until 2026-10-01'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '⚠ **[CORRECTED 2026-09-01 — this read "to within **0.2%** at every matched node count from 10¹⁰ through 10¹³", which the report\'s own comparison table refutes: the seven ratios are 1.331, 1.027, 0.999, 1.008, 0.994, 0.996, 0.998, i.e. deviations of 33.1%, 2.7%, 0.1%, 0.8%, 0.6%, 0.4% and 0.2%. Only two of the seven rows are within 0.2% and the first misses it by 165×. The body already stated the table-supported envelope twice ("From 10¹¹ onward, the two runs agree to under 1%"; "expect <1% agreement"), so the headline contradicted its own report. The raw logs cannot settle it any finer: the fresh run\'s log is recorded below as never archived. Not a re-measurement — the claim is shrunk to the evidence that exists.]**'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '**Status note (added 2026-08-01, stale-status sweep; sharpened after operator correction).**\n**No 1000T single-branch run was ever completed.** The second row above was labelled "Fresh 1000T"\nwith budget "1000T (in flight)" and "3,666 lines and growing" from 2026-04-24 until today — a\nsnapshot frozen mid-run, left in the present tense, in a doc cited under "Stable paper-citable\nfindings". 1000T was the *requested budget*; the run was **stopped at ~154T on 2026-04-27** after a\nstructural finding — the budget was enforced globally rather than per task, so all 64 workers stayed\non their initially-claimed sub-subtasks and none was ever exhausted\n([HISTORY.md](HISTORY.md), §"April 27, 2026 evening"). Naming a run after a budget it never reached\nis the same defect as leaving it "in flight": both describe an intention as an accomplishment.\n\n**The determinism result is unaffected**: every comparison below is at a matched node budget of\n10¹⁰–10¹³, all of which the ~154T run passed with room to spare, so no row in the comparison table\ndepended on the run continuing. What was wrong was the description of the run, not any measurement\ntaken from it.'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '⚠ *(Corrected 2026-09-25, Q-763: this said the node-matching rule could not be re-derived either; the correction was owed since that CORRECTIONS.md entry.)*'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '⚠ *(Corrected 2026-09-25, Q-763: this read "indistinguishable from 10¹⁰" and stated the agreement without the sampling caveat.)*'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '⚠ *(Qualified 2026-09-25, Q-763: this said the deviations were "not differences in actual work performed".)*'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', ', itemised here for the first time,'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', "⚠ **[CORRECTED 2026-09-01 — this list was previously introduced with a word asserting it was exhaustive. It was not: the eight items above map to six of the eight commits in the range, and the two named last were missing. Verified by `git log cca1a40..3eb00c2 -- solve.c`. The list's conclusion is unaffected — both additions are bookkeeping — but the claim of completeness was false, and a reader checking the range would have found more commits than the sentence admitted.]**"),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '⚠ **[CORRECTED 2026-09-01 — this sentence previously presented the unchanged selftest sha as positive proof of the DFS-neutrality claimed just above. It cannot be: the relation runs the wrong way, and the test does not cover the path being compared. Not a re-measurement — the sha is unchanged, as stated; what is withdrawn is its status as evidence.]**'),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', "⚠ **[CORRECTED 2026-09-01 — this item previously declared projection beyond the 10T budget to be trustworthy, and offered one fitted exponent — attributed to the run's closing phase, quoted over a node range just under 10¹⁰ — as a sound basis for projecting into a 1000T regime. Re-derived from the shipped log (`runs/20260422_passA_10T_d64_laggard/22_0_30_1_20_0/run.log.gz`, 1,094 progress lines), every link fails: **(a)** the node range the exponent was quoted over holds **exactly one sample** — the log's first line, at 9.1B nodes; the next sample is already at 18.5B, so no slope is computable over that range at all; **(b)** the ≈0.97 figure is not a closing-phase slope but the average over the **whole 3.04-decade run**; **(c)** the exponent is not stable across the run (measured spread below); **(d)** **nothing beyond 10¹³ nodes was ever observed**, so no out-of-sample residual exists; **(e)** the fresh run's log was never archived (§Reproducibility), so none can be computed now; and **(f)** no 1000T single-branch run exists (§Status note above). Not a re-measurement — the trajectory data and the determinism result are unchanged and unaffected; what is withdrawn is only the projection built on top of them.]**"),
+        ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', "⚠ **[CORRECTED 2026-09-01 — this section previously offered a fenced shell block that contained only comments and no runnable statement, and whose one concrete pointer named a subcommand of a script in the private staging repository. Three defects, all verified: a private script cannot make a public number reproducible, per the project's standing rule; the fence was not executable; and the pointer was wrong even about the private tree — the flag it named does not exist on the file it named, and is implemented in a different file entirely. The pointer is removed rather than repaired, since naming a private script was itself the defect. **No public script currently automates this comparison**; the manual procedure above is the honest state of it.]**"),
+    )
+    KEPT = (   # (page, statement that occurs once on it)
+        (CKW, "the odd wrap makes\n  it 16 of 64) — **forced given C4 + C5**"),
+        (CKW, "[TR-7](../reports/TR7_CIRCULAR_READING.md) §3).\n\n## What changes under closure"),
+        (CKW, "symmetry group.\n\n*Attribution:"),
+        (PAR, "alternation count is 15). ⚠ **Scope of \"forced\":**\nC5 is itself a regularity **read off King Wen**"),
+        (PAR, "constraints, **not** to an unconstrained arranger ([TR-7](../reports/TR7_CIRCULAR_READING.md) §3).\n"
+              "The theorem generalizes"),
+        (PAR, "`python3 verify.py --check-parity-alternation`.\nIt re-derives"),
+        (PAR, "→ `16`.\n\n## Statement and proof"),
+        (PAR, "   is affected by the theorem itself.\n4. **Structure insight.**"),
+        (PAR, "(Schulz-primary, Cook-elaborated, as CITATIONS.md records), and"),
+        (P1, "**Status note.**\n**No 1000T single-branch run was ever completed.** 1000T was the *requested budget* "
+             "of the second\nrow above; the run was **stopped at ~154T on 2026-04-27** after a\n"),
+        (P1, "([HISTORY.md](HISTORY.md), §\"April 27, 2026 evening\").\n\n**The determinism result is unaffected**"),
+        (P1, "depended on the run continuing.\n\nThe sol counter"),
+        (P1, "after a startup transient (33.1% at 10¹⁰, 2.7% at 3×10¹⁰). The solver is effectively deterministic"),
+        (P1, "re-derives the column prints them).\n\nFrom 10¹¹ onward"),
+        (P1, "(the startup transient).\n\n## Why determinism holds"),
+        (P1, "genuinely different per-subtree work.\n\n## What changes break the match"),
+        (P1, "subcommand — and per-task stats plus a per-task depth histogram"),
+        (P1, "(`d8ca0533`). **None of these is expected to change enumeration order**"),
+        (P1, "**cannot confirm it**. Sha `403f7202"),
+        (P1, "and is not a basis for projecting outside it.**\n\n   What the log does support"),
+        (P1, "the one stated at the top of this document.\n\n**No public script currently automates this comparison**; "
+             "the manual procedure above is the honest state of it.\n\n## Working / process documentation"),
+    )
+    SECTIONS = (   # (file, heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — the dated notes on CIRCULAR_KING_WEN.md, PARITY_ALTERNATION.md and PASS1_TRAJECTORY_DETERMINISM.md are taken off the pages and kept here (documentation/CIRCULAR_KING_WEN.md; documentation/PARITY_ALTERNATION.md; documentation/PASS1_TRAJECTORY_DETERMINISM.md; scripts/exec_lane.sh; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)", "f43cc1fc767de81eab4a54f6d1023f2754bea62b5da10c0fd7c44a2b5f553b6d"),
+        (HIST, "## %DATE% — the dated notes on three pages are taken off the pages and kept in the ledger", "3eece6bb81d4e28867189bb6c743e95e6571b127764112033c6bd331ac48a53f"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>")):
+            return ""
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _norm(self, s):
+        return " ".join(s.split())
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _section(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        head = self._fill(head)
+        t = tree[rel]
+        if ("\n" + t).count("\n" + head) != 1:
+            return None
+        i = ("\n" + t).index("\n" + head)
+        j = t.find("\n## ", i)
+        return t[i:] if j < 0 else t[i:j]
+
+    def _problems(self, tree):
+        P = []
+        for rel in self.PAGES:
+            for n, line in enumerate(tree[rel].split("\n"), 1):
+                m = self.LABEL.search(line)
+                if m:
+                    P.append("LABEL %r on %s line %d" % (m.group(0), rel, n))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, s in self.KEPT:
+            k = tree[rel].count(s)
+            if k != 1:
+                P.append("KEPT statement occurs %d time(s) in %s: %r" % (k, rel, s[:60]))
+        entry = self._section(tree, 0)
+        if entry is None:
+            P.append("SECTION ledger heading does not occur exactly once")
+        else:
+            ne = self._norm(entry)
+            for rel, note in self.NOTES:
+                k = ne.count(self._norm(note))
+                if k != 1:
+                    P.append("LEDGER note from %s occurs %d time(s) in the entry: %r" % (rel, k, note[:60]))
+        for k, (rel, head, want) in enumerate(self.SECTIONS):
+            sec = self._section(tree, k)
+            if sec is None:
+                P.append("SECTION heading does not occur exactly once in %s" % rel)
+            elif self._sha(sec) != want:
+                P.append("SECTION text differs from the pin in %s" % rel)
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def _mutants(self, tree):
+        M = []
+        for k, (rel, note) in enumerate(self.NOTES):
+            def put_back(t, rel=rel, note=note):
+                t[rel] = t[rel] + "\n" + note + "\n"
+            M.append(("N%02d" % (k + 1), put_back))
+
+        def clarified(t):
+            for rel in self.PAGES:
+                t[rel] = t[rel] + "\n*(Clarified 2026-12-24: this said something else.)*\n"
+        M.append(("N21", clarified))
+
+        def wrong_page(t):
+            rel, note = self.NOTES[0]
+            other = self.PAR if rel != self.PAR else self.CKW
+            t[other] = t[other] + "\n" + note + "\n"
+        M.append(("N22", wrong_page))
+        for k, (rel, note) in enumerate(self.NOTES):
+            def one_word(t, k=k):
+                r, i = self._sec_start(t, 0)
+                a = t[r].find("**The notes, as they stood.**", i)
+                self.assertGreaterEqual(a, 0, "mutant precondition: the list of notes is not in the entry")
+                for _ in range(k + 1):
+                    a = t[r].find("\n- **", a + 1)
+                    self.assertGreaterEqual(a, 0, "mutant precondition: bullet %d not found" % (k + 1))
+                ends = [e for e in (t[r].find("\n- **", a + 1), t[r].find("\n\n", a + 1)) if e >= 0]
+                e = min(ends)
+                self.assertNotEqual(t[r][e - 1], "#", "mutant precondition: the bullet already ends in #")
+                t[r] = t[r][:e - 1] + "#" + t[r][e:]
+            M.append(("L%02d" % (k + 1), one_word))
+
+        def dup_head(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + "\n"
+        M.append(("L21", dup_head))
+
+        def date_token(t):
+            r, i = self._sec_start(t, 0)
+            self._rep(t, r, "**" + self.DATE + ".**", "**<DATE>.**", i)
+        M.append(("L22", date_token))
+
+        def hist_word(t):
+            r, i = self._sec_start(t, 1)
+            self._rep(t, r, "word for word", "word by word", i)
+        M.append(("H01", hist_word))
+        for k, (rel, s) in enumerate(self.KEPT):
+            def drop(t, rel=rel, s=s):
+                self._rep(t, rel, s, "")
+            M.append(("K%02d" % (k + 1), drop))
+        return M
+
+    def _controls(self):
+        def later_sections(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n## CX-99Z-Z — a later entry\n\nText.\n"
+            t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\n- Text.\n"
+
+        def dated_fact(t):
+            for rel in self.PAGES:
+                t[rel] = t[rel] + "\nThis was measured on 2026-12-24.\n"
+
+        def last_word(t):
+            t[self.CKW] = t[self.CKW].rstrip("\n") + " word\n"
+        return [("C01", later_sections), ("C02", dated_fact), ("C03", last_word)]
+
+    def test_clean_tree(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_neighbour_mutants_and_controls(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [], "precondition: the clean tree must report nothing")
+        for name, fn in self._mutants(base):
+            t = dict(base)
+            fn(t)
+            self.assertTrue(self._problems(t), "mutant %s was not reported" % name)
+        for name, fn in self._controls():
+            t = dict(base)
+            fn(t)
+            self.assertEqual(self._problems(t), [], "control %s was reported" % name)
+        print("MUTANTS_REPORTED=%d CONTROLS_CLEAN=3" % len(self._mutants(base)))
+# end class TestQ1326B1NotesMoved
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

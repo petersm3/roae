@@ -401,8 +401,6 @@ REVIEWED = {
         ('1', 'reviewed:table-already-carries-the-corrected-floors'),
     ('documentation/CANONICAL_HASHES.md', 'd46663749df0'):  # re-keyed 2026-11-14, cloud sweep B5/B6 (was f601f33c6903; VM size/disk-tier/cost words reworded; verdict re-read, stands)
         ('2', 'reviewed:the-bullet-above-defers-to-it-for-what-the-floor-is'),
-    ('documentation/CIRCULAR_KING_WEN.md', '24de4f00e658'):
-        ('1', 'reviewed:paragraph-above-already-says-C3-alone-breaks-rotation'),
     ('documentation/CITATIONS.md', '081a7f35084a'):
         ('1', 'reviewed:caveat-already-says-budgeted-enumeration'),
     ('documentation/CITATIONS.md', '21630a1867e8'):
@@ -639,10 +637,6 @@ REVIEWED = {
     # added its dated note; re-read: each of the three dated notes sits beside a sentence that already reads correctly.
     ('documentation/MCKENNA.md', 'f34b428c0194'):
         ('1', 'reviewed:sentence-already-reads-correctly'),
-    ('documentation/PARITY_ALTERNATION.md', '367c803f71d8'):
-        ('1', 'reviewed:text-above-already-names-the-two-outside-figures'),
-    ('documentation/PARITY_ALTERNATION.md', 'a9970f00d5eb'):
-        ('1', 'reviewed:item-already-says-the-question-is-open'),
     ('documentation/PARTITION_INVARIANCE.md', '303730ca7ac0'):
         ('1', 'reviewed:consequence-already-reads-identical-record-sets'),
     ('documentation/PARTITION_STABILITY_BOUNDARIES.md', '8994f6c50536'):
@@ -650,20 +644,6 @@ REVIEWED = {
     # re-keyed 2026-11-19, CX-37G-L (was 8af9abd8ef6a; N2 sibling reworded ("monotone non-decreasing with scale" -> three budgets) with a dated note; verdict re-read, stands).
     ('documentation/PARTITION_STABILITY_BOUNDARIES.md', 'c493913c2067'):
         ('1', 'reviewed:paragraph-already-reads-monotone-and-stable'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '36ee2235a004'):
-        ('1', 'reviewed:list-already-itemises-both-missing-commits'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '80a096bb8146'):  # re-keyed 2026-10-30, push group G7 (was 6c11157e7511; line edited; verdict re-read, stands)
-        ('1', 'reviewed:result-already-reads-under-1-percent-from-1e11'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '74eb5fead8b8'):
-        ('1', 'reviewed:sentence-already-says-consistent-with-but-cannot-confirm'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '8f7805de5217'):
-        ('1', 'reviewed:item-already-says-not-a-basis-for-projection'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', '9e7979fcdfc3'):
-        ('1', 'reviewed:paragraph-already-says-the-matching-rule-is-reproducible'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', 'aa0563dffc6f'):
-        ('1', 'reviewed:sentence-already-carries-the-sampling-caveat'),
-    ('documentation/PASS1_TRAJECTORY_DETERMINISM.md', 'e9766e71f678'):
-        ('1', 'reviewed:paragraph-above-already-gives-the-manual-procedure'),
     ('documentation/PERFORMANCE_HISTORY.md', '804eda3086fb'):  # re-keyed 2026-11-14, cloud sweep B6 (was 75cfed7a5f0e; VM size/region/cost words reworded; verdict re-read, stands)
         ('2', 'reviewed:bullet-above-still-carries-the-withdrawn-5.6T-days-derivation'),
     ('documentation/PERFORMANCE_HISTORY.md', '7b2509beaa95'):

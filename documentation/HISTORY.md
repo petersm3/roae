@@ -15584,3 +15584,12 @@ with the project's private records and is not in this repository. Backlog row Q-
   figures, the ledger entry and this section, with neighbour mutants. It fails on the parent tree.
 - No line is added or removed on any page. No canonical sha, record count, verdict or theorem changed. Decided, worded
   and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change.
+
+## 2026-12-25 — the dated notes on three pages are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37N-E, Q-1326 first batch).** The twenty dated notes on CIRCULAR_KING_WEN.md,
+  PARITY_ALTERNATION.md and PASS1_TRAJECTORY_DETERMINISM.md are removed from the pages; CORRECTIONS.md CX-37N-E
+  records each one word for word. Three of them held a live statement, which stays on the page without the note.
+- **Tests.** `TestQ1326B1NotesMoved` requires the notes gone from the pages and present in the ledger entry, pins the
+  entry and this section, and applies neighbour mutants. It fails on the parent tree.
+- No figure, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

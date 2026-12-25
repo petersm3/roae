@@ -4,18 +4,17 @@
 *parity-homogeneous* (both members share popcount parity) — form exactly 16 even-parity and 16 odd-parity
 pairs, and the pair ordering exhibits **exactly 15 parity-class alternations** across its 31 pair boundaries.
 This is forced by C1+C5 rather than chosen; KW satisfies it necessarily (verified: KW's
-alternation count is 15). ⚠ **Scope of "forced" (added 2026-09-02, Codex V2-F08 #1, prose batch P37):**
+alternation count is 15). ⚠ **Scope of "forced":**
 C5 is itself a regularity **read off King Wen** — [reports/METHODS.md](../reports/METHODS.md) grades it
 "Extracted from KW (confirmatory, not predictive)" — so "forced" here is relative to KW-derived
-constraints, **not** to an unconstrained arranger. This is the same conditional-forcing correction
-[TR-7](../reports/TR7_CIRCULAR_READING.md) §3 made on 2026-07-20 (revision v2.1, adversarial-review
-F-14a); the prior phrasing smuggled the KW-derived constraints in as premise. The theorem generalizes the wrap-around-parity theorem ([SPECIFICATION.md](SPECIFICATION.md)), which is
+constraints, **not** to an unconstrained arranger ([TR-7](../reports/TR7_CIRCULAR_READING.md) §3).
+The theorem generalizes the wrap-around-parity theorem ([SPECIFICATION.md](SPECIFICATION.md)), which is
 recovered as its total-parity corollary, and it supplies the "novel structural theorem" that the earlier
 C5-tightening investigation named as one of two routes to a further cheap provable prune (the other being
 the bipartite-matching engineering cost it declined to pay; [HISTORY.md](HISTORY.md)).
 
-**Reproduce the theorem's figures below:** `python3 verify.py --check-parity-alternation`
-(added 2026-08-16). It re-derives the 63 transition distances and their multiset
+**Reproduce the theorem's figures below:** `python3 verify.py --check-parity-alternation`.
+It re-derives the 63 transition distances and their multiset
 `{1:2, 2:20, 3:13, 4:19, 6:9}` from the King Wen table, confirms the 15 odd transitions,
 confirms that a pair's parity class is **well defined** (rather than assuming Lemma 1)
 and that the 32 pairs split **16/16**, measures King Wen's own alternation count, and
@@ -30,17 +29,7 @@ reproducers, named here so that neither is read as covered by `PARITY_ALTERNATIO
 `python3 solve.py --symmetry-completeness` (leg SC-7, ~4 s). Moore's 16/18 King Wen compliance
 in §Novelty status is a literature figure, and it is reproduced in this repository by
 `python3 -c "import solve; print(18 - len(solve.h2_parity_slots(list(solve.binary_hexagrams))))"`
-→ `16`. *(Scoped 2026-10-17, CX-35T-L: this said the figure is "the same non-exempt slot count and the same two
-violating slots that `reports/evidence/r11/r11_calibration.py` asserts as its KW gate"; that gate asserts
-totals only — not which two slots violate, which are [21, 22], nor an independent count of the 18
-non-exempt slots, which `solve.r11_axes` fixes as a constant.)*
-*(Corrected 2026-09-02, Codex V2-F42 #2 and #3, prose batch P42: the promise above read as
-covering every figure on the page, and the lemma cited in the well-definedness clause was the
-wrong one — well-definedness is this document's Lemma 1; Lemma 3 is the transition-parity
-result. The retired phrasings are registered in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv)
-as RP-dc836305, RP-1734cf96 and RP-2857f455. Both defects were live a second time in
-[VERIFY.md](VERIFY.md)'s row for this command — the promise there is worded differently and no
-needle on this page's wording would have reached it — and both are fixed in the same pass.)*
+→ `16`.
 
 ## Statement and proof
 
@@ -91,11 +80,7 @@ the linear sequence's endpoint popcounts differ in parity ⇒ odd wrap distance,
    exists — `solve.c` contains no parity-class-alternation prune in any form — so its sha effect has never
    been tried at any published budget. Adopting the prune in production enumeration is a lineage decision
    (as with the v2 prune bundle), gated and exploration-track first. Nothing in the published canonicals
-   is affected by the theorem itself. *(Corrected 2026-09-02, Codex V2-F42 #1, prose batch P42: this item
-   stated the sha change as certain for an unwritten prune; the retired phrasing is registered as
-   RP-8717d434 in [RETRACTED_PHRASES.tsv](RETRACTED_PHRASES.tsv). The sibling analysis at
-   [CIRCULAR_KING_WEN.md](CIRCULAR_KING_WEN.md) §"Status decision" already carried the correct
-   filter-versus-prune form and was left as it stands.)*
+   is affected by the theorem itself.
 4. **Structure insight.** Combined with the symmetry theorem ([SYMMETRY_SEARCH.md](SYMMETRY_SEARCH.md)), the solution space now has
    two proven skeletons: a 48-element relabeling group and a rigid 15-alternation parity profile. Both are
    properties of the *constraint system*; KW inherits them rather than choosing them.
@@ -110,7 +95,7 @@ welcomed via [CITATIONS.md](CITATIONS.md).
 Two independent, differently-formulated parity rules for the King Wen sequence exist in prior literature and
 deserve credit as cousins of (not sources for) this theorem: **[Schulz (1990)](CITATIONS.md#schulz1990-motifs)** states a gender/position
 parity rule (his motif 2) over the 36 consolidated units, which **[Cook (2006)](CITATIONS.md#cook2006)** elaborates as a gender/position-valence
-parity rule over his 36-class ordering (Schulz-primary, Cook-elaborated, as CITATIONS.md records; this site named Cook alone until 2026-10-01), and **[Moore (2005, *Oracle Papers* No. 1)](CITATIONS.md#moore2005)** states a yin/yang
+parity rule over his 36-class ordering (Schulz-primary, Cook-elaborated, as CITATIONS.md records), and **[Moore (2005, *Oracle Papers* No. 1)](CITATIONS.md#moore2005)** states a yin/yang
 pair-positioning parity rule over the 32 pair positions (King Wen complies 16/18). Both are empirical
 KW-specific observations over different partitions; the theorem above differs in kind — it is a *forced*
 property of the C1–C5 constraint system (every valid ordering has exactly 15 alternations), derived and
