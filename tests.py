@@ -92337,6 +92337,317 @@ class TestBatchQ1341D919LadderRightsPointer(unittest.TestCase):
 # end class TestBatchQ1341D919LadderRightsPointer (Q-1341, CX-37K-N)
 
 
+# Neighbour mutants for TestQ1351WorkingFourSetSites, listed before the class.
+# Each is applied in memory to the text of the pages, the logs, the ledger and HISTORY.md and must be reported by
+# _problems; each must first find the text it changes. The controls must not be reported.
+#   R01-R03  each of the three changed lines put back to its old text, one at a time
+#   W01  SPECIFICATION.md line 163: "8 at d3 10T" written "8 at d2 10T" (the d2 10T log prints 4)
+#   W02  SPECIFICATION.md line 163: the two figures swapped ("4 at d3 10T, 8 at 742M")
+#   W03  SPECIFICATION.md line 165: the 100T dataset dropped ("0 at d3 560T")
+#   W04  SPECIFICATION.md line 165: the commas turned back into arrows
+#   W05  MCKENNA.md line 129: the fall ended at 560T again ("8 → 0 across d3 10T → 560T")
+#   W06  MCKENNA.md line 129: "8 → 0" written "8 → 4 → 0"
+#   K01  SPECIFICATION.md line 165: the kept words "monotone non-decreasing: " taken out
+#   K02  SPECIFICATION.md line 165: the 742M caveat's opening words changed
+#   A01  "8 at 11.2T" appended at the end of SPECIFICATION.md, outside the pinned lines
+#   A02  "across 11.2T" appended at the end of MCKENNA.md
+#   S01  a blank line put at the top of SPECIFICATION.md (every line moves down by one)
+#   G01  the d3 10T log: "total working 4-subsets: 8" written 7
+#   G02  the d3 100T log: "total working 4-subsets: 0" written 1
+#   G03  the 742M log: the section [8] heading's "<=4" written "<=1"
+#   G04  the d3 560T log: the fifth greedy step taken out (four steps, and the last leaves one record)
+#   G05  the d3 10T log: the record count written as the 11.2T file's (759608573)
+#   G06  the d3 10T log: a second "total working 4-subsets" line appended (two totals)
+#   G07  the 742M log: the build date written as Apr 20 2026 (later than the d3 10T log's)
+#   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
+#   L03  a second copy of the entry's heading put at byte zero of the ledger
+#   H01  one word of the HISTORY.md section changed
+#   T01  the date of the entry written as the literal token <DATE>
+# Controls (none reported): C01 a word appended to SPECIFICATION.md line 100 (no line moves); C02 a later "## "
+# section appended to the ledger and to HISTORY.md; C03 a later line appended to MCKENNA.md; C04 a later line
+# appended to the d3 10T log.
+
+
+class TestQ1351WorkingFourSetSites(unittest.TestCase):
+    """Q-1351 (CX below): exact pins for that change, and the log figures it rests on. Every file is read as bytes and
+    decoded as UTF-8 with no newline conversion; the three .gz logs are decompressed in memory. Before hashing, the
+    entry id, the date and the backlog row (CX, DATE, ROW) are written as fixed tokens, so renumbering those three
+    constants, and the same strings in the ledger and HISTORY.md, needs no re-pin. A pinned text that already holds
+    one of the three tokens in its literal form matches no pin.
+    What is asserted:
+    (1) PLACES: the sha256 of each changed line, alone: SPECIFICATION.md lines 163 and 165, MCKENNA.md line 129;
+    (2) ABSENT: each old wording occurs zero times anywhere in its page;
+    (3) LOGS: for each of the five tracked analyze logs, read from the log itself: one `records:` line with the pinned
+        count; one section [8] heading with the pinned survivor convention ("<=1", or "<=4" in the 742M log); one
+        `total working 4-subsets:` line with the pinned count; and in section [6] the pinned number of greedy steps,
+        the last of which prints `0 remain`; and BUILDS: the one "Build:" line of the 742M and d3 10T logs;
+    (4) FRAGMENTS: the page figures are built from the LOGS table, not typed twice: each fragment, formatted with the
+        table's counts, occurs once in its page and on its pinned line. One of them is the wording this change KEPT
+        on SPECIFICATION.md line 165 ("monotone non-decreasing: 4 → 5 → 5 across 10T → 100T → 560T"), built from
+        the greedy step counts, which must also not fall along d3 10T, d3 100T, d3 560T, and must agree between the
+        two 10T logs;
+    (5) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\\n## " (or the end of the file) has the pinned sha256: the ledger entry and the
+        HISTORY.md section.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first find
+    the text it changes) and the controls (none may be reported).
+    NOT asserted: that any log is of the dataset its folder names; anything about an 11.2T dataset (no analyze log of
+    one is tracked); any rule about scale (three budgets are three measurements, CX-37G-L); the other lines the entry
+    names as read and kept; any other line of the two pages, apart from the ABSENT phrases. A later change inside a
+    pinned line or a pinned section needs the class changed, and so does a line added or removed above a pinned line.
+    Red: the parent tree fails the clean-tree check, the mutant test's clean-baseline precondition and the control
+    test. The LOGS figures alone already hold on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2, on the form of
+    TestBatchQ1341D919LadderRightsPointer."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE, ROW = "CX-37N-D", "2026-12-24", "Q-1351"
+    SPEC = "documentation/SPECIFICATION.md"
+    MCK = "documentation/MCKENNA.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, line, sha256 of that line)
+        (SPEC, 163, "ac589b39b8ad52c73d8239273bc4dad2f5a6cfa999588d532ebf7dce37f27c75"),
+        (SPEC, 165, "f6f4bb3492a96c6badef936c52c3366f331beb595dd47b4d7521ded735e8308d"),
+        (MCK, 129, "c47fc212f0c87271df080d712b1deb6ce38d0e48c9fda1074a14b54abc0c2992"),
+    )
+    ABSENT = (
+        (SPEC, "8 at 11.2T"),
+        (SPEC, "11.2T → 742M"),
+        (SPEC, "8 → 4 → 0"),
+        (MCK, "across 11.2T"),
+        (MCK, "11.2T → 560T"),
+    )
+    LOGS = (   # (dataset, tracked log, records, section [8] survivor convention, working 4-subsets, greedy steps)
+        ("d2 10T", "runs/20260418_10T_d2_fresh/analyze_output.log.gz", 286357503, 1, 4, 4),
+        ("d3 10T", "runs/20260418_10T_d3_fresh/analyze_output.log.gz", 706422987, 1, 8, 4),
+        ("742M", "enumeration/analyze_c_742M.txt", 742043303, 4, 4, 4),
+        ("d3 100T", "runs/20260419_100T_d3_d128westus3/analyze_output.log.gz", 3432399297, 1, 0, 5),
+        ("d3 560T", "runs/20260608_560T_9a968fa2/analyze_v3_560T.log", 10525271997, 1, 0, 5),
+    )
+    BUILDS = (   # (dataset, the start of the log's one "Build:" line): which analysis is the older one
+        ("742M", "Build: Apr 15 2026 "),
+        ("d3 10T", "Build: Apr 19 2026 "),
+    )
+    FRAGMENTS = (   # (file, line, format string, (dataset, column) per %d; column 4 = working 4-subsets, 5 = greedy steps)
+        (SPEC, 163, "Working-4-set count = %d (vs %d at d3 10T, %d at 742M) *(742M caveat:",
+         (("d3 560T", 4), ("d3 10T", 4), ("742M", 4))),
+        (SPEC, 165, "the working-4-set count (%d at d3 10T, %d at 742M, %d at d3 100T and d3 560T) *(742M caveat:",
+         (("d3 10T", 4), ("742M", 4), ("d3 100T", 4))),
+        (SPEC, 165, "the greedy-minimum count (monotone non-decreasing: %d → %d → %d across 10T → 100T → 560T; "
+                    "corrected 2026-07-04)",
+         (("d3 10T", 5), ("d3 100T", 5), ("d3 560T", 5))),
+        (MCK, 129, "The working-4-set count is scale-bounded (%d → %d across d3 10T → 100T; it stays at %d at 560T).",
+         (("d3 10T", 4), ("d3 100T", 4), ("d3 560T", 4))),
+    )
+    SECTIONS = (   # (file, start of the heading with %CX% %DATE% for the constants, sha256)
+        (LEDGER, "## %CX% — the working 4-set count is given by dataset on three more lines",
+         "b768cd21c41809e366224d3b7ea36455dd43a4355ab8b25923848c7e55d231f3"),
+        (HIST, "## %DATE% — the working 4-set count is given by dataset on three more lines",
+         "529d5099fb0fd61cb0bb1149b12daa66cc5aa0d7ad8f5bb9f9fb85aaec0821b0"),
+    )
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").replace(self.ROW, "<ROW>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>", "<ROW>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.SPEC, self.MCK, self.LEDGER, self.HIST) + tuple(row[1] for row in self.LOGS):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                raw = fh.read()
+            if rel.endswith(".gz"):
+                raw = gzip.decompress(raw)
+            tree[rel] = raw.decode("utf-8")
+        return tree
+
+    def _log_figures(self, text):
+        """(records, convention, working 4-subsets, greedy steps, survivors after the last step) read from one analyze
+        log; a figure whose line is missing or occurs twice is None."""
+        def one(pattern):
+            found = re.findall(pattern, text, flags=re.M)
+            return int(found[0]) if len(found) == 1 else None
+        records = one(r"^    records:\s+(\d+)$")
+        conv = one(r"^\[8\] All 4-subsets that reduce survivors to <=(\d+) ")
+        working = one(r"^    total working 4-subsets: (\d+)$")
+        steps, last = None, None
+        i = text.find("\n[6] Greedy minimum-boundary search")
+        j = text.find("\n[7] ", i + 1) if i >= 0 else -1
+        if i >= 0 and j > i and text.count("\n[6] Greedy minimum-boundary search") == 1:
+            remain = re.findall(r"^    Step \d+: Boundary \d+ eliminates \d+, (\d+) remain$", text[i:j], flags=re.M)
+            if remain:
+                steps, last = len(remain), int(remain[-1])
+        return records, conv, working, steps, last
+
+    def _problems(self, tree):
+        P = []
+        for rel, line, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if len(lines) < line or self._sha(lines[line - 1]) != want:
+                P.append("PLACE %s line %d differs from the pin" % (rel, line))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(phrase)
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, n, rel))
+        table = {}
+        for name, rel, records, conv, working, greedy in self.LOGS:
+            table[name] = (name, rel, records, conv, working, greedy)
+            got = self._log_figures(tree[rel])
+            if got != (records, conv, working, greedy, 0):
+                P.append("LOG %s (%s) gives %r, not the pinned %r"
+                         % (name, rel, got, (records, conv, working, greedy, 0)))
+        for name, start in self.BUILDS:
+            builds = [l for l in tree[table[name][1]].split("\n") if l.startswith("Build: ")]
+            if len(builds) != 1 or not builds[0].startswith(start):
+                P.append("LOG %s has no single line starting %r" % (name, start))
+        if table["d2 10T"][5] != table["d3 10T"][5]:
+            P.append("LOG the two 10T logs differ in greedy steps, so \"10T\" names no one value")
+        seq = [table[n][5] for n in ("d3 10T", "d3 100T", "d3 560T")]
+        if seq != sorted(seq):
+            P.append("LOG the greedy steps %r fall along d3 10T, d3 100T, d3 560T" % (seq,))
+        for rel, line, fmt, cells in self.FRAGMENTS:
+            frag = fmt % tuple(table[name][col] for name, col in cells)
+            lines = tree[rel].split("\n")
+            if tree[rel].count(frag) != 1 or len(lines) < line or frag not in lines[line - 1]:
+                P.append("FRAGMENT not once in %s, on line %d: %r" % (rel, line, frag))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = tree[rel].find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: section %d not found" % k)
+        return rel, i
+
+    def _log(self, name):
+        return [row[1] for row in self.LOGS if row[0] == name][0]
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_logs_hold_on_their_own(self):
+        """The LOGS rows alone, so that a failure of a pin does not hide what the logs print."""
+        tree = self._tree()
+        for name, rel, records, conv, working, greedy in self.LOGS:
+            self.assertEqual(self._log_figures(tree[rel]), (records, conv, working, greedy, 0), name)
+
+    def _mutants(self):
+        S, K = self.SPEC, self.MCK
+        M = []
+        M.append(("R01", lambda t: self._rep(t, S, "(vs 8 at d3 10T, 4 at 742M)", "(vs 8 at 11.2T, 4 at 742M)")))
+        M.append(("R02", lambda t: self._rep(t, S, "(8 at d3 10T, 4 at 742M, 0 at d3 100T and d3 560T)",
+                                             "(8 → 4 → 0 across 11.2T → 742M → 560T)")))
+        M.append(("R03", lambda t: self._rep(t, K, "(8 → 0 across d3 10T → 100T; it stays at 0 at 560T)",
+                                             "(8 → 0 across 11.2T → 560T)")))
+        M.append(("W01", lambda t: self._rep(t, S, "(vs 8 at d3 10T,", "(vs 8 at d2 10T,")))
+        M.append(("W02", lambda t: self._rep(t, S, "(vs 8 at d3 10T, 4 at 742M)", "(vs 4 at d3 10T, 8 at 742M)")))
+        M.append(("W03", lambda t: self._rep(t, S, "0 at d3 100T and d3 560T)", "0 at d3 560T)")))
+        M.append(("W04", lambda t: self._rep(t, S, "(8 at d3 10T, 4 at 742M, 0 at d3 100T and d3 560T)",
+                                             "(8 at d3 10T → 4 at 742M → 0 at d3 100T and d3 560T)")))
+        M.append(("W05", lambda t: self._rep(t, K, "across d3 10T → 100T; it stays at 0 at 560T)",
+                                             "across d3 10T → 560T)")))
+        M.append(("W06", lambda t: self._rep(t, K, "scale-bounded (8 → 0 across d3", "scale-bounded (8 → 4 → 0 across d3")))
+        M.append(("K01", lambda t: self._rep(t, S, "(monotone non-decreasing: 4 → 5 → 5 across 10T",
+                                             "(4 → 5 → 5 across 10T")))
+        M.append(("K02", lambda t: self._rep(t, S, "0 at d3 100T and d3 560T) *(742M caveat:",
+                                             "0 at d3 100T and d3 560T) *(742M note:")))
+        M.append(("A01", lambda t: t.__setitem__(S, t[S] + "The count was 8 at 11.2T.\n")))
+        M.append(("A02", lambda t: t.__setitem__(K, t[K] + "The count fell across 11.2T.\n")))
+        M.append(("S01", lambda t: t.__setitem__(S, "\n" + t[S])))
+        d3, c100, c560, old = self._log("d3 10T"), self._log("d3 100T"), self._log("d3 560T"), self._log("742M")
+        M.append(("G01", lambda t: self._rep(t, d3, "    total working 4-subsets: 8\n",
+                                             "    total working 4-subsets: 7\n")))
+        M.append(("G02", lambda t: self._rep(t, c100, "    total working 4-subsets: 0\n",
+                                             "    total working 4-subsets: 1\n")))
+        M.append(("G03", lambda t: self._rep(t, old, "[8] All 4-subsets that reduce survivors to <=4 ",
+                                             "[8] All 4-subsets that reduce survivors to <=1 ")))
+        M.append(("G04", lambda t: self._rep(t, c560, "    Step 5: Boundary 1 eliminates 1, 0 remain\n", "")))
+        M.append(("G05", lambda t: self._rep(t, d3, "    records:    706422987\n", "    records:    759608573\n")))
+        M.append(("G06", lambda t: t.__setitem__(d3, t[d3] + "    total working 4-subsets: 8\n")))
+        M.append(("G07", lambda t: self._rep(t, old, "Build: Apr 15 2026 ", "Build: Apr 20 2026 ")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "They are not places CX-37G-L missed.", "They are places CX-37G-L missed.", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + " (copy)\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            t[self.LEDGER] = self._fill(self.SECTIONS[0][1]) + " (copy)\n\n" + t[self.LEDGER]
+        M.append(("L03", l03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "left them standing on purpose", "left them standing by mistake", i)
+        M.append(("H01", h01))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.**" % self.DATE, "**<DATE>.**", i)
+        M.append(("T01", t01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nQ1351_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        lines = t[self.SPEC].split("\n")
+        lines[99] = lines[99] + " later"                                           # C01
+        t[self.SPEC] = "\n".join(lines)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.MCK] = t[self.MCK] + "A later line.\n"                              # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+        t = dict(base)
+        d3 = self._log("d3 10T")
+        t[d3] = t[d3] + "[99] a later section\n"                                   # C04
+        self.assertEqual(self._problems(t), [], "control C04 is reported")
+
+# end class TestQ1351WorkingFourSetSites (Q-1351, CX-37N-D)
+
+
 # Neighbour mutants for TestMethodsSweepS1ToSP2, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R19  each fix's new text put back to its old text, one at a time

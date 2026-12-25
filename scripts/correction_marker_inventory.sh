@@ -625,7 +625,7 @@ REVIEWED = {
     ('documentation/MCKENNA.md', '6bfd0828d1b1'):
         ('1', 'reviewed:bullet-already-says-Gray-codes-can-beat-King-Wen'),
     # re-keyed 2026-11-19, CX-37G-L (was 743d04e71cab; N2 sibling reworded ("monotone non-decreasing with scale" -> three budgets) with a dated note; verdict re-read, stands).
-    ('documentation/MCKENNA.md', '4ab2b69aabbd'):
+    ('documentation/MCKENNA.md', 'c47fc212f0c8'):  # re-keyed 2026-12-24, CX-37N-D (was 4ab2b69aabbd): Q-1351 reworded another sentence of the line (the working 4-set count now names d3 10T and 100T); the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:sentence-already-reads-monotone-4-then-5'),
     ('documentation/MCKENNA.md', '82c5a6aa6ecd'):
         ('1', 'reviewed:paragraph-already-reads-two-of-four'),
@@ -934,7 +934,7 @@ REVIEWED = {
         ('1', 'reviewed:sentence-already-says-the-command-does-not-test-uniqueness'),
     ('documentation/SPECIFICATION.md', '7b2b419ca33e'):
         ('1', 'reviewed:block-already-says-the-compiler-is-in-main'),
-    ('documentation/SPECIFICATION.md', '7e3976fa3206'):
+    ('documentation/SPECIFICATION.md', 'ac589b39b8ad'):  # re-keyed 2026-12-24, CX-37N-D (was 7e3976fa3206): Q-1351 reworded a parenthesis of the bullet (the 8 working 4-sets are the d3 10T figure); the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:bullet-already-reads-stays-5'),
     ('documentation/SPECIFICATION.md', 'dfc6fbf17025'):  # re-keyed 2026-10-29, push group FV2-A (line edited; verdict re-read, stands)
         ('1', 'reviewed:bullet-already-attributes-growth-to-node-budget'),
@@ -942,7 +942,7 @@ REVIEWED = {
         ('1', 'reviewed:bullet-already-gives-the-measured-pair-counts'),
     ('documentation/SPECIFICATION.md', 'ef9cd60a8d7e'):
         ('1', 'reviewed:entry-already-says-no-pair-suffices'),
-    ('documentation/SPECIFICATION.md', 'f0ca664440fd'):
+    ('documentation/SPECIFICATION.md', 'f6f4bb3492a9'):  # re-keyed 2026-12-24, CX-37N-D (was f0ca664440fd): Q-1351 reworded another parenthesis of the line (the working 4-set count is given by dataset); the marker's own text is unchanged; re-read, same verdict
         ('1', 'reviewed:sentence-already-says-two-partition-depths'),
     ('documentation/SPECIFICATION.md', 'f5e885738c62'):
         ('1', 'reviewed:sentence-already-counts-C6-C7-inside-the-boundary-set'),

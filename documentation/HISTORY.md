@@ -15569,3 +15569,18 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed, and no other document page. Found and specified by Claude
   Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
   change.
+
+## 2026-12-24 — the working 4-set count is given by dataset on three more lines; the "monotone" lines that CX-37G-L left standing are read against the logs and kept
+
+- **Three lines reworded (Q-1351, CX-37N-D).** SPECIFICATION.md lines 163 and 165 and MCKENNA.md line 129 gave the 8 of
+  section [8] as the count at 11.2T. No 11.2T analyze log is tracked. The d3 10T log prints the 8, and the 100T and
+  560T logs print 0; the three lines now name those datasets. This is the row for which CX-37K-F left these pages.
+- **Read and kept.** CRITIQUE.md line 250 keeps its order: by record count the d3 10T, 742M and 100T files stand in
+  the order it gives. The lines that call the measured greedy minimum monotone as a sequence (SOLVE.md line 329,
+  SPECIFICATION.md line 165, PROJECT_OVERVIEW.md line 127, PARTITION_STABILITY_BOUNDARIES.md line 70 and the title of
+  BOUNDARY_MINIMUM.md) are true as written: the logs give 4, 5 and 5. CX-37G-L left them standing on purpose, and
+  they stand. SOLVE.md lines 336 and 608, CLAIMS_DECIDED.md line 42 and CRITIQUE.md line 367 are not edited here.
+- **Tests.** `TestQ1351WorkingFourSetSites` is new: exact pins of the three lines, the old wordings absent, the log
+  figures, the ledger entry and this section, with neighbour mutants. It fails on the parent tree.
+- No line is added or removed on any page. No canonical sha, record count, verdict or theorem changed. Decided, worded
+  and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change.

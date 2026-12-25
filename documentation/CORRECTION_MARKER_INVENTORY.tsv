@@ -346,7 +346,7 @@ documentation/MCKENNA.md	111	marker	Corrected	1	-	reviewed:bullet-already-separa
 documentation/MCKENNA.md	122	marker	CORRECTED	1	-	reviewed:bullet-already-says-Gray-codes-can-beat-King-Wen	6bfd0828d1b1
 documentation/MCKENNA.md	124	ledger-link	CORRECTION	n/a	-	not-a-marker	c78c5123bc89
 documentation/MCKENNA.md	124	marker	Corrected	1	-	reviewed:line-already-gives-the-1.33e38-estimate	c78c5123bc89
-documentation/MCKENNA.md	129	marker	Corrected	1	-	reviewed:sentence-already-reads-monotone-4-then-5	4ab2b69aabbd
+documentation/MCKENNA.md	129	marker	Corrected	1	-	reviewed:sentence-already-reads-monotone-4-then-5	c47fc212f0c8
 documentation/MCKENNA.md	139	ledger-link	CORRECTION	n/a	-	not-a-marker	f34b428c0194
 documentation/MCKENNA.md	139	marker	Corrected	1	-	reviewed:sentence-already-reads-correctly	f34b428c0194
 documentation/PARITY_ALTERNATION.md	37	marker	Corrected	1	-	reviewed:text-above-already-names-the-two-outside-figures	367c803f71d8
@@ -613,8 +613,8 @@ documentation/SPECIFICATION.md	158	marker	CORRECTED	1	-	reviewed:sentence-alread
 documentation/SPECIFICATION.md	159	marker	CORRECTED	1	-	reviewed:bullet-already-attributes-growth-to-node-budget	dfc6fbf17025
 documentation/SPECIFICATION.md	161	ledger-link	CORRECTION	n/a	-	not-a-marker	092ab0017afc
 documentation/SPECIFICATION.md	161	marker	Corrected	1	-	reviewed:bullet-already-lists-the-8-working-sets	092ab0017afc
-documentation/SPECIFICATION.md	163	marker	Corrected	1	-	reviewed:bullet-already-reads-stays-5	7e3976fa3206
-documentation/SPECIFICATION.md	165	marker	Corrected	1	-	reviewed:sentence-already-says-two-partition-depths	f0ca664440fd
+documentation/SPECIFICATION.md	163	marker	Corrected	1	-	reviewed:bullet-already-reads-stays-5	ac589b39b8ad
+documentation/SPECIFICATION.md	165	marker	Corrected	1	-	reviewed:sentence-already-says-two-partition-depths	f6f4bb3492a9
 documentation/SPECIFICATION.md	170	marker	CORRECTED	1	-	reviewed:statement-already-separates-containment-and-attainment	5976759b5053
 documentation/SPECIFICATION.md	235	marker	CORRECTED	1	-	reviewed:sentence-already-says-the-command-does-not-test-uniqueness	5f9cd49af177
 documentation/SPECIFICATION.md	254	marker	CORRECTED	1	-	reviewed:bullet-already-gives-the-measured-pair-counts	e98c37bebecb

@@ -51682,3 +51682,80 @@ changed. No gate failed on the published tree before or after.
 
 Developed with AI assistance (Claude, Anthropic). Found and specified by Claude Fable 5.2 (`claude-fable-5-2`).
 Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37N-D — the working 4-set count is given by dataset on three more lines, and the "monotone" lines that CX-37G-L left standing are read against the logs and kept (documentation/SPECIFICATION.md; documentation/MCKENNA.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-24.** **Source.** Backlog Q-1351. CX-37K-F (2026-12-23) named the dataset of the eight working 4-sets on three
+lines of CRITIQUE.md and left the same figure on SOLVE.md, SPECIFICATION.md and MCKENNA.md "for a row of their own".
+This is that row. Claude Fable 5.2 (`claude-fable-5-2`) listed its places when it read CX-37K-F before publication, and
+two later reads by the same model added CLAIMS_DECIDED.md line 42 and CRITIQUE.md line 367. Built in a Claude Fable 5.2
+lane, which read each place against the tracked analyze logs and decided, place by place, whether the sentence is true
+as written. Only a sentence that is not is changed. Line numbers are those of the parent tree. No line is added to or
+removed from any page: each change is made inside its line.
+
+**What the tracked logs print.** Section [8] lists the 4-subsets of boundaries that leave at most one survivor. It
+prints `total working 4-subsets: 4` in the d2 10T log (`runs/20260418_10T_d2_fresh/analyze_output.log.gz`),
+`total working 4-subsets: 8` in the d3 10T log (`runs/20260418_10T_d3_fresh/analyze_output.log.gz`), and
+`total working 4-subsets: 0` in the d3 100T log (`runs/20260419_100T_d3_d128westus3/analyze_output.log.gz`) and in the
+d3 560T log (`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`). The 742M log (`enumeration/analyze_c_742M.txt`)
+prints `total working 4-subsets: 4` under a heading that reads "<=4", not "<=1"; BOUNDARY_MINIMUM.md footnote 2 says
+why that is another measure. Section [6], the greedy search, reaches `0 remain` in 4 steps in the two 10T logs and in
+the 742M log, and in 5 steps in the 100T and 560T logs. No `--analyze` log of an 11.2T dataset is tracked (CX-37K-F).
+
+**The working 4-set count: three lines changed.** Each gave the 8 as the count at 11.2T with no caveat. No tracked
+log gives it for 11.2T; the d3 10T log prints it. Two of the three also put the end of the fall at 560T, though the
+count is already 0 at 100T.
+
+- **SPECIFICATION.md line 163.** Was: "Working-4-set count = 0 (vs 8 at 11.2T, 4 at 742M)" Now: "Working-4-set count
+  = 0 (vs 8 at d3 10T, 4 at 742M)"
+- **SPECIFICATION.md line 165.** Was: "the working-4-set count (8 → 4 → 0 across 11.2T → 742M → 560T)" Now: "the
+  working-4-set count (8 at d3 10T, 4 at 742M, 0 at d3 100T and d3 560T)" The new words give each count with its
+  dataset and draw no arrows, because the 742M figure is another measure and the three are not one series.
+- **MCKENNA.md line 129.** Was: "The working-4-set count is scale-bounded (8 → 0 across 11.2T → 560T)." Now: "The
+  working-4-set count is scale-bounded (8 → 0 across d3 10T → 100T; it stays at 0 at 560T)."
+
+The 742M caveat that follows on SPECIFICATION.md lines 163 and 165 is not changed.
+
+**The same count: places read and not changed.**
+
+- PROJECT_OVERVIEW.md line 112, LEADERBOARD.md line 7, GUIDE.md line 237 and CITATIONS.md line 2134 name 11.2T and add
+  that the attribution waits on a log. That is still so, and they stand.
+- CRITIQUE.md line 250 reads "**8** (d3 10T) → **4** (742M) → **0** (100T, 560T)", with the 742M caveat after it. The
+  backlog row asked whether the 742M point is out of order there, set between two larger runs. The tracked logs do not
+  show that. The d3 10T log is of a file of 706,422,987 records, the 742M log of 742,043,303 and the 100T log of
+  3,432,399,297, so by record count the three stand in the order the line gives. The order is not one of time:
+  BOUNDARY_MINIMUM.md footnote 2 gives the 742M dataset as the earlier one, the dataset of the first report, and the
+  742M log names a program built on Apr 15 2026, the d3 10T log one built on Apr 19 2026. Each value is the one its
+  log prints, and the caveat says the 742M figure is not like for like. The line is not shown to be wrong, and it is
+  kept. The node budget of the 742M run, which its log does not print, is what would settle whether the order is also
+  one of budget.
+- SOLVE.md lines 336 and 608, CLAIMS_DECIDED.md line 42 and CRITIQUE.md line 367 are not edited by this entry. Other
+  changes in preparation on 2026-12-24 edit those four lines, and this entry leaves the lines to them.
+
+**"Monotone": read and kept.** CX-37G-L (2026-11-19) withdrew the statement that the boundary minimum is "monotone
+non-decreasing" in scale, on LEADERBOARD.md line 7 and the sibling lines it lists: three budgets are three
+measurements, not a rule about scale. Under "Not changed" the same entry listed the lines that call the three measured
+values monotone as a sequence, and it left them standing on purpose, because such a line names no rule about scale.
+They are not places CX-37G-L missed. This entry read again the ones it is free to change: SOLVE.md line 329
+("trajectory is **monotone: 4 boundaries at 10T, 5 at 100T, 5 at 560T**"), SPECIFICATION.md line 165 ("monotone
+non-decreasing: 4 → 5 → 5 across 10T → 100T → 560T"), PROJECT_OVERVIEW.md line 127 ("the trajectory is monotone 4 → 5
+→ 5"), PARTITION_STABILITY_BOUNDARIES.md line 70 ("monotone 4 → 5, then stable at canonical depth") and the title of
+BOUNDARY_MINIMUM.md ("Monotone 4 → 5, Stable at Canonical Depth"). Each sets the measured values beside the word, and
+the logs print those values: 4 at 10T, 5 at 100T and 5 at 560T. The sequence 4, 5, 5 does not fall, so each sentence
+is true as written and is kept word for word. BOUNDARY_MINIMUM.md line 7 and SPECIFICATION.md line 211 say "observed
+non-decreasing" and add that the datapoints bound no trend; they stand too. None of these lines says that the minimum
+cannot fall at a larger budget, and this entry does not say so either.
+
+**Tests and inventories.** `TestQ1351WorkingFourSetSites` is new. It pins the three changed lines, requires the old
+wordings to be nowhere on the two pages, reads the five logs and checks the record counts and the section [8] and
+section [6] figures given above, builds the page figures from those log figures, and pins this entry and its
+HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and controls (none may be). It
+fails on the parent tree. In `scripts/correction_marker_inventory.sh` the reviewed keys of SPECIFICATION.md lines 163
+and 165 and MCKENNA.md line 129 are re-keyed on the reworded lines; each marker's own text is unchanged, and each
+verdict was read again and stands. `documentation/CORRECTION_MARKER_INVENTORY.tsv`, `documentation/HISTORY_INDEX.md`
+and `documentation/CORRECTIONS_INVENTORY.tsv` are regenerated, and `scripts/tr12_expected/_GATE_STAMP.txt` is
+re-stamped.
+
+No canonical sha, record count, verdict or theorem changed. One count is now attributed, on three more lines, to the
+dataset whose log prints it. Decided, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not
+reviewed this entry. Developed with AI assistance (Claude, Anthropic).
