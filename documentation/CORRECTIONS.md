@@ -51312,3 +51312,67 @@ drat-trim and does not repeat the full recount.
 The Q-1338 finding came from the Q-1318 replication work. The Q-1365 and Q-1368 findings are Claude Fable 5.2's.
 Checked, worded and built by Claude Fable 5.2 (claude-fable-5-2). OpenAI Codex has not reviewed this entry.
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-U — a test of the overview and comment fix let four neighbour defects through; SAT_CLI.md gave a reason for the proof replay that holds only for unit-propagation steps; no setup section said the inventory check needs an `awk` that counts characters; the certificates README left out one formula's simpler containment (tests.py; documentation/SAT_CLI.md; documentation/DEVELOPMENT.md; reports/certificates/README.md)
+
+**2026-12-25.** **Source.** Claude Fable 5.2's final reads of the two changes this one follows: the read of
+CX-37M-L (backlog row Q-1439, its item R1) and the read of CX-37M-T (row Q-1440, the read's notes 1, 2 and 4). Each
+read marked these findings as not blocking.
+
+**Q-1439 R1: the test `TestQ1428Q1429OverviewAndComments` (CX-37M-L).** Its code readings let four neighbour
+defects through, measured in memory. A table written by `p2_bivariate` with `pathlib.Path(...).write_text(...)`, or
+an array written with `np.save(...)`, was not reported, because the reading denied six call names and no others. A
+`pthread_mutex_trylock(&checkpoint_mutex)` or a `#pragma omp critical` before the thread-0 test in
+`thread_func_single` was not reported, because the reading looked only for `pthread_mutex_lock`. solve.py and
+solve.c hold none of the four, so no published sentence was wrong. Now:
+- the reading pins the sorted list of call names in `p2_bivariate`, repeats kept, so any call that is added,
+  dropped or renamed is reported;
+- the lock reading reports, in the body of `thread_func_single`, any `pthread_mutex_`, `pthread_rwlock_` or
+  `pthread_spin_` name, any `omp_set_lock`, `omp_unset_lock` or `omp_test_lock` call or its `_nest` form, and any
+  `#pragma omp critical`. There is none there today; solve.c has 20 `omp critical` sites, all outside that function;
+- a new test applies the four as mutants, with eight neighbours of the two new readings, and three controls. Each of
+  the twelve mutants passes the readings as they were before this change.
+
+**Q-1440: three page texts (CX-37M-T).**
+- **documentation/SAT_CLI.md, line 586** (the one-point limit of the King Wen control).
+  - Was: "and it passes the proof replay too, because a formula with one more clause has the same refutation or a
+    shorter one."
+  - Now: "and it can pass the proof replay too: a proof step checked by unit propagation replays unchanged on a
+    formula with one more clause, while a step that needs the RAT rule is not guaranteed to."
+
+  The reason given before holds only for proof steps that are checked by unit propagation. A step that needs the
+  RAT rule can stop being valid when a clause is added, and the archived `grander_strict_unsat` proof has such
+  steps. Claude Fable 5.2 replayed that proof on formulas with one added clause that King Wen satisfies, and every
+  replay verified, so nothing on the page was shown false. The page now gives only the reason that holds in general.
+- **documentation/DEVELOPMENT.md, §"Setup on a fresh machine".** No setup section said that the correction inventory
+  check needs an `awk` that counts characters; only the verdict-token row for `CORRECTIONS_INVENTORY_CHECK` on the same
+  page did. Since CX-37M-T the script refuses, by name, an `awk` that counts
+  bytes; before, the same machine got a wrong `STALE`. A new bullet, **awk.**, says so: "`scripts/corrections_inventory.sh` needs an `awk` that counts characters,
+  not bytes, in a UTF-8 locale. GNU awk (`gawk`) does. With an `awk` that counts bytes in every locale, as mawk
+  does, every mode of the script refuses with `no-utf8-locale` and exit status 2 (`--check` prints
+  `CORRECTIONS_INVENTORY_CHECK=ERROR`), and tests in `TestQ1338Q1365Q1368RankFix` fail rather than skip. To see
+  which `awk` you have, run `readlink -f "$(command -v awk)"`; `sudo apt-get install -y gawk` installs GNU awk."
+  Measured on a stock Ubuntu 24.04 machine with mawk put first on `PATH`.
+- **reports/certificates/README.md** (the paragraph on different proofs). It gave only the renumbered union as the
+  reason `grander_strict_near2_unsat` is implied. A new sentence adds the simpler one: "`grander_strict_near2_unsat`
+  also contains `moore-strict-near-2` and `rc4_near2_unsat` clause for clause, with no renumbering; because unit
+  propagation alone refutes `moore-strict-near-2`, it also refutes `grander_strict_near2_unsat`, which is why that
+  formula is one of the six decided by unit propagation alone (see the next section)." `TestQ1338Q1365Q1368RankFix`
+  already measures the containment on the regenerated CNFs.
+
+No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. CX-37M-L and CX-37M-T are not
+reworded; this entry is the record.
+
+**Tests.** `TestQ1439Q1440FollowOns` pins the reworded part of SAT_CLI.md line 586, the new sentence of the
+certificates README and the new DEVELOPMENT.md bullet between its unchanged neighbours, requires the old reason to be
+gone, and pins this entry and its HISTORY.md section. It checks that the refusal token the bullet names is the
+script's, and that the README sentence names the formulas `TestQ1338Q1365Q1368RankFix` measures. In memory it
+applies neighbour mutants (each must be reported) and controls (none may be). It fails on the parent tree.
+`TestQ1338Q1365Q1368RankFix` now pins the two reworded lines as they read now. Its section pin read one more
+newline when a later section followed its entry, so the first entry after CX-37M-T would have failed it; it now
+reads the same text either way, and the pinned hashes are unchanged. Three tests pin the number of lines of
+DEVELOPMENT.md (`TestBatchFT3fDocs`, `TestQ1350ReproAuditFixes`, `TestQwaQuickWins`); each now expects 3,096, five more
+for the new bullet. No file cites a line of DEVELOPMENT.md below the bullet.
+
+Found by Claude Fable 5.2 (claude-fable-5-2) in its final reads. Built and worded by Claude Opus 5.5
+(claude-opus-5-5). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

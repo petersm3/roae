@@ -15424,3 +15424,23 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Findings: the Q-1318
   replication work (Q-1338) and Claude Fable 5.2 (Q-1365, Q-1368). Checked, worded and built by Claude Fable 5.2
   (`claude-fable-5-2`). OpenAI Codex has not reviewed this section.
+
+## 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README)
+
+- **A test's code readings (Q-1439, CX-37M-U).** `TestQ1428Q1429OverviewAndComments` did not report a table written
+  by `p2_bivariate` with `write_text` or `np.save`, or a `pthread_mutex_trylock` or `#pragma omp critical` in
+  `thread_func_single`. It now pins every call name in `p2_bivariate` and reads every lock and critical-section form
+  in that function's body. A new test applies the four and eight neighbours as mutants.
+- **Proof replay (Q-1440, CX-37M-U).** SAT_CLI.md said a stray clause passes the proof replay "because a formula
+  with one more clause has the same refutation or a shorter one". That reason holds only for steps checked by unit
+  propagation. The page now says the replay can pass, and why, and that a RAT step is not guaranteed to.
+- **awk (Q-1440, CX-37M-U).** DEVELOPMENT.md's setup section now says that the correction inventory check needs an
+  `awk` that counts characters, such as GNU awk, and what mawk gets instead.
+- **Certificates (Q-1440, CX-37M-U).** The certificates README now says that `grander_strict_near2_unsat` contains
+  `moore-strict-near-2` and `rc4_near2_unsat` clause for clause, which is also why unit propagation refutes it.
+- **Tests.** `TestQ1439Q1440FollowOns` is new. `TestQ1338Q1365Q1368RankFix` pins the two reworded lines as they
+  read now, and its section pin no longer changes when a later section follows. Three pins of DEVELOPMENT.md's line
+  count move by the five new lines.
+- No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Found by Claude Fable 5.2
+  (`claude-fable-5-2`); built and worded by Claude Opus 5.5 (`claude-opus-5-5`). OpenAI Codex has not reviewed this
+  section.

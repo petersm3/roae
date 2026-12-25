@@ -2987,6 +2987,11 @@ file.
   GATE 8 passed with both files byte-identical and `TestQ984Batch44Generated` ran its 4 tests OK, at `4716d865`.
   Another graphviz version or other fonts may render those two files with different bytes; GATE 8 and those subtests
   then fail, and the failure is about the renderer, not about the repository.
+- **awk.** `scripts/corrections_inventory.sh` needs an `awk` that counts characters, not bytes, in a UTF-8 locale.
+  GNU awk (`gawk`) does. With an `awk` that counts bytes in every locale, as mawk does, every mode of the script
+  refuses with `no-utf8-locale` and exit status 2 (`--check` prints `CORRECTIONS_INVENTORY_CHECK=ERROR`), and tests
+  in `TestQ1338Q1365Q1368RankFix` fail rather than skip. To see which `awk` you have, run
+  `readlink -f "$(command -v awk)"`; `sudo apt-get install -y gawk` installs GNU awk.
 - **Not measured in these two runs.** Any Python other than 3.12.3; any other operating system; a full build of
   the Lean proofs and `reports/certificates/verify_all.sh` (the four Lean tests that ran in run 2 build the
   LRAT checker under `scripts/lratcheck`, not the proofs under `lean/`); and the two gate overrides described

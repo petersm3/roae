@@ -71042,7 +71042,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
     assistance (Claude, Anthropic): claude-opus-5-5, from Codex (gpt-6-astra) final-review findings."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
-    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3091,  # 3090 until the n = 12 commit of Q-1174 (the RUNG12_KERNEL row, +1); 3089 until Q-1174 (the RUNG10_KERNEL row, +1); 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
+    LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3096,  # 3091 until Q-1440 (CX-37M-U: the awk bullet in the fresh-machine section, +5); 3090 until the n = 12 commit of Q-1174 (the RUNG12_KERNEL row, +1); 3089 until Q-1174 (the RUNG10_KERNEL row, +1); 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
              "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
@@ -94016,7 +94016,7 @@ class TestQ1350ReproAuditFixes(unittest.TestCase):
         dev = self._r("documentation/DEVELOPMENT.md")
         self.assertIn("| `TR12_REPRO_GATE_CURRENT` · `TR12_REPRO_GATE_ENV_SKIP` | `tr12_repro_gate.sh --check` · `tr12_repro_gate.sh` |", dev)
         self.assertIn("which is fingerprinted. `TR12_REPRO_GATE_ENV_SKIP` (`tr12_repro_gate.sh`, plain and `--stamp`): `matplotlib-absent` \\| `NONE`, whole line,", dev)
-        self.assertEqual(dev.count("\n"), 3091, "line-neutral (TestBatchFT3fDocs)")  # 3090 until the n = 12 commit of Q-1174 (+1); 3089 until Q-1174 (+1); 3080 until Q-1173 (+9, appended at the end of the page)
+        self.assertEqual(dev.count("\n"), 3096, "line-neutral (TestBatchFT3fDocs)")  # 3091 until Q-1440 (CX-37M-U, +5); 3090 until the n = 12 commit of Q-1174 (+1); 3089 until Q-1174 (+1); 3080 until Q-1173 (+9, appended at the end of the page)
         self.assertIn("· `ERROR-NO-LOCK` (Q-544) · `ENV-SKIP` (a box without matplotlib or numpy did not run the five figure rows,", dev)
         tr12 = self._r("reports/TR12_QUERY_PROGRAM.md")
         self.assertIn("#   battery.  About 7 minutes on two cores; no ladder data, no\n", tr12)
@@ -97495,8 +97495,8 @@ class TestQwaQuickWins(unittest.TestCase):
     def _q1258_problems(self, dev, ref, container):
         p = []
         lines = dev.split("\n")
-        if len(lines) != 3092:
-            return ["DEVELOPMENT.md is not 3091 lines"]
+        if len(lines) != 3097:
+            return ["DEVELOPMENT.md is not 3096 lines"]
         l941, l975 = lines[940], lines[974]
         if not l941.startswith("sha `%s`, and `--selftest-resume-d3` is blind" % container) or not l941.endswith(self.L941):
             p.append("line 941 does not label the container digest and the reference")
@@ -102273,9 +102273,12 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
     (2) ABSENT: each old phrase occurs zero times in its file;
     (3) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
         to the next "\\n## " (or the end of the file) with the pinned sha256;
-    (4) the code: p2_bivariate saves figures and calls no open/write, _P2_BIVARIATE_PAIRS has five pairs,
-        p2_marginals writes OUT_MD; update_progress is defined once and called once, in thread_func_single, whose
-        body has no pthread_mutex_lock; checkpoint_mutex is locked once, after that body; solve.c reads
+    (4) the code: p2_bivariate saves figures, and its call names, sorted with repeats kept, are exactly P2B_CALLS
+        (so any call that is added, dropped or renamed is reported, whatever it writes; Q-1439);
+        _P2_BIVARIATE_PAIRS has five pairs, p2_marginals writes OUT_MD; update_progress is defined once and called
+        once, in thread_func_single, whose body names no lock or critical section (LOCK_RE: no pthread_mutex_,
+        pthread_rwlock_ or pthread_spin_ name, no omp_set_lock, omp_unset_lock or omp_test_lock call or its _nest
+        form, no #pragma omp critical; Q-1439); checkpoint_mutex is locked once, after that body; solve.c reads
         SOLVE_DEPTH_PROFILE with getenv and has no "--depth-profile" outside comments.
     In memory it applies neighbour mutants (each must be reported, and each must first find the text it changes) and
     controls (none may be reported).
@@ -102283,8 +102286,11 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
     --compute-stats is not public); the four solve.c comment lines this change leaves alone (9802, 10489, 10664,
     49374). That solve built from the parent and from this commit is byte-identical was measured when the change was
     built and is not re-measured here.
-    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
-    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition. The Q-1439
+    readings (P2B_CALLS, LOCK_RE) and test_q1439_code_mutants_are_reported were added by a later change (backlog
+    Q-1439, from Claude Fable 5.2's final read of this one); each of its twelve mutants passes the readings as they
+    were before it.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2; the Q-1439 part, claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     CX, DATE = "CX-37M-L", "2026-12-24"   # filled at push time, here and nowhere else in this class
@@ -102296,6 +102302,15 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
     # matplotlib's save call, written in two pieces: doc-gate GATE 6 takes every tracked .py that holds the whole
     # word for a figure generator and scans it for retracted phrasing, and tests.py quotes such phrases on purpose
     SAVE = "save" "fig"
+    # Q-1439: every call in p2_bivariate by its name, sorted, repeats kept (the figure-save name spliced in as SAVE)
+    P2B_CALLS = tuple(("append choice close colorbar column concatenate default_rng enumerate glob hexbin items iter "
+                       "legend len len len len makedirs min next plot print print print print print print read_table "
+                       + SAVE + " set_facecolor set_title set_xlabel set_ylabel sorted sorted subplots tight_layout "
+                       "to_numpy use values").split())
+    # Q-1439: a lock or a critical section in solve.c code (comments blanked): pthread mutex, rwlock and spin names,
+    # OpenMP lock calls and their nested forms, and an OpenMP critical construct, spaced or named
+    LOCK_RE = (r"\bpthread_(?:mutex|rwlock|spin)_\w+|\bomp_(?:set|unset|test)(?:_nest)?_lock\b"
+               r"|#\s*pragma\s+omp\s+critical\b")
     OV_NEW = ("`solve.py --compute-stats` → per-record parquet; then `solve.py --marginals` rebuilds the marginal tables",
               "and `solve.py --bivariate` redraws the five bivariate heatmaps (PNG files; it writes no table).")
     OV_OLD = ("`solve.py --compute-stats` → per-record parquet, then `solve.py --marginals`",
@@ -102395,9 +102410,12 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
         nb = names(fns["p2_bivariate"])
         if nb.count(self.SAVE) != 1:
             P.append("p2_bivariate has %d figure-save call(s), not 1" % nb.count(self.SAVE))
-        for bad in ("open", "write", "writelines", "to_csv", "savetxt", "dump"):
-            if bad in nb:
-                P.append("p2_bivariate calls %s: it may write something that is not a figure" % bad)
+        if tuple(sorted(nb)) != self.P2B_CALLS:   # Q-1439: the whole list, not a few denied names
+            import collections
+            d = collections.Counter(nb)
+            d.subtract(collections.Counter(self.P2B_CALLS))
+            P.append("p2_bivariate's calls differ from P2B_CALLS (name, calls added): %r"
+                     % sorted((k, v) for k, v in d.items() if v))
         sv = [c for c in ast.walk(fns["p2_bivariate"]) if isinstance(c, ast.Call)
               and isinstance(c.func, ast.Attribute) and c.func.attr == self.SAVE]
         outs = [ast.unparse(n.value) for n in ast.walk(fns["p2_bivariate"]) if isinstance(n, ast.Assign)
@@ -102439,8 +102457,9 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
             body = code[a:b]
             if len(re.findall(r"\bupdate_progress\s*\(", body)) != 1:
                 P.append("solve.c: the one update_progress call is not in thread_func_single")
-            if "pthread_mutex_lock" in body:
-                P.append("solve.c: thread_func_single has a lock call")
+            held = re.findall(self.LOCK_RE, body)
+            if held:   # Q-1439: trylock, rwlock, spin, OpenMP locks and omp critical, not only pthread_mutex_lock
+                P.append("solve.c: thread_func_single names a lock or a critical section: %r" % (held,))
             if not re.search(r"if \(ts->thread_id == 0 && \(done % 100 == 0\)\) \{\s*"
                              r"int snapshot = [^;]*;\s*update_progress\(snapshot, total_branches, elapsed\);", body):
                 P.append("solve.c: the call is not under `thread_id == 0 && done % 100 == 0`")
@@ -102595,6 +102614,60 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
             fn(t)
             self.assertNotEqual(t, base, "control %s changed nothing" % name)
             self.assertEqual(self._code_problems(t), [], "control %s is reported" % name)
+
+    def _q1439_mutants(self):
+        """Q-1439 (Claude Fable 5.2's final read of this class): the four neighbours the first readings let through
+        (P1, P2, P4, P5) and eight neighbours of the two readings that replace them; then three controls."""
+        bi = lambda t: t[self.SP].index("\ndef p2_bivariate(")
+        tail = '        print(f"  wrote {out}", flush=True)\n\n\ndef p2_joint_density('
+        test0 = "        if (ts->thread_id == 0 && (done % 100 == 0)) {"
+
+        def py(line):   # one more line in p2_bivariate's pair loop, after its last statement
+            return lambda t: self._rep(t, self.SP, tail, tail.replace("\n\n\n", "\n" + line + "\n\n\n", 1))
+
+        def c(line):    # one more line in thread_func_single, before the thread-0 test
+            return lambda t: self._rep(t, self.SC, test0, line + "\n" + test0)
+        mutants = (
+            ("P1 a table written with pathlib's write_text", py('        pathlib.Path(f"{out_dir}/table.md").write_text("x")')),
+            ("P2 an array written with np.save", py('        np.save(f"{out_dir}/{x}__{y}.npy", data[x])')),
+            ("P4 pthread_mutex_trylock before the thread-0 test", c("        pthread_mutex_trylock(&checkpoint_mutex);")),
+            ("P5 #pragma omp critical before the thread-0 test", c("        #pragma omp critical")),
+            ("Q1 one more call of a name already there", py('        print(out, file=None)')),
+            ("Q2 a call renamed", lambda t: self._rep(t, self.SP, "hb = ax.hexbin(", "hb = ax.hist2d(", bi(t))),
+            ("Q3 a call dropped", lambda t: self._rep(t, self.SP, '        plt.colorbar(hb, ax=ax, label="records (log)")\n',
+                                                      "", bi(t))),
+            ("Q4 a read-write lock", c("        pthread_rwlock_wrlock(&ckpt_rw);")),
+            ("Q5 a spin lock", c("        pthread_spin_lock(&ckpt_spin);")),
+            ("Q6 an OpenMP lock", c("        omp_set_lock(&ckpt_lock);")),
+            ("Q7 an OpenMP nested lock, tested", c("        omp_test_nest_lock(&ckpt_lock);")),
+            ("Q8 a named critical section, spaced", c("        # pragma  omp  critical (progress)")),
+        )
+        controls = (
+            ("QC1 an argument changed", lambda t: self._rep(t, self.SP, "gridsize=50,", "gridsize=60,", bi(t))),
+            ("QC2 a lock named in a comment in the body",
+             c("        /* pthread_mutex_trylock(&checkpoint_mutex); #pragma omp critical */")),
+            ("QC3 an omp critical outside thread_func_single",
+             lambda t: t.__setitem__(self.SC, t[self.SC] + "static void qc3(void) {\n#pragma omp critical\n    { }\n}\n")),
+        )
+        return mutants, controls
+
+    def test_q1439_code_mutants_are_reported(self):
+        base = self._tree()
+        self.assertEqual(self._code_problems(base), [])
+        mutants, controls = self._q1439_mutants()
+        for name, fn in mutants:
+            with self.subTest(mutant=name):
+                t = dict(base)
+                fn(t)
+                self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+                self.assertNotEqual(self._code_problems(t), [], "mutant %s is not reported" % name)
+        for name, fn in controls:
+            with self.subTest(control=name):
+                t = dict(base)
+                fn(t)
+                self.assertNotEqual(t, base, "control %s changed nothing" % name)
+                self.assertEqual(self._code_problems(t), [], "control %s is reported" % name)
+        print("\nQ1439_MUTANTS_REPORTED=%d" % len(mutants))
 
     def test_controls_are_not_reported(self):
         base = self._tree()
@@ -105178,7 +105251,7 @@ class TestQ1338Q1365Q1368RankFix(unittest.TestCase):
          "c86e5525db720c5718591cf41b0d395e5a8055588f35d600536d8f206c5bfb77",
          "5b350c3ba21cfeaae97aeb3ac850305e3647905ec6f507368f769f24b7dec369"),   # line 71 at the parent
         (CR, "5b350c3ba21cfeaae97aeb3ac850305e3647905ec6f507368f769f24b7dec369",
-         "e120a11c8abc39948be8851d4653a913f5eee0acdd789f3cedc678f346ac3d0a",
+         "2f1d25aa49970b5f66b9396af2581ffc2fa44ac9f7c8b7bd77224d10f82eac49",
          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),   # line 73 at the parent
         (CR, "4dcd07fb0ad814fca83216e08ed83a304ae45bca62d69aaac8f67a0cd628cfcf",
          "8a7c34c43a121fe3e75b7b5a2e95ac19b0adce7a323c4a255e560c8920a99772",
@@ -105205,7 +105278,7 @@ class TestQ1338Q1365Q1368RankFix(unittest.TestCase):
          "40bc976ace271e5f276298eab272106c7cd1f0571c056818fbac4b2f1c34aa6d",
          "ceb913962d705ee8f3d2ce16b84baf6c472edda43d73c820727bdaf466afdc11"),   # line 169 at the parent
         (SC, "4207afa6148ac8c5189c65fa6772c263ba416372ebfc606909d6ed6be5c3490a",
-         "726028c88816d10894e6970372a4cf0cf3cca1decab257c7a8c78188b51dd647",
+         "c1d07723c7fe3643e77eeb8bccfba47bd69ac299cb4e5676ec74d8c1dd5e827c",
          "296636a8a5af7aeee1b3cc5a21de02652944486285f90169cb2a319be722c41a"),   # line 586 at the parent
         (TR11, "f751fb90e730bc22dec13cb9f20f46f64e7992d27228f9395c591531c574a27d",
          "c74a65128f84f636d74ccbbdb1ee911e09b6b1291ccfec86b6fed18c605c85de",
@@ -105348,6 +105421,7 @@ class TestQ1338Q1365Q1368RankFix(unittest.TestCase):
                 continue
             j = t.find("\n## ", starts[0] + 1)
             sec = t[starts[0]:] if j < 0 else t[starts[0]:j + 1]
+            sec = sec.rstrip("\n") + "\n"   # Q-1440 (CX-37M-U): the same text whether or not a later section follows
             if "<CX>" in sec or "<DATE>" in sec:
                 out.append("%s: the section holds a literal token" % rel)
                 continue
@@ -105772,6 +105846,242 @@ class TestQ1338Q1365Q1368RankFix(unittest.TestCase):
 
 
 # end class TestQ1338Q1365Q1368RankFix
+
+
+class TestQ1439Q1440FollowOns(unittest.TestCase):
+    """Backlog Q-1440 (Claude Fable 5.2's final read of the change CX-37M-T, notes 1, 2 and 4), CX below; the
+    Q-1439 R1 half of the same change hardens TestQ1428Q1429OverviewAndComments and is tested there.
+    Exact pins of three page texts: the reworded part of documentation/SAT_CLI.md line 586 (the proof-replay reason
+    of the King Wen control's one-point limit), a new sentence in reports/certificates/README.md (the containments of
+    grander_strict_near2_unsat with no renumbering) and a new bullet in documentation/DEVELOPMENT.md §"Setup on a
+    fresh machine" (the inventory check needs an awk that counts characters). Files are read as bytes and decoded as
+    UTF-8 with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are written as fixed
+    tokens, so a renumbering of the id at push time needs only the constants changed.
+    What is asserted:
+    (1) SUBS: each new part of a long line occurs exactly once in its file; RUNS: the new bullet's lines occur once,
+        between their two unchanged neighbours; ABSENT: the old reason occurs zero times;
+    (2) SECTIONS: the ledger entry and the HISTORY.md section, each heading once at the start of a line, the text up
+        to the next "\\n## " (or the end of the file) with the pinned sha256;
+    (3) the words agree with the code: the refusal token and the --check line the bullet names are the ones
+        scripts/corrections_inventory.sh prints; the two formulas the README sentence names are the ones
+        TestQ1338Q1365Q1368RankFix asserts grander_strict_near2_unsat holds clause for clause, and the formula it says
+        unit propagation refutes is in that class's six.
+    In memory it applies neighbour mutants (each must be reported, and each must first find the text it changes) and
+    controls (none may be reported).
+    NOT asserted: the containment itself and the unit-propagation refutation (TestQ1338Q1365Q1368RankFix measures
+    both on the regenerated CNFs); that drat-trim replays the archived proof on a formula with an added clause; which
+    awk a machine has; the behaviour of mawk (measured when the change was built, with mawk first on PATH).
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37M-U", "2026-12-25"   # filled at push time, here and nowhere else in this class
+    SC = "documentation/SAT_CLI.md"
+    CR = "reports/certificates/README.md"
+    DEV = "documentation/DEVELOPMENT.md"
+    CI = "scripts/corrections_inventory.sh"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    SC_NEW = ("passes this control, and it can pass the proof replay too: a proof step checked by unit propagation "
+              "replays unchanged on a formula with one more clause, while a step that needs the RAT rule is not "
+              "guaranteed to. So `KW_CONTROL=PASS` beside `s VERIFIED` shows")
+    SC_OLD = "and it passes the proof replay too, because a formula with one more clause has the same refutation or a shorter one."
+    CR_NEW = ("which contain their `noY` subsets by construction. `grander_strict_near2_unsat` also contains "
+              "`moore-strict-near-2` and `rc4_near2_unsat` clause for clause, with no renumbering; because unit "
+              "propagation alone refutes `moore-strict-near-2`, it also refutes `grander_strict_near2_unsat`, which is "
+              "why that formula is one of the six decided by unit propagation alone (see the next section). The other "
+              "twelve contain")
+    DEV_NEW = (
+        "- **awk.** `scripts/corrections_inventory.sh` needs an `awk` that counts characters, not bytes, in a UTF-8 locale.",
+        "  GNU awk (`gawk`) does. With an `awk` that counts bytes in every locale, as mawk does, every mode of the script",
+        "  refuses with `no-utf8-locale` and exit status 2 (`--check` prints `CORRECTIONS_INVENTORY_CHECK=ERROR`), and tests",
+        "  in `TestQ1338Q1365Q1368RankFix` fail rather than skip. To see which `awk` you have, run",
+        "  `readlink -f \"$(command -v awk)\"`; `sudo apt-get install -y gawk` installs GNU awk.",
+    )
+    DEV_RUN = (("  then fail, and the failure is about the renderer, not about the repository.",) + DEV_NEW +
+               ("- **Not measured in these two runs.** Any Python other than 3.12.3; any other operating system; a full build of",))
+    SUBS = ((SC, SC_NEW), (CR, CR_NEW))
+    RUNS = ((DEV, "awk", DEV_RUN),)
+    ABSENT = ((SC, "has the same refutation or a shorter one"), (SC, "and it passes the proof replay too"))
+    SECTIONS = (   # (file, heading with <CX>/<DATE>, sha256 of the section with the id and date as tokens)
+        (LEDGER, "## <CX> — a test of the overview and comment fix let four neighbour defects through;", "6cacb63e3786a1ffa3442d512bbda02ab901088b61803c2a0393357f70f2eeee"),
+        (HIST, "## <DATE> — a test now reports the four defects it let through, and three page texts on proof replay,",
+         "d6563ebc1b2945ac6f1578650dd436369f6c6d259b95141b593f498e1acdbcf5"),
+    )
+
+    def _fill(self, s):
+        return s.replace("<CX>", self.CX).replace("<DATE>", self.DATE)
+
+    def _sha(self, s):
+        if "<CX>" in s or "<DATE>" in s:
+            return ""
+        s = s.rstrip("\n") + "\n"
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.SC, self.CR, self.DEV, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, sub in self.SUBS:
+            k = tree[rel].count(sub)
+            if k != 1:
+                P.append("SUB %r occurs %d time(s) in %s" % (sub[:50], k, rel))
+        for rel, tag, lines in self.RUNS:
+            run = "\n" + "\n".join(lines) + "\n"
+            k = ("\n" + tree[rel] + "\n").count(run)
+            if k != 1:
+                P.append("RUN %s occurs %d time(s) in %s" % (tag, k, rel))
+            k = tree[rel].count("\n- **awk.** ")
+            if k != 1:
+                P.append("the awk bullet starts %d time(s) in %s" % (k, rel))
+        for rel, phrase in self.ABSENT:
+            k = tree[rel].count(phrase)
+            if k:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, k, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            k = ("\n" + tree[rel]).count("\n" + head)
+            if k != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (k, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old[:60]))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_the_words_agree_with_the_code(self):
+        with open(os.path.join(self.ROOT, self.CI), "rb") as fh:
+            ci = fh.read().decode("utf-8")
+        self.assertEqual(ci.count('  CI_NOLOC="no-utf8-locale: '), 1)
+        self.assertEqual(ci.count('  [ "${1:-}" = "--check" ] && check_verdict ERROR "$CI_NOLOC"\n'
+                                  '  echo "CORRECTIONS_INVENTORY=ERROR $CI_NOLOC" >&2\n  exit 2\n'), 1)
+        self.assertIn('echo "CORRECTIONS_INVENTORY_CHECK=$1"', ci)
+        bullet = " ".join(self.DEV_NEW)
+        for token in ("`no-utf8-locale`", "`CORRECTIONS_INVENTORY_CHECK=ERROR`", "`TestQ1338Q1365Q1368RankFix`"):
+            self.assertEqual(bullet.count(token), 1, token)
+        # the class the bullet names exists in this file and runs the refusal under a byte-counting awk
+        rk = TestQ1338Q1365Q1368RankFix
+        self.assertTrue(callable(getattr(rk, "test_q1338_every_mode_refuses_when_awk_counts_bytes", None)))
+        # the README sentence's formulas are the ones that class asserts, and the unit-propagation claim is its six
+        with open(os.path.abspath(__file__), "rb") as fh:
+            src = fh.read().decode("utf-8")
+        self.assertEqual(src.count('self.assertEqual(holds["grander_strict_near2_unsat"], ["moore-strict-near-2", '
+                                   '"rc4_near2_unsat"])'), 1)
+        named = re.findall(r"`([A-Za-z0-9_-]+)`", self.CR_NEW.split(" with no renumbering;")[0].split("by construction. ")[1])
+        self.assertEqual(named, ["grander_strict_near2_unsat", "moore-strict-near-2", "rc4_near2_unsat"])
+        self.assertTrue({"moore-strict-near-2", "grander_strict_near2_unsat"} <= rk.SIX)
+        self.assertNotIn("rc4_near2_unsat", rk.SIX)
+        self.assertTrue({"moore-strict-near-2", "rc4_near2_unsat"} <= rk.TWELVE)
+        # the sentence before the reworded one is still the one-point limit it belongs to
+        self.assertEqual(self._tree()[self.SC].count("It is also a **one-point** control: only King Wen is tried. A "
+                                                     "stray clause that King Wen satisfies (a forbid on a placement King "
+                                                     "Wen does not use, say) " + self.SC_NEW), 1)
+
+    def _mutants(self):
+        M = []
+        # the old reason put back; the bullet dropped, doubled, a line changed at its end; the new sentence dropped
+        M.append(("R-sat", lambda t: self._rep(t, self.SC, self.SC_NEW, "passes this control, " + self.SC_OLD +
+                                                " So `KW_CONTROL=PASS` beside `s VERIFIED` shows")))
+        run = "\n" + "\n".join(self.DEV_NEW) + "\n"
+        M.append(("N-awk", lambda t: self._rep(t, self.DEV, run, "\n")))
+        M.append(("D-awk", lambda t: self._rep(t, self.DEV, run, run + run[1:])))
+        M.append(("L-awk", lambda t: self._rep(t, self.DEV, run, run[:-1] + " x\n")))
+        M.append(("B-awk", lambda t: self._rep(t, self.DEV, run, run + "\n")))
+        M.append(("Z-awk", lambda t: t.__setitem__(self.DEV, t[self.DEV] + "\n".join(self.DEV_RUN) + "\n")))
+        M.append(("N-cert", lambda t: self._rep(t, self.CR, self.CR_NEW, "which contain their `noY` subsets by "
+                                                "construction. The other twelve contain")))
+        # near-miss wordings
+        for tag, rel, old, new in (
+                ("W1", self.SC, "it can pass the proof replay too", "it passes the proof replay too"),
+                ("W2", self.SC, "needs the RAT rule is not guaranteed to.", "needs the RAT rule is guaranteed to."),
+                ("W3", self.SC, "a proof step checked by unit propagation", "every proof step"),
+                ("W4", self.CR, "clause for clause, with no renumbering;", "clause for clause, after renumbering;"),
+                ("W5", self.CR, "`moore-strict-near-2` and `rc4_near2_unsat` clause", "`moore-strict-near-2` clause"),
+                ("W6", self.CR, "one of the six decided by unit propagation", "one of the five decided by unit propagation"),
+                ("W7", self.DEV, "counts characters, not bytes, in a UTF-8 locale.", "counts bytes in a UTF-8 locale."),
+                ("W8", self.DEV, "`no-utf8-locale` and exit status 2", "`no-utf8-locale` and exit status 1"),
+                ("W9", self.DEV, "fail rather than skip.", "skip rather than fail."),
+                ("W10", self.DEV, "as mawk does, every mode", "as GNU awk does, every mode")):
+            M.append((tag, lambda t, rel=rel, old=old, new=new: self._rep(t, rel, old, new)))
+        for k, (rel, phrase) in enumerate(self.ABSENT, 1):
+            M.append(("A%02d" % k, lambda t, rel=rel, phrase=phrase: t.__setitem__(rel, t[rel] + phrase)))
+        M.append(("A-sub", lambda t: t.__setitem__(self.SC, t[self.SC] + self.SC_NEW + "\n")))
+
+        def x01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "eight neighbours of the two new readings", "seven neighbours of the two new readings", i)
+        M.append(("X01", x01))
+
+        def x02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("X02", x02))
+
+        def x03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.** **Source.**" % self.DATE, "**<DATE>.** **Source.**", i)
+        M.append(("X03", x03))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "that a RAT step is not guaranteed to", "that a RAT step is guaranteed to", i)
+        M.append(("H01", h01))
+
+        def h02(t):
+            rel, head, _ = self.SECTIONS[1]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nFOLLOW2_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        for name, fn in (
+                ("C01", lambda t: t.__setitem__(self.SC, t[self.SC] + "an unrelated line\n")),
+                ("C02", lambda t: t.__setitem__(self.CR, t[self.CR] + "an unrelated line\n")),
+                ("C03", lambda t: t.__setitem__(self.DEV, t[self.DEV] + "an unrelated line\n")),
+                ("C04", lambda t: t.__setitem__(self.LEDGER, "x" + t[self.LEDGER])),
+                ("C05", lambda t: t.__setitem__(self.HIST, t[self.HIST] + "\n## a later section\n")),
+                ("C06", lambda t: t.__setitem__(self.LEDGER, t[self.LEDGER] + "\n## a later entry\n"))):
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "control %s changed nothing" % name)
+            self.assertEqual(self._problems(t), [], "control %s is reported" % name)
+
+# end class TestQ1439Q1440FollowOns
 
 
 if __name__ == "__main__":
