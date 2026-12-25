@@ -228,3 +228,12 @@ The f pass is item R4 of the Codex KCV review's rows that needed the ladder byte
 or R8. The scope stated above for the identity transcripts still applies to them. The f pass tests
 each f entry on its own against the format; it does not recompute an entry's value from the
 transition relation.
+
+## A folded copy: file and layer hash lists
+
+[`../20261130_folded_ladders_n31/`](../20261130_folded_ladders_n31/README.md) publishes hash lists for a folded copy
+of these ladders: one row per file (224 files) and one row per layer (96 layers). Its digests are not comparable
+with the registries in this directory: they are taken over the folded form. The code that builds and checks the
+folded copy is in `verify.c` and in `reviewer/folded/`;
+[`reviewer/folded/FOLDED_FORMAT.md`](../../reviewer/folded/FOLDED_FORMAT.md) lists the programs. No registry or
+digest in this directory changes.
