@@ -38,10 +38,13 @@ Abort rule (operator, 2026-11-08): if after >= 1 h the projected total wall exce
 2 x --estimate-s, log ABORT_EVALUATION_TRIGGERED, stop admitting new pieces, finish the in-flight ones,
 report; the caller also wraps the whole run in `timeout -k 60 <cap>`.
 Signal rule: on SIGTERM or SIGINT no new piece is admitted and no new tool is started; every process in the
-session of each in-flight tool chain gets SIGTERM, once per scheduler pass, until none is in flight (GNU timeout
-puts the tool in its own process group, so a kill of the chain's process group does not reach it).  The pieces
-then end as RETRY_* and the token is FAIL with signal=<n>.  The bookkeeping lock is re-entrant: the re-queue of
-a RETRY_* piece logs while holding it.
+session of each tool chain the signal found running gets SIGTERM, once per scheduler pass and then, before the
+token, until no process is left in those sessions; what is left 35 s after the first sweep gets SIGKILL (CX-37M-V;
+before, a chain was swept once, and a process that outlived that SIGTERM outlived the runner).  (GNU timeout
+puts the tool in its own process group, so a kill of the chain's process group does not reach it.)  The pieces
+then end as RETRY_* and the token is FAIL with signal=<n>; a piece stopped by a signal is never turned into
+FAIL_RESOURCE, whatever its attempt number.  The bookkeeping lock is re-entrant: the re-queue of a RETRY_* piece
+logs while holding it.
 """
 import argparse, hashlib, os, re, shutil, signal, subprocess, sys, threading, time
 
@@ -203,6 +206,8 @@ class Runner:
         self.stop_admit = False
         self.no_fit = 0
         self.sig = 0
+        self.sig_sids = set()     # session ids of the tool chains a signal found running (dropped when empty)
+        self.sig_t0 = None        # when the first sweep after a signal ran
         self.retry = []           # tags with a RETRY_* verdict and attempts left: re-queued by the main loop
         signal.signal(signal.SIGTERM, self._on_sig)
         signal.signal(signal.SIGINT, self._on_sig)
@@ -297,6 +302,8 @@ class Runner:
                     self.inflight[tag]["pid"] = p.pid
             rc = p.wait()
         with self.lock:
+            if self.sig:
+                self.sig_sids.add(p.pid)     # ended under a signal: swept until its session is empty
             if tag in self.inflight:
                 self.inflight[tag]["pid"] = None
         wall, rss = -1.0, -1
@@ -379,7 +386,7 @@ class Runner:
             self.log("EXCEPTION tag=%s %r" % (tag, e))
             verdict = "RETRY_GEN" if verdict is None else verdict
         finally:
-            if verdict in RETRY and attempt >= a.max_attempts:
+            if verdict in RETRY and attempt >= a.max_attempts and not self.sig:   # a signal is not a resource failure
                 verdict = "FAIL_RESOURCE"
             R["verdict"] = verdict
             R["ts"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -430,13 +437,18 @@ class Runner:
             tot += max(0, v["tmp_bytes"] - present)
         return tot
 
-    def kill_sessions(self):
-        """SIGTERM every process whose session is an in-flight tool chain's.  Each chain is started with
-        start_new_session=True, so its session id is the pid kept in self.inflight.  A kill of that pid's process
-        group is not enough: GNU timeout puts itself and the tool in a process group of their own."""
+    STOP_WAIT_S = 35     # after the first sweep: how long the sessions are swept before SIGKILL (timeout -k 30, + 5)
+
+    def kill_sessions(self, sig=signal.SIGTERM):
+        """Signal every live process whose session is one of the tool chains' a signal found running.  Each chain
+        is started with start_new_session=True, so its session id is the pid kept in self.inflight.  A kill of that
+        pid's process group is not enough: GNU timeout puts itself and the tool in a process group of their own.
+        The session ids are kept in self.sig_sids after the chain's head has ended, until the session is empty.
+        Returns the number of processes signalled."""
         with self.lock:
-            sids = {v.get("pid") for v in self.inflight.values() if v.get("pid")}
-        n = 0
+            self.sig_sids |= {v.get("pid") for v in self.inflight.values() if v.get("pid")}
+            sids = set(self.sig_sids)
+        live, n = set(), 0
         if not sids:
             return n
         for d in os.listdir("/proc"):
@@ -445,11 +457,27 @@ class Runner:
             try:
                 with open("/proc/%s/stat" % d) as f:
                     s = f.read()
-                if int(s[s.rfind(")") + 2:].split()[3]) in sids:
-                    os.kill(int(d), signal.SIGTERM); n += 1
+                fld = s[s.rfind(")") + 2:].split()      # fld[0] = state, fld[3] = session id
+                if fld[0] != "Z" and int(fld[3]) in sids:
+                    live.add(int(fld[3]))
+                    os.kill(int(d), sig); n += 1
             except (OSError, IndexError, ValueError):
                 pass
+        with self.lock:
+            self.sig_sids &= live | {v.get("pid") for v in self.inflight.values() if v.get("pid")}
         return n
+
+    def end_sessions(self):
+        """After a signal, before the token: sweep until no process is left in the tool sessions; what is left
+        STOP_WAIT_S after the first sweep gets SIGKILL."""
+        t_end = (self.sig_t0 if self.sig_t0 is not None else time.time()) + self.STOP_WAIT_S
+        while self.kill_sessions():
+            if time.time() >= t_end:
+                n = self.kill_sessions(signal.SIGKILL)
+                self.log("SIGNAL sweep: %d process(es) still in a tool session %d s after the signal; sent SIGKILL"
+                         % (n, self.STOP_WAIT_S))
+                return
+            time.sleep(0.2)
 
     def predicted_wall(self, row):
         return self.a.s_fixed + self.a.s_per_gb * row["bytes"] / 1e9
@@ -494,6 +522,8 @@ class Runner:
                 if not self.stop_admit:
                     self.stop_admit = True
                     self.log("SIGNAL %d received: no new admissions, ending every process of the in-flight tool sessions (they resume as RETRY)" % self.sig)
+                if self.sig_t0 is None:
+                    self.sig_t0 = now
                 self.kill_sessions()
                 pending = []
             # admissions
@@ -547,6 +577,8 @@ class Runner:
             threads = [t for t in threads if t.is_alive()]
         for t in threads:
             t.join()
+        if self.sig:
+            self.end_sessions()
         return self.finish(pending_left=len(pending))
 
     def finish(self, pending_left):
@@ -576,7 +608,8 @@ def parse():
     p.add_argument("--proofs", default=H + "/n12lean/proofs.tsv")
     p.add_argument("--src", default=H + "/n12/n12.cnf")
     p.add_argument("--route", default="CPOG", choices=("CPOG", "DRAT0"))
-    p.add_argument("--tags", default=None, help="file of tags or comma list; default = every leaf of --route")
+    p.add_argument("--tags", default=None, help="file of tags or comma list; default = every leaf of --route "
+                                                "(an empty string is the default)")
     p.add_argument("--out", default=None, help="output directory; required except with --selftest")
     p.add_argument("--token", default=None, help="summary token name; default N12_LEAN_FULL when --tags is absent "
                                                  "and route CPOG, else N12_LEAN_SUBSET")
@@ -608,6 +641,8 @@ def parse():
     a = p.parse_args()
     if a.out is None and not a.selftest:
         p.error("the following arguments are required: --out")
+    if a.tags == "":                 # an empty --tags selects every leaf: it is the full census, by name and by rule
+        a.tags = None
     if a.token is None:
         a.token = "N12_LEAN_FULL" if (a.tags is None and a.route == "CPOG") else "N12_LEAN_SUBSET"
     if a.tmpfs == "":

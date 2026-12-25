@@ -25,6 +25,13 @@ is run again.  A tag that occurs twice with --route in proofs.tsv with different
 The path arguments are made absolute at start: every tool runs with the leaf's work directory as its working
 directory.  Abort rule: after >= --abort-after-s and >= 20 leaves, projected total wall
 > 2 x --estimate-s -> ABORT_EVALUATION_TRIGGERED (no new admissions, in-flight finish, token FAIL, resumable).
+Signal rule (CX-37M-V): on SIGTERM or SIGINT no new leaf is admitted, and every process in the session of each
+tool chain the signal found running gets SIGTERM, on every scheduler pass and then, before the token, until no
+process is left in those sessions; what is left 15 s after the first sweep gets SIGKILL.  (GNU timeout puts the
+tool in a process group of its own, so a kill of the chain's process group does not reach it; the tool then held
+the runner's output pipe and the runner did not end.)  The leaves in flight end as RETRY_*; a leaf stopped by a
+signal is never turned into FAIL_RESOURCE; the token is FAIL with not_done > 0 and the run is resumable.  A tool
+that a leaf starts after the signal is ended by the next pass.
 Admission: in-flight < --jobs and MemAvailable - --headroom-gb >= --reserve-gb x (in-flight + 1) and
 --reserve-gb x (in-flight + 1) <= --max-rss-gb.  Final token (last line of run.log):
   UNSAT_LEAN_FULL=PASS|FAIL run=<name> leaves=<n> verified=<n> fails=<n> [not_done=<n> ...]
@@ -269,20 +276,25 @@ def main():
     log("leaves=%d already_final=%d pending=%d jobs=%d foreign_rows_ignored=%d" % (
         len(tags), len(tags) - len(pending), len(pending), a.jobs, foreign))
     src = read_cnf(a.source)
-    def on_term(sig, frm):
+    stop = {"sig": 0, "t0": None, "kill": False}       # the signal, and when the first sweep ran
+    def on_term(sig, frm):              # sets the flags only: the scheduler pass below logs and sweeps
         global STOP
-        STOP = True
-        log("SIGNAL %d: no new admissions, killing in-flight process groups" % sig)
-        with INFLIGHT_LOCK:
-            for t, p in INFLIGHT.items():
-                try: os.killpg(p.pid, signal.SIGTERM)
-                except Exception: pass
+        STOP = True; stop["sig"] = sig
     signal.signal(signal.SIGTERM, on_term); signal.signal(signal.SIGINT, on_term)
     counts = {}; n_done_now = 0; aborted = False; cap_hit = False; last_prog = time.time()
     pool = ThreadPoolExecutor(max_workers=a.jobs); futs = {}
     i = 0
     while i < len(pending) or futs:
         now = time.time(); elapsed = now - t_start
+        if STOP:
+            if stop["t0"] is None:
+                stop["t0"] = now
+                log("SIGNAL %d: no new admissions, ending every process of the in-flight tool sessions "
+                    "(they resume as RETRY)" % stop["sig"])
+            if now - stop["t0"] >= STOP_WAIT_S:     # a leaf waits on its tool's output pipe: do not wait for the leaves
+                sigkill_sessions(stop, log)
+            else:
+                kill_sessions()
         # progress + abort evaluation
         if now - last_prog >= 60 and n_done_now:
             rate = elapsed / n_done_now; proj = rate * len(pending)
@@ -309,7 +321,7 @@ def main():
                 v = f.result()
             except Exception as e:
                 v = "RETRY_EXC"; log("EXC %s attempt %d: %r" % (t, att, e))
-            if v.startswith("RETRY_") and att >= a.max_attempts:
+            if v.startswith("RETRY_") and att >= a.max_attempts and not STOP:     # a stop is not a resource failure
                 v = "FAIL_RESOURCE"
             if v.startswith("RETRY_") and not STOP and not aborted and att < a.max_attempts:
                 pending.append((t, att + 1))
@@ -318,6 +330,8 @@ def main():
         if (STOP or aborted) and not futs:
             break
     pool.shutdown(wait=True)
+    if STOP:
+        end_sessions(stop, log)
     # final census from done.tsv (last word per tag)
     final = {t: v for t, (v, _att) in load_done()[0].items()}
     print_token(a, len(tags), sum(1 for t in tags if final.get(t) == "ACCEPT"),
@@ -335,6 +349,53 @@ def print_token(a, n, acc, counts, not_done, aborted, final=None, tags=None, ela
     log("UNSAT_LEAN_FULL=%s run=%s leaves=%d verified=%d fails=%d not_done=%d fail_kinds=%s elapsed_s=%.0f abort_eval=%s" % (
         status, a.run_name, n, acc, nf, not_done, ",".join("%s:%d" % kv for kv in sorted(fails.items())) or "none",
         elapsed, aborted))
+
+# ---- signal sweep (CX-37M-V) ----
+SIG_SIDS = set()         # session ids of the tool chains a signal found running; dropped when the session is empty
+STOP_WAIT_S = 15         # after the first sweep: how long the sessions are swept before SIGKILL (timeout -k 10, + 5)
+
+def kill_sessions(sig=signal.SIGTERM):
+    """Signal every live process whose session is one of the tool chains' a signal found running.  Each chain is
+    started with start_new_session=True, so its session id is the Popen pid.  A kill of that pid's process group
+    is not enough: GNU timeout puts itself and the tool in a process group of their own.  Returns the number of
+    processes signalled."""
+    with INFLIGHT_LOCK:
+        SIG_SIDS.update(p.pid for p in INFLIGHT.values())
+        sids = set(SIG_SIDS)
+    live, n = set(), 0
+    if not sids:
+        return n
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open("/proc/%s/stat" % d) as f:
+                s = f.read()
+            fld = s[s.rfind(")") + 2:].split()      # fld[0] = state, fld[3] = session id
+            if fld[0] != "Z" and int(fld[3]) in sids:
+                live.add(int(fld[3]))
+                os.kill(int(d), sig); n += 1
+        except (OSError, IndexError, ValueError):
+            pass
+    with INFLIGHT_LOCK:
+        SIG_SIDS.intersection_update(live | {p.pid for p in INFLIGHT.values()})
+    return n
+
+def sigkill_sessions(stop, log):
+    n = kill_sessions(signal.SIGKILL)
+    if n and not stop["kill"]:
+        stop["kill"] = True
+        log("SIGNAL sweep: %d process(es) still in a tool session %d s after the signal; sent SIGKILL" % (n, STOP_WAIT_S))
+
+def end_sessions(stop, log):
+    """After a signal, before the token: sweep until no process is left in the tool sessions; what is left
+    STOP_WAIT_S after the first sweep (t0) gets SIGKILL."""
+    t_end = (stop["t0"] if stop["t0"] is not None else time.time()) + STOP_WAIT_S
+    while kill_sessions():
+        if time.time() >= t_end:
+            sigkill_sessions(stop, log)
+            return
+        time.sleep(0.2)
 
 if __name__ == "__main__":
     main()

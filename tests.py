@@ -70891,8 +70891,9 @@ class TestBatchQ1135(unittest.TestCase):
     # paragraph on the cake_lpr build); since Q-1102 (CX-37H-J), + 13 (a blank line and a dated paragraph of 12
     # lines at the end of --certify-count); since CX-37K-O, + 23 (how the shipped runner and cover-certificate
     # scripts differ from the copies that ran, inside the paragraph that compares them);
-    # since CX-37M-O, + 8 (what the lean runners and the driver refuse, in the same paragraph).
-    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1273}
+    # since CX-37M-O, + 8 (what the lean runners and the driver refuse, in the same paragraph);
+    # since CX-37M-V, + 6 (what the runners do when they are stopped, in the same paragraph).
+    LINES = {SP: 1810, VF: 1534, RP: 869, SC: 1279}
 
     def _r(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -103364,12 +103365,12 @@ class TestSatScriptsSweepF1F2F7Q1103(unittest.TestCase):
         rc, tok, out = self._run(d, n10, "A.tsv", "--dry-cnf", "--tags", "p1_m2,pm1_2", out=None)
         self.assertEqual(rc, 0, out[-1500:])
         self.assertTrue(tok.startswith("N10_CNF_DRY=PASS route=CPOG leaves=2 mismatch=0 "), tok)
-        # the full mode: refused at start, before any tool, with a token in run.log
+        # the full mode: refused at start, before any tool; since CX-37M-V before the out dir is made, so the
+        # token is on stdout only (before, it was also the last line of a run.log in a bound out dir)
         rc, tok, out = self._run(d, n10, "A.tsv", out="full")
         self.assertEqual((rc, tok), (1, "N10_LEAN_FULL=FAIL reason=leaf_count leaves=2 expected=9497"), out[-1500:])
         self.assertEqual(self._calls(d), 0, "refused before any tool")
-        with open(os.path.join(d, "full", "run.log")) as fh:
-            self.assertTrue(fh.read().rstrip("\n").endswith("N10_LEAN_FULL=FAIL reason=leaf_count leaves=2 expected=9497"))
+        self.assertFalse(os.path.exists(os.path.join(d, "full")), "refused before the out dir is made")
         src = self._r(n10)
         self.assertEqual(src.count("N10_CPOG_LEAVES"), 2, "the constant is defined and read")
         self.assertIn("N10_CPOG_LEAVES = 9497\n", src)
@@ -106082,6 +106083,408 @@ class TestQ1439Q1440FollowOns(unittest.TestCase):
             self.assertEqual(self._problems(t), [], "control %s is reported" % name)
 
 # end class TestQ1439Q1440FollowOns
+
+
+class TestSatRunnersStopQ1432Q1434(unittest.TestCase):
+    """CX-37M-V (Q-1432, Q-1434): what the three runners behind the certified counts do when they are stopped, and
+    two refusals. (Q-1432) scripts/lrat_run.py sent its SIGTERM to a process group the running tool is not in
+    (GNU timeout makes its own), the tool kept the runner's output pipe open, and the runner did not end; it now
+    signals every process in the session of each running tool chain, as scripts/n12lean_run.py already
+    did. (R1) n12lean_run.py took an empty --tags as a subset that needs no --expect-sum, though it selects
+    every piece. (R2) scripts/n10lean_run.py refused a wrong leaf count after it had bound the out dir. (R3) the
+    lean runners swept each tool chain once, so a process that outlived that SIGTERM outlived the runner. (R4) a
+    piece stopped by a signal on its last attempt was written FAIL_RESOURCE, which is final.
+    The tests use STUB tools: they test the runners' bookkeeping, not a solver or a checker. Every test fails on
+    the parent tree. The per-leaf text of lrat_run.py and n12lean_run.py that TestCakeLprLeavesQ1098 pins is not
+    changed (that class is the check). Two tests wait out a 35 s and a 15 s bound on purpose, each twice.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2. Not independent examination."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    LRAT, N12, N10 = "scripts/lrat_run.py", "scripts/n12lean_run.py", "scripts/n10lean_run.py"
+    SRC = "p cnf 2 1\n1 2 0\n"
+    CPOG_BODY = "mock cpog\n"
+    LOGGER = '#!/bin/bash\necho "$(basename "$0")" >> "$(dirname "$0")/calls.log"\n'
+    # a stub tool that a switch file in <dir> steers. No switch: it writes its pid to <dir>/pid.<piece> and becomes
+    # a long sleep (same pid). `helper`: it first starts a second sleep that ignores SIGTERM, has a process group
+    # of its own (job control) and holds none of the tool's output files; pid in <dir>/hpid.<piece>. `helper` and
+    # `pipe`: that second sleep keeps the tool's stdout (for lrat_run.py: the pipe the runner reads).
+    SLEEPER = ('if [ -e "$d/helper" ]; then\n  set -m\n'
+               '  if [ -e "$d/pipe" ]; then\n    ( trap "" TERM; exec sleep 300 < /dev/null 2> /dev/null ) &\n'
+               '  else\n    ( trap "" TERM; exec sleep 300 < /dev/null > /dev/null 2>&1 ) &\n  fi\n'
+               '  echo $! > "$d/hpid.$t"\n  set +m\nfi\n'
+               'echo $$ > "$d/pid.$t"\nexec sleep 300\n')
+
+    def _p(self, rel):
+        return os.path.join(self.ROOT, rel)
+
+    def _r(self, rel):
+        with open(self._p(rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _tmp(self, prefix):
+        d = tempfile.mkdtemp(prefix=prefix)
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _w(self, path, text, mode=None):
+        with open(path, "w") as fh:
+            fh.write(text)
+        if mode:
+            os.chmod(path, mode)
+        return path
+
+    def _calls(self, d):
+        p = os.path.join(d, "calls.log")
+        if not os.path.exists(p):
+            return 0
+        with open(p) as fh:
+            return len(fh.read().split())
+
+    def _need_wrappers(self):
+        for t in ("/usr/bin/time", "timeout", "prlimit"):
+            if not (os.path.exists(t) or shutil.which(t)):
+                self.skipTest("the runners start every tool under /usr/bin/time, timeout and prlimit; %s is absent" % t)
+        if subprocess.run(["prlimit", "--as=%d" % (8 << 30), "true"], capture_output=True).returncode != 0:
+            self.skipTest("prlimit --as=8GiB is refused on this host (hard RLIMIT_AS below 8 GiB)")
+
+    def _stat(self, pid):
+        """(state, process group, session) of a pid, or None."""
+        try:
+            with open("/proc/%d/stat" % pid) as fh:
+                s = fh.read()
+            f = s[s.rfind(")") + 2:].split()
+            return f[0], int(f[2]), int(f[3])
+        except (OSError, IndexError, ValueError):
+            return None
+
+    def _alive(self, pid):
+        st = self._stat(pid)
+        return st is not None and st[0] != "Z"
+
+    def _reap(self, pids):
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+    def _pids(self, d, prefix, tags, secs=90):
+        """Wait for <d>/<prefix>.<tag> of every tag; return the pids (registered for cleanup)."""
+        files = [os.path.join(d, "%s.%s" % (prefix, t)) for t in tags]
+        end = time.time() + secs
+        while time.time() < end and not all(os.path.exists(f) and os.path.getsize(f) for f in files):
+            time.sleep(0.1)
+        pids = []
+        self.addCleanup(self._reap, pids)
+        for f in files:
+            self.assertTrue(os.path.exists(f) and os.path.getsize(f), "precondition: every stub tool is running (%s)" % f)
+            with open(f) as fh:
+                pids.append(int(fh.read()))
+        for pid in pids:
+            self.assertTrue(self._alive(pid), "precondition: the stub process %d is alive" % pid)
+        return pids
+
+    def _fd1(self, pid):
+        return os.readlink("/proc/%d/fd/1" % pid)
+
+    def _stop(self, argv, d, tags, helper=False, secs=60, pipe=None):
+        """Start the runner, wait until every stub tool runs, send SIGTERM, wait for the runner to end.
+        -> (rc, output, tool pids, helper pids, seconds from the signal to the runner's end).
+        pipe (lrat_run.py only): True = the helper's stdout must be the tool's pipe; False = it must be /dev/null."""
+        for f in os.listdir(d):
+            if f.startswith(("pid.", "hpid.")):
+                os.unlink(os.path.join(d, f))
+        p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=d)
+        self.addCleanup(lambda p=p: p.poll() is None and p.kill())
+        pids = self._pids(d, "pid", tags)
+        hpids = self._pids(d, "hpid", tags) if helper else []
+        for pid, h in zip(pids, hpids):
+            st, sh = self._stat(pid), self._stat(h)
+            self.assertEqual(sh[2], st[2], "precondition: the helper is in the tool's session")
+            self.assertEqual(sh[1], h, "precondition: the helper has a process group of its own")
+            self.assertNotEqual(sh[1], st[1])
+            if pipe is not None:
+                self.assertTrue(self._fd1(pid).startswith("pipe:"), "precondition: the tool writes to a pipe")
+                self.assertEqual(self._fd1(h), self._fd1(pid) if pipe else "/dev/null",
+                                 "precondition: the helper's fd 1 is the tool's pipe (pipe) or /dev/null (no pipe)")
+        t0 = time.time()
+        p.send_signal(signal.SIGTERM)
+        try:
+            out = p.communicate(timeout=secs)[0]
+        except subprocess.TimeoutExpired:
+            p.kill()
+            self.fail("the runner did not end within %d s of SIGTERM" % secs)
+        return p.returncode, out, pids, hpids, time.time() - t0
+
+    def _done(self, d, out="out"):
+        with open(os.path.join(d, out, "done.tsv")) as fh:
+            return sorted((f[0], f[1], f[2]) for f in (l.rstrip("\n").split("\t") for l in fh))
+
+    def _log(self, d, out="out"):
+        with open(os.path.join(d, out, "run.log")) as fh:
+            return fh.read()
+
+    # ---- lrat_run.py (Q-1432) --------------------------------------------------------------------------------------
+    LTAGS = ("pm1_m2", "pm2_m1")
+    LSIG = "SIGNAL 15: no new admissions, ending every process of the in-flight tool sessions (they resume as RETRY)"
+
+    def _lrat_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC)
+        rows = []
+        for tag in self.LTAGS:
+            units = [int(x.replace("m", "-")) for x in tag[1:].split("_")]
+            text = "p cnf 2 %d\n1 2 0\n" % (1 + len(units)) + "".join("%d 0\n" % u for u in units)
+            rows.append("\t".join([tag, "DRAT0", "0", hashlib.sha256(text.encode()).hexdigest(), "0" * 64, "10", "-"]))
+        self._w(os.path.join(d, "A.tsv"), "\n".join(rows) + "\n")
+        os.makedirs(os.path.join(d, "bin"))
+        # `fast`: cadical exits 1 at once (not 10, not 20 -> RETRY_CADICAL), with no signal involved
+        self._w(os.path.join(d, "bin", "cadical"), '#!/bin/bash\nd="$(dirname "$0")/.."; t="$(basename "$PWD")"\n'
+                'if [ -e "$d/fast" ]; then exit 1; fi\n' + self.SLEEPER, 0o755)
+        self._w(os.path.join(d, "bin", "drat-trim"), "#!/bin/bash\nexit 0\n", 0o755)
+        self._w(os.path.join(d, "lean_ok"), '#!/bin/bash\necho "LRAT_LEAN=VERIFIED"\n', 0o755)
+
+    def _lrat_argv(self, d, *extra):
+        j = lambda f: os.path.join(d, f)
+        return [sys.executable, self._p(self.LRAT), "--run-name", "t", "--out", j("out"), "--proofs", j("A.tsv"),
+                "--source", j("A.cnf"), "--bin", j("bin"), "--lean", j("lean_ok"), "--jobs", "2", "--headroom-gb", "0",
+                "--reserve-gb", "0.001", "--tool-timeout", "600"] + list(extra)
+
+    def _lrat_token(self, d):
+        return self._log(d).rstrip("\n").split("\n")[-1].split(" ", 1)[1]
+
+    def test_lrat_run_sigterm_ends_the_runner_and_its_tools(self):
+        self._need_wrappers()
+        d = self._tmp("satfix4_lrat_")
+        self._lrat_fixture(d)
+        rc, out, pids, _h, secs = self._stop(self._lrat_argv(d), d, self.LTAGS)
+        self.assertEqual([pid for pid in pids if self._alive(pid)], [],
+                         "a tool was still running when the runner had ended on SIGTERM")
+        self.assertTrue(self._lrat_token(d).startswith("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 fails=0 "
+                                                       "not_done=2 fail_kinds=none "), out[-1500:])
+        self.assertEqual(self._done(d), [("pm1_m2", "RETRY_CADICAL", "1"), ("pm2_m1", "RETRY_CADICAL", "1")])
+        log = self._log(d)
+        self.assertEqual(log.count(self.LSIG), 1, log[-1500:])
+        self.assertNotIn("sent SIGKILL", log)
+        self.assertLess(secs, 10, "tools that end on SIGTERM do not make the runner wait")
+        # control: the stopped run resumes; with a cadical that fails at once and no signal, the second and third
+        # attempts are used up and the leaves end FAIL_RESOURCE
+        self._w(os.path.join(d, "fast"), "")
+        r = subprocess.run(self._lrat_argv(d), capture_output=True, text=True, timeout=120, cwd=d)
+        self.assertTrue(self._lrat_token(d).startswith("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 fails=2 "
+                                                       "not_done=0 fail_kinds=FAIL_RESOURCE:2 "), r.stdout[-1500:])
+        self.assertEqual(self._done(d), [("pm1_m2", "FAIL_RESOURCE", "3"), ("pm1_m2", "RETRY_CADICAL", "1"),
+                                         ("pm1_m2", "RETRY_CADICAL", "2"), ("pm2_m1", "FAIL_RESOURCE", "3"),
+                                         ("pm2_m1", "RETRY_CADICAL", "1"), ("pm2_m1", "RETRY_CADICAL", "2")])
+
+    def test_lrat_run_a_stop_is_not_a_resource_failure(self):
+        self._need_wrappers()
+        d = self._tmp("satfix4_lrat4_")
+        self._lrat_fixture(d)
+        rc, out, pids, _h, secs = self._stop(self._lrat_argv(d, "--max-attempts", "1"), d, self.LTAGS)
+        # the only attempt allowed was stopped by the signal: the leaves stay RETRY, not FAIL_RESOURCE (final)
+        self.assertEqual(self._done(d), [("pm1_m2", "RETRY_CADICAL", "1"), ("pm2_m1", "RETRY_CADICAL", "1")])
+        self.assertTrue(self._lrat_token(d).startswith("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 fails=0 "
+                                                       "not_done=2 fail_kinds=none "), out[-1500:])
+        # control: without a signal a leaf past its attempts does end FAIL_RESOURCE
+        self._w(os.path.join(d, "fast"), "")
+        r = subprocess.run(self._lrat_argv(d, "--max-attempts", "1"), capture_output=True, text=True, timeout=120, cwd=d)
+        self.assertEqual(self._done(d), [("pm1_m2", "FAIL_RESOURCE", "2"), ("pm1_m2", "RETRY_CADICAL", "1"),
+                                         ("pm2_m1", "FAIL_RESOURCE", "2"), ("pm2_m1", "RETRY_CADICAL", "1")])
+        self.assertTrue(self._lrat_token(d).startswith("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 fails=2 "
+                                                       "not_done=0 fail_kinds=FAIL_RESOURCE:2 "), r.stdout[-1500:])
+
+    def test_lrat_run_ends_what_ignores_sigterm(self):
+        self._need_wrappers()
+        # pipe = False: the helper holds none of the tool's files, the leaves end on the first SIGTERM, and the sweep
+        # before the token sends the SIGKILL. pipe = True: the helper keeps the tool's stdout, the pipe a leaf reads
+        # until every holder has closed it, so the leaves do not end and the scheduler pass must send the SIGKILL.
+        for pipe in (False, True):
+            with self.subTest(helper_holds_the_output_pipe=pipe):
+                d = self._tmp("satfix4_lrat3_")
+                self._lrat_fixture(d)
+                self._w(os.path.join(d, "helper"), "")
+                if pipe:
+                    self._w(os.path.join(d, "pipe"), "")
+                rc, out, pids, hpids, secs = self._stop(self._lrat_argv(d), d, self.LTAGS, helper=True, secs=90,
+                                                        pipe=pipe)
+                end = time.time() + 5
+                while time.time() < end and any(self._alive(pid) for pid in pids + hpids):
+                    time.sleep(0.1)
+                self.assertEqual([pid for pid in pids + hpids if self._alive(pid)], [],
+                                 "a process of a tool session outlived the runner")
+                log = self._log(d)
+                self.assertEqual(log.count("SIGNAL sweep: 2 process(es) still in a tool session 15 s after the "
+                                           "signal; sent SIGKILL"), 1, log[-1500:])
+                self.assertEqual(log.count("sent SIGKILL"), 1, log[-1500:])
+                self.assertGreaterEqual(secs, 14, "SIGKILL only after the 15 s bound")
+                self.assertLess(secs, 40, "the runner ends at the bound, not when the helper would")
+                self.assertEqual(self._done(d), [("pm1_m2", "RETRY_CADICAL", "1"), ("pm2_m1", "RETRY_CADICAL", "1")])
+                self.assertTrue(self._lrat_token(d).startswith("UNSAT_LEAN_FULL=FAIL run=t leaves=2 verified=0 "
+                                                               "fails=0 not_done=2 fail_kinds=none "), out[-1500:])
+
+    # ---- the lean runners (Q-1434) ---------------------------------------------------------------------------------
+    TAGS = ("p1_m2", "pm1_2")
+
+    def _lean_fixture(self, d):
+        self._w(os.path.join(d, "A.cnf"), self.SRC)
+        psha = hashlib.sha256(self.CPOG_BODY.encode()).hexdigest()
+        rows = []
+        for tag in self.TAGS:
+            units = [int(x.replace("m", "-")) for x in tag[1:].split("_")]
+            text = "p cnf 2 %d\n1 2 0\n" % (1 + len(units)) + "".join("%d 0\n" % u for u in units)
+            rows.append("\t".join([tag, "CPOG", "1", hashlib.sha256(text.encode()).hexdigest(), psha,
+                                   str(len(self.CPOG_BODY)), "-"]))
+        self._w(os.path.join(d, "A.tsv"), "\n".join(rows) + "\n")
+        self._w(os.path.join(d, "cut.tsv"), rows[0] + "\n")
+        self._w(os.path.join(d, "d4"), self.LOGGER + 'echo nnf > "${3#-out=}"\necho "s 1"\n', 0o755)
+        self._w(os.path.join(d, "cpog-gen"), '#!/bin/bash\nprintf "mock cpog\\n" > "$3"\n', 0o755)
+        # `ok`: the checker accepts. `fast`: it exits 124 at once (no verdict -> RETRY_LEAN), with no signal involved
+        self._w(os.path.join(d, "chk"), '#!/bin/bash\nd="$(dirname "$0")"; t="$(basename "$PWD")"\n'
+                'if [ -e "$d/ok" ]; then echo "PROOF SUCCESSFUL"; echo "Model count: 1"; exit 0; fi\n'
+                'if [ -e "$d/fast" ]; then exit 124; fi\n' + self.SLEEPER, 0o755)
+
+    def _argv(self, d, runner, proofs, *extra, out="out"):
+        j = lambda f: os.path.join(d, f)
+        argv = [sys.executable, self._p(runner), "--src", j("A.cnf"), "--proofs", j(proofs), "--jobs", "2",
+                "--headroom-gb", "0", "--rss-factor", "1", "--margin-mb", "1", "--tmpfs", "", "--poll-s", "0.05",
+                "--d4", j("d4"), "--cpog-gen", j("cpog-gen"), "--checker", j("chk")]
+        if out:
+            argv += ["--out", j(out)]
+        return argv + list(extra)
+
+    def _run(self, d, runner, proofs, *extra, timeout=180, **kw):
+        r = subprocess.run(self._argv(d, runner, proofs, *extra, **kw), capture_output=True, text=True,
+                           timeout=timeout, cwd=d)
+        tok = [l for l in r.stdout.split("\n") if re.match(r"N1[02]_(LEAN_[A-Z]+|CNF_DRY)=", l)]
+        return r.returncode, (tok[-1] if tok else "NONE"), r.stdout + r.stderr
+
+    def _tok(self, out, name):
+        tok = [l for l in out.split("\n") if l.startswith(name + "=")]
+        self.assertEqual(len(tok), 1, out[-1500:])
+        return tok[0]
+
+    def test_an_empty_tags_is_the_full_census(self):
+        d = self._tmp("satfix4_r1_")
+        self._lean_fixture(d)
+        self._w(os.path.join(d, "ok"), "")
+        # the read's command: every leaf, the FULL name, no sum -> refused like any full census
+        rc, tok, out = self._run(d, self.N12, "A.tsv", "--tags", "", "--token", "N12_LEAN_FULL", out="a")
+        self.assertEqual((rc, tok), (2, "N12_LEAN_FULL=FAIL reason=no_expect_sum"), out[-1500:])
+        self.assertFalse(os.path.exists(os.path.join(d, "a")), "refused before the out dir is made")
+        # without --token the name is the full census's too
+        rc, tok, out = self._run(d, self.N12, "A.tsv", "--tags", "", out="b")
+        self.assertEqual((rc, tok), (2, "N12_LEAN_FULL=FAIL reason=no_expect_sum"), out[-1500:])
+        # the n=10 wrapper: an empty --tags is its pinned census (9,497 leaves), in both modes
+        rc, tok, out = self._run(d, self.N10, "A.tsv", "--tags", "", out="c")
+        self.assertEqual((rc, tok), (1, "N10_LEAN_FULL=FAIL reason=leaf_count leaves=2 expected=9497"), out[-1500:])
+        rc, tok, out = self._run(d, self.N10, "A.tsv", "--dry-cnf", "--tags", "", out=None)
+        self.assertEqual(rc, 1, out[-1500:])
+        self.assertIn("N10_CNF_DRY leaf count 2, the pinned n=10 census has 9497", out.split("\n"))
+        self.assertEqual(self._calls(d), 0, "no tool ran in any of these")
+        self._need_wrappers()
+        # with its sum an empty --tags runs as the full census
+        rc, tok, out = self._run(d, self.N12, "A.tsv", "--tags", "", "--expect-sum", "2", out="e")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0 "), tok)
+        # control: a named subset is still a subset and needs no sum
+        rc, tok, out = self._run(d, self.N12, "A.tsv", "--tags", "p1_m2", out="f")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N12_LEAN_SUBSET=PASS cpog_leaves=1 accepted=1 sum_count=1 fails=none not_done=0 "), tok)
+
+    def test_n10_leaf_count_refusal_leaves_the_out_dir_alone(self):
+        d = self._tmp("satfix4_r2_")
+        self._lean_fixture(d)
+        self._w(os.path.join(d, "ok"), "")
+        shm = os.path.join(d, "shm")
+        os.makedirs(shm)
+        rc, tok, out = self._run(d, self.N10, "cut.tsv", "--tmpfs", shm, out="o")
+        self.assertEqual((rc, tok), (1, "N10_LEAN_FULL=FAIL reason=leaf_count leaves=1 expected=9497"), out[-1500:])
+        self.assertFalse(os.path.exists(os.path.join(d, "o")), "refused before the out dir is made or bound")
+        self.assertIn("REFUSE proofs.tsv holds 1 leaves of route CPOG; the pinned n=10 census has 9497", out.split("\n"))
+        self.assertEqual(os.listdir(shm), [], "nothing is left in the tmpfs")
+        self.assertEqual(self._calls(d), 0, "refused before any tool")
+        self._need_wrappers()
+        # the same out dir then takes a run on another table: the refusal bound it to nothing
+        rc, tok, out = self._run(d, self.N10, "A.tsv", "--expect-sum", "2", out="o")
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertTrue(tok.startswith("N10_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0 "), tok)
+
+    def test_a_signal_does_not_use_up_the_last_attempt(self):
+        self._need_wrappers()
+        for switch, rows, want in (
+                ("fast", [("p1_m2", "FAIL_RESOURCE", "2"), ("p1_m2", "RETRY_LEAN", "1"),
+                          ("pm1_2", "FAIL_RESOURCE", "2"), ("pm1_2", "RETRY_LEAN", "1")],
+                 "N12_LEAN_FULL=FAIL cpog_leaves=2 accepted=0 sum_count=0 fails=FAIL_RESOURCE:2 not_done=0 "),
+                ("ok", [("p1_m2", "ACCEPT", "2"), ("p1_m2", "RETRY_LEAN", "1"),
+                        ("pm1_2", "ACCEPT", "2"), ("pm1_2", "RETRY_LEAN", "1")],
+                 "N12_LEAN_FULL=PASS cpog_leaves=2 accepted=2 sum_count=2 fails=none not_done=0 ")):
+            with self.subTest(then=switch):
+                d = self._tmp("satfix4_r4_")
+                self._lean_fixture(d)
+                argv = self._argv(d, self.N12, "A.tsv", "--expect-sum", "2", "--max-attempts", "1")
+                rc, out, pids, _h, secs = self._stop(argv, d, self.TAGS)
+                tok = self._tok(out, "N12_LEAN_FULL")
+                # the only attempt allowed was stopped by the signal: RETRY, not FAIL_RESOURCE (final)
+                self.assertEqual(rc, 1, out[-1500:])
+                self.assertTrue(tok.startswith("N12_LEAN_FULL=FAIL cpog_leaves=2 accepted=0 sum_count=0 fails=none "
+                                               "not_done=2 "), tok)
+                self.assertTrue(tok.endswith(" signal=15"), tok)
+                self.assertEqual(self._done(d), [("p1_m2", "RETRY_LEAN", "1"), ("pm1_2", "RETRY_LEAN", "1")])
+                self.assertEqual([pid for pid in pids if self._alive(pid)], [])
+                self.assertNotIn("sent SIGKILL", self._log(d))
+                self.assertLess(secs, 20, "tools that end on SIGTERM do not make the runner wait")
+                # then, with no signal: `fast` = a real resource stop past the attempts is FAIL_RESOURCE (control);
+                # `ok` = the stopped pieces are accepted on the next start
+                self._w(os.path.join(d, switch), "")
+                r = subprocess.run(argv, capture_output=True, text=True, timeout=180, cwd=d)
+                self.assertTrue(self._tok(r.stdout, "N12_LEAN_FULL").startswith(want), r.stdout[-1500:])
+                self.assertEqual(self._done(d), rows)
+
+    def test_lean_runners_sweep_until_the_tool_sessions_are_empty(self):
+        self._need_wrappers()
+        for runner, name in ((self.N12, "N12_LEAN_FULL"), (self.N10, "N10_LEAN_FULL")):
+            with self.subTest(runner=runner):
+                d = self._tmp("satfix4_r3_")
+                self._lean_fixture(d)
+                self._w(os.path.join(d, "helper"), "")
+                argv = self._argv(d, runner, "A.tsv", "--expect-sum", "2")
+                rc, out, pids, hpids, secs = self._stop(argv, d, self.TAGS, helper=True, secs=120)
+                end = time.time() + 5
+                while time.time() < end and any(self._alive(pid) for pid in pids + hpids):
+                    time.sleep(0.1)
+                self.assertEqual([pid for pid in pids + hpids if self._alive(pid)], [],
+                                 "a process of a tool session outlived the runner")
+                tok = self._tok(out, name)
+                self.assertEqual(rc, 1, out[-1500:])
+                self.assertTrue(tok.startswith(name + "=FAIL cpog_leaves=2 accepted=0 sum_count=0 fails=none not_done=2 "), tok)
+                self.assertTrue(tok.endswith(" signal=15"), tok)
+                log = self._log(d)
+                self.assertEqual(log.count("SIGNAL sweep: 2 process(es) still in a tool session 35 s after the "
+                                           "signal; sent SIGKILL"), 1, log[-1500:])
+                self.assertGreaterEqual(secs, 34, "SIGKILL only after the 35 s bound")
+                self.assertTrue(log.rstrip("\n").endswith(tok), "the token is the last line of run.log")
+
+    # ---- the pages and the pinned text -----------------------------------------------------------------------------
+    def test_pages(self):
+        ws = lambda s: " ".join(s.split())
+        cli = ws(self._r("documentation/SAT_CLI.md"))
+        for s in ("`lrat_run.py` also ends its running tools on SIGTERM; before, the runner itself did not end.",
+                  "Both it and `n12lean_run.py` then wait until no process of a tool is left (those left after "
+                  "15 s and 35 s get SIGKILL), and neither writes `FAIL_RESOURCE` for a piece that a signal stopped.",
+                  "`n12lean_run.py` reads an empty `--tags` as no `--tags` (CX-37M-V)."):
+            self.assertEqual(cli.count(s), 1, s)
+        corr = self._r("documentation/CORRECTIONS.md")
+        self.assertEqual(len(re.findall(r"(?m)^## CX-37M-V — ", corr)), 1)
+        lr = self._r(self.LRAT)
+        self.assertIn("Signal rule (CX-37M-V): on SIGTERM or SIGINT no new leaf is admitted", lr)
+        self.assertNotIn("os.killpg", lr)
+        # the changes sit after the per-leaf text: main() and what follows it
+        self.assertLess(lr.index("\ndef main():\n"), lr.index("\ndef kill_sessions("))
+        self.assertLess(lr.index("\ndef main():\n"), lr.index("\nSIG_SIDS = set()"))
+        n12 = self._r(self.N12)
+        self.assertIn("what is left 35 s after the first sweep gets SIGKILL (CX-37M-V;", n12)
+        self.assertIn("since\n    CX-37M-V the full mode refuses before the out dir is made or bound", self._r(self.N10))
+# end class TestSatRunnersStopQ1432Q1434 (CX-37M-V, Q-1432, Q-1434)
 
 
 if __name__ == "__main__":

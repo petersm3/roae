@@ -51376,3 +51376,82 @@ for the new bullet. No file cites a line of DEVELOPMENT.md below the bullet.
 
 Found by Claude Fable 5.2 (claude-fable-5-2) in its final reads. Built and worded by Claude Opus 5.5
 (claude-opus-5-5). OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37M-V — `lrat_run.py` did not end on SIGTERM and left its tools running; the lean runners swept a tool chain once, wrote `FAIL_RESOURCE` for a piece a signal had stopped, and took an empty `--tags` as a subset; `n10lean_run.py` bound the out dir before it refused a wrong piece count (scripts/lrat_run.py; scripts/n12lean_run.py; scripts/n10lean_run.py; documentation/SAT_CLI.md; tests.py)
+
+**2026-12-24.** **Source.** CX-37M-O measured the first item and left it unchanged ("`lrat_run.py` sends its SIGTERM
+the same way `n12lean_run.py` did"). The other four are the notes R1 to R4 of a code read of CX-37M-O by Claude
+Fable 5.2, made before that change landed. All five are fail-safe: none could turn a `FAIL` into a `PASS`. Each
+was shown by a run with stub tools, and again in this build by a test that fails on the parent tree.
+**No published number changes.** No published run took any of these paths; the reasons are given with each item.
+
+- **`lrat_run.py` on SIGTERM.** On a signal the runner sent SIGTERM to the process group of each running tool
+  chain. Every tool runs under GNU `timeout`, which puts itself and the tool in a process group of their own, so
+  the tool kept running. The tool also held the pipe the runner reads the tool's output from, so the runner did
+  not end either: it waited for the tool. Measured with a stub `cadical` that sleeps: 60 s after SIGTERM the
+  parent runner had not ended (CX-37M-O measured 120 s, with both tools still alive). Now the signal handler only
+  sets a flag, and the scheduler signals every process in the session of each running tool chain on every pass,
+  as `n12lean_run.py` does since CX-37M-O. Measured with the same stub: the changed runner ends at once with
+  `UNSAT_LEAN_FULL=FAIL ... not_done=2`, both pieces are written `RETRY_CADICAL`, and no tool is left. The
+  stopped run resumes. **Where.** The change is in `main()` and in new functions after it. The text from the
+  first import to `main()` (the piece emission, the tool wrapper and the verdict code for one piece) is not
+  touched: `tests.py` pins its sha256 as the text at `6ac67c4a`, and that pin did not change. **Reach.** The
+  logs of the published n=12 and n=10 LRAT passes hold no signal line, and every piece (5,083 and 10,454) was
+  accepted on its first attempt. A stopped run cannot print `PASS`: its pieces are not done.
+- **One sweep for each tool chain (R3).** CX-37M-O made `n12lean_run.py` signal the whole session of a running
+  chain, and wrote that this is repeated "until none is left". That was true of chains, not of processes. The
+  first SIGTERM ends `/usr/bin/time`, the head of the chain; the runner then dropped the chain, and a process of
+  that session that outlived the SIGTERM was not signalled again and outlived the runner. For the tool itself
+  the leftover was bounded: GNU `timeout -k 30` ends it 30 s later (measured in the code read with a stub that
+  ignores SIGTERM). Now both runners keep the session ids of the chains a signal found running, and before the
+  token they sweep until no process is left in those sessions. What is left 35 s after the first sweep
+  (`n12lean_run.py`; 15 s in `lrat_run.py`, whose tools run under `timeout -k 10`) gets SIGKILL, and the log
+  says so. Measured with a stub tool that starts a second process which ignores SIGTERM and has a process group
+  of its own: the parent `n12lean_run.py` ended at once and left both such processes running; the changed
+  runners end 35 s (15 s) after the signal with none left. With tools that end on SIGTERM the runners end at
+  once, as before. **Reach.** No signal was sent in the published passes (their tokens record `signal=0`).
+- **A signal used up an attempt (R4).** A piece whose tool is stopped for resources is `RETRY_*` and is run
+  again, up to `--max-attempts` (default 3); after that it is `FAIL_RESOURCE`, which is final. A piece that was
+  running when a signal came was also written `RETRY_*` with its attempt number, so a signal on a piece's last
+  attempt made it `FAIL_RESOURCE`: three stops that each caught the same piece failed the out dir for good.
+  Now a piece stopped by a signal stays `RETRY_*` whatever its attempt number, in `n12lean_run.py` and in
+  `lrat_run.py`. Measured with `--max-attempts 1` and a stub checker that sleeps: the parent `n12lean_run.py`
+  wrote `FAIL_RESOURCE` for both pieces; the changed runner writes `RETRY_LEAN`, and the next start accepts
+  them. Without a signal a piece past its attempts is still `FAIL_RESOURCE` (tested). **Reach.** In the
+  published passes every piece was accepted on its first attempt.
+- **An empty `--tags` (R1).** `n12lean_run.py` refuses a full run over the CPOG pieces without `--expect-sum`
+  (CX-37M-O). The refusal tested that `--tags` was absent; an empty string (`--tags ''`) is not absent, yet it
+  selects every piece. Alone it ran the full table under the name `N12_LEAN_SUBSET` with no sum; with the
+  caller's own `--token N12_LEAN_FULL` it ran under the full name with no sum. Now an empty `--tags` is read as
+  no `--tags`: the name is `N12_LEAN_FULL` and the sum is required. Through `n10lean_run.py` it is the pinned
+  n=10 census. **Reach.** No page prints a command with an empty `--tags`.
+- **The n=10 piece count was checked after the out dir was bound (R2).** `n10lean_run.py` refuses a table that
+  does not hold its 9,497 CPOG pieces (CX-37M-O). The refusal came after the runner had made the out dir and
+  written `pins.tsv` for the wrong table, so a second start in the same directory with the right table was
+  refused (`reason=out_dir_pins`). Now the pieces are counted first: nothing is made or written, and the token
+  `N10_LEAN_FULL=FAIL reason=leaf_count` is on stdout only (it was also the last line of a `run.log`).
+  **Reach.** The published n=10 pass ran on the table with 9,497 CPOG pieces.
+- **`n10lean_run.py`.** It pins the n=12 runner by sha256, so its pin changed with this change.
+- **The page.** [SAT_CLI.md](SAT_CLI.md) NOTES, the paragraph that says how the shipped scripts differ from the
+  copies that ran, gained six lines. Nothing else on the page changed.
+- **Tests.** `TestSatRunnersStopQ1432Q1434` is new: 8 tests, each failing on the parent tree. The three runners
+  are run with stub tools that sleep until they are signalled, that fail at once, or that start a second
+  process which ignores SIGTERM. The stub tools test the runners' bookkeeping, not a solver or a checker.
+  `TestBatchQ1135` pins SAT_CLI.md six lines longer. One leg of `TestSatScriptsSweepF1F2F7Q1103` read the
+  refusal token from `run.log`; it now checks that the out dir is not made.
+
+**Not measured, and not claimed.** The passes over the pieces were not run again, and the real `cadical`, `d4`,
+`cpog-gen`, LRAT checker and CPOG checker were not run in this change; whether a real tool ignores SIGTERM was
+not tested. The two cover certificates were made again with the scripts of this change (they do not use the
+changed files) and are byte-identical to the recorded ones. That no published run took a changed path is read
+from the runs' ledgers and logs, which are not in the public tree. A process that leaves its tool's session
+(a new session of its own) is not found by the sweep. Left as they were: `lrat_run.py` exits with status 0
+whatever its token says; with `--lrat-source drat-trim` (not the default; the Lean checker rejects that
+producer's proofs) a `drat-trim` ended by a signal can still give a final `FAIL_*` for its piece, because the
+fix would change the pinned text for one piece; a tool that a piece starts in `lrat_run.py` after the signal
+is started and then ended by the next pass (`n12lean_run.py` does not start it); `cake_lpr_run.py` runs one
+tool at a time and on a signal lets it finish.
+
+The `lrat_run.py` defect was measured in the build of CX-37M-O; R1 to R4 were found and specified by Claude
+Fable 5.2 (`claude-fable-5-2`) in its code read of that build. Built and measured in a Claude Fable 5.2 lane.
+OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

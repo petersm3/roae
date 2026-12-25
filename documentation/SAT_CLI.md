@@ -1183,6 +1183,12 @@ traceback after the build.
   tools. The driver keeps a work directory in the mode it was started
   in: a ledger with `D4ONLY` pieces is refused without `--uncertified`,
   and a ledger with certified pieces is refused with it (CX-37M-O).
+  `lrat_run.py` also ends its running tools on SIGTERM; before, the
+  runner itself did not end. Both it and `n12lean_run.py` then wait
+  until no process of a tool is left (those left after 15 s and 35 s
+  get SIGKILL), and neither writes `FAIL_RESOURCE` for a piece that a
+  signal stopped. `n12lean_run.py` reads an empty `--tags` as no
+  `--tags` (CX-37M-V).
   The certificates are not shipped. *(Added
   2026-11-10.)* ⚠ **[UPDATED 2026-11-12 (Q-1094)** — "`scripts/lratcheck/`
   is byte-identical to what ran" was true of the directory as shipped on

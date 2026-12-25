@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 21 place(s) over all 407 dated sections, 20 of them among the 331 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 22 place(s) over all 408 dated sections, 21 of them among the 332 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -31,6 +31,7 @@
 - line 15099: 2026-12-22 ([section](HISTORY.md#2026-12-22--the-marker-inventory-two-markers-on-one-line-one-way-of-counting-lines-and-a-self-test-of-its-own)), below line 15078: 2026-12-24
 - line 15265: 2026-12-23 ([section](HISTORY.md#2026-12-23--the-drivers-and-the-lean-runners-behind-the-n12-and-n10-certified-counts-a-resumed-ledger-keeps-its-mode-no-pass-on-no-pieces-a-retry-finishes-sigterm-reaches-the-tools)), below line 15249: 2026-12-24
 - line 15405: 2026-12-23 ([section](HISTORY.md#2026-12-23--the-inventory-check-no-longer-depends-on-the-callers-locale-the-independent-recounts-log-is-public-and-the-certificate-pages-say-which-proofs-follow-from-which-corrections_inventorysh-reportsevidencef1-certificates-readme-tr-2-sat_climd)), below line 15393: 2026-12-25
+- line 15448: 2026-12-24 ([section](HISTORY.md#2026-12-24--the-three-runners-behind-the-n12-and-n10-certified-counts-when-they-are-stopped-lrat_runpy-ends-on-sigterm-no-process-of-a-tool-is-left-a-stop-is-not-a-final-failure)), below line 15428: 2026-12-25
 
 ## Dated sections, in date order
 
@@ -441,8 +442,9 @@
 | 403 | 2026-12-24 | iso | 15350 | [open](HISTORY.md#2026-12-24--forty-two-findings-of-three-fable-sweeps-gate-token-rows-method-and-campaign-pages-solvepy-and-roaepy-text) 2026-12-24 — forty-two findings of three Fable sweeps: gate-token rows, method and campaign pages, solve.py and roae.py text |
 | 404 | 2026-12-24 | iso | 15372 | [open](HISTORY.md#2026-12-24--the-page-notes-of-cx-37m-p-are-taken-off-the-pages-and-kept-in-the-ledger) 2026-12-24 — the page notes of CX-37M-P are taken off the pages and kept in the ledger |
 | 405 | 2026-12-24 | iso | 15381 | [open](HISTORY.md#2026-12-24--nine-ledger-sentences-that-said-more-than-a-test-checks-are-narrowed) 2026-12-24 — nine ledger sentences that said more than a test checks are narrowed |
-| 406 | 2026-12-25 | iso | 15393 | [open](HISTORY.md#2026-12-25--the-plain-exact-count-says-on-stdout-whether-it-resumed-solvec-f1_resumed-line) 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line) |
-| 407 | 2026-12-25 | iso | 15428 | [open](HISTORY.md#2026-12-25--a-test-now-reports-the-four-defects-it-let-through-and-three-page-texts-on-proof-replay-awk-and-the-certificates-say-only-what-holds-testspy-sat_climd-developmentmd-certificates-readme) 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README) |
+| 406 | 2026-12-24 | iso | 15448 | [open](HISTORY.md#2026-12-24--the-three-runners-behind-the-n12-and-n10-certified-counts-when-they-are-stopped-lrat_runpy-ends-on-sigterm-no-process-of-a-tool-is-left-a-stop-is-not-a-final-failure) 2026-12-24 — the three runners behind the n=12 and n=10 certified counts when they are stopped: `lrat_run.py` ends on SIGTERM, no process of a tool is left, a stop is not a final failure |
+| 407 | 2026-12-25 | iso | 15393 | [open](HISTORY.md#2026-12-25--the-plain-exact-count-says-on-stdout-whether-it-resumed-solvec-f1_resumed-line) 2026-12-25 — the plain exact count says on stdout whether it resumed (solve.c `F1_RESUMED=` line) |
+| 408 | 2026-12-25 | iso | 15428 | [open](HISTORY.md#2026-12-25--a-test-now-reports-the-four-defects-it-let-through-and-three-page-texts-on-proof-replay-awk-and-the-certificates-say-only-what-holds-testspy-sat_climd-developmentmd-certificates-readme) 2026-12-25 — a test now reports the four defects it let through, and three page texts on proof replay, awk and the certificates say only what holds (tests.py, SAT_CLI.md, DEVELOPMENT.md, certificates README) |
 
 ## Sections with no date in the heading, in file order
 

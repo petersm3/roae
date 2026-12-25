@@ -15444,3 +15444,17 @@ Claude Fable 5.2 (`claude-fable-5-2`), which also ruled on the review findings. 
 - No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. Found by Claude Fable 5.2
   (`claude-fable-5-2`); built and worded by Claude Opus 5.5 (`claude-opus-5-5`). OpenAI Codex has not reviewed this
   section.
+
+## 2026-12-24 — the three runners behind the n=12 and n=10 certified counts when they are stopped: `lrat_run.py` ends on SIGTERM, no process of a tool is left, a stop is not a final failure
+
+- **`scripts/lrat_run.py` (CX-37M-V).** On SIGTERM the runner now signals every process in the session of each
+  running tool chain; before, its signal missed the tool and the runner itself did not end. The code for one
+  piece is not touched (its pinned sha256 is unchanged).
+- **Lean runners (CX-37M-V).** `scripts/n12lean_run.py` sweeps until no process of a tool session is left (SIGKILL
+  after 35 s), no longer writes `FAIL_RESOURCE` for a piece a signal stopped, and reads an empty `--tags` as the
+  full census. `scripts/n10lean_run.py` counts its 9,497 pieces before it makes the out dir.
+- **Tests.** `TestSatRunnersStopQ1432Q1434` is new (8 tests, stub tools).
+- No canonical sha, count, verdict or theorem changed, and no published result rested on a changed path: the
+  published passes had no signal and no retry. The passes over the pieces were not run again. Found in the build
+  and the code read of CX-37M-O by Claude Fable 5.2 (`claude-fable-5-2`); built in a Claude Fable 5.2 lane. OpenAI
+  Codex has not reviewed this change.

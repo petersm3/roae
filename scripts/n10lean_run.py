@@ -14,7 +14,8 @@ absolute paths; the pin below is the shipped copy's sha), imported unmodified fr
     see N10Runner.__init__; on SIGTERM a signal to every process in each in-flight tool chain's session, see
     _on_sig).  Since CX-37M-O the runner has both fixes itself; they are kept here as they ran,
   * for the pinned census (route CPOG, no --tags, no --expect-sum given) refuses a proofs.tsv that does not hold
-    exactly 9,497 CPOG leaves (token FAIL reason=leaf_count, exit 1), in the full mode and in --dry-cnf,
+    exactly 9,497 CPOG leaves (token FAIL reason=leaf_count, exit 1), in the full mode and in --dry-cnf; since
+    CX-37M-V the full mode refuses before the out dir is made or bound (the token is on stdout only, no run.log),
   * keeps regenerated pieces under <tmpfs>/n10lean_<route> (the `where` column then reads n10lean_cpog),
   * adds --dry-cnf: step 1 only (regenerate every piece.cnf in memory with the runner's own tag_units/piece_text,
     compare with proofs.tsv col 4), no tools run -> N10_CNF_DRY=PASS|FAIL.  Zero leaves is FAIL.
@@ -28,7 +29,7 @@ Token (last line of <out>/run.log):
 import hashlib, os, signal, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N12_RUNNER_SHA = "e2daea6f4d91dcdc60bd9855da1a563f21c572d595d3c1180ce1cfdcdcf3a1ed"
+N12_RUNNER_SHA = "f9b67b1e2cc5ee8447131598fff9233622fac4e413b95a64f4cc0a12b76d572e"
 N10_EXPECT_SUM = 123677568
 N10_CPOG_LEAVES = 9497
 
@@ -50,13 +51,15 @@ import n12lean_run as R  # noqa: E402
 
 class N10Runner(R.Runner):
     def __init__(self, a):
+        want = getattr(a, "expect_leaves", None)
+        if want is not None:                                # before the out dir is made or bound (pins.tsv)
+            n = len(R.Runner._load_proofs(type("X", (), {"a": a})()))
+            if n != want:
+                print("REFUSE proofs.tsv holds %d leaves of route %s; the pinned n=10 census has %d"
+                      % (n, a.route, want), flush=True)
+                print("%s=FAIL reason=leaf_count leaves=%d expected=%d" % (a.token, n, want), flush=True)
+                raise SystemExit(1)
         super().__init__(a)
-        if getattr(a, "expect_leaves", None) is not None and len(self.rows) != a.expect_leaves:
-            tok = "%s=FAIL reason=leaf_count leaves=%d expected=%d" % (a.token, len(self.rows), a.expect_leaves)
-            self.log("REFUSE proofs.tsv holds %d leaves of route %s; the pinned n=10 census has %d"
-                     % (len(self.rows), a.route, a.expect_leaves))
-            self.log(tok); print(tok, flush=True)
-            raise SystemExit(1)
         # FIX (found by a local dry run before the n=10 pass): in the n12lean_run.py that ran, main()'s
         # in-run re-queue of a RETRY_* leaf calls self.log() -- which takes self.lock -- while already holding
         # self.lock (`with self.lock: ... self.log("REQUEUE ...")`).  threading.Lock is not re-entrant, so the first
