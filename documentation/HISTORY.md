@@ -15842,3 +15842,16 @@ with the project's private records and is not in this repository. Backlog row Q-
 - **Tests.** `TestQ1397SourceShaBuildDocs` pins the new texts and ties the five names to the scripts.
 - No canonical sha, count, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an
   Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-26 — GATE 88 reads the evidence directories and count from the evidence bullet's parenthetical only
+
+- **GATE 88 (Q-1132, CX-37O-H).** The separates-census gate read the evidence-directory names from the whole approved list
+  in `CLAUDE.md`. The evidence bullet's 2026-09-04 correction note quotes `f1/`, `f5/`, `f11/` and `r11/`, so any of
+  those four could be dropped from the live list and the gate still passed. Its count was the first match anywhere in
+  the file. Both now come only from the bullet's opening parenthetical, and the names only from the plain list after
+  its one "under". Odd shapes fail closed and name the cause.
+- **Tests.** `TestQ1132Gate88Directories` is new: 13 tests, with planted neighbour cases and a positive control on
+  the old gate. It fails on the parent tree.
+- No document text changed. No figure, digest, canonical sha, count, verdict or theorem changed. Defects found by
+  Claude Fable 5.2 (`claude-fable-5-2`); drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
+  this section.

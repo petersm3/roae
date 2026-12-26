@@ -67881,6 +67881,331 @@ def _uncured_with_full_evidence_paths(uncured):
     return out
 
 
+class TestQ1132Gate88Directories(unittest.TestCase):
+    """Q-1132 (Fable FABLE_Q1065_GATE88_REVIEW F1/F2, 2026-11-13; FABLE_Q1132_REVIEW B-F1, B-G1, B-G2, B-F3,
+    B-F4, 2026-11-15). GATE 88 (`doc_gates.sh separates-census`) read its evidence-directory tokens from the
+    whole approved list, and the evidence bullet's 2026-09-04 correction note quotes `f1/`, `f5/`, `f11/`,
+    `r11/`: dropping any of those four from the live parenthetical still PASSED. Its count was the first
+    "(**N**" after the glob anywhere in CLAUDE.md. Both are now read from the bullet's opening parenthetical,
+    the names only after its one "under" (the parenthetical's dated history comes before it). These are the
+    first tests of LEG 2 and of `_uncured_with_full_evidence_paths()`.
+
+    Fixture: the tracked tree copied to a temp git repo; each plant edits CLAUDE.md there, runs the gate, and
+    writes the original back. The pre-fix gate (the blob before this change, on main since 2026-12-24) is the
+    positive control: it must PASS the f1/f5/f11/r11 drops, or those legs do not show the defect. A missing pin
+    skips only in a shallow clone; anywhere else it fails (B-F4).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5; defects found by claude-fable-5-2."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    PRE_BLOB = "e1d3830683aae0db1d425eaf33dc437589dedef9"   # the gate file before Q-1132 (CX-37L-R)
+    GATE = "scripts/doc_gates.d/70_publication_surfaces.sh"
+    HELPER_PINS = ("cb61be3f", "1092b1eb", "f1b27e32", "2981bb83")   # Fable §4 / B-F1: one line changed on each
+    LEAD = "- **`reports/evidence/**/*.py`** "
+    PAREN = re.compile(r"- \*\*`reports/evidence/\*\*/\*\.py`\*\* \(\*\*([0-9]+)\*\* files\b([^)]*)\)")
+    DIRMSG = "evidence directory '%s/' holds tracked .py but is NOT named"
+    SHAPE = "the bullet's shape changed"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1132_")
+        cls.repo = os.path.join(cls.tmp, "repo")
+        files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
+                               check=True).stdout.decode("utf-8").split("\0")
+        for f in files:
+            src = os.path.join(cls.ROOT, f)
+            if not f or not os.path.isfile(src):
+                continue
+            dst = os.path.join(cls.repo, f)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+        g = ["git", "-C", cls.repo]
+        subprocess.run(g + ["init", "-q"], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"],
+                       check=True)
+        cls.md_path = os.path.join(cls.repo, "CLAUDE.md")
+        with open(cls.md_path, encoding="utf-8") as fh:
+            cls.md = fh.read()
+        cls.gate_path = os.path.join(cls.repo, cls.GATE)
+        with open(cls.gate_path, "rb") as fh:
+            cls.gate_fixed = fh.read()
+        ev = subprocess.run(["git", "-C", cls.repo, "ls-files", "reports/evidence/**/*.py"], capture_output=True,
+                            text=True, check=True).stdout.split()
+        cls.ev_n = len(ev)
+        cls.ev_files = ev
+        cls.ev_dirs = sorted({p.split("/")[2] for p in ev})
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _pin(self, spec):
+        """git show SPEC from ROOT; a missing object skips in a shallow clone and FAILS in a full one (B-F4)."""
+        r = subprocess.run(["git", "-C", self.ROOT, "cat-file", "-p", spec], capture_output=True)
+        if r.returncode == 0:
+            return r.stdout
+        sh = subprocess.run(["git", "-C", self.ROOT, "rev-parse", "--is-shallow-repository"], capture_output=True,
+                            text=True).stdout.strip()
+        if sh == "true":
+            self.skipTest("%s not in this shallow clone" % spec)
+        self.fail("pin %s is missing from a full clone: the positive control cannot run" % spec)
+
+    def _gate(self, md=None, gate=None):
+        try:
+            if md is not None:
+                with open(self.md_path, "w", encoding="utf-8") as fh:
+                    fh.write(md)
+            if gate is not None:
+                with open(self.gate_path, "wb") as fh:
+                    fh.write(gate)
+            r = subprocess.run(["bash", "scripts/doc_gates.sh", "separates-census"], cwd=self.repo,
+                               capture_output=True, text=True, timeout=600)
+        finally:
+            with open(self.md_path, "w", encoding="utf-8") as fh:
+                fh.write(self.md)
+            with open(self.gate_path, "wb") as fh:
+                fh.write(self.gate_fixed)
+        return r.returncode, r.stdout + r.stderr
+
+    def _paren(self, md=None):
+        m = list(self.PAREN.finditer(self.md if md is None else md))
+        self.assertEqual(len(m), 1, "precondition: exactly one evidence-bullet parenthetical in CLAUDE.md")
+        return m[0]
+
+    def _live(self):
+        """(start, end) of the parenthetical's live list: the text after its one 'under'."""
+        m = self._paren()
+        g = m.group(2)
+        parts = re.split(r"\bunder\b", g)
+        self.assertEqual(len(parts), 2, "precondition: 'under' once in the parenthetical")
+        return m.start(2) + len(g) - len(parts[1]), m.end(2)
+
+    def _edit_live(self, old, new):
+        """Replace OLD by NEW inside the live list only (exactly once there)."""
+        a, b = self._live()
+        span = self.md[a:b]
+        self.assertEqual(span.count(old), 1, "precondition: %r once in the live list" % old)
+        return self.md[:a] + span.replace(old, new, 1) + self.md[b:]
+
+    def _tok(self, d):
+        """The backticked token naming directory D in the live list, bare or full form."""
+        a, b = self._live()
+        span = self.md[a:b]
+        toks = [t for t in ("`%s/`" % d, "`reports/evidence/%s/`" % d) if t in span]
+        self.assertEqual(len(toks), 1, "precondition: %s/ named once in the live list" % d)
+        return toks[0]
+
+    def _drop(self, d):
+        return self._edit_live(self._tok(d), "`dropped_q1132/`")
+
+    def test_a_unplanted_tree_passes(self):
+        rc, out = self._gate()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("[ok] every evidence directory holding tracked .py is named in CLAUDE.md", out)
+        self.assertIn("[ok] stated evidence count %d matches the tree" % self.ev_n, out)
+
+    def test_b_each_directory_dropped_fails(self):
+        # The four Fable found unprotected must be among them, and each must be quoted outside the live list
+        # too (the note), or these legs would not exercise F1.
+        a, b = self._live()
+        outside = self.md[:a] + self.md[b:]
+        for d in ("f1", "f5", "f11", "r11"):
+            self.assertIn(d, self.ev_dirs)
+            self.assertIn("`%s/`" % d, outside, "precondition: %s/ is quoted outside the live list" % d)
+        self.assertGreaterEqual(len(self.ev_dirs), 9)
+        for d in self.ev_dirs:
+            with self.subTest(dropped=d):
+                rc, out = self._gate(self._drop(d))
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(self.DIRMSG % d, out)
+
+    def test_c_prefix_gate_misses_the_note_quoted_drops(self):
+        """Positive control: the pre-fix gate passes a drop of f1/, f5/, f11/ or r11/ (Fable F1), and the
+        history and decoy plants of tests i and k."""
+        pre = self._pin(self.PRE_BLOB)
+        for d in ("f1", "f5", "f11", "r11"):
+            with self.subTest(dropped=d):
+                rc, out = self._gate(self._drop(d), gate=pre)
+                self.assertEqual(rc, 0, "the pre-fix gate caught the %s/ drop; this leg no longer shows F1\n%s" % (d, out))
+        rc, out = self._gate(self._history_before_under(), gate=pre)
+        self.assertEqual(rc, 0, "the pre-fix gate caught the history plant; test i no longer discriminates\n" + out)
+        rc, out = self._gate(self._decoy_count(), gate=pre)
+        self.assertEqual(rc, 0, "the pre-fix gate caught the decoy count; test k no longer discriminates\n" + out)
+        rc, out = self._gate(self._second_bullet(), gate=pre)
+        self.assertEqual(rc, 0, "the pre-fix gate caught the second bullet; test j no longer discriminates\n" + out)
+        rc, out = self._gate(self._drop("c8screen"), gate=pre)
+        self.assertNotEqual(rc, 0, "control: the pre-fix gate must still catch c8screen/ (not quoted in the note)")
+
+    def test_d_wrong_count_fails(self):
+        n = int(self._paren().group(1))
+        self.assertEqual(n, self.ev_n, "precondition: the stated count is right")
+        for k in (n - 1, n + 1):
+            with self.subTest(count=k):
+                md = self.md.replace(self.LEAD + "(**%d**" % n, self.LEAD + "(**%d**" % k, 1)
+                self.assertNotEqual(md, self.md)
+                rc, out = self._gate(md)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("CLAUDE.md states %d evidence .py file(s); the tree has %d" % (k, n), out)
+
+    def test_e_unbackticked_path_fails(self):
+        for d in ("tr12", "q7_witnesses", "c8screen", "f1"):
+            with self.subTest(unbackticked=d):
+                tok = self._tok(d)
+                rc, out = self._gate(self._edit_live(tok, tok.strip("`")))
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(self.DIRMSG % d, out)
+
+    def test_f_parenthetical_shape_changed_fails(self):
+        a, b = self._live()
+        under = self.md.rfind("under", 0, a)
+        md = self.md[:under] + "in" + self.md[under + len("under"):]
+        rc, out = self._gate(md)
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("says 'under' 0 time(s) (need exactly 1)", out)
+        self.assertIn(self.SHAPE, out)
+        md = self.md.replace(self.LEAD + "(**", self.LEAD + "(", 1)          # count not bold
+        self.assertNotEqual(md, self.md)
+        rc, out = self._gate(md)
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("does not open with its parenthetical", out)
+        self.assertIn("could not find the stated evidence-file COUNT", out)
+
+    def test_g_helper_patches_each_pin_one_line(self):
+        F = self.GATE
+        for pin in self.HELPER_PINS:
+            with self.subTest(pin=pin):
+                body = self._pin("%s:%s" % (pin, F))
+                src = {F: body, "other": b"x"}
+                out = _uncured_with_full_evidence_paths(src)
+                self.assertEqual(src[F], body, "the input dict was modified")
+                self.assertEqual(out["other"], b"x")
+                a, b = body.split(b"\n"), out[F].split(b"\n")
+                self.assertEqual(len(a), len(b))
+                changed = [i for i in range(len(a)) if a[i] != b[i]]
+                self.assertEqual(len(changed), 1, changed)
+                self.assertIn(b"reports/evidence/", b[changed[0]])
+                with self.assertRaises(AssertionError):
+                    _uncured_with_full_evidence_paths(out)          # its own output: a second application
+
+    def test_h_helper_raise_cases(self):
+        F = self.GATE
+        old = b'    if ! grep -qF -- "\\`$d/\\`" "$md"; then\n'
+        wid = b'    if ! grep -qF -e "\\`$d/\\`" -e "\\`reports/evidence/$d/\\`" "$md"; then\n'
+        old2 = b'    if ! grep -qxF -- "$(printf \'TOK\\t%s/\' "$d")" <<<"$approved"; then'
+        ok = _uncured_with_full_evidence_paths({F: b"a\n" + old + b"b\n"})[F]
+        self.assertEqual(ok, b"a\n" + wid + b"b\n", "control: the bare-form shape is patched")
+        cases = {
+            "the live (cured) gate": self.gate_fixed,
+            "the pre-fix widened gate": self._pin(self.PRE_BLOB),
+            "an empty file": b"",
+            "both shapes": old + old2 + b"\n",
+            "shape 1 twice": old + old,
+            "shape 2 twice": old2 + b"\n" + old2 + b"\n",
+            "-qF altered": old.replace(b"-qF", b"-qE"),
+            "its own output": ok,
+        }
+        for name, body in cases.items():
+            with self.subTest(case=name):
+                with self.assertRaises(AssertionError):
+                    _uncured_with_full_evidence_paths({F: body})
+        with self.assertRaises(KeyError):
+            _uncured_with_full_evidence_paths({})
+
+    # ---- plants that need the new parser (each kills one neighbour mutant; see NOTES) -----------------------
+    def _history_before_under(self):
+        """f1/ dropped from the live list, and a dated-history clause before 'under' quotes it."""
+        md = self._drop("f1")
+        a = md.index(self.LEAD) + len(self.LEAD)
+        i = md.index(" files", a) + len(" files")
+        return md[:i] + "; was 11 with `f1/` alone" + md[i:]
+
+    def _decoy_count(self):
+        """The bullet's count made wrong; a line above the list carries the right one (B-F3)."""
+        n = int(self._paren().group(1))
+        md = self.md.replace(self.LEAD + "(**%d**" % n, self.LEAD + "(**%d**" % (n + 1), 1)
+        h = md.index("**The approved separates")
+        h = md.rindex("\n", 0, h) + 1
+        return md[:h] + "Decoy: **`reports/evidence/**/*.py`** (**%d** files).\n\n" % n + md[h:]
+
+    def _second_bullet(self):
+        """A second, well-formed evidence bullet just before the real one (B-G2)."""
+        m = self._paren()
+        s = m.start()
+        return self.md[:s] + self.md[s:m.end()] + " — a second evidence bullet.\n" + self.md[s:]
+
+    def test_i_history_clause_names_are_not_the_list(self):
+        rc, out = self._gate(self._history_before_under())
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn(self.DIRMSG % "f1", out)
+        for where in ("before", "after"):        # a second 'under' fails closed on either side
+            with self.subTest(second_under=where):
+                md = self._drop("f1")
+                a = md.index(self.LEAD) + len(self.LEAD)
+                if where == "before":
+                    i = md.index(" files", a) + len(" files")
+                else:
+                    i = md.index(")", a)
+                md = md[:i] + "; was 11 under `f1/`" + md[i:]
+                rc, out = self._gate(md)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("says 'under' 2 time(s) (need exactly 1)", out)
+                self.assertIn(self.SHAPE, out)
+
+    def test_j_second_evidence_bullet_fails(self):
+        rc, out = self._gate(self._second_bullet())
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("the approved-separates list has 2 evidence bullet(s) (need exactly 1)", out)
+
+    def test_k_decoy_count_above_the_list_fails(self):
+        n = int(self._paren().group(1))
+        rc, out = self._gate(self._decoy_count())
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("CLAUDE.md states %d evidence .py file(s); the tree has %d" % (n + 1, n), out)
+
+    def test_l_wrong_forms_of_a_name_fail(self):
+        """B-G1: only the exact name, bare or full, with its trailing slash, counts (kills `grep -qxF` -> `-qF`)."""
+        f = [p for p in self.ev_files if p.startswith("reports/evidence/tr12/")][0]
+        sub = [p for p in self.ev_files if p.startswith("reports/evidence/c8screen/")][0]
+        forms = {
+            "a file, not the directory": ("tr12", "`%s`" % f),
+            "a file under a bare name": ("c8screen", "`c8screen/%s`" % sub.rsplit("/", 1)[1]),
+            "wrong name, full form": ("tr12", "`reports/evidence/tr13/`"),
+            "wrong name, bare": ("c8screen", "`c9screen/`"),
+            "outside root, reports/": ("tr12", "`reports/tr12/`"),
+            "outside root, documentation/": ("tr12", "`documentation/tr12/`"),
+            "nested": ("tr12", "`reports/evidence/x/tr12/`"),
+            "prefixed": ("tr12", "`xreports/evidence/tr12/`"),
+            "no trailing slash, full": ("tr12", "`reports/evidence/tr12`"),
+            "no trailing slash, bare": ("c8screen", "`c8screen`"),
+        }
+        for name, (d, new) in forms.items():
+            with self.subTest(form=name):
+                rc, out = self._gate(self._edit_live(self._tok(d), new))
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(self.DIRMSG % d, out)
+
+    def test_m_note_after_the_list_fails_closed(self):
+        """Fable 2026-12-10 (strict list): only a plain list of backticked names may follow "under". A later note
+        there that quotes a dropped name must not count it as listed (kills M12, the fullmatch check removed)."""
+        md = self._drop("f1")
+        md = md.replace(", `dropped_q1132/`", "", 1) if ", `dropped_q1132/`" in md else md.replace("`dropped_q1132/`, ", "", 1)
+        self.assertNotIn("`dropped_q1132/`", md, "precondition: f1/ removed from the live list")
+        a = md.index(self.LEAD) + len(self.LEAD)
+        i = md.index(")", a)
+        md = md[:i] + "; `f1/` listed before 2026-12-10" + md[i:]
+        m = list(self.PAREN.finditer(md))
+        self.assertEqual(len(m), 1)
+        parts = re.split(r"\bunder\b", m[0].group(2))
+        self.assertEqual(len(parts), 2, "precondition: still one 'under'")
+        self.assertIn("`f1/`", parts[1], "precondition: f1/ is quoted after 'under', in the note only")
+        rc, out = self._gate(md)
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("holds more than a plain list of backticked names after 'under'", out)
+        self.assertIn(self.SHAPE, out)
+        self.assertIn(self.DIRMSG % "f1", out)
+
+# end class TestQ1132Gate88Directories (Q-1132)
+
+
 class TestBatchQ1094(unittest.TestCase):
     """Q-1094: verify_all.sh §3d, the formally verified LRAT checker shipped with Lean 4 (v4.31.0) on the 24
     archived certificates, through drat-trim's -L elaboration, consecutive-id renumbering
@@ -75319,8 +75644,9 @@ class TestQ1048G8SurfaceChecks(unittest.TestCase):
     def _sep(self, extra="", files=None):
         names = ["a%d.py" % i for i in range(10)]
         f = {n: "x = 1\n" for n in names}
+        f["reports/evidence/e1/p.py"] = "x = 1\n"   # Q-1132: GATE 88 needs "(**N** files under `a/`)"; a bullet with no "under" fails closed
         f["CLAUDE.md"] = ("# C\n\n**The approved separates** are:\n\n- " + ", ".join("**`%s`**" % n for n in names)
-                          + " — approved.\n- **`reports/evidence/**/*.py`** (**0** files) — evidence.\n" + extra
+                          + " — approved.\n- **`reports/evidence/**/*.py`** (**1** files under `e1/`) — evidence.\n" + extra
                           + "\nAfter.\n")
         f.update(files or {})
         return f

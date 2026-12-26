@@ -1085,7 +1085,31 @@ for k, it in enumerate(items, 1):
 if not names:
     print("ERROR\tthe approved-separates list under line %d parsed to zero names" % (h[0] + 1)); sys.exit(0)
 for n in sorted(names): print("NAME\t" + n)
-for n in sorted(set(re.findall(r"`([^`\s]+)`", " ".join(L[i:j])))): print("TOK\t" + n)
+# Q-1132 (Fable FABLE_Q1065_GATE88_REVIEW F1, FABLE_Q1132_REVIEW B-F3): LEG 2's count and directory names are
+# read from the evidence bullet's opening parenthetical "(**N** files ... under `a/`, `b/` ... )" ONLY, and the
+# names only from the part after its one "under". They were read from the whole list, and the bullet's own
+# 2026-09-04 correction note quotes the old inventory ("11 files under `f1/`, `f5/`, `f11/`, `r11/`"), so any of
+# those four could be dropped from the live parenthetical and GATE 88 still passed. The count was the first
+# "(**N**" after the glob anywhere in CLAUDE.md, so a line above the list hid a wrong count in the bullet. The
+# parenthetical's dated history ("was 28 before ...") sits before "under"; a second "under" is a shape change.
+# After "under" only a plain list may follow (Fable 2026-12-10, strict list): backticked names joined by commas and
+# an optional final "and". Any later note there fails closed. Stated limit: an Oxford comma (", and") fails closed.
+ev = [it for it in items if it.startswith("- **`reports/evidence/**/*.py`** ")]
+pm = re.match(r"- \*\*`reports/evidence/\*\*/\*\.py`\*\* \(\*\*([0-9]+)\*\* files\b([^)]*)\)", ev[0]) if len(ev) == 1 else None
+if len(ev) != 1:
+    print("DIRERR\tthe approved-separates list has %d evidence bullet(s) (need exactly 1)" % len(ev))
+elif pm is None:
+    print("DIRERR\tthe evidence bullet does not open with its parenthetical '(**N** files ... under ... )'")
+else:
+    print("CNT\t" + pm.group(1))
+    us = re.split(r"\bunder\b", pm.group(2))
+    if len(us) != 2:
+        print("DIRERR\tthe evidence bullet's parenthetical says 'under' %d time(s) (need exactly 1)" % (len(us) - 1))
+    else:
+        if not re.fullmatch(r"\s*`[^`\s]+`(?:\s*,\s*`[^`\s]+`)*(?:\s+and\s+`[^`\s]+`)?\s*", us[1]):
+            print("DIRERR\tthe evidence bullet's parenthetical holds more than a plain list of backticked names after 'under'")
+        else:
+            for n in sorted(set(re.findall(r"`([^`\s]+)`", us[1]))): print("DIR\t" + n)
 PYSEP
 )
   if ! grep -q $'^NAME\t' <<<"$approved" || grep -q $'^ERROR\t' <<<"$approved"; then
@@ -1112,9 +1136,9 @@ EOF
   ev_n=$(git ls-files 'reports/evidence/**/*.py' 2>/dev/null | grep -c .)
   ev_dirs=$(git ls-files 'reports/evidence/**/*.py' 2>/dev/null \
             | sed 's#reports/evidence/\([^/]*\)/.*#\1#' | sort -u)
-  # The bullet reads: - **`reports/evidence/**/*.py`** (**N** files under `a/`, `b/` ... )
-  stated_n=$(grep -oE '\*\*`reports/evidence/\*\*/\*\.py`\*\* \(\*\*[0-9]+\*\*' "$md" \
-             | grep -oE '[0-9]+' | head -1)
+  # The bullet reads: - **`reports/evidence/**/*.py`** (**N** files; <dated history>; under `a/`, `b/` ... )
+  # Q-1132 (B-F3): the count is the one the parser read from that bullet (CNT), not the first match in the file.
+  stated_n=$(sed -n 's/^CNT\t//p' <<<"$approved" | head -1)
   if [ -z "$stated_n" ]; then
     echo "  [FAIL] could not find the stated evidence-file COUNT in $md — the bullet's shape changed"
     rc=1
@@ -1125,8 +1149,12 @@ EOF
     echo "  [ok] stated evidence count $stated_n matches the tree"
   fi
   local d
+  if grep -q $'^DIRERR\t' <<<"$approved"; then
+    echo "  [FAIL] $(sed -n 's/^DIRERR\t//p' <<<"$approved") in $md — the bullet's shape changed"
+    rc=1
+  fi
   for d in $ev_dirs; do
-    if ! grep -qxF -e "$(printf 'TOK\t%s/' "$d")" -e "$(printf 'TOK\treports/evidence/%s/' "$d")" <<<"$approved"; then   # Q-966: in the list, not anywhere; Q-1065: the full path counts (CX-233 bans a bare `tr12/`)
+    if ! grep -qxF -e "$(printf 'DIR\t%s/' "$d")" -e "$(printf 'DIR\treports/evidence/%s/' "$d")" <<<"$approved"; then   # Q-966: in the list, not anywhere; Q-1065: the full path counts (CX-233 bans a bare `tr12/`); Q-1132: in the parenthetical after "under", not the note
       echo "  [FAIL] evidence directory '$d/' holds tracked .py but is NOT named in $md's bullet"
       echo "         This is the half that rotted on 2026-09-04: the glob was right, the prose was not."
       rc=1

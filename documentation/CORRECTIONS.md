@@ -52700,3 +52700,40 @@ the sha of the current `solve.c`. No published claim, figure, count or sha chang
 
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude
 Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37O-H — GATE 88 read its evidence-directory names and count from the wrong place (scripts/doc_gates.d/70_publication_surfaces.sh; tests.py)
+
+**2026-12-26.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`), review of GATE 88 (findings F1 and F2, 2026-11-13) and
+review of the first fix (findings B-F1, B-F3, B-F4, B-G1 and B-G2, 2026-11-15; ruling on the rule after "under",
+2026-12-10). Backlog Q-1132, part B. The defect is older than the review; it was not caused by the change under review.
+
+**What the gate did.** GATE 88 (`doc_gates.sh separates-census`) checks that every directory under
+`reports/evidence/` that holds tracked `.py` files is named in `CLAUDE.md`'s evidence bullet, and that the bullet's
+file count matches the tree. It took the directory names from every backticked token anywhere in the approved list.
+The evidence bullet's own 2026-09-04 correction note quotes the old inventory, "11 files under `f1/`, `f5/`, `f11/`,
+`r11/`". So any of those four could be dropped from the live list and the gate still passed. It took the count from
+the first line anywhere in `CLAUDE.md` that carries the bullet's lead, so a copy of the lead above the list with the
+right number hid a wrong number in the bullet.
+
+**What it does now.** The count and the names are read only from the bullet's opening parenthetical,
+"(**N** files; ... under `a/`, `b/` ... )". The names come only from the part after its one word "under"; the dated
+history before "under" does not count. After "under", only backticked names joined by commas and an optional final
+"and" may follow. Each directory must match a name exactly, bare (`f1/`) or full (`reports/evidence/f1/`), with its
+trailing slash. The gate fails closed, naming the cause, when there is not exactly one evidence bullet, when the
+bullet does not open with its parenthetical, when "under" appears other than once, or when anything other than the
+plain list follows it. Stated limit: an Oxford comma (", and") fails closed.
+
+No document text changed. On today's tree the gate passes, as before. No figure, digest, canonical sha, count,
+verdict or theorem changed.
+
+**Tests.** `TestQ1132Gate88Directories` is new (13 tests). It drops each evidence directory from the live list
+(the four note-quoted ones included), plants a wrong count, un-backticked names, wrong forms of a name, a second
+evidence bullet, a decoy count above the list, a history clause and a later note that quote a dropped name, and checks
+the helper `_uncured_with_full_evidence_paths()`. Its positive control installs the gate as it stood before this
+change and shows that the old gate passed the four note-quoted drops. It fails on the parent tree. One older test
+changed with the gate. The small `CLAUDE.md` that `TestQ1048G8SurfaceChecks` builds had an evidence bullet reading
+"(**0** files)", with no "under", and the gate now refuses that as a changed shape. That small tree now holds one
+evidence file, and its bullet reads "(**1** files under `e1/`)".
+
+Drafted in an Opus lane (claude-opus-5-5). The defects and the fixes' specification are Claude Fable 5.2's
+(`claude-fable-5-2`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
