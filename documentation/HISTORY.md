@@ -15729,3 +15729,20 @@ with the project's private records and is not in this repository. Backlog row Q-
   read the first build (eight findings on these gates), the second (nineteen findings on the two changes) and
   the third (twenty-two findings on the two changes), each ruled on by Claude Fable 5.2; the third ruling
   restated limits and added test cases, and Codex has not read the fixes of the third round.
+
+## 2026-12-26 — GATE 3 also sees a retracted phrase typed in another case
+
+- **A case leg for the retraction gate (Q-1246, CX-37N-I).** GATE 3 matched registered phrases case-sensitively,
+  so a phrase with a capital first letter or a word in capitals was not seen. A second leg now counts those
+  occurrences per row and per file and holds each count to an allowance in the new table
+  `documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv`. The 13 occurrences measured in the tree, in 12 pairs of a row
+  and a file, are narrations, quotations, a negation and rescoped sentences, none a live use of a retracted
+  claim; most are in the two ledgers, and each pair has a row there. A second Codex read tightened the check of
+  the table's rows, and a third added test cases.
+- **Tests.** `TestQ1246Gate3CaseLeg` plants other-case phrases and checks the count binding; it fails on the
+  parent tree.
+- No canonical sha, count, verdict or theorem changed, and no other document page. `_GATE_STAMP.txt` is
+  restamped, since `tests.py` is a fingerprinted input. Found by an Opus lane; measured and designed by Claude
+  Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. OpenAI Codex (gpt-6.3-astra) read the first build (five
+  findings on this leg), the second (nineteen findings on the two changes) and the third (twenty-two findings on
+  the two changes), each ruled on by Claude Fable 5.2; Codex has not read the fixes of the third round.

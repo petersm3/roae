@@ -110841,6 +110841,275 @@ class TestQ1244Q1277Q1278Q1279GateFailOpen(unittest.TestCase):
 # end class TestQ1244Q1277Q1278Q1279GateFailOpen (Q-1244, Q-1277, Q-1278, Q-1279)
 
 
+class TestQ1246Gate3CaseLeg(unittest.TestCase):
+    """Q-1246: GATE 3 (doc_gates.d/20, retract) matched registry needles case-sensitively, so a retracted
+    phrase typed in another case was not seen. The case leg counts, per text row and per file, the
+    occurrences found only when case is ignored, and holds that count to the row's allowance for that file
+    in documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv (0 with no row): more fails, fewer fails as stale. The
+    exact match, its allow column and its revision-row exemption are unchanged, and none of the last two
+    applies to the case leg. Each case is a scratch repo (120 evidence files, so the evidence floor is met
+    and the return code is the verdict) run through `doc_gates.sh retract`; the T cases pass on the parent
+    tree and fail here. After the Codex read of the built leg (the R tests): case is ignored with casefold(),
+    so "SS" for "ß" and a capital sigma at the end of a word are seen; every occurrence is counted,
+    overlapping ones too; a table row has four columns and a note. LIMITS: hashed rows are not in the leg; a
+    hit names its file, not its line; GATE 47's code corpus is still case-sensitive; an allowance is a count
+    and does not read the words around the occurrence (test_r_limit). Developed with AI assistance (Claude,
+    Anthropic): claude-fable-5-2."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    REG = "documentation/RETRACTED_PHRASES.tsv"
+    ALLOW = "documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv"
+    PH = "fvq zebra claim"
+    PH2 = "Every fvq artifact"
+    QUOTE = '# S\n\nThis page once read "fvq zebra claim" (retracted 2026-11-01).\n'
+
+    @staticmethod
+    def _key(phrase):
+        return "RP-" + hashlib.sha256(phrase.encode("utf-8")).hexdigest()[:8]
+
+    def _env(self):
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "DOC_GATES_"))}
+        e.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                 GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        return e
+
+    def _run(self, files, allow=None, reg=None, rm=()):
+        """GATE 3 on a scratch repo; (rc, [FAIL] lines, output). `allow` is the case table's text."""
+        d = tempfile.mkdtemp(prefix="q1246_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), os.path.join(d, "scripts", "doc_gates.sh"))
+        shutil.copytree(os.path.join(self.ROOT, "scripts", "doc_gates.d"), os.path.join(d, "scripts", "doc_gates.d"))
+        f = {"reports/evidence/e%03d.out" % i: "x %d\n" % i for i in range(120)}
+        f[self.REG] = reg or ("# fixture registry\n%s\tdocumentation/SOLVE.md\tfixture row\n" % self.PH)
+        f["documentation/SOLVE.md"] = self.QUOTE
+        f["README.md"] = "# R\n\nNothing here.\n"
+        if allow is not None:
+            f[self.ALLOW] = allow
+        f.update(files)
+        for rel, text in f.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        env = self._env()
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"],
+                  ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=env, check=True, capture_output=True)
+        for rel in rm:
+            os.remove(os.path.join(d, rel))
+        r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", "retract"], cwd=d, env=env,
+                           capture_output=True, text=True, timeout=660)
+        out = r.stdout + r.stderr
+        return r.returncode, [l.strip() for l in out.splitlines() if "[FAIL]" in l], out
+
+    def _more(self, rel, have, cap=0, phrase=None):
+        return ("[FAIL] retracted phrasing present in ANOTHER CASE: %s in %s (%d other-case occurrence(s), %d allowed)"
+                % (self._key(phrase or self.PH), rel, have, cap))
+
+    def _row(self, rel, n, phrase=None):
+        return "%s\t%s\t%s\tfixture allowance\n" % (self._key(phrase or self.PH), rel, n)
+
+    BAD = "[FAIL] %s:%d is not <RP key><TAB><file><TAB><count of 1 or more><TAB><note>, or repeats a row: %s"
+
+    def test_a_control_is_green(self):
+        rc, fails, out = self._run({})
+        self.assertEqual((rc, fails), (0, []), out)
+        self.assertIn('[ok] retracted: "%s"' % self.PH, out)
+        self.assertIn("[info] case leg: 1 text needle(s) over 122 file(s); 0 other-case occurrence(s) found,"
+                      " 0 allowance row(s)", out)
+
+    def test_other_case_plants_fail(self):
+        rev = "# T\n\n| Version | Date | Change |\n|---|---|---|\n| v1.2 | 2026-11-01 | dropped the Fvq zebra claim |\n"
+        cases = (
+            ("T1 capital at the head of a sentence", {"README.md": "# R\n\nFvq zebra claim holds.\n"},
+             [self._more("README.md", 1)]),
+            ("T2 one word in capitals", {"documentation/G.md": "# G\n\nThe fvq ZEBRA claim holds.\n"},
+             [self._more("documentation/G.md", 1)]),
+            ("T3 other case across a line break", {"README.md": "# R\n\nSo the Fvq zebra\nclaim holds.\n"},
+             [self._more("README.md", 1)]),
+            ("T4 other case inside the allowed file", {"documentation/SOLVE.md": self.QUOTE + "\nFvq zebra claim.\n"},
+             [self._more("documentation/SOLVE.md", 1)]),
+            ("T5 other case in a revision row", {"reports/T.md": rev}, [self._more("reports/T.md", 1)]),
+            ("T6 other case in an evidence file", {"reports/evidence/e000.out": "FVQ ZEBRA CLAIM\n"},
+             [self._more("reports/evidence/e000.out", 1)]),
+            ("T7 three occurrences in two files", {"README.md": "# R\n\nFvq zebra claim. FVQ zebra claim.\n",
+                                               "documentation/G.md": "# G\n\nFvq Zebra Claim.\n"},
+             [self._more("README.md", 2), self._more("documentation/G.md", 1)]),
+        )
+        for name, files, want in cases:
+            with self.subTest(case=name):
+                rc, fails, out = self._run(files)
+                self.assertEqual(fails, want, name + "\n" + out)
+                self.assertEqual(rc, 1, name + "\n" + out)
+                self.assertIn('[ok] retracted: "%s"' % self.PH, out, "the exact match is unchanged\n" + out)
+
+    def test_non_ascii_case_is_folded(self):
+        ph = "fvq σ-bound claim"
+        reg = "# fixture registry\n%s\t__none__\tfixture row\n" % ph
+        rc, fails, out = self._run({"README.md": "# R\n\nThe FVQ Σ-BOUND claim holds.\n"}, reg=reg)
+        self.assertEqual(fails, [self._more("README.md", 1, phrase=ph)], out)
+
+    def test_r_casefold_sees_sharp_s_and_final_sigma(self):
+        for name, ph, text in (("R1 SS for sharp s", "fvq Stra\u00dfe claim", "The FVQ STRASSE CLAIM holds."),
+                               ("R2 capital sigma at the end of a word", "fvq \u03bf\u03c3 marker",
+                                "The FVQ \u039f\u03a3 MARKER holds."),
+                               ("R3 final sigma in the page, plain sigma in the row", "fvq \u03bf\u03c3 marker",
+                                "The Fvq \u03bf\u03c2 marker holds.")):
+            with self.subTest(case=name):
+                reg = "# fixture registry\n%s\t__none__\tfixture row\n" % ph
+                rc, fails, out = self._run({"README.md": "# R\n\n%s\n" % text}, reg=reg)
+                self.assertEqual(fails, [self._more("README.md", 1, phrase=ph)], out)
+                self.assertEqual(rc, 1, out)
+
+    def test_r_overlapping_occurrences_are_each_counted(self):
+        ph = "fvq fvq"
+        reg = "# fixture registry\n%s\t__none__\tfixture row\n" % ph
+        for name, text, want in (
+                ("R1 an other-case occurrence that overlaps an exact one", "FVQ fvq fvq", 1),
+                ("R2 two other-case occurrences that overlap", "Fvq Fvq Fvq", 2),
+                ("R3 K: overlapping exact occurrences are the exact leg's, not other-case", "fvq fvq fvq", 0)):
+            with self.subTest(case=name):
+                rc, fails, out = self._run({"README.md": "# R\n\n%s\n" % text}, reg=reg)
+                self.assertEqual([f for f in fails if "ANOTHER CASE" in f],
+                                 [self._more("README.md", want, phrase=ph)] if want else [], out)
+                self.assertIn("%d other-case occurrence(s) found" % want, out)
+                self.assertEqual(rc, 1, out)    # R1 and R3 hold an exact occurrence: the exact match fails them too
+        # S1: occurrences one letter apart are each counted (a scan that steps two letters after a hit
+        # counted one of the two, and an allowance of 1 then passed).
+        ph = "zzz"
+        reg = "# fixture registry\n%s\t__none__\tfixture row\n" % ph
+        rc, fails, out = self._run({"README.md": "# R\n\nZZZZ\n"}, reg=reg,
+                                   allow="# t\n" + self._row("README.md", 1, phrase=ph))
+        self.assertEqual(fails, [self._more("README.md", 2, 1, phrase=ph)], out)
+
+    def test_s_limit_a_letter_that_folds_to_two_can_make_an_occurrence(self):
+        # LIMIT, pinned: "ß" folds to "ss", and a match may start or end inside it, so the row "s claim"
+        # is counted once in "Groß claim". The leg fails; it never passes over an occurrence this way.
+        ph = "s claim"
+        rc, fails, out = self._run({"README.md": "# R\n\nGro\u00df claim.\n"},
+                                   reg="# fixture registry\n%s\t__none__\tfixture row\n" % ph)
+        self.assertEqual((rc, fails), (1, [self._more("README.md", 1, phrase=ph)]), out)
+
+    def test_s_advice_names_the_one_row_per_key_and_file(self):
+        rc, fails, out = self._run({"README.md": "# R\n\nFvq zebra claim holds. FVQ zebra claim.\n"},
+                                   allow="# t\n" + self._row("README.md", 1))
+        self.assertEqual(fails, [self._more("README.md", 2, 1)], out)
+        self.assertIn("or raise the count of the row it already has there (one row per key and file).", out)
+
+    def test_r_every_registry_row_is_scanned(self):
+        ph2 = "second fvq phrase"
+        reg = ("# fixture registry\n%s\tdocumentation/SOLVE.md\tfixture row\n%s\t__none__\trow two\n"
+               % (self.PH, ph2))
+        rc, fails, out = self._run({"README.md": "# R\n\nThe Second Fvq Phrase holds.\n"}, reg=reg)
+        self.assertEqual(fails, [self._more("README.md", 1, phrase=ph2)], out)
+        self.assertIn("[info] case leg: 2 text needle(s) over 122 file(s); 1 other-case occurrence(s) found", out)
+        # Two registered phrases on ONE page are each counted (a scan that stops at the first phrase it finds
+        # in a file passed every other case: third Codex read, finding 15). The first phrase is allowed once.
+        rc, fails, out = self._run({"README.md": "# R\n\nFvq zebra claim. Second fvq phrase.\n"}, reg=reg,
+                                   allow="# t\n" + self._row("README.md", 1))
+        self.assertEqual((rc, fails), (1, [self._more("README.md", 1, phrase=ph2)]), out)
+        self.assertIn("[info] case leg: 2 text needle(s) over 122 file(s); 2 other-case occurrence(s) found", out)
+
+    def test_r_limit_an_allowance_does_not_read_the_sentence(self):
+        # LIMIT, pinned: the allowed occurrence can change from a rescoped sentence to a live claim and the
+        # count stays 1, so the leg passes. The exact leg has the same limit (head of gate_retract).
+        reg = "# fixture registry\n%s\treports/FULL.md\tcase-sensitive on purpose\n" % self.PH2
+        row = self._row("reports/FULL.md", 1, phrase=self.PH2)
+        quote = '\n\n[CORRECTED: this read "Every fvq artifact is sampled".]\n'
+        for name, first in (("rescoped", "Almost every fvq artifact is sampled."),
+                            ("live claim, same count", "In fact, every fvq artifact is sampled.")):
+            with self.subTest(case=name):
+                rc, fails, out = self._run({"reports/FULL.md": "# F\n\n" + first + quote}, reg=reg, allow="# t\n" + row)
+                self.assertEqual((rc, fails), (0, []), out)
+
+    def test_allowance_is_bound_to_its_count_row_and_file(self):
+        one = {"README.md": "# R\n\nFvq zebra claim holds.\n"}
+        two = {"README.md": "# R\n\nFvq zebra claim holds. FVQ zebra claim.\n"}
+        hdr = "# fixture case table\n"
+        cases = (
+            ("P1 one occurrence, allowance 1", one, hdr + self._row("README.md", 1), []),
+            ("P2 two occurrences, allowance 2", two, hdr + self._row("README.md", 2), []),
+            ("T1 two occurrences, allowance 1", two, hdr + self._row("README.md", 1), [self._more("README.md", 2, 1)]),
+            ("T2 allowance for a file with none left", {}, hdr + self._row("README.md", 1),
+             ["[FAIL] stale case allowance: %s in README.md (0 other-case occurrence(s), 1 allowed)" % self._key(self.PH)]),
+            ("T3 allowance 2, one left", one, hdr + self._row("README.md", 2),
+             ["[FAIL] stale case allowance: %s in README.md (1 other-case occurrence(s), 2 allowed)" % self._key(self.PH)]),
+            ("T4 the allowance names another file", one, hdr + self._row("documentation/SOLVE.md", 1),
+             [self._more("README.md", 1),
+              "[FAIL] stale case allowance: %s in documentation/SOLVE.md (0 other-case occurrence(s), 1 allowed)"
+              % self._key(self.PH)]),
+            ("T5 the allowance names another row", one, hdr + self._row("README.md", 1, phrase="some other phrase"),
+             [self._more("README.md", 1),
+              "[FAIL] stale case allowance: %s in README.md (0 other-case occurrence(s), 1 allowed)"
+              % self._key("some other phrase")]),
+            ("T6 a count of 0", one, hdr + self._row("README.md", 0),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " README.md 0 fixture allowance"),
+              self._more("README.md", 1)]),
+            ("T7 a repeated row", one, hdr + self._row("README.md", 1) * 2,
+             [self.BAD % (self.ALLOW, 3, self._key(self.PH) + " README.md 1 fixture allowance")]),
+            ("R1 a row with no note column", one, hdr + "%s\tREADME.md\t1\n" % self._key(self.PH),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " README.md 1"), self._more("README.md", 1)]),
+            ("R2 a row with a fifth column", one, hdr + "%s\tREADME.md\t1\tnote\textra\n" % self._key(self.PH),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " README.md 1 note extra"), self._more("README.md", 1)]),
+            ("R3 a row with an empty note", one, hdr + "%s\tREADME.md\t1\t \n" % self._key(self.PH),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " README.md 1"), self._more("README.md", 1)]),
+            ("S1 a row with an empty file column", one, hdr + "%s\t\t1\tnote\n" % self._key(self.PH),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " 1 note"), self._more("README.md", 1)]),
+            ("S2 a row with an empty key column", one, hdr + "\tREADME.md\t1\tnote\n",
+             [self.BAD % (self.ALLOW, 2, "README.md 1 note"), self._more("README.md", 1)]),
+            ("S3 a count that is a digit but not an ASCII one", one, hdr + "%s\tREADME.md\t\u00b2\tnote\n"
+             % self._key(self.PH),
+             [self.BAD % (self.ALLOW, 2, self._key(self.PH) + " README.md \u00b2 note"), self._more("README.md", 1)]),
+            ("S4 P: one key, two files, a row for each", {"README.md": "# R\n\nFvq zebra claim holds.\n",
+                                                          "documentation/G.md": "# G\n\nFVQ zebra claim.\n"},
+             hdr + self._row("README.md", 1) + self._row("documentation/G.md", 1), []),
+        )
+        for name, files, allow, want in cases:
+            with self.subTest(case=name):
+                rc, fails, out = self._run(files, allow=allow)
+                self.assertEqual(fails, want, name + "\n" + out)
+                self.assertEqual(rc, 1 if want else 0, name + "\n" + out)
+        # S5 P: two keys in ONE file, a row for each (a row check that takes a second row for the same file
+        # as a repeat passed every other case, and refused seven rows of the real table: third Codex read,
+        # finding 16).
+        ph2 = "second fvq phrase"
+        reg = ("# fixture registry\n%s\tdocumentation/SOLVE.md\tfixture row\n%s\t__none__\trow two\n"
+               % (self.PH, ph2))
+        rc, fails, out = self._run({"README.md": "# R\n\nFvq zebra claim. Second fvq phrase.\n"}, reg=reg,
+                                   allow=hdr + self._row("README.md", 1) + self._row("README.md", 1, phrase=ph2))
+        self.assertEqual((rc, fails), (0, []), out)
+        self.assertIn("2 other-case occurrence(s) found, 2 allowance row(s)", out)
+
+    def test_tracked_table_missing_from_the_tree_fails(self):
+        rc, fails, out = self._run({"README.md": "# R\n\nFvq zebra claim holds.\n"},
+                                   allow="# t\n" + self._row("README.md", 1), rm=(self.ALLOW,))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(fails, ["[FAIL] %s is tracked in git but missing from the working tree, so the case leg"
+                                 " has no allowances" % self.ALLOW, self._more("README.md", 1)], out)
+
+    def test_exact_match_and_a_case_sensitive_row_are_unchanged(self):
+        # K1: the exact phrase outside its allowed file is the exact leg's finding, and is no other-case hit.
+        rc, fails, out = self._run({"README.md": "# R\n\nThe fvq zebra claim holds.\n"})
+        self.assertEqual(fails, ['[FAIL] retracted phrasing still present: "%s"' % self.PH], out)
+        self.assertIn("0 other-case occurrence(s) found", out)
+        # K2: a row that is case-sensitive on purpose (the RP-bce3a035 shape). Its page quotes the retracted
+        # capitalised opening once and says the rescoped sentence in lower case. The exact leg passes it as
+        # before; the lower-case sentence is one allowance, bound to its count.
+        reg = "# fixture registry\n%s\treports/FULL.md\tcase-sensitive on purpose\n" % self.PH2
+        page = ('# F\n\nAlmost every fvq artifact is sampled.\n\n[CORRECTED: this read "Every fvq artifact is'
+                ' sampled".]\n')
+        row = self._row("reports/FULL.md", 1, phrase=self.PH2)
+        rc, fails, out = self._run({"reports/FULL.md": page}, reg=reg, allow="# t\n" + row)
+        self.assertEqual((rc, fails), (0, []), out)
+        self.assertIn('[ok] retracted: "%s"' % self.PH2, out)
+        rc, fails, out = self._run({"reports/FULL.md": page}, reg=reg)
+        self.assertEqual(fails, [self._more("reports/FULL.md", 1, phrase=self.PH2)], out)
+        rc, fails, out = self._run({"reports/FULL.md": page + "\nAnd every fvq artifact since.\n"}, reg=reg,
+                                   allow="# t\n" + row)
+        self.assertEqual(fails, [self._more("reports/FULL.md", 2, 1, phrase=self.PH2)], out)
+# end class TestQ1246Gate3CaseLeg (Q-1246)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

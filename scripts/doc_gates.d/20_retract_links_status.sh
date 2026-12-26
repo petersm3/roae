@@ -134,6 +134,7 @@ gate_retract() {
        rm -rf "$folddir" "$flatevdir" "$flatdocdir"; return 1 ;;
   esac
   _g3_fdir=$(mktemp -d "${TMPDIR:-/tmp}/docgates_floor.XXXXXX") || { echo "  [FAIL] mktemp failed"; rm -rf "$folddir" "$flatevdir" "$flatdocdir"; return 1; }
+  local _g3_nf="$_g3_fdir.needles"; : > "$_g3_nf" || { echo "  [FAIL] cannot write $_g3_nf"; rm -rf "$folddir" "$flatevdir" "$flatdocdir" "$_g3_fdir"; return 1; }   # Q-1246
   while IFS=$'\t' read -r phrase allow note; do
     # Q-761: was `case "$phrase" in ''|'#'*) continue`, which skipped a needle starting with #.
     reg_row_kind loud "$phrase" "$allow" "$note"; case $? in 0) continue;; 2) bad=1; continue;; esac
@@ -163,6 +164,7 @@ gate_retract() {
     local np hits="" _g3_an="$allow" _g3_ah _g3_arc
     [[ "$allow" =~ ^(.*)@[0-9]+$ ]] && _g3_an="${BASH_REMATCH[1]}"   # Q-1079: `<file>@<n>`
     np=$(printf '%s' "$phrase" | fold_variants | fold_join)
+    printf '%s\t%s\n' "RP-$(printf '%s' "$phrase" | sha256sum | cut -c1-8)" "$np" >> "$_g3_nf" || { echo "  [FAIL] cannot record \"$phrase\" for the case leg"; bad=1; }   # Q-1246
     # Q-1079 (D990): every allowed file, of both halves, is held to its allowance (see _g3_allowed).
     for f in $DOCS $evid; do
       case "$f" in *"$_g3_an"*) ;; *) continue;; esac
@@ -238,7 +240,95 @@ gate_retract() {
       echo "  [ok] retracted: \"$phrase\""
     fi
   done < "$reg"
-  rm -rf "$folddir" "$flatevdir" "$flatdocdir" "$_g3_fdir"
+  # Q-1246 -- THE CASE LEG. The match above is case-sensitive, so a retracted phrase typed in another case
+  # (its first letter capitalised at the head of a sentence, one word in capitals) was not seen. Measured
+  # at 25a09fdf with this gate's own fold: 12 (row, file) pairs hold an other-case occurrence, 9 of them
+  # in CORRECTIONS.md and HISTORY.md (10 occurrences); none was a live claim outside a ledger, a quotation or
+  # a revision row.
+  # The leg counts, per text row and per file of the same two corpora (the same folded, joined copies),
+  # the occurrences found when case is ignored that the exact match does not find. That count must EQUAL
+  # the row's allowance for that file in documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv
+  # (`<RP key><TAB><file><TAB><n><TAB><note>`); with no row it must be 0. MORE is a [FAIL]: the phrase is
+  # back in another case. FEWER is a [FAIL] too: the allowance is stale. The exact match and its allow
+  # column are untouched, so a row that is case-sensitive on purpose (RP-bce3a035) stays so: its
+  # other-case sentence is an allowance here, bound to its count. The allow column and the revision-row
+  # exemption do NOT apply to this leg: every other-case occurrence is listed, wherever it is.
+  # NOT COVERED: hashed rows (exact spelling only, as above); GATE 47's code corpus (still case-sensitive).
+  # AND AN ALLOWANCE IS A COUNT, as in the exact leg (see the head of this gate): it does not read the words
+  # around the occurrence, so an allowed sentence can be reworded into a live claim with the count unchanged.
+  # After the Codex read of the built leg: (1) case is ignored with str.casefold(), not lower(): lower() kept
+  # "ß" apart from "SS" and gave a final sigma to "ΟΣ", so those capital forms were not seen; (2) EVERY
+  # occurrence is counted, overlapping ones too: bytes.count() skips an occurrence that overlaps the one
+  # before it, and the two counts skipped different ones ("VERY very very" for the row "very very" gave
+  # 1 - 1 = 0); (3) a table row has exactly four columns and its note is not empty.
+  local _g3_case="documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv" _g3_cout _g3_ct _g3_c1 _g3_c2 _g3_c3 _g3_c4 _g3_c5 _g3_csaw=""
+  if [ ! -f "$_g3_case" ] && git ls-files --error-unmatch -- "$_g3_case" >/dev/null 2>&1; then
+    echo "  [FAIL] $_g3_case is tracked in git but missing from the working tree, so the case leg has no allowances"; bad=1
+  fi
+  _g3_cout=$(python3 - "$_g3_nf" "$_g3_case" "$flatdocdir" "$flatevdir" <<'PY'
+import io, os, re, sys
+nf, allowf, roots = sys.argv[1], sys.argv[2], sys.argv[3:]
+def walk_err(e):                        # os.walk skips a folder it cannot list unless told otherwise
+    raise e
+def txt(b):
+    return b.decode("utf-8", "surrogateescape")
+def count(hay, needle):                 # every occurrence, overlapping ones too
+    n, i = 0, hay.find(needle)
+    while i >= 0:
+        n += 1; i = hay.find(needle, i + 1)
+    return n
+needles = []
+for l in io.open(nf, "rb").read().split(b"\n"):
+    k, _, n = l.partition(b"\t")
+    if n: needles.append((k.decode("ascii"), txt(n), txt(n).casefold()))
+allow = {}
+if os.path.isfile(allowf):
+    for i, l in enumerate(io.open(allowf, encoding="utf-8"), 1):
+        if not l.strip() or l.startswith("#"): continue
+        c = l.rstrip("\n").split("\t")
+        # After the second Codex read: the key is an RP key, the file is not empty, and the count is ASCII
+        # digits ("\u00b2".isdigit() is true and int() then stopped the scanner).
+        if (len(c) != 4 or not re.fullmatch(r"RP-[0-9a-f]{8}", c[0]) or not c[1] or c[1] != c[1].strip()
+                or not c[3].strip() or not re.fullmatch(r"[1-9][0-9]{0,8}", c[2]) or (c[0], c[1]) in allow):
+            print("BADROW\t%d\t%s" % (i, " ".join(l.split())[:80])); continue
+        allow[(c[0], c[1])] = int(c[2])
+found, nfiles = {}, 0
+for root in roots:
+    if not os.path.isdir(root):
+        sys.exit("case leg: the corpus copy %s is missing" % root)
+    for dp, dn, fn in os.walk(root, onerror=walk_err):
+        for f in fn:
+            p = os.path.join(dp, f)
+            t = txt(io.open(p, "rb").read()); tl = t.casefold(); nfiles += 1
+            for k, n, nl in needles:
+                if nl in tl:
+                    x = count(tl, nl) - count(t, n)
+                    if x: found[(k, os.path.relpath(p, root))] = x
+known = dict((k, n.encode("utf-8", "replace").decode("utf-8", "replace")) for k, n, nl in needles)
+for key in sorted(set(found) | set(allow)):
+    have, cap = found.get(key, 0), allow.get(key, 0)
+    if have != cap:
+        print("CASE\t%s\t%s\t%d\t%d\t%s" % (key[0], key[1], have, cap, known.get(key[0], "(no such row in the registry)")))
+print("POP\t%d\t%d\t%d\t%d" % (len(needles), nfiles, sum(found.values()), len(allow)))
+PY
+) || { echo "  [FAIL] GATE 3 case leg: the scanner failed, so NO other-case occurrence was checked."; bad=1; _g3_cout=""; }
+  while IFS=$'\t' read -r _g3_ct _g3_c1 _g3_c2 _g3_c3 _g3_c4 _g3_c5; do
+    case "$_g3_ct" in
+      POP)    _g3_csaw=1; echo "  [info] case leg: $_g3_c1 text needle(s) over $_g3_c2 file(s); $_g3_c3 other-case occurrence(s) found, $_g3_c4 allowance row(s)" ;;
+      BADROW) echo "  [FAIL] $_g3_case:$_g3_c1 is not <RP key><TAB><file><TAB><count of 1 or more><TAB><note>, or repeats a row: $_g3_c2"; bad=1 ;;
+      CASE)   if [ "$_g3_c3" -gt "$_g3_c4" ]; then
+                echo "  [FAIL] retracted phrasing present in ANOTHER CASE: $_g3_c1 in $_g3_c2 ($_g3_c3 other-case occurrence(s), $_g3_c4 allowed)"
+                echo "         the phrase, as matched with case ignored: \"$_g3_c5\""
+                echo "         Reword the line; or, where it must stay (a ledger, a quotation), add a row to $_g3_case,"
+                echo "         or raise the count of the row it already has there (one row per key and file)."
+              else
+                echo "  [FAIL] stale case allowance: $_g3_c1 in $_g3_c2 ($_g3_c3 other-case occurrence(s), $_g3_c4 allowed)"
+                echo "         Lower or remove the row in $_g3_case: the occurrence it allowed is gone."
+              fi; bad=1 ;;
+    esac
+  done < <(printf '%s\n' "$_g3_cout")
+  [ -n "$_g3_csaw" ] || { echo "  [FAIL] GATE 3 case leg printed no census line -- the scan did not complete."; bad=1; }
+  rm -rf "$folddir" "$flatevdir" "$flatdocdir" "$_g3_fdir" "$_g3_nf"
   return $bad
 }
 

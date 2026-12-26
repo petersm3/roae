@@ -1,0 +1,31 @@
+# Allowances for the CASE LEG of scripts/doc_gates.sh GATE 3 (`retract`).
+#
+# GATE 3 matches each text row of documentation/RETRACTED_PHRASES.tsv as a fixed string, case-sensitively.
+# Its case leg then counts, per row and per file of the same corpus (tracked *.md plus the non-markdown
+# files under reports/evidence/), the occurrences that are found only when case is ignored. With no row
+# here that count must be 0. A row here states the count a file is allowed to hold, and the count must
+# EQUAL it: more is a [FAIL] (the phrase is back in another case), fewer is a [FAIL] too (the allowance
+# is stale). GATE 3's own allow column and its revision-row exemption do not apply to the case leg, so
+# every other-case occurrence is listed here, wherever it is.
+#
+# FORMAT (tab-separated, 4 columns):
+#   <RP key>	<file>	<count, 1 or more>	<note: what the occurrence is, in words>
+# The RP key is RP- plus the first 8 hex digits of the sha256 of the registered phrase (the key GATE 11
+# uses). A note never restates the phrase: GATE 47 reads this file with the same registry.
+#
+# The rows below are every other-case occurrence measured when the leg was built: 12 (row, file) pairs,
+# 13 occurrences. Each is a narration, a quotation, a negation or a rescoped sentence, not a live claim.
+# LIMIT: an allowance is a count. The leg does not read the words around an allowed occurrence, so check
+# the sentence again whenever a file named here is edited.
+RP-408d33a5	documentation/HISTORY.md	1	The dated prelude bullet on the XOR theorem states the claim with one word in capitals; the same bullet carries its CORRECTED marker of 2026-09-22. Append-only record.
+RP-8066ba31	documentation/HISTORY.md	1	A dated entry reports the mechanism mid-sentence, so its first word is in lower case. Append-only record; the retraction of 2026-09-04 is in the registry row.
+RP-8f82e8fd	documentation/CORRECTIONS.md	1	The ledger narrates that a fourth site still gave the withdrawn rule, in lower case. Append-only ledger.
+RP-98553554	reports/TR9_PRICING_THE_CONSTRAINTS.md	1	A revision row quotes the retired wording of section 4, in lower case, and says what replaced it.
+RP-adf7661c	documentation/CORRECTIONS.md	1	The ledger entry reports what the page said, mid-sentence, in lower case. Append-only ledger.
+RP-bce3a035	documentation/CORRECTIONS.md	1	The ledger quotes the rescoped sentence, which holds the phrase in lower case, to say the row is case-sensitive on purpose. Append-only ledger.
+RP-bce3a035	reports/FULL31_EXACT_AGGREGATES.md	1	The rescoped opening sentence of the page: the retracted phrase in lower case after the word that rescopes it. This is the sentence the row is case-sensitive for.
+RP-bd45ad0e	documentation/CORRECTIONS.md	1	The ledger describes the withdrawn status cell in lower case. Append-only ledger.
+RP-bd45ad0e	documentation/HISTORY.md	2	Two dated passages name the withdrawn claim in lower case: one inside a CORRECTED marker of 2026-09-04, one narrating why the registry cell was wrong. Append-only record.
+RP-cb4bb28b	documentation/CORRECTIONS.md	1	The ledger quotes the retired row label in lower case and says what the sidecars group by. Append-only ledger.
+RP-cd93676b	documentation/CORRECTIONS.md	1	The ledger quotes the retired sentence with a capital first letter and one word in capitals, and corrects it. Append-only ledger.
+RP-e8d905ce	reports/TR12_QUERY_PROGRAM.md	1	The corrected clause states the condition under which the statement holds; it starts a sentence and ends in lower case.

@@ -52264,3 +52264,57 @@ read the third build and reported twenty-two findings on the two changes; Claude
 the fix and the limits above are written after those rulings. The third ruling changed no gate logic: it
 restated limits and added test cases. Codex has not read the fixes of the third round. Developed with AI
 assistance (Claude, Anthropic).
+
+## CX-37N-I — GATE 3 matched retracted phrases case-sensitively, so a phrase typed in another case was not seen; a second leg now counts those occurrences and holds each to a stated allowance (scripts/doc_gates.d/20_retract_links_status.sh; documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1246, found by an Opus lane on 2026-12-09 and measured by Claude Fable 5.2.
+
+- **The claim.** The head of `documentation/RETRACTED_PHRASES.tsv` says of its rows: "the gate fails if the
+  retracted wording ever reappears." GATE 3 matches each row as a fixed string after folding dashes, quotes and
+  spaces, but not case. So a registered phrase whose first letter is capitalised at the head of a sentence, or
+  that has a word in capitals, was not seen. 135 of the 333 text rows hold a capital letter.
+- **Measured.** With the gate's own folding, over the gate's own corpus (every tracked `.md` file and every other
+  tracked file under `reports/evidence/`) on the parent of this commit:
+  12 pairs of a row and a file hold an occurrence that is found only when case is ignored, 13 occurrences
+  in all. 6 pairs are in this file and 3 in HISTORY.md; the others are a revision row of TR-9, a corrected
+  clause of TR-12 and the rescoped opening of the full-31 aggregates page. Each was read in its sentence. Each
+  is a narration, a quotation, a negation or a rescoped sentence. None is a live use of a retracted claim.
+- **The fix.** GATE 3 gains a case leg. For every text row and every file it counts the occurrences found with
+  case ignored that the exact match does not find. Case is ignored by Unicode case folding, so "SS" for "ß" and
+  a capital sigma at the end of a word are seen, and every occurrence is counted, also one that overlaps
+  another. That count must equal the row's allowance for that file in the new table
+  `documentation/DOC_GATE_RETRACT_CASE_ALLOW.tsv`; with no row it must be 0. More is a [FAIL]. Fewer is a [FAIL]
+  too, because the allowance is then stale. The table holds the 12 measured pairs, each with a note; a row must
+  have an RP key, a file, a count of 1 or more in at most nine plain digits with no zero in front, and a note,
+  and no fifth column. The exact match, its allow column and its revision-row exemption are unchanged, and
+  neither of those two applies to the case leg. One row is case-sensitive on purpose (key RP-bce3a035): it stays
+  so in the exact match, and its lower-case sentence is one allowance in the table.
+- **Limits, stated.** Hashed rows are matched by exact spelling only, as before. A case-leg [FAIL] names the row
+  and the file, not the line. GATE 47, which reads the same registry over the code files, still matches
+  case-sensitively. An allowance is a count: the leg does not read the words around an allowed occurrence, so an
+  allowed sentence can be reworded into a live claim with the count unchanged. The exact match has the same
+  limit. A letter that folds to two letters ("ß" to "ss") can make an occurrence that starts or ends inside it:
+  the row "s claim" is counted once in "Groß claim". The leg then fails; it does not pass over an occurrence
+  this way.
+- **Tests.** `TestQ1246Gate3CaseLeg` is new (12 tests). It plants a registered phrase in another case at the
+  head of a sentence, with one word in capitals, across a line break, inside the allowed file, in a revision
+  row, in an evidence file, with a non-ASCII letter, with "SS" for "ß" and overlapping an exact occurrence; each
+  is a [FAIL] of the case leg here. All but the last passed on the parent tree; the page that overlaps an exact
+  occurrence already failed there, on the exact match.
+  It checks that an allowance passes exactly its count, and fails one over, one under, for another file, for
+  another row, with a count of 0, when repeated and with a column missing, added or empty, and with a count that
+  is not plain digits. It pins the count limit. It plants two registered phrases on one page, and two rows for
+  one file under two keys. 26 neighbour mutants of the leg were each shown to fail it.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No registry row. No document page
+other than this file, HISTORY.md and the regenerated index and inventory files. On the real tree the gate's
+other lines are the same as before.
+
+Found by an Opus lane (claude-opus-5-5); measured, designed and tested by Claude Fable 5.2 (`claude-fable-5-2`);
+built in an Opus lane (claude-opus-5-5).
+OpenAI Codex (gpt-6.3-astra) read the first build of this leg and reported five findings, read the second build
+and reported nineteen findings on it and on the four-gate change before it, and read the third build and
+reported twenty-two findings on the two changes; Claude Fable 5.2 ruled on each, and the fix and the limits
+above are written after those rulings. The third ruling changed no line of the leg: it added test cases and made
+one sentence of this entry more exact. Codex has not read the fixes of the third round. Developed with AI
+assistance (Claude, Anthropic).
