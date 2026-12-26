@@ -111561,6 +111561,153 @@ class TestQ1396PinnedTreeIsRetired(unittest.TestCase):
 
 # end class TestQ1396PinnedTreeIsRetired
 
+class TestQ1501CliDeclVerdictReader(unittest.TestCase):
+    """Q-1501 (Codex Q1329B-R2 finding 3, gpt-6.3-astra; Fable row SR-1). scripts/cli_decl_metadata_gate.sh read
+    its checker's output with `grep`: `grep -q '^ERROR'`, a numeric test on a `grep -c` count, and
+    `grep -qx 'RESULT FAIL'`, and printed PASS when no grep said otherwise. With grep missing from PATH, killed
+    (137) or failing (2), a measured FAIL or ERROR became CLI_DECL_METADATA=PASS with rc 0. The verdict is now
+    read by the shell's own `case`: ERROR unless there is positive evidence.
+    (1) The gate's verdict reader (from its `pyrc` test to the end) is run on synthetic checker outputs, with no
+    fault and under each fault. (2) The whole gate is run on scratch copies of the real files: the clean files,
+    one planted FAIL (a wrong stated default) and one ERROR (roae.py does not parse), with no fault and under
+    each fault. (3) Text pins: the reader uses no grep and no here-string, and its last guard (which no input
+    reaches) stays. (1) and (2) fail on the parent tree under every fault."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "cli_decl_metadata_gate.sh")
+    FILES = ("solve.py", "roae.py", "verify.py", "documentation/SOLVE_PY_CLI.md",
+             "documentation/ROAE_PY_CLI.md", "documentation/VERIFY.md")
+    ANCHOR = 'if [ "$pyrc" -ne 0 ]; then\n'
+    FAULTS = ("none", "grep-137", "grep-2", "grep-absent")
+    _nogrep = None
+
+    @classmethod
+    def setUpClass(cls):
+        # A PATH directory that holds every program of the usual PATH directories except grep and its wrappers.
+        cls._nogrep = _class_tmpdir(cls, prefix="q1501_nogrep_")
+        for d in ("/usr/local/bin", "/usr/bin", "/bin"):
+            if not os.path.isdir(d):
+                continue
+            for b in os.listdir(d):
+                if b in ("grep", "egrep", "fgrep", "rgrep") or os.path.lexists(os.path.join(cls._nogrep, b)):
+                    continue
+                os.symlink(os.path.join(d, b), os.path.join(cls._nogrep, b))
+
+    def _pre(self, fault):
+        import shlex
+        return {"none": "",
+                "grep-137": "grep(){ return 137; }; export -f grep; ",
+                "grep-2": "grep(){ return 2; }; export -f grep; ",
+                "grep-absent": "PATH=%s; export PATH; hash -r; " % shlex.quote(self._nogrep)}[fault]
+
+    def _bash(self, prog, cwd=None, env=None, timeout=900):
+        e = dict(os.environ)
+        e.update(env or {})
+        return subprocess.run(["bash", "-c", prog], capture_output=True, text=True, cwd=cwd, env=e, timeout=timeout)
+
+    def _verdict(self, r):
+        v = [l for l in r.stdout.splitlines() if l.startswith("CLI_DECL_METADATA=")]
+        self.assertEqual(len(v), 1, (r.stdout + r.stderr)[-2000:])
+        return r.returncode, v[0]
+
+    def _reader(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(src.count(self.ANCHOR), 1, "precondition: the gate's checker-status test occurs once")
+        return src[src.index(self.ANCHOR):]
+
+    def test_faults_are_in_effect(self):
+        """Precondition for the two fault tests: each fault really breaks grep, and only grep."""
+        for fault, want in (("grep-137", "137"), ("grep-2", "2"), ("grep-absent", "127")):
+            with self.subTest(fault=fault):
+                r = self._bash(self._pre(fault) + 'grep -qx a <<<a; echo "rc=$?"; command -v python3 sed >/dev/null && echo tools-ok')
+                self.assertIn("rc=%s" % want, r.stdout, r.stdout + r.stderr)
+                self.assertIn("tools-ok", r.stdout, r.stdout + r.stderr)
+        r = self._bash('grep -qx a <<<a; echo "rc=$?"')
+        self.assertIn("rc=0", r.stdout)
+
+    def test_reader_on_synthetic_checker_output(self):
+        reader = self._reader()
+        cases = [
+            ("CONTROL default mutant of --x reported\nRESULT PASS", 0, "PASS", 0),
+            ("INFO solve.py: counts\nBAD documentation/X.md: DEFAULT L1 --x: wrong\nRESULT FAIL", 0, "FAIL", 1),
+            ("ERROR cannot read or parse x", 0, "ERROR", 2),
+            ("ERROR positive control: the default mutant of --x was NOT reported\nRESULT PASS", 0, "ERROR", 2),
+            ("ERRORS 1\nRESULT PASS", 0, "ERROR", 2),
+            ("RESULT PASS\nRESULT FAIL", 0, "ERROR", 2),
+            ("RESULT FAIL\nRESULT PASS", 0, "ERROR", 2),
+            ("RESULT PASS\nRESULT PASS", 0, "ERROR", 2),
+            ("", 0, "ERROR", 2),
+            ("INFO nothing was compared", 0, "ERROR", 2),
+            ("RESULT PASSED", 0, "ERROR", 2),
+            ("RESULT PASS ", 0, "ERROR", 2),
+            (" RESULT PASS", 0, "ERROR", 2),
+            ("INFO RESULT PASS", 0, "ERROR", 2),
+            ("BAD x\nRESULT FAIL ", 0, "ERROR", 2),
+            ("RESULT PASS", 137, "ERROR", 2),
+            ("BAD x\nRESULT FAIL", 2, "ERROR", 2),
+            ("RESULT PASS\nRESULT MAYBE", 0, "ERROR", 2),
+            ("RESULT MAYBE\nRESULT FAIL", 0, "ERROR", 2),
+        ]
+        for fault in self.FAULTS:
+            for out, pyrc, want, rc in cases:
+                with self.subTest(fault=fault, out=out, pyrc=pyrc):
+                    r = self._bash(self._pre(fault) + 'out=$Q1501_OUT; pyrc=%d\n%s' % (pyrc, reader),
+                                   env={"Q1501_OUT": out}, timeout=60)
+                    self.assertEqual(self._verdict(r), (rc, "CLI_DECL_METADATA=" + want), (r.stdout + r.stderr)[-1500:])
+
+    def _copy(self, kind):
+        d = tempfile.mkdtemp(prefix="q1501_%s_" % kind)
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "documentation"))
+        os.makedirs(os.path.join(d, "scripts"))
+        for f in self.FILES + (self.GATE,):
+            shutil.copy(os.path.join(self.ROOT, f), os.path.join(d, f))
+        if kind == "fail":
+            p = os.path.join(d, "documentation", "SOLVE_PY_CLI.md")
+            with open(p, encoding="utf-8") as fh:
+                s = fh.read()
+            a = "the **probe count** (default 10000000)"
+            self.assertEqual(s.count(a), 1, "precondition: the planted anchor occurs once")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(s.replace(a, "the **probe count** (default 1000000)"))
+        elif kind == "error":
+            with open(os.path.join(d, "roae.py"), "a", encoding="utf-8") as fh:
+                fh.write("\ndef broken(:\n")
+        return d
+
+    def test_whole_gate_on_the_real_files_under_each_fault(self):
+        import concurrent.futures
+        want = {"clean": (0, "CLI_DECL_METADATA=PASS", "every stated default, choice list and arity agrees"),
+                "fail": (1, "CLI_DECL_METADATA=FAIL", "--tr8-dof-pool-draws: doc states default '1000000'; the declaration says 10000000"),
+                "error": (2, "CLI_DECL_METADATA=ERROR", "cannot read or parse roae.py")}
+        dirs = {k: self._copy(k) for k in want}
+        jobs = [(k, f) for k in want for f in self.FAULTS]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            res = dict(zip(jobs, ex.map(lambda j: self._bash(self._pre(j[1]) + "bash " + self.GATE, cwd=dirs[j[0]]), jobs)))
+        for (k, f), r in res.items():
+            with self.subTest(tree=k, fault=f):
+                rc, v = self._verdict(r)
+                self.assertEqual((rc, v), want[k][:2], (r.stdout + r.stderr)[-2000:])
+                self.assertIn(want[k][2], r.stdout, (r.stdout + r.stderr)[-2000:])
+                self.assertNotIn("integer expression expected", r.stdout + r.stderr)
+
+    def test_reader_text(self):
+        reader = self._reader()
+        code = "\n".join(l for l in reader.split("\n") if not l.lstrip().startswith("#"))
+        self.assertNotIn("grep", code, "the verdict reader calls no grep")
+        self.assertNotIn("<<<", code, "the verdict reader uses no here-string")
+        # the doubled newlines are not needed by today's four patterns (a mutant without them passes every
+        # behaviour case); they are pinned so that a later whole-line pattern cannot share a newline.
+        for line in ("verdict=ERROR\n", '  *"${nl}ERROR"*) ;;', 'padded="$nl${out//$nl/$nl$nl}$nl"\n',
+                     'if [ "$verdict" != PASS ]; then echo "CLI_DECL_METADATA=ERROR"; exit 2; fi\n'):
+            self.assertEqual(reader.count(line), 1, line)
+        # the last guard comes after the FAIL branch and before the only PASS line
+        self.assertLess(reader.index('if [ "$verdict" != PASS ]'), reader.index('echo "CLI_DECL_METADATA=PASS"'))
+        self.assertEqual(reader.count('echo "CLI_DECL_METADATA=PASS"'), 1)
+
+# end class TestQ1501CliDeclVerdictReader
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

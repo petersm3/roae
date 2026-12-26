@@ -62,7 +62,11 @@
 #   FAIL  at least one stated default, choice list or arity disagrees with the declaration.
 #   ERROR a file could not be read or parsed, a floor was not met, or a positive control was not
 #         reported — NOTHING trustworthy was compared.
-# Exit status: 0 PASS, 1 FAIL, 2 ERROR.
+# Exit status: 0 PASS, 1 FAIL, 2 ERROR. PASS is printed only on positive evidence: the checker
+# exited 0, printed no ERROR line and exactly one RESULT line, and that line is RESULT PASS.
+# Everything else that is not a clean RESULT FAIL is ERROR. The verdict is read in the shell
+# itself, with no helper program (Codex, gpt-6.3-astra, Q1329B-R2 finding 3): a grep that was
+# missing, killed or could not start used to turn a measured FAIL or ERROR into PASS, rc 0.
 # Runs from the repository root, or from any directory holding the same relative paths (that is
 # how its red test runs on a scratch copy). `CLIDECL_PAIRS="code=doc ..."` narrows the pairs.
 # Wired into `doc_gates.sh cli` (GATE 2) as its declaration-metadata leg.
@@ -723,20 +727,32 @@ if [ "$pyrc" -ne 0 ]; then
   echo "CLI_DECL_METADATA=ERROR"
   exit 2
 fi
-if grep -q '^ERROR' <<<"$out" || [ "$(grep -cE '^RESULT (PASS|FAIL)$' <<<"$out")" -ne 1 ]; then
+# The verdict, read in the shell itself (no grep, no here-string): ERROR unless there is positive evidence.
+# Every line of $out gets its own leading and trailing newline, so whole-line patterns cannot share one.
+nl=$'\n'
+padded="$nl${out//$nl/$nl$nl}$nl"
+verdict=ERROR
+case "$padded" in
+  *"${nl}ERROR"*) ;;                                   # the checker named an error
+  *"${nl}RESULT "*"${nl}RESULT "*) ;;                  # more than one RESULT line
+  *"${nl}RESULT PASS${nl}"*) verdict=PASS ;;
+  *"${nl}RESULT FAIL${nl}"*) verdict=FAIL ;;
+esac
+if [ "$verdict" = ERROR ]; then
   printf '%s\n' "$out" | sed -n 's/^ERROR /  [FAIL] /p'
   echo "  [FAIL] declaration-metadata leg measured NOTHING trustworthy (see above) — this is not agreement"
   echo "CLI_DECL_METADATA=ERROR"
   exit 2
 fi
 printf '%s\n' "$out" | sed -n 's/^CONTROL /  [ok]   positive control: /p'
-if grep -qx 'RESULT FAIL' <<<"$out"; then
+if [ "$verdict" = FAIL ]; then
   printf '%s\n' "$out" | sed -n 's/^BAD /  [FAIL] /p'
   echo "         Fix the documentation to match the declaration (the code is the behaviour), or,"
   echo "         if the declaration is what is wrong, change the code and the doc together."
   echo "CLI_DECL_METADATA=FAIL"
   exit 1
 fi
+if [ "$verdict" != PASS ]; then echo "CLI_DECL_METADATA=ERROR"; exit 2; fi
 echo "  [ok]   every stated default, choice list and arity agrees with its argparse declaration"
 echo "CLI_DECL_METADATA=PASS"
 exit 0

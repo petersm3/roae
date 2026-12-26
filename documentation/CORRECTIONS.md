@@ -52413,3 +52413,49 @@ GATE 95 prints the same output before and after this change.
 Developed with AI assistance (Claude, Anthropic). Found and designed by Claude Fable 5.2 (`claude-fable-5-2`).
 Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex (gpt-6.3-astra) reviewed the withdrawn fix and designs
 in rounds Q1396-R1, Q1396-R2 and Q1396-R3.
+
+## CX-37Q-B — the declaration-metadata leg of GATE 2 printed PASS when `grep` could not run, over a measured FAIL or ERROR (scripts/cli_decl_metadata_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1501. OpenAI Codex (gpt-6.3-astra), review round Q1329B-R2, finding 3, found
+this reader in a new leg that had copied it; Claude Fable 5.2 (`claude-fable-5-2`) reproduced it there, found that
+`scripts/cli_decl_metadata_gate.sh` on main has the same reader, and filed it as row SR-1. No published claim,
+figure, count or sha changed. The gate passed on the published tree before and after, and its output there is the
+same, byte for byte.
+
+- **The defect.** The gate runs a Python checker and then read the checker's output with three `grep` calls: one
+  for an `ERROR` line, a numeric test on a `grep -c` count of `RESULT` lines, and one for `RESULT FAIL`. It printed
+  `CLI_DECL_METADATA=PASS` when none of them said otherwise. A `grep` that cannot run says nothing: with `grep`
+  missing from `PATH`, killed (exit 137) or failing (exit 2), the first and third tests are false and the numeric
+  test is an error, which also reads as false. So a measured FAIL or ERROR became PASS with exit status 0.
+  Shown on copies of the real files: a doc that states a wrong default (FAIL) and a `roae.py` that does not
+  parse (ERROR) each gave `CLI_DECL_METADATA=PASS`, rc 0, under each of the three faults. GATE 2 as a whole
+  (`doc_gates.sh cli`) uses `grep` in its other legs and to read this token, and it still failed when `grep`
+  was broken for the whole run (measured with `grep` exiting 137 everywhere and with `grep` absent). It passed
+  with the leg when the fault hit only the leg's own `grep` calls: with `grep` exiting 137 there and nowhere
+  else, the doc with the wrong default passed GATE 2, rc 0. No such fault was seen in a real run; the faults
+  were injected.
+- **The fix.** The verdict is read by the shell's own `case`, with no helper program. It starts as ERROR. It is
+  PASS only when the checker exited 0, printed no `ERROR` line and exactly one `RESULT` line, and that line is
+  `RESULT PASS`; FAIL only when that line is `RESULT FAIL`. Anything else is ERROR, exit status 2. This is the
+  reader Fable wrote for the new leg. One difference from the old reader on inputs the checker does not print: a
+  second line that starts with `RESULT ` is now ERROR even when it is not `RESULT PASS` or `RESULT FAIL`.
+- **Sibling search.** The shell scripts under `scripts/` as they stood at commit 3314569f (93 files, the
+  `doc_gates.d` modules included) were read for the same shape: a verdict that is PASS unless a `grep` finds a
+  problem. Scripts and lines added after that commit are not covered. Four more sites in three scripts have
+  no other check that catches a `grep` that cannot run: the pre-commit stamp-currency leg's test for whether the
+  gate is in the index (it then reports NOT-APPLICABLE, rc 0) and its count of verdict lines, a count in the
+  eviction-resume manifest test, and the foreign-source scan in the binary-currency library. Each is a backlog row
+  of its own. About forty other sites would pass only if one `grep` failed while the gate's other `grep` calls
+  worked; they are recorded as one backlog row. None of them is changed here.
+- **Tests.** `TestQ1501CliDeclVerdictReader` is new (4 tests). It runs the gate's reader on 19 synthetic checker
+  outputs, and the whole gate on copies of the real files (clean, one FAIL, one ERROR), with no fault and with
+  `grep` exiting 137, exiting 2 and absent from `PATH`. On the parent tree it fails under each fault. 15 neighbour
+  mutants of the new lines were each shown to fail it; two of them (the last guard, which no input reaches, and
+  the doubled newlines, which today's patterns do not need) only by its text pins.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this file,
+HISTORY.md and the regenerated index and inventory files.
+
+Found by OpenAI Codex (gpt-6.3-astra, round Q1329B-R2, finding 3); reproduced and filed for this gate by Claude
+Fable 5.2 (`claude-fable-5-2`), who wrote the reader used here. Built in a Claude Opus 5.5 lane (claude-opus-5-5).
+Developed with AI assistance (Claude, Anthropic).

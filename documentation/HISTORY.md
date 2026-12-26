@@ -15779,3 +15779,18 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. `documentation/DEVELOPMENT.md` and the comments of
   `documentation/DOC_GATE_TRANSCRIPTS.tsv` say the class is retired. Found and designed by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — GATE 2's declaration-metadata leg no longer prints PASS when `grep` cannot run
+
+- **A fail-open reader closed (Q-1501; CX-37Q-B).** `scripts/cli_decl_metadata_gate.sh` read its checker's output
+  with `grep` and printed PASS unless a `grep` found an error or a failure. With `grep` missing, killed or failing,
+  a measured FAIL or ERROR became `CLI_DECL_METADATA=PASS`, rc 0, and GATE 2 passed with it when the fault hit
+  only this leg's `grep` calls. The verdict is now read by the shell's own `case` and is ERROR unless the
+  checker's output shows a clean `RESULT PASS` or `RESULT FAIL`. A survey of the other gate scripts found four
+  more such sites in three scripts, filed as backlog rows; none is changed here.
+- **Tests.** `TestQ1501CliDeclVerdictReader` runs the reader on synthetic outputs and the whole gate on copies of the
+  real files, with `grep` exiting 137, exiting 2 and absent; it fails on the parent tree. On the published tree the
+  gate prints the same output as before.
+- No canonical sha, count, verdict or theorem changed, and no other document page. `_GATE_STAMP.txt` is restamped,
+  since `tests.py` is a fingerprinted input. Found by OpenAI Codex (gpt-6.3-astra, round Q1329B-R2); reproduced and
+  filed for this gate by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
