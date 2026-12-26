@@ -28,9 +28,12 @@
 # block are added. `class` is one of:
 #   historical   `evidence` is the ISO date (YYYY-MM-DD) the transcript was taken. The default for
 #                the append-only ledgers, whose text records what ran then and is never reworded.
-#   pinned-tree  the paragraph just before the fence names a commit (a 8-40 digit lowercase hex
-#                word with at least one a-f letter, so an 8-digit date does not count) or a tag
-#                that `git tag -l` lists. `evidence` is free text.
+#   pinned-tree  RETIRED (Q-1396): a row of this class always fails. It used to pass when the
+#                paragraph just before the fence named a commit or a listed tag. The gate cannot
+#                tell which paragraph a renderer prints before a block, or what of it a reader sees
+#                (a commit in a comment, a link definition or an attribute counted), and three
+#                rebuilt checks each passed pages that show a transcript without its commit. No
+#                row ever used the class. Register the block as historical or rerun.
 #   rerun        `evidence` names what re-derives the output: a tests.py class (`TestName`) that
 #                exists in tests.py, or a tracked scripts/ path.
 #
@@ -57,7 +60,6 @@ import hashlib, os, re, subprocess, sys
 reg = os.environ.get("DOC_GATE_TR_REG") or "documentation/DOC_GATE_TRANSCRIPTS.tsv"
 corpus = os.environ.get("DOC_GATE_TR_CORPUS") or ""
 PROMPT = re.compile(r"^\s*\$ \S")
-SHA = re.compile(r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{8,40}\b")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 fail = []
 if corpus:
@@ -69,7 +71,7 @@ else:
     files = sorted(f for f in r.stdout.decode("utf-8", "replace").split("\0") if f)
     base = "."
 files = [f for f in files if not f.startswith("example/")]
-blocks = {}   # (file, sha12) -> (line, preceding paragraph)
+blocks = {}   # (file, sha12) -> line of the block
 for f in files:
     try:
         L, _kind, _blocks, _unc = md_parse(md_read(os.path.join(base, f)))
@@ -79,9 +81,7 @@ for f in files:
     for u in _unc:
         fail.append("%s:%d a code fence opens here and never closes, so its content to end of file "
                     "cannot be delimited as a block and was NOT checked" % (f, u))
-    _prev = None
     for _b in _blocks:
-        _pb, _prev = _prev, _b
         if _b["kind"] != "code":
             continue
         # Q-977 (batch 43; Codex gpt-6-astra Q964-D02#2): the block's CONTENT, its block-quote and
@@ -105,20 +105,13 @@ for f in files:
                 out += 1
         if seen and out:
             k = (f, hashlib.sha256(first.encode("utf-8")).hexdigest()[:12])
-            # Q-977 (Codex Q964-D02#1): "the paragraph just before the fence" is the md_parse block
-            # before it, when that block is a paragraph. The raw walk-back stopped only at a ```
-            # line, so a ~~~ block above the paragraph lent it the commit it names.
-            para = [r for _, r in _pb["lines"]] if _pb is not None and _pb["kind"] == "para" else []
             if k in blocks:
                 fail.append("%s:%d repeats the first prompt line of the block at line %d, so the "
-                            "two cannot be told apart by key" % (f, start, blocks[k][0]))
-            blocks[k] = (start, "\n".join(para))
+                            "two cannot be told apart by key" % (f, start, blocks[k]))
+            blocks[k] = start
 print("TRANSCRIPTS_N=%d" % len(blocks))
 rows = {}
 try:
-    tags = set()
-    if not corpus:
-        tags = set(subprocess.run(["git", "tag", "-l"], capture_output=True, text=True, check=True).stdout.split())
     tests_src = open("tests.py", encoding="utf-8").read() if os.path.exists("tests.py") else ""
     for n, ln in enumerate(open(reg, encoding="utf-8"), 1):
         ln = ln.rstrip("\n")
@@ -135,7 +128,7 @@ try:
         rows[(f, sha)] = (n, cls, ev)
 except OSError as e:
     fail.append("the registry could not be read (%s)" % e)
-for k, (line, para) in sorted(blocks.items(), key=lambda kv: (kv[0][0], kv[1][0])):
+for k, line in sorted(blocks.items(), key=lambda kv: (kv[0][0], kv[1])):
     if k not in rows:
         fail.append("%s:%d unregistered transcript, cmd_sha12=%s" % (k[0], line, k[1]))
         continue
@@ -144,14 +137,10 @@ for k, (line, para) in sorted(blocks.items(), key=lambda kv: (kv[0][0], kv[1][0]
         if not DATE.match(ev):
             fail.append("%s:%d class historical needs an ISO date as evidence, got %r" % (reg, n, ev))
     elif cls == "pinned-tree":
-        # Q-1048 (FV2-G2 D1075; Codex F05-006#10): an HTML comment is invisible to the reader, so a commit
-        # named only inside `<!-- ... -->` is no provenance. Comments (and an unclosed one, to the end of the
-        # paragraph) are removed before the commit/tag search.
-        para = re.sub(r"<!--.*?(?:-->|\Z)", " ", para, flags=re.S)
-        words = set(re.findall(r"[A-Za-z0-9._/-]+", para))
-        if not SHA.search(para) and not (words & tags):
-            fail.append("%s:%d class pinned-tree, but the paragraph before %s:%d names no commit or tag"
-                        % (reg, n, k[0], line))
+        # Q-1396: the class is retired; a row of it always fails (see the header). Nothing is read from the
+        # page, so no markup can satisfy it. Q-1048's comment rule and Q-977's paragraph rule went with it.
+        fail.append("%s:%d class pinned-tree is retired and always fails (Q-1396): the gate cannot tell what a "
+                    "reader sees before %s:%d; register the block as historical or rerun" % (reg, n, k[0], line))
     elif cls == "rerun":
         ok = False
         if re.fullmatch(r"Test[A-Za-z0-9_]+", ev):
@@ -162,7 +151,7 @@ for k, (line, para) in sorted(blocks.items(), key=lambda kv: (kv[0][0], kv[1][0]
             fail.append("%s:%d class rerun, but its evidence %r is not a tests.py class or a scripts/ path"
                         " that exists" % (reg, n, ev))
     else:
-        fail.append("%s:%d unknown class %r (historical | pinned-tree | rerun)" % (reg, n, cls))
+        fail.append("%s:%d unknown class %r (historical | rerun; pinned-tree is retired)" % (reg, n, cls))
     print("  [ok]   %s:%d %s %s (%s)" % (k[0], line, k[1], cls, ev))
 for k, (n, cls, ev) in sorted(rows.items(), key=lambda kv: kv[1][0]):
     if k not in blocks:

@@ -34857,17 +34857,20 @@ class TestQ29TranscriptRegistry(unittest.TestCase):
     def test_class_and_evidence_are_checked(self):
         for cls, ev, why in (("rumour", "x", "unknown class"),
                              ("historical", "yesterday", "needs an ISO date"),
-                             ("pinned-tree", "-", "names no commit or tag"),
+                             ("pinned-tree", "-", "class pinned-tree is retired and always fails"),
                              ("rerun", "TestNoSuchClassQ29", "not a tests.py class")):
             rc, out = self._run({"reports/X.md": self.BLOCK}, self._row(cls=cls, ev=ev))
             self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), (cls, out[-1500:]))
             self.assertIn(why, out, cls)
             self.assertNotEqual(rc, 0, cls)
 
-    def test_pinned_tree_and_rerun_pass_when_satisfied(self):
+    def test_pinned_tree_is_refused_and_rerun_passes_when_satisfied(self):
+        # Q-1396: the class pinned-tree is retired; a row of it fails even with a visible commit.
         pinned = self.BLOCK.replace("Run on the shipped file:", "Run at 38feb643 on the shipped file:")
         rc, out = self._run({"reports/X.md": pinned}, self._row(cls="pinned-tree", ev="at 38feb643"))
-        self.assertIn("TRANSCRIPTS_GATE=PASS", out.splitlines(), out[-1500:])
+        self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), out[-1500:])
+        self.assertIn("class pinned-tree is retired and always fails", out)
+        self.assertNotEqual(rc, 0)
         rc, out = self._run({"reports/X.md": self.BLOCK}, self._row(cls="rerun", ev="TestQ29TranscriptRegistry"))
         self.assertIn("TRANSCRIPTS_GATE=PASS", out.splitlines(), out[-1500:])
         self.assertEqual(rc, 0)
@@ -42039,6 +42042,8 @@ class TestQ976Q977Q978Batch43(unittest.TestCase):
          [(TR1, 'after_line', '    ```\n| v0.9 | 2025-01-01 | q964 |\n    ```', '| v1.39 ')],
          [(TR1, 'after_line', '| v0.9 | 2025-01-01 | q964 |', '| v1.39 ')]),
         # ---- Q-977 (N-02): consumers read md_parse blocks
+        # Since Q-1396 the D02#1 plant fails because the class pinned-tree is retired, not by Q-977's
+        # paragraph rule, which is gone; it still passes on the uncured scripts.
         ('D02#1', 'transcripts', DEV,
          [(DEV, 'append', '\n~~~text\nf1b27e32\n~~~\nRun this.\n\n```\n$ echo q964\nq964\n```\n'),
           ('documentation/DOC_GATE_TRANSCRIPTS.tsv', 'append', '@TSHA@pinned-tree')],
@@ -74363,11 +74368,12 @@ class TestQ1048G1SmallModules(unittest.TestCase):
         def files(para):
             return {"doc/A.md": "# T\n\n%s\n\n```\n$ ./solve --x\nout\n```\n" % para,
                     "reg.tsv": "doc/A.md\t%s\tpinned-tree\tx\n" % k}
-        rc, out = self._leg(files("Run at abc1234f <!-- note -->:"), "transcripts", DOC_GATE_TR_REG="reg.tsv")
-        self.assertEqual(rc, 0, "precondition: a visible commit is provenance\n" + out)
-        rc, out = self._leg(files("Run at <!-- abc1234f -->:"), "transcripts", DOC_GATE_TR_REG="reg.tsv")
-        self.assertNotEqual(rc, 0, out)
-        self.assertTrue(any("names no commit or tag" in l for l in self._fails(out)), out)
+        # Q-1396: the class pinned-tree is retired, so a visible commit fails as well as a commented one.
+        for para in ("Run at abc1234f <!-- note -->:", "Run at <!-- abc1234f -->:"):
+            rc, out = self._leg(files(para), "transcripts", DOC_GATE_TR_REG="reg.tsv")
+            self.assertNotEqual(rc, 0, (para, out))
+            self.assertTrue(any("class pinned-tree is retired and always fails" in l for l in self._fails(out)),
+                            (para, out))
 
     # ------------------------------------------------------------------ GATE 90 (module 97)
     DOC90 = "x\n--atlas-probe ATLAS_JSON\n\nTokens, in print order: A_X, B_X, C_X, ATLAS_PROBE. end\n"
@@ -111424,6 +111430,136 @@ class TestQ1246Gate3CaseLeg(unittest.TestCase):
                                    allow="# t\n" + row)
         self.assertEqual(fails, [self._more("reports/FULL.md", 2, 1, phrase=self.PH2)], out)
 # end class TestQ1246Gate3CaseLeg (Q-1246)
+
+
+class TestQ1396PinnedTreeIsRetired(unittest.TestCase):
+    """Q-1396 (Q-1245 F96-1): GATE 95 (scripts/doc_gates.d/96_transcripts.sh) retires the registry class
+    `pinned-tree`. A row of that class always fails, and nothing is read from the page for it, so no markup,
+    container, renderer or file name can satisfy it. The class used to pass when the paragraph just before the
+    fence named a commit or a listed tag; it passed a commit that no reader sees (in an HTML comment that opens
+    above a blank line, in a link reference definition, in a tag attribute). No registry row ever used it.
+    Each case is a small git repository run through `scripts/doc_gates.sh transcripts` (the helpers of
+    TestQ1048G1SmallModules). Six of the seven tests fail on the parent tree, which passes a visible commit and a
+    listed tag; the seventh checks that the real registry has no pinned-tree row, which it never had. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, to the design of
+    Claude Fable 5.2 (claude-fable-5-2)."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    PROMPT = "$ ./solve --x"
+    KEY = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()[:12]
+    RETIRED = ("class pinned-tree is retired and always fails (Q-1396): the gate cannot tell what a reader sees "
+               "before %s:%d; register the block as historical or rerun")
+    DEV_SENTENCE = ("(`historical` with an ISO date, or `rerun` with a tests.py class or scripts/ path; the class "
+                    "`pinned-tree` is retired and a row of it always fails)")
+    REG_SENTENCE = "The class pinned-tree is retired: a row of it always fails."
+
+    _env = TestQ1048G1SmallModules._env
+    _mini = TestQ1048G1SmallModules._mini
+
+    def _doc(self, para):
+        return "# T\n\n%s\n\n```\n%s\nout\n```\n" % (para, self.PROMPT)
+
+    def _run(self, files, rows, tags=()):
+        """`files` {path: text}; `rows` [(path, class, evidence)] become reg.tsv in that order (row n = line n).
+        Returns (rc, output, fail lines)."""
+        files = dict(files)
+        files["reg.tsv"] = "".join("%s\t%s\t%s\t%s\n" % (f, self.KEY, c, e) for f, c, e in rows)
+        d = self._mini(files)
+        for t in tags:
+            subprocess.run(["git", "tag", t], cwd=d, env=self._env(), check=True, capture_output=True)
+        r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", "transcripts"], cwd=d,
+                           env=self._env(DOC_GATE_TR_REG="reg.tsv"), capture_output=True, text=True, timeout=660)
+        out = r.stdout + r.stderr
+        return r.returncode, out, [l.strip() for l in out.splitlines() if "[FAIL]" in l]
+
+    def _block_line(self, text):
+        return text.split("\n").index(self.PROMPT)   # the fence line, 1-based, is the line above the prompt
+
+    def _assert_all_refused(self, files):
+        """Every file of `files` holds one transcript the reader finds; a pinned-tree row over each must fail
+        with the retired line naming that file and its block."""
+        names = sorted(files)
+        rc, out, fails = self._run(files, [(f, "pinned-tree", "x") for f in names])
+        self.assertIn("TRANSCRIPTS_N=%d" % len(names), out.splitlines(), "precondition: one block per file\n" + out)
+        self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), out[-3000:])
+        self.assertNotEqual(rc, 0, out[-3000:])
+        for n, f in enumerate(names, 1):
+            want = "[FAIL] reg.tsv:%d " % n + self.RETIRED % (f, self._block_line(files[f]))
+            self.assertIn(want, fails, (f, out[-3000:]))
+
+    def test_a_visible_commit_is_refused_whole_line(self):
+        rc, out, fails = self._run({"doc/A.md": self._doc("Run at deadbeef12:")}, [("doc/A.md", "pinned-tree", "x")])
+        self.assertIn("TRANSCRIPTS_N=1", out.splitlines(), "precondition: the block is found\n" + out)
+        self.assertEqual(fails, ["[FAIL] reg.tsv:1 class pinned-tree is retired and always fails (Q-1396): the gate "
+                                 "cannot tell what a reader sees before doc/A.md:5; register the block as "
+                                 "historical or rerun"], out)
+        self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), out)
+        self.assertNotEqual(rc, 0, out)
+
+    def test_the_three_original_q1396_shapes_are_refused(self):
+        self._assert_all_refused({
+            "doc/comment.md": self._doc("<!-- note\n\nbuilt at commit deadbeef12\n-->"),
+            "doc/linkdef.md": self._doc("[//]: # (built at commit deadbeef12)"),
+            "doc/attr.md": self._doc('<a id="deadbeef12"></a>')})
+
+    def test_a_listed_tag_is_refused(self):
+        text = self._doc("Run at v1.0:")
+        rc, out, fails = self._run({"doc/A.md": text}, [("doc/A.md", "pinned-tree", "x")], tags=("v1.0",))
+        self.assertIn("TRANSCRIPTS_N=1", out.splitlines(), "precondition: the block is found\n" + out)
+        self.assertIn("[FAIL] reg.tsv:1 " + self.RETIRED % ("doc/A.md", 5), fails, out)
+        self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), out)
+        self.assertNotEqual(rc, 0, out)
+
+    # Codex round Q1396-R3 findings 1 and 8 (whole files), each with a commit word and with the tag as written.
+    R3_F1 = "-\n\n  ```\n    ```\n\nRun at `%s`:\n\n```\nRun now:\n```sh\n$ ./solve --x\nout\n```\n"
+    R3_F8A = "Run here:\n\n- - ```\n    $ ./solve --x\n    out\n      ```\n\nRun at %s:\n\n```\n$ ./solve --x\nout\n```\n"
+    R3_F8B = "Run at %s:\n\n```\n$ ./solve --x\nout\n```\n\nRun here:\n\n- - ```\n    $ ./solve --x\n    out\n      ```\n"
+
+    def test_codex_r3_findings_1_and_8_are_refused(self):
+        files = {}
+        for word, tag in (("deadbeef12", "commit"), ("v1.0+linux", "tag")):
+            files["doc/f1_%s.md" % tag] = self.R3_F1 % word
+            files["doc/f8a_%s.md" % tag] = self.R3_F8A % word
+            files["doc/f8b_%s.md" % tag] = self.R3_F8B % word
+        names = sorted(files)
+        rc, out, fails = self._run(files, [(f, "pinned-tree", "x") for f in names], tags=("v1.0+linux",))
+        self.assertIn("TRANSCRIPTS_N=%d" % len(names), out.splitlines(), "precondition: one block per file\n" + out)
+        for n, f in enumerate(names, 1):
+            self.assertTrue(any(l.startswith("[FAIL] reg.tsv:%d class pinned-tree is retired and always fails "
+                                             "(Q-1396): the gate cannot tell what a reader sees before %s:" % (n, f))
+                                for l in fails), (f, out[-3000:]))
+        self.assertIn("TRANSCRIPTS_GATE=FAIL", out.splitlines(), out[-3000:])
+        self.assertNotEqual(rc, 0, out[-3000:])
+
+    def test_historical_and_rerun_rows_are_unchanged(self):
+        files = {"doc/H.md": self._doc("Run on main:"), "doc/R.md": self._doc("Run on main:")}
+        others = [("doc/H.md", "historical", "2026-10-02"), ("doc/R.md", "rerun", "scripts/doc_gates.sh")]
+        rc, out, fails = self._run(files, others)
+        self.assertIn("TRANSCRIPTS_N=2", out.splitlines(), "precondition: both blocks are found\n" + out)
+        self.assertEqual(fails, [], "precondition: the fixtures are otherwise clean\n" + out)
+        self.assertIn("TRANSCRIPTS_GATE=PASS", out.splitlines(), out)
+        self.assertEqual(rc, 0, out)
+        files["doc/P.md"] = self._doc("Run at deadbeef12:")
+        rc, out, fails = self._run(files, [("doc/P.md", "pinned-tree", "x")] + others)
+        self.assertIn("TRANSCRIPTS_N=3", out.splitlines(), "precondition: all three blocks are found\n" + out)
+        self.assertEqual(fails, ["[FAIL] reg.tsv:1 " + self.RETIRED % ("doc/P.md", 5)], out)
+        self.assertNotEqual(rc, 0, out)
+
+    def test_the_real_registry_has_no_pinned_tree_row(self):
+        with open(os.path.join(self.ROOT, "documentation/DOC_GATE_TRANSCRIPTS.tsv"), encoding="utf-8") as fh:
+            rows = [l.rstrip("\n").split("\t") for l in fh if l.strip() and not l.startswith("#")]
+        self.assertGreaterEqual(len(rows), 5, "precondition: the real registry has its rows")
+        self.assertEqual([r for r in rows if len(r) > 2 and r[2] == "pinned-tree"], [])
+
+    def test_the_rule_sentences_are_pinned(self):
+        with open(os.path.join(self.ROOT, "documentation/DEVELOPMENT.md"), encoding="utf-8") as fh:
+            dev = [l for l in fh if l.startswith("| `TRANSCRIPTS_GATE` ")]
+        self.assertEqual(len(dev), 1, "precondition: one TRANSCRIPTS_GATE row")
+        self.assertIn(self.DEV_SENTENCE, dev[0])
+        self.assertIn("`TestQ1396PinnedTreeIsRetired`", dev[0])
+        with open(os.path.join(self.ROOT, "documentation/DOC_GATE_TRANSCRIPTS.tsv"), encoding="utf-8") as fh:
+            comment = " ".join(l[1:].strip() for l in fh if l.startswith("#"))
+        self.assertIn(self.REG_SENTENCE, comment)
+
+# end class TestQ1396PinnedTreeIsRetired
 
 
 if __name__ == "__main__":

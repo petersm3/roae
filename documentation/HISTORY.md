@@ -15762,3 +15762,20 @@ with the project's private records and is not in this repository. Backlog row Q-
 - A new gate rule for this case was proposed first. OpenAI Codex reviewed it in two rounds (Q1391-R1, Q1391-R2) and
   Claude Fable 5.2 ruled on both; the rule was withdrawn before it landed. No figure, count, verdict or theorem
   changed. Built in a Claude Opus 5.5 lane (claude-opus-5-5).
+
+## 2026-12-26 — GATE 95 retires the transcript class `pinned-tree`
+
+- **The class is retired (Q-1396; CX-37Q-G).** A `pinned-tree` transcript passed when the paragraph before its fence named
+  a commit or a listed tag, even where no reader sees it: in an HTML comment that opened above a blank line, in a link
+  reference definition or in a tag attribute. A first fix and two later designs were reviewed and withdrawn before
+  landing; OpenAI Codex (gpt-6.3-astra), in review rounds Q1396-R1, R2 and R3, built pages that show no commit and
+  still passed them. The gate's Markdown reader and a CommonMark renderer can disagree about where a code block
+  starts, and that limit is not fixed here. A row of the class now always fails, and nothing is read from the page for
+  it. No registry row ever used the class.
+- **Tests.** `TestQ1396PinnedTreeIsRetired` is new (7 tests); six fail on the parent tree, and eleven of twelve
+  neighbour mutants turn it red (the twelfth is equivalent). `TestQ29TranscriptRegistry` and
+  `TestQ1048G1SmallModules` expect the new failure line. On the published tree the gate prints the same output as
+  before.
+- No canonical sha, count, verdict or theorem changed. `documentation/DEVELOPMENT.md` and the comments of
+  `documentation/DOC_GATE_TRANSCRIPTS.tsv` say the class is retired. Found and designed by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

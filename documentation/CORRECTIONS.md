@@ -52369,3 +52369,47 @@ entry and its HISTORY.md section, with neighbour mutants and controls; those pin
 
 No figure, count, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic). Found by Claude Fable
 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5).
+
+## CX-37Q-G — GATE 95 retires the transcript class `pinned-tree`: a registry row of that class now always fails (scripts/doc_gates.d/96_transcripts.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1396, item F96-1 of backlog Q-1245 (a sweep of low findings from the review of
+the push path, backlog Q-835). Found by Claude Fable 5.2 (`claude-fable-5-2`) in the Q-1245 sweep. No published
+claim, figure, count or sha changed. No registry row ever had the class `pinned-tree`, and on the published tree
+GATE 95 prints the same output before and after this change.
+
+- **What was wrong.** A transcript registered as `pinned-tree` passed when the paragraph just before its fence
+  named a commit or a tag that `git tag -l` lists. The commit counted even where no reader sees it: in an HTML
+  comment that opened above a blank line, in a link reference definition such as
+  `[//]: # (built at commit deadbeef12)`, and in a tag attribute such as `<a id="deadbeef12"></a>`.
+- **Earlier fixes withdrawn.** A first fix and two later designs, by Claude Fable 5.2, were reviewed and withdrawn
+  before landing. OpenAI Codex (gpt-6.3-astra) reviewed them in rounds Q1396-R1, Q1396-R2 and Q1396-R3, one round
+  each, and each time built pages that show a transcript without its commit and still passed. Fable reproduced
+  each round and ruled on it.
+- **What the last review showed.** The gate's Markdown reader (`scripts/doc_gates.d/md_normalise.sh`) and a
+  CommonMark renderer can disagree about where a code block starts. So the gate could check a paragraph that the
+  page does not print just before the transcript. That limit of the reader is not fixed by this change. It also
+  applies to the gate's other classes, as a limit on what the gate can detect.
+- **What changed.** The class `pinned-tree` is retired. A registry row of that class always fails, with the line
+  `class pinned-tree is retired and always fails (Q-1396)`. Nothing is read from the page for it, so no markup can
+  satisfy it. The code that served only that class is removed: the commit pattern, the `git tag -l` call and the
+  record of the paragraph before each fence. The unknown-class message now names `historical | rerun`. Block
+  finding, keys, the classes `historical` and `rerun`, orphan rows and the verdict lines are unchanged.
+- **Sibling texts.** The `TRANSCRIPTS_GATE` row of `documentation/DEVELOPMENT.md` and the comments of
+  `documentation/DOC_GATE_TRANSCRIPTS.tsv` now say the class is retired and a row of it always fails. Earlier
+  entries of this ledger that describe `pinned-tree` are append-only and stay as written.
+- **Tests.** `TestQ1396PinnedTreeIsRetired` is new: 7 tests, each case a small repository run through
+  `scripts/doc_gates.sh transcripts`. A `pinned-tree` row fails over a visible commit (the whole failure line is
+  compared), over a tag the repository lists, over the three shapes of the original finding, and over three whole
+  pages from the last review, each with a commit and with a tag. In the same run a `historical` row and a `rerun`
+  row get no failure line, and with only those two rows the gate passes. The real registry has no `pinned-tree`
+  row, and the two rule sentences above are pinned. Six of the seven tests fail on the parent tree. Eleven of
+  twelve neighbour mutants turn the class red; the twelfth makes the unknown-class branch accept the class and
+  changes nothing, because the class branch comes first. Three existing tests change:
+  `TestQ29TranscriptRegistry` expects the new line, and its test of a satisfied `pinned-tree` row is now
+  `test_pinned_tree_is_refused_and_rerun_passes_when_satisfied`; `TestQ1048G1SmallModules` test_d1075 now expects
+  both a visible and a commented commit to fail. The batch-43 plant `D02#1` of `TestQ976Q977Q978Batch43` still
+  fails on these scripts and passes on the old ones, now because the class is retired.
+
+Developed with AI assistance (Claude, Anthropic). Found and designed by Claude Fable 5.2 (`claude-fable-5-2`).
+Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex (gpt-6.3-astra) reviewed the withdrawn fix and designs
+in rounds Q1396-R1, Q1396-R2 and Q1396-R3.
