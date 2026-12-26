@@ -92328,8 +92328,10 @@ class TestQ1310Q1312PinTables(unittest.TestCase):
         table; a comment line holding a CR. Each run must print exactly the wanted `[ERROR] table line holds a
         line break other than LF (...)` lines, naming the characters, the table, the line of that table and the
         line as ascii() prints it, and no other bracketed line (no COUNT and no VERDICT line), end ERROR and exit
-        41. Not every character-by-table-by-mode cell is run: the check is one pattern in one loop, and the cells
-        left out guard only against a gate that special-cases one cell.
+        41. One exception (Q-1367): a run that gives ANCHOR_TARGETS or LINECITE_BUDGET under --all-targets must
+        also print, after those lines, the gate's whole `[override] <that table's CITGATE_ name>=set: ...` line,
+        and nothing more. Not every character-by-table-by-mode cell is run: the check is one pattern in one loop,
+        and the cells left out guard only against a gate that special-cases one cell.
     (c) Positive control: a distinctive word put at the start of the note of a TARGET row that the real run matches
         must appear in that row's PINLOC line, so the override was read, and the run still passes.
     (d) Q-1310 (found by Fable, Q-1292 R1 ruling; Codex R1-5): the self-test plants each note form B1-B4 in a
@@ -92437,6 +92439,8 @@ class TestQ1310Q1312PinTables(unittest.TestCase):
             with self.subTest(table=tab, all_targets=allt, hits=[(l, [hex(ord(c)) for c in cs]) for l, cs in hits]):
                 rc, out = self._run({envname[tab]: text}, allt=allt, timeout=300)
                 want = [self._want(text, l, cs) for l, cs in hits]
+                if allt and tab in ("ANCHOR_TARGETS", "LINECITE_BUDGET"):
+                    want.append("  [override] %s=set" % envname[tab] + ": the anchor rule read this from the environment, not from the gate's own tables (both empty switch the rule off)")
                 self.assertEqual([l for l in out if l.startswith("  [")], want, "\n".join(out[-8:]))
                 self.assertEqual([l for l in out if l.startswith("CITATION_LINE_GATE=")], ["CITATION_LINE_GATE=ERROR"])
                 self.assertEqual(rc, 41)
@@ -97766,6 +97770,253 @@ class TestTRBodyReadsStaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRBodyReadsStaleSentences
+
+
+class TestQ1376Q1367DatesAndOverride(unittest.TestCase):
+    """Q-1376 and Q-1367 (CX below): exact pins for that change, and the gate's new line run. Every file is read as
+    bytes and decoded as UTF-8 with no newline conversion. Before hashing, the entry id and the date (CX, DATE) are
+    written as fixed tokens, so renumbering them, and the same strings in the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: the sha256 of documentation/CITATIONS.md lines 897-899 (the Lai Zhide line with the line above and
+        below); ABSENT: "hostile contemporary" occurs nowhere in CITATIONS.md;
+    (2) GATE_TEXT: the gate's new comment and its new block, each once, whole;
+    (3) SECTIONS: the ledger entry and the HISTORY.md section, from the heading to the next "\n## ", by sha256;
+    (4) the real gate on this checkout, `--all-files`, with the two override names given as below (every other
+        CITGATE_*, GIT_* and bash start-up name removed): both empty with `--all-targets` prints the one
+        `[override]` line, whole, and PASS; no override with `--all-targets`, and both empty without it, print no
+        `[override]` line; the budget given as the gate's own table prints the line with `=set` and PASS;
+    (5) mutants of the gate's block, each run as a copy of the gate outside this checkout that measures it
+        through CITGATE_ROOT, each changing the `[override]` lines of the run that catches it.
+    In memory it applies neighbour mutants of the pages (each must be reported, and each must first find the text it
+    changes) and controls (none may be reported).
+    NOT asserted: that a date or a locus is right (the text is Fable's, checked against a public reference); any
+    other line of CITATIONS.md; the gate's verdict beyond the two runs named in (4).
+    Red: the parent tree fails the clean-tree check, the gate-text pins and the run in (4).
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, on the form of
+    TestBatchQ1341D919LadderRightsPointer; the Lai Zhide text is Claude Fable 5.2's (claude-fable-5-2)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37O-I", "2026-12-26"
+    CIT = "documentation/CITATIONS.md"
+    GATE = "scripts/citation_line_gate.sh"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PLACES = (   # (file, first line, last line, sha256 of lines first-1 .. last+1)
+        (CIT, 898, 898, "72e9fbfa7c83c486918c6c6051cf9f14ba65a27f23e2afd12759b91b377c0d24"),
+    )
+    ABSENT = ((CIT, "hostile contemporary"),)
+    GATE_TEXT = (
+        "# instead of refusing).\n"
+        "# Under --all-targets, a run that inherits either name, empty or not, prints one `[override]` line that\n"
+        "# names it and says whether it was empty (Q-1367).\n",
+        "  print_all\n"
+        "  # Q-1367: under --all-targets, a run that inherits either anchor-rule override, empty or not, says so on one\n"
+        "  # line. Both empty switch the rule off, and the census line alone (targets=0) does not say why.\n"
+        "  if [ \"$ALLT\" = 1 ]; then\n"
+        "    _ov=\"\"\n"
+        "    for _n in CITGATE_ANCHOR_TARGETS CITGATE_LINECITE_BUDGET; do\n"
+        "      if [ -n \"${!_n+x}\" ]; then if [ -n \"${!_n}\" ]; then _ov=\"$_ov $_n=set\"; else _ov=\"$_ov $_n=empty\"; fi; fi\n"
+        "    done\n"
+        "    [ -z \"$_ov\" ] || echo \"  [override]$_ov: the anchor rule read this from the environment, not from the gate's own tables (both empty switch the rule off)\"\n"
+        "  fi\n"
+        "  echo \"CITATION_LINE_GATE_TREE=$_ct\"\n",
+    )
+    TAIL = ": the anchor rule read this from the environment, not from the gate's own tables (both empty switch the rule off)"
+    SECTIONS = (   # (file, start of the heading with CX-37O-I 2026-12-26 for the constants, sha256)
+        (LEDGER, "## CX-37O-I — Huang Zongxi was not Lai Zhide's contemporary; the citation gate names an inherited "
+                 "anchor-rule override", "3fac343fb33f715f9a6b4c958d2b5089ddba330e891707f7b317534ea1c7646d"),
+        (HIST, "## 2026-12-26 — Huang Zongxi's dates in the Lai Zhide entry, and an [override] line in the citation gate",
+         "a6fb76c4ef1f747afaa9562d009cb08d640dc1f4788789109d28b3b7e723e2ec"),
+    )
+
+    def _fill(self, s):
+        return s.replace("CX-37O-I", self.CX).replace("2026-12-26", self.DATE)
+
+    def _sha(self, s):
+        if "<CX>" in s or "<DATE>" in s:
+            return ""
+        return hashlib.sha256(s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.CIT, self.GATE, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, first, last, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[first - 2:last + 1])) != want:
+                P.append("PLACE %s lines %d-%d (with the line above and below) differ from the pin" % (rel, first, last))
+        for rel, phrase in self.ABSENT:
+            n = tree[rel].count(phrase)
+            if n:
+                P.append("ABSENT %r occurs %d time(s) in %s" % (phrase, n, rel))
+        for k, text in enumerate(self.GATE_TEXT):
+            n = tree[self.GATE].count(text)
+            if n != 1:
+                P.append("GATE_TEXT %d occurs %d time(s) in %s" % (k, n, self.GATE))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        """One exact replacement of the first `old` at or after `start`; the text must be there (precondition)."""
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = tree[rel].find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: section %d not found" % k)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        C, G = self.CIT, self.GATE
+        M = []
+        M.append(("P01", lambda t: self._rep(t, C, "a hostile critic of the next century", "a hostile contemporary")))
+        M.append(("P02", lambda t: self._rep(t, C, "黃宗羲 (1610–1695)", "黃宗羲 (1610–1696)")))
+        M.append(("P03", lambda t: self._rep(t, C, "卷二〈卦變一〉", "卷三〈卦變一〉")))
+        M.append(("P04", lambda t: self._rep(t, C, "(1610–1695), in《", "(1610-1695), in《")))
+        M.append(("P05", lambda t: self._rep(t, C, "objects that 來知德 「於頤、過八卦相反之\n",
+                                             "objects that 來知德 「於頤、過八卦相反之\n\n")))
+        M.append(("A01", lambda t: t.__setitem__(C, t[C] + "A hostile contemporary.\n".lower())))
+        M.append(("G01", lambda t: self._rep(t, G, "# names it and says whether it was empty (Q-1367).\n", "")))
+        M.append(("G02", lambda t: self._rep(t, G, "${!_n+x}", "${!_n:+x}")))
+        M.append(("G03", lambda t: self._rep(t, G, "if [ \"$ALLT\" = 1 ]; then\n    _ov", "if :; then\n    _ov")))
+        M.append(("G04", lambda t: self._rep(t, G, "_ov=\"$_ov $_n=empty\"", "_ov=\"$_ov $_n=set\"")))
+        M.append(("G05", lambda t: self._rep(t, G, "  print_all\n  # Q-1367", "  # Q-1367")))
+        M.append(("G06", lambda t: t.__setitem__(G, t[G] + "\n" + self.GATE_TEXT[1])))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "so Huang was born after Lai died", "so Huang was born before Lai died", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + " (copy)\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "No verdict changes.", "Verdicts change.", i)
+        M.append(("H01", h01))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.**" % self.DATE, "**<DATE>.**", i)
+        M.append(("T01", t01))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nQ1376_Q1367_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        lines = t[self.CIT].split("\n")
+        lines[894] = lines[894] + " later"                                        # C01: outside the window
+        t[self.CIT] = "\n".join(lines)
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"            # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.GATE] = t[self.GATE] + "# a later comment\n"                       # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+    # ---- (4) and (5): the gate run ----
+    BASH_START = ("BASH_ENV", "ENV")
+
+    def _env(self, **extra):
+        e = {k: v for k, v in os.environ.items()
+             if not k.startswith(("CITGATE_", "GIT_", "BASH_FUNC_")) and k not in self.BASH_START}
+        e["GIT_OPTIONAL_LOCKS"] = "0"
+        e.update(extra)
+        return e
+
+    def _gate(self, script, allt=True, **env):
+        argv = ["bash", script, "--all-files"] + (["--all-targets"] if allt else [])
+        r = subprocess.run(argv, cwd=self.ROOT, env=self._env(**env), capture_output=True, text=True, timeout=1800)
+        out = r.stdout.split("\n")
+        v = [l for l in out if l.startswith("CITATION_LINE_GATE=")]
+        self.assertEqual(len(v), 1, "want exactly one verdict line\n" + r.stdout[-1500:])
+        return v[0], [l for l in out if "[override]" in l]
+
+    def _budget(self):
+        src = self._tree()[self.GATE]
+        a = src.index("LINECITE_BUDGET_DEFAULT=$(cat <<'BUDGET'\n") + len("LINECITE_BUDGET_DEFAULT=$(cat <<'BUDGET'\n")
+        b = src.index("\nBUDGET\n)", a)
+        return src[a:b]
+
+    def test_gate_override_line(self):
+        g = os.path.join(self.ROOT, self.GATE)
+        both = "  [override] CITGATE_ANCHOR_TARGETS=empty CITGATE_LINECITE_BUDGET=empty" + self.TAIL
+        v, ov = self._gate(g, CITGATE_ANCHOR_TARGETS="", CITGATE_LINECITE_BUDGET="")
+        self.assertEqual((v, ov), ("CITATION_LINE_GATE=PASS", [both]))
+        v, ov = self._gate(g)
+        self.assertEqual(ov, [], "no override given: no [override] line (%s)" % v)
+        v, ov = self._gate(g, allt=False, CITGATE_ANCHOR_TARGETS="", CITGATE_LINECITE_BUDGET="")
+        self.assertEqual(ov, [], "without --all-targets the anchor rule is not judged: no [override] line (%s)" % v)
+        v, ov = self._gate(g, CITGATE_LINECITE_BUDGET=self._budget())
+        self.assertEqual((v, ov), ("CITATION_LINE_GATE=PASS", ["  [override] CITGATE_LINECITE_BUDGET=set" + self.TAIL]))
+
+    def test_gate_mutants_caught(self):
+        src = self._tree()[self.GATE]
+        for t in self.GATE_TEXT:
+            self.assertEqual(src.count(t), 1, "precondition: the block stands once")
+        d = _class_tmpdir(type(self), prefix="q1367_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        both = "  [override] CITGATE_ANCHOR_TARGETS=empty CITGATE_LINECITE_BUDGET=empty" + self.TAIL
+        empty = dict(CITGATE_ANCHOR_TARGETS="", CITGATE_LINECITE_BUDGET="")
+        cases = [   # (name, old, new, allt, env, the [override] lines the UNMUTATED copy prints for that run)
+            ("X01 empty not seen", "${!_n+x}", "${!_n:+x}", True, empty, [both]),
+            ("X02 guard dropped", "if [ \"$ALLT\" = 1 ]; then\n    _ov", "if :; then\n    _ov", False, empty, []),
+            ("X03 one name only", "for _n in CITGATE_ANCHOR_TARGETS CITGATE_LINECITE_BUDGET; do",
+             "for _n in CITGATE_ANCHOR_TARGETS; do", True, empty, [both]),
+            ("X04 line never printed", "[ -z \"$_ov\" ] || echo", "[ -n \"$_ov\" ] || echo", True, empty, [both]),
+        ]
+        copy = os.path.join(d, "scripts", "citation_line_gate.sh")
+        with open(copy, "w", encoding="utf-8") as fh:
+            fh.write(src)
+        control = {allt: self._gate(copy, allt=allt, CITGATE_ROOT=self.ROOT, **empty)[1] for allt in (True, False)}
+        for name, old, new, allt, env, want in cases:
+            with self.subTest(mutant=name):
+                self.assertEqual(src.count(old), 1, "precondition: %s finds its text once" % name)
+                self.assertEqual(control[allt], want, "control: the unmutated copy of the gate, run as %s" % name)
+                with open(copy, "w", encoding="utf-8") as fh:
+                    fh.write(src.replace(old, new))
+                _, ov = self._gate(copy, allt=allt, CITGATE_ROOT=self.ROOT, **env)
+                self.assertNotEqual(ov, want, "mutant %s is not caught" % name)
+
+# end class TestQ1376Q1367DatesAndOverride (Q-1376, Q-1367, CX-37O-I)
 
 
 class TestRevMiscSatCertFixes(unittest.TestCase):

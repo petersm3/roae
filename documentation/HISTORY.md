@@ -15855,3 +15855,16 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No document text changed. No figure, digest, canonical sha, count, verdict or theorem changed. Defects found by
   Claude Fable 5.2 (`claude-fable-5-2`); drafted in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed
   this section.
+
+## 2026-12-26 — Huang Zongxi's dates in the Lai Zhide entry, and an [override] line in the citation gate
+
+- **Lai Zhide entry (Q-1376, CX-37O-I).** `documentation/CITATIONS.md` called Huang Zongxi "a hostile contemporary" of
+  Lai Zhide. Huang (1610–1695) was born after Lai (1525–1604) died. The line now calls him a hostile critic of the
+  next century and gives his dates and the chapter of his book. The quoted objection is unchanged.
+- **Citation gate (Q-1367, CX-37O-I).** Under `--all-files --all-targets`, a run that inherits `CITGATE_ANCHOR_TARGETS`
+  or `CITGATE_LINECITE_BUDGET`, empty or not, now prints one `[override]` line that names it. Both empty switch the
+  anchor rule off; before, only the census line showed that. No verdict changes.
+- **Tests.** `TestQ1376Q1367DatesAndOverride` is new: exact pins, the gate run on the checkout with the two names empty,
+  absent or set, and neighbour mutants. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Text by Claude Fable 5.2 (`claude-fable-5-2`) for the Lai Zhide
+  line; built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

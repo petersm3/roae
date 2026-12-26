@@ -471,6 +471,8 @@ CONTENT_PINS="${CITGATE_CONTENT_PINS-$CONTENT_PINS_DEFAULT}"
 # ERROR; the budget alone empty leaves every counted citation above its row, a FAIL). pre_push_gate.sh
 # refuses both names when inherited, empty or not (Q-949; CITGATE_BASE is the one CITGATE_* name it drops
 # instead of refusing).
+# Under --all-targets, a run that inherits either name, empty or not, prints one `[override]` line that
+# names it and says whether it was empty (Q-1367).
 ANCHOR_TARGETS_DEFAULT=$(cat <<'BUDGET'
 documentation/CITATIONS.md
 BUDGET
@@ -2334,6 +2336,15 @@ if [ "${1:-}" = "--all-files" ]; then
   # record is written cannot lend the committed tree a PASS it did not earn.
   if [ "$_ct" != NONE ] && [ "$_ct" != DIRTY ] && ! grep -q '^MEASURED_BYTES_EQUAL_HEAD YES ' "$OUT"; then _ct=DIRTY; fi
   print_all
+  # Q-1367: under --all-targets, a run that inherits either anchor-rule override, empty or not, says so on one
+  # line. Both empty switch the rule off, and the census line alone (targets=0) does not say why.
+  if [ "$ALLT" = 1 ]; then
+    _ov=""
+    for _n in CITGATE_ANCHOR_TARGETS CITGATE_LINECITE_BUDGET; do
+      if [ -n "${!_n+x}" ]; then if [ -n "${!_n}" ]; then _ov="$_ov $_n=set"; else _ov="$_ov $_n=empty"; fi; fi
+    done
+    [ -z "$_ov" ] || echo "  [override]$_ov: the anchor rule read this from the environment, not from the gate's own tables (both empty switch the rule off)"
+  fi
   echo "CITATION_LINE_GATE_TREE=$_ct"
   # Q-572 CONTENT RULE -- BLOCKING since batch 32: an unreviewed content-weak landing, or a reviewed
   # pin that no longer matches one, is a VERDICT FAIL (so CITATION_LINE_GATE=FAIL). Its own token is

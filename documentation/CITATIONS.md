@@ -895,7 +895,7 @@ enumerates that space, or proves a ceiling on it.
   to Lai Zhide. It is ceded to [朱元昇](#zhuyuansheng), complete by 1270, not to
   [Wu Cheng](#wucheng) — the latter retains the count and the operational phrasing (narrowed 2026-09-01;
   see the [朱元昇](#zhuyuansheng) entry).
-  Corroborated by a hostile contemporary: 黃宗羲《易學象數論》 objects that 來知德 「於頤、過八卦相反之
+  Corroborated by a hostile critic of the next century: 黃宗羲 (1610–1695), in《易學象數論》卷二〈卦變一〉, objects that 來知德 「於頤、過八卦相反之
   外取反對者，而**亦復錯之**」 — an objection that is itself evidence the practice was conspicuous.
   Cited by [Li Shangxin 2002](#lishangxin2002) as his source for both definitions.
   *(Added 2026-08-16 — surfaced while testing whether [Cui Shu](#cuishu)'s claim that the joint use

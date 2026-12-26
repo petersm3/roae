@@ -52737,3 +52737,44 @@ evidence file, and its bullet reads "(**1** files under `e1/`)".
 
 Drafted in an Opus lane (claude-opus-5-5). The defects and the fixes' specification are Claude Fable 5.2's
 (`claude-fable-5-2`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37O-I — Huang Zongxi was not Lai Zhide's contemporary; the citation gate names an inherited anchor-rule override (documentation/CITATIONS.md; scripts/citation_line_gate.sh; tests.py)
+
+**2026-12-26.** Two small fixes from Claude Fable 5.2's reads.
+
+**1. Lai Zhide entry (backlog Q-1376; item G6 of Fable's citations audit).** The entry for 來知德 (Lai Zhide) in
+`documentation/CITATIONS.md` called 黃宗羲 (Huang Zongxi) "a hostile contemporary". He was not. Lai Zhide lived
+1525–1604 and Huang Zongxi 1610–1695 (dates as given by Wikidata), so Huang was born after Lai died. The line now
+gives Huang's dates and the place of the objection in his book.
+- Was: "Corroborated by a hostile contemporary: 黃宗羲《易學象數論》 objects that 來知德 …"
+- Now: "Corroborated by a hostile critic of the next century: 黃宗羲 (1610–1695), in《易學象數論》卷二〈卦變一〉, objects
+  that 來知德 …"
+
+The quoted objection and the point it supports (that the practice was conspicuous) are unchanged. One line is
+reworded in place; no line is added or removed, so no line citation of CITATIONS.md moves.
+
+**2. Citation gate, the anchor rule's two override variables (backlog Q-1367).** `scripts/citation_line_gate.sh`
+reads `CITGATE_ANCHOR_TARGETS` and `CITGATE_LINECITE_BUDGET` with `-`, so an empty value is a value. With both
+exported empty, `--all-files --all-targets` switches the anchor rule off and can PASS; only the census line
+(`targets=0 ... budget=0`) showed it. The gate comment already said so, and the push hook refuses both names. Now,
+under `--all-targets`, a run that inherits either name prints one more line before its verdict:
+`[override] <name>=empty|set ...: the anchor rule read this from the environment, not from the gate's own tables
+(both empty switch the rule off)`. A run that inherits neither name, and every run without `--all-targets`, prints
+no such line. The verdict does not change in any case. The gate comment gains one sentence that says this. Without
+`--all-targets` the anchor rule is not judged and no such line is printed; a table given through either name is still
+checked there for line breaks, and a bad one is an ERROR that names the table. One compare in `TestQ1310Q1312PinTables`
+now expects the `[override]` line in its two anchor-table runs under `--all-targets`.
+
+No canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1376Q1367DatesAndOverride` is new. It pins the changed CITATIONS.md line with the lines above and
+below, requires that "hostile contemporary" occur nowhere in the file, pins the gate's new comment and code, and pins
+this entry and its HISTORY.md section. It runs the gate on the checkout four ways (both names empty with
+`--all-targets`; neither name with it; both empty without it; the budget set to the gate's own table with it) and
+compares the `[override]` lines whole. Neighbour mutants are applied in memory and to copies of the gate (each must be
+reported), with controls (none may be). It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). The Lai Zhide text is Claude Fable 5.2's (`claude-fable-5-2`),
+checked by Fable against a public reference; the override item is from Fable's citation-gate ruling, which left the
+choice between a stated behaviour and an `[override]` line. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
+Codex has not reviewed this change.
