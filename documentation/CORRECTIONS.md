@@ -52952,3 +52952,22 @@ pins of the new wording are unchanged. They fail on the parent tree.
 
 Developed with AI assistance (Claude, Anthropic). Built in an Opus lane (claude-opus-5-5) from the form of CX-37I-D.
 OpenAI Codex has not reviewed this entry.
+
+## CX-37O-M — a reading rule for this ledger and HISTORY.md: a line number cited in an entry is true at the entry's date (documentation/CORRECTIONS.md; documentation/README.md; tests.py)
+
+**2026-12-22.** **Source.** Backlog Q-1237; OpenAI Codex (gpt-6.2-astra), review V1R3-R1-20261206, finding F12; ruled
+a note by Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-06 and 2026-12-22. No claim changed.
+
+**Line numbers in an entry are true at the entry's date.** An entry that cites "line N" of a file means that line on the date the entry states, or at the commit it names, not in today's tree. Later edits move lines, and entries are not updated when they do. `scripts/citation_line_gate.sh` skips this file and [HISTORY.md](HISTORY.md) for this reason; read line numbers in HISTORY.md the same way.
+
+**Why it is an entry.** This ledger is append-only from its first line, so text above the entries is not added to
+after the fact; `TestBatchFV2H` holds the file to that. The rule is therefore stated here, and the row for this file
+in [README.md](README.md) carries one sentence of it.
+
+**Sibling search.** This entry repairs no defect; it states a rule.
+
+**Tests.** `TestQ1237LedgerLineRule` is new: the rule paragraph once, inside this entry; this entry's heading once;
+and the README.md sentence once, on the ledger's row. It fails on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Rule, placement and test ruled by Claude Fable 5.2
+(`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this entry.

@@ -16,7 +16,7 @@ Three files stay at the repo root for tooling reasons: `README.md` (GitHub landi
 | Formal constraint definitions and theorems | [SPECIFICATION.md](SPECIFICATION.md) |
 | Known limitations, methodological caveats, null-model results | [CRITIQUE.md](CRITIQUE.md) |
 | Project history — missteps, corrections, the forensic trail | [HISTORY.md](HISTORY.md) |
-| Registered corrections to published claims (append-only) — C4 qualifiers and unregistered edits are in [CORRECTIONS_INVENTORY.tsv](CORRECTIONS_INVENTORY.tsv), not in this file; see CORRECTIONS.md §"What this record does not contain" | [CORRECTIONS.md](CORRECTIONS.md) |
+| Registered corrections to published claims (append-only) — C4 qualifiers and unregistered edits are in [CORRECTIONS_INVENTORY.tsv](CORRECTIONS_INVENTORY.tsv), not in this file; see CORRECTIONS.md §"What this record does not contain". Line numbers cited in an entry, here and in HISTORY.md, are those of the entry's date, not of today's tree | [CORRECTIONS.md](CORRECTIONS.md) |
 | How to reproduce results from scratch | generation: [TR-3](../reports/TR3_REPRODUCIBLE_ENUMERATION.md) and [CANONICAL_HASHES.md](CANONICAL_HASHES.md) §"Reproducibility parameters"; an independent verifier for an existing `solutions.bin`: [REBUILD_FROM_SPEC.md](REBUILD_FROM_SPEC.md) |
 | Canonical sha256 registry + reproducibility parameters | [CANONICAL_HASHES.md](CANONICAL_HASHES.md) |
 

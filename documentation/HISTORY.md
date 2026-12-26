@@ -15898,3 +15898,12 @@ with the project's private records and is not in this repository. Backlog row Q-
 - **Tests.** `TestQ1330ExplanationsScoped` and `TestQ1262ThirdDifference` now require that their entry ids occur
   nowhere in their pages, and pin the new ledger entry and this section.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — a reading rule for CORRECTIONS.md and HISTORY.md: an entry's line numbers are true at the entry's date
+
+- **A reading rule stated (CX-37O-M).** A new entry at the foot of CORRECTIONS.md says that a line number cited in an
+  entry means that line on the entry's date, or at the commit it names, not in today's tree, and that HISTORY.md is
+  read the same way. The ledger is append-only from its first line, so the rule is an entry, not head text. The
+  ledger's row in documentation/README.md carries one sentence of it. No claim changed.
+- **Tests.** `TestQ1237LedgerLineRule` is new. Finding F12 by OpenAI Codex (gpt-6.2-astra); rule by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

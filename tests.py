@@ -113309,6 +113309,75 @@ class TestQ1262ThirdDifference(unittest.TestCase):
 # end class TestQ1262ThirdDifference (Q-1262)
 
 
+class TestQ1237LedgerLineRule(unittest.TestCase):
+    """Q-1237 (CX-37O-M): the reading rule for CORRECTIONS.md and HISTORY.md (a line number cited in an entry is
+    true at the entry's date) is stated in an entry at the ledger's foot, since the ledger is append-only from its
+    first line (TestBatchFV2H), and in one sentence on the ledger's row of documentation/README.md.
+    Rule, placement and test ruled by Fable (2026-12-06; re-ruled 2026-12-22, which reversed the old mutant m1:
+    the paragraph under `## Entries` is now the red case). Exact pins: the paragraph once, after this entry's
+    heading with no `\n## ` between them; the heading once; the README.md sentence once, on the line that starts
+    with the ledger's row. `_violations` takes the texts, so mutants m1-m5 of the ruling run in memory on the real
+    files. LIMITS: text only. Red on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37O-M"     # the ledger id this build is given at push time; change it here and nowhere else in this class
+    CO = "documentation/CORRECTIONS.md"
+    RM = "documentation/README.md"
+    PARA = "**Line numbers in an entry are true at the entry's date.** An entry that cites \"line N\" of a file means that line on the date the entry states, or at the commit it names, not in today's tree. Later edits move lines, and entries are not updated when they do. `scripts/citation_line_gate.sh` skips this file and [HISTORY.md](HISTORY.md) for this reason; read line numbers in HISTORY.md the same way."
+    HEAD = "\n## %s — a reading rule for this ledger and HISTORY.md"
+    SENT = "Line numbers cited in an entry, here and in HISTORY.md, are those of the entry's date, not of today's tree"
+    ROW = "| Registered corrections to published claims (append-only)"
+    HROW_END = "| Project history — missteps, corrections, the forensic trail |"
+    ENTRIES = "\n## Entries\n"
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _violations(self, c, r):
+        v = []
+        head = self.HEAD % self.CX
+        if c.count(self.PARA) != 1:
+            v.append("rule paragraph count %d" % c.count(self.PARA))
+        if c.count(head) != 1:
+            v.append("heading count %d" % c.count(head))
+        if not v:
+            h, p = c.index(head), c.index(self.PARA)
+            if not h < p:
+                v.append("the paragraph is not after the heading")
+            elif "\n## " in c[h + 1:p]:
+                v.append("a heading lies between the entry's heading and the paragraph")
+        on = [l for l in r.split("\n") if self.SENT in l]
+        if r.count(self.SENT) != 1 or len(on) != 1 or not on[0].startswith(self.ROW):
+            v.append("the README.md sentence is not once, on the ledger's row")
+        return v
+
+    def test_rule_stated_in_foot_entry_and_readme_row(self):
+        self.assertEqual(self._violations(self._read(self.CO), self._read(self.RM)), [])
+
+    def test_neighbour_mutants_are_red(self):
+        c, r = self._read(self.CO), self._read(self.RM)
+        self.assertEqual(c.count(self.ENTRIES), 1, "precondition: one Entries heading")
+        self.assertEqual(r.count(self.HROW_END), 1, "precondition: one HISTORY.md row")
+        m1 = c.replace("\n\n" + self.PARA, "", 1).replace(self.ENTRIES, self.ENTRIES + "\n" + self.PARA + "\n", 1)
+        m5 = r.replace(". " + self.SENT + " |", " |", 1).replace(
+            self.HROW_END, self.HROW_END[:-2] + ". " + self.SENT + " |", 1)
+        mutants = {
+            "m1 paragraph moved under Entries": (m1, r),
+            "m2 today's tree": (c.replace(self.PARA, self.PARA.replace("the entry's date", "today's tree"), 1), r),
+            "m3 paragraph twice": (c.replace(self.PARA, self.PARA + "\n\n" + self.PARA, 1), r),
+            "m4 HISTORY.md dropped": (c.replace(self.PARA, self.PARA.replace(" and [HISTORY.md](HISTORY.md)", ""), 1), r),
+            "m5 README sentence moved to the HISTORY.md row": (c, m5),
+        }
+        for name, (mc, mr) in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual((mc, mr), (c, r), "precondition: the mutant changes a text")
+                self.assertNotEqual(self._violations(mc, mr), [], name)
+
+# end class TestQ1237LedgerLineRule (Q-1237)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
