@@ -52100,3 +52100,56 @@ name the flag. It fails on the parent tree.
 
 Drafted in an Opus lane (claude-opus-5-5). The design was confirmed by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI
 Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-X — doc GATE 6 took any tracked .py that held the word for matplotlib's save call as a figure generator, so a file that held it only as text was scanned as one; it now counts the word only outside string literals (scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh; scripts/doc_gates.sh; documentation/DOC_GATE_SELFTEST_INSTRUMENTS.txt; tests.py)
+
+**2026-12-24.** **Source.** Claude Fable 5.2, in its final read of a change in progress (ruling 2 and follow-up row
+R2; backlog row Q-1439). That change added the word `savefig` to tests.py as a string, which a new test compared with
+parsed call names. tests.py calls no such function and draws no figure, yet doc GATE 6 took it as a figure generator
+and reported three phrases that tests.py quotes on purpose. The change wrote the word in two pieces to get past the
+gate. The ruling: the split is not gate evasion, but the gate's rule and its code differ, and the fix belongs on the
+gate side.
+
+**What the gate did, and what it does now.** GATE 6 scans figure generators for registered retracted phrases and
+figures, because matplotlib draws text as glyph paths that no search of the image can read. Its own comment states
+the population as every tracked `viz/*.py` plus every tracked .py that calls `savefig` ("Key on the BEHAVIOUR").
+The code found that population with a plain word search, so a file that held the word anywhere, even only inside a
+string, joined it.
+- Was: every tracked .py in which the word appears at all.
+- Now: every tracked .py in which the word appears outside a string literal. Each file the word search finds is read
+  with Python's `tokenize`. A hit in a name, an attribute or a comment keeps the file. A file in which every hit is
+  inside a string literal (plain, byte, triple-quoted, or the text part of an f-string) is not a generator. A file
+  that `tokenize` cannot read is kept. If the reading itself fails, the gate fails.
+- The gate prints the exempt files on every run, on a line that starts `[info] GATE6_SAVEFIG_ONLY_IN_STRINGS=`. On
+  the public tree with this commit that count is 0, and the gate still reports 4 figure generators, the same four as
+  before.
+- Its `[ok]` line now says "every tracked .py that names savefig outside a string literal" where it said "every
+  tracked .py that calls savefig".
+
+Limit, stated in the gate's comment: a call spelled through a string, such as `getattr(fig, "savefig")(...)`, is no
+longer counted; the old word search counted it. No tracked file does this today. The new test class pins the
+exempt list, which is empty: a file may be added to the pin only after someone has checked that it does not call the
+save function through a string.
+
+**Tests.** Two new `--selftest` cases in scripts/doc_gates.sh: the word added to tests.py only as a string leaves GATE
+6 green and the exempt line names tests.py; a real call added to tests.py makes it a generator and the phrase planted
+beside it is cited by line. The phrase is read from the registry by its key, so scripts/doc_gates.sh carries no new
+copy of it. documentation/DOC_GATE_SELFTEST_INSTRUMENTS.txt counts the two new calls (`assert_fires_why` 69 to 70,
+`assert_stays_clean_why` 18 to 19). New class `TestQ1439Gate6StringOnlySavefig` runs the gate on a copy of the tracked
+tree: the unplanted tree is green and the gate's two counts equal counts taken by another method; seven plants in one
+run (a plain string and an f-string text part are exempt; a real call, a comment, a file that cannot be tokenized, a
+file with both a string and a real call, and a longer name that holds the word stay generators); and seven neighbour
+mutants of the gate's reader each move at least one plant (the plain word search, tests.py exempted by name, f-string
+parts not read as strings, unreadable files exempted, comments exempted, any string hit exempting the file, only the
+exact name or a comment counting). The
+class fails on the parent tree. The string-literal selftest case fails when the plain word search is put back (run
+as a mutant); the real-call case passes under both forms, as it should.
+
+The split word in the change in progress is not joined here; that change is not on the public tree yet. The new
+class also writes the word in two pieces, because `TestQ965MarkdownNormaliser` runs the copy of GATE 6 from before
+this fix (the plain word search) on the current tree and requires it to be green; joining the word is left to the
+step that reconciles that test. No figure,
+count, estimate, canonical sha, verdict, theorem or certificate changed.
+
+The finding and the fix form are Claude Fable 5.2's (claude-fable-5-2). Built in an Opus lane (claude-opus-5-5).
+OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

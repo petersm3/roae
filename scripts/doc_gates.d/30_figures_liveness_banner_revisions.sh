@@ -80,6 +80,40 @@ gate_figures() {
       [ -r "$_g6_f" ] && continue
       if [ -e "$_g6_f" ]; then echo "  [FAIL] $_g6_f cannot be read, so it was NOT scanned for savefig."; else require_tracked "$_g6_f" "A tracked .py that is absent cannot be scanned for savefig."; fi
     done; return 1; }
+  # Q-1439 R2 (CX-37N-X, 2026-12-24; Claude Fable 5.2's MISCFIX final read). The word search above
+  # over-reads the rule it serves: a .py that holds the word only as text (tests.py comparing parsed
+  # call names with the string "savefig") calls nothing and draws no figure, yet it joined the
+  # population and its quoted retraction narrations were reported as generator text. The construction
+  # exempted here is "the word stands only inside string literals". Each word-search hit is read with
+  # Python's tokenize: a hit in any token that is not a string literal (a name, an attribute, a
+  # comment) keeps the file in the population. A file tokenize cannot read is KEPT (fail closed).
+  # The exempt files are printed on every run. Limit: a call spelled through a string, e.g.
+  # getattr(fig, "savefig")(...) or a script held as text and run with exec or python -c, is no longer
+  # counted; the word search counted it. TestQ1439Gate6StringOnlySavefig pins the exempt set.
+  local _g6_tok="" _g6_lit=""
+  if [ -n "$_g6_sv" ]; then
+    # shellcheck disable=SC2086
+    _g6_tok=$(python3 -I - $_g6_sv <<'PY'
+import sys, tokenize
+lit = {tokenize.STRING}
+for n in ("FSTRING_START", "FSTRING_MIDDLE", "FSTRING_END", "TSTRING_START", "TSTRING_MIDDLE", "TSTRING_END"):
+    if hasattr(tokenize, n):
+        lit.add(getattr(tokenize, n))
+for path in sys.argv[1:]:
+    try:
+        with open(path, "rb") as fh:
+            code = any("savefig" in t.string for t in tokenize.tokenize(fh.readline) if t.type not in lit)
+    except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
+        code = True
+    print(("CODE " if code else "LIT ") + path)
+PY
+) || { echo "  [FAIL] GATE 6: the string-literal reading of the savefig hits failed (python3), so the generator population is unknown."; return 1; }
+    [ "$(printf '%s\n' "$_g6_tok" | grep -c .)" -eq "$(printf '%s\n' "$_g6_sv" | grep -c .)" ] || {
+      echo "  [FAIL] GATE 6: the string-literal reading returned a different number of files than the savefig search found."; return 1; }
+    _g6_lit=$(printf '%s\n' "$_g6_tok" | sed -n 's/^LIT //p')
+    _g6_sv=$(printf '%s\n' "$_g6_tok" | sed -n 's/^CODE //p')
+  fi
+  echo "  [info] GATE6_SAVEFIG_ONLY_IN_STRINGS=$(printf '%s\n' "$_g6_lit" | grep -c .) tracked .py hold savefig only inside string literals, so they are not generators:" $_g6_lit
   gens=$(printf '%s\n' "$_g6_viz" "$_g6_sv" | grep . | sort -u)
   # ---- THE PUBLISHED-ASSET POPULATION, and the [skip] that was a fail-open ----------
   # Added 2026-09-02 (batch C7) with LEG 3 below, which needs this population anyway.
@@ -308,7 +342,7 @@ else:
   echo "GATE6_SVG_LABELS=$nlab"; if [ -n "$gsv" ] && [ "$nlab" -eq 0 ]; then echo "  [FAIL] LEG 4 read ZERO label comments from $nglyph glyph-path .svg — vacuous, treated as failure"; bad=1; fi
   if [ "$bad" -eq 0 ]; then
     echo "  [ok] $(echo $gens | wc -w) figure generator(s) — every tracked viz/*.py plus every"
-    echo "       tracked .py that calls savefig — carry no registered retracted phrasing"
+    echo "       tracked .py that names savefig outside a string literal — carry no registered retracted phrasing"
     echo "  [ok] ...and none of the $nfig registered retracted FIGURE(s) either (item A8)"
     echo "  [ok] LEG 3: $ntext text-bearing published .svg, and LEG 4: $nlab label comment(s) in $nglyph glyph-path .svg, carry neither a registered retracted"
     echo "       phrase nor a registered retracted FIGURE"

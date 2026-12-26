@@ -15690,3 +15690,19 @@ with the project's private records and is not in this repository. Backlog row Q-
   For the test class, Codex read the last fix and reported no HIGH, 1 MEDIUM and 1 LOW; the controls added to the class
   for that MEDIUM, one sentence of its limits, the re-make test and its controls, and the filling of its pins were
   checked by Claude Fable 5.2 only and were not sent to Codex. Rulings by Claude Fable 5.2; built in Opus lanes.
+
+## 2026-12-24 — doc GATE 6 counts the save-call word only outside string literals (scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh, scripts/doc_gates.sh, DOC_GATE_SELFTEST_INSTRUMENTS.txt, tests.py)
+
+- **GATE 6 population (Q-1439 R2, CX-37N-X).** GATE 6 takes figure generators to be every tracked `viz/*.py` and
+  every tracked .py that calls `savefig`. It found the second set with a plain word search, so a file that held the
+  word only inside a string joined it and its quoted text was scanned as generator text. The gate now reads each hit
+  with Python's `tokenize`: a hit outside string literals keeps the file; a file whose hits are all inside strings
+  is exempt and is named on a new `[info] GATE6_SAVEFIG_ONLY_IN_STRINGS=` line. On the public tree the exempt count
+  is 0 and the gate still reports 4 figure generators. Limit: a call spelled through a string is no longer counted.
+- **Tests.** Two new `--selftest` cases (the word only as a string in tests.py: green and named; a real call: scanned
+  and cited by line); the selftest instrument table counts them. `TestQ1439Gate6StringOnlySavefig` is new: the gate on
+  a copy of the tracked tree, seven plants both ways in one run, and seven neighbour mutants of the gate's reader. The
+  class fails on the parent tree; the string-literal case fails under the plain word search.
+- No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. The finding and the fix form
+  are by Claude Fable 5.2 (`claude-fable-5-2`). Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this section.

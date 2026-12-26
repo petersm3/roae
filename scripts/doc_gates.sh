@@ -2304,6 +2304,29 @@ sys.exit(1) if not c else None
 s=open(c[0]).read()
 open(c[0],'w').write(s+'\n# hard floor k>=13\n')"
 
+  # Q-1439 R2 (CX-37N-X): GATE 6's population is "the word stands outside a string literal", shown
+  # both ways in tests.py, which calls nothing that draws a figure. The word only as a string: no
+  # generator, and the exemption is named (the plain word search fails this). The same file with a
+  # real call: a generator, scanned, and the injected phrase is cited by line. The phrase is read from the
+  # registry by its RP key (sha256[:8] of the needle), so this file carries no new copy of it (GATE 47).
+  assert_stays_clean_why "GATE 6 (Q-1439) savefig only inside a string literal is not a generator" figures \
+    'GATE6_SAVEFIG_ONLY_IN_STRINGS=1 .*: tests\.py$' \
+"import hashlib
+ph=[r for r in (l.rstrip(chr(10)).split(chr(9))[0] for l in open('documentation/RETRACTED_PHRASES.tsv',encoding='utf-8') if l.strip() and not l.startswith('#')) if hashlib.sha256(r.encode()).hexdigest()[:8]=='daf28670']
+assert len(ph)==1, 'anchor moved: RP key daf28670 is not exactly one registry row'
+p='tests.py'
+s=open(p,encoding='utf-8').read()
+open(p,'w',encoding='utf-8').write(s+chr(10)+'Q1439_NAME = '+chr(34)+'savefig'+chr(34)+chr(10)+'# '+ph[0]+chr(10))"
+
+  assert_fires_why "GATE 6 (Q-1439) a real savefig call makes tests.py a generator" figures \
+    'tests\.py:[0-9]+  — regenerate' \
+"import hashlib
+ph=[r for r in (l.rstrip(chr(10)).split(chr(9))[0] for l in open('documentation/RETRACTED_PHRASES.tsv',encoding='utf-8') if l.strip() and not l.startswith('#')) if hashlib.sha256(r.encode()).hexdigest()[:8]=='daf28670']
+assert len(ph)==1, 'anchor moved: RP key daf28670 is not exactly one registry row'
+p='tests.py'
+s=open(p,encoding='utf-8').read()
+open(p,'w',encoding='utf-8').write(s+chr(10)+'plt.savefig(Q1439_OUT)  # '+ph[0]+chr(10))"
+
   # A5/#65: GATE 7's LIVE list has seven keywords and its DISPO suppression list has
   # sixteen; the finding line names the keyword that matched, and that is what this asserts.
   assert_fires_why "GATE 7 frozen run status" liveness \

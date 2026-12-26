@@ -110173,6 +110173,188 @@ class TestFoldedCatalogPublicPins(unittest.TestCase):
             self.assertGreaterEqual(k, 64, pid)
 
 
+class TestQ1439Gate6StringOnlySavefig(unittest.TestCase):
+    """Q-1439 R2 (CX-37N-X, 2026-12-24): doc GATE 6 takes as a figure generator every tracked viz/*.py and every
+    tracked .py that names matplotlib's save call OUTSIDE a string literal. Until this row it took every .py that
+    held the word at all, so a file holding it only as text (tests.py comparing parsed call names with the
+    string) joined the population and its quoted retraction narrations were reported as generator text.
+    The row and its fix form are from Claude Fable 5.2's MISCFIX final read (ruling 2, row R2).
+
+    One full-tree fixture (every tracked file, a scratch git index), the gate run through its entry point:
+    (a) the unplanted tree is green, and the gate's generator count and exempt count equal counts taken here
+        by another method (ast names and attributes plus comment tokens); the exempt set equals EXEMPT_PIN;
+    (b) seven plants in one run: the word only in a plain string (tests.py) and only in an f-string text part
+        are exempt and named; a real call, a comment, a file tokenize cannot read, a file with both a string and
+        a real call, and a longer name that holds the word stay generators and the planted phrase is cited by line;
+    (c) seven neighbour mutants of the gate's reader each move at least one plant: the plain word search,
+        tests.py exempted by name, f-string parts not treated as strings, unreadable files exempted, comments
+        exempted, any string hit exempting the file, and only the exact name or a comment counting.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from claude-fable-5-2's read."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    M30 = "scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh"
+    # The word is written in two pieces for now. GATE 6 no longer needs that (a string literal is exempt), but
+    # TestQ965MarkdownNormaliser runs the pre-fix copy of GATE 6 (the plain word search) on this tree and wants it
+    # green; joining the word belongs to the step that reconciles that test (Q-1439 R2's rejoin).
+    WORD = "save" "fig"
+    KEY = "daf28670"   # RP key (sha256[:8] of the needle) of a registered phrase; GATE 47 keeps the phrase itself out
+    # The exempt set of the tracked tree. A file may be added here only after someone has checked that it does not
+    # call the save function through a string (getattr, exec, a script run with python -c): GATE 6 cannot see that.
+    EXEMPT_PIN = ()
+    PLANTS = ("tests.py", "g6x_fstring.py", "g6x_call.py", "g6x_comment.py", "g6x_broken.py", "g6x_mixed.py",
+              "g6x_ident.py")
+    EXPECT = {"tests.py": "EXEMPT", "g6x_fstring.py": "EXEMPT", "g6x_call.py": "GEN", "g6x_comment.py": "GEN",
+              "g6x_broken.py": "GEN", "g6x_mixed.py": "GEN", "g6x_ident.py": "GEN"}
+    # The reader's decision line holds the word, so it is built from WORD (see above).
+    CODE_LINE = '            code = any("%s" in t.string for t in tokenize.tokenize(fh.readline) if t.type not in lit)\n' % WORD
+    MUTANTS = (
+        ("plain_word_search", '  if [ -n "$_g6_sv" ]; then\n', "  if false; then\n"),
+        ("tests_py_by_name", '  if [ -n "$_g6_sv" ]; then\n',
+         "  _g6_lit=$(printf '%s\\n' \"$_g6_sv\" | grep -x tests.py); _g6_sv=$(printf '%s\\n' \"$_g6_sv\" | grep -vx tests.py)\n"
+         "  if false; then\n"),
+        ("fstring_parts_not_strings",
+         'for n in ("FSTRING_START", "FSTRING_MIDDLE", "FSTRING_END", "TSTRING_START", "TSTRING_MIDDLE", "TSTRING_END"):\n',
+         "for n in ():\n"),
+        ("unreadable_file_exempt", "        code = True\n", "        code = False\n"),
+        ("comments_exempt", "lit = {tokenize.STRING}\n", "lit = {tokenize.STRING, tokenize.COMMENT}\n"),
+        ("any_string_hit_exempts", CODE_LINE,
+         '            code = not any("%s" in t.string for t in tokenize.tokenize(fh.readline) if t.type in lit)\n' % WORD),
+        ("exact_name_only", CODE_LINE,
+         '            code = any((t.type == tokenize.NAME and t.string == "%s") or (t.type == tokenize.COMMENT and "%s" in t.string)'
+         ' for t in tokenize.tokenize(fh.readline))\n' % (WORD, WORD)),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        import hashlib
+        cls._tmp = _class_tmpdir(cls, prefix="q1439_")
+        cls.repo = os.path.join(cls._tmp, "repo")
+        files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
+                               check=True).stdout.decode("utf-8").split("\0")
+        for f in files:
+            src = os.path.join(cls.ROOT, f)
+            if not f or not os.path.isfile(src):
+                continue
+            dst = os.path.join(cls.repo, f)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+        subprocess.run(["git", "-C", cls.repo, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", cls.repo, "add", "-A"], check=True)
+        cls.files = [f for f in files if f]
+        phrase = None
+        with open(os.path.join(cls.ROOT, "documentation", "RETRACTED_PHRASES.tsv"), encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip() and not line.startswith("#"):
+                    needle = line.rstrip("\n").split("\t")[0]
+                    if hashlib.sha256(needle.encode()).hexdigest()[:8] == cls.KEY:
+                        phrase = needle
+        cls.phrase = phrase
+        with open(os.path.join(cls.repo, cls.M30), encoding="utf-8") as fh:
+            cls.m30 = fh.read()
+
+    def _run(self, plants=False, m30=None):
+        repo, saved, new = self.repo, {}, []
+        w, p = self.WORD, self.phrase
+        add = {
+            "tests.py": "\nQ1439_NAME = \"%s\"\n# %s\n" % (w, p),
+            "g6x_fstring.py": "# %s\nNAME = f\"{STEM}%s\"\n" % (p, w),
+            "g6x_call.py": "# %s\nplt.%s(OUT)\n" % (p, w),
+            "g6x_comment.py": "# %s\n# the caller runs %s\n" % (p, w),
+            "g6x_broken.py": "# %s\nTEXT = \"\"\"%s\n" % (p, w),
+            "g6x_mixed.py": "# %s\nNAME = \"%s\"\nplt.%s(OUT)\n" % (p, w, w),
+            "g6x_ident.py": "# %s\nmy_%s_all(OUT)\n" % (p, w),
+        }
+        try:
+            if m30 is not None:
+                saved[self.M30] = self.m30
+                with open(os.path.join(repo, self.M30), "w", encoding="utf-8") as fh:
+                    fh.write(m30)
+            if plants:
+                for rel, text in add.items():
+                    path = os.path.join(repo, rel)
+                    if os.path.exists(path):
+                        with open(path, encoding="utf-8") as fh:
+                            saved[rel] = fh.read()
+                        text = saved[rel] + text
+                    else:
+                        new.append(rel)
+                    with open(path, "w", encoding="utf-8") as fh:
+                        fh.write(text)
+                subprocess.run(["git", "-C", repo, "add", "-A"], check=True)
+            r = subprocess.run(["nice", "-n", "10", "timeout", "1200", "bash", "scripts/doc_gates.sh", "figures"],
+                               cwd=repo, capture_output=True, text=True, timeout=1260)
+        finally:
+            for rel, text in saved.items():
+                with open(os.path.join(repo, rel), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            for rel in new:
+                os.remove(os.path.join(repo, rel))
+            subprocess.run(["git", "-C", repo, "add", "-A"], check=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def _info(self, out):
+        m = re.findall(r"^  \[info\] GATE6_SAVEFIG_ONLY_IN_STRINGS=(\d+) [^\n]*?generators:(.*)$", out, re.M)
+        self.assertEqual(len(m), 1, "the gate prints its exempt line exactly once:\n" + out[-3000:])
+        names = m[0][1].split()
+        self.assertEqual(int(m[0][0]), len(names))
+        return names
+
+    def _classify(self, out):
+        exempt = self._info(out)
+        got = {}
+        for f in self.PLANTS:
+            gen = re.search(r"^      %s(:\d+|\(spans-lines\))  — regenerate" % re.escape(f), out, re.M) is not None
+            got[f] = "EXEMPT" if f in exempt and not gen else ("GEN" if gen and f not in exempt else "NEITHER")
+        return got
+
+    def test_a_unplanted_tree_counts_agree(self):
+        import ast, io, tokenize
+        self.assertIsNotNone(self.phrase, "precondition: the registry still holds RP key " + self.KEY)
+        code, text_only = set(), set()
+        for f in self.files:
+            if not f.endswith(".py"):
+                continue
+            with open(os.path.join(self.ROOT, f), "rb") as fh:
+                src = fh.read()
+            if self.WORD.encode() not in src:
+                continue
+            tree = ast.parse(src)
+            named = any((isinstance(n, ast.Name) and n.id == self.WORD) or
+                        (isinstance(n, ast.Attribute) and n.attr == self.WORD) for n in ast.walk(tree))
+            commented = any(t.type == tokenize.COMMENT and self.WORD in t.string
+                            for t in tokenize.tokenize(io.BytesIO(src).readline))
+            (code if named or commented else text_only).add(f)
+        gens = code | {f for f in self.files if f.startswith("viz/") and f.endswith(".py")}
+        rc, out = self._run()
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertEqual(sorted(self._info(out)), sorted(text_only))
+        self.assertEqual(sorted(text_only), sorted(self.EXEMPT_PIN),
+                         "a new string-only file needs a check that it does not call the save function through a "
+                         "string, then an EXEMPT_PIN edit")
+        self.assertIn("  [ok] %d figure generator(s) — every tracked viz/*.py plus every\n" % len(gens), out)
+        self.assertIn("solve.py", code, "precondition: solve.py draws with a real call")
+
+    def test_b_plants_both_ways(self):
+        self.assertIsNotNone(self.phrase, "precondition: the registry still holds RP key " + self.KEY)
+        rc, out = self._run(plants=True)
+        self.assertNotEqual(rc, 0, "five planted generators carry a registered phrase")
+        self.assertEqual(self._classify(out), self.EXPECT, out[-3000:])
+
+    def test_c_neighbour_mutants_move_a_plant(self):
+        import tokenize
+        self.assertIsNotNone(self.phrase, "precondition: the registry still holds RP key " + self.KEY)
+        for name, old, new in self.MUTANTS:
+            with self.subTest(mutant=name):
+                self.assertEqual(self.m30.count(old), 1, "precondition: the mutant's anchor is in the module once")
+                if name == "fstring_parts_not_strings" and not hasattr(tokenize, "FSTRING_MIDDLE"):
+                    continue   # before Python 3.12 an f-string is one STRING token, so this mutant is the same code
+                rc, out = self._run(plants=True, m30=self.m30.replace(old, new))
+                got = self._classify(out)
+                moved = sorted(f for f in self.PLANTS if got[f] != self.EXPECT[f])
+                sys.stderr.write("Q1439_MUTANT %s moved=%s\n" % (name, ",".join(moved) or "none"))
+                self.assertNotEqual(moved, [], "mutant %s moved no plant" % name)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
