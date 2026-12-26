@@ -52670,3 +52670,33 @@ wording.
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
 the replacement wording and whose final read of this build found the Q-317 (5) sentence. Probes re-run, drafted and
 built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37O-G — three passages on two pages still described the build that the source-sha check now refuses (documentation/DEVELOPMENT.md; reports/evidence/q7_witnesses/README.md; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1397, filed from Claude Fable 5.2's (`claude-fable-5-2`) final read of the Q-1380
+build (CX-37L-O). Since that change, five more scripts, twelve in all, accept a handed-in `solve` only if it embeds
+the sha of the current `solve.c`. No published claim, figure, count or sha changed; no script changed.
+
+- **The `RESUME_BUDGET_INFINITY` row of DEVELOPMENT.md's token table** said `ERROR` was for a missing binary, a
+  `./solve` older than `solve.c`, or a leg whose run did not exit 0. The gate now also gives `ERROR` for a binary
+  built without `-DSOURCE_SHA`, whatever its timestamp, one built from another source, one with no `solve.c` beside
+  it, and one whose sha cannot be read. The row now says so in place of "older than `solve.c`". Its clause on a leg
+  that did not exit 0 came with CX-37M-P and is kept word for word. `TestDocapySweepFixes` pinned the row's sentence
+  as CX-37M-P left it (its finding DB10); that pin now holds the sentence as this entry leaves it.
+- **DEVELOPMENT.md's fresh-machine setup** builds `solve` without `-DSOURCE_SHA`. The test suite passes with that
+  binary, but the twelve scripts that make this check refuse it. A sentence after the setup block now says so,
+  names the five that end in `ERROR` (exit 2), points to the Stage 0 build line of VERIFY.md, which adds the flag,
+  and says each script names its own `_ALLOW_STALE` override. The setup line itself is unchanged, so what the two
+  measured runs on that page used stays true.
+- **reports/evidence/q7_witnesses/README.md** told a reader to run `scripts/tr12_repro.sh --n9 ... --solve ./solve`.
+  With a binary from the setup line that now ends `TR12_REPRO=ERROR`. The page now says to build that `./solve`
+  with VERIFY.md's Stage 0 line.
+- **Not changed.** Fable's optional item (c), a check that the probe in `test_acceptance_on_n9_n10_ladders` prints
+  its signal line, is left open. Both page edits keep each file's line count.
+- **Tests.** `TestQ1397SourceShaBuildDocs` is new (4 tests). It pins the three new texts, checks that each of the
+  five named scripts still calls the strict check and that the number of scripts that call it is the twelve the
+  page states, and checks that VERIFY.md's Stage 0 line carries
+  `-DSOURCE_SHA`. Three of its four tests fail on the parent tree. 8 neighbour mutants were each shown to fail it.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude
+Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

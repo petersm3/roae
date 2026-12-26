@@ -15831,3 +15831,14 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No code, number, count, canonical sha, verdict or theorem changed. No line is added or removed on any page. Found
   and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — the pages name the build that the source-sha check accepts
+
+- **Docs follow the strict binary check (Q-1397; CX-37O-G).** DEVELOPMENT.md's `RESUME_BUDGET_INFINITY` row now lists
+  every case the gate reports as `ERROR`, including a binary built without `-DSOURCE_SHA`. A sentence after the
+  setup block says that the twelve scripts with the strict check refuse such a binary and names five of them,
+  and points to VERIFY.md's Stage 0 build line. The
+  witness README says to build the battery's `./solve` that way.
+- **Tests.** `TestQ1397SourceShaBuildDocs` pins the new texts and ties the five names to the scripts.
+- No canonical sha, count, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`); built in an
+  Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

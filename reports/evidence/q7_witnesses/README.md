@@ -106,8 +106,8 @@ python3 -c 'import sat; s=[int(x) for x in open("reports/evidence/q7_witnesses/g
 #   True {'parity': 0, 'rhythm': 0, 'gender': 0, 'ccn4': 1, 'ccn8': 1} False
 ```
 
-Or run the battery: `scripts/tr12_repro.sh --n9 --out /tmp/tr12 --solve ./solve` and read
-`TR12_Q7_WITNESSES=PASS` with the row's raw output in `/tmp/tr12/raw/a0_q7_witnesses.txt`.
+Or run the battery, `scripts/tr12_repro.sh --n9 --out /tmp/tr12 --solve ./solve`, and read `TR12_Q7_WITNESSES=PASS`
+with the row's raw output in `/tmp/tr12/raw/a0_q7_witnesses.txt`. Build that `./solve` with the Stage 0 line of [VERIFY.md](../../../documentation/VERIFY.md): the battery refuses a binary that does not embed the sha of `solve.c` (`TR12_REPRO=ERROR`).
 
 ## What the battery row asserts (CX-321, 2026-10-09)
 
