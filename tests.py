@@ -100589,6 +100589,322 @@ class TestQ1345PreregDisclosure(unittest.TestCase):
 # end class TestQ1345PreregDisclosure
 
 
+
+class TestCitationGateBacktickAnchorQ1391(unittest.TestCase):
+    """Q-1391 (CX below): a line citation that was already wrong at the base passes leg A2 of
+    scripts/citation_line_gate.sh when it follows the target's line map, and the corrected number fails as REPIN when
+    the citing line has no anchor (documentation/RETRACTED_FIGURES.tsv row 139, found by Claude Fable 5.2; the row was
+    corrected by CX-37L-G). Both are limits DEVELOPMENT.md states; it now also states their two remedies, which the
+    gate already has. No gate code changes: this class pins the gate's declared behaviour.
+    What is asserted:
+    (1) RUNS (SCEN): the gate (`--all-files --all-targets --base <base>`, the pin tables and the anchor rule's tables
+        empty except Q3's one attested pin, CITGATE_ROOT a small repository built in a temporary folder) on ten
+        repositories. tr.md has 24 lines (line 3 `rare_marker_fn`, line 5 `Use the doubling method.`, line 9
+        `Alpha = 0.130472.`, line 16 `Beta = 0.050000.`, the rest distinct filler).
+        B1/B2: a backticked `0.130472` on UNEDITED lines (the range edits only notes.md), cited at 5, 6, 7, 9, 11, 12,
+        in a .tsv (B1) and in a .md file (B2): exactly the lines 5, 6, 12 print [NEW] ... names 0.130472 (leg B
+        stale), FAIL; 7, 9, 11 (within two lines) pass. B3: the rows at 7, 9, 11 alone -> PASS.
+        Q1-Q5, the Q-1391 shape (one line inserted at the top of tr.md, so the value moves from 9 to 10; the row cited
+        a wrong 5): Q1 plain number followed to 6 -> PASS, followed (the declared limit); Q2 plain number corrected to
+        10 -> FAIL, the exact REPIN line; Q3 Q2 with a key `-` pin of the value line -> PASS, attested=1 repin=0;
+        Q4 backticked number followed to 6 -> FAIL, [NEW] ... names 0.130472; Q5 backticked number corrected to 10 ->
+        PASS, anchored=1.
+        L1, the limits of the backtick route (unedited lines, value on 9): a backticked value in another cell,
+        a five-character fragment `0.130`, `0.999999` (not in the target) and the digits-only `130472`, each
+        cited at a wrong 5, are uncheckable and pass; `0.1304` cited at 9 lands on `0.130472` (substring) and
+        passes.
+        L2, another anchor (unedited lines): a backticked `0.130472` (line 9) beside the backticked
+        `rare_marker_fn` (line 3) passes when cited at 3, on the other anchor's line, six lines from the number;
+        cited at 6, where neither is within two lines, it prints [NEW] ... names 0.130472,rare_marker_fn, FAIL.
+        Each run must print the verdict, each listed line exactly once, and exactly the listed [NEW] lines.
+        Fixture commits add files by name with core.excludesFile=/dev/null (the user's global ignore file cannot drop
+        a fixture file) and core.hooksPath=/dev/null.
+    (2) TEXTS: the two DEVELOPMENT.md sentences occur once, directly after the S2 sentence; the ledger entry and the
+        HISTORY.md section are pinned by sha256 from the heading to the next "\\n## " (id, date and row written as
+        tokens first), with in-memory neighbour mutants and controls.
+    NOT asserted: any run on the real tree (the gate's own run in doc_gates covers that); the gate's --selftest.
+    Red: the runs pass on the parent tree too (the gate is not changed); their expectations were checked by mutants
+    outside the class (one changed expectation each, every one reported). The text pins fail on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5. The finding and the remedies are Claude
+    Fable 5.2's (claude-fable-5-2)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "citation_line_gate.sh")
+    CX, DATE, ROW = "CX-37Q-F", "2026-12-26", "Q-1391"
+    DEV = "documentation/DEVELOPMENT.md"
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    S2 = ("Leg A2 cannot see a citation that was already wrong at BASE and still maps correctly (the review's S2); "
+          "only an anchor can.")
+    DEV_SENTENCES = ("A number is such an anchor when the citing line (in a `.tsv`, the citing cell) writes it in "
+                     "backticks, six or more characters long and not made only of digits, commas, spaces, colons and "
+                     "dashes, and the target holds it: under `--all-targets`, leg B then requires one of the "
+                     "citation's anchors within two lines of the cited lines on every run, edited or not, so the "
+                     "number is held only when no other anchor of the citation lands. A corrected number with no "
+                     "anchor fails as `REPIN` until it is attested by content (key `-`).")
+    SECTIONS = (
+        (LEDGER, "## %CX% — the citation line gate passed a line citation that followed the line map from a number "
+                 "that was already wrong, and refused the corrected number", "7a06700db341b203e92259b7461159d52c0484c7541a62ff2344370c0f4820b9"),
+        (HIST, "## %DATE% — the citation line gate's two remedies for a line citation that was already wrong are "
+               "stated and tested", "bdd81489b59e8001b283aab42cdb98d9cfe7e620027a3dfba1fc113eeb1a4fad"),
+    )
+    _PAGE = {3: "The `rare_marker_fn` helper is described here.", 5: "Use the doubling method.",
+             9: "Alpha = 0.130472.", 16: "Beta = 0.050000."}
+    _ANC = "anc\tv\tthe `rare_marker_fn` helper is at tr.md:%d.\n"
+    _BT = "".join("row%d\tv\tAlpha `0.130472` at tr.md:%d.\n" % (n, n) for n in (5, 6, 7, 9, 11, 12))
+    _BTMD = "".join("Alpha `0.130472` at tr.md:%d.\n\n" % n for n in (5, 6, 7, 9, 11, 12))
+    _LIM = ("rowa\t`0.130472`\tAlpha at tr.md:5.\nrowb\tv\tAlpha `0.130` at tr.md:5.\n"
+            "rowc\tv\tAlpha `0.999999` at tr.md:5.\nrowd\tv\tAlpha `0.1304` at tr.md:9.\n"
+            "rowe\tv\tAlpha `130472` at tr.md:5.\n")
+    _OTH = ("rowf\tv\tAlpha `0.130472` by `rare_marker_fn` at tr.md:3.\n"
+            "rowh\tv\tAlpha `0.130472` by `rare_marker_fn` at tr.md:6.\n")
+    _A2 = "  [cite] legA2 edited=%d fresh=0 followed=%d moved-with=0 anchored=%d pinned=0 attested=%d repin=%d"
+    _LB = "  [cite] files=1 legB total=%d checked=%d stale=%d uncheckable=%d pinned=%d"
+    _NEWV = "  [NEW] %s:%d tr.md:%d [tr.md] names %s"
+    _REPIN = "  [REPIN] reg.tsv:2 tr.md:10 [tr.md] was 5 -> map 6; leg B: no anchor"
+    # name -> (base files, head files (None: the head edits only notes.md), attested pin?, verdict,
+    #          lines printed exactly once, the exact [NEW] lines in order)
+    # files: "tr.md" -> 0 (24-line page) or 1 (the page with one line inserted at its top); others -> text
+    SCEN = {
+        "B1_tsv_unedited": ({"tr.md": 0, "reg.tsv": "# registry\n" + _BT}, None, False, "FAIL",
+                            [_LB % (6, 6, 3, 0, 0), _A2 % (0, 0, 0, 0, 0)],
+                            [_NEWV % ("reg.tsv", 2, 5, "0.130472"), _NEWV % ("reg.tsv", 3, 6, "0.130472"),
+                             _NEWV % ("reg.tsv", 7, 12, "0.130472")]),
+        "B2_md_unedited": ({"tr.md": 0, "cite.md": "# cite\n\n" + _BTMD}, None, False, "FAIL",
+                           [_LB % (6, 6, 3, 0, 0), _A2 % (0, 0, 0, 0, 0)],
+                           [_NEWV % ("cite.md", 3, 5, "0.130472"), _NEWV % ("cite.md", 5, 6, "0.130472"),
+                            _NEWV % ("cite.md", 13, 12, "0.130472")]),
+        "B3_tsv_right_lines": ({"tr.md": 0, "reg.tsv": "# registry\n" + "".join(
+                                   "row%d\tv\tAlpha `0.130472` at tr.md:%d.\n" % (n, n) for n in (7, 9, 11))},
+                               None, False, "PASS", [_LB % (3, 3, 0, 0, 0)], []),
+        "Q1_plain_followed": ({"tr.md": 0, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:5.\n" + _ANC % 3},
+                              {"tr.md": 1, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:6.\n" + _ANC % 4},
+                              False, "PASS", [_LB % (2, 1, 0, 1, 0), _A2 % (2, 2, 0, 0, 0)], []),
+        "Q2_plain_corrected": ({"tr.md": 0, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:5.\n" + _ANC % 3},
+                               {"tr.md": 1, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:10.\n" + _ANC % 4},
+                               False, "FAIL", [_LB % (2, 1, 0, 1, 0), _A2 % (2, 1, 0, 0, 1), _REPIN], []),
+        "Q3_plain_corrected_attested": (
+            {"tr.md": 0, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:5.\n" + _ANC % 3},
+            {"tr.md": 1, "reg.tsv": "# registry\nrow\tv\tAlpha 0.130472 at tr.md:10.\n" + _ANC % 4},
+            True, "PASS", [_LB % (2, 1, 0, 1, 1), _A2 % (2, 1, 0, 1, 0),
+                           "PINLOC TARGET reg.tsv:2 -> tr.md:10 #efb6378f9a71 fixture attested"], []),
+        "Q4_backtick_followed": (
+            {"tr.md": 0, "reg.tsv": "# registry\nrow\tv\tAlpha `0.130472` at tr.md:5.\n" + _ANC % 3},
+            {"tr.md": 1, "reg.tsv": "# registry\nrow\tv\tAlpha `0.130472` at tr.md:6.\n" + _ANC % 4},
+            False, "FAIL", [_LB % (2, 2, 1, 0, 0), _A2 % (2, 2, 0, 0, 0)],
+            [_NEWV % ("reg.tsv", 2, 6, "0.130472")]),
+        "Q5_backtick_corrected": (
+            {"tr.md": 0, "reg.tsv": "# registry\nrow\tv\tAlpha `0.130472` at tr.md:5.\n" + _ANC % 3},
+            {"tr.md": 1, "reg.tsv": "# registry\nrow\tv\tAlpha `0.130472` at tr.md:10.\n" + _ANC % 4},
+            False, "PASS", [_LB % (2, 2, 0, 0, 0), _A2 % (2, 1, 1, 0, 0)], []),
+        "L1_backtick_limits": ({"tr.md": 0, "reg.tsv": "# registry\n" + _LIM}, None, False, "PASS",
+                               [_LB % (5, 1, 0, 4, 0), _A2 % (0, 0, 0, 0, 0)], []),
+        "L2_other_anchor": ({"tr.md": 0, "reg.tsv": "# registry\n" + _OTH}, None, False, "FAIL",
+                            [_LB % (2, 2, 1, 0, 0), _A2 % (0, 0, 0, 0, 0)],
+                            [_NEWV % ("reg.tsv", 3, 6, "0.130472,rare_marker_fn")]),
+    }
+
+    def _sh(self, args, cwd, env=None):
+        return subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              universal_newlines=True, timeout=300)
+
+    def _page(self, inserted):
+        lines = ["# TR", ""] + [self._PAGE.get(k, "filler line number %d of the page" % k) for k in range(3, 25)]
+        return "\n".join((["inserted"] if inserted else []) + lines) + "\n"
+
+    def _scen_run(self, gate_root, name, scen=None):
+        basef, headf, att, _, _, _ = scen if scen is not None else self.SCEN[name]
+        basef = dict(basef, **{"solve.c": "static int kc_widget_count;\n", "notes.md": "notes, base\n"})
+        if headf is None:
+            headf = {"notes.md": "notes, head\n"}
+        with tempfile.TemporaryDirectory() as d:
+            def g(*a):
+                r = self._sh(["git", "-c", "user.name=fixture", "-c", "user.email=fixture@invalid",
+                              "-c", "commit.gpgsign=false", "-c", "core.excludesFile=/dev/null",
+                              "-c", "core.hooksPath=/dev/null"] + list(a), d)
+                self.assertEqual(r.returncode, 0, "fixture git %s: %s" % (a[0], r.stdout))
+                return r.stdout
+            g("init", "-q")
+            base = None
+            for i, files in enumerate((basef, headf)):
+                for rel, text in files.items():
+                    with open(os.path.join(d, rel), "w") as fh:
+                        fh.write(self._page(text == 1) if rel == "tr.md" else text)
+                g("add", "--", *sorted(files))
+                g("commit", "-q", "-m", "head" if i else "base")
+                if not i:
+                    base = g("rev-parse", "HEAD").strip()
+            self.assertEqual(g("ls-files").split(), sorted(set(basef) | set(headf)), "fixture files not all tracked")
+            tpins = ""
+            if att:   # key `-`: chash of the one value line, the corrected citation's lines
+                tpins = "reg.tsv\ttr.md\t-\t%s\tfixture attested" % hashlib.sha256(b"Alpha = 0.130472.").hexdigest()[:12]
+            env = dict(os.environ, CITGATE_ROOT=d, CITGATE_ALL_PINS="", CITGATE_TARGET_PINS=tpins,
+                       CITGATE_CONTENT_PINS="", CITGATE_ANCHOR_TARGETS="", CITGATE_LINECITE_BUDGET="",
+                       LANG="C.UTF-8")
+            for k in ("CITGATE_BASE", "CITGATE_PINROWS", "CITGATE_SH_TIGHT", "CITGATE_PROBE_SHIFT"):
+                env.pop(k, None)
+            return self._sh(["bash", self.GATE, "--all-files", "--all-targets", "--base", base], gate_root,
+                            env).stdout
+
+    def _judge(self, name, out, scen=None):
+        _, _, _, verdict, must, new = scen if scen is not None else self.SCEN[name]
+        P = []
+        lines = out.split("\n")
+        if "CITATION_LINE_GATE=%s" % verdict not in lines:
+            P.append("%s: want CITATION_LINE_GATE=%s" % (name, verdict))
+        for m in must:
+            if lines.count(m) != 1:
+                P.append("%s: line not printed once: %r" % (name, m))
+        got = [l for l in lines if l.startswith("  [NEW]")]
+        if got != new:
+            P.append("%s: [NEW] lines %r, want %r" % (name, got, new))
+        return P
+
+    def _all_runs(self, gate_root, scens):
+        P = []
+        for name in sorted(scens):
+            out = self._scen_run(gate_root, name, scens[name])
+            P += ["%s\n----\n%s" % (p, out) for p in self._judge(name, out, scens[name])]
+        return P
+
+    def test_scenario_runs(self):
+        self.assertEqual(self._all_runs(self.ROOT, self.SCEN), [])
+
+    def _fill(self, s):
+        return s.replace("%CX%", self.CX).replace("%DATE%", self.DATE)
+
+    def _norm(self, s):
+        return s.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>").replace(self.ROW, "<ROW>")
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CX>", "<DATE>", "<ROW>")):
+            return ""
+        return hashlib.sha256(self._norm(s).encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in (self.DEV, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        n = tree[self.DEV].count(self.DEV_SENTENCES)
+        if n != 1:
+            P.append("DEVELOPMENT.md holds the two sentences %d time(s)" % n)
+        n = tree[self.DEV].count(self.S2 + " " + self.DEV_SENTENCES + " ")
+        if n != 1:
+            P.append("DEVELOPMENT.md: the two sentences do not follow the S2 sentence once (%d)" % n)
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0):
+        i = tree[rel].find(old, start)
+        self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = tree[rel].find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: section %d not found" % k)
+        return rel, i
+
+    def test_texts(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def test_text_mutants_and_controls(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        M = []
+        M.append(("D01", lambda t: self._rep(t, self.DEV, "six or more characters long and not",
+                                             "five or more characters long and not")))
+        M.append(("D02", lambda t: self._rep(t, self.DEV, "requires one of the citation's anchors within two lines",
+                                             "requires one of the citation's anchors within three lines")))
+        M.append(("D03", lambda t: self._rep(t, self.DEV, "on every run, edited or not, so", "on every run, so")))
+        M.append(("D04", lambda t: self._rep(t, self.DEV, "attested by content (key `-`).",
+                                             "attested by content (key `+`).")))
+        M.append(("D05", lambda t: self._rep(t, self.DEV, "with no anchor fails as `REPIN` until",
+                                             "with no anchor fails as `STALE` until")))
+        M.append(("D06", lambda t: self._rep(t, self.DEV, "(in a `.tsv`, the citing cell) ", "")))
+        M.append(("D07", lambda t: t.__setitem__(self.DEV, t[self.DEV] + self.DEV_SENTENCES)))
+        M.append(("D08", lambda t: self._rep(t, self.DEV, self.S2 + " " + self.DEV_SENTENCES,
+                                             self.S2 + " See below. " + self.DEV_SENTENCES)))
+        M.append(("D09", lambda t: self._rep(t, self.DEV, "writes it in backticks", "writes it in quotes")))
+        M.append(("D10", lambda t: self._rep(t, self.DEV,
+                                             " and not made only of digits, commas, spaces, colons and dashes", "")))
+        M.append(("D11", lambda t: self._rep(t, self.DEV, "requires one of the citation's anchors", "requires it")))
+        M.append(("D12", lambda t: self._rep(t, self.DEV, "under `--all-targets`, ", "")))
+        M.append(("D13", lambda t: self._rep(t, self.DEV, ", and the target holds it", "")))
+        M.append(("D14", lambda t: self._rep(t, self.DEV,
+                                             ", so the number is held only when no other anchor of the citation lands",
+                                             "")))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "six or more\n  characters long. On every",
+                      "five or more\n  characters long. On every", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            t[self.LEDGER] = t[self.LEDGER] + "\n" + self._fill(self.SECTIONS[0][1]) + " (copy)\n"
+        M.append(("L02", l02))
+
+        def l03(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "The rule was withdrawn before it landed", "The rule landed", i)
+        M.append(("L03", l03))
+
+        def l04(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "(key `-`)", "(key `+`)", i)
+        M.append(("L04", l04))
+
+        def l05(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, " a\nnumber made only of digits, commas, spaces, colons and dashes (`130472`) is not an "
+                              "anchor;", "", i)
+        M.append(("L05", l05))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "No gate code changed.", "The gate changed.", i)
+        M.append(("H01", h01))
+
+        def h02(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "(10 runs)", "(9 runs)", i)
+        M.append(("H02", h02))
+
+        def t01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "**%s.**" % self.DATE, "**<DATE>.**", i)
+        M.append(("T01", t01))
+        for name, fn in M:
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+        t = dict(base)                                                              # C01: later entries
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)                                                              # C02: a later page line
+        t[self.DEV] = t[self.DEV] + "A later line.\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+
+# end class TestCitationGateBacktickAnchorQ1391 (Q-1391, CX below)
+
+
 class TestCX37LRGateSweep2(unittest.TestCase):
     """CX-37L-R: the ten findings of Fable's second correctness sweep of the gate helpers (F1-F10). Each fix has a
     plant that the parent tree's code misses and this tree's code catches, beside a control that both read alike:

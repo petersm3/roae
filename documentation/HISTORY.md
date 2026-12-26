@@ -15746,3 +15746,19 @@ with the project's private records and is not in this repository. Backlog row Q-
   Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. OpenAI Codex (gpt-6.3-astra) read the first build (five
   findings on this leg), the second (nineteen findings on the two changes) and the third (twenty-two findings on
   the two changes), each ruled on by Claude Fable 5.2; Codex has not read the fixes of the third round.
+
+## 2026-12-26 — the citation line gate's two remedies for a line citation that was already wrong are stated and tested
+
+- **Limit and remedies (CX-37Q-F).** Leg A2 of `scripts/citation_line_gate.sh` passes an edited line citation that
+  follows the target's line map from a number that was already wrong, and fails the corrected number as `REPIN` when
+  the citing line has no anchor. Claude Fable 5.2 found the case in `documentation/RETRACTED_FIGURES.tsv` row 139,
+  which CX-37L-G corrected. DEVELOPMENT.md stated the limit. It now also says when a number written in backticks is a
+  leg-B anchor (six or more characters, not made only of digits, commas, spaces, colons and dashes, held by the
+  target), that leg B then requires one of the citation's anchors within two lines on every `--all-targets` run, and
+  that a corrected number with no anchor lands with a pin attested by content. No gate code changed.
+- **Tests.** `TestCitationGateBacktickAnchorQ1391` is new. It runs the gate on small temporary repositories (10 runs)
+  and pins that behaviour; the runs pass on the parent tree too, so their expectations were checked by mutants. It
+  pins the two sentences and the ledger texts, which fail on the parent tree.
+- A new gate rule for this case was proposed first. OpenAI Codex reviewed it in two rounds (Q1391-R1, Q1391-R2) and
+  Claude Fable 5.2 ruled on both; the rule was withdrawn before it landed. No figure, count, verdict or theorem
+  changed. Built in a Claude Opus 5.5 lane (claude-opus-5-5).

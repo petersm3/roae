@@ -52318,3 +52318,54 @@ reported twenty-two findings on the two changes; Claude Fable 5.2 ruled on each,
 above are written after those rulings. The third ruling changed no line of the leg: it added test cases and made
 one sentence of this entry more exact. Codex has not read the fixes of the third round. Developed with AI
 assistance (Claude, Anthropic).
+
+## CX-37Q-F — the citation line gate passed a line citation that followed the line map from a number that was already wrong, and refused the corrected number: both are limits the development guide states, and it now states their two remedies (documentation/DEVELOPMENT.md; tests.py)
+
+**2026-12-26.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`), in its read of a citation fix that re-pointed a row of
+`documentation/RETRACTED_FIGURES.tsv` (backlog Q-1391). That row cited line 398 of TR-7 for the adjacency fraction
+0.130472. The fraction was not on line 398: it was on line 414, as it was at the commit that wrote 398 into the row.
+The fix inserted one line above in TR-7. The gate then accepted 399, which still does not hold the fraction, and
+refused 415, which does.
+
+**What was found.** Two halves, both in leg A2 of `scripts/citation_line_gate.sh`, which judges a citation on a line
+the push range edited:
+- A citation that was already wrong at the base passes when its new number follows the target's line map. Leg A2
+  takes the old number as the fact. `documentation/DEVELOPMENT.md` already stated this limit: leg A2 cannot see such
+  a citation; only an anchor can.
+- The corrected number does not follow the map. When leg B finds no anchor on the citing line, it fails as `REPIN`.
+
+**The two remedies, both already in the gate.**
+- An anchor for the number: write it in backticks in the citing line (in a `.tsv`, the citing cell), six or more
+  characters long. On every `--all-targets` run, whether the line was edited or not, leg B then requires one of
+  the citation's anchors within two lines of the cited lines. When the number is the only anchor, a wrong line
+  fails as stale, and the corrected number is accepted as anchored.
+- A corrected number with no anchor lands with a pin attested by content (key `-`).
+
+Limits of the backtick route: the target must hold the number somewhere; the number must be in the citing cell; a
+number made only of digits, commas, spaces, colons and dashes (`130472`) is not an anchor; the number is matched
+as a substring (`0.1304` lands on a line that holds `0.130472`); and when the citing line names another anchor,
+the citation lands if either is within two lines, so the number alone is not held.
+
+**What changed.** No gate code. `documentation/DEVELOPMENT.md` gains two sentences on the remedies, directly after its
+sentence on the limit. Row 139 is not edited here; the citation fix that found it corrected it (CX-37L-G), and it
+cites line 415.
+
+**Review.** A new gate rule for this case was proposed first: it would have held an edited citation to the line that
+holds a value its cell names. OpenAI Codex (`gpt-6.3-astra`) reviewed it in two rounds (Q1391-R1 and Q1391-R2), and
+Claude Fable 5.2 ruled on both. The rule was withdrawn before it landed, and it was never in the public tree. This
+entry and its test replace it.
+
+**Tests.** `TestCitationGateBacktickAnchorQ1391` is new. It builds small repositories in a temporary folder and runs
+the gate with `--all-files --all-targets --base` and empty pin tables (one run adds an attested pin). Runs: a
+backticked number on an unedited line, in a `.tsv` and in a `.md` file, passes on the line that holds it and two lines
+either side, and fails as stale three or more lines away; a plain number that follows the map from a wrong line passes
+(the stated limit); the corrected plain number fails as `REPIN`, and passes with an attested pin; a backticked number
+that follows the map from a wrong line fails as stale, and the corrected one is anchored; a backticked number in
+another cell, a five-character number, a number the target does not hold and a digits-only number are not anchors, and
+`0.1304` lands on `0.130472`; a backticked number beside another anchor passes on the other anchor's line, six lines
+from the number, and fails as stale where neither is near. The gate is not changed, so these runs pass on the parent
+tree too; mutants of their expectations each make the class fail. It pins the two new DEVELOPMENT.md sentences, this
+entry and its HISTORY.md section, with neighbour mutants and controls; those pins fail on the parent tree.
+
+No figure, count, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic). Found by Claude Fable
+5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5).
