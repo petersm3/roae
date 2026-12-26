@@ -353,7 +353,7 @@ each of the 28 upside-down pairs and leaves the other 4 alone. So if you look on
 the pairs come in, and forget their directions, the 48 shuffles act as a group of 24. At that
 level the key fact is that the group acts **freely** (**proven**): no shuffle other than the
 identity leaves a valid pair order unchanged. Valid pair orders therefore come in families of
-exactly 24, and each has 23 twins that no hexagram relabeling can distinguish. ⚠ *(reworded 2026-12-23, CX-37Q-C: this said "23 twins that the rules cannot tell apart"; the proved statement is that no hexagram relabeling distinguishes them (CX-35T-M). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+exactly 24, and each has 23 twins that no hexagram relabeling can distinguish.
 
 This guide counts oriented orderings, direction bits included. There the upside-down shuffle does
 change the ordering, so the families have 48 members and the count must be divisible by 48. That

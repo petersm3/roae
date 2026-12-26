@@ -130,7 +130,7 @@ possible if depth is in the tuple. The retired wording is registered in
 The lowest credible "exhaust everything" budget is
 **≥4.9 × 10¹⁸ nodes (≈4,900,000 T)** — beyond practical compute by a wide
 margin. The derivation is two published factors: the one depth-3 cell probed
-needs **≥31 × 10¹² nodes** by extrapolation (the comparability of its 2,480 unstarted tasks is assumed; the strictly measured floor for that cell is > 10¹¹ nodes), ⚠ *(reworded 2026-12-23, CX-37Q-C: this said that the cell's tree size "has been measured"; the ≥31 × 10¹² is an extrapolation (CX-35X-H). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)* and a uniform per-cell
+needs **≥31 × 10¹² nodes** by extrapolation (the comparability of its 2,480 unstarted tasks is assumed; the strictly measured floor for that cell is > 10¹¹ nodes), and a uniform per-cell
 budget must be at least as large as the *largest* cell, so
 **158,364 × 31 × 10¹² = 4.909 × 10¹⁸**. Against that, the deepest canonical to
 date (560 T) is `4.909 × 10¹⁸ / 560 × 10¹² =` **at least ~8,767× short** of exhaustion. That is a floor from one cell's measured lower bound; the size estimate in [SEARCH_SPACE_SIZE.md](SEARCH_SPACE_SIZE.md) puts the whole search tree near 2×10⁴⁰ nodes, about 4×10²⁵ times the 560 T budget.
@@ -745,7 +745,7 @@ before the `teardown_vm` call.
 
 Many seemingly significant operational choices are **correctness-neutral**.
 For partition and merge choices that is the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3"; [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md)).
-For machine, region and disk choices it is the measured sha-reproduction record (PARTITION_INVARIANCE.md §5a), not the theorem: ⚠ *(reworded 2026-12-23, CX-37Q-C: this put every choice in the table under the partition-invariance theorem; the theorem is about the abstract merge model, and machine, region and disk choices rest on the measured record (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+For machine, region and disk choices it is the measured sha-reproduction record (PARTITION_INVARIANCE.md §5a), not the theorem:
 
 | Choice | Correctness impact |
 |---|---|

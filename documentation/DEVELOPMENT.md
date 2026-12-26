@@ -2097,7 +2097,7 @@ new-run compute budgets on the remaining un-exhausted branches. This
 rests on the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3") — see
 [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md): in the model,
 merging shards from independent single-branch runs gives the same output as a full-parallel run
-(under exhaustive enumeration). For the shipped pipeline the evidence is the sha-reproduction record of its §5a. ⚠ *(reworded 2026-12-23, CX-37Q-C: this said that the theorem "formally justified" the strategy, with "the proof" for the running merge; the proof is of the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+(under exhaustive enumeration). For the shipped pipeline the evidence is the sha-reproduction record of its §5a.
 
 Operational procedure:
 

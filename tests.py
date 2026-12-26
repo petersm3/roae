@@ -93575,7 +93575,7 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
 # end class TestTRSweepF1ToF3StaleSentences
 
 
-# Neighbour mutants for TestCorrSweepCX30ToCX36, listed before the class (state A of two).
+# Neighbour mutants for TestCorrSweepCX30ToCX36, listed before the class (state B of two).
 # Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
 #   R01-R21  each fix's new text put back to its old text, one at a time (findings 2-12, 14a-d, 15-17, 18a-b, 19)
 #   V01  SOLVE_SUMMARY.md line 143's ≈1.33×10³⁸ written ≈1.33×10³⁷; V02 TR-7's 10,525,271,997 written
@@ -93586,15 +93586,16 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
 #   S01  a blank line inserted at the top of SOLVE_SUMMARY.md (every place below moves)
 #   O01  TR-7's old four lines (the "stark demonstration" text) appended at the end of TR-7, outside every place
 #   O02  CAPSTONE_GUIDE.md's old twins clause appended at the end of that page
-#   N01  one word of the dated note on MCKENNA.md line 111 changed; N02 the note on viz_kc_grammar.md
-#        line 41 removed
+#   N01  the id of the first entry written at the end of SOLVE.md (no page may name it)
+#   N02  one word of a note as recorded in the second entry changed
 #   L01  one figure of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
 #        first HISTORY.md section changed
+#   L03  one word of the second entry changed; H02 one word of the second HISTORY.md section changed
 # Controls (none reported): C01 a word appended to SOLVE_SUMMARY.md line 20 (outside every pinned window);
 # C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
 # documentation/MCKENNA.md.
 class TestCorrSweepCX30ToCX36(unittest.TestCase):
-    """Fable CORRECTIONS.md sweep CX-30* to CX-36*, findings 2-12 and 14-19 (CXA below; state A of two): exact pins for that change, and
+    """Fable CORRECTIONS.md sweep CX-30* to CX-36*, findings 2-12 and 14-19 (CXA below; state B of two): exact pins for that change, and
     nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
     two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants,
     and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
@@ -93602,8 +93603,8 @@ class TestCorrSweepCX30ToCX36(unittest.TestCase):
     (1) PLACES: for each line an old text touched, the sha256 of that line with the one line above and the one line
         below it, at those line numbers;
     (2) COUNTS: each new text occurs exactly once in its page (in state A, with the twelve notes taken out);
-    (3) ABSENT: each old text occurs zero times in its page once the twelve notes of this state are taken out
-        (the notes quote some old texts); each note occurs once, on its line;
+    (3) ABSENT: each old text occurs zero times in its page, and the first entry's id occurs in none of the pages;
+        each removed note stands in the second entry, with its whitespace runs read as one space;
     (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
         from it up to the next "\n## " (or the end of the file) has the pinned sha256.
     In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
@@ -93728,45 +93729,49 @@ class TestCorrSweepCX30ToCX36(unittest.TestCase):
         (SS, 143, '7d337a7d9d30cbfd2d0ef1801361a65efe1926059327d36e238bf1d84120f1a4'),
         (SS, 262, 'e71dcd0c0dd6df5429519677798ee6277cb28d6cd079536aba0b224175530cb8'),
         (SS, 263, '9ecadefb60714cdad276b005f71c3e60332653694e32241becdcff720a74a9ac'),
-        (CM, 132, '74868790b70f21dd7e3ce1530bb33a3a65e0af5eb8a53a73de551113eaf4e73a'),
-        (CM, 133, '6eff9ffaa93350a44757f5d563b0f9070e2627d5817445bba43657243ad7fe27'),
+        (CM, 132, '169ae7d7b584753f23352d809711d72bedbe4e6016cdb46e0c52bdfd44b8b804'),
+        (CM, 133, '3cd9aa043b33d706c2fd20315c7cdf8ef30e64136959fe965d2ce5c5de8dbb02'),
         (CM, 746, '9312a1a06fd9d9bc8b0d909c56c1d0b6bb7980f9379fe15f7a93f92b840652e3'),
-        (CM, 747, '971d8f0c7a390f33f1873ac3f45973e26d305710ef7a2c2738d935989c35fec3'),
-        (CM, 748, '013f2cdc1f62798a5429e7e9278f1fa9441f67114cf69c355ec3a7e3272af1ef'),
+        (CM, 747, 'c955109be0c09bf5a326d229a0519005112283f7d7cda699ef16d18ecd2078c5'),
+        (CM, 748, 'b735883f8f963a329e668dba6cc28fba4e12750ed421f3f731ec5ceffa7c2b40'),
         (DV, 2096, 'a7a8bf460d3939f3f06ee2210f9de1b616e2e8b523a0bc52cbd357992427aad4'),
         (DV, 2097, 'bf744c7a5f6d0e911f7d6fdcce5a5f9315c315593811be944220ee3ad992d70c'),
         (DV, 2098, '68cb4d24c4375bef11472cddd8063f340ea1916c80e5e021e2d1d13147ace150'),
-        (DV, 2099, '21e67aee40db8c56409464d97431a4b954a0d4f5296555d9aaca9a3e4a34a4bc'),
-        (DV, 2100, '80de981a6f04410adbccd445ad9309a9964564181b10b4174026e2e0d3ae8cee'),
-        (CI, 2132, 'ef377854c0a8127d0279a859802d32529c7433d7225d70692b756bdea658f2ab'),
+        (DV, 2099, 'b760095257101d7eaeb7a75fce18689e2add4712f4b1b094d7bdccf2e1aa673c'),
+        (DV, 2100, '31ec383da54e10e23239a48e15882e835bf8fb32bb07d01ffd6bec3150f43884'),
+        (CI, 2132, '9b63d375197d89d047d7d41a83f349bafb213db031217e6a4fe58d8af3704b72'),
         (T7, 22, 'd5314e64781e7ae13106276aa07e8af2a818117be12add11c44a570c77604d91'),
         (T7, 23, '68553889cd0353750b12a7b4219594af64083a5171000a255e4af1a5bd08c847'),
-        (T7, 24, '1855267b7dc97066f9f6991f291e99697683d72dd9f87aabfffeeb69c6bebefd'),
-        (T7, 25, '3a4000d1f07a880ad7f0753e8cf180034b154975699422befffd21d0ee43823e'),
-        (CG, 356, '9f6f4f01c54eae797574e9a1c3afa4f9a1d19104b45e006d1457f766645a364b'),
+        (T7, 24, '0b2c076cc604461e3174fe606f110b4de64e0bc9e07549479669222872a70889'),
+        (T7, 25, 'db02b3ac4549b94e6c49b930063ed14d9465c34a45f27809e6fe46995609960c'),
+        (CG, 356, '147d3bc22aa5450cddc36450787797083b4187e495b959319499af8a27a0ee28'),
         (SP, 3815, '902a2265ca47be257e7cc8441aa5bcc737680fd33b7d728501cae2060c9e035f'),
         (SP, 3816, 'e3e5c6446ac21709e1a3e4542e97ae9514e3bd6c95dfe2d094b26d02de85f5a4'),
         (SP, 9143, 'f5d38f042665de90be6eae2e2575df2aa9772cd4ea3758697c0c7fb337c6b275'),
-        (MK, 111, '4368712e1088e695a313e3d913deb96e2cc71b5820bb0ef34b945d7df77fec0a'),
-        (BE, 770, '6197074853dbba040db02701dec6e546c8707eadd51a2aa08c10960f96764170'),
+        (MK, 111, 'f2912734066c3efd0ae42960dcae2d61a75512ef85592ba7818592e59bd6e509'),
+        (BE, 770, '36f45850d55a97649341de66b283ea61ce21aa5f580b118618ab8056795efd5f'),
         (SF, 274, 'ceef54124e223b5a846ba82ce1c3a69f7769675297b6bc3700d7b4f9fb7a3e01'),
         (SC, 3521, '32d112f7bd1e073ee66369a66fe21d898b1dab677b2dd834b83f08d76a168f16'),
-        (SC, 3522, 'efeaff648a222ff449db4ea5f2aae8f3382aa51f30f57894e989bc33be78c75d'),
+        (SC, 3522, '1ca2e916903e6a634060684cdc9e19ad2b6d8caa5d7a8971e93328cf059329e7'),
         (SCC, 43366, '86c423109625c0a346e4995c3143367afb69ea23cff59da8b4186c971f27f8d4'),
         (SCC, 53746, '4d3f55aa9e116574471e31f892f747054ee145c4cb771297c82b754b75763fd5'),
         (RM, 111, 'd6d399f7ff2bf25f9b94e162533f45e37307972a71de8c36bbc7d1e824cad20c'),
         (RM, 236, 'f94b3794cecbefdd22d912b7e4bbd749dcb27784c6b83915e05c5fb43434b2a8'),
-        (VZ, 40, 'e2ebd2b7b7b356c575710a9f148601744cd81102bec9b4de4bf07db56640c65f'),
+        (VZ, 40, 'ed0ad59b5554475a5124d27ff43f3678ab80c130fc9435c171532316cfaf361d'),
         (VZ, 116, '3b39e4a9495eda73bc11681127236e92a70eb106da30c2edc55e026f70d13070'),
-        (SV, 574, 'fdc982ce8b17184a17cfc98dc681b4209565ea39ef97578908b127cd63d6e181'),
+        (SV, 574, 'e4a31548138b79be9c8243552b1d2e61b7c6e6ccedbb8c1b1ea2b6a03559df12'),
     )
     SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
         (LEDGER, '## %CXA% — twenty-one places on thirteen pages and in two source files',
          '03cd57862d019a057fe0e33b3bb2e9b463809bf1980c7b0b1433ce97b3ecd641'),
         (HIST, '## %DATE% — twenty-one places that still said what earlier corrections withdrew',
          '4c59f4afd701dca592bed7420ef9ea2272266406c8071b71d0b8356a283eb1ab'),
+        (LEDGER, '## %CXB% — the twelve page notes of %CXA% are taken off the pages',
+         'ce0b022b1e8945dcbf085c964d6c07a8a1117ee4ede3b49a95a648c2c86ea77b'),
+        (HIST, '## %DATE% — the page notes of %CXA% are taken off the pages',
+         'c86b72fb27e43b0d46f9ec14d6e5f557be0558830091a43186ffe1e44fd9ba3e'),
     )
-    STATE = 'A'
+    STATE = 'B'
 
     def _fill(self, s):
         return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)

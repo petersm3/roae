@@ -53216,3 +53216,58 @@ whole; its digest of that line is updated to the line as it now stands, with a c
 
 Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave the
 replacement wording. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## CX-37Q-D — the twelve page notes of CX-37Q-C are taken off the pages and kept here (documentation/CAMPAIGN_METHODOLOGY.md; documentation/DEVELOPMENT.md; documentation/CITATIONS.md; reports/TR7_CIRCULAR_READING.md; reports/CAPSTONE_GUIDE.md; documentation/MCKENNA.md; documentation/BRANCHES_EXPLAINED.md; documentation/SOLUTIONS_FORMAT.md; documentation/SOLVE_C_CLI.md; documentation/SOLVE.md; viz/viz_kc_grammar.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **What changed.** CX-37Q-C changed twenty-one places and put a note on twelve lines of eleven pages: a
+dated note on each documentation place, the undated pointer on CITATIONS.md, and one note on viz_kc_grammar.md line 41
+for both of that page's lines. This entry removes those twelve notes from the pages and records each one below, word
+for word. The record of that change is kept in this ledger and not on the pages. The changed sentences themselves are
+not touched: after this entry each page reads as CX-37Q-C left it, without the notes. The old wording of every place,
+the new wording, the earlier entry each place extends and the reasons are in CX-37Q-C above. Line numbers are those of
+the parent tree; no line is added or removed, and each note was the only text taken from its line, together with the
+one space before it.
+
+**The notes, as they stood.**
+- **CAMPAIGN_METHODOLOGY.md line 133.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this said that the cell's tree size "has
+  been measured"; the ≥31 × 10¹² is an extrapolation (CX-35X-H). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the
+  old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 748.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this put every choice in the table under
+  the partition-invariance theorem; the theorem is about the abstract merge model, and machine, region and disk
+  choices rest on the measured record (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **DEVELOPMENT.md line 2100.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this said that the theorem "formally justified" the
+  strategy, with "the proof" for the running merge; the proof is of the abstract merge model (CX-35T-K).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **CITATIONS.md line 2132.** (scoped; [CORRECTIONS](CORRECTIONS.md) CX-37Q-C)
+- **TR7_CIRCULAR_READING.md line 25.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this called the gap between the full space
+  and the enumerated slice "a stark demonstration"; the two are different populations and are not compared (CX-35T-G).
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **CAPSTONE_GUIDE.md line 356.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this said "23 twins that the rules cannot tell
+  apart"; the proved statement is that no hexagram relabeling distinguishes them (CX-35T-M).
+  [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **MCKENNA.md line 111.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this called the 8×8 grid "a complete Latin square"; it
+  is a Cartesian product of trigrams (CX-35X-G). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **BRANCHES_EXPLAINED.md line 770.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this stated the theorem of the program; it is
+  about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **SOLUTIONS_FORMAT.md line 277.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this stated the theorem of the program; it is
+  about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **SOLVE_C_CLI.md line 3523.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this stated the theorem of the program; it is about
+  the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **SOLVE.md line 574.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this called the slice counts "the hundreds of millions of
+  alternative orderings satisfying C1–C5"; they are record counts from budgeted slices (CX-30).
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+- **viz_kc_grammar.md line 41.** ⚠ *(reworded 2026-12-23, CX-37Q-C: this line's sentence and line 116 said "within
+  0.0097"; the maximum is 0.00972 (CX-35T-D). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the
+  old wording.)*
+
+**The marker inventory.** The reviewed keys of CITATIONS.md line 2132 and MCKENNA.md line 111 in
+`scripts/correction_marker_inventory.sh` are re-keyed again on the lines without the notes, with a comment that says
+why; the marker texts are unchanged and each verdict stands. `documentation/CORRECTION_MARKER_INVENTORY.tsv` is the
+output of the script's measured run on this tree.
+
+**Tests.** `TestCorrSweepCX30ToCX36` retakes its pins on the lines without the notes, requires that CX-37Q-C be named
+nowhere in the thirteen pages and two source files that it changed, pins this entry and its HISTORY.md section, and
+checks that each note stands here word for word. Its pins fail on the parent tree.
+
+No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
+from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).

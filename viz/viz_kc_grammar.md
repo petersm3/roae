@@ -38,7 +38,7 @@ last columns differ visibly from the near-constant interior. The full reading gu
   and d = 6 is zero at layer 0 only
   ([TR-12 §2](../reports/TR12_QUERY_PROGRAM.md#2-visualization-program-v1v5), V5 caption; §12.1).
   What V5 adds over V2 is the per-layer marginal of w: on layers 1–30 the joint is within ≈0.0097 (0.00972) of
-  the product of its two marginals, so the cross-tab is reconstructible from them there. ⚠ *(reworded 2026-12-23, CX-37Q-C: this line's sentence and line 116 said "within 0.0097"; the maximum is 0.00972 (CX-35T-D). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
+  the product of its two marginals, so the cross-tab is reconstructible from them there.
 - **Does not establish.** Independence of d and w. The masses are exact and depart from the product of
   their marginals, so a small dependence is measured; its size is not tested against a null. The rows do not identify individual pairs, nor even separate the seven pair-orbits, since w
   takes only three values across them. A column is not conditioned on King Wen's earlier choices. See

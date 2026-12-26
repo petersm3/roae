@@ -15956,3 +15956,13 @@ with the project's private records and is not in this repository. Backlog row Q-
   line is added or removed in any file, so no line citation moves. No canonical sha, count, verdict or theorem
   changed. Findings and the new text by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
   (claude-opus-5-5).
+
+## 2026-12-23 — the page notes of CX-37Q-C are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37Q-D).** The twelve notes that CX-37Q-C put on eleven pages are removed;
+  CORRECTIONS.md CX-37Q-D records each one word for word. The changed sentences are not touched, and no line is added
+  or removed.
+- **Tests.** `TestCorrSweepCX30ToCX36` retakes its pins on the lines without the notes, requires that CX-37Q-C be
+  named nowhere in the thirteen pages and two source files that it changed, and pins the new ledger entry and this
+  section. It fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
