@@ -230,7 +230,7 @@ q7ranks_parse_leg(){
       echo "  [ERROR] scripts/q7ranks_parse_gate.sh is absent or not executable -- the n>=31-only"
       echo "          parse class is UNMEASURED. That is not the same as passing."
       return 2; }
-  local out orc n; out=$(bash ./scripts/q7ranks_parse_gate.sh 2>&1); orc=$?; n=$(grep -c '^Q7RANKS_PARSE=' <<<"$out")
+  local out orc n; if declare -F tr12_pf_take >/dev/null && tr12_pf_take bash ./scripts/q7ranks_parse_gate.sh; then out=$TR12_PF_OUT; orc=$TR12_PF_RC; else out=$(bash ./scripts/q7ranks_parse_gate.sh 2>&1); orc=$?; fi; n=$(grep -c '^Q7RANKS_PARSE=' <<<"$out")
   printf '%s\n' "$out" | sed 's/^/  /'
   if [ "$n" = 1 ] && [ "$orc" -eq 0 ] && grep -qx 'Q7RANKS_PARSE=PASS' <<<"$out"; then return 0; fi   # Q-952: rc 0 + ONE token
   if [ "$n" != 1 ] || [ "$orc" -eq 124 ] || [ "$orc" -ge 128 ] || grep -qxE 'Q7RANKS_PARSE=(ERROR|PASS)' <<<"$out"; then
@@ -248,9 +248,9 @@ q2_witness_leg(){
   [ -x ./scripts/q2_witness_gate.sh ] || {
       echo "  [ERROR] scripts/q2_witness_gate.sh is absent or not executable -- the FIRST^C15 /"
       echo "          LAST^C15 witness requirement is UNMEASURED. That is not the same as passing."
-      return 2; }
+      return 2; }; local _pfrc=""; if declare -F tr12_pf_take >/dev/null && tr12_pf_take bash ./scripts/q2_witness_gate.sh; then local out=$TR12_PF_OUT; _pfrc=$TR12_PF_RC; else   # SPEEDGEN: a prefetched run (lib_tr12_prefetch.sh), else the run below
   local out; out=$(bash ./scripts/q2_witness_gate.sh 2>&1)
-  local orc=$? n; n=$(grep -c '^Q2_WITNESS=' <<<"$out"); printf '%s\n' "$out" | sed 's/^/  /'   # orc: the gate's rc
+  fi; local orc=$? n; [ -z "$_pfrc" ] || orc=$_pfrc; n=$(grep -c '^Q2_WITNESS=' <<<"$out"); printf '%s\n' "$out" | sed 's/^/  /'   # orc: the gate's rc
   if [ "$n" = 1 ] && [ "$orc" -eq 0 ] && grep -qx 'Q2_WITNESS=PASS' <<<"$out"; then return 0; fi   # Q-952: rc 0 + ONE token
   if [ "$n" != 1 ] || [ "$orc" -eq 124 ] || [ "$orc" -ge 128 ] || grep -qxE 'Q2_WITNESS=(ERROR|PASS)' <<<"$out"; then
     echo "  [ERROR] Q2_WITNESS could not be measured -- NOT the same as PASS"; return 2; fi
@@ -652,7 +652,7 @@ if ! ( eval "${BUILD/-o solve/-o $WORK/solve}" ) >"$WORK/build.log" 2>&1; then
   echo "TR12_REPRO_GATE=FAIL"; exit 1
 fi
 echo "  [ok] published build line builds"
-require_child(){ local tok=$1 want=$2 out orc n; shift 2; out=$("$@" 2>&1); orc=$?; printf '%s\n' "$out"; n=$(grep -c "^$tok=" <<<"$out"); [ "$orc" -eq 0 ] && [ "$n" = 1 ] && grep -qx "$tok=$want" <<<"$out" && return 0; echo "  [verdict] $tok: rc $orc, $n $tok= line(s) -- not a clean $tok=$want"; return 1; }   # FV2-G3b (CX-36G-A; Codex F05-017#15; FV2 D1302): each prerequisite leg below was accepted on its exit status alone, so an emptied child (`: > scripts/a5_orbit_membership_gate.sh`), or one printing its FAIL token at rc 0, passed. Now rc 0 AND exactly one TOKEN= line AND it is TOKEN=<want>, verdict_ok()'s rule; the child's output is replayed so "(see message above)" still points at it
+tr12_pf_take(){ return 1; }; tr12_pf_take_battery(){ return 1; }; [ ! -f scripts/lib_tr12_prefetch.sh ] || { . scripts/lib_tr12_prefetch.sh && tr12_pf_launch_all; }; require_child(){ local tok=$1 want=$2 out orc n; shift 2; if tr12_pf_take "$@"; then out=$TR12_PF_OUT; orc=$TR12_PF_RC; else out=$("$@" 2>&1); orc=$?; fi; printf '%s\n' "$out"; n=$(grep -c "^$tok=" <<<"$out"); [ "$orc" -eq 0 ] && [ "$n" = 1 ] && grep -qx "$tok=$want" <<<"$out" && return 0; echo "  [verdict] $tok: rc $orc, $n $tok= line(s) -- not a clean $tok=$want"; return 1; }   # FV2-G3b (CX-36G-A; Codex F05-017#15; FV2 D1302): each prerequisite leg below was accepted on its exit status alone, so an emptied child (`: > scripts/a5_orbit_membership_gate.sh`), or one printing its FAIL token at rc 0, passed. Now rc 0 AND exactly one TOKEN= line AND it is TOKEN=<want>, verdict_ok()'s rule; the child's output is replayed so "(see message above)" still points at it. SPEEDGEN (2026-12-24): the legs below are started at once by scripts/lib_tr12_prefetch.sh (TR12_JOBS at a time; TR12_JOBS=1 runs each in place as before), and require_child/verdict_ok/the battery/the two post-battery legs take the result of exactly their own command line, else run it here; read in this order, so the output and the first failing leg are the same
 # D5-01 leg (2026-09-05). THIS GATE ONLY EVER RUNS --n9, so it can never exercise the full-31 path
 # on its own -- and the full-31 path is precisely where a2_q1c was guaranteed to FAIL after burning
 # 3-5 h. Wiring the skip guard's own red/green gate in here is the only way an n=9 pre-push check
@@ -797,7 +797,7 @@ done
 
 # Sibling sweep (2026-09-05, MQ1A adjudication): the two other full-31-only verdict gates already in
 # the tree were wired into NOTHING -- each could be run by hand and was run by nobody. Same class,
-verdict_ok(){ local out orc; out=$(bash "$2" 2>&1); orc=$?; [ "$orc" -eq 0 ] && [ "$(grep -c "^$1=" <<<"$out")" = 1 ] && grep -qx "$1=OK" <<<"$out" && return 0; echo "  [verdict] $1: rc $orc, $(grep -c "^$1=" <<<"$out") $1= line(s) -- not a clean OK"; return 1; }   # same remedy; 1.1 s and 0.3 s. Q-983 (batch 42; Codex gpt-6-astra, Q964-D08#4): rc 0 + ONE KEY= line + KEY=OK (Q-952); `bash … | grep -cx 'X=OK' >/dev/null` accepted an OK beside a FAIL or before a crash
+verdict_ok(){ local out orc; if tr12_pf_take bash "$2"; then out=$TR12_PF_OUT; orc=$TR12_PF_RC; else out=$(bash "$2" 2>&1); orc=$?; fi; [ "$orc" -eq 0 ] && [ "$(grep -c "^$1=" <<<"$out")" = 1 ] && grep -qx "$1=OK" <<<"$out" && return 0; echo "  [verdict] $1: rc $orc, $(grep -c "^$1=" <<<"$out") $1= line(s) -- not a clean OK"; return 1; }   # same remedy; 1.1 s and 0.3 s. Q-983 (batch 42; Codex gpt-6-astra, Q964-D08#4): rc 0 + ONE KEY= line + KEY=OK (Q-952); `bash … | grep -cx 'X=OK' >/dev/null` accepted an OK beside a FAIL or before a crash
 if ! verdict_ok A2_SLOT_VERDICT ./scripts/a2_slot_verdict_gate.sh; then
   echo "  [FAIL] the A2 slot / verdict-exit gate (MQ1 §2a/§2d) did not report OK"
   echo "TR12_REPRO_GATE=FAIL"; exit 1
@@ -806,9 +806,9 @@ if ! verdict_ok XA_EXACT_VERDICT ./scripts/xa_exact_verdict_gate.sh; then
   echo "  [FAIL] the XA exact-verdict gate (MQ1 §4) did not report OK"
   echo "TR12_REPRO_GATE=FAIL"; exit 1
 fi
-
+if tr12_pf_take_battery; then _reprorc=$TR12_PF_RC; else   # SPEEDGEN: the battery may already have run (lib_tr12_prefetch.sh); if not, it runs here
 ./scripts/tr12_repro.sh --n9 --solve "$WORK/solve" --out "$WORK/out" >"$WORK/repro.log" 2>&1; _reprorc=$?
-# Non-zero is expected on FAIL. Q-952: but TR12_REPRO=PASS is believed only beside rc 0 and as the ONE
+fi  # Non-zero is expected on FAIL. Q-952: but TR12_REPRO=PASS is believed only beside rc 0 and as the ONE
 # TR12_REPRO= line of VERDICTS.txt; a battery that wrote PASS and was then killed, or wrote two
 # verdicts, is ERROR -- never PASS, and never the plain FAIL below (which would say "does not reproduce").
 _repron=$(grep -c '^TR12_REPRO=' "$WORK/out/VERDICTS.txt" 2>/dev/null); _repron=${_repron:-0}

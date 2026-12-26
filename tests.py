@@ -113378,6 +113378,335 @@ class TestQ1237LedgerLineRule(unittest.TestCase):
 # end class TestQ1237LedgerLineRule (Q-1237)
 
 
+class TestSpeedgenOrderedParallelRuns(unittest.TestCase):
+    """SPEEDGEN (CX-37Q-A): the two per-commit generators run their independent parts at the same time and print
+    the results in the old order. scripts/doc_gates.sh `all` with DOC_GATES_JOBS >= 2 runs its gates that many
+    at a time; correction_marker_inventory.sh runs each copy's doc gates and citation gate side by side;
+    tr12_repro_gate.sh starts its child legs at once (scripts/lib_tr12_prefetch.sh); the Q-326 query-surface
+    gate builds its six mutants at once. Each test runs the parallel form and the one-at-a-time form of the
+    SAME code on a fixture whose parts finish in a different order than they are listed, and requires the
+    same bytes, the same status and the same first failure. (The equivalence run on the real gates, 20 trees,
+    is in the SPEEDGEN build record; these fixtures pin the mechanism.)
+    Neighbour mutants this class kills (each checked by hand when the class was written):
+      N1 the doc-gate replay prints slots in finishing order; N2 the replay drops a slot's non-zero status
+      (RC stays 0); N3 a gate's `exit` is not carried to the run; N4 stderr goes to stdout when the two are
+      apart; N5 tr12_pf_take accepts a result for a different command line; N6 the prefetch ignores the
+      recorded status (rc 0 for a failing leg); N7 the Q-326 replay does not stop at the first failing
+      mutant; N8 the mutants share one scratch directory; N9 the inventory log puts the citation gate first;
+      N10 the inventory does not set DOC_GATES_JOBS for its doc-gate runs.
+    Added at review (each run against the class; all eight passed the seven tests the class began with):
+      N11 a doc gate that was killed, so recorded no status, ends the run with status 0; N12 the battery's
+      stored status is dropped; N13 a Q-326 mutant job that was killed counts as a killed mutant; N14 the
+      inventory does not wait for its doc gates; N15, N16, N17 the stored status is dropped in
+      q7ranks_parse_leg, verdict_ok, q2_witness_leg; N18 the Q-326 replay drops a mutant's stderr when
+      stdout and stderr are apart."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _d(self):
+        d = tempfile.mkdtemp(prefix="speedgen_")
+        self.addCleanup(shutil.rmtree, d, True)
+        return d
+
+    def _wr(self, path, text, mode=0o644):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(path, mode)
+
+    def _between(self, text, start, end):
+        i = text.find(start)
+        self.assertGreaterEqual(i, 0, "precondition: anchor %r not found" % start)
+        j = text.find(end, i)
+        self.assertGreaterEqual(j, 0, "precondition: end anchor %r not found" % end)
+        return text[i:j + len(end)]
+
+    def _run(self, prog, env=None, cwd=None, merged=True):
+        e = dict(os.environ)
+        e.update(env or {})
+        p = os.path.join(self._d(), "prog.sh")
+        self._wr(p, prog)
+        if merged:
+            r = subprocess.run(["bash", p], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=e, cwd=cwd,
+                               timeout=300)
+            return r.returncode, r.stdout, b""
+        r = subprocess.run(["bash", p], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, cwd=cwd, timeout=300)
+        return r.returncode, r.stdout, r.stderr
+
+    # ---- doc_gates.sh `all` with DOC_GATES_JOBS ------------------------------------------------------------
+    def _dg_prog(self, gates, seq, tmp):
+        blk = self._between(self._r("scripts/doc_gates.sh"), "_dg_par_dir=\"\"; _dg_par_n=0;",
+                            "\n_dg_par_end() {")
+        tail = self._between(self._r("scripts/doc_gates.sh"), "\n_dg_par_end() {", "\n}\n")
+        return ("set -uo pipefail\nexport TMPDIR=%s\nMODE=all; RC=0\n_dg_tmp_cleanup(){ :; }\n%s\n%s%s"
+                "if [ \"$MODE\" = all ]; then _dg_par_begin; fi\ncase \"$MODE\" in\n  all) %s ;;\nesac\n"
+                "[ -z \"$_dg_par_dir\" ] || { _dg_par_end || RC=1; }\necho \"RC=$RC\"\n"
+                % (shlex.quote(tmp), gates, blk[:-len("\n_dg_par_end() {")], tail, seq))
+
+    DG_GATES = ("gate_a(){ sleep 0.4; echo 'A out'; echo 'A err' >&2; echo 'A out 2'; return 0; }\n"
+                "gate_b(){ echo 'B out'; gate_b_inner; echo 'B err' >&2; return 1; }\n"
+                "gate_b_inner(){ echo 'B inner'; }\n"
+                "gate_c(){ sleep 0.2; printf 'C, no newline'; }\n"
+                "gate_d(){ echo \"D tmp=${TMPDIR:+set}\"; }\n")
+    DG_SEQ = "gate_a || RC=1; echo; gate_b || RC=1\n       echo; gate_c || RC=1\n       echo; gate_d || RC=1"
+
+    def test_doc_gates_parallel_all_prints_the_serial_bytes(self):
+        tmp = self._d()
+        prog = self._dg_prog(self.DG_GATES, self.DG_SEQ, tmp)
+        for merged in (True, False):
+            with self.subTest(merged=merged):
+                s = self._run(prog, {"DOC_GATES_JOBS": "0"}, merged=merged)
+                self.assertIn(b"B inner", s[1], "precondition: the nested gate_ call ran")
+                self.assertIn(b"RC=1", s[1], "precondition: gate_b's status 1 reached RC")
+                for j in ("2", "4"):
+                    p = self._run(prog, {"DOC_GATES_JOBS": j}, merged=merged)
+                    self.assertEqual(p, s, "DOC_GATES_JOBS=%s differs from the one-at-a-time run:\n%r\n%r" % (j, p, s))
+
+    def test_doc_gates_parallel_all_carries_a_gate_exit(self):
+        gates = self.DG_GATES + "gate_x(){ sleep 0.1; echo 'X before exit'; exit 7; }\n"
+        seq = self.DG_SEQ.replace("echo; gate_c", "echo; gate_x || RC=1\n       echo; gate_c")
+        prog = self._dg_prog(gates, seq, self._d())
+        s = self._run(prog, {"DOC_GATES_JOBS": "1"})
+        self.assertEqual(s[0], 7, "precondition: one at a time, gate_x's exit ends the run with 7")
+        self.assertNotIn(b"C, no newline", s[1], "precondition: nothing after gate_x is printed")
+        p = self._run(prog, {"DOC_GATES_JOBS": "3"})
+        self.assertEqual(p, s)
+
+    def test_doc_gates_jobs_not_a_number_runs_one_at_a_time(self):
+        prog = self._dg_prog(self.DG_GATES, self.DG_SEQ, self._d())
+        s = self._run(prog, {"DOC_GATES_JOBS": ""}, merged=False)
+        p = self._run(prog, {"DOC_GATES_JOBS": "two"}, merged=False)
+        self.assertEqual(p[:2], s[:2])
+        self.assertIn(b"DOC_GATES_JOBS='two' is not a whole number", p[2])
+
+    # ---- tr12_repro_gate.sh: the prefetched legs ---------------------------------------------------------------
+    TRG = (("d5_01_q1c_skip", "D5_01_Q1C_SKIP_GATE=PASS", 0.3), ("n3_measured_nulls", "N3_MEASURED_NULLS_GATE=PASS", 0.0),
+           ("q3_reader_exactness", "Q3_READER_EXACT_GATE=PASS", 0.2), ("q422_ratio_columns", "Q422_RATIO_COLUMNS_GATE=PASS", 0.0),
+           ("q314_mod48", "Q314_MOD48=PASS", 0.1), ("q326_kc_query_surface", "Q326_QUERY_SURFACE=PASS", 0.4),
+           ("kc_writer_devfull", "KC_WRITER_DEVFULL_GATE=PASS", 0.0), ("a5_orbit_membership", "A5_ORBIT_MEMBERSHIP=OK", 0.2),
+           ("q433_xa_cert", "Q433_XA_CERT=PASS", 0.0), ("tr8_merge_pool_integrity", "TR8_MERGE_POOL_INTEGRITY=PASS", 0.1),
+           ("q326_kc_unrank_m0", "Q326_UNRANK_M0=PASS", 0.3), ("d5_02_q8_chi2_gallery", "D5_02_Q8_CHI2_GALLERY_GATE=PASS", 0.0),
+           ("d5_03_ls_w0_exact", "D5_03_LS_W0_EXACT_GATE=PASS", 0.1), ("d5_04_q7_witnesses", "D5_04_Q7_WITNESSES_GATE=PASS", 0.0),
+           ("d5_08_q6_q10a_shell", "D5_08_Q6_Q10A_SHELL_GATE=PASS", 0.2))
+
+    def _trg(self, plant, jobs):
+        region = self._between(self._r("scripts/tr12_repro_gate.sh"), "[ok] published build line builds", "verdict_ok(){")
+        region = region[region.index("\n") + 1:-len("verdict_ok(){")]
+        self.assertIn("scripts/lib_tr12_prefetch.sh", region, "precondition: the region loads the prefetch library")
+        d = self._d()
+        self._wr(os.path.join(d, "scripts", "lib_tr12_prefetch.sh"), self._r("scripts/lib_tr12_prefetch.sh"))
+        log = os.path.join(d, "calls.log")
+        for stem, tok, delay in self.TRG:
+            body = plant.get(stem, "echo '  [ok] stub %s'\necho '  [warn] to stderr' >&2\necho %s\n" % (stem, tok))
+            self._wr(os.path.join(d, "scripts", "%s_gate.sh" % stem),
+                     "sleep %s\necho %s >> %s\n%s" % (delay, stem, shlex.quote(log), body))
+        work = os.path.join(d, "work")
+        os.makedirs(work)
+        prog = "set -uo pipefail\nWORK=%s\ntrap 'rm -rf \"$WORK/prefetch\"' EXIT\n%s\necho REGION-DONE\n" % (
+            shlex.quote(work), region)
+        rc, out, _ = self._run(prog, {"TR12_JOBS": jobs}, cwd=d)
+        with open(log, encoding="utf-8") as fh:
+            calls = sorted(fh.read().split())
+        return rc, out, calls
+
+    def test_tr12_prefetched_legs_print_the_in_place_bytes(self):
+        for name, plant in (("all-pass", {}), ("q433-fails", {"q433_xa_cert": "echo Q433_XA_CERT=FAIL\n"}),
+                            ("first-leg-empty", {"d5_01_q1c_skip": ""}),
+                            ("rc-1-with-pass", {"d5_08_q6_q10a_shell": "echo D5_08_Q6_Q10A_SHELL_GATE=PASS\nexit 1\n"})):
+            with self.subTest(plant=name):
+                s = self._trg(plant, "1")
+                p = self._trg(plant, "6")
+                self.assertEqual(p[:2], s[:2], "%s: TR12_JOBS=6 differs from TR12_JOBS=1" % name)
+                if name == "all-pass":
+                    self.assertIn(b"REGION-DONE", s[1], "precondition: all-PASS stubs pass the region")
+                    self.assertEqual(s[2], sorted(x[0] for x in self.TRG), "precondition: every stub ran once")
+                else:
+                    self.assertNotIn(b"REGION-DONE", s[1], "precondition: %s fails the region" % name)
+                    self.assertIn(b"TR12_REPRO_GATE=FAIL", p[1])
+                self.assertEqual(p[2], sorted(x[0] for x in self.TRG), "every leg ran exactly once in the parallel form")
+
+    def test_tr12_take_matches_the_whole_command_line(self):
+        d = self._d()
+        lib = os.path.join(d, "scripts", "lib_tr12_prefetch.sh")
+        self._wr(lib, self._r("scripts/lib_tr12_prefetch.sh"))
+        self._wr(os.path.join(d, "scripts", "q326_kc_query_surface_gate.sh"), "echo \"solve=$Q326_QS_SOLVE\"; exit 3\n")
+        prog = ("set -uo pipefail\nWORK=%s\nmkdir -p \"$WORK\"\n. scripts/lib_tr12_prefetch.sh\ntr12_pf_launch_all\n"
+                "tr12_pf_take env Q326_QS_SOLVE=\"$WORK/solve\" bash ./scripts/q326_kc_query_surface_gate.sh; "
+                "echo \"same=$? rc=$TR12_PF_RC out=$TR12_PF_OUT\"\n"
+                "tr12_pf_take env Q326_QS_SOLVE=\"$WORK/other\" bash ./scripts/q326_kc_query_surface_gate.sh; echo \"other=$?\"\n"
+                "tr12_pf_take bash ./scripts/q326_kc_query_surface_gate.sh; echo \"noenv=$?\"\n") % shlex.quote(os.path.join(d, "w"))
+        rc, out, _ = self._run(prog, {"TR12_JOBS": "4"}, cwd=d)
+        w = os.path.join(d, "w").encode()
+        self.assertIn(b"same=0 rc=3 out=solve=" + w + b"/solve\n", out)
+        self.assertIn(b"other=1\n", out, "a result was taken for a different command line")
+        self.assertIn(b"noenv=1\n", out, "a result was taken for a different command line")
+
+    def _trg_tail(self, plant, jobs):
+        """The gate from its two verdict_ok legs to the battery's status, then the two post-battery legs."""
+        src = self._r("scripts/tr12_repro_gate.sh")
+        head = self._between(src, "tr12_pf_take(){ return 1; }; tr12_pf_take_battery(){ return 1; };", "tr12_pf_launch_all; };")
+        mid = self._between(src, "\nverdict_ok(){", "\n_repron=$(grep -c")
+        mid = mid[1:-len("\n_repron=$(grep -c")]
+        self.assertIn("tr12_pf_take_battery", mid, "precondition: the region holds the battery's take")
+        legs = self._between(src, "\nq7ranks_parse_leg(){", "\n}\n") + self._between(src, "\nq2_witness_leg(){", "\n}\n")
+        d = self._d()
+        self._wr(os.path.join(d, "scripts", "lib_tr12_prefetch.sh"), self._r("scripts/lib_tr12_prefetch.sh"))
+        log = os.path.join(d, "calls.log")
+        stubs = {"a2_slot_verdict_gate": "sleep 0.1\necho A2_SLOT_VERDICT=OK\n",
+                 "xa_exact_verdict_gate": "echo XA_EXACT_VERDICT=OK\n",
+                 "q7ranks_parse_gate": "sleep 0.1\necho '[ok] q7'\necho Q7RANKS_PARSE=PASS\n",
+                 "q2_witness_gate": "echo '[warn] q2 to stderr' >&2\necho Q2_WITNESS=PASS\n",
+                 "tr12_repro": "sleep 0.2\nmkdir -p \"$5\"\necho 'battery line'\necho TR12_REPRO=PASS > \"$5/VERDICTS.txt\"\n"}
+        stubs.update(plant)
+        for stem, body in stubs.items():
+            self._wr(os.path.join(d, "scripts", stem + ".sh"),
+                     "#!/usr/bin/env bash\necho %s >> %s\n%s" % (stem, shlex.quote(log), body), 0o755)
+        work = os.path.join(d, "work")
+        os.makedirs(work)
+        prog = ("set -uo pipefail\nWORK=%s\ntrap 'rm -rf \"$WORK/prefetch\"' EXIT\n%s\n%s\n%s\n"
+                "echo \"REPRORC=$_reprorc\"; cat \"$WORK/repro.log\"; cat \"$WORK/out/VERDICTS.txt\"\n"
+                "q7ranks_parse_leg; echo \"q7=$?\"\nq2_witness_leg; echo \"q2=$?\"\n") % (shlex.quote(work), legs, head, mid)
+        rc, out, _ = self._run(prog, {"TR12_JOBS": jobs}, cwd=d)
+        with open(log, encoding="utf-8") as fh:
+            calls = sorted(fh.read().split())
+        return rc, out, calls
+
+    def test_tr12_every_result_site_carries_the_recorded_status(self):
+        # require_child is covered above. These are the other four places where a stored status stands in for
+        # `$?`: verdict_ok, the battery, and the two post-battery legs. Each stub prints its clean token and
+        # exits non-zero, so a site that drops the stored status passes it (Q-952: rc 0 AND one token).
+        for name, plant, want in (
+                ("all-pass", {}, b"REPRORC=0\nbattery line\nTR12_REPRO=PASS\n  [ok] q7\n  Q7RANKS_PARSE=PASS\nq7=0\n"
+                                 b"  [warn] q2 to stderr\n  Q2_WITNESS=PASS\nq2=0\n"),
+                ("battery-rc-3-with-pass", {"tr12_repro": "mkdir -p \"$5\"\necho TR12_REPRO=PASS > \"$5/VERDICTS.txt\"\nexit 3\n"},
+                 b"REPRORC=3\n"),
+                ("xa-rc-1-with-ok", {"xa_exact_verdict_gate": "echo XA_EXACT_VERDICT=OK\nexit 1\n"},
+                 b"  [verdict] XA_EXACT_VERDICT: rc 1, 1 XA_EXACT_VERDICT= line(s) -- not a clean OK\n"),
+                ("q7-rc-1-with-pass", {"q7ranks_parse_gate": "echo Q7RANKS_PARSE=PASS\nexit 1\n"}, b"\nq7=2\n"),
+                ("q2-rc-1-with-pass", {"q2_witness_gate": "echo Q2_WITNESS=PASS\nexit 1\n"}, b"\nq2=2\n")):
+            with self.subTest(plant=name):
+                s = self._trg_tail(plant, "1")
+                self.assertIn(want, s[1], "precondition: one at a time, %s gives %r" % (name, want))
+                p = self._trg_tail(plant, "4")
+                self.assertEqual(p[:2], s[:2], "%s: TR12_JOBS=4 differs from TR12_JOBS=1" % name)
+                if name == "all-pass":
+                    self.assertEqual((s[0], s[2]), (0, sorted(["a2_slot_verdict_gate", "xa_exact_verdict_gate",
+                                     "q7ranks_parse_gate", "q2_witness_gate", "tr12_repro"])),
+                                     "precondition: every stub ran once, one at a time")
+                    self.assertEqual(p[2], s[2], "a leg or the battery ran twice, or not at all, in the parallel form")
+
+    def test_doc_gates_parallel_killed_gate_ends_the_run_non_zero(self):
+        # A gate subshell that is KILLED recorded no status. The run must end at its place, non-zero, with no
+        # RC line: 137 when the gate's own subshell died, 2 when the subshell around it died too.
+        for name, kill, want in (
+                ("gate-subshell", 'kill -KILL "$BASHPID"', 137),
+                ("both-subshells", '_k=$BASHPID; kill -KILL "$(ps -o ppid= -p "$_k" | tr -d " ")" "$_k"', 2)):
+            with self.subTest(killed=name):
+                gates = self.DG_GATES + ("gate_k(){ echo 'K before'; [ -n \"$_dg_par_slot\" ] || return 0; %s; "
+                                         "sleep 5; echo 'K after'; }\n" % kill)
+                seq = self.DG_SEQ.replace("echo; gate_c", "echo; gate_k || RC=1\n       echo; gate_c")
+                prog = self._dg_prog(gates, seq, self._d())
+                s = self._run(prog, {"DOC_GATES_JOBS": "0"})
+                self.assertIn(b"K before\n\nC, no newline", s[1], "precondition: one at a time, gate_k returns and gate_c follows")
+                p = self._run(prog, {"DOC_GATES_JOBS": "3"})
+                self.assertEqual(p[0], want, p)
+                self.assertIn(b"B err\n\nK before\n", p[1], "the output up to the killed gate is printed in order")
+                for gone in (b"K after", b"C, no newline", b"RC="):
+                    self.assertNotIn(gone, p[1], "the run went on past a gate that recorded no status")
+
+    # ---- the Q-326 query-surface gate's six mutants --------------------------------------------------------------
+    def _q326(self, plan, jobs, merged=True):
+        blk = self._between(self._r("scripts/q326_kc_query_surface_gate.sh"), "q326_mutants_parallel(){", "\ndone\nfi\n")
+        d = self._d()
+        for sub in ("f", "g"):
+            os.makedirs(os.path.join(d, sub))
+        self._wr(os.path.join(d, "bad.txt"), "1,2\n")
+        delays = {"M1": 0.3, "M2": 0.0, "M3": 0.2, "M4": 0.0, "M5": 0.1, "M6": 0.0}
+        case = " ".join("%s) sleep %s;;" % (k, v) for k, v in delays.items())
+        fake = ('mutate(){ local m=${1%%_*} v; echo "$1" > "$WORK/m.c"; case $m in ' + case + ' esac\n'
+                '  [ "$(cat "$WORK/m.c")" = "$1" ] || echo "  [ERROR] $1: scratch shared"\n'
+                '  [ -d "$WORK/f" ] && [ -d "$WORK/g" ] && [ -f "$WORK/bad.txt" ] || echo "  [ERROR] $1: inputs missing"\n'
+                '  eval "v=\\${PLAN_$m:-0}"\n'
+                '  case $v in 0) echo "  [gate] mutant $1 killed"; return 0;; 1) echo "  [FAIL] mutant $1 SURVIVED"; return 1;;'
+                ' 9) kill -KILL "$BASHPID";; *) echo "  [ERROR] mutant $1 did not compile" >&2; return 2;; esac; }\n')
+        prog = ("set -uo pipefail\nWORK=%s\nfail(){ echo \"  [ERROR] $*\"; echo \"Q326_QUERY_SURFACE=ERROR\"; exit 2; }\n"
+                "%s\n%s\necho \"K=$K\"\n") % (shlex.quote(d), fake, blk)
+        env = {"Q326_QS_JOBS": jobs}
+        env.update({"PLAN_" + k: str(v) for k, v in plan.items()})
+        return self._run(prog, env, merged=merged)
+
+    def test_q326_parallel_mutants_print_the_loop_bytes(self):
+        for name, plan in (("all-killed", {}), ("M3-survives", {"M3": 1}), ("M2-errs-before-M5", {"M2": 2, "M5": 1}),
+                           ("M6-errs", {"M6": 2})):
+            with self.subTest(plan=name):
+                s = self._q326(plan, "1")
+                p = self._q326(plan, "6")
+                self.assertEqual(p, s, "%s: Q326_QS_JOBS=6 differs from the loop" % name)
+                self.assertNotIn(b"scratch shared", p[1])
+                self.assertNotIn(b"inputs missing", p[1])
+                if name == "all-killed":
+                    self.assertEqual((s[0], s[1].count(b"killed")), (0, 6), "precondition: six mutants killed")
+                    self.assertTrue(s[1].endswith(b"K=6\n"))
+                else:
+                    self.assertNotEqual(s[0], 0, "precondition: %s ends the gate" % name)
+                if name == "M6-errs":
+                    sa = self._q326(plan, "1", merged=False)
+                    self.assertIn(b"did not compile", sa[2], "precondition: the erring mutant writes to stderr")
+                    self.assertEqual(self._q326(plan, "6", merged=False), sa,
+                                     "Q326_QS_JOBS=6 differs from the loop with stdout and stderr apart")
+
+    def test_q326_parallel_killed_mutant_job_is_an_error(self):
+        # A mutant job that is KILLED records no status. That is ERROR, never one more mutant counted as killed.
+        p = self._q326({"M4": 9}, "6")
+        self.assertEqual(p[0], 2, p)
+        self.assertEqual(p[1].count(b"killed"), 3, "the three mutants before the killed job are printed")
+        self.assertTrue(p[1].endswith(b"Q326_QUERY_SURFACE=ERROR\n"), p[1])
+        self.assertNotIn(b"\nK=", p[1], "the gate went on past a mutant job that recorded no status")
+
+    # ---- correction_marker_inventory.sh: the two gate runs of each copy side by side -------------------------------
+    def test_inventory_assembles_each_log_in_the_old_order(self):
+        d = self._d()
+        r = os.path.join(d, "repo")
+        self._wr(os.path.join(r, "scripts", "correction_marker_inventory.sh"),
+                 self._r("scripts/correction_marker_inventory.sh"))
+        self._wr(os.path.join(r, "scripts", "doc_gates.sh"),
+                 "echo '== GATE 1: fixture =='\necho \"  [ok] jobs=${DOC_GATES_JOBS-unset}\"\n"
+                 "echo '  [warn] to stderr' >&2\nsleep ${SPEEDGEN_FX_DG:-0.1}\necho 'DOC GATES: PASS'\nexit 0\n")
+        self._wr(os.path.join(r, "scripts", "citation_line_gate.sh"),
+                 "sleep ${SPEEDGEN_FX_CITE:-0.6}\necho '  [ok] cite'\necho 'CITATION_LINE_GATE=PASS'\nexit 0\n")
+        self._wr(os.path.join(r, "A.md"), "# A\n\nA line. \u26a0 **[WITHDRAWN 2026-01-01 \u2014 fixture]**\n")
+        git = ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@invalid", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", "init", "-q"], cwd=r, check=True)
+        subprocess.run(git + ["add", "-A"], cwd=r, check=True)
+        subprocess.run(git + ["commit", "-q", "--no-verify", "-m", "fixture"], cwd=r, check=True)
+        half = int(subprocess.run(["nproc"], capture_output=True, text=True, check=True).stdout) // 2
+        for preset, want, slow in ((None, str(half) if half >= 2 else "unset", "cite"), ("0", "0", "cite"),
+                                   ("0", "0", "doc")):
+            with self.subTest(preset=preset, slow=slow):
+                keep = os.path.join(d, "keep_%s_%s" % (preset, slow))
+                os.makedirs(keep)
+                env = {k: v for k, v in os.environ.items() if k != "DOC_GATES_JOBS"}
+                env.update({"CMI_KEEP_LOGS": keep, "ROAE_HEAVY_LOCK_HELD": "fixture", "TMPDIR": d})
+                if slow == "doc":   # the real order: the doc gates end long after the citation gate
+                    env.update({"SPEEDGEN_FX_DG": "0.9", "SPEEDGEN_FX_CITE": "0"})
+                if preset is not None:
+                    env["DOC_GATES_JOBS"] = preset
+                p = subprocess.run(["bash", "scripts/correction_marker_inventory.sh", "--stdout"], cwd=r, env=env,
+                                   capture_output=True, timeout=300)
+                self.assertIn(b"CORRECTION_MARKER_INVENTORY=ERROR positive-control", p.stderr,
+                              "precondition: the fixture gates attribute nothing, so the run ends at the positive control")
+                want_log = ("== GATE 1: fixture ==\n  [ok] jobs=%s\n  [warn] to stderr\nDOC GATES: PASS\n"
+                            "== CITATION LINE GATE ==\n  [ok] cite\nCITATION_LINE_GATE=PASS\n" % want)
+                for c in ("base", "abl"):
+                    with open(os.path.join(keep, c + ".log"), encoding="utf-8") as fh:
+                        self.assertEqual(fh.read(), want_log, "%s.log" % c)
+
+# end class TestSpeedgenOrderedParallelRuns (CX-37Q-A)
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

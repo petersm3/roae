@@ -52971,3 +52971,80 @@ and the README.md sentence once, on the ledger's row. It fails on the parent tre
 
 Developed with AI assistance (Claude, Anthropic). Rule, placement and test ruled by Claude Fable 5.2
 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this entry.
+
+## CX-37Q-A — the two per-commit generators run their independent parts at the same time; their output is unchanged (scripts/correction_marker_inventory.sh; scripts/doc_gates.sh; scripts/tr12_repro_gate.sh; scripts/lib_tr12_prefetch.sh; scripts/q326_kc_query_surface_gate.sh; tests.py)
+
+**2026-12-26.** **What changed.** Two scripts are run again at every commit that changes their inputs:
+`scripts/correction_marker_inventory.sh` (it writes `documentation/CORRECTION_MARKER_INVENTORY.tsv`) and
+`scripts/tr12_repro_gate.sh --stamp` (it writes `scripts/tr12_expected/_GATE_STAMP.txt`). Both ran their parts one
+after another, and nearly all of each part used one core. On a machine with more cores, most cores were idle. This
+entry makes both run their independent parts at the same time and print the results in the old order. No check is
+removed or weakened, no verdict rule changes, and the files they write are byte-identical to what the old scripts
+write from the same tree. No published sentence is corrected.
+
+**Where the time went.** Measured once each on the tree of public commit 3314569f, on one otherwise idle Linux
+machine with 8 vCPUs and 16 GB of RAM, wall clock from start to exit:
+
+- The marker inventory took 558 s. It copies the tree twice, removes the markers in one copy, and runs
+  `scripts/doc_gates.sh` and the citation gate in each copy. The two copies already ran side by side, so two cores
+  were busy. One `doc_gates.sh` run alone took 529 s; its longest gates were GATE 10b (on CORRECTIONS.md
+  and on HISTORY.md), GATE 3, GATE 92, GATE 2c and GATE 6.
+- `tr12_repro_gate.sh --stamp` took 391 s. After building the engine it runs 17 child gates, the n=9 battery
+  and two more child gates, one after another. The longest were the Q-326 query-surface gate (it builds six mutant
+  engines one after another), the battery, and three other child gates.
+
+**What each script does now.**
+
+- `scripts/doc_gates.sh`: with `DOC_GATES_JOBS=N` (a whole number, 2 or more), `all` starts each of its gates in a
+  background subshell, N at a time, each writing to a file of its own. The `all` list itself is not changed. When all
+  have finished, the output is printed in the list's order, and RC is 1 when any gate returned non-zero, as before.
+  Unset, 0 or 1, the run is the old one. The pre-push hook already refuses any `DOC_GATES_*` variable in its
+  environment, so a push always runs the gates one at a time.
+- `scripts/correction_marker_inventory.sh`: in each copy the doc gates and the citation gate run side by side, and the
+  log is put together in the old order. Unless `DOC_GATES_JOBS` is already set, its doc-gate runs use half the online
+  CPUs (two copies share the machine).
+- `scripts/tr12_repro_gate.sh` with the new `scripts/lib_tr12_prefetch.sh`: right after the build, the child gates and
+  the battery start in the background, up to `TR12_JOBS` at a time (default: the number of online CPUs; 1 turns it
+  off). The gate then reads the results in its old order. At each step it takes the result of exactly the command
+  line it would have run, or runs that command itself if there is none. So it prints the same lines and stops at the
+  same first failing leg. Before it exits it waits for every job it started. The new library is a member of the
+  gate's fingerprint (derived, like the other scripts it reaches), so the stamp is re-taken in this commit.
+- `scripts/q326_kc_query_surface_gate.sh`: its six mutants are built and tested at the same time, up to
+  `Q326_QS_JOBS` at a time, each in a scratch directory of its own. Their results are printed in the old order, and
+  the gate stops at the same first surviving or failing mutant.
+
+**What is not the same, stated.** Each doc gate now runs in a subshell, so a shell variable set by one gate is not
+seen by a later one; no gate of `all` relied on that (the comparison below shows the same output). Each parallel
+doc gate gets its own temporary directory. After an early failure, legs later in the list have also run: they only
+cost time. Interrupting a parallel run stops its gate subshells, but a program a gate had started can run on until it
+ends. The TR-12 gate also waits for its legs when it is ended by TERM: it exits only after the legs it started have
+ended.
+
+**How it was checked.** On each of 20 trees (public main 56cd278d and the 19 commits after it, to 3314569f), with
+these script changes applied:
+
+- the old marker inventory (with `DOC_GATES_JOBS=0`) and the new one gave byte-identical TSVs, verdict lines and both
+  gate logs;
+- the old `tr12_repro_gate.sh --stamp` and the new one gave the same verdict, exit status, stamp file and skip pin,
+  and the same output apart from the one line that names the temporary directory (it differs between two runs of the
+  old gate too).
+
+**Times after.** Measured as above, on the same tree with these changes: the marker inventory took 257 s, one
+`doc_gates.sh all` run with `DOC_GATES_JOBS=8` took 178 s, and `tr12_repro_gate.sh --stamp` took
+143 s. On a machine with fewer cores the gain is smaller; on 2 cores the inventory runs its doc gates one at
+a time, as before.
+
+**Tests.** `TestSpeedgenOrderedParallelRuns` runs the parallel form and the one-at-a-time form of the same code on
+fixtures whose parts finish in a different order than they are listed. It requires the same bytes, the same exit
+status and the same first failure, for: the doc-gate replay (stdout and stderr together and apart, a nested gate
+call, a gate's `exit`); the TR-12 prefetch (all legs passing, three kinds of failing leg, and a result taken only for
+the same command line); the Q-326 mutants (all killed, one surviving, one failing before a surviving one, and one
+failing with stdout and stderr apart); and the order of the inventory's log, whichever of its two gate runs ends
+last. It also requires that the stored exit status is used at each of the five places where the TR-12 gate reads one
+(a leg, or the battery, that prints its passing line and exits non-zero does not pass), and that a killed job is
+never a pass: a doc gate that was killed ends the run non-zero at its place, and a Q-326 mutant job that was killed
+is an ERROR. It fails on the parent tree.
+
+No count, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
+Codex has not reviewed this change. Read before landing in a Claude Fable 5.2 lane (`claude-fable-5-2`), which added
+three of the ten tests. Developed with AI assistance (Claude, Anthropic).

@@ -6237,6 +6237,76 @@ preflight_support_newlines || RC=1
 . scripts/doc_gates.d/md_normalise.sh || { echo "doc_gates.sh: cannot load scripts/doc_gates.d/md_normalise.sh -- NOTHING was checked." >&2; exit 2; }  # DG-MODULE
 . scripts/doc_gates.d/word_match.sh || { echo "doc_gates.sh: cannot load scripts/doc_gates.d/word_match.sh -- NOTHING was checked." >&2; exit 2; }  # DG-MODULE
 . scripts/doc_gates.d/src_parse.sh || { echo "doc_gates.sh: cannot load scripts/doc_gates.d/src_parse.sh -- NOTHING was checked." >&2; exit 2; }  # DG-MODULE
+# SPEEDGEN (2026-12-24): `all` with DOC_GATES_JOBS=N (a whole number, 2 or more) runs its gates N at a time.
+# One after another, the gates keep one core busy and leave the others idle (the measured times and how
+# they were measured are in documentation/CORRECTIONS.md, CX-37Q-A). Unset, empty, 0 or 1 = the run below is
+# unchanged: one gate after another, in this shell. With N >= 2 the `all` sequence below still runs
+# as written, in its order, but each top-level gate_* call starts that gate in a background subshell
+# writing to a file of its own (stdout and stderr together when this run's stdout and stderr are the
+# same file or pipe, as under `2>&1`; apart otherwise) and returns at once; the `echo` lines between
+# gates go to a skeleton file. When every gate has finished, the skeleton is replayed in order with
+# each gate's file in its place, so the printed bytes are those of the one-at-a-time run, and RC is 1
+# when any gate returned non-zero, as `gate_x || RC=1` gives. A gate that calls `exit` ends the run at
+# its place in the replay with its status, as it would have ended the one-at-a-time run.
+# What is NOT the same: (1) each gate runs in a subshell, so a shell variable one gate sets is not
+# seen by a later gate (no gate of `all` relies on that: the full output of both modes was compared
+# byte for byte on 20 trees, base and marker-ablated copies; CX-37Q-A); (2) each gate gets its own
+# TMPDIR under this run's temp root; (3) on INT/TERM/HUP the running gate subshells are sent TERM,
+# but a program a gate had started can run on until it ends (its output goes to a file under the
+# temp root, which is removed). The pre-push hook refuses DOC_GATES_* in its environment, so a push
+# always runs the one-at-a-time form.
+_dg_par_dir=""; _dg_par_n=0; _dg_par_j=0; _dg_par_merge=0; _dg_par_slot=""; _dg_par_pids=(); _dg_par_traps=""
+_dg_par_begin() {
+  local j="${DOC_GATES_JOBS:-}" f d a b
+  case "$j" in ''|0|1) return 0 ;; *[!0-9]*) echo "doc_gates.sh: DOC_GATES_JOBS='$j' is not a whole number, so the gates run one at a time" >&2; return 0 ;; esac
+  d=$(mktemp -d "${TMPDIR:-/tmp}/docgates_par.XXXXXX") || { echo "doc_gates.sh: DOC_GATES_JOBS: no temp directory, so the gates run one at a time" >&2; return 0; }
+  { a=$(stat -L -c %d:%i /dev/fd/8 2>/dev/null); } 8>&1; { b=$(stat -L -c %d:%i /dev/fd/8 2>/dev/null); } 8>&2   # fd 8: inside $( ) fd 1 is the capture pipe
+  [ -n "$a" ] && [ "$a" = "$b" ] && _dg_par_merge=1
+  for f in $(compgen -A function gate_); do
+    eval "$(declare -f "$f" | sed "1s/^$f /_dg_par_real_$f /")" || { echo "doc_gates.sh: DOC_GATES_JOBS: cannot copy $f, so the gates run one at a time" >&2; return 0; }
+    eval "$f() { if [ -n \"\$_dg_par_slot\" ] || [ -z \"\$_dg_par_dir\" ]; then _dg_par_real_$f \"\$@\"; else _dg_par_launch $f \"\$@\"; fi; }"
+  done
+  _dg_par_j=$j; _dg_par_traps=$(trap -p INT TERM HUP)
+  trap '_dg_par_kill; _dg_tmp_cleanup; exit 130' INT; trap '_dg_par_kill; _dg_tmp_cleanup; exit 143' TERM; trap '_dg_par_kill; _dg_tmp_cleanup; exit 129' HUP
+  exec 7>&1 1>"$d/skeleton" || { echo "doc_gates.sh: DOC_GATES_JOBS: cannot write the skeleton" >&2; exit 2; }
+  _dg_par_dir=$d
+}
+_dg_par_launch() {   # start gate $1 (args after it) in slot n; print the slot's line into the skeleton
+  local f=$1 n; shift
+  _dg_par_n=$((_dg_par_n + 1)); n=$_dg_par_n
+  printf '\001DGPAR %d\n' "$n"
+  while [ "$(jobs -pr | wc -l)" -ge "$_dg_par_j" ]; do wait -n 2>/dev/null; [ "$?" -ne 127 ] || break; done
+  mkdir "$_dg_par_dir/t$n" || { echo "doc_gates.sh: DOC_GATES_JOBS: cannot make slot $n" >&2; exit 2; }
+  if [ "$_dg_par_merge" = 1 ]; then
+    ( ( _dg_par_slot=$n; export TMPDIR="$_dg_par_dir/t$n"; "_dg_par_real_$f" "$@"; _r=$?; printf '%s\n' "$_r" > "$_dg_par_dir/rc$n"; exit "$_r" ); printf '%s\n' "$?" > "$_dg_par_dir/st$n" ) <&0 > "$_dg_par_dir/o$n" 2>&1 &
+  else
+    ( ( _dg_par_slot=$n; export TMPDIR="$_dg_par_dir/t$n"; "_dg_par_real_$f" "$@"; _r=$?; printf '%s\n' "$_r" > "$_dg_par_dir/rc$n"; exit "$_r" ); printf '%s\n' "$?" > "$_dg_par_dir/st$n" ) <&0 > "$_dg_par_dir/o$n" 2> "$_dg_par_dir/e$n" &
+  fi
+  _dg_par_pids[$n]=$!
+  return 0
+}
+_dg_par_kill() { local p; for p in "${_dg_par_pids[@]}"; do kill -TERM "$p" 2>/dev/null; done; return 0; }
+_dg_par_end() {   # wait, then replay the skeleton with each slot's output in its place
+  local l n r s rc=0 p
+  exec 1>&7 7>&-
+  for p in "${_dg_par_pids[@]}"; do wait "$p" 2>/dev/null; done
+  while IFS= read -r l; do
+    case "$l" in
+      $'\001DGPAR '*)
+        n=${l#$'\001DGPAR '}
+        cat "$_dg_par_dir/o$n"; [ "$_dg_par_merge" = 1 ] || cat "$_dg_par_dir/e$n" >&2
+        if [ -f "$_dg_par_dir/rc$n" ]; then
+          r=$(cat "$_dg_par_dir/rc$n"); [ "$r" = 0 ] || rc=1
+        else   # the gate did not return: it called exit (or was killed), which ends a one-at-a-time run here
+          s=$(cat "$_dg_par_dir/st$n" 2>/dev/null); exit "${s:-2}"
+        fi ;;
+      *) printf '%s\n' "$l" ;;
+    esac
+  done < "$_dg_par_dir/skeleton"
+  _dg_par_pids=(); eval "$_dg_par_traps"
+  return "$rc"
+}
+if [ "$MODE" = all ]; then _dg_par_begin; fi   # SPEEDGEN: DOC_GATES_JOBS (above)
 case "$MODE" in
   author-directives) gate_author_directives || RC=1 ;;
   npath) gate_npath || RC=1 ;;
@@ -6455,6 +6525,7 @@ case "$MODE" in
            echo; gate_emitted_surface || RC=1 ;;
   *) echo "usage: $0 {numbers|cli|citation-lines|retract|retract-figures|links|links-internal|secrefs|status|figures|liveness|banner|appendonly|appendonly-head|appendonly-history|ledger|ledger-figures|ledger-phrases|revhist|revrows|regdupes|instruments|collisions|scoreboard|alias-reach|branch-registry|publication-state|script-paths|hex-prefix|tracked-ignored|generated|value-domains|repro-reach|canonical-ceiling|withdrawn-markers|framing-era|author-directives|rotation-c3|sk-gains|fiber-anchor|superlative|printed-quotient|stale-status|npath|se-vs-ci|dvd24-scope|p14-claims|mi-disambig|cell-space|band-status|anchor-coverage|report-verdict|net-brackets|history-scope|code-needles|sha-prediction|parity-figures|file-drawer|seed-provenance|branch-list|index-fidelity|sha-tuple|log-derived-figures|nontrivial-display|witness-count|baseline-arithmetic|derived-coefficient|cpu-vendor|az-name-closure|glossary-consistency|identifying-set-arity|stdlib-claims|lean-header-verbatim|evidence-type-vocabulary|theorem-vs-slice|chronology-access|layer-profile|arrivals-sync|scorecard-repro|scorecard-attribution|summary-scope|boundary-scope|merge-semantics|rec-scope|cert-inventory|scratch-examples|tree-invariants|quotient-frame-isolation|dispatch-alignment|env-surface|emitted-surface|completion-semantics|prereg-escrow|viz-shape|separates-census|atlas-probe-tokens|history-index|claim-ledger|lsd-text|retract-derived|transcripts|family-constants|all}"; exit 2 ;;
 esac
+[ -z "$_dg_par_dir" ] || { _dg_par_end || RC=1; }   # SPEEDGEN: replay the parallel `all` in order
 
 echo
 # State what the banner does NOT attest. The report-only set and the excluded-by-cost set are

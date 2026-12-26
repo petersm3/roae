@@ -234,6 +234,42 @@ PY
   case "$out" in *=BAD*) echo "  [gate] mutant $name killed"; return 0 ;; esac
   echo "  [FAIL] mutant $name SURVIVED -- the gate cannot see this fault"; return 1; }
 
+# SPEEDGEN (2026-12-24): the six mutants below are independent (each edits its own copy of solve.c,
+# builds it and runs the fifteen legs), and each build takes a core for about fifteen seconds, so they
+# run up to Q326_QS_JOBS at a time (default: the number of online CPUs; 0 or 1 = one after another,
+# the loop below). Each runs in a subshell with a scratch directory of its own, holding copies of the
+# two ladders and the malformed vectors, so no two mutants share a file. The results are then read in
+# the loop's order: each mutant's output is printed in turn, and the first mutant that survives or
+# errs ends the gate there with the same line and status as the loop below. So the printed lines and
+# the verdict are the loop's; only the wall time differs (and a mutant after a failing one has also
+# run, which costs CPU and prints nothing).
+q326_mutants_parallel(){ local j="${Q326_QS_JOBS:-$(nproc 2>/dev/null || echo 1)}" i m d merge=0 a b r
+  [[ "$j" =~ ^[0-9]+$ ]] && [ "$j" -ge 2 ] || return 1
+  { a=$(stat -L -c %d:%i /dev/fd/8 2>/dev/null); } 8>&1; { b=$(stat -L -c %d:%i /dev/fd/8 2>/dev/null); } 8>&2   # fd 8: inside $( ) fd 1 is the capture pipe
+  [ -n "$a" ] && [ "$a" = "$b" ] && merge=1
+  i=0
+  for m in M1_permissive_table:permissive_table M2_atoll_not_strtoll:atoll_not_strtoll \
+           M3_int_narrowing:int_narrowing M4_mask_set_never_tested:mask_set_never_tested \
+           M5_unrank_c3_unconditional:unrank_c3_unconditional M6_rank_member_admit_c3:rank_member_admit_c3; do
+    i=$((i+1)); d="$WORK/par$i"
+    mkdir "$d" && cp -a "$WORK/f" "$WORK/g" "$WORK/bad.txt" "$d/" || fail "could not prepare a scratch directory for mutant ${m%%:*}"
+    while [ "$(jobs -pr | wc -l)" -ge "$j" ]; do wait -n 2>/dev/null; [ "$?" -ne 127 ] || break; done
+    if [ "$merge" = 1 ]; then
+      ( WORK="$d"; mutate "${m%%:*}" "${m##*:}"; echo $? > "$d.rc" ) > "$d.out" 2>&1 &
+    else
+      ( WORK="$d"; mutate "${m%%:*}" "${m##*:}"; echo $? > "$d.rc" ) > "$d.out" 2> "$d.err" &
+    fi
+  done
+  wait
+  K=0
+  for i in 1 2 3 4 5 6; do d="$WORK/par$i"
+    cat "$d.out"; [ "$merge" = 1 ] || cat "$d.err" >&2
+    r=$(cat "$d.rc" 2>/dev/null)
+    case "$r" in 0) K=$((K+1)) ;; 1) echo "Q326_QUERY_SURFACE=FAIL"; exit 1 ;; *) echo "Q326_QUERY_SURFACE=ERROR"; exit 2 ;; esac
+  done
+  return 0
+}
+if ! q326_mutants_parallel; then
 K=0
 for m in M1_permissive_table:permissive_table M2_atoll_not_strtoll:atoll_not_strtoll \
          M3_int_narrowing:int_narrowing M4_mask_set_never_tested:mask_set_never_tested \
@@ -241,6 +277,7 @@ for m in M1_permissive_table:permissive_table M2_atoll_not_strtoll:atoll_not_str
   mutate "${m%%:*}" "${m##*:}"
   case $? in 0) K=$((K+1)) ;; 1) echo "Q326_QUERY_SURFACE=FAIL"; exit 1 ;; *) echo "Q326_QUERY_SURFACE=ERROR"; exit 2 ;; esac
 done
+fi
 [ "$K" = 6 ] || fail "evaluated $K mutants, expected 6"
 echo "  [gate] baseline PASS on 15 legs; $K/6 mutants killed"
 echo "Q326_QUERY_SURFACE=PASS"

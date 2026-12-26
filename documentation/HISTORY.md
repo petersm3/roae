@@ -15907,3 +15907,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   ledger's row in documentation/README.md carries one sentence of it. No claim changed.
 - **Tests.** `TestQ1237LedgerLineRule` is new. Finding F12 by OpenAI Codex (gpt-6.2-astra); rule by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — the two per-commit generators run their parts at the same time
+
+- **Speed (CX-37Q-A).** `scripts/correction_marker_inventory.sh` and `scripts/tr12_repro_gate.sh --stamp` run their
+  independent parts at the same time and print the results in the old order. `scripts/doc_gates.sh all` takes
+  `DOC_GATES_JOBS=N` to run its gates N at a time; the inventory uses it. The TR-12 gate starts its child gates and the
+  battery at once (`scripts/lib_tr12_prefetch.sh`), and the Q-326 query-surface gate builds its six mutants at once.
+  On 20 trees the old and new scripts wrote the same files, gave the same verdicts and printed the same output, apart
+  from one line of the TR-12 gate that names a temporary directory. The measured times are in
+  CORRECTIONS.md CX-37Q-A.
+- **Tests.** `TestSpeedgenOrderedParallelRuns` is new. It fails on the parent tree.
+- No count, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).

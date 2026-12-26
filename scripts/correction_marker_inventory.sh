@@ -2362,10 +2362,22 @@ N=$(core ablate "$W/abl") || { echo "CORRECTION_MARKER_INVENTORY=ERROR ablate-fa
 # children did), each gate must exit with a verdict status (findings or none -- never a crash, a timeout
 # or a kill), and each log must END in its gate's own verdict: a run cut short after its early
 # sections satisfied every completion predicate before.
+# SPEEDGEN (2026-12-24): the same four gate runs, at the same time. In each copy the doc gates and the
+# citation gate now run side by side (each to its own file, stdout and stderr together as before), and
+# the log is put together afterwards in the old order: the doc-gate output, the `== CITATION LINE GATE ==`
+# line, the citation-gate output. Unless DOC_GATES_JOBS is already set, each copy's doc gates run with
+# DOC_GATES_JOBS = half the online CPUs (scripts/doc_gates.sh: the gates of `all` run that many at a time
+# and are printed in their order); DOC_GATES_JOBS=0 runs them one at a time as before. The two logs, and
+# so the TSV and the verdict, were compared byte for byte with the old form on 20 trees; the measured
+# times and how they were measured are in documentation/CORRECTIONS.md, CX-37Q-A.
+if [ -z "${DOC_GATES_JOBS+x}" ]; then _cmi_j=$(( $(nproc 2>/dev/null || echo 2) / 2 )); [ "$_cmi_j" -ge 2 ] && export DOC_GATES_JOBS=$_cmi_j; fi
 pids=()
 for c in base abl; do
-  ( cd "$W/$c" && { bash scripts/doc_gates.sh; echo $? > "$W/$c.rc_doc"; echo '== CITATION LINE GATE =='
-                    bash scripts/citation_line_gate.sh --all-files --all-targets; echo $? > "$W/$c.rc_cite"; } > "$W/$c.log" 2>&1 ) &
+  ( cd "$W/$c" || exit 2
+    { bash scripts/doc_gates.sh; echo $? > "$W/$c.rc_doc"; } > "$W/$c.dg" 2>&1 & _dgp=$!
+    { bash scripts/citation_line_gate.sh --all-files --all-targets; echo $? > "$W/$c.rc_cite"; } > "$W/$c.cite" 2>&1
+    wait "$_dgp"
+    { cat "$W/$c.dg" && echo '== CITATION LINE GATE ==' && cat "$W/$c.cite"; } > "$W/$c.log" ) &
   pids+=($!)
 done
 for i in 0 1; do
