@@ -81290,8 +81290,10 @@ class TestBatchQ1169TableRowsRender(unittest.TestCase):
          [(2, "`[kc-scan] TAIL-CHECK <name>: PASS\\|FAIL\\|n/a`"), (2, "closes the banking gate with no consumer change.")],
          ("— `NOT-RUN` added 2026-09-12 (Q-547):", "3d4e63a0a6e2384f")),
         ("documentation/SOLVE_C_CLI.md", "| `SOLVE_PER_TASK_NODE_LIMIT` |",
-         [(2, "The resume still skips a capped task.)*")],
-         ("*(2026-10-01, Q-317 (2), lane B31:", "c140fca4ea3f2017")),
+         [(2, "(the per-worker task lists record it as not done).)*")],
+         # CX-37O-F (Q-1419, 2026-12-23): the note's last sentence said a resume skips a capped task; it walks it again.
+         # Text pin and sha re-taken on the reworded note (were "The resume still skips a capped task.)*", c140fca4ea3f2017).
+         ("*(2026-10-01, Q-317 (2), lane B31:", "17f2b2f1b27d71f8")),
         ("documentation/SOLVE_C_CLI.md", "| `SOLVE_FSYNC_BATCH_SIZE` |",
          [(2, "The refusal leaves the shard in place in either case.)*")],
          ("*(2026-10-01, Q-888 (5), lane B31:", "f83df32c43bdec49")),
@@ -112236,6 +112238,215 @@ class TestQ1441ExitPaths(unittest.TestCase):
         self.assertEqual(r.stdout, "")
 
 # end class TestQ1441ExitPaths
+
+
+
+class TestQ1419FormatPagesMatchCode(unittest.TestCase):
+    """Backlog Q-1419 (CX-37O-F): twelve statements on four file-format pages (SOLVE_C_CLI.md, F1C5_LAYER_FORMAT.md,
+    SOLUTIONS_FORMAT.md, VERIFY.md) did not match the code, found by Claude Fable 5.2's format sweep at 97c1aa71;
+    a thirteenth place (LARGE_SCALE_CAMPAIGNS.md, the dedup rule) was found in the build lane. P1: a resume walks a
+    capped task again (the pages said it skips it); a corrupted build-checkpoint length field is refused, not fatal;
+    a failed solutions.meta.json write exits 2 (the page said it is unchecked). P2: the DFS sidecar magic bytes, the
+    solutions.sha256 lines, checkpoint_t<N>.txt, the shard-manifest TABs and logical size, sidecars a build finds on
+    disk, verify.c's records path, the dedup rule, the zero-padded marker name, the progress-file timing.
+    Pins: each new text once in its page; each withdrawn phrase nowhere in its page; the code facts the new texts
+    state, in solve.c; the ledger entry and its HISTORY.md section by sha256 (CX and DATE as tokens, so the
+    coordinator can renumber). Neighbour mutants (in memory) must each be reported; controls must not.
+    Fails on the parent tree. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37O-F"
+    DATE = "2026-12-26"
+    CLI = "documentation/SOLVE_C_CLI.md"
+    F1 = "documentation/F1C5_LAYER_FORMAT.md"
+    SF = "documentation/SOLUTIONS_FORMAT.md"
+    VF = "documentation/VERIFY.md"
+    LSC = "documentation/LARGE_SCALE_CAMPAIGNS.md"
+    SC = "solve.c"
+    # (finding, page, new text that must occur exactly once)
+    PINS = (
+        ("1a", CLI, "A resume does not skip a capped task: each worker's task list (`sub_ckpt_task_done<tid>.txt`) "
+                    "records it as not done, so the relaunch walks it again up to the relaunch's cap."),
+        ("1b", CLI, "A resume walks a capped task again up to the relaunch's cap (the per-worker task lists record it as not done).)*"),
+        ("1c", CLI, "It reads no checkpoint file for this. A resume walks a capped task again, so under the same cap it prints "
+                    "`YES` once it reaches one. A resume can print `NO` over tasks an earlier process capped only if it skips "
+                    "them, which needs the per-worker task lists to be absent and `SOLVE_CKPT_ACCEPT_LEGACY=1`; its status line "
+                    "has the same limit."),
+        ("2", F1, "**A corrupted length field takes the same rejection\npath.** The reader allocates"),
+        ("2", F1, "itself (`8·(t0_next+1)` and `16·(nblk+1)` bytes must fit\nin the file). An allocation that still fails refuses the\n"
+                  "marker instead of ending the run. In each case the run\nprints `build checkpoint … refused: <reason>`, unlinks the\n"
+                  "marker, rebuilds the layer and continues; the count is\nunaffected and nothing has to be deleted by hand.\n"),
+        ("3", SF, "Written alongside `solutions.bin` on every successful merge. A failed sidecar write does not change "
+                  "`solutions.bin` or its sha, but it is reported: all three call sites in `solve.c` record the failure, and "
+                  "the command prints `REPORT_WRITE=FAILED` and exits 2. Contains"),
+        ("4", CLI, "magic the 32-bit value `0x44465353` in host byte order (on disk, on the little-endian hosts this project "
+                   "runs on, the bytes `53 53 46 44`, ASCII `SSFD`), `format_version` 2,"),
+        ("5", CLI, "- `solutions.sha256` — first line: sha256 of the logical (decompressed) `solutions.bin` stream, then the "
+                   "file name. Then `#` metadata lines, always written: date,\n  `Build: src <source sha> (git: <hash>)`, the "
+                   "unique-orderings count, the resume-mode flags and `SOLVE_RESUME_HISTORY`; the enumeration path also writes "
+                   "record-format, node, branch, budget and thread lines. No host line is written.\n"),
+        ("6a", CLI, "- `checkpoint.txt` and `checkpoint_t<N>.txt` (resume state for interrupted runs; the workers' lines are "
+                    "in the per-thread files).\n"),
+        ("6b", CLI, "- `checkpoint_t<N>.txt` — running enumeration state for resume, one file per worker thread (default mode "
+                    "and `--branch`). `checkpoint.txt` holds only the lines written for shards promoted at startup and the "
+                    "line a `--sub-branch` run appends. A resume and `--merge` read both.\n"),
+        ("7", CLI, "shard's logical (decompressed) size and sha256, and writes `<filename><TAB><logical_size_bytes><TAB><sha256>`\n"
+                   "per line (for a gz-framed shard the size is the decompressed byte count, not the size on disk). There is"),
+        ("8a", CLI, "Builds emit these sidecars automatically at a layer\ncommit, except that a build which finds the layer's "
+                    "sidecar already on disk leaves it untouched (`[sidecar] EXISTS … left untouched`) (the Stage-F"),
+        ("8b", CLI, "(a failed write, file `fsync` or `rename` warns and the build continues; the directory `fsync` is "
+                    "best-effort and its failure is not reported)."),
+        ("9", VF, "`verify.c` was not part of this audit: its records path, `--check-artifact`, has its own section below."),
+        ("10", VF, "keeps the byte-wise smallest orient variant\n   among those a run inserted ([SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) "
+                   "§Deduplication semantics)."),
+        ("10s", LSC, "   lexicographically smallest orient variant among those the run encountered, not the class-global "
+                     "minimum ([SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Deduplication semantics).\n"),
+        ("11", F1, "a finalized-layer marker, `f1c5_layer_<kk>.finalized`,"),
+        ("12", CLI, "written at layer begin, layer end, each out-of-core chunk boundary (those at most once per 5 s) and run "
+                    "completion, not on a timer, and written **atomically**"),
+    )
+    # (finding, page, withdrawn phrase that must not occur in that page)
+    GONE = (
+        ("1", CLI, "still skips a capped task"),
+        ("1c", CLI, "were all walked by an earlier process prints `NO`"),
+        ("2", F1, "One failure mode escapes that rejection path"), ("2", F1, "8 TiB"), ("2", F1, "by hand to recover"),
+        ("2", F1, "*and leaves the marker in place*"), ("2", F1, "(`exit(71)`), not a rejection"),
+        ("3", SF, "the writer's return value is not checked"), ("3", SF, "does not fail the merge"),
+        ("4", CLI, "magic `DFSS`"),
+        ("5", CLI, "with optional metadata"), ("5", CLI, "(build sha, host, timestamp"),
+        ("6", CLI, "- `checkpoint.txt` — running enumeration state for resume."),
+        ("6", CLI, "- `checkpoint.txt` (resume state for interrupted runs)."),
+        ("7", CLI, "`<filename> <size_bytes> <sha256>`"),
+        ("8", CLI, "automatically at every layer\ncommit"), ("8", CLI, "any sidecar failure warns"),
+        ("9", VF, "it has no records path"),
+        ("10", VF, "keeps the lexicographically\n   smallest orient variant."),
+        ("10s", LSC, "   lexicographically smallest orient variant.\n"),
+        ("11", F1, "`f1c5_layer_<k>.finalized`"),
+        ("12", CLI, "refreshed ~every 5 s"),
+    )
+    # (finding, substring of solve.c, how many times it must occur): the code facts the new texts state
+    CODE = (
+        ("1", "fputc((d && g6_task_owner[i] == (unsigned char)(tid + 1) && !g6_task_capped[i]) ? '1' : '0', f);", 1),
+        ("1", "if (c == '1' && !sub_sub_task_done[i]) { sub_sub_task_done[i] = 1; done++; }", 1),
+        ("2", 'ok = a11r_bld_refuse(path, "t0_next is larger than the marker file can hold");', 1),
+        ("2", 'ok = a11r_bld_refuse(path, "nblk is larger than the marker file can hold");', 1),
+        ("2", 'if (!d->off) ok = a11r_bld_refuse(path, "cannot allocate the offset table");', 1),
+        ("3", "g6_report_fail |= 0 != sol_write_meta_json(", 3),
+        ("3", "REPORT_WRITE=FAILED\\n", 1),
+        ("4", "#define DFS_STATE_MAGIC 0x44465353u", 1),
+        ("6", 'snprintf(ckpt_path, sizeof(ckpt_path), "checkpoint_t%d.txt", ts->thread_id);', 1),
+        ("7", r'printf \"%%s\\t%%s\\t%%s\\n\" \"$f\" \"$sz\" \"$sh\"', 1),
+        ("7", r'sz=$(gzip -dc \"$f\" 2>/dev/null | wc -c); ', 1),
+        ("8", 'fprintf(stderr, "[sidecar] EXISTS %s — left untouched', 1),
+        ("11", 'snprintf(buf, cap, "%s/%s_layer_%02d.finalized", dir, pfx, k);', 1),
+    )
+    # sha256 of the ledger entry and of the HISTORY.md section, with CX and DATE written as <CX> and <DATE>
+    BLOCKS = (
+        ("documentation/CORRECTIONS.md", "## " + CX + " — twelve statements on four file-format pages", "ENTRY_SHA"),
+        ("documentation/HISTORY.md", "## " + DATE + " — four file-format pages brought into line with the code", "SECTION_SHA"),
+    )
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {rel: self._r(rel) for rel in (self.CLI, self.F1, self.SF, self.VF, self.LSC, self.SC)}
+
+    def _problems(self, t):
+        bad = []
+        for k, rel, s in self.PINS:
+            n = t[rel].count(s)
+            if n != 1:
+                bad.append("finding %s: new text found %d times in %s: %r" % (k, n, rel, s[:50]))
+        for k, rel, s in self.GONE:
+            if s in t[rel]:
+                bad.append("finding %s: withdrawn text is back in %s: %r" % (k, rel, s[:50]))
+        for k, s, want in self.CODE:
+            n = t[self.SC].count(s)
+            if n != want:
+                bad.append("finding %s: solve.c holds %r %d times, not %d" % (k, s[:50], n, want))
+        return bad
+
+    def _block(self, text, head):
+        if text.count(head) != 1:
+            return None
+        i = text.index(head)
+        j = text.find("\n## ", i + 1)
+        b = text[i:j if j >= 0 else len(text)].rstrip("\n")
+        return b.replace(self.CX, "<CX>").replace(self.DATE, "<DATE>")
+
+    def test_q1419_pages_say_what_the_code_does(self):
+        self.assertEqual(self._problems(self._texts()), [])
+
+    def test_q1419_neighbour_mutants_are_reported_and_controls_are_not(self):
+        t = self._texts()
+        self.assertEqual(self._problems(t), [], "precondition: the real tree is clean")
+
+        def m(rel, old, new):
+            u = dict(t)
+            self.assertEqual(u[rel].count(old), 1, "precondition: mutant anchor %r" % old[:40])
+            u[rel] = u[rel].replace(old, new)
+            return u
+        P = dict(((k, rel), s) for k, rel, s in self.PINS)
+        mutants = {
+            "1: the old sentence back": m(self.CLI, P[("1a", self.CLI)], "A resume still skips a capped task, as before."),
+            "1: old kept beside new": m(self.CLI, P[("1a", self.CLI)], P[("1a", self.CLI)] + " A resume still skips a capped task, as before."),
+            "1: does not skip -> skips": m(self.CLI, "A resume does not skip a capped task:", "A resume skips a capped task:"),
+            "1: row note back": m(self.CLI, P[("1b", self.CLI)], "The resume still skips a capped task.)*"),
+            "1c: old sentence back": m(self.CLI, P[("1c", self.CLI)], "It reads no checkpoint file for this, so a resume whose capped "
+                                       "tasks were all walked by an earlier process prints `NO`; its status line has the same limit."),
+            "1c: YES -> NO": m(self.CLI, "it prints `YES` once it reaches one", "it prints `NO` once it reaches one"),
+            "2: old heading back": m(self.F1, "**A corrupted length field takes the same rejection\npath.**", "⚠ **One failure mode escapes that rejection path.**"),
+            "2: refusal -> fatal": m(self.F1, "fails refuses the\nmarker instead of ending the run.", "fails is fatal\n(`exit(71)`), not a rejection."),
+            "2: file-size bound dropped": m(self.F1, "(`8·(t0_next+1)` and `16·(nblk+1)` bytes must fit\nin the file)", "(up to 8 TiB)"),
+            "3: exits 2 -> exits 0": m(self.SF, "`REPORT_WRITE=FAILED` and exits 2.", "`REPORT_WRITE=FAILED` and exits 0."),
+            "3: best-effort back": m(self.SF, P[("3", self.SF)], P[("3", self.SF)].replace(" Contains", " The writer's return value is not checked. Contains")),
+            "4: bytes reversed": m(self.CLI, "the bytes `53 53 46 44`", "the bytes `44 46 53 53`"),
+            "4: DFSS back": m(self.CLI, "magic the 32-bit value `0x44465353` in host byte order", "magic `DFSS` (`0x44465353` in host byte order"),
+            "5: host line said written": m(self.CLI, "No host line is written.\n", "A host line is written.\n"),
+            "5: optional trailer back": m(self.CLI, "Then `#` metadata lines, always written: date,", "Then an optional metadata trailer: date,"),
+            "6: checkpoint.txt as the state": m(self.CLI, P[("6b", self.CLI)], "- `checkpoint.txt` — running enumeration state for resume.\n"),
+            "7: TABs -> spaces": m(self.CLI, "`<filename><TAB><logical_size_bytes><TAB><sha256>`", "`<filename> <size_bytes> <sha256>`"),
+            "7: size on disk": m(self.CLI, "the size is the decompressed byte count, not the size on disk", "the size is the size on disk"),
+            "8: every layer commit back": m(self.CLI, "automatically at a layer\ncommit, except", "automatically at every layer\ncommit, except"),
+            "8: overwrites": m(self.CLI, "already on disk leaves it untouched", "already on disk overwrites it"),
+            "8: any failure warns back": m(self.CLI, P[("8b", self.CLI)], "(any sidecar failure warns, never aborts a build)."),
+            "9: no records path back": m(self.VF, P[("9", self.VF)], "`verify.c` is unaffected — it has no records path."),
+            "10: qualifier dropped": m(self.VF, "variant\n   among those a run inserted (", "variant\n   ("),
+            "10s: old wording back": m(self.LSC, P[("10s", self.LSC)], "   lexicographically smallest orient variant.\n"),
+            "11: unpadded name back": m(self.F1, P[("11", self.F1)], P[("11", self.F1)].replace("<kk>", "<k>")),
+            "12: timer back": m(self.CLI, "not on a timer, and written **atomically**", "refreshed ~every 5 s and written **atomically**"),
+            "code 1: capped tasks marked done": m(self.SC, " && !g6_task_capped[i]) ? '1' : '0', f);", ") ? '1' : '0', f);"),
+            "code 2: refusal gone": m(self.SC, 'ok = a11r_bld_refuse(path, "t0_next is larger than the marker file can hold");', "ok = 0;"),
+            "code 3: one site unchecked": m(self.SC, "g6_report_fail |= 0 != sol_write_meta_json(\"solutions.meta.json\"", "(void)sol_write_meta_json(\"solutions.meta.json\""),
+            "code 4: magic byte-swapped": m(self.SC, "#define DFS_STATE_MAGIC 0x44465353u", "#define DFS_STATE_MAGIC 0x53534644u"),
+            "code 7: spaces in the manifest": m(self.SC, r'printf \"%%s\\t%%s\\t%%s\\n\"', r'printf \"%%s %%s %%s\\n\"'),
+            "code 8: no EXISTS path": m(self.SC, '"[sidecar] EXISTS %s — left untouched', '"[sidecar] REWRITE %s — left untouched'),
+            "code 11: unpadded marker": m(self.SC, '"%s/%s_layer_%02d.finalized"', '"%s/%s_layer_%d.finalized"'),
+        }
+        for name, u in mutants.items():
+            with self.subTest(mutant=name):
+                self.assertNotEqual(self._problems(u), [], "mutant not reported")
+        controls = {
+            "a line added at the end of each page": {k: (v + "\nappended line\n" if k != self.SC else v) for k, v in t.items()},
+            "solve.c shifted by one line": dict(t, **{self.SC: "\n" + t[self.SC]}),
+            "an unrelated heading changed on the CLI page": m(self.CLI, "\n## REPRODUCIBILITY\n", "\n## Reproducibility\n"),
+        }
+        for name, u in controls.items():
+            with self.subTest(control=name):
+                self.assertEqual(self._problems(u), [], "control reported")
+
+    def test_q1419_ledger_entry_and_history_section(self):
+        want = {"ENTRY_SHA": "732d2fcb3682339eff4f6ef5ed1ec6e0ff076f516bf28fb9cd125938d1acf7b0", "SECTION_SHA": "a40b5f6b9058922f3324ca76891fa32a77f6027517e461e63ded231c6b0d55e7"}
+        for rel, head, key in self.BLOCKS:
+            with self.subTest(file=rel):
+                b = self._block(self._r(rel), head)
+                self.assertIsNotNone(b, "%s: the block is not there exactly once" % rel)
+                self.assertEqual(hashlib.sha256(b.encode("utf-8")).hexdigest(), want[key], rel)
+        e = self._block(self._r("documentation/CORRECTIONS.md"), self.BLOCKS[0][1])
+        self.assertNotEqual(hashlib.sha256((e + " ").encode("utf-8")).hexdigest(), want["ENTRY_SHA"], "control: one added space changes the sha")
+        self.assertIsNone(self._block(e + "\n\n" + e, "## <CX> — twelve"), "control: a doubled entry is not taken as one")
+# end class TestQ1419FormatPagesMatchCode (Q-1419)
 
 
 if __name__ == "__main__":

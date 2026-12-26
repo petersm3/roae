@@ -89,7 +89,7 @@ still applies.]**
 
 ## Sidecar metadata (`solutions.meta.json`)
 
-Written alongside `solutions.bin` on every successful merge, best-effort: the writer's return value is not checked at any of its three call sites in `solve.c`, so a failed sidecar write does not fail the merge. Contains
+Written alongside `solutions.bin` on every successful merge. A failed sidecar write does not change `solutions.bin` or its sha, but it is reported: all three call sites in `solve.c` record the failure, and the command prints `REPORT_WRITE=FAILED` and exits 2. Contains
 provenance and self-describing context — **not** the canonical artifact,
 just a human-readable breadcrumb. Example:
 

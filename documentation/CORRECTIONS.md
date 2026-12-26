@@ -52537,3 +52537,136 @@ usage tests fail on the parent tree; the twelve behaviour tests pass on both, be
 
 Found by Claude Fable 5.2 (`claude-fable-5-2`). Re-run, worded and built in a Claude Fable 5.2 lane. OpenAI Codex
 has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37O-F — twelve statements on four file-format pages did not match the code: a resume was said to skip a capped task, a corrupted build-checkpoint length field was said to abort the run, the `solutions.meta.json` write was said to be unchecked, and nine smaller details of names, bytes and file contents (documentation/SOLVE_C_CLI.md; documentation/F1C5_LAYER_FORMAT.md; documentation/SOLUTIONS_FORMAT.md; documentation/VERIFY.md; documentation/LARGE_SCALE_CAMPAIGNS.md; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-26.** **Source.** Claude Fable 5.2's sweep of the file-format pages against the code that writes and reads
+each file (solve.c, verify.c, verify.py), at commit `97c1aa71`. Line numbers in this entry are those of that commit.
+The sweep made twelve findings, three of them P1. Fable ran a probe for ten of them. The lane that built this change
+ran each of those probes again on the parent tree, with binaries built from it; the outputs quoted below are the
+lane's. Fable gave the new wording, and it is used as given except where this entry says otherwise. No backlog row
+had named these places.
+
+**P1: three statements that said the opposite of what the code does.**
+- **SOLVE_C_CLI.md, `--sub-branch` (line 2899) and the `SOLVE_PER_TASK_NODE_LIMIT` row (line 3217) (finding 1).**
+  Both said that a resume skips a depth-5 task the per-task cap stopped: "A resume still skips a capped task, as
+  before." and "The resume still skips a capped task." That was true when the two notes were written on 2026-10-01:
+  the one task list, `sub_ckpt_task_done.txt`, marked a capped task done. On 2026-10-23 (push group G6) the resume
+  changed. Each worker now writes its own task list, `sub_ckpt_task_done<tid>.txt`, which marks only the tasks that
+  worker completed without the cap stopping them, and the resume reads only those lists. The global file is read
+  only under `SOLVE_CKPT_ACCEPT_LEGACY=1`. So a resume walks a capped task again, up to the cap. The work is repeated;
+  no task is skipped, so the results are not affected. Probe: `SOLVE_PER_TASK_NODE_LIMIT=3000 SOLVE_CKPT_INTERVAL=1
+  SOLVE_HASH_LOG2=18 ./solve --sub-branch 1 0 2 0 3 0 4 2`, with an unoptimised build so that the 4-second limit
+  stops the run: `ENUM_RUN=STOPPED`, 0 complete, 1499 partial and 989 untouched tasks. The global file marked 1315
+  tasks done; both worker lists marked none. The same command again printed `task-done bitmap restored from 2 worker
+  task list(s), 0 of 2488 tasks marked complete`. The sentences now read: "A resume does not skip a capped task: each
+  worker's task list (`sub_ckpt_task_done<tid>.txt`) records it as not done, so the relaunch walks it again up to
+  the relaunch's cap." and "A resume walks a capped task again up to the relaunch's cap (the per-worker task lists record it as not
+  done)." Fable's later ruling on this behaviour confirmed it and offered "the relaunch's cap" in place of the
+  sweep's "the cap": a relaunch with no cap walks the task in full. The same error is in a solve.c comment; that
+  comment is not changed here. Line 2899 held a third sentence from the skip days, in its Q-317 (5) note: "It reads
+  no checkpoint file for this, so a resume whose capped tasks were all walked by an earlier process prints `NO`; its
+  status line has the same limit." That was true while a resume skipped a capped task. Now a resume walks those
+  tasks again. Probe 1: the command above, run twice on a build of the same solve.c, unoptimised. The first run
+  printed `ENUM_RUN=STOPPED` and `BUDGET_EXHAUSTED=YES`, with 0 complete, 1513 partial and 975 untouched tasks. The
+  second printed `0 of 2488 tasks marked complete (skipped on resume)`, `ENUM_RUN=STOPPED` and
+  `BUDGET_EXHAUSTED=YES`, with 0 complete, 1493 partial and 995 untouched. Probe 2, a hand-made fixture: in the same
+  directory the two worker task lists were deleted, the global list was set to all ones, and the command was run
+  with no cap and `SOLVE_CKPT_ACCEPT_LEGACY=1`. It printed `2488 of 2488 tasks marked complete (skipped on resume)`,
+  `ENUM_RUN=FINISHED` and `BUDGET_EXHAUSTED=NO`. So the old sentence still holds on that path only. The sentence now
+  reads: "It reads no checkpoint file for this. A resume walks a capped task again, so under the same cap it prints
+  `YES` once it reaches one. A resume can print `NO` over tasks an earlier process capped only if it skips them,
+  which needs the per-worker task lists to be absent and `SOLVE_CKPT_ACCEPT_LEGACY=1`; its status line has the same
+  limit." Fable's final read of this build found this sentence and gave the new wording; the sweep had missed it.
+- **F1C5_LAYER_FORMAT.md, lines 392-404 (finding 2).** The paragraph "One failure mode escapes that rejection path"
+  said that the build-checkpoint reader still admits allocations of up to 8 TiB, that a refused allocation is fatal
+  (`exit(71)`), that a corrupted length field then aborts the run and leaves the marker in place so that every
+  restart aborts the same way, and that the marker must be deleted by hand. That stopped being true with the code
+  change recorded as D1341: each array must also fit in the marker file, and a failed allocation refuses the marker.
+  The page was not updated then. Probe: an n=9 out-of-core build stopped by `SOLVE_F1_KILL_AFTER_CHUNK=0` (exit 137)
+  left a 292-byte `f1c5_build.ckpt`. The untouched marker resumed (`RESUME intra-layer checkpoint: layer k=1`). Then
+  `t0_next` (byte offset 48) was set to 2^40+5, 2^40-1 and 2^20, and the build was run again under `ulimit -v
+  2000000`. It printed `refused: t0_next out of range` for the first and `refused: t0_next is larger than the marker
+  file can hold` for the other two. Each run exited 0 with the total 26112, and the marker was gone afterwards. The
+  paragraph now says that a corrupted length field takes the same rejection path, and that nothing has to be deleted
+  by hand. It has the same 13 lines, so no later line moves.
+- **SOLUTIONS_FORMAT.md, line 92 (finding 3).** "best-effort: the writer's return value is not checked at any of its
+  three call sites in `solve.c`, so a failed sidecar write does not fail the merge." All three call sites record a
+  failed write, and the command then prints `REPORT_WRITE=FAILED` and exits 2. Probe: a `--merge` in a directory
+  where `solutions.meta.json` was a directory printed `WARNING: cannot open solutions.meta.json: Is a directory` and
+  `REPORT_WRITE=FAILED`, and exited 2; `solutions.bin` and `solutions.sha256` were written. The control merge exited
+  0. The sentence now reads: "A failed sidecar write does not change `solutions.bin` or its sha, but it is reported:
+  all three call sites in `solve.c` record the failure, and the command prints `REPORT_WRITE=FAILED` and exits 2."
+
+**P2: nine details.**
+- **SOLVE_C_CLI.md line 3456 (finding 4).** The v2 DFS sidecar's magic was given as `DFSS`. The value is the 32-bit
+  number `0x44465353`, written in host byte order, so on disk the first four bytes are `53 53 46 44` (ASCII `SSFD`).
+  Probe: a sidecar from a default-mode run is 440 bytes and starts `53 53 46 44 02 00 02 00`; the flags byte at
+  offset 424 is `01`.
+- **SOLVE_C_CLI.md lines 3466-3467 (finding 5).** `solutions.sha256` was said to have an "optional metadata trailer
+  (build sha, host, timestamp, …)". The `#` lines are always written, there is no host line, and "Build" is the
+  source sha and git hash given at compile time (`unknown` otherwise), not the binary's digest. Probe: the file a
+  `--merge` wrote has date, build, unique-orderings, the two DFS flags and `SOLVE_RESUME_HISTORY`; the file a
+  `--branch` run wrote also has record-format, node, branch, budget and thread lines. Neither has a host line, and
+  the first-line digest equals `gzip -dc solutions.bin | sha256sum`. Fable's wording said the enumeration path adds
+  "node, branch and budget lines"; this entry's lane also names the record-format and thread lines it measured.
+- **SOLVE_C_CLI.md lines 3454 and 3493 (finding 6).** `checkpoint.txt` was named as the resume state. Each worker
+  writes its own `checkpoint_t<N>.txt`; `checkpoint.txt` gets only the lines for shards promoted at startup and the
+  line a parallel `--sub-branch` run appends. Probe: after a default-mode run `checkpoint.txt` was 0 bytes, and
+  `checkpoint_t0.txt` and `checkpoint_t1.txt` held 1515 `Sub-branch BUDGETED` lines each. A `--branch` run also
+  wrote `checkpoint_t0.txt` and `checkpoint_t1.txt`.
+- **SOLVE_C_CLI.md lines 3094-3096 (finding 7).** The shard-manifest line was shown as `<filename> <size_bytes>
+  <sha256>`. The fields are separated by TABs, and for a gzip-framed shard the size is the decompressed byte count.
+  Probe: the row for `sub_10_0_14_1.bin` gives 9984, the shard's decompressed size (1397 bytes on disk), and the
+  decompressed stream's sha256; every row has three TAB-separated fields.
+- **SOLVE_C_CLI.md lines 1654-1655 and 1659 (finding 8).** The page said builds write the layer sidecars "at every
+  layer commit" and that "any sidecar failure warns". A build that finds the sidecar already on disk leaves it
+  untouched, and a failed directory `fsync` is not reported. F1C5_LAYER_FORMAT.md corrected both on 2026-11-14 (its
+  line 564); this page had kept the old text. Probe: a sidecar planted in an interrupted n=9 build directory was
+  unchanged after the resumed build, which printed `[sidecar] EXISTS … — left untouched`.
+- **VERIFY.md line 448 (finding 9).** "`verify.c` is unaffected — it has no records path." `verify.c` has one,
+  `--check-artifact`, which the same page documents in its own section. Probe: `./verify --check-artifact` and
+  `verify.py --check-artifact` both gave `ARTIFACT=PASS` on a merged `solutions.bin`; with a record's bit 0 set,
+  `./verify` reported `BAD_SPARE_BIT=1` and exited 1, and on a file cut inside a record it gave
+  `ARTIFACT=FAIL_partial_record` and exited 2. The sentence now says that `verify.c` was not part of that audit and
+  points to that section.
+- **VERIFY.md lines 408-409 (finding 10).** The dedup rule was quoted as keeping "the lexicographically smallest
+  orient variant", a form SOLUTIONS_FORMAT.md withdrew on 2026-09-01: the kept variant is the byte-wise smallest
+  among those the run inserted. Text against text; no probe. LARGE_SCALE_CAMPAIGNS.md line 1081 quoted the same
+  rule in the same unqualified form; the build lane found it, and it now adds "among those the run encountered, not
+  the class-global minimum", the words of SOLUTIONS_FORMAT.md.
+- **F1C5_LAYER_FORMAT.md line 323 (finding 11).** The finalized-layer marker was named `f1c5_layer_<k>.finalized`.
+  The number is zero-padded, as in the page's other file names: `f1c5_layer_<kk>.finalized`. Probe:
+  `SOLVE_F1_KILL_BEFORE_MANIFEST=3` on an n=9 out-of-core build left `f1c5_layer_03.finalized` (first line
+  `f1c5_finalized_v1`) with the manifest at `last_complete_k=2`.
+- **SOLVE_C_CLI.md line 3303 (finding 12).** `f1c5_progress.json` was said to be "refreshed ~every 5 s". There is
+  no timer: it is written at layer begin, layer end and run completion, and at out-of-core chunk boundaries at most
+  once per 5 s, as F1C5_LAYER_FORMAT.md already says. Text against code; no probe.
+
+**Sibling search.** `git grep -n -e 'skips a capped' -e 'capped task' -- '*.md'`, leaving out this ledger and
+HISTORY.md, finds three lines, on the parent and on this commit. Two are the lines of finding 1: line 2899, which
+holds the Q-317 (2) sentence and the Q-317 (5) sentence, both fixed here, and line 3217. The third is
+LARGE_SCALE_CAMPAIGNS.md's `per_task_stats.csv` row, which is right. Each other withdrawn phrase was searched for in
+every page. The dedup rule's unqualified form was also in LARGE_SCALE_CAMPAIGNS.md (fixed here, above). The other
+places add "among those the run encountered", with two exceptions. PARTITION_INVARIANCE.md line 128 describes the
+merge step, which keeps the smallest variant among the records merged; it is left as written. The other is a Lean
+doc comment naming the theorem's subject. The other phrases occur on no other page.
+
+**The marker inventory.** The `SOLVE_PER_TASK_NODE_LIMIT` row carries a correction marker, and its line changed.
+`scripts/correction_marker_inventory.sh` tracks it by a hash of the line, so its reviewed key is re-keyed on the
+line as it now stands. The verdict was read again and stands.
+
+**Not changed.** No code, published number, count, canonical sha, verdict or theorem. No line is added to or
+removed from any of the five pages, so no line citation moves. No dated note is put on a page; this entry is the
+record.
+
+**Tests.** `TestQ1419FormatPagesMatchCode` is new. It pins each new text once in its page, requires that each
+withdrawn phrase occur nowhere in its page, checks the code facts the new texts state in solve.c, and pins this entry
+and its HISTORY.md section. In memory it applies neighbour mutants to the pages and to solve.c (each must be
+reported) and controls (none may be). It fails on the parent tree. `TestBatchQ1169TableRowsRender` pins the
+reworded note in the `SOLVE_PER_TASK_NODE_LIMIT` row; its text pin and the note's sha are taken again on the new
+wording.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave
+the replacement wording and whose final read of this build found the Q-317 (5) sentence. Probes re-run, drafted and
+built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

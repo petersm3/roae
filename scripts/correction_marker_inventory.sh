@@ -833,7 +833,7 @@ REVIEWED = {
         ('1', 'reviewed:bare-dated-tag;paragraph-already-reads-correctly'),
     ('documentation/SOLVE_C_CLI.md', 'aa7908b7e52b'):
         ('1', 'reviewed:cell-already-says-priced-and-declined'),
-    ('documentation/SOLVE_C_CLI.md', '7ba3368e8df7'):  # re-keyed 2026-11-24, Q-1169 (was 9ff63678cabd; the row's dropped last cell, a dated Q-317 (2) note, moved verbatim into the cell before it; verdict re-read, stands)
+    ('documentation/SOLVE_C_CLI.md', 'b61358451498'):  # re-keyed 2026-12-23, CX-37O-F (was 7ba3368e8df7): the Q-317 (2) note's last sentence now says a resume walks a capped task again; re-read, same verdict. Earlier: re-keyed 2026-11-24, Q-1169 (was 9ff63678cabd; the row's dropped last cell, a dated Q-317 (2) note, moved verbatim into the cell before it; verdict re-read, stands)
         ('1', 'reviewed:cell-already-says-per-depth-5-task'),
     ('documentation/SOLVE_C_CLI.md', 'abdc61332614'):
         ('1', 'reviewed:box-already-says-the-list-is-a-stale-subset-and-no-date'),

@@ -320,7 +320,7 @@ rename-then-manifest (§Ordering), and resume reads only `last_complete_k`
 from the manifest — it never scans the directory for a durable next-layer
 file — so a crash or eviction landing between a layer's rename and the
 manifest write discards a complete, correctly named, durable layer and
-rebuilds it. Both the in-RAM and out-of-core paths carry this window. *(Narrowed since 2026-08-06 on the out-of-core v2 path, noted 2026-10-17 from Codex's final review, F11-003#7: right after the rename that path writes a finalized-layer marker, `f1c5_layer_<k>.finalized`, and on resume a marker that matches the run, the file's size and its decompressed-stream digest lets the engine adopt that layer instead of rebuilding it (`f1c5_finalized_try_adopt`). A kill before the marker is durable falls back to the behaviour described here.)* The
+rebuilds it. Both the in-RAM and out-of-core paths carry this window. *(Narrowed since 2026-08-06 on the out-of-core v2 path, noted 2026-10-17 from Codex's final review, F11-003#7: right after the rename that path writes a finalized-layer marker, `f1c5_layer_<kk>.finalized`, and on resume a marker that matches the run, the file's size and its decompressed-stream digest lets the engine adopt that layer instead of rebuilding it (`f1c5_finalized_try_adopt`). A kill before the marker is durable falls back to the behaviour described here.)* The
 count is unaffected; only the work is. On start (automatic;
 `--resume-from-layers` merely makes a missing manifest a hard error) the
 engine reads the manifest, validates
@@ -389,19 +389,19 @@ straight-through build (given the same zlib, level, and BLK). A marker that
 fails any of those checks is unlinked and the layer rebuilds from scratch, so
 a rejected checkpoint never yields a wrong count.
 
-⚠ **One failure mode escapes that rejection path.** The reader allocates
-`off[]`, `kidx[]`/`vidx[]` and the partial-block accumulator from the
-marker's own length fields (`t0_next`, `nblk`, `fill`) *before* the trailing
-CRC32 is compared — bounded since 2026-10-02 (`t0_next`, `nblk` < 2^40,
-`fill` < `BLK`), which removes the wrapping sizes but still admits requests
-of up to 8 TiB — and an allocation refusal on those three is fatal
-(`exit(71)`), not a rejection. Under default Linux overcommit an oversized
-`malloc` succeeds and the following short read rejects the marker as
-intended; on a host that actually refuses it — a `ulimit -v` or cgroup
-memory cap, or `vm.overcommit_memory=2` — a corrupted length field aborts
-the run *and leaves the marker in place*, so every automatic restart aborts
-identically. Delete `f1c5_build.ckpt` by hand to recover; the layer then
-rebuilds and the count is unaffected.
+**A corrupted length field takes the same rejection
+path.** The reader allocates `off[]`, `kidx[]`/`vidx[]`
+and the partial-block accumulator from the marker's own
+length fields (`t0_next`, `nblk`, `fill`) *before* the
+trailing CRC32 is compared, so each field is bounded
+before it is used: `t0_next` and `nblk` below 2^40, `fill`
+below `BLK`, and each array no larger than the marker file
+itself (`8·(t0_next+1)` and `16·(nblk+1)` bytes must fit
+in the file). An allocation that still fails refuses the
+marker instead of ending the run. In each case the run
+prints `build checkpoint … refused: <reason>`, unlinks the
+marker, rebuilds the layer and continues; the count is
+unaffected and nothing has to be deleted by hand.
 
 Note the `chunk_cap` match makes checkpoint validity
 environment-dependent: resuming under a different

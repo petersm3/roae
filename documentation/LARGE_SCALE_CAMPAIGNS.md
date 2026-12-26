@@ -1078,7 +1078,7 @@ commit, on two independent grounds:
 2. **Orientation is the dimension dedup removes.** Records are deduplicated by
    **canonical pair ordering with the orientation bit masked out**, and
    "**exactly one record per canonical class is retained**" — the
-   lexicographically smallest orient variant.
+   lexicographically smallest orient variant among those the run encountered, not the class-global minimum ([SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Deduplication semantics).
 
 So, from `solutions.bin` alone you can:
 

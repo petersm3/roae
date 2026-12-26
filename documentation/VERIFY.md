@@ -405,8 +405,8 @@ instrument itself, all now fixed:
    catch enumerator bugs, not inherit them. A correct oriented predicate already
    existed in `--recount-finite`'s `classify()`, but not on the records path.
    Now tested in spec form. *(No canonical artifact was ever affected: `solve.c`
-   pins the orientation, and the format's dedup rule keeps the lexicographically
-   smallest orient variant. The defect was a latent false-PASS, not a false
+   pins the orientation, and the format's dedup rule keeps the byte-wise smallest orient variant
+   among those a run inserted ([SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Deduplication semantics). The defect was a latent false-PASS, not a false
    result.)*
 2. **The reference tables were self-verifying.** `PAIRS`, `KW_DIST` and
    `KW_COMP_DIST` are all derived from the `KW` literal at the top of the file,
@@ -445,7 +445,7 @@ each pair used exactly once + disjoint partner-pairs); header/framing; the
 chunk-boundary stitching (adjacent-pair sortedness ⇒ global sortedness, no
 off-by-one at the seams); the gzip path; and the `& 0xFC` dedup key, which is
 correct rather than over-strict because the format collapses orientation
-variants by design. `verify.c` is unaffected — it has no records path.
+variants by design. `verify.c` was not part of this audit: its records path, `--check-artifact`, has its own section below.
 
 All four fixes are covered by regression tests in `tests.py`: `comp(KW)` must
 FAIL on C4 **alone** (it passes C1/C2/C3/C5 — a live executable demonstration

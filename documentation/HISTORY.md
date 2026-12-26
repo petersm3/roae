@@ -15813,3 +15813,21 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No line is added or removed on either page or in `verify.c`. No figure, count, canonical sha, verdict, theorem or
   exit code changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed
   this change.
+
+## 2026-12-26 — four file-format pages brought into line with the code (SOLVE_C_CLI.md, F1C5_LAYER_FORMAT.md, SOLUTIONS_FORMAT.md, VERIFY.md)
+
+- **Twelve statements corrected (CX-37O-F).** Claude Fable 5.2 checked the file-format pages against the code that
+  writes and reads each file. Three statements said the opposite of what the code does. A resume does not skip a
+  task the per-task cap stopped; it walks it again. A corrupted length field in an out-of-core build checkpoint no
+  longer aborts the run; the marker is refused and the layer is rebuilt. A failed `solutions.meta.json` write is
+  reported (`REPORT_WRITE=FAILED`, exit 2), not ignored. Nine smaller details were also wrong: the DFS sidecar's
+  magic bytes, what `solutions.sha256` holds, which checkpoint files hold the resume state, the shard-manifest field
+  separator and size, when layer sidecars are written, `verify.c`'s records path, the dedup rule's wording, the
+  finalized-marker name and when `f1c5_progress.json` is written. The build lane found the dedup rule's old
+  wording on one more page, LARGE_SCALE_CAMPAIGNS.md, and fixed it too.
+- **Probes.** The build lane ran each of Fable's probes again on the parent tree before the text was written.
+- **Tests.** `TestQ1419FormatPagesMatchCode` pins the new texts, the absence of the old ones, the code facts they
+  state, the ledger entry and this section. It fails on the parent tree.
+- No code, number, count, canonical sha, verdict or theorem changed. No line is added or removed on any page. Found
+  and worded by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.
