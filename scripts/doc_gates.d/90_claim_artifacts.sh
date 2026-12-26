@@ -216,6 +216,43 @@ _CL4 = re.compile(r'[;.!?](?:\s|$)|\s\|\s|\s[\u2014\u2013]\s|\s--?\s'   # Q-966:
                   r'|,\s+(?=(?:whereas|while|but|and|or|so|yet|although|though)\b)|\bwhereas\b'
                   # Q-1048 (FV2-G2 D1059; Codex F05-007#8): a bare ` while ` contrasts as ` whereas ` does.
                   r'|\bwhile\b', re.I)
+# Q-1278 (Q-835 F90-2): TWO KINDS OF BREAK. A HARD break (; . ! ? before a blank or the line end, a spaced |
+# or a spaced dash) always splits. With no blank after it, or with a closing bracket or quote between it and
+# the blank, `;` `.` `!` `?` is NO break (limit, cases L6, L7). A SOFT
+# break (the comma-plus-conjunction forms, `whereas`, a bare `while`) splits only where a ruleset is named
+# on BOTH sides of it inside the hard clause: before it since the last split, and in the fragment after it.
+# A soft-break fragment that names no ruleset stays with the ruleset before it (or, at the head of the
+# clause, with the one after it). Splitting at every soft break put the label of "grander-strict was for
+# a while called the four-rule union" in a fragment that names no ruleset, and such fragments are dropped,
+# so the swapped label was never judged. NOT COVERED: a label that a HARD break parts from its ruleset.
+# _CL4 above is kept as the record of the breaks; LEG 2 reads _cl4_units.
+_CL4H = re.compile(r'[;.!?](?:\s|$)|\s\|\s|\s[\u2014\u2013]\s|\s--?\s')
+_CL4S = re.compile(r',\s+(?=(?:whereas|while|but|and|or|so|yet|although|though)\b)|\bwhereas\b|\bwhile\b', re.I)
+# Q-1278, after the Codex read of the built fix: WHICH SOFT BREAK SPLITS. Between two fragments that name a
+# ruleset the split was always the LAST soft break, so every fragment in between went to the ruleset BEFORE
+# it. "grand-ccn4 is the four-rule theorem, and the five-rule union was for a while called grander-strict."
+# is right and failed: "the five-rule union was for a" was given to grand-ccn4. The same line with
+# "four-rule union" is wrong and passed. Now: when the unit before already carries a four/five label and
+# the named fragment after carries none, the split is the FIRST soft break, so the fragments in between go
+# to the ruleset AFTER them, the one still without a label. Otherwise it is the last soft break, as before.
+# NOT COVERED: a second label for a ruleset, in a fragment of its own, when the next ruleset has no label
+# ("grand-ccn4 is the four-rule theorem, and also the five-rule one, whereas grander-strict is larger."):
+# the second label goes to the next ruleset.
+def _cl4_lab(s):
+    s = MASK.sub(' ', _unspan(s))
+    return bool(W4.search(s) or W5.search(s))
+def _cl4_units(l):
+    out = []
+    for hc in _CL4H.split(l):
+        cuts = list(_CL4S.finditer(hc))
+        b = [0] + [c.end() for c in cuts]; e = [c.start() for c in cuts] + [len(hc)]   # fragment k is hc[b[k]:e[k]]
+        named = [k for k in range(len(b)) if G4.search(hc[b[k]:e[k]]) or G5.search(hc[b[k]:e[k]])]
+        g0 = 0
+        for x, y in zip(named, named[1:]):
+            c = cuts[x] if (_cl4_lab(hc[g0:e[x]]) and not _cl4_lab(hc[b[y]:e[y]])) else cuts[y - 1]
+            out.append(hc[g0:c.start()]); g0 = c.end()
+        out.append(hc[g0:])
+    return out
 W4 = re.compile(r'\bfour\b', re.I)
 W5 = re.compile(r'\bfive\b', re.I)
 popb = exb = exl = 0
@@ -233,7 +270,7 @@ for f in corpus():
             # five-rule theorem; grander-strict is the four-rule theorem." named both and passed, with
             # each label on the wrong ruleset. Each clause (; . ! ? | or a spaced dash) that names ONE
             # ruleset is judged on its own. Measured 2026-10-03: 4 real both-name lines, 0 new hits.
-            units = [c for c in _CL4.split(l) if bool(G4.search(c)) != bool(G5.search(c))]
+            units = [c for c in _cl4_units(l) if bool(G4.search(c)) != bool(G5.search(c))]   # Q-1278
             if not units: continue
         # The append-only ledger QUOTES the labels it retired: CORRECTIONS.md:7105 reads
         # 'Three sites nevertheless called the four-rule decision "five": the `grand-ccn4`
@@ -481,9 +518,52 @@ for f in corpus():
         # dropped) is not taken as a boundary, and abbreviations (e.g., i.e., cf., vs., Fig.) never are.
         # Measured on eb285740: the bare-lowercase split put a CORRECTIONS.md ledger narration in a
         # sentence of its own; with paths excluded the real tree is unchanged.
-        _ss = [s for s in re.split(r'(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bcf\.)(?<!\bvs\.)(?<!\bFig\.)(?<=[.!?])\s+'
-                                   r'(?=[A-Z0-9(\[`*"]|[a-z]+[\s,;:](?![\w.]*[/.]\w))', l)
-               if MI.search(s) and LSQ.search(s)]
+        # Q-1279 (Q-835 F90-3): the five abbreviations block ONLY the lowercase-word and digit starts that
+        # D1062 added. Before a capital, an opening bracket, a backtick, a star or a double quote the full
+        # stop ends the sentence, abbreviation or not, as it did before D1062: "... complete square, as in
+        # Fig. The static statistic is also reported." was one sentence and lent "static".
+        # AND A LOWERCASE OR DIGIT BREAK MAY NOT PART THE MI FROM ITS SQUARE: "The mutual information in
+        # Eq. 2 is a complete square. The static ..." was cut after "Eq.", no sentence held both, and the
+        # paragraph test lent "static". When no sentence of the fine split holds both, the sentences of the
+        # capital-start split (the split before D1062) are judged; the paragraph test is left for a
+        # paragraph where those hold them apart as well.
+        # Q-1279, after the Codex read of the built fix. THE PARAGRAPH TEST IS GONE. Every fix above chose
+        # one way to cut the paragraph into sentences, and whenever that cut parted the MI from its square
+        # ("... in Fig. A is forced by the complete square. The static ..." is cut after "Fig.", as is any
+        # abbreviation not in the list before a capital) the paragraph test lent "static" from a sentence
+        # that qualifies nothing. Now the paragraph is cut at EVERY break the splitter knows, and "static"
+        # must stand in each SHORTEST RUN of sentences that holds both the MI and the square: in the one
+        # sentence when one holds both, else in the sentences from the one to the other. A wrong cut can then
+        # only make the run shorter, which fails. "static" in a sentence outside that run no longer counts.
+        # A start in a non-ASCII letter is a sentence start too. LIMITS: straight after one of the five
+        # abbreviations an ASCII lowercase word or an ASCII digit never starts a sentence (a non-ASCII letter
+        # does, and a closing bracket after the abbreviation takes the block away: cases L6, L7), and md_inline
+        # has dropped backticks, stars and link brackets before this split, so "... complete square, cf.
+        # `static` is a separate statistic."
+        # is one sentence and passes. An MI sentence and a square sentence that belong to different subjects
+        # fail unless "static" is in one of them or between them.
+        # Q-1279, after the second Codex read. (1) ONE CLOSING BRACKET OR DOUBLE QUOTE MAY STAND BETWEEN THE
+        # FULL STOP AND THE BLANK: '(... the complete square.) The static statistic is separate.' was one
+        # sentence and lent "static". (2) The non-ASCII start is NOT A DECIMAL DIGIT; `\w` also took one, so
+        # "Fig. <an Arabic-Indic 3>" was cut. (3) The shortest runs are found in one pass (the same runs as
+        # before).
+        # After the third Codex read, LIMITS (no code change): a single quote, or two closing marks, after the
+        # full stop is not read as a sentence end (cases L4, L5); a superscript digit is no decimal digit and
+        # starts a sentence (case L8); the path rule sees a path only when its first part holds letters, digits,
+        # `_` and `.` alone (case L9).
+        # LIMIT: before a capital the full stop of an abbreviation ends the sentence, so "static" AFTER it
+        # does not count ("... the complete square in Fig. A is the static quantity." fails).
+        _at = re.split(r'(?:(?<=[.!?])|(?<=[.!?][)\]"\u201d\u2019]))(?:\s+(?=[A-Z(\[`*"]|(?![\x00-\x7f])[^\W\d_])'
+                       r'|(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bcf\.)(?<!\bvs\.)(?<!\bFig\.)\s+'
+                       r'(?=[0-9]|[a-z]+[\s,;:](?![\w.]*[/.]\w)))', l)
+        _hm = [bool(MI.search(s)) for s in _at]; _hq = [bool(LSQ.search(s)) for s in _at]
+        _n = len(_at); _nm = [None] * (_n + 1); _nq = [None] * (_n + 1)   # next MI / next square at or after i
+        for _i in range(_n - 1, -1, -1):
+            _nm[_i] = _i if _hm[_i] else _nm[_i + 1]; _nq[_i] = _i if _hq[_i] else _nq[_i + 1]
+        _je = [max(_nm[_i], _nq[_i]) if _nm[_i] is not None and _nq[_i] is not None else None
+               for _i in range(_n)] + [None]                # where the run that starts at i ends
+        _ss = [" ".join(_at[_i:_je[_i] + 1]) for _i in range(_n)
+               if _je[_i] is not None and _je[_i + 1] != _je[_i]]   # a shortest run: no later start ends there
         if (all(STATIC.search(s) for s in _ss) if _ss else STATIC.search(l)):
             continue
         print("HIT\t%s\t%d\t%s" % (f, md_lno(u, mi.start()), l[:150]))

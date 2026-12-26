@@ -52153,3 +52153,114 @@ count, estimate, canonical sha, verdict, theorem or certificate changed.
 
 The finding and the fix form are Claude Fable 5.2's (claude-fable-5-2). Built in an Opus lane (claude-opus-5-5).
 OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-H — four doc-gate fixes of CX-37C-Q each let a planted defect pass; GATE 17, GATE 32, GATE 39 leg 2 and GATE 40 fail on those defects again (scripts/doc_gates.d/60_scoreboard_alias_reach.sh; scripts/doc_gates.d/80_repro_reach_claim_shapes.sh; scripts/doc_gates.d/90_claim_artifacts.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1244, Q-1277, Q-1278 and Q-1279, from two reads of commit `2a502730` (the
+Q-1048 batch, CX-37C-Q): one by Claude Opus 5.5 and one by Claude Fable 5.2. A review by OpenAI Codex
+(gpt-6.3-astra) of the first draft of the GATE 17 fix, and of the same lines of the other three gates, found
+five more inputs that passed. Each defect below was reproduced in the gate itself on commit `25a09fdf`, on a
+small test repository, before any code was changed.
+
+- **The claim.** CX-37C-Q records four fixes: GATE 17 "reads a whole hyphenated board id" (D1022); GATE 32
+  "evaluates bracketed factors with their own exponents" (D1051); in GATE 39 "a bare `while` breaks a clause"
+  (D1059); GATE 40 "also splits before a lowercase word or digit, never before a path" (D1062). Each fix did
+  what it says. Each also opened a way for a wrong line to pass that the gate had caught before:
+  - GATE 17 ended a board id at any character outside letters, digits and the hyphen. A board entry
+    `rs1_ghost 0.5` was read as the registered rule `rs1`, and the stray entry was not reported. The same held
+    for a non-ASCII letter or a `+` joined to the id, and for a code span holding `rs1_`.
+  - GATE 32 skipped a factorization that its evaluator refused: an exponent over 512, an unbalanced bracket,
+    a leading zero in an exponent, full-width digits, or a product whose last bracket is lost at a full stop.
+    The factorization was not compared with the integer in its sentence and was not counted.
+  - GATE 39 leg 2 split a line at every `while`, and at every comma followed by a conjunction. On a line that
+    names both rulesets, a label parted from its ruleset in this way sat in a piece that names no ruleset, and
+    such pieces are not judged. "grander-strict was for a while called the four-rule union" passed.
+  - GATE 40 never ended a sentence after `e.g.`, `i.e.`, `cf.`, `vs.` or `Fig.`. A sentence that ends in one
+    of them was joined to the next sentence and could take the word "static" from it. A break before a digit
+    after another abbreviation ("Eq. 2") parted the mutual-information phrase from the square, and the gate
+    then judged the whole paragraph.
+- **The fix.**
+  - GATE 17: after an id, the entry must reach a blank or its end, either at once or after closing markup. A
+    code span closes at the id, with the same run of backticks that opened it. The closing emphasis marks must
+    mirror the innermost opening marks, and marks still open at the id must close later in the same entry, in
+    order, and only at a place that meets four conditions: before the entry's first full stop that a blank or
+    the entry's end follows, outside a later code span that the gate sees, straight after a non-blank character,
+    and not before a letter or a digit. Inside a code span at the id `_`, `*` and `~` are text, so a code span
+    holding `_rs1_` does not name `rs1`. Anything else joined to the id makes the entry unreadable, which is a
+    [FAIL]. A hyphenated word is still one id. An id followed straight by `:`, `,` or `.` is now unreadable too.
+  - GATE 32: in a sentence that states one of the fiber integers, a refused factorization is a [FAIL] with its
+    own wording ("could not be evaluated, so it was NOT compared"). What is refused has not changed.
+  - GATE 39 leg 2: a break at `;`, `.`, `!` or `?` that a blank or the line's end follows, at ` | ` or at a
+    spaced dash always splits. A break at a comma with a conjunction, at `whereas` or at `while` splits only
+    where a ruleset is named on both sides of it inside the clause. Otherwise the words stay with their ruleset.
+    Words between two rulesets that name neither go to the ruleset before them; they go to the one after them
+    when the one before already has a four/five label and the one after has none.
+  - GATE 40: the five abbreviations block only a break before a lowercase word or a digit. Before a capital, an
+    opening bracket or a double quote the full stop ends the sentence, and a non-ASCII letter starts a sentence
+    too. One closing bracket or double quote may stand between the full stop and the blank. The paragraph is no
+    longer judged as a whole. "static" must stand in the sentence that holds both the mutual-information phrase
+    and the square; when no one sentence holds both, it must stand in the sentences from the one to the other. A
+    wrong break can then only shorten that stretch.
+- **Limits, stated.**
+  - GATE 17: marks opened before an id must close inside the same entry, so bold that runs over two entries is
+    unreadable. A code span padded with blanks is unreadable. A star between two letters or digits is not read
+    as a closing mark, though markdown would read it as one. The four conditions are not the whole of markdown's
+    rule. A mark that meets them is taken as closing in at least four places where markdown would not close it:
+    when it is escaped with a backslash, when it stands inside a link target, when it is the second of two marks
+    after a blank, and when a later opening mark of its kind takes it. The entry is then read as the id, as it
+    was before this change. The gate sees a later code span only when it stands on one line, whole before the
+    entry's first full stop that a blank follows, and holds no run of backticks longer than the run that opens
+    it. A mark inside any other code span can be taken as closing, and the entry is then read as the id, as it
+    was before this change. A code span that the gate sees counts as letters, so a closing mark straight before
+    one is not taken as closing: an entry whose emphasis closes straight before a code span is unreadable and
+    fails, and it passed before this change.
+  - GATE 32 does not read a product whole when a full stop follows it. A correct product that ends in a bracket
+    is then refused and fails; that [FAIL] is new with this change. One that ends in an exponent is read short:
+    a right one fails (`105·2^14.` is read as `105·2`), and a wrong one can pass (`3·5·7·2^13·2^2.` is read as
+    `3·5·7·2^13·2`, which is the stated integer). One that ends in a plain number is not read at all, right or
+    wrong. Taking the brackets off does not help; put a word between the product and the full stop. A product
+    written with `*`, and a product that "i.e." parts from its integer, are not read either. The cut at the full
+    stop is older than this change and is not fixed here.
+  - GATE 39 leg 2 does not judge a label that a full stop or semicolon parts from its ruleset. A second label
+    for a ruleset, in words of its own between two rulesets, goes to the next ruleset when that one has no label
+    in the words that name it, also when its own label follows after one more comma or `while`. When neither
+    ruleset has a label in the words that name it, a label between them goes to the first: a line that names
+    grand-ccn4 without a label and then says "the five-rule union was for a while called grander-strict" is
+    right and fails, and the same line with "four-rule union" passes. With no blank after it, or with a closing
+    bracket or quote between it and the blank, `;`, `.`, `!` or `?` is no break. When nothing else parts the two
+    rulesets, the line is then one piece that names both, and neither label is judged.
+  - GATE 40: straight after one of the five abbreviations a word in ASCII lowercase letters or an ASCII digit
+    never starts a sentence, and backticks, stars and link brackets are removed before the split, so "...
+    complete square, cf. `static` is a separate statistic." is one sentence and passes. A non-ASCII letter,
+    capital or not, starts a sentence also after an abbreviation, and so does a superscript digit; one closing
+    bracket after the abbreviation takes its block away. A right line with "static" after such a start fails.
+    Before a capital the full stop of an abbreviation ends the sentence, so "static" after it does not count:
+    "... the complete square in Fig. A is the static quantity." fails; put "static" before the abbreviation. A
+    single quote, or two closing marks, between the full stop and the blank is not read as a sentence end; the
+    sentence then runs on and can take "static" from the next one. A sentence that names the mutual-information
+    figure and a sentence that names the square fail together unless "static" is in one of them or between them,
+    even when they are about different things. A break before a lowercase word is still skipped when a path
+    follows that word, and a path is seen only when its first part holds letters, digits, `_` and `.` alone;
+    before a capital it is not skipped.
+- **Tests.** `TestQ1244Q1277Q1278Q1279GateFailOpen` is new (7 tests; four of them hold 149 cases in tables, and
+  the other three make one run each). Each case is a small repository run through `scripts/doc_gates.sh`; every
+  expected [FAIL] line is written in the test, and each limit above has a case that pins it. One test checks
+  that the small repositories do not touch the repository the tests are run from. On the parent tree it fails 73
+  checks and passes the controls. 76 neighbour mutants of the fixes were each shown to fail it.
+  On the real tree the changed scripts print the same bytes as before for all four gates. This entry quotes two
+  planted lines. One names one ruleset, so GATE 39's count of ledger lines, which are exempt, is one higher. The
+  other names both rulesets, so GATE 39's count of lines that name both is one higher too.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this
+file, HISTORY.md and the regenerated index and inventory files. No tracked line was found to hold any of these
+inputs.
+
+Found by Claude Opus 5.5 (Q-1244) and Claude Fable 5.2 (Q-1277, Q-1278, Q-1279) in reads of commit `2a502730`;
+five further inputs found by OpenAI Codex (gpt-6.3-astra). Fixes and tests designed by Claude Fable 5.2
+(`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+OpenAI Codex (gpt-6.3-astra) read the first build of this change and reported eight findings on these four
+gates, read the second build and reported nineteen findings on it and on the GATE 3 change that follows, and
+read the third build and reported twenty-two findings on the two changes; Claude Fable 5.2 ruled on each, and
+the fix and the limits above are written after those rulings. The third ruling changed no gate logic: it
+restated limits and added test cases. Codex has not read the fixes of the third round. Developed with AI
+assistance (Claude, Anthropic).

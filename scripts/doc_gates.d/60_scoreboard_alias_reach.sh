@@ -140,6 +140,55 @@ ID_AT_START = re.compile(r"^[*_`~]*([A-Za-z][A-Za-z0-9]*)\b")
 # orphan `rs1-ghost` was never reported. No registry id carries a hyphen (measured), so the whole
 # hyphenated word is the id and an unregistered one is an orphan.
 ID_AT_START = re.compile(r"^[*_`~]*([A-Za-z][A-Za-z0-9-]*)(?![A-Za-z0-9-])")
+# Q-1244 (Q-835 F60-1): AN ID ENDS AT A BLANK, not at "anything outside [A-Za-z0-9-]". The look-ahead above
+# let an underscore, a non-ASCII letter or other punctuation end the id, so `rs1_ghost 0.5` was read as the
+# registered `rs1`, setdefault took the duplicate, and the orphan was never reported (under `\b` it had
+# been unreadable, a FAIL). Now the id must meet a blank or the end of its chunk, either at once or after
+# closing markup that MIRRORS the opening markup (`**rs1**`, `_rs1_`, a code span). Anything else glued to
+# the id makes the chunk unreadable, which FAILs below: a code span holding `rs1_` is not `rs1` (found by
+# the Codex read of the first draft of this fix). An id followed straight by `:` `,` or `.` is unreadable too.
+ID_AT_START = re.compile(r"^([*_`~]*)([A-Za-z][A-Za-z0-9-]*)([*_`~]*)(?=\s|$)")
+# Q-1244, after the Codex read of the built fix (three findings on the line above):
+#  (1) INSIDE A CODE SPAN `_`, `*` AND `~` ARE LITERAL. The opening run let them follow a backtick, so a
+#      code span holding `_rs1_` was read as the registered `rs1`. The opening is now emphasis marks and
+#      THEN backticks, and only the id may stand next to the backticks.
+#  (2) THE CLOSING RUN MAY CLOSE ONLY THE INNERMOST MARKS. "**`rs1` 0.5**" closes its code span at the id
+#      and its bold after the mass; asking for the whole mirror at the id made that chunk unreadable. The
+#      closing run must be a PREFIX of the mirrored opening.
+#  (3) WHAT IS NOT CLOSED AT THE ID MUST CLOSE LATER IN THE CHUNK, in order. `_rs1 0.5` never closes its
+#      underscore, so the board shows a literal `_rs1`: unreadable. An empty closing run used to pass.
+ID_AT_START = re.compile(r"^([*_~]*`*)([A-Za-z][A-Za-z0-9-]*)(`*[*_~]*)(?=\s|$)")
+# Q-1244, after the second Codex read (two findings on board_id):
+#  (4) A CODE SPAN CLOSES AT THE ID, WITH THE SAME RUN OF BACKTICKS. "``rs1` 0.5``" opened two and closed one
+#      at the id, and the other backtick was taken from later in the entry: it read as `rs1`.
+#  (5) A MARK LEFT OPEN CLOSES ONLY AT A PLACE THAT MEETS FOUR CONDITIONS: inside the entry as it is cut at its
+#      sentence end, outside a later code span, straight after a non-blank, and not before a letter or a
+#      digit. "_rs1 0.5 (data_like)", "_rs1 0.5 (`a_`)" and "_rs1 0.5. See the file_ here." each took a later
+#      underscore that closes nothing, and read as `rs1`.
+#      NOT THE WHOLE OF MARKDOWN'S RULE (limit, cases L7-L10): an escaped mark, a mark inside a link target,
+#      the second of two marks after a blank, and a mark that a later opening mark takes are taken as closing.
+#      A LATER CODE SPAN IS SEEN ONLY on one line, whole before that cut, with no run of backticks inside it
+#      longer than its opening run; a mark inside any other code span is taken as closing (limit, cases
+#      L11-L13). THE CUT IS AT A FULL STOP before a blank or the end; `!` and `?` do not cut (cases S8, S9).
+#      A seen code span counts as letters, so a mark straight before one closes nothing (limit, case L14).
+ID_AT_START = re.compile(r"^([*_~]*)(`*)([A-Za-z][A-Za-z0-9-]*)(`*)([*_~]*)(?=\s|$)")
+CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)+?\1(?!`)")
+def board_id(body):
+    m = ID_AT_START.match(body)
+    if not m: return None
+    if m.group(4) != m.group(2): return None             # the code span closes at the id
+    want = m.group(1)[::-1]                              # the opening emphasis marks, mirrored
+    if not want.startswith(m.group(5)): return None
+    cut = re.search(r"\.(\s|$)", body)                   # the entry ends at its sentence (SENTENCE_END below)
+    tail = CODE_SPAN.sub(lambda s: "x" * len(s.group(0)), (body[:cut.start()] if cut else body)[m.end():])
+    i = 0
+    for c in want[len(m.group(5)):]:
+        while i < len(tail) and not (tail[i] == c and i > 0 and not tail[i - 1].isspace()
+                                     and (i + 1 == len(tail) or not tail[i + 1].isalnum())):
+            i += 1
+        if i == len(tail): return None
+        i += 1
+    return m.group(3)
 unparsed = []
 # AND AN ENTRY ENDS AT ITS SENTENCE, which is not a refinement but a fix for a defect this
 # gate's own NEGATIVE CONTROL caught. The LAST entry on the board has no "·" after it, so it
@@ -159,10 +208,10 @@ def entries_of(region):
     out = {}
     for chunk in region.split("·"):
         body = chunk.strip()
-        m = ID_AT_START.match(body)
-        if m:
+        rid = board_id(body)                                 # Q-1244: the id, or None (board_id above)
+        if rid:
             cut = SENTENCE_END.search(body)
-            out.setdefault(m.group(1), []).append(body[:cut.start()] if cut else body)
+            out.setdefault(rid, []).append(body[:cut.start()] if cut else body)
         elif body:
             unparsed.append(body[:60])
     return out

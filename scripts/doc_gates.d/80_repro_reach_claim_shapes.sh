@@ -1909,6 +1909,20 @@ for f in corpus():
         try:
             v, expr = _fact_eval(m.group(1))
         except (ValueError, SyntaxError, TypeError, OverflowError):
+            # Q-1277 (Q-835 F80-3): A REFUSED FACTORIZATION IN A FIBER SENTENCE IS A FAIL, NOT A SKIP. This
+            # was a bare `continue`, so `1,720,320 = 3·5·7·2^600` (over the exponent cap), an unbalanced
+            # bracket or a leading-zero exponent was neither compared nor counted, and the gate stayed
+            # green. The refusals themselves stay (_fact_eval above). It is not counted in the POP total.
+            # LIMITS, all older than this fix and not changed by it (found by the Codex read of the built fix).
+            # FACT's tail `(?![\d.])` takes a full stop for a decimal point, so a product right before a full
+            # stop is not read whole. Ending in a bracket ("... · (2^2).") it loses the bracket and is refused:
+            # a [FAIL] here even when the product is right. Ending in an exponent ("105·2^14.") it is read as
+            # "105·2" and compared, so a right product fails as 210. Ending in a plain number ("105·16385.") it
+            # is not read at all. Taking the brackets off does NOT help; put a word between the product and
+            # the full stop ("... = 3·5·7·2^14 vectors."). ALSO NOT READ: a product written with `*` in running
+            # text (the markdown normaliser takes the star), and a product that "i.e." parts from its integer
+            # (the sentence is cut after "i.e.").
+            print("FACTX\t%s\t%d\t%s" % (f, lno(starts, m.start()), " ".join(m.group(1).split())[:80]))
             continue
         nfact += 1
         # Q-967 (Q-835 A08#18): a factorization the sentence EQUATES to an integer is compared with
@@ -1982,6 +1996,9 @@ PY
       POP)   echo "  [info] $a" ;;
       FACT)  echo "  [FAIL] $a:$b factorization '$c' = $d, which is not the integer its sentence equates it to or states"
              echo "         A published factorization must equal the integer it factorizes."
+             rc=1 ;;
+      FACTX) echo "  [FAIL] $a:$b factorization '$c' could not be evaluated, so it was NOT compared with the integer its sentence states"
+             echo "         Write it as a plain product (digits, ·, ^ with an exponent up to 512, balanced brackets), with a word and not a full stop after it."
              rc=1 ;;
       SUM)   echo "  [FAIL] $a:$b published sum '$c' totals $d, which this sentence does not state"
              echo "         The C4-oriented fiber plus the flipped-opening fiber is the pair-only-C4 fiber."

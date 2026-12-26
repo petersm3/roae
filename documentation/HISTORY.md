@@ -15706,3 +15706,26 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No figure, count, estimate, canonical sha, verdict, theorem or certificate changed. The finding and the fix form
   are by Claude Fable 5.2 (`claude-fable-5-2`). Built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this section.
+
+## 2026-12-26 — four doc gates fail again on planted defects they had passed over
+
+- **Four pass-overs closed (Q-1244, Q-1277, Q-1278, Q-1279; CX-37N-H).** Four fixes of the Q-1048 batch each let
+  a wrong line through. GATE 17 read a board entry such as `rs1_ghost 0.5` as the registered `rs1`. GATE 32
+  skipped a factorization it could not evaluate. GATE 39 leg 2 lost a four/five label that the word `while`
+  parted from its ruleset. GATE 40 joined a sentence ending in `Fig.` or `cf.` to the next one. Each gate now
+  fails on these inputs, and on five more that a Codex review found on the same lines. A Codex read of the first
+  build found more: GATE 17 now reads a code span at the id literally, GATE 39 leg 2 gives words between two
+  rulesets to the one without a label, and GATE 40 no longer judges the paragraph as a whole. A second Codex
+  read found more again: GATE 17 lets an open mark close only at a place that meets four stated conditions, and
+  GATE 40 ends a sentence at a full stop that one closing bracket or double quote follows. A third Codex read
+  found limits that were stated too widely; they are restated in the ledger entry, and no gate logic changed.
+  The limits that stay are listed in the ledger entry.
+- **Tests.** `TestQ1244Q1277Q1278Q1279GateFailOpen` plants each input in a small repository; it fails on the
+  parent tree. On the real tree the changed scripts print the same output as before; the new ledger entry adds
+  one exempt line and one line that names both rulesets to GATE 39's counts.
+- No canonical sha, count, verdict or theorem changed, and no other document page. `_GATE_STAMP.txt` is
+  restamped, since `tests.py` is a fingerprinted input. Found by Claude Opus 5.5, Claude Fable 5.2 and OpenAI
+  Codex (gpt-6.3-astra); fixes designed by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane. Codex
+  read the first build (eight findings on these gates), the second (nineteen findings on the two changes) and
+  the third (twenty-two findings on the two changes), each ruled on by Claude Fable 5.2; the third ruling
+  restated limits and added test cases, and Codex has not read the fixes of the third round.

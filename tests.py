@@ -110355,6 +110355,492 @@ class TestQ1439Gate6StringOnlySavefig(unittest.TestCase):
                 self.assertNotEqual(moved, [], "mutant %s moved no plant" % name)
 
 
+class TestQ1244Q1277Q1278Q1279GateFailOpen(unittest.TestCase):
+    """Q-1244, Q-1277, Q-1278, Q-1279 (Q-835 lens-A findings F60-1, F80-3, F90-2, F90-3): four doc-gate legs
+    that passed over a planted defect, each since the Q-1048 batch. GATE 17 read the board entry
+    `rs1_ghost 0.2` as the registered `rs1`; GATE 32 skipped a fiber factorization its evaluator refused;
+    GATE 39 leg 2 dropped a four/five label that a `while` parted from its ruleset; GATE 40 let a sentence
+    ending in `Fig.`, `cf.`, `e.g.`, `i.e.` or `vs.` borrow "static" from the next one. Each case is a small
+    scratch repo run through `doc_gates.sh <leg>`; the T cases pass on the parent tree and fail here (but
+    GATE 17 T5 and GATE 32 T0, which pin lines both trees print), and the P and K cases read the same on
+    both. Five routes that OpenAI Codex (gpt-6.3-astra) found on the same lines are closed and pinned as
+    well: a code span holding `rs1_` (GATE 17), a product cut short before a full stop and full-width
+    digits (GATE 32, both now refusals that fail), `do-while` (GATE 39) and "Eq. 2" (GATE 40).
+    The R cases come from the Codex read of the built change (15 findings on the five gates of the two
+    commits; eight are on these four). The S cases and L cases added last come from a second Codex read
+    (19 findings), and the cases added after them from a third (22 findings). GATE 17 reads a code span at
+    the id literally, lets the closing run close only the innermost marks, and wants the rest closed later in the
+    chunk. GATE 39 leg 2 gives a fragment between two rulesets to the one that has no label yet. GATE 40
+    has no paragraph test, and wants "static" in each shortest run of sentences that holds both the MI and
+    the square. The R cases that bring a parent verdict back pass on the parent tree as well (GATE 17 R1,
+    R2, R9; GATE 39 R1, R3, R5, R7; GATE 40 R1, R2, R3).
+    LIMITS (the L cases pin them). GATE 17: an id followed straight by `:` `,` or `.` is unreadable, and so
+    is bold that runs over two entries (L1). GATE 32 does not read a product whole before a full stop: L1 a
+    bracket is lost and the right product fails, L2 an exponent is lost and the right product fails as 210,
+    L3 a plain last factor is not read at all; nor does it read a product written with `*` (L4) or one that
+    "i.e." parts from its integer (L5). GATE 39 leg 2 still drops a label that a hard break (; . ! ? | or a
+    spaced dash) parts from its ruleset (L2), and gives a second label in a fragment of its own to the next
+    ruleset (L1). GATE 40 never starts a sentence at an ASCII lowercase word or an ASCII digit straight after
+    one of its five abbreviations (L1), and fails "e.g. The ..." and an MI sentence and a square sentence of different
+    subjects. Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+    # ------------------------------------------------------------------ helpers
+    def _env(self, **kw):
+        # No inherited GIT_* name reaches the scratch repo. With GIT_DIR or GIT_INDEX_FILE inherited (tests run
+        # from a hook), `git init`, `git add -A` and `git commit` below acted on the CALLER's repository
+        # (second Codex read, finding 2; test_scratch_repo_ignores_inherited_git_selectors).
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "DOC_GATES_"))}
+        e.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                 GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        e.update(kw)
+        return e
+
+    def test_scratch_repo_ignores_inherited_git_selectors(self):
+        from unittest import mock
+        x = tempfile.mkdtemp(prefix="q1244_ext_")
+        self.addCleanup(shutil.rmtree, x, True)
+        git = lambda *a: subprocess.run(["git"] + list(a), cwd=x, env=self._env(), check=True,
+                                        capture_output=True, text=True).stdout
+        git("init", "-q", "."); git("symbolic-ref", "HEAD", "refs/heads/work")
+        with open(os.path.join(x, "keep.txt"), "w") as fh:
+            fh.write("keep\n")
+        git("add", "-A"); git("commit", "-qm", "external")
+        state = lambda: (git("symbolic-ref", "HEAD"), git("rev-parse", "HEAD"), git("ls-files", "-s"))
+        before = state()
+        with mock.patch.dict(os.environ, {"GIT_DIR": os.path.join(x, ".git"), "GIT_WORK_TREE": x,
+                                          "GIT_INDEX_FILE": os.path.join(x, ".git", "index")}):
+            rc, fails, out = self._leg(self._g17("rs1 0.5", "rs2 0.3"), "scoreboard")
+        self.assertEqual((rc, fails), (0, []), out)
+        self.assertEqual(state(), before, "the scratch-repo git calls reached the repository GIT_DIR named")
+
+    def _leg(self, files, leg):
+        """Run one doc-gate leg through the entry point in a scratch repo; (rc, [FAIL] lines, output)."""
+        d = tempfile.mkdtemp(prefix="q1244_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), os.path.join(d, "scripts", "doc_gates.sh"))
+        shutil.copytree(os.path.join(self.ROOT, "scripts", "doc_gates.d"), os.path.join(d, "scripts", "doc_gates.d"))
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        env = self._env()
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"],
+                  ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=env, check=True, capture_output=True)
+        r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", leg], cwd=d, env=env,
+                           capture_output=True, text=True, timeout=660)
+        out = r.stdout + r.stderr
+        return r.returncode, [l.strip() for l in out.splitlines() if "[FAIL]" in l], out
+
+    def _table(self, leg, cases):
+        """cases: (name, files, expected [FAIL] lines). An empty list means rc 0; otherwise rc 1."""
+        for name, files, want in cases:
+            with self.subTest(leg=leg, case=name):
+                rc, fails, out = self._leg(files, leg)
+                self.assertEqual(fails, want, name + "\n" + out)
+                self.assertEqual(rc, 1 if want else 0, name + "\n" + out)
+
+    # ------------------------------------------------------------------ Q-1244: GATE 17 (scoreboard)
+    DOC17 = "documentation/LITERATURE_RULES_POPULATION_TESTS.md"
+    REP17 = "reports/TR1_EIGHT_CENTURIES_MEASURED.md"
+
+    def _g17(self, *entries):
+        board = ("Full table (fraction of canonical mass, estimates): %s. Wrap-distance finals d1.\n"
+                 % " · ".join(entries))
+        return {self.DOC17: board, self.REP17: board,
+                "solve.py": "REGISTRY_KW_EXPECTED = [('rs1', 0.5), ('rs2', 0.3)]\n"}
+
+    def _unread17(self, chunk):
+        return ["[FAIL] %s — a board chunk names no id this parser can read: %s" % (p, chunk)
+                for p in (self.DOC17, self.REP17)]
+
+    def test_q1244_board_id_ends_at_a_blank(self):
+        orphan = ["[FAIL] %s — board row(s) with no registry rule behind them: rs1-ghost" % p
+                  for p in (self.DOC17, self.REP17)]
+        self._table("scoreboard", (
+            ("P0 plain board", self._g17("rs1 0.5 (data-like)", "rs2 0.3 (principled)"), []),
+            ("P1 id in a code span", self._g17("`rs1` 0.5 (data-like)", "rs2 0.3"), []),
+            ("P2 id in underscore emphasis", self._g17("_rs1_ 0.5 (data-like)", "rs2 0.3"), []),
+            ("P3 a chunk that is the bare id", self._g17("rs1 0.5", "rs2", "rs1 0.5"), []),
+            ("P4 id, a line break, then the mass", self._g17("rs1 0.5", "rs2\n0.3"), []),
+            ("P5 id in bold", self._g17("**rs1** 0.5", "rs2 0.3"), []),
+            ("P6 bold around the id and its mass", self._g17("**rs1 0.5**", "rs2 0.3"), []),
+            ("P7 nested markup, mirrored", self._g17("**_rs1_** 0.5", "rs2 0.3"), []),
+            ("T1 underscore glued to an id", self._g17("rs1 0.5", "rs1_ghost 0.2", "rs2 0.3"),
+             self._unread17("'rs1_ghost 0.2'")),
+            ("T2 non-ASCII letter glued to an id", self._g17("rs1 0.5", "rs1é 0.2", "rs2 0.3"),
+             self._unread17("'rs1é 0.2'")),
+            ("T3 plus sign glued to an id", self._g17("rs1 0.5", "rs1+ghost 0.2", "rs2 0.3"),
+             self._unread17("'rs1+ghost 0.2'")),
+            ("T4 underscore id in a code span", self._g17("rs1 0.5", "`rs1_ghost` 0.2", "rs2 0.3"),
+             self._unread17("'`rs1_ghost` 0.2'")),
+            ("T5 hyphenated orphan (Q-1048 kept)", self._g17("rs1 0.5", "rs1-ghost 0.2", "rs2 0.3"), orphan),
+            ("T6 literal underscore inside a code span", self._g17("rs1 0.5", "`rs1_` 0.2", "rs2 0.3"),
+             self._unread17("'`rs1_` 0.2'")),
+            ("T7 trailing underscore, no opening markup", self._g17("rs1 0.5", "rs1_ 0.2", "rs2 0.3"),
+             self._unread17("'rs1_ 0.2'")),
+            ("T8 closing markup that does not mirror the opening", self._g17("rs1 0.5", "*rs1** 0.2", "rs2 0.3"),
+             self._unread17("'*rs1** 0.2'")),
+            ("R1 code span closed at the id, bold after the mass", self._g17("**`rs1` 0.5**", "rs2 0.3"), []),
+            ("R2 underscore closed at the id, bold after the mass", self._g17("**_rs1_ 0.5**", "rs2 0.3"), []),
+            ("R3 underscores inside a code span are literal", self._g17("rs1 0.5", "`_rs1_` 0.2", "rs2 0.3"),
+             self._unread17("'`_rs1_` 0.2'")),
+            ("R4 stars inside a code span are literal", self._g17("rs1 0.5", "`*rs1*` 0.2", "rs2 0.3"),
+             self._unread17("'`*rs1*` 0.2'")),
+            ("R5 an underscore that never closes", self._g17("rs1 0.5", "_rs1 0.2", "rs2 0.3"),
+             self._unread17("'_rs1 0.2'")),
+            ("R6 same length, not the mirror", self._g17("rs1 0.5", "_rs1* 0.2", "rs2 0.3"),
+             self._unread17("'_rs1* 0.2'")),
+            ("R7 the outer mark never closes", self._g17("rs1 0.5", "**_rs1 0.2_", "rs2 0.3"),
+             self._unread17("'**_rs1 0.2_'")),
+            ("R8 marks closed out of order", self._g17("rs1 0.5", "*_rs1 0.2*_", "rs2 0.3"),
+             self._unread17("'*_rs1 0.2*_'")),
+            ("R9 a double-backtick code span", self._g17("``rs1`` 0.5", "rs2 0.3"), []),
+            ("L1 LIMIT: bold that runs over two entries is unreadable", self._g17("**rs1 0.5", "rs2 0.3**"),
+             [l % p for p in (self.DOC17, self.REP17)
+              for l in ("[FAIL] %s — a board chunk names no id this parser can read: '**rs1 0.5'",
+                        "[FAIL] %s — 1 registry rule(s) never reach the published board: rs1")]),
+        ) + tuple(
+            (name, self._g17(e, "rs2 0.3"),
+             [l % p for p in (self.DOC17, self.REP17)
+              for l in ("[FAIL] %%s — a board chunk names no id this parser can read: %r" % e,
+                        "[FAIL] %s — 1 registry rule(s) never reach the published board: rs1")])
+            for name, e in (
+                ("S1 an underscore inside a later word closes nothing", "_rs1 0.5 (data_like)"),
+                ("S2 a mark inside a later code span closes nothing", "_rs1 0.5 (`a_`)"),
+                ("S3 a mark after the entry's sentence end closes nothing", "_rs1 0.5. See the file_ here."),
+                ("S4 two backticks opened, one closed at the id", "``rs1` 0.5``"),
+                ("S5 a closing mark after a blank closes nothing", "_rs1 0.5 _"),
+                ("L2 LIMIT: an id followed straight by a colon is unreadable", "rs1: 0.5"),
+                ("L3 LIMIT: an id followed straight by a comma is unreadable", "rs1, 0.5"),
+                ("L4 LIMIT: an id followed straight by a full stop is unreadable", "rs1. 0.5"),
+                ("L5 LIMIT: a code span padded with blanks is unreadable", "` rs1 ` 0.5"),
+                ("L6 LIMIT: a star between two digits is not taken as a close", "*rs1 0.5 (2*3)"),
+                ("S7 one backtick opened, two closed at the id", "`rs1`` 0.5"),
+                ("L14 LIMIT: a closing mark straight before a code span is not taken as a close",
+                 "_rs1 0.5_`tag`"))
+        ) + (
+            ("S6 a mark left open closes after the mass, an annotation follows", self._g17(
+                "_rs1 0.5_ (data-like)", "rs2 0.3"), []),
+            ("L7 LIMIT: a mark escaped with a backslash is taken as closing", self._g17(
+                "_rs1 0.5 a\\_ b", "rs2 0.3"), []),
+            ("L8 LIMIT: a mark inside a link target is taken as closing", self._g17(
+                "_rs1 0.5 [x](u_)", "rs2 0.3"), []),
+            ("L9 LIMIT: the second of two marks after a blank is taken as closing", self._g17(
+                "_rs1 0.5 __", "rs2 0.3"), []),
+            ("L10 LIMIT: a closing mark that a later opening mark takes is taken as closing", self._g17(
+                "_rs1 0.5 _a_", "rs2 0.3"), []),
+            ("L11 LIMIT: a mark inside a code span that runs over a line break is taken as closing", self._g17(
+                "_rs1 0.5 (`a_\nb`)", "rs2 0.3"), []),
+            ("L12 LIMIT: a mark inside a code span that holds a longer run of backticks is taken as closing",
+             self._g17("_rs1 0.5 (`a_``b`)", "rs2 0.3"), []),
+            ("L13 LIMIT: a mark inside a code span that holds the entry's full stop is taken as closing",
+             self._g17("_rs1 0.5 (`a_. b`)", "rs2 0.3"), []),
+            ("S8 an exclamation mark does not end the entry: a mark after it closes", self._g17(
+                "_rs1 0.5! See the file_ here.", "rs2 0.3"), []),
+            ("S9 a question mark does not end the entry: a mark after it closes", self._g17(
+                "_rs1 0.5? See the file_ here.", "rs2 0.3"), []),
+        ))
+
+    # ------------------------------------------------------------------ Q-1277: GATE 32 (fiber-anchor)
+    def test_q1277_refusal_fails_with_no_product_read_before_it(self):
+        # The refused product is the FIRST one the gate meets (a mutant that reports a refusal only after some
+        # product has been counted passed every other case: second Codex read, finding 16).
+        f = self._g32("Last line.")
+        f["documentation/A.md"] = ("Zero: the C4-oriented fiber is 1,720,320 = 3·5·7·2^600 vectors.\n\n"
+                                   + f["documentation/A.md"])
+        rc, fails, out = self._leg(f, "fiber-anchor")
+        self.assertEqual(fails, ["[FAIL] documentation/A.md:1 factorization '3·5·7·2^600' could not be evaluated,"
+                                 " so it was NOT compared with the integer its sentence states"], out)
+        self.assertEqual(rc, 1, out)
+
+    def _g32(self, sentence):
+        md = ["Site %d: the C4-oriented fiber is 1,720,320 = 3·5·7·2^14 vectors.\n" % i for i in range(1, 5)]
+        md += ["Sum %d: the pair-only fiber is 2,703,360 vectors (= 1,720,320 forward + 983,040 reversed).\n" % i
+               for i in range(1, 3)]
+        md += ["Key %d: the recoverable space per key is 2^31 combinations, of which 1,720,320 are valid.\n" % i
+               for i in range(1, 7)]
+        return {"documentation/A.md": "\n".join(md) + "\n" + sentence + "\n"}   # the test sentence is line 25
+
+    def _refused32(self, expr):
+        return ["[FAIL] documentation/A.md:25 factorization '%s' could not be evaluated, so it was NOT compared"
+                " with the integer its sentence states" % expr]
+
+    def test_q1277_refused_fiber_factorization_fails(self):
+        eq = "Test site: the C4-oriented fiber is 1,720,320 = %s vectors."
+        self._table("fiber-anchor", (
+            ("P0 correct", self._g32(eq % "3·5·7·2^14"), []),
+            ("P1 bracketed product (Q-1048 D1051 kept)", self._g32(eq % "((3·5·7)·2^14)"), []),
+            ("P2 refused, but no anchor integer in the sentence", self._g32("The toy count is 3·5·7·2^600 here."), []),
+            ("T0 wrong product (wording unchanged)", self._g32(eq % "3·5·7·2^15"),
+             ["[FAIL] documentation/A.md:25 factorization '3·5·7·2^15 (equated to 1,720,320)' = 3440640, which is"
+              " not the integer its sentence equates it to or states"]),
+            ("T1 exponent over the cap (ValueError)", self._g32(eq % "3·5·7·2^600"), self._refused32("3·5·7·2^600")),
+            ("T2 unbalanced bracket (ValueError)", self._g32(eq % "3·(5·7·2^15"), self._refused32("3·(5·7·2^15")),
+            ("T3 leading-zero exponent (SyntaxError)", self._g32(eq % "3·5·7·2^015"), self._refused32("3·5·7·2^015")),
+            ("T4 brackets in the wrong order (SyntaxError)", self._g32(eq % "3·5)·(7·2^15"),
+             self._refused32("3·5)·(7·2^15")),
+            ("T5 refused and not an equation", self._g32("Reproduces 1,720,320, the stated 3·5·7·2^600 factorization."),
+             self._refused32("3·5·7·2^600")),
+            ("T6 wrong product cut short before a full stop", self._g32("The fiber is 1,720,320 = 3·5·7·2^15 · (2^2)."),
+             self._refused32("3·5·7·2^15 · (2^2")),
+            ("T7 full-width digits in the exponent", self._g32(eq % "3·5·7·2^\uff11\uff15"),
+             self._refused32("3·5·7·2^\uff11\uff15")),
+            ("T8 unbalanced bracket in a product with no exponent (ValueError)", self._g32(eq % "3·(5·7·16384"),
+             self._refused32("3·(5·7·16384")),
+            ("L1 LIMIT: a right product cut short before a full stop fails too",
+             self._g32("The fiber is 1,720,320 = 3·5·7·2^13 · (2^1)."), self._refused32("3·5·7·2^13 · (2^1")),
+            ("R1 a refusal does not stop the scan: the wrong product after it fails too",
+             self._g32(eq % "3·5·7·2^600" + "\n\nSecond site: the C4-oriented fiber is 1,720,320 = 3·5·7·2^15 vectors."),
+             self._refused32("3·5·7·2^600")
+             + ["[FAIL] documentation/A.md:27 factorization '3·5·7·2^15 (equated to 1,720,320)' = 3440640, which is"
+                " not the integer its sentence equates it to or states"]),
+            ("L2 LIMIT: a right product ending in an exponent before a full stop is read short",
+             self._g32("The fiber is 1,720,320 = 3·5·7·2^14."),
+             ["[FAIL] documentation/A.md:25 factorization '3·5·7·2 (equated to 1,720,320)' = 210, which is"
+              " not the integer its sentence equates it to or states"]),
+            ("L6 LIMIT: a wrong product ending in an exponent before a full stop is read short and passes",
+             self._g32("The fiber is 1,720,320 = 3·5·7·2^13·2^2."), []),
+            ("L3 LIMIT: a wrong product ending in a plain number before a full stop is not read",
+             self._g32("The fiber is 1,720,320 = 105·16385."), []),
+            ("L4 LIMIT: a wrong product written with a star is not read",
+             self._g32("The fiber is 1,720,320 = 105 * 2^15 vectors."), []),
+            ("L5 LIMIT: a wrong product parted from its integer by i.e. is not read",
+             self._g32("The fiber is 1,720,320, i.e. 105·2^15 vectors."), []),
+        ))
+
+    def test_q1277_refusal_is_not_counted_as_a_factorization(self):
+        rc, fails, out = self._leg(self._g32("Test site: the C4-oriented fiber is 1,720,320 = 3·5·7·2^600 vectors."),
+                                   "fiber-anchor")
+        self.assertIn("17 anchor mention(s), 4 factorization(s), 2 sum(s), 6 per-key 2^31 site(s)", out)
+        # the advice under the [FAIL] line names only what the gate reads (the Codex read: `*` is not read)
+        self.assertIn("         Write it as a plain product (digits, ·, ^ with an exponent up to 512, balanced"
+                      " brackets), with a word and not a full stop after it.\n", out)
+
+    # ------------------------------------------------------------------ Q-1278: GATE 39 leg 2 (p14-claims)
+    def _g39(self, line):
+        names = ["c%02d" % i for i in range(16)]
+        f = {"reports/certificates/%s.drat.gz" % n: "x" for n in names}
+        f["reports/certificates/verify_all.sh"] = "#!/bin/bash\ndeclare -A CERTS=( %s )\n" % (
+            " ".join('[%s]="%s"' % (n, n) for n in names))
+        md = ["# F", ""]
+        md += ["Certified by `%s.drat.gz`." % n for n in names]
+        md += ["grand-ccn4 is the four-rule theorem (line %d)." % i for i in range(16)]
+        md += ["The masses carry SEs in `ok.out` (row %d)." % i for i in range(3)]
+        md += ["The 26,112 count is orientation-explicit (row %d)." % i for i in range(16)]
+        f["reports/evidence/ok.out"] = "se=0.1\n"
+        f["doc/F.md"] = "\n".join(md) + "\n" + line + "\n"                    # the test line is line 54
+        return f
+
+    F4 = "[FAIL] doc/F.md:54 grander-strict (the FIVE-rule union) labelled 'four'"
+    F5 = "[FAIL] doc/F.md:54 grand-ccn4 (the FOUR-rule theorem) labelled 'five'"
+
+    def test_q1278_soft_break_keeps_a_label_with_its_ruleset(self):
+        self._table("p14-claims", (
+            ("P0 right labels, bare while", self._g39(
+                "grand-ccn4 is the four-rule theorem while grander-strict is the five-rule union."), []),
+            ("P1 right labels, comma and", self._g39(
+                "grand-ccn4 is the four-rule theorem, and grander-strict is the five-rule union."), []),
+            ("P2 right labels, while as a noun", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict was for a while called the five-rule union."), []),
+            ("C control, no while", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict is the four-rule union."), [self.F4]),
+            ("T1 while as a noun", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict was for a while called the four-rule union."),
+             [self.F4]),
+            ("T2 bare while, one ruleset in the clause", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict while larger is the four-rule union."),
+             [self.F4]),
+            ("T3 comma while (open since Q-980)", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict, while larger, is the four-rule union."),
+             [self.F4]),
+            ("T4 the labelled clause first", self._g39(
+                "grander-strict was for a while called the four-rule union; grand-ccn4 is the four-rule theorem."),
+             [self.F4]),
+            ("T5 a no-ruleset fragment between two rulesets", self._g39(
+                "grand-ccn4, while smaller, is the five-rule theorem, whereas grander-strict is the four-rule theorem."),
+             [self.F5, self.F4]),
+            ("T6 while inside do-while", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict in do-while mode is the four-rule union."),
+             [self.F4]),
+            ("K1 bare while between two rulesets (Q-1048 D1059 kept)", self._g39(
+                "grand-ccn4 is the five-rule theorem while grander-strict is the four-rule theorem."),
+             [self.F5, self.F4]),
+            ("K2 comma whereas (Q-980 kept)", self._g39(
+                "grand-ccn4 is the five-rule theorem, whereas grander-strict is the four-rule theorem."),
+             [self.F5, self.F4]),
+            ("K3 comma and (Q-980 kept)", self._g39(
+                "grand-ccn4 is the five-rule theorem, and grander-strict is the four-rule theorem."),
+             [self.F5, self.F4]),
+            ("R1 right: the label comes before its ruleset, while as a noun between them", self._g39(
+                "grand-ccn4 is the four-rule theorem, and the five-rule union was for a while called grander-strict."),
+             []),
+            ("R2 the same line with the wrong label", self._g39(
+                "grand-ccn4 is the four-rule theorem, and the four-rule union was for a while called grander-strict."),
+             [self.F4]),
+            ("R3 right: the label before its ruleset, a comma-while clause between them", self._g39(
+                "grand-ccn4 is the four-rule theorem, and the five-rule union, while larger, is called grander-strict."),
+             []),
+            ("R4 the same line with the wrong label", self._g39(
+                "grand-ccn4 is the four-rule theorem, and the four-rule union, while larger, is called grander-strict."),
+             [self.F4]),
+            ("R5 right: a fragment between two rulesets, the first without a label", self._g39(
+                "grand-ccn4, while smaller, is the four-rule theorem, whereas grander-strict is the five-rule union."),
+             []),
+            ("R6 the mirror of R2: grander-strict first", self._g39(
+                "grander-strict is the five-rule union, and the five-rule theorem was for a while called grand-ccn4."),
+             [self.F5]),
+            ("R7 right: the label of the first ruleset stands in an earlier fragment of its unit", self._g39(
+                "the four-rule theorem, while small, is grand-ccn4, and the five-rule union, while larger, is called"
+                " grander-strict."), []),
+            ("R8 an identifier such as four-loo-ccn8 is not a label", self._g39(
+                "grand-ccn4 (the four-loo-ccn8 run), while smaller, is the five-rule theorem, whereas grander-strict"
+                " is larger."), [self.F5]),
+            ("R9 a second label stays with its ruleset when the next ruleset has a label of its own", self._g39(
+                "grand-ccn4 is the four-rule theorem, and in fact the five-rule one, whereas grander-strict is the"
+                " five-rule union."), [self.F5]),
+            ("L3 LIMIT: neither ruleset has a label in its own words: a label between them goes to the first,"
+             " so this right line fails", self._g39(
+                "grand-ccn4 is smaller, and the five-rule union was for a while called grander-strict."), [self.F5]),
+            ("L4 LIMIT: the same line with the wrong label passes", self._g39(
+                "grand-ccn4 is smaller, and the four-rule union was for a while called grander-strict."), []),
+            ("L5 LIMIT: a wrong second label, when the next ruleset's own label stands after one more soft break",
+             self._g39("grand-ccn4 is the four-rule theorem, and in fact the five-rule one, whereas grander-strict,"
+                       " while larger, is the five-rule union."), []),
+            ("S1 a label between two rulesets without one of their own is judged on the first", self._g39(
+                "grand-ccn4, while smaller, is the five-rule theorem, whereas grander-strict is larger."), [self.F5]),
+        ) + tuple(
+            ("S2 comma %s is a soft break" % w, self._g39(
+                "grand-ccn4 is the five-rule theorem, %s grander-strict is the four-rule theorem." % w),
+             [self.F5, self.F4]) for w in ("but", "or", "so", "yet", "although", "though")
+        ) + (
+            ("L1 LIMIT: a second label in a fragment of its own goes to the next ruleset", self._g39(
+                "grand-ccn4 is the four-rule theorem, and also the five-rule one, whereas grander-strict is larger."),
+             []),
+            ("L2 LIMIT: a label that a hard break parts from its ruleset is not judged", self._g39(
+                "grand-ccn4 is the four-rule theorem; grander-strict is the union; it has four rules."), []),
+            ("K4 a bare whereas between two rulesets, no comma before it", self._g39(
+                "grand-ccn4 is the five-rule theorem whereas grander-strict is the four-rule union."),
+             [self.F5, self.F4]),
+            ("L6 LIMIT: a full stop with a closing bracket after it is no break, and the line is not judged",
+             self._g39("(Here grand-ccn4 is the five-rule theorem.) Here grander-strict is the four-rule union."),
+             []),
+            ("L7 LIMIT: a semicolon with no blank after it is no break, and the line is not judged", self._g39(
+                "grand-ccn4 is the five-rule theorem;grander-strict is the four-rule union."), []),
+        ))
+
+    # ------------------------------------------------------------------ Q-1279: GATE 40 (mi-disambig)
+    CTRL40 = ("One: the --mutual-info figure is near zero because the order is a complete square; that is the"
+              " static 8-state MI.\n\nTwo: the mutual information of the static trigram identity is forced by the"
+              " Latin square.\n\n")
+    F40 = ("[FAIL] documentation/A.md:5 explains a mutual-information figure with the full 8x8 grid of trigram pairs"
+           " (once called a complete Latin square)")
+
+    def test_q1279_abbreviation_before_a_capital_ends_the_sentence(self):
+        lead = "The mutual information is near zero because the order is a complete square"
+        g = lambda s: {"documentation/A.md": self.CTRL40 + s + "\n"}
+        cases = [
+            ("P0 static in the same sentence", g("The mutual information is forced by the complete square; that is"
+                                                 " the static 8-state MI."), []),
+            ("P1 abbreviation before a lowercase word", g("The mutual information is forced by the complete square,"
+                                                          " i.e. the static 8-state value."), []),
+            ("P2 abbreviation before a digit", g("The mutual information is forced by the complete square of Fig. 3"
+                                                 " for the static value."), []),
+            ("P3 lowercase path start (D1062 kept)", g("The mutual information is forced by the complete square."
+                                                       " see example/report.txt for the static value."), []),
+            ("C control, plain full stop", g(lead + ". The static statistic is also reported."), [self.F40]),
+            ("K1 lowercase sentence start (D1062 kept)", g("The mutual information is near zero by the complete"
+                                                           " square. the static statistic is also reported."),
+             [self.F40]),
+            ("K2 digit sentence start (D1062 kept)", g("The mutual information is near zero by the complete"
+                                                       " square. 2 static statistics are also reported."),
+             [self.F40]),
+        ]
+        for i, ab in enumerate(("as in Fig.", "cf.", "e.g.", "i.e.", "vs."), 1):
+            cases.append(("T%d sentence ends in %s" % (i, ab),
+                          g(lead + ", " + ab + " The static statistic is also reported."), [self.F40]))
+        cases.append(("T6 abbreviation, then an opening bracket",
+                      g(lead + ", cf. (The static statistic is also reported.)"), [self.F40]))
+        cases += [
+            ("T7 a digit break parts the MI from its square (Eq. 2)", g("The mutual information in Eq. 2 is a"
+             " complete square. The static statistic is also reported."), [self.F40]),
+            ("T8 the same with No. 5", g("The mutual information of run No. 5 is forced by the complete square."
+             " The static statistic is also reported."), [self.F40]),
+            ("P4 MI and square in two real sentences, static in the paragraph (Q-980 kept)",
+             g("The mutual information is reported below. The complete square forces the static value."), []),
+            ("K3 MI and square in two real sentences, no static anywhere",
+             g("The mutual information is reported below. The complete square forces the value."), [self.F40]),
+        ]
+        tail = " is forced by the complete square. The static statistic is also reported."
+        cases += [
+            ("R1 a listed abbreviation parts the MI from its square (Fig. A)",
+             g("The transition mutual information in Fig. A" + tail), [self.F40]),
+            ("R2 the same in brackets (cf. [1])", g("The transition mutual information (cf. [1])" + tail), [self.F40]),
+            ("R3 the same with (see e.g. Appendix A)",
+             g("The transition mutual information (see e.g. Appendix A)" + tail), [self.F40]),
+            ("R4 an abbreviation that is not listed (Sec. A)",
+             g("The transition mutual information in Sec. A" + tail), [self.F40]),
+            ("R5 et al. before a bracket", g("The transition mutual information of Smith et al. (2020)" + tail),
+             [self.F40]),
+            ("R6 two digit breaks (Eq. 2 ... 2 static)", g("The transition mutual information in Eq. 2 is forced by"
+             " the complete square. 2 static statistics are also reported."), [self.F40]),
+            ("R7 a later sentence that is qualified does not clear an earlier one", g("The transition mutual"
+             " information in Eq. 2 is forced by the complete square. The static mutual information is forced by"
+             " the complete square too."), [self.F40]),
+            ("R8 abbreviation, then a double quote", g(lead + ', cf. "The static statistic is also reported."'),
+             [self.F40]),
+            ("R9 a sentence that starts with a non-ASCII capital", g(lead + ". \u00c9galement the static statistic"
+             " is reported."), [self.F40]),
+            ("R10 static in a third sentence, outside the run", g("The mutual information is reported below. The"
+             " complete square is shown. The static statistic is separate."), [self.F40]),
+            ("R11 a digit start between the MI and the square (fails: the run has no static)",
+             g("The transition mutual information is reported below. 2 diagrams show a complete square. The static"
+               " statistic is separate."), [self.F40]),
+            ("P5 static between the MI sentence and the square sentence", g("The mutual information is reported"
+             " below. The static one matters. The complete square forces it."), []),
+            ("P6 an unqualified MI sentence, then a qualified sentence with MI and square", g("The transition"
+             " mutual information is 0.0078 bits. The static mutual information is forced by the complete"
+             " square."), []),
+            ("P7 a qualified sentence with an abbreviation and a capital inside", g("The static mutual"
+             " information in Fig. A is forced by the complete square."), []),
+            ("L1 LIMIT: an abbreviation before a lowercase word is no break, markup or not",
+             g("The mutual information is forced by the complete square, cf. `static` is a separate statistic."), []),
+            ("S1 a closing bracket after the full stop", g("(The transition mutual information is forced by the"
+             " complete square.) The static statistic is separate."), [self.F40]),
+            ("S2 a closing quote after the full stop", g('"The transition mutual information is forced by the'
+             ' complete square." The static statistic is separate.'), [self.F40]),
+            ("S3 a non-ASCII digit after an abbreviation is no sentence start", g("The mutual information is forced"
+             " by the complete square of Fig. \u0663 for the static value."), []),
+            ("S4 the last sentence is judged too: qualified, then unqualified", g("The static mutual information is"
+             " forced by the complete square. The transition mutual information is forced by the complete square"
+             " too."), [self.F40]),
+            ("L2 LIMIT: static after an abbreviation and a capital does not count", g("The mutual information"
+             " forced by the complete square in Fig. A is the static quantity."), [self.F40]),
+            ("L3 LIMIT: the path rule holds for a lowercase first word only", g("The mutual information is forced"
+             " by the complete square. See example/report.txt for the static value."), [self.F40]),
+            ("S5 a run that starts with the square sentence", g("The complete square determines it. The mutual"
+             " information is near zero. The static statistic is separate."), [self.F40]),
+            ("L4 LIMIT: a single quote after the full stop is not read as a sentence end", g("'The transition"
+             " mutual information is forced by the complete square.' The static statistic is separate."), []),
+            ("L5 LIMIT: two closing marks after the full stop are not read as a sentence end", g('("The transition'
+             ' mutual information is forced by the complete square.") The static statistic is separate.'), []),
+            ("L6 LIMIT: a non-ASCII lowercase letter starts a sentence, also after an abbreviation", g("The"
+             " mutual information is forced by the complete square, cf. \u00e9tude of the static value."),
+             [self.F40]),
+            ("L7 LIMIT: a closing bracket after an abbreviation takes its block away", g("The mutual information"
+             " is forced by the complete square (e.g.) for the static case."), [self.F40]),
+            ("L8 LIMIT: a superscript digit starts a sentence, also after an abbreviation", g("The mutual"
+             " information is forced by the complete square of Fig. \u00b2 for the static value."), [self.F40]),
+            ("L9 LIMIT: a path whose first part holds a hyphen is not seen as a path", g("The mutual information"
+             " is forced by the complete square. see run-3/report.txt for the static value."), [self.F40]),
+        ]
+        self._table("mi-disambig", cases)
+# end class TestQ1244Q1277Q1278Q1279GateFailOpen (Q-1244, Q-1277, Q-1278, Q-1279)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

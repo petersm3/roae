@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 26 place(s) over all 422 dated sections, 25 of them among the 346 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 26 place(s) over all 423 dated sections, 25 of them among the 347 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -463,6 +463,7 @@
 | 420 | 2026-12-25 | iso | 15597 | [open](HISTORY.md#2026-12-25--the-dated-notes-on-two-archived-figure-pages-and-the-tr-12-golden-block-readme-move-to-the-ledger) 2026-12-25 — the dated notes on two archived figure pages and the TR-12 golden-block README move to the ledger |
 | 421 | 2026-12-25 | iso | 15636 | [open](HISTORY.md#2026-12-25--the-cli-doc-gate-now-covers-verifyc) 2026-12-25 — the CLI doc gate now covers verify.c |
 | 422 | 2026-12-25 | iso | 15647 | [open](HISTORY.md#2026-12-25--the-folded-fgt-catalog-its-code-file-format-and-hash-lists) 2026-12-25 — the folded f/g/t catalog: its code, file format and hash lists |
+| 423 | 2026-12-26 | iso | 15710 | [open](HISTORY.md#2026-12-26--four-doc-gates-fail-again-on-planted-defects-they-had-passed-over) 2026-12-26 — four doc gates fail again on planted defects they had passed over |
 
 ## Sections with no date in the heading, in file order
 
