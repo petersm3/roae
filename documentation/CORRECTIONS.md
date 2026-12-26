@@ -52459,3 +52459,81 @@ HISTORY.md and the regenerated index and inventory files.
 Found by OpenAI Codex (gpt-6.3-astra, round Q1329B-R2, finding 3); reproduced and filed for this gate by Claude
 Fable 5.2 (`claude-fable-5-2`), who wrote the reader used here. Built in a Claude Opus 5.5 lane (claude-opus-5-5).
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37N-N — SOLVE_C_CLI.md and VERIFY.md now state twelve exit paths of `solve` and `verify` that no page gave, and `./verify`'s usage lists two more modes
+
+**2026-12-26.** **Source.** Backlog Q-1441. Claude Fable 5.2 (`claude-fable-5-2`), sweeping the documented exit
+statuses of `solve` and `verify` on 2026-12-23, also listed sixteen exit paths in the code that it found on no page
+(its table "Code exit paths that no table documents"). CX-37N-K left that table for a later change. For this entry
+each of the sixteen rows was run again, on binaries built from commit `56cd278d`, and each was looked for on the
+pages before anything was written.
+
+**Twelve rows are now stated.** Each is one sentence, or one group of sentences, in the mode's own section.
+- `--sub-branch` with fewer than six positional arguments prints its usage text on stdout and exits 1, not 2.
+- `--merge-layers` with no argument prints `Usage: solve --merge-layers <root>` on stderr and exits 1, not 2.
+- `--rc4b-verify`, `--rc1c-verify` and `--r11-verify` exit 1 when `SEQ` is not 64 distinct whole numbers 0..63: a
+  wrong count, a repeat, a value out of range, or a token that is not a decimal number. Nothing is printed on stdout.
+- `--yield-report` exits 1 when stdin holds no `Wrote N solutions to sub_*.bin` line, an empty stdin included.
+- `--disk-precheck`, three rows: exit 6 is also the code when `statvfs` fails on the mountpoint (a path that does not
+  exist); exit 7 covers a mountpoint that is a regular file, a read-only filesystem and a directory the user cannot
+  write to; a marker whose first field is not 64 lowercase hex characters is a warning, exit 1, like a missing marker.
+- A `solve.lock` that names no owner is not reclaimed. The run is refused with exit 27 until the file is removed by
+  hand. The page said only that a lock held by a live process is refused and that stale locks are reclaimed. Stated
+  in the EXIT STATUS table (row 27) and in the FILES list.
+- `--validate-canonical`: the section gave "2 usage error" and "10 infra error" without saying what they cover. A
+  usage error is fewer than two arguments, an expected sha that is not 64 hex characters, or an unknown scale.
+- Exit 10 when the executable's own path cannot be read. The sweep had read this row in the code and not run it, and
+  had named four modes. It was run here with `/proc` unmounted in a private mount namespace: `--selftest`,
+  `--selftest-resume`, `--selftest-resume-d3`, `--regression-test`, `--double-regression-test` and
+  `--validate-canonical` each exit 10 before any child run. Six modes, not four. The second half of the row, a path
+  that cannot be quoted for the shell, holds in three modes. Run from a path holding 1,250 single quotes,
+  `--regression-test` and `--double-regression-test` each exit 10. `--selftest-resume-d3` has a higher limit: it runs
+  from that path and exits 10 from a path holding 2,250 single quotes. `--selftest` run from the 1,250-quote path
+  passes. The page states the three modes that were measured to return 10.
+- `./verify --check-layers`, `--scan-layers`, `--check-g-ladder` and `--check-t-ladder` exit 1 with
+  `*** FAIL: cannot read DIR/f1c5_manifest.txt` when the f-ladder directory holds no readable manifest.
+- `./verify --brute-g` exits 1 with `ERROR: --brute-g: cannot open PATH` when the TSV cannot be opened, and prints
+  none of its tokens.
+
+**Four rows are not added, and why.**
+- `--symmetry-search --validate-counts` with no yield lines on stdin (exit 1, `SYMMETRY_PHASE3=NO_INPUT`): the
+  section already states it. The sweep's row gave the condition as "no `solutions.bin` to read"; the mode reads
+  stdin, and the run confirms the page's wording.
+- `--kde-score-stream` with a required option missing (usage, exit 2): the section already states it.
+- `--f1-exact-c1c2` without `--f1-mod` (usage, exit 2): the section already states it.
+- `./verify --ie-probe` with no NSAMP is not an exit path. The mode runs with a default sample count; a run with no
+  NSAMP and a run with `1000` were both still running when their 40-second limit stopped them. The sweep's table
+  said the same.
+
+**The `--validate` box.** It said `--verify` "has emitted `VERIFY=PASS|FAIL` since it was written". `--verify` has a
+third value, `VERIFY=ERROR` with exit 30, for a file it can vouch for nothing about: a record count that disagrees
+with the file's size, a reserved bit set, or zero records. Run again here on five hand-made files. The sentence now
+says so.
+
+**`./verify`'s usage list (code).** `./verify` with no argument prints a list of its modes. The list left out
+`--check-repr` and `--check-artifact`, which `main` dispatches. Both are added, each with the synopsis the mode's
+own usage line gives. This is a change to one string and its argument list, inside two existing lines of `verify.c`,
+so no line of `verify.c` moves. Measured on builds of the parent and of this commit: the usage output gains exactly
+those two lines, and 23 other invocations give the same exit code and the same output: the three selftests
+(`--check-layers-selftest` once the random names of its two temporary directories are masked), `--rev-partner`,
+`--knuth-anchors`, a 100-probe `--knuth-probe`, `--check-artifact` and `--check-repr` on a one-record file, ten modes
+run with no argument, two with an unknown option and three with an absent input. The compiled `.text` section of
+`verify.c`, which holds every function but `main`, is byte-identical in the two builds.
+
+**Placement.** Tests and documents pin both pages by line. Every new text is written at the end of a line that was
+already there, and no line is added or removed on either page.
+
+No published figure, count, canonical sha, verdict or theorem changed. No exit code changed. Only statements about
+exit codes changed, and one usage message.
+
+**Tests.** `TestQ1441ExitPaths` is new. It pins each of the fourteen new texts to its section, exactly once, and
+pins this entry and its HISTORY.md section. It builds `solve` and `verify` and runs every stated path that can be
+reached without root: each must return the stated code and message. It requires `./verify`'s usage to name every
+mode that `main` dispatches by exact name and no other. The three `--fold-` modes, which `main` passes on by
+prefix, are not in that list, as VERIFY.md's folded-catalog section says, and the test does not look for them. In
+memory it applies 30 neighbour mutants to the pages (each must be reported) and three controls (none may be).
+Source mutants that change each exit code to a neighbouring one turn it red. The three page tests and the three
+usage tests fail on the parent tree; the twelve behaviour tests pass on both, because no exit code changed.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`). Re-run, worded and built in a Claude Fable 5.2 lane. OpenAI Codex
+has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

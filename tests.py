@@ -111709,6 +111709,535 @@ class TestQ1501CliDeclVerdictReader(unittest.TestCase):
 # end class TestQ1501CliDeclVerdictReader
 
 
+class TestQ1441ExitPaths(unittest.TestCase):
+    """Q-1441 (CX-37N-N): exit paths of `solve` and `verify` that no page stated, and `./verify`'s usage list.
+
+    Source: the table "Code exit paths that no table documents" (16 rows) of Claude Fable 5.2's sweep of documented
+    exit statuses (2026-12-23). Each row was run again on a build of 56cd278d. Twelve are now stated on
+    SOLVE_C_CLI.md and VERIFY.md. Three were already stated (`--symmetry-search --validate-counts` with no yield
+    lines, `--kde-score-stream` usage, `--f1-exact-c1c2` without `--f1-mod`), and one is not an exit path
+    (`./verify --ie-probe` with no NSAMP runs). The row that had been read and not run, exit 10 when the executable
+    path cannot be read, was run: it holds in six modes with `/proc` unmounted (not repeatable here: it needs root),
+    and `--regression-test` / `--double-regression-test` also return 10 for a path too long to quote, and
+    `--selftest-resume-d3` does the same at a higher limit (run here).
+
+    What it checks.
+    Pages: each of the fourteen new texts stands exactly once in its file, inside its mode's section, at the end
+    of a line that was already there (no line of its own: tests and documents pin these pages by line); the
+    two-value `VERIFY=` line of the `--validate` box is gone; the ledger entry and the HISTORY.md section exist once.
+    Behaviour: `solve` and `verify` are built from the tracked sources and every stated path that can be reached
+    without root is run and must return the stated code and message.
+    Usage list: `./verify` with no argument names every mode that `main` dispatches by exact name (`strcmp`) and
+    nothing else. The three `--fold-` modes, dispatched by prefix, are not listed (VERIFY.md says so) and this
+    class does not look for them. Before this change it left out `--check-repr` and `--check-artifact`. The change
+    is inside two existing lines of verify.c.
+
+    RED on the parent (3314569f): the three page tests and the three usage tests fail there; the twelve behaviour
+    tests pass on both, because no exit code changed.
+    Neighbour mutants. In memory (test_each_page_mutant_is_reported): R01-R14 each text taken out; V01-V10 a code in
+    a text changed to a neighbouring code; S01 a text moved to another mode's section; D01 a text written twice;
+    N01 a text put on a new line of its own; O01 the two-value line put back; L01 the ledger entry removed; H01 the
+    HISTORY.md section removed. Controls C01-C03 are not reported. Source mutants, run by the build lane with
+    ROAE_TESTS_SOLVE_SRC / ROAE_TESTS_VERIFY_SRC (each must turn this class red): the exit code of each path
+    changed to a neighbouring one, the owner-less lock reclaimed, a usage line dropped, a mode named that does not
+    exist, and one argv[0] too few.
+    Developed with AI assistance (Claude, Anthropic): claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX, DATE = "CX-37N-N", "2026-12-26"
+    CLI, VER = "documentation/SOLVE_C_CLI.md", "documentation/VERIFY.md"
+    LEDGER, HIST = "documentation/CORRECTIONS.md", "documentation/HISTORY.md"
+    HIST_HEAD = ("## 2026-12-26 — SOLVE_C_CLI.md and VERIFY.md state twelve more exit paths of `solve` and `verify`, "
+                 "and `./verify`'s usage lists two more modes")
+    T = {
+        "SUB": ("With fewer than six positional arguments it prints its usage text on stdout and exits **1**, not"
+               " 2; nothing is written."),
+        "MLAY": ("With no argument it prints `Usage: solve --merge-layers <root>` on stderr and exits **1**, not "
+                "2; nothing is written."),
+        "RC4B": ("A `SEQ` that is not 64 distinct whole numbers 0..63 (a wrong count, a repeat, a value out of "
+                "range, or a token that is not a decimal number) prints `--rc4b-verify: need 64 distinct ints "
+                "0..63 (a permutation), got …` on stderr and exits **1**, with nothing on stdout."),
+        "RC1C": ("A `SEQ` that is not 64 distinct whole numbers 0..63 (a wrong count, a repeat, a value out of "
+                "range, or a token that is not a decimal number) prints `--rc1c-verify: need 64 distinct ints "
+                "0..63 (a permutation), got …` on stderr and exits **1**, with nothing on stdout."),
+        "R11": ("A `SEQ` that is not 64 distinct whole numbers 0..63 (a wrong count, a repeat, a value out of "
+               "range, or a token that is not a decimal number) prints `--r11-verify: need 64 distinct ints "
+               "0..63 (a permutation), got …` on stderr and exits **1**, with nothing on stdout."),
+        "YIELD": ("A log with no `Wrote N solutions to sub_*.bin` line, an empty stdin included, prints `ERROR: no "
+                 "'Wrote N solutions to sub_*.bin' lines found on stdin` on stderr and exits **1**; no report is "
+                 "printed."),
+        "DISK": ("Exit **6** is also returned when `statvfs` fails on the mountpoint, as it does for a path that "
+                "does not exist. Exit **7** covers a mountpoint that is a regular file, a read-only filesystem "
+                "and a directory the user cannot write to. A marker whose first field is not 64 lowercase hex "
+                "characters, an empty marker included, is a warning (exit **1**) like a missing marker."),
+        "VCAN": ("A usage error is fewer than two arguments, an expected sha that is not 64 hex characters, or a "
+                "scale other than the three listed. An executable path that cannot be read from `/proc/self/exe` "
+                "is one of the infra errors."),
+        "EXE": ("`--regression-test`, `--double-regression-test`, `--selftest`, `--selftest-resume`, "
+               "`--selftest-resume-d3` and `--validate-canonical` each read this binary's own path from "
+               "`/proc/self/exe` for their child runs. If that path cannot be read (no `/proc` mounted), each "
+               "exits **10** before any child run. `--regression-test` and `--double-regression-test` also exit "
+               "10 when the path is too long to quote for the shell (`ERROR: the executable path is too long to "
+               "quote for the shell`), and `--selftest-resume-d3` does the same at a higher limit (`ERROR: "
+               "--selftest-resume-d3: engine path too long to quote`)."),
+        "LOCK27": ("A `solve.lock` that names no owner (an empty file, or anything but `<pid> <host>` with a "
+                  "positive pid) is not reclaimed: the run is refused with exit 27 and `ERROR: solve.lock exists "
+                  "but names no owner …` until the file is removed by hand."),
+        "LOCKF": "A lock file that names no owner is not reclaimed (exit 27, see EXIT STATUS).",
+        "V813": (", and it has a third value, `VERIFY=ERROR` (exit 30), for a file it can vouch for nothing about:"
+                " a record count that disagrees with the file's size, a reserved bit set, or zero records."),
+        "LAYERS": ("`--scan-layers`, `--check-layers`, `--check-g-ladder` and `--check-t-ladder` exit **1** with "
+                  "`*** FAIL: cannot read DIR/f1c5_manifest.txt` when DIR (FDIR for the two ladder checks) holds no"
+                  " readable `f1c5_manifest.txt`; a directory that does not exist is the same case."),
+        "BRUTEG": ("A TSV that cannot be opened prints `ERROR: --brute-g: cannot open PATH` on stderr and exits "
+                  "**1**, with none of these tokens."),
+    }
+    # (key, file, heading of the section the text must be in, what the line holding it must start with or None)
+    SITES = (("VCAN", CLI, "### --validate-canonical", None), ("DISK", CLI, "### --disk-precheck", None),
+             ("V813", CLI, "### --validate", "> `VERIFY=PASS|FAIL` since it was written, and"),
+             ("RC4B", CLI, "### --rc4b-verify", None), ("RC1C", CLI, "### --rc1c-verify", None),
+             ("R11", CLI, "### --r11-verify", None), ("MLAY", CLI, "### --merge-layers", None),
+             ("SUB", CLI, "### --sub-branch", None), ("YIELD", CLI, "### --yield-report", None),
+             ("EXE", CLI, "### --regression-test", None), ("LOCK27", CLI, "## EXIT STATUS", "| **27** | "),
+             ("LOCKF", CLI, "## FILES", None),
+             ("LAYERS", VER, "### The parallel scan driver (`--scan-layers`)", None),
+             ("BRUTEG", VER, "## Brute-force prefix checks: `--brute-masses` and `--brute-g` (added 2026-09-28)", None))
+    GONE_LINE = (CLI, "> `VERIFY=PASS|FAIL` since it was written.")
+
+    # ------------------------------------------------------------------ pages
+    def _tree(self):
+        t = {}
+        for rel in (self.CLI, self.VER, self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), encoding="utf-8") as f:
+                t[rel] = f.read()
+        return t
+
+    def _section(self, lines, heading):
+        """(first, last) 0-based line range of the section under `heading`, or None. A section ends at the next
+        `## ` or `### ` heading outside a code fence."""
+        hits = [i for i, l in enumerate(lines) if l == heading]
+        if len(hits) != 1:
+            return None
+        fence, end = False, len(lines)
+        for j in range(hits[0] + 1, len(lines)):
+            if lines[j].startswith("```"):
+                fence = not fence
+            elif not fence and re.match(r"#{2,3} ", lines[j]):
+                end = j
+                break
+        return hits[0], end - 1
+
+    def _problems(self, t):
+        p = []
+        for key, rel, heading, starts in self.SITES:
+            frag = self.T[key]
+            n = t[rel].count(frag)
+            if n != 1:
+                p.append("%s: %d copies in %s" % (key, n, rel))
+                continue
+            lines = t[rel].split("\n")
+            at = [i for i, l in enumerate(lines) if frag in l][0]
+            sec = self._section(lines, heading)
+            if sec is None or not (sec[0] < at <= sec[1]):
+                p.append("%s: not in the section %s" % (key, heading))
+            if lines[at].startswith(frag) or lines[at].lstrip("> ").startswith(frag):
+                p.append("%s: stands on a line of its own" % key)
+            if starts is not None and not lines[at].startswith(starts):
+                p.append("%s: its line does not start with %r" % (key, starts))
+            if key == "LOCK27" and not lines[at].endswith(frag + " |"):
+                p.append("LOCK27: not at the end of the table row")
+        if self.GONE_LINE[1] in t[self.GONE_LINE[0]].split("\n"):
+            p.append("the two-value VERIFY= line is still in %s" % self.GONE_LINE[0])
+        heads = [l for l in t[self.LEDGER].split("\n") if l.startswith("## %s — " % self.CX)]
+        if len(heads) != 1:
+            p.append("ledger: %d headings for %s" % (len(heads), self.CX))
+        if t[self.HIST].split("\n").count(self.HIST_HEAD) != 1:
+            p.append("HISTORY.md: section heading count != 1")
+        for rel in (self.CLI, self.VER):
+            if self.CX in t[rel]:
+                p.append("%s names a ledger id; pages state facts" % rel)
+        return p
+
+    def test_pages_ledger_and_history(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _page_mutants(self):
+        M = []
+        rel_of = dict((k, r) for k, r, _, _ in self.SITES)
+        for i, (key, rel, _, _) in enumerate(self.SITES):
+            M.append(("R%02d" % (i + 1), lambda t, k=key, r=rel: t.__setitem__(r, t[r].replace(self.T[k], "", 1))))
+        slips = (("V01", "SUB", "exits **1**, not 2", "exits **2**"),
+                 ("V02", "MLAY", "exits **1**, not 2", "exits **2**"),
+                 ("V03", "RC1C", "exits **1**", "exits **2**"),
+                 ("V04", "YIELD", "exits **1**", "exits **0**"),
+                 ("V05", "DISK", "Exit **6** is also", "Exit **7** is also"),
+                 ("V06", "DISK", "a warning (exit **1**)", "a pass (exit **0**)"),
+                 ("V07", "EXE", "each exits **10**", "each exits **30**"),
+                 ("V08", "LOCK27", "refused with exit 27", "refused with exit 26"),
+                 ("V09", "LAYERS", "exit **1** with", "exit **2** with"),
+                 ("V10", "V813", "(exit 30)", "(exit 20)"))
+        for name, key, a, b in slips:
+            self.assertIn(a, self.T[key], name)
+            M.append((name, lambda t, k=key, a=a, b=b:
+                      t.__setitem__(rel_of[k], t[rel_of[k]].replace(self.T[k], self.T[k].replace(a, b, 1), 1))))
+
+        def move(t, key, heading):
+            L = t[self.CLI].replace(" " + self.T[key], "", 1).split("\n")
+            at = L.index(heading)
+            nxt = [j for j in range(at + 1, len(L)) if L[j] and not L[j].startswith("```") and L[j - 1] == ""
+                   and not L[j].startswith("solve")][0]
+            L[nxt] = L[nxt] + " " + self.T[key]
+            t[self.CLI] = "\n".join(L)
+        M.append(("S01", lambda t: move(t, "YIELD", "### --symmetry-search")))
+        M.append(("D01", lambda t: t.__setitem__(self.VER, t[self.VER].replace(
+            self.T["BRUTEG"], self.T["BRUTEG"] + " " + self.T["BRUTEG"], 1))))
+        M.append(("N01", lambda t: t.__setitem__(self.CLI, t[self.CLI].replace(
+            " " + self.T["SUB"], "\n" + self.T["SUB"], 1))))
+        M.append(("O01", lambda t: t.__setitem__(self.CLI, t[self.CLI].replace(
+            "> `VERIFY=PASS|FAIL` since it was written" + self.T["V813"],
+            self.GONE_LINE[1] + "\n" + "> `VERIFY=PASS|FAIL` since it was written" + self.T["V813"], 1))))
+
+        def l01(t):
+            L = t[self.LEDGER].split("\n")
+            t[self.LEDGER] = "\n".join(l for l in L if not l.startswith("## %s — " % self.CX))
+        M.append(("L01", l01))
+        M.append(("H01", lambda t: t.__setitem__(self.HIST, t[self.HIST].replace(self.HIST_HEAD + "\n", "", 1))))
+        return M
+
+    def test_each_page_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._page_mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(names), 30)
+        print("\nEXITPATHS_PAGE_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_page_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)                                                           # C01: later lines on both pages
+        for rel in (self.CLI, self.VER):
+            t[rel] = t[rel] + "A later line.\n"
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)                                                           # C02: a later entry and section
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)                                                           # C03: lines inserted above every
+        t[self.CLI] = "A new first line.\n" + t[self.CLI]                        # site (another change may move them)
+        t[self.VER] = "A new first line.\n" + t[self.VER]
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+    # ------------------------------------------------------------------ binaries
+    def _class_setup(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1441_")
+        cls.sbin = os.path.join(cls.tmp, "solve_q1441")
+        cls.vbin = os.path.join(cls.tmp, "verify_q1441")
+        cls.vsrc = os.environ.get("ROAE_TESTS_VERIFY_SRC", os.path.join(cls.ROOT, "verify.c"))
+        ssrc = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
+        r = subprocess.run(["gcc", "-O1", "-pthread", "-fopenmp", "-o", cls.sbin, ssrc, "-lm", "-lz"],
+                           capture_output=True, text=True)
+        cls.sbuild = (r.returncode == 0 and os.path.exists(cls.sbin),
+                      "solve gcc rc %d: %s" % (r.returncode, r.stderr[-2000:]))
+        r = subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", "-o", cls.vbin, cls.vsrc, "-lz", "-lpthread", "-lm"],
+                           capture_output=True, text=True)
+        cls.vbuild = (r.returncode == 0 and os.path.exists(cls.vbin),
+                      "verify gcc rc %d: %s" % (r.returncode, r.stderr[-2000:]))
+        cls.vwarn = r.stderr
+        cls.n = 0
+
+    setUpClass = classmethod(_class_setup)
+
+    def _class_teardown(cls):
+        if getattr(cls, "tmp", None) and os.path.isdir(cls.tmp):
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    tearDownClass = classmethod(_class_teardown)
+
+    def _cwd(self):
+        type(self).n += 1
+        d = os.path.join(self.tmp, "cwd%d" % self.n)
+        os.mkdir(d)
+        return d
+
+    def _env(self, **kw):
+        env = dict((k, v) for k, v in os.environ.items() if not k.startswith(("SOLVE_", "LC_SCAN", "LC_RESUME",
+                                                                              "LC_LAYERS")))
+        env["OMP_NUM_THREADS"] = "2"
+        env.update(kw)
+        return env
+
+    def _solve(self, args, cwd=None, stdin=None, exe=None, timeout=300, **env):
+        self.assertTrue(self.sbuild[0], self.sbuild[1])
+        kw = {"stdin": subprocess.DEVNULL} if stdin is None else {"input": stdin}
+        return subprocess.run([exe or self.sbin] + list(args), capture_output=True, text=True,
+                              cwd=cwd or self._cwd(), env=self._env(**env), timeout=timeout, **kw)
+
+    def _verify(self, args, cwd=None):
+        self.assertTrue(self.vbuild[0], self.vbuild[1])
+        return subprocess.run([self.vbin] + list(args), capture_output=True, text=True, cwd=cwd or self._cwd(),
+                              env=self._env(), timeout=300, stdin=subprocess.DEVNULL)
+
+    # ------------------------------------------------------------------ ./verify usage list
+    def _dispatched_modes(self):
+        with open(self.vsrc, encoding="utf-8") as f:
+            src = f.read()
+        main = src[src.index("\nint main(int argc, char **argv)"):]
+        modes = re.findall(r'if \(argc >= 2 && strcmp\(argv\[1\], "(--[a-z0-9-]+)"\) == 0\)', main)
+        self.assertEqual(len(modes), len(set(modes)))
+        self.assertGreaterEqual(len(modes), 18)
+        return modes
+
+    def test_verify_usage_names_every_dispatched_mode_and_no_other(self):
+        modes = self._dispatched_modes()
+        self.assertIn("--check-repr", modes)
+        self.assertIn("--check-artifact", modes)
+        r = self._verify([])
+        self.assertEqual(r.returncode, 2, r.stderr[-600:])
+        self.assertEqual(r.stdout, "")
+        self.assertNotIn("(null)", r.stderr)
+        self.assertNotIn("-Wformat", self.vwarn, self.vwarn[-800:])
+        lines = r.stderr.splitlines()
+        self.assertEqual(lines[0], "usage: %s <run.out> [max_layer]" % self.vbin)
+        named = []
+        for l in lines[1:]:
+            w = l.split()
+            if w and w[0] == self.vbin:
+                self.assertTrue(l.startswith("       " + self.vbin + " --"), l)
+                named.append(w[1])
+            else:
+                self.assertTrue(l.startswith(" " * 21), "a line that is neither a mode nor a continuation: %r" % l)
+        self.assertEqual(sorted(named), sorted(modes))
+        self.assertEqual(len(named), len(set(named)))
+
+    def test_verify_usage_synopses_of_the_two_added_modes_are_the_modes_own(self):
+        listing = self._verify([]).stderr.splitlines()
+        for mode in ("--check-repr", "--check-artifact"):
+            with self.subTest(mode=mode):
+                r = self._verify([mode])
+                self.assertEqual(r.returncode, 2)
+                own = r.stderr.strip()
+                self.assertEqual(own, "usage: %s %s FILE [N] [OFFSET]" % (self.vbin, mode))
+                hit = [l for l in listing if l.split()[:2] == [self.vbin, mode]]
+                self.assertEqual(len(hit), 1)
+                self.assertTrue(hit[0].startswith("       " + own[len("usage: "):] + "  "), hit[0])
+
+    def test_verify_usage_change_is_inside_existing_lines(self):
+        # Documents cite verify.c by line, so the two added usage lines are written into existing source lines.
+        with open(os.path.join(self.ROOT, "verify.c"), encoding="utf-8") as f:
+            v = f.read().split("\n")
+        hit = [i for i, l in enumerate(v) if "Q-1441: both modes are dispatched above" in l]
+        self.assertEqual(len(hit), 1)
+        i = hit[0]
+        self.assertTrue(v[i].startswith('                                    "       %s --check-gt-selftest\\n" '
+                                        '"       %s --check-repr FILE [N] [OFFSET] '), v[i][:160])
+        self.assertEqual(v[i - 1], '                                    "       %s --check-t-ladder FDIR TDIR [max_k]\\n"')
+        self.assertTrue(v[i + 1].startswith('                                    "       %s --ie-count [opts] '))
+        usage = "\n".join(v[i - 9:i + 24])               # the whole usage statement, to its `return 2; }`
+        self.assertEqual(usage.count("%s"), usage.count("argv[0]"))
+
+    # ------------------------------------------------------------------ solve: the stated paths
+    def test_sub_branch_with_too_few_positionals_is_usage_exit_1(self):
+        for args in (["--sub-branch"], ["--sub-branch", "1", "0", "2", "0", "3"]):
+            with self.subTest(args=args):
+                d = self._cwd()
+                r = self._solve(args, cwd=d)
+                self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+                self.assertTrue(r.stdout.startswith("Usage: ./solve --sub-branch <p1> <o1> <p2> <o2> <p3> <o3> "),
+                                r.stdout[:200])
+                self.assertEqual(r.stderr, "")
+                self.assertEqual(os.listdir(d), [])
+
+    def test_merge_layers_with_no_argument_is_usage_exit_1(self):
+        d = self._cwd()
+        r = self._solve(["--merge-layers"], cwd=d)
+        self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+        self.assertEqual(r.stderr, "Usage: solve --merge-layers <root>\n")
+        self.assertEqual(r.stdout, "")
+        self.assertEqual(os.listdir(d), [])
+
+    def test_sequence_verifiers_exit_1_on_a_seq_that_is_no_permutation(self):
+        p63 = ",".join(str(i) for i in range(63))
+        bad = {"a wrong count": "1,2,3", "one token too many": p63 + ",63,0", "a repeat": p63 + ",62",
+               "a value out of range": p63 + ",64", "a token that is not a decimal": p63 + ",6x",
+               "a negative value": p63 + ",-1"}
+        for mode in ("--rc4b-verify", "--rc1c-verify", "--r11-verify"):
+            for what, seq in bad.items():
+                with self.subTest(mode=mode, what=what):
+                    r = self._solve([mode, seq])
+                    self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+                    self.assertEqual(r.stdout, "")
+                    self.assertTrue(r.stderr.startswith("%s: need 64 distinct ints 0..63 (a permutation), got "
+                                                        % mode), r.stderr[:200])
+            with self.subTest(mode=mode, what="a permutation is read (control)"):
+                r = self._solve([mode, p63 + ",63"])
+                self.assertNotIn("need 64 distinct ints", r.stderr)
+                self.assertEqual(len(r.stdout.splitlines()), 1)
+
+    def test_yield_report_with_no_yield_line_exits_1(self):
+        for what, data in (("empty stdin", ""), ("a log with no such line", "hello\nWrote 5 solutions\n")):
+            with self.subTest(what=what):
+                r = self._solve(["--yield-report"], stdin=data)
+                self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+                self.assertEqual(r.stdout, "")
+                self.assertEqual(r.stderr, "ERROR: no 'Wrote N solutions to sub_*.bin' lines found on stdin\n")
+        r = self._solve(["--yield-report"], stdin=" Wrote 5 solutions to sub_1_0_2_0_3_0.bin\n")   # control
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        self.assertNotIn("lines found on stdin", r.stderr)
+
+    def test_disk_precheck_statvfs_failure_is_6_and_unwritable_mountpoint_is_7(self):
+        d = self._cwd()
+        r = self._solve(["--disk-precheck", "nonexistent_dir_xyz", "0"], cwd=d)
+        self.assertEqual(r.returncode, 6, r.stdout[-400:] + r.stderr[-400:])
+        self.assertIn("[--disk-precheck] FAIL: statvfs(nonexistent_dir_xyz): ", r.stderr)
+        with open(os.path.join(d, "afile"), "w") as f:
+            f.write("x\n")
+        r = self._solve(["--disk-precheck", "afile", "0"], cwd=d)
+        self.assertEqual(r.returncode, 7, r.stdout[-400:] + r.stderr[-400:])
+        self.assertIn("[--disk-precheck] FAIL: write+fsync+read smoke test on afile ", r.stderr)
+        if os.geteuid() != 0:                       # root writes into a 0555 directory, so this leg needs a user
+            os.mkdir(os.path.join(d, "ro"), 0o555)
+            r = self._solve(["--disk-precheck", "ro", "0"], cwd=d)
+            self.assertEqual(r.returncode, 7, r.stdout[-400:] + r.stderr[-400:])
+        os.mkdir(os.path.join(d, "ok"))             # control: a writable directory gets past both legs
+        r = self._solve(["--disk-precheck", "ok", "0"], cwd=d)
+        self.assertIn(r.returncode, (0, 1), r.stdout[-400:] + r.stderr[-400:])
+        self.assertIn("[--disk-precheck] write+fsync+read: PASS", r.stdout)
+
+    def test_disk_precheck_marker_without_a_digest_is_a_warning(self):
+        d = self._cwd()
+        markers = {"word": "hello\n", "empty": "", "upper": "A" * 64 + "\n", "short": "a" * 63 + "\n",
+                   "good": "a" * 64 + "\n"}
+        for name, data in markers.items():
+            os.mkdir(os.path.join(d, name))
+            with open(os.path.join(d, name, "solutions.sha256"), "w") as f:
+                f.write(data)
+        os.mkdir(os.path.join(d, "none"))
+        u = ""
+        if shutil.which("findmnt"):
+            u = subprocess.run(["findmnt", "-no", "UUID", "--target", d], capture_output=True, text=True).stdout.strip()
+        warn = "WARN: marker holds no 64-hex digest"
+        for name in markers:
+            with self.subTest(marker=name):
+                r = self._solve(["--disk-precheck", name, "0"] + ([u] if u else []), cwd=d)
+                if name == "good":
+                    self.assertNotIn(warn, r.stdout)
+                    if u:                           # with the filesystem's own UUID nothing else warns
+                        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-400:])
+                else:
+                    self.assertIn(warn, r.stdout)
+                    self.assertEqual(r.returncode, 1, r.stdout[-600:] + r.stderr[-400:])
+                    self.assertIn("[--disk-precheck] DONE: WARNING (exit 1)", r.stdout)
+        r = self._solve(["--disk-precheck", "none", "0"] + ([u] if u else []), cwd=d)      # the documented sibling
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("missing (fresh disk or wrong mount?)", r.stdout)
+
+    def test_ownerless_solve_lock_is_refused_with_27_and_not_reclaimed(self):
+        for what, data in (("empty", ""), ("one word", "garbage\n"), ("pid 0", "0 somehost\n"),
+                           ("negative pid", "-5 somehost\n")):
+            with self.subTest(lock=what):
+                d = self._cwd()
+                with open(os.path.join(d, "solve.lock"), "w") as f:
+                    f.write(data)
+                r = self._solve(["0", "2"], cwd=d, SOLVE_NODE_LIMIT="2000000", SOLVE_ALLOW_SUB_CANONICAL="1")
+                self.assertEqual(r.returncode, 27, r.stdout[-400:] + r.stderr[-600:])
+                self.assertIn('ERROR: solve.lock exists but names no owner ("<pid> <host>")', r.stderr)
+                self.assertNotIn("ENUM_RUN=", r.stdout)
+                self.assertEqual(os.listdir(d), ["solve.lock"])
+                with open(os.path.join(d, "solve.lock")) as f:
+                    self.assertEqual(f.read(), data)
+
+    def test_validate_canonical_usage_errors_exit_2(self):
+        h = "a" * 64
+        cases = (([], "Usage: ./solve --validate-canonical <expected-sha256-64-hex> <scale>"),
+                 ([h], "Usage: ./solve --validate-canonical <expected-sha256-64-hex> <scale>"),
+                 (["abcdef0123", "1T"], "[--validate-canonical] ERROR: expected sha must be 64 hex chars; got 10"),
+                 (["z" * 64, "1T"], "[--validate-canonical] ERROR: expected sha contains non-hex char"),
+                 ([h, "7T"], "[--validate-canonical] ERROR: unknown scale '7T' (use 1T, 11.2T, or 100T)"))
+        for args, line in cases:
+            with self.subTest(args=args):
+                d = self._cwd()
+                r = self._solve(["--validate-canonical"] + args, cwd=d)
+                self.assertEqual(r.returncode, 2, r.stdout[-400:] + r.stderr[-400:])
+                self.assertIn(line, r.stderr.splitlines())
+                self.assertEqual(os.listdir(d), [])
+
+    def test_regression_modes_exit_10_when_the_executable_path_cannot_be_quoted(self):
+        # 1,250 single quotes in the path: each becomes four characters when quoted for the shell, which passes
+        # the 4,096-byte limit. The run must stop there, before any child run.
+        self.assertTrue(self.sbuild[0], self.sbuild[1])
+        q = "'" * 250
+        deep = os.path.join(self.tmp, q, q, q, q, q)
+        os.makedirs(deep, exist_ok=True)
+        exe = os.path.join(deep, "solve")
+        if not os.path.exists(exe):
+            shutil.copy(self.sbin, exe)
+        for mode in ("--regression-test", "--double-regression-test"):
+            with self.subTest(mode=mode):
+                d = self._cwd()
+                r = self._solve([mode, "1000000"], cwd=d, exe=exe, SOLVE_REGRESS_DIR=d, timeout=600)
+                self.assertEqual(r.returncode, 10, r.stdout[-400:] + r.stderr[-400:])
+                self.assertEqual(r.stderr, "ERROR: the executable path is too long to quote for the shell\n")
+                self.assertEqual(os.listdir(d), [])
+        # `--selftest-resume-d3` quotes into an 8,200-byte buffer: nine 250-quote components (2,250 quotes) pass it.
+        # SOLVE_D3_GATE_ENGINE is not set (_env strips SOLVE_*), so the engine is this path. Its run from the
+        # 1,250-quote path is not asserted: that would run the whole gate.
+        deep9 = os.path.join(self.tmp, q, q, q, q, q, q, q, q, q)
+        os.makedirs(deep9, exist_ok=True)
+        exe9 = os.path.join(deep9, "solve")
+        if not os.path.exists(exe9):
+            shutil.copy(self.sbin, exe9)
+        with self.subTest(mode="--selftest-resume-d3"):
+            d = self._cwd()
+            r = self._solve(["--selftest-resume-d3"], cwd=d, exe=exe9, timeout=600)
+            self.assertEqual(r.returncode, 10, r.stdout[-400:] + r.stderr[-400:])
+            self.assertEqual(r.stderr, "ERROR: --selftest-resume-d3: engine path too long to quote\n")
+            self.assertEqual(r.stdout, "")
+            self.assertEqual(os.listdir(d), [])
+
+    def test_solve_verify_has_the_third_verdict(self):
+        hdr = lambda n: b"ROAE" + struct.pack("<I", 1) + struct.pack("<Q", n) + b"\0" * 16
+        kw = bytes(i << 2 for i in range(32))           # King Wen: pairs 0..31 in order, orientation 0
+        d = self._cwd()
+        files = {"zero.bin": (hdr(0), 30, "VERIFY=ERROR"), "short.bin": (hdr(2) + kw, 30, "VERIFY=ERROR"),
+                 "surplus.bin": (hdr(1) + kw + kw, 30, "VERIFY=ERROR"),
+                 "resbit.bin": (hdr(1) + bytes([kw[0] | 1]) + kw[1:], 30, "VERIFY=ERROR"),
+                 "kw.bin": (hdr(1) + kw, 0, "VERIFY=PASS")}
+        for name, (data, rc, token) in files.items():
+            with self.subTest(file=name):
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+                r = self._solve(["--verify", name], cwd=d)
+                self.assertEqual(r.returncode, rc, r.stdout[-400:] + r.stderr[-400:])
+                self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("VERIFY=")], [token])
+
+    # ------------------------------------------------------------------ verify: the stated paths
+    def test_verify_layer_readers_exit_1_without_a_manifest(self):
+        d = self._cwd()
+        os.mkdir(os.path.join(d, "e"))
+        os.mkdir(os.path.join(d, "g"))
+        for args, fdir in ((["--check-layers", "e"], "e"), (["--scan-layers", "e"], "e"),
+                           (["--check-g-ladder", "e", "g"], "e"), (["--check-t-ladder", "e", "g"], "e"),
+                           (["--check-layers", "nope"], "nope"), (["--check-g-ladder", "nope", "g"], "nope")):
+            with self.subTest(args=args):
+                r = self._verify(args, cwd=d)
+                self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+                self.assertIn("*** FAIL: cannot read %s/f1c5_manifest.txt" % fdir, r.stdout.splitlines())
+
+    def test_verify_brute_g_exits_1_when_the_tsv_cannot_be_opened(self):
+        r = self._verify(["--brute-g", "nope.tsv"])
+        self.assertEqual(r.returncode, 1, r.stdout[-400:] + r.stderr[-400:])
+        self.assertEqual(r.stderr, "ERROR: --brute-g: cannot open nope.tsv\n")
+        self.assertEqual(r.stdout, "")
+
+# end class TestQ1441ExitPaths
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

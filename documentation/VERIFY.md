@@ -884,7 +884,7 @@ after it, with the pinned steps walked explicitly between them.
 
 Runs **the same checks and masses as `--check-layers`** through a multi-observable parallel driver
 (N `O_DIRECT` read lanes, plus riders: T7/BL-7 orbit census and a T6-slot stub). Environment:
-`LC_SCAN_LANES`, `LC_SCAN_CHUNK_KB`, `LC_SCAN_ODIRECT`, `LC_SCAN_T6STUB`.
+`LC_SCAN_LANES`, `LC_SCAN_CHUNK_KB`, `LC_SCAN_ODIRECT`, `LC_SCAN_T6STUB`. `--scan-layers`, `--check-layers`, `--check-g-ladder` and `--check-t-ladder` exit **1** with `*** FAIL: cannot read DIR/f1c5_manifest.txt` when DIR (FDIR for the two ladder checks) holds no readable `f1c5_manifest.txt`; a directory that does not exist is the same case.
 
 **`LC_RESUME=<path>`** *(documented 2026-08-22 — it was read by `verify.c` and documented nowhere,
 flagged by the 2026-08-20 hardening sweep §F1a)*: path to a prior run's per-layer summary output.
@@ -1503,7 +1503,7 @@ prefix ending at the same exit with the same budget use. The ladders store per-r
 values that are G-equivariant, so they are compared as they stand. The tokens are
 `BRUTE_G_ROWS_CHECKED=`, `BRUTE_G_MISMATCHED=`, `BRUTE_F_ROWS_CHECKED=`, `BRUTE_F_MISMATCHED=` and
 `BRUTE_G_RESULT=PASS|FAIL`. A zero g census fails. So does a trace whose step rows leave King
-Wen's path, a row that is not a valid child, or a missing step row in KMIN..31 or, with FMAX > 0, in 1..FMAX.
+Wen's path, a row that is not a valid child, or a missing step row in KMIN..31 or, with FMAX > 0, in 1..FMAX. A TSV that cannot be opened prints `ERROR: --brute-g: cannot open PATH` on stderr and exits **1**, with none of these tokens.
 
 Measured 2026-09-28 on the same worker, on `a2_q3_profile.txt`:
 - `--brute-g … 24 10`: 54 g entries (8 on KW's path, 46 alternatives) and 10 f entries match, in 15 s.

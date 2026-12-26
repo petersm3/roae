@@ -15794,3 +15794,22 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed, and no other document page. `_GATE_STAMP.txt` is restamped,
   since `tests.py` is a fingerprinted input. Found by OpenAI Codex (gpt-6.3-astra, round Q1329B-R2); reproduced and
   filed for this gate by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — SOLVE_C_CLI.md and VERIFY.md state twelve more exit paths of `solve` and `verify`, and `./verify`'s usage lists two more modes
+
+- **Exit paths (Q-1441, CX-37N-N).** A sweep of exit statuses had listed sixteen exit paths found in the code and on
+  no page. Each was run again on a build of `56cd278d`. Twelve are now stated in their modes' sections: usage
+  exits of 1 for `--sub-branch` and `--merge-layers`; exit 1 for a `SEQ` that is no permutation in the three
+  sequence verifiers; exit 1 for `--yield-report` with no yield line; three `--disk-precheck` conditions (6, 7, 1);
+  exit 27 for a `solve.lock` that names no owner; what `--validate-canonical`'s usage exit 2 covers; exit 10 when
+  the executable's own path cannot be read or quoted; exit 1 for the four `./verify` layer readers without a
+  manifest and for `--brute-g` without its TSV. Three rows were already stated and one is not an exit path; the
+  ledger entry names them.
+- **`VERIFY=ERROR`.** The `--validate` box gave `--verify` two verdict values. It now gives the third.
+- **`./verify` usage (code).** The no-argument usage list now names `--check-repr` and `--check-artifact`. The
+  change is inside two existing lines of `verify.c`. No other output of `verify` changed.
+- **Tests.** `TestQ1441ExitPaths` is new: exact pins by section, the stated paths run on built binaries, and
+  neighbour mutants. It fails on the parent tree.
+- No line is added or removed on either page or in `verify.c`. No figure, count, canonical sha, verdict, theorem or
+  exit code changed. Found, worded and built by Claude Fable 5.2 (`claude-fable-5-2`). OpenAI Codex has not reviewed
+  this change.

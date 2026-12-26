@@ -8136,7 +8136,7 @@ int main(int argc, char **argv) { int q1344_maxk(const char *s), q1344_maxlayer(
                                     "       %s --scan-selftest\n"
                                     "       %s --check-g-ladder FDIR GDIR [max_k]\n"
                                     "       %s --check-t-ladder FDIR TDIR [max_k]\n"
-                                    "       %s --check-gt-selftest\n"
+                                    "       %s --check-gt-selftest\n" "       %s --check-repr FILE [N] [OFFSET]       (independent repr(k) oracle; see source header)\n" "       %s --check-artifact FILE [N] [OFFSET]   (record validity, order, duplicates; not completeness)\n"   /* Q-1441: both modes are dispatched above and were missing from this list */
                                     "       %s --ie-count [opts]      (Route B IE recount; see source header;\n"
                                     "                                  --ie-no-budget = the C1^C2^C4 F4 variant)\n"
                                     "       %s --ie-probe NSAMP [--ie-threads N]\n"
@@ -8157,7 +8157,7 @@ int main(int argc, char **argv) { int q1344_maxk(const char *s), q1344_maxlayer(
                                     "       %s --c67-join FDIR GDIR (--join-pin SLOT:PAIR ... | --join-c6c7)\n"
                                     "                     [--join-expect DECIMAL]   (slot-pinned count from the\n"
                                     "                                  stored f and g ladders: third instrument)\n",
-                                    argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
+                                    argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0],
                                     argv[0]); return 2; }
     if (argv[1][0] == '-' && argv[1][1] == '-') { fprintf(stderr, "ERROR: unknown mode %s (run %s with no argument for the list; name a run log that begins with -- as ./NAME)\nVERIFY_C_ARGS=REFUSED\n", argv[1], argv[0]); return 2; }   /* Q-1427 (Fable sweep_exit P2-8): an unknown --option is not a run log */ int maxk = argc > 2 ? q1344_maxlayer(argv[2]) : 6; if (maxk == -100000) return 2;
