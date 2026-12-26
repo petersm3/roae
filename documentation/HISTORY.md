@@ -15919,3 +15919,12 @@ with the project's private records and is not in this repository. Backlog row Q-
   CORRECTIONS.md CX-37Q-A.
 - **Tests.** `TestSpeedgenOrderedParallelRuns` is new. It fails on the parent tree.
 - No count, canonical sha, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — the README's "Built with" line credits OpenAI Codex as a reviewer
+
+- **README (CX-37Q-I).** The "Built with" section now names Claude Code (Anthropic) and says that many changes were
+  reviewed by OpenAI Codex, with a link to CORRECTIONS.md. Before, it named Claude Code only and pointed to the
+  AI-assistance headers in the source files. The words are the operator's (backlog Q-1529).
+- **Tests.** `TestQ1529ReadmeBuiltWith` pins the line. Three of its four tests fail on the parent tree.
+  `TestBatchFV2A.test_root_readme` now pins the new line in place of the old pointer.
+- No code, canonical sha, count, verdict or theorem changed. OpenAI Codex has not reviewed this change.

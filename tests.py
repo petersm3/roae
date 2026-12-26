@@ -59440,7 +59440,7 @@ class TestBatchFV2A(unittest.TestCase):
                   "the forced opening pair plus the next 22, 23 pairs fixed and 9 free",
                   "the C3-inclusive exact counts are prefix-scoped",
                   "closed-form counts of independent-choice families (8!×8!, 7!×7!",
-                  "AI-assistance headers in the main source files (solve.c, solve.py, verify.c, verify.py, sat.py, roae.py)")
+                  "Built with [Claude Code](https://claude.ai/code) (Anthropic).")
         self._lacks("README.md", "see AI-assistance headers in each source file", "inside King Wen's own 22-pair prefix")
 
     # ---- CX-36C-B ---------------------------------------------------------------------------------------------------
@@ -113706,6 +113706,47 @@ class TestSpeedgenOrderedParallelRuns(unittest.TestCase):
                         self.assertEqual(fh.read(), want_log, "%s.log" % c)
 
 # end class TestSpeedgenOrderedParallelRuns (CX-37Q-A)
+
+
+class TestQ1529ReadmeBuiltWith(unittest.TestCase):
+    """Q-1529 (CX-37Q-I, 2026-12-26): the README's "Built with" section is one line, in the operator's words. It names
+    Claude Code (Anthropic) and says that many changes were reviewed by OpenAI Codex, with a link to the ledger.
+    It must not say that every change was reviewed."""
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    NEW = ("Built with [Claude Code](https://claude.ai/code) (Anthropic)."
+           " Many changes reviewed by [OpenAI Codex](https://openai.com/codex/); see [CORRECTIONS.md](documentation/CORRECTIONS.md).")
+    OLD = ("[Claude Code](https://claude.ai/code) (Anthropic) — see the AI-assistance headers in the main source"
+           " files (solve.c, solve.py, verify.c, verify.py, sat.py, roae.py).")
+
+    def _lines(self):
+        with open(os.path.join(self.ROOT, "README.md"), encoding="utf-8") as f:
+            return f.read().split("\n")
+
+    def test_section_holds_the_new_line(self):
+        lines = self._lines()
+        self.assertEqual(lines.count("## Built with"), 1)
+        i = lines.index("## Built with")
+        self.assertEqual(lines[i + 1], self.NEW)
+        nxt = next((j for j, l in enumerate(lines[i + 1:]) if l.startswith("## ")), None)
+        body = lines[i + 1:] if nxt is None else lines[i + 1:i + 1 + nxt]
+        self.assertEqual([l for l in body if l.strip()], [self.NEW])
+
+    def test_old_line_is_gone(self):
+        self.assertNotIn(self.OLD, self._lines())
+        self.assertNotIn("see the AI-assistance headers", "\n".join(self._lines()))
+
+    def test_no_claim_that_every_change_was_reviewed(self):
+        lines = self._lines()
+        line = lines[lines.index("## Built with") + 1].lower()
+        self.assertIn("many changes reviewed by [openai codex](https://openai.com/codex/)", line)
+        for bad in ("all changes", "every change", "fully", "all code", "in full", "co-authored"):
+            self.assertNotIn(bad, line)
+
+    def test_linked_ledger_exists(self):
+        self.assertIn("(documentation/CORRECTIONS.md)", self.NEW)
+        self.assertTrue(os.path.isfile(os.path.join(self.ROOT, "documentation", "CORRECTIONS.md")))
+# end class TestQ1529ReadmeBuiltWith
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

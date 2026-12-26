@@ -53048,3 +53048,26 @@ is an ERROR. It fails on the parent tree.
 No count, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
 Codex has not reviewed this change. Read before landing in a Claude Fable 5.2 lane (`claude-fable-5-2`), which added
 three of the ten tests. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-I — the README's "Built with" line names OpenAI Codex as a reviewer of many changes (README.md; tests.py)
+
+**2026-12-26.** **What changed.** Backlog Q-1529 (operator, 2026-12-24; the operator chose the words). The "Built
+with" section of README.md named only Claude Code and pointed to the AI-assistance headers in the main source files.
+OpenAI Codex has reviewed many changes, and this ledger says so in the entries it reviewed, but the README did not
+name it. The section's one line now reads "Built with Claude Code (Anthropic). Many changes reviewed by OpenAI Codex;
+see CORRECTIONS.md.", with links to https://claude.ai/code, https://openai.com/codex/ and this ledger. It was "Claude
+Code (Anthropic) — see the AI-assistance headers in the main source files (solve.c, solve.py, verify.c, verify.py,
+sat.py, roae.py)."
+
+- **Scope.** The line says "many changes", not every change. Codex is named as a reviewer only. Many entries in this
+  ledger state that Codex did not review their change.
+- **Not changed.** The AI-assistance headers in the source files stay as they are; the README no longer points to
+  them. No code, count, figure, canonical sha, verdict or theorem changed.
+- **Tests.** `TestQ1529ReadmeBuiltWith` is new (4 tests). It pins the new line under the section heading, checks that
+  the old line is gone, that the line does not claim every change was reviewed, and that the page it links to
+  exists. Three of its four tests fail on the parent tree. `TestBatchFV2A.test_root_readme` pinned the old pointer
+  to the source headers (CX-36C-A); it now pins the new line's first sentence, and it still checks that each of the
+  six main source files carries its AI-assistance header.
+
+Developed with AI assistance (Claude, Anthropic). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
+not reviewed this change.

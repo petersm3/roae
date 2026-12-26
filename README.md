@@ -570,4 +570,4 @@ The links below are reader orientation only:
 * [Terence McKenna: Novelty theory and Timewave Zero](https://en.wikipedia.org/wiki/Terence_McKenna#Novelty_theory_and_Timewave_Zero) — Wikipedia (see [MCKENNA.md](documentation/MCKENNA.md); full citation in [CITATIONS.md](documentation/CITATIONS.md))
 
 ## Built with
-[Claude Code](https://claude.ai/code) (Anthropic) — see the AI-assistance headers in the main source files (solve.c, solve.py, verify.c, verify.py, sat.py, roae.py).
+Built with [Claude Code](https://claude.ai/code) (Anthropic). Many changes reviewed by [OpenAI Codex](https://openai.com/codex/); see [CORRECTIONS.md](documentation/CORRECTIONS.md).
