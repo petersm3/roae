@@ -42,24 +42,25 @@ documentation/CAMPAIGN_METHODOLOGY.md	631	marker	CORRECTED	1	-	reviewed:code-abo
 documentation/CAMPAIGN_METHODOLOGY.md	719	marker	CORRECTED	2	-	reviewed:table-header-defers-to-it-for-the-framing-and-checkpoint-caveat	891f345e3c04
 documentation/CAMPAIGN_METHODOLOGY.md	732	marker	CORRECTED	1	-	reviewed:enclosing-text-already-reads-43876464466-records	76ce5d6aff9b
 documentation/CAMPAIGN_METHODOLOGY.md	774	marker	Corrected	2	-	reviewed:Q1019-only-statement-in-section-6-that-the-record-supports-no-ratio-dependence;small-budget-paragraph-below-is-unchanged	cef45e5e731f
-documentation/CAMPAIGN_METHODOLOGY.md	781	marker	Corrected	1	-	reviewed:paragraph-already-attributes-1T-sha-differences-to-budget	8d21139f3080
-documentation/CAMPAIGN_METHODOLOGY.md	786	marker	Corrected	1	-	reviewed:Q1019-dated-correction-keeps-the-old-words;sentence-already-states-the-same-two-facts-at-11.2T	588ac1635303
-documentation/CAMPAIGN_METHODOLOGY.md	794	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	6a2ea47e6338
-documentation/CAMPAIGN_METHODOLOGY.md	799	ledger-link	CORRECTION	n/a	-	not-a-marker	66bbcde1e97e
-documentation/CAMPAIGN_METHODOLOGY.md	807	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	1a3dfbcb6835
-documentation/CAMPAIGN_METHODOLOGY.md	825	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-byte-identical	37af802a0fa3
-documentation/CAMPAIGN_METHODOLOGY.md	848	ledger-link	CORRECTION	n/a	-	not-a-marker	09f5aa8fee9f
-documentation/CAMPAIGN_METHODOLOGY.md	872	marker	CORRECTED	1	-	reviewed:bullets-above-already-require-byte-identical-sha	a8e935dda624
-documentation/CAMPAIGN_METHODOLOGY.md	899	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	65ba44cefdc5
-documentation/CAMPAIGN_METHODOLOGY.md	905	marker	CORRECTED	1	-	reviewed:row-already-separates-the-King-Wen-observation-from-the-verdict	cde0bab1ab96
-documentation/CAMPAIGN_METHODOLOGY.md	907	marker	CORRECTED	1	-	reviewed:row-already-says-not-published	8b9916da816c
-documentation/CAMPAIGN_METHODOLOGY.md	1042	marker	CORRECTED	1	-	reviewed:text-already-reads-58.8-percent-and-0.41x	ac57392ca76f
-documentation/CAMPAIGN_METHODOLOGY.md	1172	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	3b2d8fa1806c
-documentation/CAMPAIGN_METHODOLOGY.md	1191	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	310d85522c49
-documentation/CAMPAIGN_METHODOLOGY.md	1224	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	268015edafc5
-documentation/CAMPAIGN_METHODOLOGY.md	1277	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	9d5096244eb0
-documentation/CAMPAIGN_METHODOLOGY.md	1295	marker	CORRECTED	1	-	reviewed:rule-already-reads-about-one-source-enum-wall	09e80e1e9cde
-documentation/CAMPAIGN_METHODOLOGY.md	1459	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	9e88e64a830c
+documentation/CAMPAIGN_METHODOLOGY.md	776	ledger-link	CORRECTION	n/a	-	not-a-marker	00537aba35b8
+documentation/CAMPAIGN_METHODOLOGY.md	783	marker	Corrected	1	-	reviewed:paragraph-already-attributes-1T-sha-differences-to-budget	8d21139f3080
+documentation/CAMPAIGN_METHODOLOGY.md	788	marker	Corrected	1	-	reviewed:Q1019-dated-correction-keeps-the-old-words;sentence-already-states-the-same-two-facts-at-11.2T	588ac1635303
+documentation/CAMPAIGN_METHODOLOGY.md	796	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	6a2ea47e6338
+documentation/CAMPAIGN_METHODOLOGY.md	801	ledger-link	CORRECTION	n/a	-	not-a-marker	66bbcde1e97e
+documentation/CAMPAIGN_METHODOLOGY.md	809	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	1a3dfbcb6835
+documentation/CAMPAIGN_METHODOLOGY.md	827	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-byte-identical	37af802a0fa3
+documentation/CAMPAIGN_METHODOLOGY.md	850	ledger-link	CORRECTION	n/a	-	not-a-marker	09f5aa8fee9f
+documentation/CAMPAIGN_METHODOLOGY.md	874	marker	CORRECTED	1	-	reviewed:bullets-above-already-require-byte-identical-sha	a8e935dda624
+documentation/CAMPAIGN_METHODOLOGY.md	901	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	65ba44cefdc5
+documentation/CAMPAIGN_METHODOLOGY.md	907	marker	CORRECTED	1	-	reviewed:row-already-separates-the-King-Wen-observation-from-the-verdict	cde0bab1ab96
+documentation/CAMPAIGN_METHODOLOGY.md	909	marker	CORRECTED	1	-	reviewed:row-already-says-not-published	8b9916da816c
+documentation/CAMPAIGN_METHODOLOGY.md	1044	marker	CORRECTED	1	-	reviewed:text-already-reads-58.8-percent-and-0.41x	ac57392ca76f
+documentation/CAMPAIGN_METHODOLOGY.md	1174	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	3b2d8fa1806c
+documentation/CAMPAIGN_METHODOLOGY.md	1193	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	310d85522c49
+documentation/CAMPAIGN_METHODOLOGY.md	1226	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	268015edafc5
+documentation/CAMPAIGN_METHODOLOGY.md	1279	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	9d5096244eb0
+documentation/CAMPAIGN_METHODOLOGY.md	1297	marker	CORRECTED	1	-	reviewed:rule-already-reads-about-one-source-enum-wall	09e80e1e9cde
+documentation/CAMPAIGN_METHODOLOGY.md	1461	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	9e88e64a830c
 documentation/CANONICAL_HASHES.md	66	marker	CORRECTED	1	-	reviewed:paragraph-above-already-says-two-per-cell-budgets	2663ae1a7c79
 documentation/CANONICAL_HASHES.md	71	ledger-link	CORRECTION	n/a	-	not-a-marker	b27d2543be32
 documentation/CANONICAL_HASHES.md	99	marker	CORRECTED	2	-	reviewed:the-sentences-it-withdraws-still-follow-it	60b8f7a9c810
@@ -403,10 +404,12 @@ documentation/PROJECT_OVERVIEW.md	53	ledger-link	CORRECTION	n/a	-	not-a-marker	9
 documentation/PROJECT_OVERVIEW.md	54	ledger-link	CORRECTION	n/a	-	not-a-marker	705ddefdf039
 documentation/PROJECT_OVERVIEW.md	59	ledger-link	CORRECTION	n/a	-	not-a-marker	11b00335f8a3
 documentation/PROJECT_OVERVIEW.md	75	ledger-link	CORRECTION	n/a	-	not-a-marker	d6c998b888ae
-documentation/PROJECT_OVERVIEW.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	ef53c02eeadb
+documentation/PROJECT_OVERVIEW.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	c9428ae2c1c9
 documentation/PROJECT_OVERVIEW.md	102	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	19b739cabf35
-documentation/PROJECT_OVERVIEW.md	103	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	d26fa9adc4aa
-documentation/PROJECT_OVERVIEW.md	103	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	d26fa9adc4aa
+documentation/PROJECT_OVERVIEW.md	103	ledger-link	CORRECTION	n/a	-	not-a-marker	a0e7965ec40d
+documentation/PROJECT_OVERVIEW.md	103	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	a0e7965ec40d
+documentation/PROJECT_OVERVIEW.md	103	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	a0e7965ec40d
+documentation/PROJECT_OVERVIEW.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	7122cc801f6a
 documentation/PROJECT_OVERVIEW.md	111	marker	Corrected	3	GATE 56	gate-anchored	65e16c47a8ab
 documentation/PROJECT_OVERVIEW.md	113	marker	CORRECTED	3	GATE 56	gate-anchored	bbe338ff6da9
 documentation/PROJECT_OVERVIEW.md	113	marker	Corrected	3	GATE 56	gate-anchored	bbe338ff6da9
@@ -503,10 +506,12 @@ documentation/SOLVE.md	403	marker	Corrected	1	-	reviewed:sentence-already-says-a
 documentation/SOLVE.md	442	marker	CORRECTED	1	-	reviewed:bullet-already-names-boundary-1-2-or-3	339c19d61221
 documentation/SOLVE.md	454	marker	CORRECTED	1	-	reviewed:paragraph-already-says-slice-not-C1-C5	6054d313347c
 documentation/SOLVE.md	468	marker	CORRECTED	2	-	reviewed:the-dead-branch-figures-it-withdraws-still-follow-it	5216af68c2c2
+documentation/SOLVE.md	492	ledger-link	CORRECTION	n/a	-	not-a-marker	a2d94c60253d
 documentation/SOLVE.md	568	marker	CORRECTED	1	-	reviewed:bullet-already-says-orientation-is-definitional	be55a6acd46f
 documentation/SOLVE.md	577	marker	CORRECTED	1	-	reviewed:bullets-already-give-the-measured-pair-counts	3d33e04ce530
 documentation/SOLVE.md	583	ledger-link	CORRECTION	n/a	-	not-a-marker	2e87c300cb07
 documentation/SOLVE.md	583	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	2e87c300cb07
+documentation/SOLVE.md	585	ledger-link	CORRECTION	n/a	-	not-a-marker	ccc955f25def
 documentation/SOLVE.md	597	marker	CORRECTED	1	-	reviewed:proof-already-separates-containment-and-attainment	87e1c1e30461
 documentation/SOLVE.md	601	marker	Corrected	1	-	reviewed:status-already-reads-4-then-5	a99732fec1d5
 documentation/SOLVE.md	612	marker	CORRECTED	1	-	reviewed:status-already-gives-the-measured-pair-counts	366b32646e56

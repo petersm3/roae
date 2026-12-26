@@ -52778,3 +52778,125 @@ Developed with AI assistance (Claude, Anthropic). The Lai Zhide text is Claude F
 checked by Fable against a public reference; the override item is from Fable's citation-gate ruling, which left the
 choice between a stated behaviour and an `[override]` line. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
 Codex has not reviewed this change.
+
+## CX-37O-J — PROJECT_OVERVIEW.md and SOLVE.md: three explanations of why {25, 27} are in every greedy minimum are withdrawn as untested, a table label is renamed, and a scope sentence is made to match Result 4 (documentation/PROJECT_OVERVIEW.md; documentation/SOLVE.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **Source.** Backlog Q-1330. Claude Fable 5.2 (`claude-fable-5-2`) saw these places while drafting
+Q-1328 and did not change them there; the change to PROJECT_OVERVIEW.md line 103 follows OpenAI Codex (gpt-6.3-astra),
+review of Q-1328, round 2, item 4. Fable ruled each place and wrote the new wording (2026-12-22). No figure changes.
+
+- **PROJECT_OVERVIEW.md line 96.** It said: "What puts `{25, 27}` in every greedy minimum is not that they carry more
+  information but that the information they carry is **structurally independent** of the other boundaries: they
+  eliminate non-KW solutions that the rest of the greedy set does not reach." It now says: "That they are in every
+  greedy minimum is a measurement; why these two are is not established. Each greedy minimum is also a smallest
+  identifying set for its dataset (no three boundaries identify King Wen at 10T, by §[7]; no four do at 100T or 560T,
+  by §[8]), so every one of its members — the early boundaries as much as 25 and 27 — removes records that the rest
+  of the set leaves. That property does not single out `{25, 27}`, and no test of independence from the other
+  boundaries has been run." Why: the second half of the old sentence is true of every member of a greedy minimum,
+  because a greedy minimum is also a smallest identifying set (the triple pass at 10T, and §[8] = 0 at 100T and
+  560T, both on the same page), so it cannot be the reason for these two. The first half rests on no test, and the
+  page's own 2026-09-25 note on line 103 already says the §[9] ratio is an overlap coefficient, not a measure of
+  independence.
+- **PROJECT_OVERVIEW.md line 103.** It said: "It is **{25, 27}** — not 26 — that this low overlap makes structurally
+  valuable in the minimum-boundary set: they eliminate solutions the cascade region cannot, and 26 appears in none
+  of the minimum sets listed on this page." It now says: "Of the three, it is **{25, 27}** — not 26 — that appear in
+  the minimum-boundary sets listed on this page; 26 appears in none of them. Whether the low overlap is the reason
+  has not been tested." Why: the same untested explanation as line 96. The two correction notes already on that line
+  are not changed.
+- **PROJECT_OVERVIEW.md line 105.** It said: "This explains why a minimum 4-set like {2, 21, 25, 27} (d2's greedy
+  pick) or {1, 4, 25, 27} (d3's greedy pick) works: early boundaries catch the high-entropy choices in the front
+  zone, and 25 and 27 contribute information that no single other boundary supplies — one boundary pins two
+  consecutive positions, so only boundary 25 pins {25, 26} — and that the rest of these sets does not reach." It now
+  says: "Each of the minimum 4-sets {2, 21, 25, 27} (d2's greedy pick) and {1, 4, 25, 27} (d3's greedy pick) holds 25
+  and 27 beside two other boundaries. One boundary pins two consecutive positions, so only boundary 25 pins {25, 26};
+  that follows from the definition and is not a tested reason for the membership." Why: the same untested
+  explanation, stated as the result of the paragraphs above it.
+- **SOLVE.md lines 494, 495 and 496.** The last cell of each of the three rows read "Structural equivalents". It now
+  reads "Same-type swap", beside the "Cross-type swap" of the other two rows. Why: the measured fact is the same
+  within-pair distance and the same XOR, and the paragraph after the table says that with King Wen's orientations
+  each of the five swaps breaks C5, so the pairs are not interchangeable.
+- **SOLVE.md line 585.** It said: "Their findings about the "free region" (positions 24-32) were specific to that
+  branch and may not generalize to the full solution space." It now says: "Their findings about the "free region"
+  (positions 24-32) were specific to that branch, and the locked/free split itself does not hold across branches:
+  only Position 1 is universally locked (Result 4 below)." Why: Result 4 on the same page already reports the split
+  disproven, so "may not" understated what the page itself reports.
+- **Left as they are.** SOLVE.md lines 583 and 608 ("mandatory at every scale tested", "mandatory in every greedy
+  minimum") each carry the greedy scope in the same sentence. The SEARCH_SPACE_SIZE.md and CRITIQUE.md places that
+  Q-1330 also named were reworded by CX-37I-C.
+
+Each changed place carries a dated note in this commit; the next entry of this pair takes the notes off the pages and
+keeps them in this ledger. No line is added to or removed from either page.
+
+**Sibling search.** `git grep -n -i -E 'structurally (independent|valuable)|structural equivalent|may not
+generali[sz]e' ec7ca35b -- '*.md' ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'` returned 6 lines
+(PROJECT_OVERVIEW.md 96 and 103, SOLVE.md 494-496 and 585); all 6 are repaired. For the construction (a reason given
+for the greedy membership of 25 and 27), `git grep -n -E '25, ?27' ec7ca35b` over the same files, kept to lines that
+also hold "independen", "explain", "does not reach", "cannot reach" or "eliminat" (matched case-sensitively), returned
+21 lines. PROJECT_OVERVIEW.md 96, 103 and 105 are repaired here. Two more give the low §[9] overlap as the reason both
+boundaries sit in the greedy-ordered minimum set ("which is why both sit in the greedy-ordered minimum set"):
+CRITIQUE.md line 7 and enumeration/LEADERBOARD.md line 7. They are not changed here; backlog Q-1373 holds them, with
+wording ruled by Claude Fable 5.2 on 2026-12-22. The other 16 use those words for counts of eliminated records, for
+other subjects, or inside notes that already correct the reading.
+
+**The marker inventory.** PROJECT_OVERVIEW.md line 96 and line 103 carry spans that
+`scripts/correction_marker_inventory.sh` tracks by a hash of the line. `documentation/CORRECTION_MARKER_INVENTORY.tsv`
+is the output of the script's measured run on this tree.
+The two markers on line 103 stay gate-anchored (citation line gate, GATE 2c), and their rows now carry the new line
+hash. The citation gate passes on this tree with no change to its pin tables.
+
+**Tests.** `TestQ1330ExplanationsScoped` is new: exact counts of the old and new strings in their own files, the
+three "Same-type swap" and two "Cross-type swap" cells, and the dated notes of this commit. It fails on the parent
+tree.
+
+Developed with AI assistance (Claude, Anthropic). Wording by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus
+lane (claude-opus-5-5). OpenAI Codex has not reviewed this entry.
+
+## CX-37O-K — CAMPAIGN_METHODOLOGY.md §6: the third 11.2 T difference in the record, from a change of source, is named (documentation/CAMPAIGN_METHODOLOGY.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **Source.** Backlog Q-1262; OpenAI Codex (gpt-6.2-astra), finding DB4 of review
+SFB-Q1121-Q1019-DELTA-20261211; ruled by Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-11 and again on
+2026-12-22, which gave the sentence.
+
+- **The gap.** §6's summary is conditioned on "the same source", so it is not wrong. But the note at the end of §6
+  speaks of "the two differences this section describes", and a reader can take those as the only two in the record.
+  The record holds a third: the v1 and v2 enumerators give 759,608,573 and 796,357,285 records at 11.2 T (HISTORY.md,
+  the v1 against v2 record comparison; CANONICAL_HASHES.md, the `d3 11.2T (v2)` row). Neither figure was on
+  CAMPAIGN_METHODOLOGY.md.
+- **The change.** One new paragraph, between the paragraph that ends "so it supports no dependence on that ratio.)*"
+  and the paragraph that starts "At very small budgets": "The record holds one more difference at 11.2 T, and it
+  comes from a change of source, not of budget or host: the v1 and v2 enumerators give 759,608,573 and 796,357,285
+  records at that budget ([HISTORY.md](HISTORY.md), the v1 against v2 record comparison;
+  [CANONICAL_HASHES.md](CANONICAL_HASHES.md), the `d3 11.2T (v2)` row)." The paragraph above it, which carries a
+  dated note, is not touched. The new paragraph carries a dated note in this commit; the next entry of this pair
+  takes it off the page.
+- **Lines moved.** The paragraph and one blank line add two lines to CAMPAIGN_METHODOLOGY.md, so every line from the
+  old line 776 on moves down by two. `TestBatchQ1019Remainder` and `TestPublishedAnalyzeLog560TQ1256` pin lines of
+  that file by number and are moved with it, as `TestBatchQ1019Remainder` asks of any later edit above a pinned line.
+  `TestMethodsSweepS1ToSP2` pins lines 1038, 1039 and 1426 of that file by number, each hashed with the line above
+  and the line below; those numbers, and the same 1039 and 1426 in its list of notes, now read 1040, 1041 and 1428,
+  and no hash changes.
+  `TestXnumSweepF1ToF3` pins lines 1168, 1383, 1391 and 1406 of that file by number, each hashed with the line above
+  and the line below; those numbers now read 1170, 1385, 1393 and 1408, the line that one of its listed mutants
+  changes moves from 1169 to 1171, and no hash changes.
+  `TestBatchFT3fDocs` pins the file's line count, which is now 1532.
+  One citation on the page itself, at line 414, named the old lines 1442-1444 (the rule that every d3 canonical needs
+  `SOLVE_DEPTH=3`); it now reads :1444-1446. The marker inventory now lists the dated correction at the end of the
+  "11.2 T and above" paragraph (old line 786, now 788) as class 3 under GATE 3. That is a coincidence of line numbers,
+  not an anchor. A note in documentation/RETRACTED_PHRASES.tsv, dated 2026-09-07 (RP-81b89999), cites
+  CAMPAIGN_METHODOLOGY.md:788 for a different line, the `solve --verify` row of the 560 T campaign table, which is now
+  line 907. GATE 3 prints that note when the markers are blanked, and the inventory script ties a printed line number
+  to the marker that sits on that line today. Line 788 was blank before this change. With this one marker removed
+  GATE 3 still passes. The marker is not touched, and its earlier review (class 1) still describes it. The inventory
+  file is left as the script writes it; backlog Q-1372 holds the script defect.
+
+**Sibling search.** `git grep -n -F '796,357,285' ec7ca35b -- documentation/CAMPAIGN_METHODOLOGY.md` returned 0 lines
+before this change and returns 1 after it. No other page says the record holds only two 11.2 T differences:
+`git grep -n -F 'two differences' ec7ca35b -- '*.md' ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md'`
+returned 1 line, the §6 note itself.
+
+**Tests.** `TestQ1262ThirdDifference` is new: the sentence once, inside §6 (after `## 6. Sha stability` and before
+`## 7. Worked example`), and the figures it names still in the two sources it names. It fails on the parent tree.
+
+No figure, canonical sha, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic). Sentence by
+Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
+entry.

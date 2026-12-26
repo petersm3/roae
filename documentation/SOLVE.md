@@ -489,11 +489,11 @@ The 2 adjacency constraints appear to be **irreducible** — features of the arr
 
 Five pair orders in the 438-solution sample differ from King Wen by a single transposition. This comparison ignores orientations within pairs. Analyzing what swaps:
 
-| Positions | Same distance? | Same XOR? | Pattern |
+| Positions | Same distance? | Same XOR? | Pattern ⚠ *(Reworded 2026-12-22, CX-37O-J: the last cell of the first three rows of this table called the swapped pairs equivalent in structure; the measured fact is the same within-pair distance and the same XOR, and with King Wen's orientations each of the five swaps breaks C5. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old label.)* |
 |-----------|---------------|-----------|---------|
-| 28 ↔ 30 | Yes (2) | Yes (100001) | Structural equivalents |
-| 27 ↔ 32 | Yes (6) | Yes (111111) | Structural equivalents |
-| 26 ↔ 29 | Yes (4) | Yes (101101) | Structural equivalents |
+| 28 ↔ 30 | Yes (2) | Yes (100001) | Same-type swap |
+| 27 ↔ 32 | Yes (6) | Yes (111111) | Same-type swap |
+| 26 ↔ 29 | Yes (4) | Yes (101101) | Same-type swap |
 | 26 ↔ 28 | No (4 vs 2) | No | Cross-type swap |
 | 24 ↔ 25 | No (2 vs 4) | No | Cross-type swap |
 
@@ -582,7 +582,7 @@ The hundreds of millions of alternative orderings satisfying C1–C5 (d3 canonic
 
 Five constraints (C1-C5) narrow 10^89 possibilities to an estimated **≈1.33×10³⁸ *raw* valid orderings** (raw = orientation-explicit; [TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md), a Knuth random-probe estimate, not a proven cardinality). The enumerated counts (d3 canonical: 706M; d2 canonical: 286M) are **budgeted slices** of that space — partition- and budget-dependent subsets of the exhaustive solution set, and lower bounds rather than its size. *(Corrected 2026-09-02: this sentence gave the slice counts as the size of the constrained space; see [CORRECTIONS.md](CORRECTIONS.md).)* Most of that funnel is elementary rather than surprising: roughly **44 of the ~51 orders of magnitude come from C1 alone** (the pair-structure skeleton, 64! → 32!·2³²), and only about 7 from the constrained measurement (C2–C5). Only Position 1 is universally locked. At the d3 100T canonical positions 5–20 admit 4–6 pairs each, while positions 3–4 admit 31 and positions 22–31 admit 15 (§[2]; corrected 2026-09-24, Q-760: this sentence previously called positions 3–18 highly constrained and 19–32 progressively free — see §"The millions of roads not taken" above). The minimum boundary set to uniquely determine KW is **4 boundaries at the 10T canonicals (5 at canonical depth — 100T/560T, by greedy construction; corrected 2026-07-04)**, with **{25, 27} mandatory at every scale tested** (at 100T/560T: present in every greedy minimum found; necessity across all minimum quintuplets is not established) (the other boundaries are partition + scale-dependent; see "Why 4 boundaries" above and [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md)).
 
-**Note on earlier analyses in this document:** Several analyses above (centrality, pair swap, optimization, boundary bigrams, locked/free region comparison) were conducted on a 438-solution partial sample from a single search branch. Their findings about the "free region" (positions 24-32) were specific to that branch and may not generalize to the full solution space. These analyses are retained as methodological examples but their specific numerical results should be treated with caution.
+**Note on earlier analyses in this document:** Several analyses above (centrality, pair swap, optimization, boundary bigrams, locked/free region comparison) were conducted on a 438-solution partial sample from a single search branch. Their findings about the "free region" (positions 24-32) were specific to that branch, and the locked/free split itself does not hold across branches: only Position 1 is universally locked (Result 4 below). ⚠ *(Reworded 2026-12-22, CX-37O-J: this sentence said the free-region findings "may not generalize"; Result 4 below reports that the locked/free split does not hold across branches. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old wording.)* These analyses are retained as methodological examples but their specific numerical results should be treated with caution.
 
 ## Theoretical results
 

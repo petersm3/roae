@@ -71412,7 +71412,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
     LINES = {"documentation/SOLVE_C_CLI.md": 4237, "documentation/DEVELOPMENT.md": 3096,  # 3091 until Q-1440 (CX-37M-U: the awk bullet in the fresh-machine section, +5); 3090 until the n = 12 commit of Q-1174 (the RUNG12_KERNEL row, +1); 3089 until Q-1174 (the RUNG10_KERNEL row, +1); 3080 until Q-1173 (the verdict-token section of the opt-in Lean runners, at the end of the page, +9); 3037 until Q-1157 (the record-host prerequisites section, appended after the last line, +43); 2999 until Q-1318 (CX-37I-F: the fresh-machine bullets, inside the last section, +38); 2835 until Q-1065 (skip allowlist, +9); 2844 until Q-1158 R2 (the TMP_LEAK_GUARD token section, appended after the last line, +8); 2852 until Q-1318 (the fresh-machine setup section, appended after the last line, +147)
-             "documentation/CAMPAIGN_METHODOLOGY.md": 1530, "documentation/DEPLOYMENT.md": 1207,  # 1380 until the cloud sweep D3 (Q-1140) moved two sections out
+             "documentation/CAMPAIGN_METHODOLOGY.md": 1532, "documentation/DEPLOYMENT.md": 1207,  # 1530 until Q-1262 (CX-37O-K, one paragraph in §6, +2); 1380 until the cloud sweep D3 (Q-1140) moved two sections out
              "documentation/F1C5_LAYER_FORMAT.md": 622, "documentation/SOLUTIONS_FORMAT.md": 456,
              "documentation/PERFORMANCE_HISTORY.md": 1701}
 
@@ -85725,7 +85725,7 @@ class TestBatchQ1019Remainder(unittest.TestCase):
     DEV = "documentation/DEVELOPMENT.md"
     CM = "documentation/CAMPAIGN_METHODOLOGY.md"
     DEP = "documentation/DEPLOYMENT.md"
-    LINES = {CM: 1530, DEP: 1207}   # DEVELOPMENT.md is not counted: lines appended at its end are allowed (Fable F2)
+    LINES = {CM: 1532, DEP: 1207}   # DEVELOPMENT.md is not counted: lines appended at its end are allowed (Fable F2)
     RULE = (DEP, 655, "- **Enum OS disk: explicit `--storage-sku <mid-ssd-disk-sku>` (a mid-tier SSD).** Azure")
     FIXED = (  # unchanged lines this batch relies on, each at its number
         (DEV, 1894, "  exceed a 32 GB box. The older 32-core VM used for the smaller runs has 64 GB, which is not"),   # first unchanged line after the block
@@ -85736,15 +85736,15 @@ class TestBatchQ1019Remainder(unittest.TestCase):
         ('documentation/CAMPAIGN_METHODOLOGY.md', 767, "- **Host environment factors at very small scales** — see next section ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: kept as something to check, not a measured effect. The next section's 2026-09-04 correction found no host sensitivity in the record; the 1 T difference this pointed to was the per-cell budget, the bullet above.)*"),
         ('documentation/CAMPAIGN_METHODOLOGY.md', 773, 'Empirical finding from the project: **where a run was repeated, the same source, depth and per-cell budget reproduced the sha,'),
         ('documentation/CAMPAIGN_METHODOLOGY.md', 774, 'and in the two cases where the per-cell budget was changed (1 T and 11.2 T) the sha changed**. ⚠ *(Corrected 2026-12-10, Codex final review F12-010#10: this read "canonical sha stability is a function of budget-vs-tree-size ratio". The record below shows the same two facts at 1 T and at 11.2 T, so it supports no dependence on that ratio.)*'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 784, 'At canonical scales used by the project (11.2 T and above) the same two facts hold where they were tested. A fixed source,'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 785, 'depth and per-cell budget reproduced the sha (the bullets below), and the one changed budget did not: a 52-node'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 786, 'change at 11.2 T produced a non-canonical sha (the reproducer notes below). ⚠ *(Corrected 2026-12-10, Codex final review F12-010#10: this read "the per-cell budget is large enough that the budget-cutoff happens at a deeper, more deterministic point in the search tree, and a fixed *difference* in budget moves proportionally fewer records". The per-cell budgeted depth-first walk is equally deterministic at every budget, and the record gives no record count for the 11.2 T budget-changed output (only the first 8 characters of its sha), so the proportion was not measured.)*'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 787, 'Empirically:'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 816, '2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically. ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: "sha-stability class" and the "11.2 T+" threshold rest on the host-sensitivity reading that the 2026-09-04 correction above withdrew; that correction does not name them. The same-budget reproductions at 11.2 T and above stand. No run in the record shows a host changing a sha at any scale, 1 T included; read this as a caution about hosts not yet tried.)*'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 879, 'worth chasing, and the old wording routed the reader away from chasing it.]** ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B4: "What actually varies across host classes is the record set" names no measurement. The two differences this section describes, at 1 T (11,921 records) and at 11.2 T (a different sha), each followed a change of per-cell budget; no run shows a host class changing the record set.)*'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 1169, '   `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-10, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md\'s 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every'),
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 1190, '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]\'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*'),   # note appended by Q-1256 (CX-37H-P); pin re-set
-        ('documentation/CAMPAIGN_METHODOLOGY.md', 1209, '   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals. ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: this is the size that was run, and it stands for the sections that ran. It does not run [14] or [15] at 560T: [14]\'s sort keys alone are 421 GB (40 B × 10,525,271,997), and [14] holds 798.6 GB at once (those keys, `bmask[]` and the representatives it builds for [15]), which no run here has provided. The same applies to "analyze remains feasible" for 1120T below: at ~18 B records the sort keys alone are about 720 GB.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 786, 'At canonical scales used by the project (11.2 T and above) the same two facts hold where they were tested. A fixed source,'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 787, 'depth and per-cell budget reproduced the sha (the bullets below), and the one changed budget did not: a 52-node'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 788, 'change at 11.2 T produced a non-canonical sha (the reproducer notes below). ⚠ *(Corrected 2026-12-10, Codex final review F12-010#10: this read "the per-cell budget is large enough that the budget-cutoff happens at a deeper, more deterministic point in the search tree, and a fixed *difference* in budget moves proportionally fewer records". The per-cell budgeted depth-first walk is equally deterministic at every budget, and the record gives no record count for the 11.2 T budget-changed output (only the first 8 characters of its sha), so the proportion was not measured.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 789, 'Empirically:'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 818, '2026-05-31), 11.2 T+ scales are sha-stable; extension works byte-identically. ⚠ *(Scoped 2026-12-10, Codex final review F12-010#10: "sha-stability class" and the "11.2 T+" threshold rest on the host-sensitivity reading that the 2026-09-04 correction above withdrew; that correction does not name them. The same-budget reproductions at 11.2 T and above stand. No run in the record shows a host changing a sha at any scale, 1 T included; read this as a caution about hosts not yet tried.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 881, 'worth chasing, and the old wording routed the reader away from chasing it.]** ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B4: "What actually varies across host classes is the record set" names no measurement. The two differences this section describes, at 1 T (11,921 records) and at 11.2 T (a different sha), each followed a change of per-cell budget; no run shows a host class changing the record set.)*'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1171, '   `solutions.bin` in page cache) projected 3 h total wall ⚠ *(Scoped 2026-12-10, Codex final review F12-010#12: this 3 h came from the earlier per-pass figure that the 2026-09-01 marker below corrects, and it was not re-derived from 12.5 min. HISTORY.md\'s 2026-09-02 marker on the 560T analyze-sizing entry says the same, and says no 32-core analyze run at 560 T was executed to check it. So the "three VM sizes" above are two that ran, 64 and 128 cores, and this one projection.)* — every'),
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1192, '   [BOUNDARY_MINIMUM.md](BOUNDARY_MINIMUM.md). ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: "a full --analyze" means the run went from [1] to [28] and ended normally. Section [14] printed `SKIPPED: malloc(421010879880 bytes) failed; need more RAM for section 14`, and [15], which uses [14]\'s output, did not run. The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*'),   # note appended by Q-1256 (CX-37H-P); pin re-set
+        ('documentation/CAMPAIGN_METHODOLOGY.md', 1211, '   **Rule:** size analyze VM at **128 cores, 256 GB, regular (non-Spot) capacity** for 560T+ canonicals. ⚠ *(Scoped 2026-12-10, Codex review of the Q-1019 batch before landing, finding B1: this is the size that was run, and it stands for the sections that ran. It does not run [14] or [15] at 560T: [14]\'s sort keys alone are 421 GB (40 B × 10,525,271,997), and [14] holds 798.6 GB at once (those keys, `bmask[]` and the representatives it builds for [15]), which no run here has provided. The same applies to "analyze remains feasible" for 1120T below: at ~18 B records the sort keys alone are about 720 GB.)*'),
         ('documentation/DEPLOYMENT.md', 840, '   the raw VM resource definition is the reliable path *(2026-12-10, Codex final review F12-007#23: the OS disk below read `<hdd-disk-sku>`, against the enum OS-disk rule above, which asks for `<mid-ssd-disk-sku>`)*:'),
         ('documentation/DEPLOYMENT.md', 859, '           \\"osDisk\\":{\\"createOption\\":\\"FromImage\\",\\"managedDisk\\":{\\"storageAccountType\\":\\"<mid-ssd-disk-sku>\\"}},'),
         ('documentation/DEPLOYMENT.md', 1166, '| **Analysis VM** | 4 | 8 GB | Analysis / --verify; not full `--analyze` on a canonical file *(2026-12-10, Codex final review F12-007#9: this read "Analysis / --analyze / --verify". `--analyze` holds `bmask[]` plus 72 B a record in section [14]: about 260 GB at the 100T file\'s 3,432,399,297 records. Size it from the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* |'),
@@ -85937,7 +85937,7 @@ class TestPublishedAnalyzeLog560TQ1256(unittest.TestCase):
          "sha256 `44b82ea0…32da`, so the 560T §[6]–§[8] figures on this page can be read from it. "),
     )
     Q1019_POINTERS = (  # the two Q-1019 lines (CX-37H-O) that called the log operator-held: (file, line, exact end)
-        ("documentation/CAMPAIGN_METHODOLOGY.md", 1190, "The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*"),
+        ("documentation/CAMPAIGN_METHODOLOGY.md", 1192, "The log is operator-held and not tracked here. See the [14] table in [DEVELOPMENT.md](DEVELOPMENT.md).)* ⚠ *(Added 2026-12-14, CX-37H-P: the log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line is its line 749.)*"),
         ("documentation/DEVELOPMENT.md", 1888, "for the 560T row it is the sum itself in binary units. ⚠ *(Added 2026-12-14, CX-37H-P: that log is now tracked, with three redactions, at [`runs/20260608_560T_9a968fa2/analyze_v3_560T.log`](../runs/20260608_560T_9a968fa2/analyze_v3_560T.log); the `SKIPPED` line, with the malloc size, is its line 749, and the date is on its line 1; the 256 GB is not in the log.)*"),
     )
     SEVEN = (  # Fable read 2026-12-12: seven more live lines that called the log not tracked; (file, line, note, after)
@@ -93120,9 +93120,9 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
          ' ⚠ *(reworded %DATE%, %CXA%: this said that the records emitted at a budget are an initial subset of those emitted at any larger budget, with the same records in the same order and the same bytes; that holds for the walk, not for the stored records (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
         (CM, 365,
          " ⚠ *(reworded %DATE%, %CXA%: this said that each cell's per-cell shard at a budget is a prefix of its shard at a larger budget (Codex F12-010#1). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*"),
-        (CM, 1039,
+        (CM, 1041,
          ' ⚠ *(reworded %DATE%, %CXA%: this gave as the cause that C3/C5 prune deeply enough to rule out valid King Wen orderings; nothing on record shows such a cause. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
-        (CM, 1426,
+        (CM, 1428,
          ' ⚠ *(reworded %DATE%, %CXA%: this said that a third party can reproduce any canonical; some retired anchors cannot be reproduced from any extant commit. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
         (SP, 153,
          ' ⚠ *(reworded %DATE%, %CXA%: this heading named only the 10 trillion node run on 64 cores; the bullets below also cite the 100T and 560T runs. [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
@@ -93157,9 +93157,9 @@ class TestMethodsSweepS1ToSP2(unittest.TestCase):
         (CM, 361, 'c4dc658ab4d94a5e1e047889970ba0f43ca1688ab6f16c500666bdbd336eb76f'),
         (CM, 364, '693cc92d9a6cfa26422decbe18adbb1e69072f29529807908f53a606bc46ed71'),
         (CM, 365, '23ea3ff7e689f95c8f12473ef3a79cadb37126e0b8069af0ed02c38d01469cc7'),
-        (CM, 1038, '012b4aba834be066858015d07762010d47d37c0a9d0df4eb5209f4282b109c04'),
-        (CM, 1039, '583cdbb48ac6741cb658d9f050305b9e6a8dc33d9b653c2668086326068d7e40'),
-        (CM, 1426, 'ace54322fd7c77c0bb3e39fee52c61d577f9d25ab4ee2baa6b4213be37ea2c86'),
+        (CM, 1040, '012b4aba834be066858015d07762010d47d37c0a9d0df4eb5209f4282b109c04'),
+        (CM, 1041, '583cdbb48ac6741cb658d9f050305b9e6a8dc33d9b653c2668086326068d7e40'),
+        (CM, 1428, 'ace54322fd7c77c0bb3e39fee52c61d577f9d25ab4ee2baa6b4213be37ea2c86'),
         (SP, 153, '18280877d63e407f7a421e0046c31658579aaf4e11302cbd592012e33063b454'),
         (SP, 253, '3c214ff0b66a1c05c62d258987c9e35e42514d71fa633025c676263fa952db10'),
     )
@@ -104214,7 +104214,7 @@ class TestQ1428Q1429OverviewAndComments(unittest.TestCase):
 #        (A01-A04 must each be reported by the ARITH check itself, not only by a line pin)
 #   S01  a blank line inserted above DEVELOPMENT.md line 699 (both DEVELOPMENT.md places move down one line)
 #   W01  one word of the line above DEVELOPMENT.md line 959 changed ("exactly one node" becomes "exactly two nodes")
-#   W02  one word of the line below CAMPAIGN_METHODOLOGY.md line 1168 changed ("projected 3 h" becomes
+#   W02  one word of the line below CAMPAIGN_METHODOLOGY.md line 1170 changed ("projected 3 h" becomes
 #        "projected 4 h")
 #   L01  one word of the ledger entry changed; L02 a second copy of its heading appended to the ledger
 #   L03  the ledger entry's date written as the literal token <DATE>
@@ -104259,10 +104259,10 @@ class TestXnumSweepF1ToF3(unittest.TestCase):
         (DEV, 959, "95288d8723a7f19cebb588996c8093e7df5a43c966d737fecd1baae661566f4e"),
         (GATE, 95, "d12957b7f61a142031a5fbe8cd7a39a137a0962c903d9e324297c8ded2c36488"),
         (GATE, 98, "7fed161f17a16c90100dcf63a2eed443f0796cdf8bcacfea59beaa8f4e9d08e4"),
-        (CAMP, 1168, "772ad50922f8a3d3d69f9fbebd94798b89bc099125fd0d2e8fd114a3c8f2ea79"),
-        (CAMP, 1383, "37213826777d4a0fccd8fa04e6e5e1cd69442009baa78993de76b5a822d6dea4"),
-        (CAMP, 1391, "92e6fd859cba03ac6538fe92f8927f4e811db45e166b12fb84a46369e6633d46"),
-        (CAMP, 1406, "180722701ba4dbe1941b74e3b7cdc6e6ac4062984ccfb61add3b31a1b61913d5"),
+        (CAMP, 1170, "772ad50922f8a3d3d69f9fbebd94798b89bc099125fd0d2e8fd114a3c8f2ea79"),
+        (CAMP, 1385, "37213826777d4a0fccd8fa04e6e5e1cd69442009baa78993de76b5a822d6dea4"),
+        (CAMP, 1393, "92e6fd859cba03ac6538fe92f8927f4e811db45e166b12fb84a46369e6633d46"),
+        (CAMP, 1408, "180722701ba4dbe1941b74e3b7cdc6e6ac4062984ccfb61add3b31a1b61913d5"),
         (VER, 87, "a7dd4c1714ff6f043273dd4148290c6acc9e1b42b2405c2497b58900ae86b927"),
         (RUN, 54, "3e57643cecfc12fdd764fa252a898155f065d35d8931f06ebfdbd56632532dfd"),
         (RUN, 74, "e1f65fa6dc2447e6790d4eb4621d0d9b955173c4805d686dfe951ae0b28e7c36"),
@@ -104426,8 +104426,8 @@ class TestXnumSweepF1ToF3(unittest.TestCase):
 
         def w02(t):
             lines = t[self.CAMP].split("\n")
-            self.assertIn("projected 3 h", lines[1168], "mutant precondition: CAMPAIGN_METHODOLOGY.md line 1169")
-            lines[1168] = lines[1168].replace("projected 3 h", "projected 4 h", 1)
+            self.assertIn("projected 3 h", lines[1170], "mutant precondition: CAMPAIGN_METHODOLOGY.md line 1171")
+            lines[1170] = lines[1170].replace("projected 3 h", "projected 4 h", 1)
             t[self.CAMP] = "\n".join(lines)
         M.append(("W02", w02))
 
@@ -113124,6 +113124,184 @@ class TestQ1397SourceShaBuildDocs(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.ROOT, target)), target)
 
 # end class TestQ1397SourceShaBuildDocs
+
+
+class TestQ1330ExplanationsScoped(unittest.TestCase):
+    """Q-1330 (CX-37O-J): three explanations on PROJECT_OVERVIEW.md of why {25, 27} are in every greedy minimum
+    (lines 96, 103, 105) are withdrawn as untested; SOLVE.md's three "Structural equivalents" cells read
+    "Same-type swap"; SOLVE.md line 585 matches Result 4. Wording by Fable (ruling of 2026-12-22).
+    Exact string counts only, each bound to its own file. `_violations` takes the texts, so the neighbour mutants
+    (m1-m6 of the ruling, and m7-m8 for line 103) run in memory on the real files. NOTES are the dated page notes
+    of the first commit of the pair. LIMITS: this pins text, not truth; it does not re-run any analysis.
+    Red on the parent tree: the old strings are present and the new ones absent.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37O-J"     # the ledger id this batch is given at push time; change it here and nowhere else in this class
+    DATE = "2026-12-22"
+    PO = "documentation/PROJECT_OVERVIEW.md"
+    SV = "documentation/SOLVE.md"
+    PO_OLD = (
+        "What puts `{25, 27}` in every greedy minimum is not that they carry more information but that the information they carry is **structurally independent** of the other boundaries: they eliminate non-KW solutions that the rest of the greedy set does not reach.",
+        "This explains why a minimum 4-set like {2, 21, 25, 27} (d2's greedy pick) or {1, 4, 25, 27} (d3's greedy pick) works: early boundaries catch the high-entropy choices in the front zone, and 25 and 27 contribute information that no single other boundary supplies — one boundary pins two consecutive positions, so only boundary 25 pins {25, 26} — and that the rest of these sets does not reach.",
+        "It is **{25, 27}** — not 26 — that this low overlap makes structurally valuable in the minimum-boundary set: they eliminate solutions the cascade region cannot, and 26 appears in none of the minimum sets listed on this page.",
+    )
+    PO_NEW = (
+        "That they are in every greedy minimum is a measurement; why these two are is not established. Each greedy minimum is also a smallest identifying set for its dataset (no three boundaries identify King Wen at 10T, by §[7]; no four do at 100T or 560T, by §[8]), so every one of its members — the early boundaries as much as 25 and 27 — removes records that the rest of the set leaves. That property does not single out `{25, 27}`, and no test of independence from the other boundaries has been run.",
+        "Each of the minimum 4-sets {2, 21, 25, 27} (d2's greedy pick) and {1, 4, 25, 27} (d3's greedy pick) holds 25 and 27 beside two other boundaries. One boundary pins two consecutive positions, so only boundary 25 pins {25, 26}; that follows from the definition and is not a tested reason for the membership.",
+        "Of the three, it is **{25, 27}** — not 26 — that appear in the minimum-boundary sets listed on this page; 26 appears in none of them. Whether the low overlap is the reason has not been tested.",
+    )
+    SV_OLD585 = "may not generalize to the full solution space"
+    SV_NEW585 = "Their findings about the \"free region\" (positions 24-32) were specific to that branch, and the locked/free split itself does not hold across branches: only Position 1 is universally locked (Result 4 below)."
+    SAME, CROSS, OLDCELL = "| Same-type swap |", "| Cross-type swap |", "Structural equivalents"
+    NOTES = ((PO, 3), (SV, 2))   # (file, number of dated notes naming CX in it), first commit of the pair only
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _texts(self):
+        return {self.PO: self._read(self.PO), self.SV: self._read(self.SV)}
+
+    def _violations(self, t):
+        bad = []
+        po, sv = t[self.PO], t[self.SV]
+        for i, s in enumerate(self.PO_OLD):
+            if po.count(s) != 0:
+                bad.append("PO old %d present" % i)
+        for i, s in enumerate(self.PO_NEW):
+            if po.count(s) != 1:
+                bad.append("PO new %d count %d" % (i, po.count(s)))
+        if sv.count(self.OLDCELL) != 0:
+            bad.append("SV old cell present")
+        if sv.count(self.SAME) != 3:
+            bad.append("SV same-type count %d" % sv.count(self.SAME))
+        if sv.count(self.CROSS) != 2:
+            bad.append("SV cross-type count %d (precondition: the table meant)" % sv.count(self.CROSS))
+        if sv.count(self.SV_OLD585) != 0:
+            bad.append("SV old 585 present")
+        if sv.count(self.SV_NEW585) != 1:
+            bad.append("SV new 585 count %d" % sv.count(self.SV_NEW585))
+        return bad
+
+    def test_pages_hold_the_new_wording(self):
+        self.assertEqual(self._violations(self._texts()), [])
+
+    def test_neighbour_mutants_are_red(self):
+        t = self._texts()
+        po, sv = t[self.PO], t[self.SV]
+        i = sv.index(self.CROSS)
+        mutants = {
+            "m1 old line-96 sentence restored": {self.PO: po.replace(self.PO_NEW[0], self.PO_OLD[0])},
+            "m2 one cell back": {self.SV: sv.replace(self.SAME, "| " + self.OLDCELL + " |", 1)},
+            "m3 may-not-generalize restored": {self.SV: sv.replace(self.SV_NEW585, "Their findings about the \"free region\" (positions 24-32) were specific to that branch and " + self.SV_OLD585 + ".")},
+            "m4 line-96 sentence in SOLVE.md instead": {self.PO: po.replace(self.PO_NEW[0], ""), self.SV: sv + "\n" + self.PO_NEW[0] + "\n"},
+            "m5 no-test clause cut": {self.PO: po.replace(", and no test of independence from the other boundaries has been run.", ".")},
+            "m6 fourth same-type cell": {self.SV: sv[:i] + self.SAME + sv[i + len(self.CROSS):]},
+            "m7 old line-103 sentence restored": {self.PO: po.replace(self.PO_NEW[2], self.PO_OLD[2])},
+            "m8 line-105 sentence twice": {self.PO: po + "\n" + self.PO_NEW[1] + "\n"},
+        }
+        for name, change in mutants.items():
+            with self.subTest(mutant=name):
+                m = dict(t)
+                m.update(change)
+                self.assertNotEqual(m, t, "precondition: the mutant changes a text")
+                self.assertNotEqual(self._violations(m), [], name)
+
+    def test_dated_notes(self):
+        for rel, n in self.NOTES:
+            with self.subTest(file=rel):
+                s = self._read(rel)
+                self.assertEqual(s.count("*(Reworded %s, %s: " % (self.DATE, self.CX)), n)
+                self.assertEqual(s.count("[CORRECTIONS.md](CORRECTIONS.md) %s quotes the old " % self.CX), n)
+
+    def test_ledger_and_history(self):
+        c = self._read("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "the ledger heading, once")
+        self.assertEqual(c.count("\n## %s — PROJECT_OVERVIEW.md and SOLVE.md: three explanations of why {25, 27}" % self.CX), 1)
+        h = self._read("documentation/HISTORY.md")
+        self.assertEqual(h.count("\n## %s — sample results that read as explanations: {25, 27} in every greedy minimum" % self.DATE), 1)
+        self.assertEqual(h.count("(%s)" % self.CX), 2)
+
+# end class TestQ1330ExplanationsScoped (Q-1330)
+
+
+class TestQ1262ThirdDifference(unittest.TestCase):
+    """Q-1262 (CX-37O-K): CAMPAIGN_METHODOLOGY.md §6 names the third 11.2 T difference in the record, from a change of
+    source (v1 against v2: 759,608,573 and 796,357,285 records). Sentence by Fable (ruling of
+    2026-12-22). Exact pins: the sentence once, between `## 6. Sha stability` and `## 7. Worked example`; the two
+    sources it names still carry the figures (HISTORY.md both, CANONICAL_HASHES.md's `d3 11.2T (v2)` row the v2
+    count). Neighbour mutants m1-m3 of the ruling run in memory. LIMITS: text, not truth. Red on the parent tree.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CX = "CX-37O-K"     # the ledger id this batch is given at push time; change it here and nowhere else in this class
+    DATE = "2026-12-22"
+    CM, HI, CH = ("documentation/CAMPAIGN_METHODOLOGY.md", "documentation/HISTORY.md",
+                  "documentation/CANONICAL_HASHES.md")
+    SENT = "The record holds one more difference at 11.2 T, and it comes from a change of source, not of budget or host: the v1 and v2 enumerators give 759,608,573 and 796,357,285 records at that budget ([HISTORY.md](HISTORY.md), the v1 against v2 record comparison; [CANONICAL_HASHES.md](CANONICAL_HASHES.md), the `d3 11.2T (v2)` row)."
+    S6, S7 = "\n## 6. Sha stability", "\n## 7. Worked example"
+    NOTE = " ⚠ *(Added %s, %s: the note at the end of this section speaks of \"the two differences this section describes\"; this paragraph names a third in the record. [CORRECTIONS.md](CORRECTIONS.md) %s records the addition.)*"
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _violations(self, t):
+        bad = []
+        cm = t[self.CM]
+        if cm.count(self.SENT) != 1:
+            return ["sentence count %d" % cm.count(self.SENT)]
+        if not (cm.count(self.S6) == 1 and cm.count(self.S7) == 1
+                and cm.index(self.S6) < cm.index(self.SENT) < cm.index(self.S7)):
+            bad.append("sentence not inside section 6")
+        for fig in ("759,608,573", "796,357,285"):
+            if t[self.HI].count(fig) < 1:
+                bad.append("HISTORY.md lacks %s" % fig)
+        rows = [l for l in t[self.CH].split("\n") if l.startswith("| d3 11.2T (v2) |")]
+        if len(rows) != 1 or "| 796,357,285 |" not in rows[0]:
+            bad.append("CANONICAL_HASHES.md d3 11.2T (v2) row %r" % rows)
+        return bad
+
+    def _texts(self):
+        return {r: self._read(r) for r in (self.CM, self.HI, self.CH)}
+
+    def test_sentence_in_section_6_and_sources_carry_figures(self):
+        self.assertEqual(self._violations(self._texts()), [])
+
+    def test_neighbour_mutants_are_red(self):
+        t = self._texts()
+        cm = t[self.CM]
+        moved = cm.replace(self.SENT, "", 1)
+        j = moved.index(self.S7) + len(self.S7)
+        moved = moved[:j] + moved[j:].replace("\n\n", "\n\n" + self.SENT + "\n\n", 1)
+        mutants = {
+            "m1 a digit changed": {self.CM: cm.replace(self.SENT, self.SENT.replace("796,357,285", "796,357,286"))},
+            "m2 moved to section 7": {self.CM: moved},
+            "m3 CANONICAL_HASHES row count changed": {self.CH: t[self.CH].replace("| 796,357,285 |", "| 796,357,284 |")},
+        }
+        for name, change in mutants.items():
+            with self.subTest(mutant=name):
+                m = dict(t)
+                m.update(change)
+                self.assertNotEqual(m, t, "precondition: the mutant changes a text")
+                self.assertNotEqual(self._violations(m), [], name)
+
+    def test_dated_note(self):
+        cm = self._read(self.CM)
+        note = self.NOTE % (self.DATE, self.CX, self.CX)
+        self.assertEqual(cm.count(self.SENT + note + "\n"), 1, "the note ends the new paragraph's line")
+        self.assertEqual(cm.count(self.CX), 2)
+
+    def test_ledger_and_history(self):
+        c = self._read("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — " % self.CX), 1, "the ledger heading, once")
+        self.assertEqual(c.count("\n## %s — CAMPAIGN_METHODOLOGY.md §6: the third 11.2 T difference" % self.CX), 1)
+        h = self._read(self.HI)
+        self.assertEqual(h.count("\n## %s — CAMPAIGN_METHODOLOGY.md §6 names the third 11.2 T difference in the record\n" % self.DATE), 1)
+        self.assertEqual(h.count("(%s)" % self.CX), 1)
+
+# end class TestQ1262ThirdDifference (Q-1262)
 
 
 if __name__ == "__main__":

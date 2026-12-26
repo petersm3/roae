@@ -411,7 +411,7 @@ provenance sidecars, and an `EXTENSION_RECIPE.txt`):
 
    ⚠ **[CORRECTED 2026-09-19 — `SOLVE_DEPTH` was missing from this list, and it is
    **sha-determining**. This document's own §8 step 4 says it "must be copied from the
-   canonical's row" and that every d3 canonical needs `SOLVE_DEPTH=3` (:1442-1444), while
+   canonical's row" and that every d3 canonical needs `SOLVE_DEPTH=3` (:1444-1446), while
    `solve.c` defaults it to **2** — and the checkpoint *shape* differs by depth (six-component
    names at d3, four at d2). Whether omitting it is caught depends on the age of the source
    archive, and for the archive this recipe is titled for it is NOT. With a `resume_contract.txt`
@@ -772,6 +772,8 @@ The choices that **do** matter for correctness:
 
 Empirical finding from the project: **where a run was repeated, the same source, depth and per-cell budget reproduced the sha,
 and in the two cases where the per-cell budget was changed (1 T and 11.2 T) the sha changed**. ⚠ *(Corrected 2026-12-14, Codex final review F12-010#10: this read "canonical sha stability is a function of budget-vs-tree-size ratio". The record below shows the same two facts at 1 T and at 11.2 T, so it supports no dependence on that ratio.)*
+
+The record holds one more difference at 11.2 T, and it comes from a change of source, not of budget or host: the v1 and v2 enumerators give 759,608,573 and 796,357,285 records at that budget ([HISTORY.md](HISTORY.md), the v1 against v2 record comparison; [CANONICAL_HASHES.md](CANONICAL_HASHES.md), the `d3 11.2T (v2)` row). ⚠ *(Added 2026-12-22, CX-37O-K: the note at the end of this section speaks of "the two differences this section describes"; this paragraph names a third in the record. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-K records the addition.)*
 
 At very small budgets (e.g., 1 T = 6.3 M nodes per cell), the per-cell tree
 is so big that the budget cuts off in the middle of a sub-tree, and the exact

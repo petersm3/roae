@@ -15868,3 +15868,24 @@ with the project's private records and is not in this repository. Backlog row Q-
   absent or set, and neighbour mutants. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Text by Claude Fable 5.2 (`claude-fable-5-2`) for the Lai Zhide
   line; built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-22 — sample results that read as explanations: {25, 27} in every greedy minimum, a swap-table label, and the scope of the 438-solution sample
+
+- **Three explanations withdrawn as untested (CX-37O-J).** PROJECT_OVERVIEW.md lines 96, 103 and 105 gave reasons
+  why boundaries 25 and 27 are in every greedy minimum: independence from the other boundaries, the low §[9] overlap,
+  and information that the rest of the set does not reach. None of these was tested, and removing records the rest
+  of the set leaves is true of every member of a greedy minimum. The membership itself stays as measured.
+- **A label and a scope sentence (CX-37O-J).** SOLVE.md's swap table now reads "Same-type swap" where it read
+  "Structural equivalents"; with King Wen's orientations each of the five swaps breaks C5. SOLVE.md line 585 now
+  says the locked/free split does not hold across branches, as Result 4 reports.
+- **Tests.** `TestQ1330ExplanationsScoped` is new. No figure changed. Wording by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — CAMPAIGN_METHODOLOGY.md §6 names the third 11.2 T difference in the record
+
+- **One sentence added (CX-37O-K).** §6 now says that the record holds one more difference at 11.2 T, from a change
+  of source: the v1 and v2 enumerators give 759,608,573 and 796,357,285 records. The two differences the section
+  already described each followed a change of per-cell budget. Two lines are added, so the file's later lines move
+  down by two, and four test classes that pin its lines by number move with them.
+- **Tests.** `TestQ1262ThirdDifference` is new. No figure changed. Finding DB4 by OpenAI Codex (gpt-6.2-astra);
+  sentence by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
