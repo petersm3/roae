@@ -52900,3 +52900,55 @@ returned 1 line, the §6 note itself.
 No figure, canonical sha, verdict or theorem changed. Developed with AI assistance (Claude, Anthropic). Sentence by
 Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this
 entry.
+
+## CX-37O-L — the six dated page notes of CX-37O-J and CX-37O-K are taken off the pages and kept here (documentation/PROJECT_OVERVIEW.md; documentation/SOLVE.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-22.** **What changed.** CX-37O-J reworded five places on PROJECT_OVERVIEW.md and SOLVE.md and CX-37O-K added
+one paragraph to CAMPAIGN_METHODOLOGY.md; each put a dated note at its place. This entry removes those six notes from
+the pages and records each one below, word for word. The record of that change is kept in this ledger and not on the
+pages. The new wording itself is not touched: after this entry each page reads as CX-37O-J or CX-37O-K left it,
+without the note. The old wording, the new wording and the reasons are in those two entries above. Line numbers are
+those of the parent tree; no line is added or removed, and each note was the only text taken from its line, together
+with the one space before it.
+
+**The notes, as they stood.**
+- **PROJECT_OVERVIEW.md line 96.** ⚠ *(Reworded 2026-12-22, CX-37O-J: this sentence gave, as the reason that
+  `{25, 27}` are in every greedy minimum, that the information they carry is independent of the other boundaries; no
+  test of that was run, and removing records the rest of the set leaves is true of every member of a greedy minimum.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old wording.)*
+- **PROJECT_OVERVIEW.md line 103.** ⚠ *(Reworded 2026-12-22, CX-37O-J: this sentence said the low overlap makes
+  {25, 27} valuable in the minimum-boundary set because they eliminate solutions the cascade region cannot; that
+  reason was not tested. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old wording.)*
+- **PROJECT_OVERVIEW.md line 105.** ⚠ *(Reworded 2026-12-22, CX-37O-J: this paragraph opened by saying that it
+  explains why these 4-sets work, by information that 25 and 27 contribute and the rest of the set does not reach;
+  that explanation was not tested. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old wording.)*
+- **SOLVE.md line 492.** ⚠ *(Reworded 2026-12-22, CX-37O-J: the last cell of the first three rows of this table called
+  the swapped pairs equivalent in structure; the measured fact is the same within-pair distance and the same XOR, and
+  with King Wen's orientations each of the five swaps breaks C5. [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the
+  old label.)*
+- **SOLVE.md line 585.** ⚠ *(Reworded 2026-12-22, CX-37O-J: this sentence said the free-region findings "may not
+  generalize"; Result 4 below reports that the locked/free split does not hold across branches.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37O-J quotes the old wording.)*
+- **CAMPAIGN_METHODOLOGY.md line 776.** ⚠ *(Added 2026-12-22, CX-37O-K: the note at the end of this section speaks of
+  "the two differences this section describes"; this paragraph names a third in the record.
+  [CORRECTIONS.md](CORRECTIONS.md) CX-37O-K records the addition.)*
+
+**The marker inventory.** `documentation/CORRECTION_MARKER_INVENTORY.tsv` is the output of
+`scripts/correction_marker_inventory.sh`'s measured run on this tree: the rows of the notes' links are gone, and the
+rows of lines whose text changed carry the new hashes. No marker's own text is changed.
+
+**Sibling search.** This entry repairs no defect, so there is nothing to search for. It removes notes of CX-37O-J and
+CX-37O-K only: on the parent tree
+`git grep -n -E 'CX-37O-[JK]' -- . ':!documentation/CORRECTIONS.md' ':!documentation/HISTORY.md' ':!documentation/HISTORY_INDEX.md' ':!tests.py' ':!*.tsv'`
+returns the six lines listed above and no other, and on this tree it returns none. The files left out of that search
+are records, not pages, and may name the ids.
+
+**Not changed.** No sentence of any page other than by the removal of its note; no dated note of any other entry; no
+published number, count, estimate, canonical sha, verdict or theorem; no line count.
+
+**Tests.** `TestQ1330ExplanationsScoped` and `TestQ1262ThirdDifference` are changed with the pages: each now requires
+that its entry id occur nowhere in its pages, and each pins this entry's heading and its HISTORY.md section. Their
+pins of the new wording are unchanged. They fail on the parent tree.
+
+Developed with AI assistance (Claude, Anthropic). Built in an Opus lane (claude-opus-5-5) from the form of CX-37I-D.
+OpenAI Codex has not reviewed this entry.

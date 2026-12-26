@@ -113131,8 +113131,9 @@ class TestQ1330ExplanationsScoped(unittest.TestCase):
     (lines 96, 103, 105) are withdrawn as untested; SOLVE.md's three "Structural equivalents" cells read
     "Same-type swap"; SOLVE.md line 585 matches Result 4. Wording by Fable (ruling of 2026-12-22).
     Exact string counts only, each bound to its own file. `_violations` takes the texts, so the neighbour mutants
-    (m1-m6 of the ruling, and m7-m8 for line 103) run in memory on the real files. NOTES are the dated page notes
-    of the first commit of the pair. LIMITS: this pins text, not truth; it does not re-run any analysis.
+    (m1-m6 of the ruling, and m7-m8 for line 103) run in memory on the real files. The dated page notes of the
+    first commit of the pair are taken off by the second (MOVED, CX-37O-L): the id is named in neither page.
+    LIMITS: this pins text, not truth; it does not re-run any analysis.
     Red on the parent tree: the old strings are present and the new ones absent.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
@@ -113154,7 +113155,7 @@ class TestQ1330ExplanationsScoped(unittest.TestCase):
     SV_OLD585 = "may not generalize to the full solution space"
     SV_NEW585 = "Their findings about the \"free region\" (positions 24-32) were specific to that branch, and the locked/free split itself does not hold across branches: only Position 1 is universally locked (Result 4 below)."
     SAME, CROSS, OLDCELL = "| Same-type swap |", "| Cross-type swap |", "Structural equivalents"
-    NOTES = ((PO, 3), (SV, 2))   # (file, number of dated notes naming CX in it), first commit of the pair only
+    MOVED = "CX-37O-L"  # the entry that took this batch's dated page notes off the pages; renumber with CX
 
     def _read(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -113208,12 +113209,14 @@ class TestQ1330ExplanationsScoped(unittest.TestCase):
                 self.assertNotEqual(m, t, "precondition: the mutant changes a text")
                 self.assertNotEqual(self._violations(m), [], name)
 
-    def test_dated_notes(self):
-        for rel, n in self.NOTES:
+    def test_notes_taken_off_the_pages(self):
+        for rel in (self.PO, self.SV):
             with self.subTest(file=rel):
-                s = self._read(rel)
-                self.assertEqual(s.count("*(Reworded %s, %s: " % (self.DATE, self.CX)), n)
-                self.assertEqual(s.count("[CORRECTIONS.md](CORRECTIONS.md) %s quotes the old " % self.CX), n)
+                self.assertEqual(self._read(rel).count(self.CX), 0, "the id is named nowhere in the page")
+        c = self._read("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — the six dated page notes of %s and CX-37O-K are taken off the pages" % (self.MOVED, self.CX)), 1)
+        h = self._read("documentation/HISTORY.md")
+        self.assertEqual(h.count("\n## %s — the page notes of %s and CX-37O-K are taken off the pages and kept in the ledger\n" % (self.DATE, self.CX)), 1)
 
     def test_ledger_and_history(self):
         c = self._read("documentation/CORRECTIONS.md")
@@ -113231,7 +113234,8 @@ class TestQ1262ThirdDifference(unittest.TestCase):
     source (v1 against v2: 759,608,573 and 796,357,285 records). Sentence by Fable (ruling of
     2026-12-22). Exact pins: the sentence once, between `## 6. Sha stability` and `## 7. Worked example`; the two
     sources it names still carry the figures (HISTORY.md both, CANONICAL_HASHES.md's `d3 11.2T (v2)` row the v2
-    count). Neighbour mutants m1-m3 of the ruling run in memory. LIMITS: text, not truth. Red on the parent tree.
+    count). Neighbour mutants m1-m3 of the ruling run in memory. The dated note of the first commit of the pair
+    is taken off by the second (MOVED, CX-37O-L). LIMITS: text, not truth. Red on the parent tree.
     Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
 
     ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -113241,7 +113245,7 @@ class TestQ1262ThirdDifference(unittest.TestCase):
                   "documentation/CANONICAL_HASHES.md")
     SENT = "The record holds one more difference at 11.2 T, and it comes from a change of source, not of budget or host: the v1 and v2 enumerators give 759,608,573 and 796,357,285 records at that budget ([HISTORY.md](HISTORY.md), the v1 against v2 record comparison; [CANONICAL_HASHES.md](CANONICAL_HASHES.md), the `d3 11.2T (v2)` row)."
     S6, S7 = "\n## 6. Sha stability", "\n## 7. Worked example"
-    NOTE = " ⚠ *(Added %s, %s: the note at the end of this section speaks of \"the two differences this section describes\"; this paragraph names a third in the record. [CORRECTIONS.md](CORRECTIONS.md) %s records the addition.)*"
+    MOVED = "CX-37O-L"  # the entry that took this batch's dated page note off the page; renumber with CX
 
     def _read(self, rel):
         with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
@@ -113287,11 +113291,12 @@ class TestQ1262ThirdDifference(unittest.TestCase):
                 self.assertNotEqual(m, t, "precondition: the mutant changes a text")
                 self.assertNotEqual(self._violations(m), [], name)
 
-    def test_dated_note(self):
+    def test_note_taken_off_the_page(self):
         cm = self._read(self.CM)
-        note = self.NOTE % (self.DATE, self.CX, self.CX)
-        self.assertEqual(cm.count(self.SENT + note + "\n"), 1, "the note ends the new paragraph's line")
-        self.assertEqual(cm.count(self.CX), 2)
+        self.assertEqual(cm.count("\n" + self.SENT + "\n"), 1, "the sentence is the whole line again")
+        self.assertEqual(cm.count(self.CX), 0, "the id is named nowhere in the page")
+        c = self._read("documentation/CORRECTIONS.md")
+        self.assertEqual(c.count("\n## %s — the six dated page notes of CX-37O-J and %s are taken off the pages" % (self.MOVED, self.CX)), 1)
 
     def test_ledger_and_history(self):
         c = self._read("documentation/CORRECTIONS.md")

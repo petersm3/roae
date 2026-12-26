@@ -42,7 +42,6 @@ documentation/CAMPAIGN_METHODOLOGY.md	631	marker	CORRECTED	1	-	reviewed:code-abo
 documentation/CAMPAIGN_METHODOLOGY.md	719	marker	CORRECTED	2	-	reviewed:table-header-defers-to-it-for-the-framing-and-checkpoint-caveat	891f345e3c04
 documentation/CAMPAIGN_METHODOLOGY.md	732	marker	CORRECTED	1	-	reviewed:enclosing-text-already-reads-43876464466-records	76ce5d6aff9b
 documentation/CAMPAIGN_METHODOLOGY.md	774	marker	Corrected	2	-	reviewed:Q1019-only-statement-in-section-6-that-the-record-supports-no-ratio-dependence;small-budget-paragraph-below-is-unchanged	cef45e5e731f
-documentation/CAMPAIGN_METHODOLOGY.md	776	ledger-link	CORRECTION	n/a	-	not-a-marker	00537aba35b8
 documentation/CAMPAIGN_METHODOLOGY.md	783	marker	Corrected	1	-	reviewed:paragraph-already-attributes-1T-sha-differences-to-budget	8d21139f3080
 documentation/CAMPAIGN_METHODOLOGY.md	788	marker	Corrected	1	-	reviewed:Q1019-dated-correction-keeps-the-old-words;sentence-already-states-the-same-two-facts-at-11.2T	588ac1635303
 documentation/CAMPAIGN_METHODOLOGY.md	796	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	6a2ea47e6338
@@ -404,12 +403,10 @@ documentation/PROJECT_OVERVIEW.md	53	ledger-link	CORRECTION	n/a	-	not-a-marker	9
 documentation/PROJECT_OVERVIEW.md	54	ledger-link	CORRECTION	n/a	-	not-a-marker	705ddefdf039
 documentation/PROJECT_OVERVIEW.md	59	ledger-link	CORRECTION	n/a	-	not-a-marker	11b00335f8a3
 documentation/PROJECT_OVERVIEW.md	75	ledger-link	CORRECTION	n/a	-	not-a-marker	d6c998b888ae
-documentation/PROJECT_OVERVIEW.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	c9428ae2c1c9
+documentation/PROJECT_OVERVIEW.md	96	ledger-link	CORRECTION	n/a	-	not-a-marker	aece010ad5ec
 documentation/PROJECT_OVERVIEW.md	102	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	19b739cabf35
-documentation/PROJECT_OVERVIEW.md	103	ledger-link	CORRECTION	n/a	-	not-a-marker	a0e7965ec40d
-documentation/PROJECT_OVERVIEW.md	103	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	a0e7965ec40d
-documentation/PROJECT_OVERVIEW.md	103	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	a0e7965ec40d
-documentation/PROJECT_OVERVIEW.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	7122cc801f6a
+documentation/PROJECT_OVERVIEW.md	103	marker	CORRECTED	3	CITATION LINE GATE,GATE 2c	gate-anchored	ef120d33d46e
+documentation/PROJECT_OVERVIEW.md	103	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	ef120d33d46e
 documentation/PROJECT_OVERVIEW.md	111	marker	Corrected	3	GATE 56	gate-anchored	65e16c47a8ab
 documentation/PROJECT_OVERVIEW.md	113	marker	CORRECTED	3	GATE 56	gate-anchored	bbe338ff6da9
 documentation/PROJECT_OVERVIEW.md	113	marker	Corrected	3	GATE 56	gate-anchored	bbe338ff6da9
@@ -506,12 +503,10 @@ documentation/SOLVE.md	403	marker	Corrected	1	-	reviewed:sentence-already-says-a
 documentation/SOLVE.md	442	marker	CORRECTED	1	-	reviewed:bullet-already-names-boundary-1-2-or-3	339c19d61221
 documentation/SOLVE.md	454	marker	CORRECTED	1	-	reviewed:paragraph-already-says-slice-not-C1-C5	6054d313347c
 documentation/SOLVE.md	468	marker	CORRECTED	2	-	reviewed:the-dead-branch-figures-it-withdraws-still-follow-it	5216af68c2c2
-documentation/SOLVE.md	492	ledger-link	CORRECTION	n/a	-	not-a-marker	a2d94c60253d
 documentation/SOLVE.md	568	marker	CORRECTED	1	-	reviewed:bullet-already-says-orientation-is-definitional	be55a6acd46f
 documentation/SOLVE.md	577	marker	CORRECTED	1	-	reviewed:bullets-already-give-the-measured-pair-counts	3d33e04ce530
 documentation/SOLVE.md	583	ledger-link	CORRECTION	n/a	-	not-a-marker	2e87c300cb07
 documentation/SOLVE.md	583	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	2e87c300cb07
-documentation/SOLVE.md	585	ledger-link	CORRECTION	n/a	-	not-a-marker	ccc955f25def
 documentation/SOLVE.md	597	marker	CORRECTED	1	-	reviewed:proof-already-separates-containment-and-attainment	87e1c1e30461
 documentation/SOLVE.md	601	marker	Corrected	1	-	reviewed:status-already-reads-4-then-5	a99732fec1d5
 documentation/SOLVE.md	612	marker	CORRECTED	1	-	reviewed:status-already-gives-the-measured-pair-counts	366b32646e56

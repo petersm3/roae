@@ -15889,3 +15889,12 @@ with the project's private records and is not in this repository. Backlog row Q-
   down by two, and four test classes that pin its lines by number move with them.
 - **Tests.** `TestQ1262ThirdDifference` is new. No figure changed. Finding DB4 by OpenAI Codex (gpt-6.2-astra);
   sentence by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-22 — the page notes of CX-37O-J and CX-37O-K are taken off the pages and kept in the ledger
+
+- **Notes moved to the ledger (CX-37O-L).** The six dated notes that CX-37O-J and CX-37O-K put at their places on
+  PROJECT_OVERVIEW.md, SOLVE.md and CAMPAIGN_METHODOLOGY.md are removed from the pages; CORRECTIONS.md CX-37O-L
+  records each one word for word. The new wording is not touched, and no line is added or removed.
+- **Tests.** `TestQ1330ExplanationsScoped` and `TestQ1262ThirdDifference` now require that their entry ids occur
+  nowhere in their pages, and pin the new ledger entry and this section.
+- No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
