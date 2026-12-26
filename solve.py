@@ -3812,8 +3812,8 @@ def print_reconstruct():
         print("Nor do they force one globally: full-space uniqueness of C1-C7 was")
         print("REFUTED 2026-07-02 (~5.21e31 survivors), and even within the")
         print("enumerated datasets 14 non-KW records survive C6+C7+boundary-4 at")
-        print("560T. Dataset-uniqueness needs C1-C5 PLUS the five greedy boundary")
-        print("constraints {4, 27, 25, 21, 1} — SPECIFICATION.md, 'Constructive")
+        print("560T. Dataset-uniqueness needs C1-C5 PLUS an identifying set of greedy boundary constraints:")
+        print("{4, 27, 25, 21, 1} at 100T and 560T, four at either 10T dataset (BOUNDARY_MINIMUM.md) — SPECIFICATION.md, 'Constructive")
         print("algorithm'; evidence in BOUNDARY_MINIMUM.md [6]-[8].")
 
 # --- Null model: structured permutations from de Bruijn B(2, 6) ---
@@ -9140,7 +9140,7 @@ def r11_builder_verify():
 
 # Flagship |C1∩C2∩C4∩C5| — EXACT, two-instrument (TR-11 §9; verify.c --ie-count match).
 H2_N_POP = 1097051278789181790036112071176579186688
-# Canonical |C1–C5| (with C3<=776) — estimate ±0.02% (95%), SEARCH_SPACE_SIZE.md.
+# Raw (orientation-explicit) |C1–C5| (with C3<=776) — Knuth estimate, 95% CI [1.3283, 1.3292]e38 (half-width 0.03%; relerr 0.02%), SEARCH_SPACE_SIZE.md.
 H2_N_CAN = 1.3287e38
 # |GS| — direct 4-seed pooled measurement, relative SE 6.1%; the 95% interval is [3.96, 5.05]e25, about -12%/+12% (TR-2 v1.12).
 H2_N_GS, H2_N_GS_LO, H2_N_GS_HI = 4.50e25, 3.96e25, 5.05e25

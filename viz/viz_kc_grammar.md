@@ -37,8 +37,8 @@ last columns differ visibly from the near-constant interior. The full reading gu
 - **Establishes.** Summed over w, d = 3 is the largest class at every layer (smallest share 0.40687),
   and d = 6 is zero at layer 0 only
   ([TR-12 §2](../reports/TR12_QUERY_PROGRAM.md#2-visualization-program-v1v5), V5 caption; §12.1).
-  What V5 adds over V2 is the per-layer marginal of w: on layers 1–30 the joint is within 0.0097 of
-  the product of its two marginals, so the cross-tab is reconstructible from them there.
+  What V5 adds over V2 is the per-layer marginal of w: on layers 1–30 the joint is within ≈0.0097 (0.00972) of
+  the product of its two marginals, so the cross-tab is reconstructible from them there. ⚠ *(reworded 2026-12-23, CX-37Q-C: this line's sentence and line 116 said "within 0.0097"; the maximum is 0.00972 (CX-35T-D). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
 - **Does not establish.** Independence of d and w. The masses are exact and depart from the product of
   their marginals, so a small dependence is measured; its size is not tested against a null. The rows do not identify individual pairs, nor even separate the seven pair-orbits, since w
   takes only three values across them. A column is not conditioned on King Wen's earlier choices. See
@@ -113,7 +113,7 @@ dated corrections in place.*
 This read *"With only the distance-class axis available, V5 and V2 plot the same numbers"*, which was
 correct while the `w` axis was absent: the layer flow is N at every layer, so the conditional and the
 joint coincided. With the `(d,w)` cross-tab built, they do not. **What V5 adds over V2 is the per-layer `P(w|k)` marginal and a measured (small) dependence; its size is not tested against a null.** On layers
-1–30 the joint `P(d,w|k)` is within **0.0097** of `P(d|k)·P(w|k)` (maximum at k=1, d=3, w=4;
+1–30 the joint `P(d,w|k)` is within **≈0.0097** (0.00972) of `P(d|k)·P(w|k)` (maximum at k=1, d=3, w=4;
 `V5_FACTORISATION_MAX_DEV_K_GE_1=0.0097`), so the cross-tab is reconstructible from its two marginals
 with maximum absolute cell error about 0.00972, or 0.972 percentage points, on layers 1–30 (6.4 % relative to the joint at that cell; ⚠ *corrected 2026-09-26, Codex VIZ1 F07: this read "to within 1 %"*). The all-layer maximum **0.173** (`V5_FACTORISATION_MAX_DEV_ALL=0.1732`) is a layer-0
 artefact: C4 pins the exit to hexagram 0, so only 7 of the 15 `(d,w)` cells are admissible

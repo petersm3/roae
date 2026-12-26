@@ -20,9 +20,9 @@ also holds orderings that satisfy the transition rule only as cycles, and nearly
 wraps at an even distance.
 Second, a surprise: the sequence's missing distance-5 transition is a **genuine extra rule** in the
 circular reading — orderings that wrap at distance 5 make up 17.4% of the linear C1–C5 space (by orientation-explicit mass), yet **not one**
-appears among 10.5 billion enumerated records. That gap between the full space and the enumerated
-slice is a stark demonstration of why bounded search results need independent
-measurement — and why we decided this rule, though real, stays documented rather than adopted.
+appears among the 10,525,271,997 records of the 560T slice — an absence within that slice only; those
+records are orientation-deduplicated, a different population that this report does not compare with the
+first. We decided this rule, though real, stays documented rather than adopted. ⚠ *(reworded 2026-12-23, CX-37Q-C: this called the gap between the full space and the enumerated slice "a stark demonstration"; the two are different populations and are not compared (CX-35T-G). [CORRECTIONS.md](../documentation/CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
 
 ## Abstract
 McKenna & McKenna (1975) read the King Wen sequence as a *cycle* — position 64 wrapping to position 1 —

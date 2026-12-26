@@ -414,7 +414,7 @@ REVIEWED = {
     # ledger, so its row leaves the inventory and the key would be reported stale.
     ('documentation/CITATIONS.md', '5914e3df6f6a'):
         ('1', 'reviewed:framing-already-names-the-self-reverse-subgroup'),
-    ('documentation/CITATIONS.md', '8837789bd77d'):  # re-keyed 2026-10-30, push group G7 (was 5aac052a61f0; line edited; verdict re-read, stands)
+    ('documentation/CITATIONS.md', 'e42a5f9a4571'):  # re-keyed 2026-12-23, CX-37Q-C (was 8837789bd77d): the bolded name gains the partition-invariance model clause and this change's pointer; marker text unchanged, verdict re-read, stands
         ('1', 'reviewed:item-already-states-toolchain-scope-and-budget-condition'),
     ('documentation/CITATIONS.md', '61d2ec0c2088'):
         ('1', 'reviewed:passage-already-attributes-the-group-to-Yu-Fans-operation'),
@@ -616,7 +616,7 @@ REVIEWED = {
         ('1', 'reviewed:item-already-prices-against-the-measured-6.52-percent'),
     ('documentation/LITERATURE_RULES_POPULATION_TESTS.md', 'eee2ef7d81b3'):
         ('1', 'reviewed:text-already-says-the-estimator-refuses-and-exits-1'),
-    ('documentation/MCKENNA.md', '4a0171a7ea11'):
+    ('documentation/MCKENNA.md', 'e84b000ea617'):  # re-keyed 2026-12-23, CX-37Q-C (was 4a0171a7ea11): the grid is now called a Cartesian product, not a Latin square, with a dated note; marker text unchanged, verdict re-read, stands
         ('1', 'reviewed:bullet-already-separates-transition-and-static-MI'),
     ('documentation/MCKENNA.md', '5827b489c0c6'):
         ('1', 'reviewed:sentence-already-reads-1-in-1491'),

@@ -53071,3 +53071,148 @@ sat.py, roae.py)."
 
 Developed with AI assistance (Claude, Anthropic). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
 not reviewed this change.
+
+## CX-37Q-C — twenty-one places on thirteen pages and in two source files still said what earlier corrections had withdrawn: slice counts set against 10^89, the partition-invariance theorem stated of the running program or of hardware and region, two populations compared, twins "the rules cannot tell apart", a 95% label on a standard error, "a complete Latin square", "the five greedy boundary constraints" as a need, both Schulz rules traced to a 13th-century commentator, an extrapolated cell size called measured, and four smaller wordings (documentation/SOLVE_SUMMARY.md; documentation/CAMPAIGN_METHODOLOGY.md; documentation/DEVELOPMENT.md; documentation/CITATIONS.md; reports/TR7_CIRCULAR_READING.md; reports/CAPSTONE_GUIDE.md; documentation/MCKENNA.md; documentation/BRANCHES_EXPLAINED.md; documentation/SOLUTIONS_FORMAT.md; documentation/SOLVE_C_CLI.md; documentation/SOLVE.md; README.md; viz/viz_kc_grammar.md; solve.py; solve.c; scripts/correction_marker_inventory.sh; documentation/CORRECTION_MARKER_INVENTORY.tsv; tests.py)
+
+**2026-12-23.** **Source.** Claude Fable 5.2 (`claude-fable-5-2`) read every ledger entry from CX-30 to CX-36B-D at
+commit `97c1aa71` and searched the tree for each withdrawn claim (findings 2 to 12 and 14 to 19 of its sweep). In each
+case the earlier entry named below had withdrawn the claim at other places and had not reached this one. No backlog
+row named these places. Fable gave the new wording, and it is used here word for word. Where an old text runs over
+several lines, the new text is wrapped over the same number of lines. Line numbers are those of the parent tree. No
+line is added to or removed from any file, so no line citation moves. Each documentation place carries a note that
+points to this entry: a dated note, except on CITATIONS.md, where it is that page's undated pointer, and on
+viz_kc_grammar.md, where one note on line 41 covers both lines. README.md takes no note (CX-389: no dated notes on
+the front page). SOLVE_SUMMARY.md takes none either: under CX-37H-I that page states its facts without dated labels.
+The code comments and the program output take none.
+
+**What was published, and what it says now.**
+- **SOLVE_SUMMARY.md line 143 (finding 2; CX-30).** Was: "After all previous rules, a backtracking enumeration
+  (`solve.c`, 10 trillion nodes partitioned across parallel threads) finds hundreds of millions of valid orderings — an
+  enormous reduction from 10^89, but far more than the "near-unique" result suggested by earlier Monte Carlo
+  sampling." Now: "After all previous rules, the space is estimated at ≈1.33×10³⁸ raw valid orderings (TR-4; a Knuth
+  random-probe estimate, not a proven cardinality) — far too large to enumerate. A backtracking enumeration
+  (`solve.c`, 10 trillion nodes partitioned across parallel threads) writes hundreds of millions of them. Those are
+  enumerated record counts from budgeted slices, not the size of the constrained space." The sentences that follow
+  ("Canonical counts ...") are kept. CX-30 withdrew "narrows 10^89 orderings to ~700 million": counts of that size are
+  "enumerated record counts from budgeted slices ... not the size of a constrained space. The two are not comparable
+  quantities." The retraction of 2026-09-02 keyed on the verb "narrow" and did not reach this form.
+- **SOLVE.md line 574 (finding 16; CX-30).** Was: "The hundreds of millions of alternative orderings satisfying C1–C5
+  (d3 canonical: 706M, d2 canonical: 286M)". Now: "The hundreds of millions of enumerated alternative orderings
+  satisfying C1–C5 (budgeted slices — d3 canonical: 706M, d2 canonical: 286M — of a space estimated at
+  ≈1.33×10³⁸)". The old form named the slice counts as the set of alternatives; line 583 of the same section already
+  gave the estimate.
+- **CAMPAIGN_METHODOLOGY.md lines 746-748 (finding 3; CX-35T-K).** Was: "Many seemingly significant operational
+  choices are **correctness-neutral** under the partition-invariance theorem (PARTITION_INVARIANCE.md):", above a
+  table whose rows include "Spot vs Regular VM" and "One region vs a second region". Now: "Many seemingly significant
+  operational choices are **correctness-neutral**. For partition and merge choices that is the partition-invariance
+  theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3";
+  PARTITION_INVARIANCE.md). For machine, region and disk choices it is the measured sha-reproduction record
+  (PARTITION_INVARIANCE.md §5a), not the theorem:". CX-35T-K: the Lean result is about the abstract merge model, with
+  the bridges B1–B4 assumed; the cross-hardware sha record "is the evidence for the pipeline". The table is unchanged.
+- **DEVELOPMENT.md lines 2096-2100 (finding 4; CX-35T-K).** Was: "This is formally justified by the
+  partition-invariance theorem — see PARTITION_INVARIANCE.md for the proof that merging shards from independent
+  single-branch runs produces identical output to a full-parallel run (under exhaustive enumeration)." Now: "This
+  rests on the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed,
+  lean/README §"Tier 3") — see PARTITION_INVARIANCE.md: in the model, merging shards from independent single-branch
+  runs gives the same output as a full-parallel run (under exhaustive enumeration). For the shipped pipeline the
+  evidence is the sha-reproduction record of its §5a."
+- **CITATIONS.md line 2132 (finding 5; CX-35T-K, CX-35Y-H).** The item "**Partition Invariance theorem** — the
+  guarantee that the canonical `solutions.bin` sha256 is byte-identical across ... for **one fixed solver binary**"
+  had no model clause. CX-35Y-H gave REBUILD_FROM_SPEC's copy CX-35T-K's clause; this item did not get it. The clause
+  "(abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3")" now follows the
+  bolded name. The rest of the item is unchanged.
+- **BRANCHES_EXPLAINED.md line 770, SOLUTIONS_FORMAT.md line 274, SOLVE_C_CLI.md line 3521 and a solve.c comment at
+  line 43366 (finding 14; CX-35T-K).** Each stated the theorem of the program, correctly scoped to partitioning but
+  with no model clause ("The theorem that, at a fixed partition depth, ...", "the Partition Invariance theorem ...
+  holds", "that much is the partition-invariance theorem", "so under the partition-invariance theorem they must
+  produce byte-identical solutions.bin"). Each now carries the clause after "theorem".
+- **TR-7 executive summary, lines 22-25 (finding 6; CX-35T-G).** Was: "yet **not one** appears among 10.5 billion
+  enumerated records. That gap between the full space and the enumerated slice is a stark demonstration of why
+  bounded search results need independent measurement — and why we decided this rule, though real, stays documented
+  rather than adopted." Now: "yet **not one** appears among the 10,525,271,997 records of the 560T slice — an absence
+  within that slice only; those records are orientation-deduplicated, a different population that this report does
+  not compare with the first. We decided this rule, though real, stays documented rather than adopted." CX-35T-G took
+  "a stark demonstration that bounded search sees a biased sample" off the front page: the 17.4% is
+  orientation-explicit mass over the linear C1–C5 space, the records are orientation-deduplicated, and TR-7 (line
+  104) says the two "are not compared here".
+- **CAPSTONE_GUIDE.md lines 355-356 (finding 7; CX-35T-M).** Was: "each has 23 twins that the rules cannot tell
+  apart." Now: "each has 23 twins that no hexagram relabeling can distinguish." CX-35T-M changed the front page's
+  "record-level indistinguishable twins" to this wording, citing TR-5. RETRACTED_PHRASES.tsv line 202 records that
+  "the rules cannot tell them apart" is the solution-set-automorphism reading, which TR-5 §1 leaves undecided.
+- **solve.py line 9143, a comment (finding 8; CX-366).** Was: "# Canonical |C1–C5| (with C3<=776) — estimate ±0.02%
+  (95%), SEARCH_SPACE_SIZE.md." Now: "# Raw (orientation-explicit) |C1–C5| (with C3<=776) — Knuth estimate, 95% CI
+  [1.3283, 1.3292]e38 (half-width 0.03%; relerr 0.02%), SEARCH_SPACE_SIZE.md." CX-366: the 95% interval's half-width
+  is 0.0339%, printed 0.03%; 0.02% is the relative standard error. The constant `H2_N_CAN` is unchanged. Fable's rider
+  on the output string at line 9499 ("denominator ±0.02%") was marked not audited and is not changed here.
+- **MCKENNA.md line 111 (finding 9; CX-35X-G).** Was: "all 64 (upper, lower) combinations appear exactly once, a
+  complete [Latin square](https://en.wikipedia.org/wiki/Latin_square)." Now: "all 64 (upper, lower) combinations
+  appear exactly once — the full 8×8 Cartesian product of trigrams, not a Latin square." CX-35X-G corrected the
+  solve.c comments and left MCKENNA.md and roae.py to their owners; CX-36P-B fixed roae.py. The markdown link split
+  the phrase, so a literal search for "complete Latin square" did not find this line. The dated note of 2026-09-02 at
+  the end of the line is unchanged. GATE 40 (doc_gates.d/90_claim_artifacts.sh) still reads the line, and the
+  sentence still names the static MI.
+- **solve.py lines 3815-3816, `--reconstruct` output (finding 10; CX-35Y-H).** Was: "560T. Dataset-uniqueness needs
+  C1-C5 PLUS the five greedy boundary" / "constraints {4, 27, 25, 21, 1} — SPECIFICATION.md, 'Constructive". Now:
+  "560T. Dataset-uniqueness needs C1-C5 PLUS an identifying set of greedy boundary constraints:" / "{4, 27, 25, 21, 1}
+  at 100T and 560T, four at either 10T dataset (BOUNDARY_MINIMUM.md) — SPECIFICATION.md, 'Constructive". This is
+  SOLVE.md line 183's wording, split over the same two print lines. CX-35Y-H fixed SOLVE.md's sentence and left this
+  print "for the engine-strings group"; no later entry named it.
+- **SOLVE_SUMMARY.md lines 262-263 (finding 11; CX-36B-B).** Was: "two by Steve Moore, two traceable through Larry
+  Schulz back to a 13th-century commentator —". Now: "two by Steve Moore, two from Larry Schulz — the gender rule,
+  whose exception is traced to a 13th-century commentator, and the S25–28 configuration, stated earlier by Li Shangxin
+  (2000), who credits Gu Boxu (1997) —". This is TR-2's abstract wording (line 16); the two links are kept. CX-36B-B:
+  the 13th-century trace holds for the gender rule's exception, not for the configuration.
+- **CAMPAIGN_METHODOLOGY.md lines 132-133 (finding 12; CX-35X-H).** Was: "the one depth-3 cell whose tree size has
+  been measured needs **≥31 × 10¹² nodes**,". Now: "the one depth-3 cell probed needs **≥31 × 10¹² nodes** by
+  extrapolation (the comparability of its 2,480 unstarted tasks is assumed; the strictly measured floor for that
+  cell is > 10¹¹ nodes),". CX-35X-H: the ≥31 × 10¹² is an extrapolation with the comparability of 2,480 unstarted
+  tasks assumed; the strictly measured floor is > 10¹¹ nodes. Its note went on CANONICAL_HASHES.md only.
+- **README.md lines 236-237 (finding 15; CX-305, CX-389).** Was: "with the free-action divisibility gate holding
+  (both instruments gate mod 48, the strength TR-5 §4 states)". Now: "with the free-action divisibility condition
+  holding (both integers are divisible by 48, the strength TR-5 §4 states)". The old sentence reported the published
+  recount and then gave today's modulus, so it read as the test the published runs applied; their logs show a test
+  by 24 (CX-305's shape; METHODS.md line 73). Both integers are divisible by 48. The new text states that arithmetic
+  fact and makes no claim about which test a run applied. It carries no date and no run-by-run account of the gate,
+  so it keeps CX-389's front-page rule; the "necessary-condition gate, not a confirmation" label that follows is kept.
+- **README.md line 111 (finding 17; CX-35Y-F).** Was: "inside its stated envelope each time". Now: "inside its 95 %
+  interval each time". CX-35Y-F: one-SE containment of the original C1∩C2∩C4 draw is unresolved, and TR-4 labels its
+  coverage line "3 of 3 (95 % intervals)". The test that required the old sentence on the front page
+  (TestBatchG4) now requires the new one.
+- **viz/viz_kc_grammar.md lines 116 and 40 (finding 18; CX-35T-D).** Was: "within **0.0097** of" and "within 0.0097
+  of". Now: "within **≈0.0097** (0.00972) of" and "within ≈0.0097 (0.00972) of", as TR-12 §V5 reads since CX-35T-D.
+  The maximum is 0.00972, above 0.0097; line 118 of the page prints 0.00972.
+- **solve.c line 53746, a comment (finding 19; CX-36B-D).** Was: "A 1/8-octave histogram of f under the three
+  weightings,". Now: "A histogram of f under the three weightings, binned in linear eighths of the leading mantissa
+  (not equal 1/8-octave bins),". CX-36B-D fixed SOLVE_C_CLI.md's description of the same bins.
+
+**Not done here.** Fable's finding 1 (SOLVE.md line 626, P0, CX-35T-K) is held: another change in preparation edits
+the same line. Finding 13 (reports/evidence/r11/r11_calibration.py, CX-307) is held until the r11 bundle is ruled a
+frozen record or not. Finding 20 (four comment lines in two pre-commit scripts, CX-304) is held: the sweep gave no
+replacement text that fits those lines. The six items Fable left undecided are not touched.
+
+**Sibling search.** `git grep -n -F` for each old phrase, with this ledger, HISTORY.md, tests.py and the `.tsv`
+registries left out: 'enormous reduction from 10^89', 'hundreds of millions of alternative', 'correctness-neutral',
+'formally justified by the partition-invariance', 'stark demonstration', 'rules cannot tell apart', '±0.02% (95%)',
+'complete [Latin square]', 'PLUS the five greedy', 'two traceable through', 'tree size has been measured', 'both
+instruments gate mod 48', 'inside its stated envelope each time', 'within **0.0097** of', 'within 0.0097 of',
+'1/8-octave histogram'. On the parent tree it prints the places above and two more lines. On this tree, leaving out
+the notes that point to this entry, it prints only those two: CAMPAIGN_METHODOLOGY.md line 77 and the new line
+746 for 'correctness-neutral' (line 77 is a pointer that names only the work-partition choice); and
+TR-12's v1.12 revision row (line 2835), a dated record of an earlier version. SOLVE_SUMMARY.md line 253, which said
+"relabelings that the rules cannot tell apart" (the same reading as finding 7, at a place the sweep did not list),
+was reworded by CX-37M-W before this change.
+
+**The marker inventory.** CITATIONS.md line 2132 and MCKENNA.md line 111 carry reviewed correction markers, and
+`scripts/correction_marker_inventory.sh` tracks each by a hash of the line. Their reviewed keys are re-keyed on the
+lines as they now stand, with a comment; each verdict was read again and stands. The marker texts are unchanged.
+`documentation/CORRECTION_MARKER_INVENTORY.tsv` is the output of the script's measured run on this tree.
+
+**Tests.** `TestCorrSweepCX30ToCX36` is new and is exact pins: each changed line with the line above and below it,
+the count of each new text, old texts that must be nowhere in their files, each note on its line, and the sha256 of
+this entry and of its HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and
+controls (none may be). It fails on the parent tree. `TestDocCleanupSolveSummary` pins SOLVE_SUMMARY.md line 143
+whole; its digest of that line is updated to the line as it now stands, with a comment that names this entry.
+`TestBatchG4`'s front-page needle moves with the README sentence of finding 17.
+
+Developed with AI assistance (Claude, Anthropic). Found by Claude Fable 5.2 (`claude-fable-5-2`), whose sweep gave the
+replacement wording. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

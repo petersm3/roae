@@ -140,7 +140,7 @@ Pair: 1↔2
 
 The "jumps" between consecutive hexagrams follow a specific recipe — called the [difference wave](https://en.wikipedia.org/wiki/Terence_McKenna#Novelty_theory_and_Timewave_Zero): exactly 2 jumps of size 1, 20 jumps of size 2, 13 jumps of size 3, 19 jumps of size 4, and 9 jumps of size 6. No jumps of size 0 or 5.
 
-**What this does:** After all previous rules, a backtracking enumeration (`solve.c`, 10 trillion nodes partitioned across parallel threads) finds hundreds of millions of valid orderings — an enormous reduction from 10^89, but far more than the "near-unique" result suggested by earlier [Monte Carlo](https://en.wikipedia.org/wiki/Monte_Carlo_method) sampling. Canonical counts (see [CANONICAL_HASHES.md](CANONICAL_HASHES.md)): **706,427,594** at the depth-3 partition, **286,357,503** at depth-2. The count depends on which partition strategy samples the search space; under true exhaustive enumeration both would converge.
+**What this does:** After all previous rules, the space is estimated at ≈1.33×10³⁸ raw valid orderings ([TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md); a Knuth random-probe estimate, not a proven cardinality) — far too large to enumerate. A backtracking enumeration (`solve.c`, 10 trillion nodes partitioned across parallel threads) writes hundreds of millions of them. Those are enumerated record counts from budgeted slices, not the size of the constrained space. Canonical counts (see [CANONICAL_HASHES.md](CANONICAL_HASHES.md)): **706,427,594** at the depth-3 partition, **286,357,503** at depth-2. The count depends on which partition strategy samples the search space; under true exhaustive enumeration both would converge.
 
 ### Why there is no Rule 6 or Rule 7
 
@@ -259,8 +259,8 @@ second wave of results, each with a full [technical report](../reports/README.md
   even-balanced and odd-balanced pairs — provably, always.
   [[TR-1](../reports/TR1_EIGHT_CENTURIES_MEASURED.md), [TR-6](../reports/TR6_PARITY_SKELETON.md)]
 - **The classical rules contradict each other.** A central result: the four strongest design
-  rules proposed in the literature — two by [Steve Moore](CITATIONS.md#moore1989), two traceable through [Larry Schulz](CITATIONS.md#schulz1990-motifs) back to a
-  13th-century commentator — **cannot all be satisfied by any C1∩C2∩C4∩C5-valid ordering**. King Wen keeps one of
+  rules proposed in the literature — two by [Steve Moore](CITATIONS.md#moore1989), two from [Larry Schulz](CITATIONS.md#schulz1990-motifs) — the gender rule, whose exception is traced to a
+  13th-century commentator, and the S25–28 configuration, stated earlier by Li Shangxin (2000), who credits Gu Boxu (1997) — **cannot all be satisfied by any C1∩C2∩C4∩C5-valid ordering**. King Wen keeps one of
   them perfectly and misses the other three by two each. That two each is the smallest possible margin is unsupported: TR-2's own evidence file `reports/evidence/f11/f11_runA.out` contains `f11_hist 1 1 0` and `f11_hist 2 1 1`, both componentwise better than King Wen's `2 2 2` with nonzero measured mass. That histogram is not CC-N4-conditioned, so whether any such ordering also satisfies the fourth rule has never been checked. Its famous "irregularities,"
   puzzled over for centuries, are **consistent with** a forced trade-off, and **cannot** be damage to a
   once-perfect-under-all-four original (none could exist). (Whether they instead

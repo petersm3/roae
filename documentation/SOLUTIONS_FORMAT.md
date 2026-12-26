@@ -271,10 +271,10 @@ deduplication pass that keeps the first of each canonical group
 retains the lex-smallest orient variant described above.
 
 The determinism guarantees in this section are the reason the
-Partition Invariance theorem (see [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md))
+Partition Invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3") (see [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md))
 holds: same input shard set → same sorted byte layout → same dedup
 output → byte-identical `solutions.bin` regardless of which
-enumeration strategy produced the shards.
+enumeration strategy produced the shards. ⚠ *(reworded 2026-12-23, CX-37Q-C: this stated the theorem of the program; it is about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
 
 ## Constraints
 

@@ -43363,7 +43363,7 @@ int main(int argc, char *argv[]) {
          *   == sha256( merge of 56 first-level enums each at budget B/56 )
          *
          * The two runs allocate the same per-depth-3-sub-branch budget
-         * (B / 158,364), so under the partition-invariance theorem they
+         * (B / 158,364), so under the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3") they
          * must produce byte-identical solutions.bin.
          *
          * Default budget: 5.6 T (5_600_000_000_000) — meaningful sample
@@ -53743,7 +53743,7 @@ static int q941_gate_unrecognized_rc(int r, const char *ctx) {
  *       orbit (orbit(cm) per state = raw states) and mass (orbit*f*g per state = walks; mid-rank
  *       mean exactly 1/2 for a uniformly random walk). The same triples for g(s) and for the
  *       through-mass w(s) = orbit*f*g. All three range over the f-stored states; a missing g key
- *       reads g = 0 (a dead state). A 1/8-octave histogram of f under the three weightings,
+ *       reads g = 0 (a dead state). A histogram of f under the three weightings, binned in linear eighths of the leading mantissa (not equal 1/8-octave bins),
  *       the dead count and the g-only count (stored-domain superset) come free.
  *
  * Nothing here is new mathematics: it is the f*g cut identity --kc-g-check asserts, read out per

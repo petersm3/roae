@@ -50306,7 +50306,7 @@ class TestBatchG4(unittest.TestCase):
                     "validated at both full-scale layers where exact ground truth exists", "frozen working snapshots, and they are not publications")
         self._has(rd, "**The compiled superspace, queried exactly.**", "For scale: 64! ≈ 1.3×10⁸⁹ orderings of 64 hexagrams",
                   "exact at 516,880,238,445,773,965,371,923,491,676,160 ≈ 5.16880×10³²", "the run was priced and declined, not found impossible",
-                  "validated at all three full-scale anchors where exact ground truth exists, inside its stated envelope each time",
+                  "validated at all three full-scale anchors where exact ground truth exists, inside its 95 % interval each time",
                   "[Li Shangxin 2007](documentation/CITATIONS.md#uniqueness-conjecture)",
                   "[DRAT certificates](reports/certificates/README.md) — the rule-conflict ones scoped to the C1∩C2∩C4∩C5-valid space",
                   "**Citing:** cite `main` at the commit sha you read", "Of the 28-analysis exploratory battery",
@@ -71834,7 +71834,7 @@ class TestDocCleanupSolveSummary(unittest.TestCase):
         "0118803e7778d10f6f0a33675ce49415d6e58b55c2231318fdb57d38999b4e13",
         "aa35b4d6cd11f38417f876e3e44c7349ef552aa1cdcf03e6843146fbbecb7353",
         "2992862a2a33bf4d16d2bdbcdb96ecb6373396f39adea2141e8298f48e78847f",
-        "90e2ec026b60c982a3a2c1923d20956f0f253b6731366d8b6a5d1cddf06d95c7",
+        "b9cab26de22780a2570dc4442dc70b81d570fdf46627c5938acac077f93b53e8",  # line 143 as reworded by CX-37Q-C (finding 2; CX-30)
         "a60ea7d4ac4d6d1c755521fce84eac3c35ec98284e1847eb8c08c065f2757cdd",
         "76bf5ec8b728426977b0acb7fc5bdcafd03270dc97e19d6e9364af9d94062cc4",
         "ea0c94fac6dbf6b1461ad83da10abd7214a29ddaa0db4f0d3faac4bbfece5cec",
@@ -93573,6 +93573,365 @@ class TestTRSweepF1ToF3StaleSentences(unittest.TestCase):
         self.assertEqual(self._problems(t), [], "control C03 is reported")
 
 # end class TestTRSweepF1ToF3StaleSentences
+
+
+# Neighbour mutants for TestCorrSweepCX30ToCX36, listed before the class (state A of two).
+# Each is applied in memory to the bytes of the tree and must be reported by _problems; the controls must not be.
+#   R01-R21  each fix's new text put back to its old text, one at a time (findings 2-12, 14a-d, 15-17, 18a-b, 19)
+#   V01  SOLVE_SUMMARY.md line 143's ≈1.33×10³⁸ written ≈1.33×10³⁷; V02 TR-7's 10,525,271,997 written
+#        10,525,271,998; V03 solve.py's [1.3283, 1.3292]e38 written [1.3283, 1.3293]e38; V04 Li Shangxin (2000)
+#        written (2007); V05 2,480 unstarted tasks written 2,481; V06 README's "divisible by 48" written "by 24";
+#        V07 viz_kc_grammar.md line 116's (0.00972) written (0.0097); V08 solve.py's "four at either 10T" written
+#        "five at either 10T"
+#   S01  a blank line inserted at the top of SOLVE_SUMMARY.md (every place below moves)
+#   O01  TR-7's old four lines (the "stark demonstration" text) appended at the end of TR-7, outside every place
+#   O02  CAPSTONE_GUIDE.md's old twins clause appended at the end of that page
+#   N01  one word of the dated note on MCKENNA.md line 111 changed; N02 the note on viz_kc_grammar.md
+#        line 41 removed
+#   L01  one figure of the first entry changed; L02 a second copy of its heading appended; H01 one letter of the
+#        first HISTORY.md section changed
+# Controls (none reported): C01 a word appended to SOLVE_SUMMARY.md line 20 (outside every pinned window);
+# C02 a later "## " section appended to the ledger and to HISTORY.md; C03 a later line appended to
+# documentation/MCKENNA.md.
+class TestCorrSweepCX30ToCX36(unittest.TestCase):
+    """Fable CORRECTIONS.md sweep CX-30* to CX-36*, findings 2-12 and 14-19 (CXA below; state A of two): exact pins for that change, and
+    nothing more. Every file is read as bytes and decoded as UTF-8 with no newline conversion. Before hashing, the
+    two entry ids and the date (CXA, CXB, DATE) are written as fixed tokens, so renumbering those three constants,
+    and the same strings in the pages, the ledger and HISTORY.md, needs no re-pin.
+    What is asserted:
+    (1) PLACES: for each line an old text touched, the sha256 of that line with the one line above and the one line
+        below it, at those line numbers;
+    (2) COUNTS: each new text occurs exactly once in its page (in state A, with the twelve notes taken out);
+    (3) ABSENT: each old text occurs zero times in its page once the twelve notes of this state are taken out
+        (the notes quote some old texts); each note occurs once, on its line;
+    (4) SECTIONS: each heading occurs once in its file at the start of a line (the first line counts), and the text
+        from it up to the next "\n## " (or the end of the file) has the pinned sha256.
+    In memory it applies the neighbour mutants listed above the class (each must be reported, and each must first
+    find the text it changes) and the controls (none may be reported).
+    NOT asserted: that any sentence is true; how a page renders; any line outside the pinned windows, apart from the
+    COUNTS and ABSENT texts; any other file. A later change inside a pinned window or section needs the class changed.
+    Red: the parent tree fails the clean-tree check and the mutant test's clean-baseline precondition.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5, from the findings of claude-fable-5-2."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    CXA, CXB, DATE = 'CX-37Q-C', 'CX-37Q-D', '2026-12-23'   # renumbered at push time, here and nowhere else in this class
+    SS = 'documentation/SOLVE_SUMMARY.md'
+    CM = 'documentation/CAMPAIGN_METHODOLOGY.md'
+    DV = 'documentation/DEVELOPMENT.md'
+    CI = 'documentation/CITATIONS.md'
+    T7 = 'reports/TR7_CIRCULAR_READING.md'
+    CG = 'reports/CAPSTONE_GUIDE.md'
+    SP = 'solve.py'
+    MK = 'documentation/MCKENNA.md'
+    BE = 'documentation/BRANCHES_EXPLAINED.md'
+    SF = 'documentation/SOLUTIONS_FORMAT.md'
+    SC = 'documentation/SOLVE_C_CLI.md'
+    SCC = 'solve.c'
+    RM = 'README.md'
+    VZ = 'viz/viz_kc_grammar.md'
+    SV = 'documentation/SOLVE.md'
+    LEDGER = "documentation/CORRECTIONS.md"
+    HIST = "documentation/HISTORY.md"
+    PAGES = (SS, CM, DV, CI, T7, CG, SP, MK, BE, SF, SC, SCC, RM, VZ, SV)
+    FIXES = (   # (finding, file, old text, new text, number of sites): Fable's text, verbatim
+        ('F02', SS,
+         '**What this does:** After all previous rules, a backtracking enumeration (`solve.c`, 10 trillion nodes partitioned across parallel threads) finds hundreds of millions of valid orderings — an enormous reduction from 10^89, but far more than the "near-unique" result suggested by earlier [Monte Carlo](https://en.wikipedia.org/wiki/Monte_Carlo_method) sampling.',
+         '**What this does:** After all previous rules, the space is estimated at ≈1.33×10³⁸ raw valid orderings ([TR-4](../reports/TR4_SIZE_OF_THE_SPACE.md); a Knuth random-probe estimate, not a proven cardinality) — far too large to enumerate. A backtracking enumeration (`solve.c`, 10 trillion nodes partitioned across parallel threads) writes hundreds of millions of them. Those are enumerated record counts from budgeted slices, not the size of the constrained space.', 1),
+        ('F03', CM,
+         'Many seemingly significant operational choices are **correctness-neutral**\nunder the partition-invariance theorem\n([PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md)):',
+         'Many seemingly significant operational choices are **correctness-neutral**.\nFor partition and merge choices that is the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3"; [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md)).\nFor machine, region and disk choices it is the measured sha-reproduction record (PARTITION_INVARIANCE.md §5a), not the theorem:', 1),
+        ('F04', DV,
+         'This is\nformally justified by the partition-invariance theorem — see\n[PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md) for the proof that\nmerging shards from independent single-branch runs produces identical\noutput to a full-parallel run (under exhaustive enumeration).',
+         'This\nrests on the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3") — see\n[PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md): in the model,\nmerging shards from independent single-branch runs gives the same output as a full-parallel run\n(under exhaustive enumeration). For the shipped pipeline the evidence is the sha-reproduction record of its §5a.', 1),
+        ('F05', CI,
+         '1. **Partition Invariance theorem** — the guarantee',
+         '1. **Partition Invariance theorem** (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3") — the guarantee', 1),
+        ('F06', T7,
+         'yet **not one**\nappears among 10.5 billion enumerated records. That gap between the full space and the enumerated\nslice is a stark demonstration of why bounded search results need independent\nmeasurement — and why we decided this rule, though real, stays documented rather than adopted.',
+         'yet **not one**\nappears among the 10,525,271,997 records of the 560T slice — an absence within that slice only; those\nrecords are orientation-deduplicated, a different population that this report does not compare with the\nfirst. We decided this rule, though real, stays documented rather than adopted.', 1),
+        ('F07', CG,
+         'each has 23 twins that the rules cannot tell apart.',
+         'each has 23 twins that no hexagram relabeling can distinguish.', 1),
+        ('F08', SP,
+         '# Canonical |C1–C5| (with C3<=776) — estimate ±0.02% (95%), SEARCH_SPACE_SIZE.md.',
+         '# Raw (orientation-explicit) |C1–C5| (with C3<=776) — Knuth estimate, 95% CI [1.3283, 1.3292]e38 (half-width 0.03%; relerr 0.02%), SEARCH_SPACE_SIZE.md.', 1),
+        ('F09', MK,
+         'all 64 (upper, lower) combinations appear exactly once, a complete [Latin square](https://en.wikipedia.org/wiki/Latin_square).',
+         'all 64 (upper, lower) combinations appear exactly once — the full 8×8 Cartesian product of trigrams, not a Latin square.', 1),
+        ('F10', SP,
+         '        print("560T. Dataset-uniqueness needs C1-C5 PLUS the five greedy boundary")\n        print("constraints {4, 27, 25, 21, 1} — SPECIFICATION.md, \'Constructive")',
+         '        print("560T. Dataset-uniqueness needs C1-C5 PLUS an identifying set of greedy boundary constraints:")\n        print("{4, 27, 25, 21, 1} at 100T and 560T, four at either 10T dataset (BOUNDARY_MINIMUM.md) — SPECIFICATION.md, \'Constructive")', 1),
+        ('F11', SS,
+         'two by [Steve Moore](CITATIONS.md#moore1989), two traceable through [Larry Schulz](CITATIONS.md#schulz1990-motifs) back to a\n  13th-century commentator —',
+         'two by [Steve Moore](CITATIONS.md#moore1989), two from [Larry Schulz](CITATIONS.md#schulz1990-motifs) — the gender rule, whose exception is traced to a\n  13th-century commentator, and the S25–28 configuration, stated earlier by Li Shangxin (2000), who credits Gu Boxu (1997) —', 1),
+        ('F12', CM,
+         'the one depth-3 cell whose\ntree size has been measured needs **≥31 × 10¹² nodes**,',
+         'the one depth-3 cell probed\nneeds **≥31 × 10¹² nodes** by extrapolation (the comparability of its 2,480 unstarted tasks is assumed; the strictly measured floor for that cell is > 10¹¹ nodes),', 1),
+        ('F14a', BE,
+         '| **Partition invariance** | The theorem that,',
+         '| **Partition invariance** | The theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3") that,', 1),
+        ('F14b', SF,
+         'Partition Invariance theorem (see [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md))',
+         'Partition Invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3") (see [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md))', 1),
+        ('F14c', SC,
+         '  that much is the partition-invariance theorem\n',
+         '  that much is the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3")\n', 1),
+        ('F14d', SCC,
+         '(B / 158,364), so under the partition-invariance theorem they',
+         '(B / 158,364), so under the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3") they', 1),
+        ('F15', RM,
+         'with the free-action divisibility gate holding (both instruments gate mod 48, the',
+         'with the free-action divisibility condition holding (both integers are divisible by 48, the', 1),
+        ('F16', SV,
+         'The hundreds of millions of alternative orderings satisfying C1–C5 (d3 canonical: 706M, d2 canonical: 286M)',
+         'The hundreds of millions of enumerated alternative orderings satisfying C1–C5 (budgeted slices — d3 canonical: 706M, d2 canonical: 286M — of a space estimated at ≈1.33×10³⁸)', 1),
+        ('F17', RM,
+         'inside its stated envelope each time ([TR-4]',
+         'inside its 95 % interval each time ([TR-4]', 1),
+        ('F18a', VZ,
+         '1–30 the joint `P(d,w|k)` is within **0.0097** of',
+         '1–30 the joint `P(d,w|k)` is within **≈0.0097** (0.00972) of', 1),
+        ('F18b', VZ,
+         'on layers 1–30 the joint is within 0.0097 of',
+         'on layers 1–30 the joint is within ≈0.0097 (0.00972) of', 1),
+        ('F19', SCC,
+         'A 1/8-octave histogram of f under the three weightings,',
+         'A histogram of f under the three weightings, binned in linear eighths of the leading mantissa (not equal 1/8-octave bins),', 1),
+    )
+    NOTES = (   # (file, line, the note with %CXA% and %DATE% for the constants)
+        (CM, 133,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that the cell\'s tree size "has been measured"; the ≥31 × 10¹² is an extrapolation (CX-35X-H). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CM, 748,
+         ' ⚠ *(reworded %DATE%, %CXA%: this put every choice in the table under the partition-invariance theorem; the theorem is about the abstract merge model, and machine, region and disk choices rest on the measured record (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (DV, 2100,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said that the theorem "formally justified" the strategy, with "the proof" for the running merge; the proof is of the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CI, 2132,
+         ' (scoped; [CORRECTIONS](CORRECTIONS.md) %CXA%)'),
+        (T7, 25,
+         ' ⚠ *(reworded %DATE%, %CXA%: this called the gap between the full space and the enumerated slice "a stark demonstration"; the two are different populations and are not compared (CX-35T-G). [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (CG, 356,
+         ' ⚠ *(reworded %DATE%, %CXA%: this said "23 twins that the rules cannot tell apart"; the proved statement is that no hexagram relabeling distinguishes them (CX-35T-M). [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (MK, 111,
+         ' ⚠ *(reworded %DATE%, %CXA%: this called the 8×8 grid "a complete Latin square"; it is a Cartesian product of trigrams (CX-35X-G). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (BE, 770,
+         ' ⚠ *(reworded %DATE%, %CXA%: this stated the theorem of the program; it is about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SF, 277,
+         ' ⚠ *(reworded %DATE%, %CXA%: this stated the theorem of the program; it is about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SC, 3523,
+         ' ⚠ *(reworded %DATE%, %CXA%: this stated the theorem of the program; it is about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (SV, 574,
+         ' ⚠ *(reworded %DATE%, %CXA%: this called the slice counts "the hundreds of millions of alternative orderings satisfying C1–C5"; they are record counts from budgeted slices (CX-30). [CORRECTIONS.md](CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+        (VZ, 41,
+         ' ⚠ *(reworded %DATE%, %CXA%: this line\'s sentence and line 116 said "within 0.0097"; the maximum is 0.00972 (CX-35T-D). [CORRECTIONS.md](../documentation/CORRECTIONS.md) %CXA% quotes the old wording.)*'),
+    )
+    PLACES = (   # (file, changed line, sha256 of lines line-1 .. line+1)
+        (SS, 143, '7d337a7d9d30cbfd2d0ef1801361a65efe1926059327d36e238bf1d84120f1a4'),
+        (SS, 262, 'e71dcd0c0dd6df5429519677798ee6277cb28d6cd079536aba0b224175530cb8'),
+        (SS, 263, '9ecadefb60714cdad276b005f71c3e60332653694e32241becdcff720a74a9ac'),
+        (CM, 132, '74868790b70f21dd7e3ce1530bb33a3a65e0af5eb8a53a73de551113eaf4e73a'),
+        (CM, 133, '6eff9ffaa93350a44757f5d563b0f9070e2627d5817445bba43657243ad7fe27'),
+        (CM, 746, '9312a1a06fd9d9bc8b0d909c56c1d0b6bb7980f9379fe15f7a93f92b840652e3'),
+        (CM, 747, '971d8f0c7a390f33f1873ac3f45973e26d305710ef7a2c2738d935989c35fec3'),
+        (CM, 748, '013f2cdc1f62798a5429e7e9278f1fa9441f67114cf69c355ec3a7e3272af1ef'),
+        (DV, 2096, 'a7a8bf460d3939f3f06ee2210f9de1b616e2e8b523a0bc52cbd357992427aad4'),
+        (DV, 2097, 'bf744c7a5f6d0e911f7d6fdcce5a5f9315c315593811be944220ee3ad992d70c'),
+        (DV, 2098, '68cb4d24c4375bef11472cddd8063f340ea1916c80e5e021e2d1d13147ace150'),
+        (DV, 2099, '21e67aee40db8c56409464d97431a4b954a0d4f5296555d9aaca9a3e4a34a4bc'),
+        (DV, 2100, '80de981a6f04410adbccd445ad9309a9964564181b10b4174026e2e0d3ae8cee'),
+        (CI, 2132, 'ef377854c0a8127d0279a859802d32529c7433d7225d70692b756bdea658f2ab'),
+        (T7, 22, 'd5314e64781e7ae13106276aa07e8af2a818117be12add11c44a570c77604d91'),
+        (T7, 23, '68553889cd0353750b12a7b4219594af64083a5171000a255e4af1a5bd08c847'),
+        (T7, 24, '1855267b7dc97066f9f6991f291e99697683d72dd9f87aabfffeeb69c6bebefd'),
+        (T7, 25, '3a4000d1f07a880ad7f0753e8cf180034b154975699422befffd21d0ee43823e'),
+        (CG, 356, '9f6f4f01c54eae797574e9a1c3afa4f9a1d19104b45e006d1457f766645a364b'),
+        (SP, 3815, '902a2265ca47be257e7cc8441aa5bcc737680fd33b7d728501cae2060c9e035f'),
+        (SP, 3816, 'e3e5c6446ac21709e1a3e4542e97ae9514e3bd6c95dfe2d094b26d02de85f5a4'),
+        (SP, 9143, 'f5d38f042665de90be6eae2e2575df2aa9772cd4ea3758697c0c7fb337c6b275'),
+        (MK, 111, '4368712e1088e695a313e3d913deb96e2cc71b5820bb0ef34b945d7df77fec0a'),
+        (BE, 770, '6197074853dbba040db02701dec6e546c8707eadd51a2aa08c10960f96764170'),
+        (SF, 274, 'ceef54124e223b5a846ba82ce1c3a69f7769675297b6bc3700d7b4f9fb7a3e01'),
+        (SC, 3521, '32d112f7bd1e073ee66369a66fe21d898b1dab677b2dd834b83f08d76a168f16'),
+        (SC, 3522, 'efeaff648a222ff449db4ea5f2aae8f3382aa51f30f57894e989bc33be78c75d'),
+        (SCC, 43366, '86c423109625c0a346e4995c3143367afb69ea23cff59da8b4186c971f27f8d4'),
+        (SCC, 53746, '4d3f55aa9e116574471e31f892f747054ee145c4cb771297c82b754b75763fd5'),
+        (RM, 111, 'd6d399f7ff2bf25f9b94e162533f45e37307972a71de8c36bbc7d1e824cad20c'),
+        (RM, 236, 'f94b3794cecbefdd22d912b7e4bbd749dcb27784c6b83915e05c5fb43434b2a8'),
+        (VZ, 40, 'e2ebd2b7b7b356c575710a9f148601744cd81102bec9b4de4bf07db56640c65f'),
+        (VZ, 116, '3b39e4a9495eda73bc11681127236e92a70eb106da30c2edc55e026f70d13070'),
+        (SV, 574, 'fdc982ce8b17184a17cfc98dc681b4209565ea39ef97578908b127cd63d6e181'),
+    )
+    SECTIONS = (   # (file, start of the heading with %CXA% %CXB% %DATE% for the constants, sha256)
+        (LEDGER, '## %CXA% — twenty-one places on thirteen pages and in two source files',
+         '03cd57862d019a057fe0e33b3bb2e9b463809bf1980c7b0b1433ce97b3ecd641'),
+        (HIST, '## %DATE% — twenty-one places that still said what earlier corrections withdrew',
+         '4c59f4afd701dca592bed7420ef9ea2272266406c8071b71d0b8356a283eb1ab'),
+    )
+    STATE = 'A'
+
+    def _fill(self, s):
+        return s.replace("%CXA%", self.CXA).replace("%CXB%", self.CXB).replace("%DATE%", self.DATE)
+
+    def _sha(self, s):
+        if any(token in s for token in ("<CXA>", "<CXB>", "<DATE>")):
+            return ""
+        s = s.replace(self.CXA, "<CXA>").replace(self.CXB, "<CXB>").replace(self.DATE, "<DATE>")
+        return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+    def _tree(self):
+        tree = {}
+        for rel in self.PAGES + (self.LEDGER, self.HIST):
+            with open(os.path.join(self.ROOT, rel), "rb") as fh:
+                tree[rel] = fh.read().decode("utf-8")
+        return tree
+
+    def _problems(self, tree):
+        P = []
+        for rel, ln, want in self.PLACES:
+            lines = tree[rel].split("\n")
+            if self._sha("\n".join(lines[ln - 2:ln + 1])) != want:
+                P.append("PLACE %s line %d (with the line above and below) differs from the pin" % (rel, ln))
+        pages = {rel: tree[rel] for rel in self.PAGES}
+        for rel, ln, note in self.NOTES:
+            note = self._fill(note)
+            if self.STATE == "A":
+                lines = tree[rel].split("\n")
+                if tree[rel].count(note) != 1 or ln > len(lines) or lines[ln - 1].count(note) != 1:
+                    P.append("NOTE of %s line %d is not there once, on its line" % (rel, ln))
+                pages[rel] = pages[rel].replace(note, "")
+            else:
+                flat = " ".join(tree[self.LEDGER].split())
+                bullet = "**%s line %d.** %s" % (rel.split("/")[-1], ln, note.strip())  # three notes share one text
+                if flat.count(" ".join(bullet.split())) != 1:
+                    P.append("NOTE of %s line %d is not recorded once in the ledger" % (rel, ln))
+        for fid, rel, old, new, n in self.FIXES:
+            if pages[rel].count(new) != n:
+                P.append("COUNT %s: the new text occurs %d time(s) in %s, not %d" % (fid, pages[rel].count(new), rel, n))
+            if pages[rel].count(old):
+                P.append("ABSENT %s: the old text occurs %d time(s) in %s" % (fid, pages[rel].count(old), rel))
+        if self.STATE == "B":
+            for rel in self.PAGES:
+                if self.CXA in tree[rel]:
+                    P.append("ABSENT the id %s occurs in %s" % (self.CXA, rel))
+        for rel, head, want in self.SECTIONS:
+            head = self._fill(head)
+            n = ("\n" + tree[rel]).count("\n" + head)
+            if n != 1:
+                P.append("SECTION heading occurs %d time(s) in %s: %r" % (n, rel, head))
+                continue
+            i = ("\n" + tree[rel]).index("\n" + head)
+            j = tree[rel].find("\n## ", i)
+            if self._sha(tree[rel][i:] if j < 0 else tree[rel][i:j]) != want:
+                P.append("SECTION text differs from the pin in %s: %r" % (rel, head))
+        return P
+
+    def _rep(self, tree, rel, old, new, start=0, nth=1):
+        """Replace the nth occurrence of `old` at or after `start`; the text must be there (precondition)."""
+        i = start - 1
+        for _ in range(nth):
+            i = tree[rel].find(old, i + 1)
+            self.assertGreaterEqual(i, 0, "mutant precondition: text not found in %s: %r" % (rel, old))
+        tree[rel] = tree[rel][:i] + new + tree[rel][i + len(old):]
+
+    def _line(self, tree, rel, n, fn):
+        lines = tree[rel].split("\n")
+        lines[n - 1] = fn(lines[n - 1])
+        tree[rel] = "\n".join(lines)
+
+    def _sec_start(self, tree, k):
+        rel, head, _ = self.SECTIONS[k]
+        i = ("\n" + tree[rel]).find("\n" + self._fill(head))
+        self.assertGreaterEqual(i, 0, "mutant precondition: heading not found in %s" % rel)
+        return rel, i
+
+    def test_tree_is_clean(self):
+        self.assertEqual(self._problems(self._tree()), [])
+
+    def _mutants(self):
+        M = []
+        for k, (fid, rel, old, new, n) in enumerate(self.FIXES, 1):
+            M.append(("R%02d" % k, lambda t, rel=rel, old=old, new=new: self._rep(t, rel, new, old)))
+        F = {f[0]: f for f in self.FIXES}
+        M.append(("V01", lambda t: self._rep(t, self.SS, "estimated at ≈1.33×10³⁸ raw", "estimated at ≈1.33×10³⁷ raw")))
+        M.append(("V02", lambda t: self._rep(t, self.T7, "the 10,525,271,997 records", "the 10,525,271,998 records")))
+        M.append(("V03", lambda t: self._rep(t, self.SP, "[1.3283, 1.3292]e38", "[1.3283, 1.3293]e38")))
+        M.append(("V04", lambda t: self._rep(t, self.SS, "by Li Shangxin (2000), who", "by Li Shangxin (2007), who")))
+        M.append(("V05", lambda t: self._rep(t, self.CM, "its 2,480 unstarted tasks", "its 2,481 unstarted tasks")))
+        M.append(("V06", lambda t: self._rep(t, self.RM, "both integers are divisible by 48", "both integers are divisible by 24")))
+        M.append(("V07", lambda t: self._rep(t, self.VZ, "within **≈0.0097** (0.00972) of", "within **≈0.0097** (0.0097) of")))
+        M.append(("V08", lambda t: self._rep(t, self.SP, "four at either 10T dataset", "five at either 10T dataset")))
+
+        def s01(t):
+            t[self.SS] = "\n" + t[self.SS]
+        M.append(("S01", s01))
+        M.append(("O01", lambda t: t.__setitem__(self.T7, t[self.T7] + F["F06"][2] + "\n")))
+        M.append(("O02", lambda t: t.__setitem__(self.CG, t[self.CG] + F["F07"][2] + "\n")))
+        if self.STATE == "A":
+            M.append(("N01", lambda t: self._rep(t, self.MK, "it is a Cartesian product of trigrams (CX-35X-G).",
+                                                 "it is a Cartesian sum of trigrams (CX-35X-G).")))
+            M.append(("N02", lambda t: self._rep(t, self.VZ, self._fill(self.NOTES[-1][2]), "")))
+        else:
+            M.append(("N01", lambda t: t.__setitem__(self.SV, t[self.SV] + "(%s)\n" % self.CXA)))
+
+            def n02(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "a Cartesian product of trigrams (CX-35X-G).",  # "it" ends the line above
+                          "a Cartesian sum of trigrams (CX-35X-G).", i)
+            M.append(("N02", n02))
+
+        def l01(t):
+            rel, i = self._sec_start(t, 0)
+            self._rep(t, rel, "the strictly measured floor is > 10¹¹ nodes.", "the strictly measured floor is > 10¹² nodes.", i)
+        M.append(("L01", l01))
+
+        def l02(t):
+            rel, head, _ = self.SECTIONS[0]
+            t[rel] = t[rel] + "\n" + self._fill(head) + "\n"
+        M.append(("L02", l02))
+
+        def h01(t):
+            rel, i = self._sec_start(t, 1)
+            self._rep(t, rel, "**Slice counts and the space (", "**Slice count and the space (", i)
+        M.append(("H01", h01))
+        if self.STATE == "B":
+            def l03(t):
+                rel, i = self._sec_start(t, 2)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("L03", l03))
+
+            def h02(t):
+                rel, i = self._sec_start(t, 3)
+                self._rep(t, rel, "word for word", "word by word", i)
+            M.append(("H02", h02))
+        return M
+
+    def test_each_mutant_is_reported(self):
+        base = self._tree()
+        self.assertEqual(self._problems(base), [])
+        names = []
+        for name, fn in self._mutants():
+            t = dict(base)
+            fn(t)
+            self.assertNotEqual(t, base, "mutant %s changed nothing" % name)
+            self.assertNotEqual(self._problems(t), [], "mutant %s is not reported" % name)
+            names.append(name)
+        self.assertEqual(len(names), len(set(names)))
+        print("\nCORRFIX_MUTANTS_REPORTED=%d" % len(names))
+
+    def test_controls_are_not_reported(self):
+        base = self._tree()
+        t = dict(base)
+        self._line(t, self.SS, 20, lambda l: l + " later")                         # C01
+        self.assertNotEqual(t, base)
+        self.assertEqual(self._problems(t), [], "control C01 is reported")
+        t = dict(base)
+        t[self.LEDGER] = t[self.LEDGER] + "\n## A later entry\n\ntext\n"           # C02
+        t[self.HIST] = t[self.HIST] + "\n## 2099-01-01 — a later section\n\ntext\n"
+        self.assertEqual(self._problems(t), [], "control C02 is reported")
+        t = dict(base)
+        t[self.MK] = t[self.MK] + "A later line.\n"                               # C03
+        self.assertEqual(self._problems(t), [], "control C03 is reported")
+
+# end class TestCorrSweepCX30ToCX36
 
 
 # Neighbour mutants for TestCorrSweep2StaleSentences, listed before the class.

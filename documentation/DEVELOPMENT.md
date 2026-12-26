@@ -2093,11 +2093,11 @@ For canonical campaigns at 11.2T+, no host-level drift has been observed either 
 
 Long-horizon enumeration strategy: exhaust individual first-level branches
 over time, accumulate their shards on a shared archive disk, and concentrate
-new-run compute budgets on the remaining un-exhausted branches. This is
-formally justified by the partition-invariance theorem — see
-[PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md) for the proof that
-merging shards from independent single-branch runs produces identical
-output to a full-parallel run (under exhaustive enumeration).
+new-run compute budgets on the remaining un-exhausted branches. This
+rests on the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, [lean/README](../lean/README.md) §"Tier 3") — see
+[PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md): in the model,
+merging shards from independent single-branch runs gives the same output as a full-parallel run
+(under exhaustive enumeration). For the shipped pipeline the evidence is the sha-reproduction record of its §5a. ⚠ *(reworded 2026-12-23, CX-37Q-C: this said that the theorem "formally justified" the strategy, with "the proof" for the running merge; the proof is of the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
 
 Operational procedure:
 

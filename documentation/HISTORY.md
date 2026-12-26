@@ -15928,3 +15928,31 @@ with the project's private records and is not in this repository. Backlog row Q-
 - **Tests.** `TestQ1529ReadmeBuiltWith` pins the line. Three of its four tests fail on the parent tree.
   `TestBatchFV2A.test_root_readme` now pins the new line in place of the old pointer.
 - No code, canonical sha, count, verdict or theorem changed. OpenAI Codex has not reviewed this change.
+
+## 2026-12-23 — twenty-one places that still said what earlier corrections withdrew (CORRECTIONS.md sweep, CX-30 to CX-36B-D)
+
+- **Slice counts and the space (CX-37Q-C; CX-30).** SOLVE_SUMMARY.md:143 set the hundreds of millions of enumerated
+  records against 10^89 as "an enormous reduction"; it now gives the estimate of ≈1.33×10³⁸ and calls the counts
+  record counts from budgeted slices. SOLVE.md:574 calls them enumerated alternatives from budgeted slices.
+- **The partition-invariance theorem (CX-37Q-C; CX-35T-K, CX-35Y-H).** CAMPAIGN_METHODOLOGY.md:746-748 no longer puts
+  machine, region and disk choices under the theorem; they rest on the measured sha-reproduction record.
+  DEVELOPMENT.md:2096-2100, CITATIONS.md:2132, BRANCHES_EXPLAINED.md:770, SOLUTIONS_FORMAT.md:274,
+  SOLVE_C_CLI.md:3521 and a solve.c comment carry the clause "(abstract merge model; the implementation bridges B1–B4
+  are assumed, lean/README §"Tier 3")".
+- **Other withdrawn wordings (CX-37Q-C).** TR-7's summary no longer compares the full space with the enumerated slice
+  (CX-35T-G). CAPSTONE_GUIDE.md's twins are ones "that no hexagram relabeling can distinguish" (CX-35T-M). A solve.py
+  comment gives the 95% interval and calls the 0.02% a relative error (CX-366). MCKENNA.md calls the 8×8 grid a
+  Cartesian product, not a Latin square (CX-35X-G). The `--reconstruct` output gives the identifying boundary set per
+  dataset (CX-35Y-H). SOLVE_SUMMARY.md:262-263 traces only the gender rule's exception to a 13th-century commentator
+  (CX-36B-B). CAMPAIGN_METHODOLOGY.md:132-133 calls the cell's ≥31 × 10¹² nodes an extrapolation (CX-35X-H).
+- **Smaller wordings (CX-37Q-C).** The front page states that both exact integers are divisible by 48, not which
+  test a run applied (CX-305, within CX-389's front-page rule), and says "inside its 95 % interval" (CX-35Y-F).
+  viz_kc_grammar.md reads ≈0.0097 (0.00972) (CX-35T-D). A solve.c comment names the histogram's linear-eighth bins
+  (CX-36B-D).
+- **Tests.** `TestCorrSweepCX30ToCX36` is new and is exact pins, with in-memory neighbour mutants and controls; it
+  fails on the parent tree. TestBatchG4's front-page needle moves with the README sentence.
+- Each documentation place carries a dated note that points to the entry (not README.md, CX-389, and not
+  SOLVE_SUMMARY.md, CX-37H-I, whose test pin of line 143 is updated); a second commit takes the notes off. No
+  line is added or removed in any file, so no line citation moves. No canonical sha, count, verdict or theorem
+  changed. Findings and the new text by Claude Fable 5.2 (`claude-fable-5-2`); built in an Opus lane
+  (claude-opus-5-5).

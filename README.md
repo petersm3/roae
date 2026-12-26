@@ -108,7 +108,7 @@ C3-free ([TR-11](reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md)), includin
 at 516,880,238,445,773,965,371,923,491,676,160 ≈ 5.16880×10³²; the C3-inclusive exact counts are prefix-scoped (the 16,504 above, C and Python agreeing). C3 is the only constraint without an exact full-scale count; the
 instrument exists (C3 = 16 + 8·G, a Lean theorem; `solve --f1-c3-hist --with-c5`) and the run was priced and declined, not found impossible
 ([METHODS](reports/METHODS.md) §"Canonical quantities"). Neither label doubts the number: the estimator is externally
-validated at all three full-scale anchors where exact ground truth exists, inside its stated envelope each time ([TR-4](reports/TR4_SIZE_OF_THE_SPACE.md) §"Estimator
+validated at all three full-scale anchors where exact ground truth exists, inside its 95 % interval each time ([TR-4](reports/TR4_SIZE_OF_THE_SPACE.md) §"Estimator
 calibration"), and the C6–C7 verdict is corroborated exactly at small scope (the 8 oriented
 survivors of 16,504 above). To our knowledge, what no prior author did is the measurement **at combinatorial scale, over
 constraint-defined spaces** — exhaustive searches over small curated families of candidate
@@ -233,7 +233,7 @@ Headlines only — each links to its full treatment (technical reports in [repor
   |C1∩C2∩C4| ≈ 7.5706×10⁴¹. It was **recomputed at full scale** by a second instrument — `verify.c`'s
   inclusion–exclusion transfer-walk engine (`--ie-count`), a different algorithm class sharing no code with `solve.c`
   (the one shared mathematical premise is orbit–stabiliser weighting under the same 24-element group) — and the two
-  integers **match exactly**, with the free-action divisibility gate holding (both instruments gate mod 48, the
+  integers **match exactly**, with the free-action divisibility condition holding (both integers are divisible by 48, the
   strength [TR-5](reports/TR5_SYMMETRY.md) §4 states): a necessary-condition gate, not a confirmation; the confirmation
   is the recount ([TR-11](reports/TR11_EXACT_COUNTING_BY_SYMMETRY_QUOTIENT.md) §10(vi); the verifiers are
   [verify.py/verify.c](documentation/VERIFY.md)). Both instruments are project-authored and share the

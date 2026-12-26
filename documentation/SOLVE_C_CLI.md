@@ -3518,9 +3518,9 @@ External cleanup is not required but is a disk-hygiene best practice.
 - The default action and `--branch` / `--sub-branch` produce
   byte-identical sha256 across thread count (above a minimum) and merge
   mode (in-memory vs external), given matching solver version and inputs, per-cell budgets (a parallel `--sub-branch` run under one global `SOLVE_NODE_LIMIT` varies its record set between runs — solve.c's determinism note) and a sha taken over decompressed bytes (gzip framing varies with zlib version and level — [PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md); Codex final review, F12-003#12) —
-  that much is the partition-invariance theorem
+  that much is the partition-invariance theorem (abstract merge model; the implementation bridges B1–B4 are assumed, lean/README §"Tier 3")
   ([PARTITION_INVARIANCE.md](PARTITION_INVARIANCE.md)), which is about
-  partition granularity and says nothing about hardware or region.
+  partition granularity and says nothing about hardware or region. ⚠ *(reworded 2026-12-23, CX-37Q-C: this stated the theorem of the program; it is about the abstract merge model (CX-35T-K). [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-C quotes the old wording.)*
   **Across hardware and region the guarantee is scoped, not absolute:** it
   holds *within the tested toolchain class*
   ([SOLUTIONS_FORMAT.md](SOLUTIONS_FORMAT.md) §Reproducibility;
