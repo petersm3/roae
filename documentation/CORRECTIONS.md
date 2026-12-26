@@ -53271,3 +53271,30 @@ checks that each note stands here word for word. Its pins fail on the parent tre
 
 No sentence, figure, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (`claude-opus-5-5`)
 from the findings of Claude Fable 5.2 (`claude-fable-5-2`). Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-E — a page line drew three measurements as one series, a report heading called the greedy set a minimum set, and a verify.py docstring kept the old file size (documentation/CRITIQUE.md; solve.py; verify.py)
+
+**2026-12-26.** **Source.** Small items of the hardening backlog's LOW/NOTE follow-up rows, each found by Claude Fable
+5.2 (claude-fable-5-2) in a read of an earlier change. One batch; each change is on its own line.
+
+- **CRITIQUE.md line 250** (a Fable follow-up note). Was: "Working-4-subset count
+  trajectory: **8** (d3 10T) → **4** (742M) → **0** (100T, 560T)." Now: "Working-4-subset count, by dataset: **8**
+  (d3 10T); **4** (742M, another measure: see the caveat that follows); **0** (100T, 560T). The three are not one
+  series." The caveat on the line already said the 742M figure was taken under another convention; the arrows drew
+  the three as one trajectory. The numbers are unchanged.
+- **solve.py line 6840** (a Fable follow-up note to CX-37M-P). Was: "# Keystone analysis — boundary minimum-set " Now: "#
+  Keystone analysis — greedy 5-boundary identifying set ". CX-37M-P (item F6) changed the other keystone texts to
+  name the greedy set and left this report heading as it was; only the greedy 5-set was scored.
+- **verify.py line 4370** (a Fable follow-up note to CX-37M-M). Was: "not a 336 GB scan" Now: "not a 337 GB scan". The
+  560T file holds 10,525,271,997 records of 32 bytes, 336.8 GB, and VERIFY.md says 337 GB since CX-37M-M. The two
+  solve.c comments that say 336 GB are not changed here.
+
+**Tests.** `TestGroupsweep1Batch1` is new. It requires each new text once and each old text nowhere in its file, and
+pins this entry and its HISTORY.md section. In memory it applies neighbour mutants (each must be reported) and
+controls (none may be). It fails on the parent tree. The docstring of `TestXnumSweepF1ToF3` no longer counts a
+verify.py comment among the "336 GB" left outside it. `TestFactsQ1259Q1334Q1335` retakes its two pins on CRITIQUE.md
+line 250 (the place text and the line's sha256), because this entry rewrites that line; the d3 10T label that
+CX-37K-F set stands.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`) in its reads of earlier changes. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

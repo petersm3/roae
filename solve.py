@@ -6837,7 +6837,7 @@ def _keystone_analysis_impl(solutions_bin, out_md, dump_dir, dump_limit,
 
     # Write markdown report
     with open(out_md, "w") as fmd:
-        fmd.write("# Keystone analysis — boundary minimum-set "
+        fmd.write("# Keystone analysis — greedy 5-boundary identifying set "
                   f"{{1,4,21,25,27}} on `{os.path.basename(source_path or solutions_bin)}`\n\n")
         fmd.write(f"- Total records: **{total_records:,}**\n")
         fmd.write(f"- Greedy 5-set (1-indexed): "

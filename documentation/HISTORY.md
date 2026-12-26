@@ -15966,3 +15966,18 @@ with the project's private records and is not in this repository. Backlog row Q-
   named nowhere in the thirteen pages and two source files that it changed, and pins the new ledger entry and this
   section. It fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — small items of LOW/NOTE follow-up rows, in one batch
+
+- **Corrections (CX-37Q-E).** CRITIQUE.md gives the three working-4-subset counts by dataset, not as one trajectory;
+  solve.py's keystone report heading names the greedy 5-boundary identifying set; verify.py's `twins_bisect`
+  docstring says 337 GB, as VERIFY.md does.
+- **verify.py.** The small-file record reader closes the file it opens, so the fiber test no longer prints
+  `ResourceWarning: unclosed file`. The same bytes are read, on the same line.
+- **Tests.** `TestGroupsweep1Batch1` is new and fails on the parent tree. `TestQ1361PerformanceHistoryEditCensus`
+  reads every diff line after the first hunk header (it skipped lines starting `---` or `+++` even inside a hunk;
+  the result at its fixed commits is the same). `TestQ1404LedgerNarrowsDocstringClaims` says that all three of its
+  tests fail on the parent tree and adds a mutant that writes the entry id in HISTORY.md as a placeholder token
+  (31 mutants). `TestFactsQ1259Q1334Q1335` retakes its two pins on CRITIQUE.md line 250.
+- No figure, count, canonical sha, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

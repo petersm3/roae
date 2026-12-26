@@ -4002,7 +4002,7 @@ def _fiber_records(path, limit=None):
     small locally built artifact, not for a multi-hundred-GB canonical."""
     with open(path, 'rb') as fh:
         head = fh.read(2)
-    blob = gzip.open(path, 'rb').read() if head == b'\x1f\x8b' else open(path, 'rb').read()
+    with (gzip.open(path, 'rb') if head == b'\x1f\x8b' else open(path, 'rb')) as fh: blob = fh.read()
     if blob[:4] != b'ROAE':
         raise RuntimeError(f"{path}: not a ROAE solutions.bin (magic {blob[:4]!r})")
     n = struct.unpack('<Q', blob[8:16])[0]
@@ -4367,7 +4367,7 @@ def twins_bisect(path):
     """--twins-bisect PATH: print the 24 record keys (KW + 23 twins) and each
     one's presence in the given solutions.bin.  A raw file is BISECTED on the
     primary sort key (24 x ~log2(N) 32-byte reads — the 560T canonical is
-    ~35 reads per key, not a 336 GB scan); a gzip-framed file cannot seek and
+    ~35 reads per key, not a 337 GB scan); a gzip-framed file cannot seek and
     is scanned linearly instead (stated in the output as TWINS_METHOD=scan).
     The ABSENT verdict of a bisect rests on the file being sorted, which
     `verify.py PATH` certifies and this flag ASSUMES (TWINS_SORT_ASSUMED=YES).

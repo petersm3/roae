@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 28 place(s) over all 440 dated sections, 27 of them among the 364 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 28 place(s) over all 441 dated sections, 27 of them among the 365 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -483,6 +483,7 @@
 | 438 | 2026-12-26 | iso | 15859 | [open](HISTORY.md#2026-12-26--huang-zongxis-dates-in-the-lai-zhide-entry-and-an-override-line-in-the-citation-gate) 2026-12-26 — Huang Zongxi's dates in the Lai Zhide entry, and an [override] line in the citation gate |
 | 439 | 2026-12-26 | iso | 15911 | [open](HISTORY.md#2026-12-26--the-two-per-commit-generators-run-their-parts-at-the-same-time) 2026-12-26 — the two per-commit generators run their parts at the same time |
 | 440 | 2026-12-26 | iso | 15923 | [open](HISTORY.md#2026-12-26--the-readmes-built-with-line-credits-openai-codex-as-a-reviewer) 2026-12-26 — the README's "Built with" line credits OpenAI Codex as a reviewer |
+| 441 | 2026-12-26 | iso | 15970 | [open](HISTORY.md#2026-12-26--small-items-of-lownote-follow-up-rows-in-one-batch) 2026-12-26 — small items of LOW/NOTE follow-up rows, in one batch |
 
 ## Sections with no date in the heading, in file order
 
