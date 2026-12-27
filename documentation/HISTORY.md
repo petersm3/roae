@@ -16035,3 +16035,15 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
   of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
   Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — the fail-open closure gate reads the status of four more counts
+
+- **False passes closed (Q-1546; CX-37Q-T).** `scripts/failopen_closure_gate.sh` read four more values with no
+  `grep` status: the OK-token search, the launcher-failed count, the population counts and the tripwire's upper
+  bound. A `grep` that could not run read as "no token", "launcher fine", "not a gate" or "upper bound 0", and on
+  planted trees each turned FAIL or ERROR into OK. Now each value is read with its status, and one that was not
+  taken ends the gate in ERROR, rc 2, on a row that names it.
+- **Tests.** `TestQ1546FailopenCountsAreMeasured` runs the gate on planted trees under one-call and every-call faults
+  for each value; it fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Found by Claude Fable 5.2
+  (`claude-fable-5-2`) in its read of the Q-1525 build; built in an Opus lane (claude-opus-5-5).

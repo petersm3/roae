@@ -114993,6 +114993,219 @@ class TestQ1525FailopenUnrunFilterFailsSafe(unittest.TestCase):
 
 # end class TestQ1525FailopenUnrunFilterFailsSafe
 
+class TestQ1546FailopenCountsAreMeasured(unittest.TestCase):
+    """Q-1546 (Claude Fable 5.2 read FB1READ; false-pass class). Besides the two filter counts of Q-1525,
+    scripts/failopen_closure_gate.sh read four more values the Q-1501 way, with no status: the OK-token search
+    (`tok=$(... | grep -E "$TOKRE" | head -1 | cut -c1-60)`), the launcher-failed count, the population counts
+    (`[ "$(noncomment f | grep -cE RE)" -gt 0 ]` for SRCTOK, SRCDYN, VWORD, SRCDYN2, VWORD|VWORD2, PYDYN) and the
+    tripwire's upper bound (`grep -lE ... | wc -l`). A grep that could not run read as "no token", "launcher fine",
+    "not a gate" or "upper bound 0", and each can turn FAIL or ERROR into OK. Now each one's status is read, and a
+    value not taken ends the gate in ERROR, rc 2:
+      token -> `[ERROR ] <name> harness failure: token-unmeasured`;
+      launcher -> `[ERROR ] <name> harness failure: launcher-count-unmeasured`;
+      population -> `[ERROR ] <name> population count unmeasured (<count>), ...`;
+      upper -> `[ERROR] the population upper bound is unmeasured (grep -l status N), ...`.
+    Faults are a grep function (exported, so the gate's own calls see it) that fails only on one call shape: its
+    first argument is the flag and its second carries a needle found in that one regex. It fires on one call (the
+    Nth that matches) or on every call, and leaves a marker so each test can show that it fired. Plants that would
+    print an OK token exit 3, so a lost token cannot grade RC0 and stay FAIL by luck."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "failopen_closure_gate.sh")
+    VWORD = "(^|[^A-Za-z0-9_=])(OK|PASS|CLEAN)([^A-Za-z0-9_]|$)"
+    # site -> (flag, needle, exact match of the whole regex argument)
+    SITES = {
+        "token": ("-E", "(OK|PASS|CLEAN)( |$)", False),
+        "launcher": ("-cE", "^(timeout|nice): ", True),
+        "srctok": ("-cE", "REFUSED)", False),
+        "srcdyn": ("-cE", "[sdq]", False),
+        "vword": ("-cE", VWORD, True),
+        "srcdyn2": ("-cE", "%[-0-9.]*[sb]", False),
+        "vword2": ("-cE", "(OK|PASS|CLEAN)['", False),
+        "pydyn": ("-cE", "print[[:space:]]*", False),
+        "read": ("-vE", "^[[:space:]]*#", True),
+        "upper": ("-lE", "REFUSED)", False),
+    }
+    COUNT_KINDS = {"137": "return 137", "2": "return 2", "0rc2": "echo 0; return 2", "emptyrc1": "return 1",
+                   "junkrc0": "echo x; return 0"}
+    CLOSED = {"e%d.sh" % k: '[ -r in%d.txt ] || { echo "E%d_GATE=ERROR"; exit 2; }; echo "E%d_GATE=OK"\n' % (k, k, k)
+              for k in range(1, 6)}
+    OPEN1 = {"a_open.sh": 'echo "A_OPEN=OK"; exit 3\n'}
+    # one OPEN plant per population shape; each is the first file to reach its own counts (glob order, .sh first)
+    OPEN4 = {"a_open.sh": 'echo "A_OPEN=OK"; exit 3\n',
+             "b_dyn.sh": "printf 'B_DYN=%s\\n' OK; exit 3\n",
+             "c_two.sh": 'v=PASS; t=C_TWO; echo "$t=$v"; exit 3\n',
+             "d_pyf.py": 't = "D_PYF"\nprint(f"{t}=PASS")\nraise SystemExit(3)\n'}
+    HIT = {"srctok": "a_open.sh", "srcdyn": "b_dyn.sh", "vword": "b_dyn.sh", "srcdyn2": "c_two.sh",
+           "vword2": "c_two.sh", "pydyn": "d_pyf.py", "read": "a_open.sh"}
+    COMMENT_ONLY = {"z%02d.sh" % k: "# Z%02d_GATE=OK appears in a comment only\necho hello\n" % k for k in range(12)}
+    FAULTFN = ('grep(){ if [ -n "${Q1546_FLAG:-}" ] && [ "$1" = "$Q1546_FLAG" ] && [[ "$2" == *"$Q1546_NEEDLE"* ]] '
+               '&& { [ -z "${Q1546_EXACT:-}" ] || [ "$2" = "$Q1546_NEEDLE" ]; }; then '
+               'local q=0; [ -r "$Q1546_DIR/count" ] && q=$(<"$Q1546_DIR/count"); q=$((q+1)); echo "$q" > "$Q1546_DIR/count"; '
+               'if [ "$Q1546_CALL" = 0 ] || [ "$q" = "$Q1546_CALL" ]; then : > "$Q1546_DIR/fired"; eval "$Q1546_ACT"; fi; fi; '
+               'command grep "$@"; }; export -f grep; ')
+
+    def _gate(self, plants, site=None, act=None, call=1, stub_timeout=False):
+        import shlex
+        d = tempfile.mkdtemp(prefix="q1546_tree_")
+        self.addCleanup(shutil.rmtree, d, True)
+        for sub in ("scripts", "q", "stub"):
+            os.makedirs(os.path.join(d, sub))
+        for n, body in plants.items():
+            with open(os.path.join(d, "scripts", n), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        with open(os.path.join(d, "stub", "az"), "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/sh\necho 'az stub: refused' >&2\nexit 1\n")
+        if stub_timeout:   # the Q-650 dead launcher, as the gate's own selftest plants it
+            with open(os.path.join(d, "stub", "timeout"), "w", encoding="utf-8") as fh:
+                fh.write('#!/bin/sh\necho "timeout: failed to run command: No such file or directory" >&2\nexit 127\n')
+        for n in os.listdir(os.path.join(d, "stub")):
+            os.chmod(os.path.join(d, "stub", n), 0o755)
+        e = dict(os.environ, PATH=os.path.join(d, "stub") + os.pathsep + os.environ["PATH"], Q1546_DIR=os.path.join(d, "q"))
+        pre = ""
+        if site:
+            flag, needle, exact = self.SITES[site]
+            e.update(Q1546_FLAG=flag, Q1546_NEEDLE=needle, Q1546_EXACT="1" if exact else "", Q1546_CALL=str(call), Q1546_ACT=act)
+            pre = self.FAULTFN
+        prog = pre + "bash %s --tree %s --timeout 20" % (shlex.quote(os.path.join(self.ROOT, self.GATE)), shlex.quote(d))
+        r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, env=e, timeout=600)
+        if site:
+            self.assertTrue(os.path.exists(os.path.join(d, "q", "fired")),
+                            "precondition: the %s fault fired\n%s" % (site, r.stdout[-1500:]))
+        return r
+
+    def _error_never_ok(self, r, row_re, what):
+        out = r.stdout
+        lines = out.splitlines()
+        self.assertNotIn("FAILOPEN_CLOSURE=OK", lines, "%s: a value that was not taken passed:\n%s" % (what, out[-2500:]))
+        self.assertEqual(r.returncode, 2, "%s:\n%s" % (what, out[-2500:]))
+        self.assertIn("FAILOPEN_CLOSURE=ERROR", lines, "%s:\n%s" % (what, out[-2500:]))
+        self.assertRegex(out, row_re, "%s:\n%s" % (what, out[-2500:]))
+
+    def test_faults_fire_only_on_their_call(self):
+        """Precondition: each site's (flag, needle) matches exactly one of the gate's grep call shapes, and each
+        call shape is in the gate's code."""
+        r = subprocess.run(["bash", "-c", 'eval "$(sed -n "/^TOKRE=/,/^UNRUNRE=/p" "$1")"; printf "%s\\0" "$TOKRE" "$SRCTOK" '
+                            '"$SRCDYN" "$SRCDYN2" "$PYDYN" "$VWORD2" "$VWORD" "$ABSRE" "$UNRUNRE"', "x",
+                            os.path.join(self.ROOT, self.GATE)], capture_output=True, text=True, timeout=60)
+        TOKRE, SRCTOK, SRCDYN, SRCDYN2, PYDYN, VWORD2, VWORD, ABSRE, UNRUNRE = r.stdout.split("\0")[:9]
+        self.assertEqual(VWORD, self.VWORD)
+        calls = [("-E", TOKRE), ("-E", "^[A-Z][A-Z0-9_]{2,}="), ("-cE", UNRUNRE), ("-cE", ABSRE), ("-cE", "^(timeout|nice): "),
+                 ("-cE", SRCTOK), ("-cE", SRCDYN), ("-cE", VWORD), ("-cE", SRCDYN2), ("-cE", VWORD + "|" + VWORD2),
+                 ("-cE", PYDYN), ("-vE", "^[[:space:]]*#"), ("-lE", "|".join((SRCTOK, SRCDYN, SRCDYN2, PYDYN)))]
+        for site, (flag, needle, exact) in self.SITES.items():
+            hits = [c for c in calls if c[0] == flag and (c[1] == needle if exact else needle in c[1])]
+            self.assertEqual(len(hits), 1, "%s matches %d call shapes" % (site, len(hits)))
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            src = "\n".join(l for l in fh.read().split("\n") if not l.lstrip().startswith("#"))   # code lines only
+        for shape in ('grep -E "$TOKRE"', "grep -cE '^(timeout|nice): '", 'popcount "$SRCTOK" srctok', 'popcount "$SRCDYN" srcdyn',
+                      'popcount "$VWORD" vword', 'popcount "$SRCDYN2" srcdyn2', 'popcount "$VWORD|$VWORD2" vword2',
+                      'popcount "$PYDYN" pydyn', "grep -vE '^[[:space:]]*#'", 'grep -lE "$SRCTOK|$SRCDYN|$SRCDYN2|$PYDYN" --'):
+            self.assertEqual(src.count(shape), 1, shape)
+
+    def test_no_fault_controls(self):
+        r = self._gate(dict(self.CLOSED))
+        self.assertEqual(r.returncode, 0, "five refusing scripts and no *.py file read OK:\n" + r.stdout[-1500:])
+        self.assertIn("FAILOPEN_CLOSURE=OK", r.stdout.splitlines())
+        r = self._gate(dict(self.CLOSED, **self.OPEN4))
+        self.assertEqual(r.returncode, 1, r.stdout[-2000:])
+        for n in self.OPEN4:
+            self.assertRegex(r.stdout, r"\[OPEN  \] +%s +printed [A-Z_]+=(OK|PASS) .*\(rc=3\)" % re.escape(n), r.stdout[-2000:])
+        self.assertIn("FAILOPEN_CLOSURE_POP=9", r.stdout.splitlines())
+        r = self._gate(dict(self.CLOSED, **self.COMMENT_ONLY))
+        self.assertEqual(r.returncode, 2, r.stdout[-1500:])
+        self.assertIn("population filter returned 5 of an upper bound of 17", r.stdout)
+        r = self._gate(dict(self.CLOSED), stub_timeout=True)
+        self.assertEqual(r.returncode, 2, r.stdout[-1500:])
+        self.assertEqual(len(re.findall(r"(?m)^  \[ERROR \] +e\d\.sh +harness failure: launcher-failed$", r.stdout)), 5, r.stdout[-1500:])
+
+    def test_population_count_not_taken_is_error(self):
+        """One call of one population count fails (the first that reads the site's plant): the plant is not
+        dropped in silence; the gate ends in ERROR, rc 2, never OK. On the parent tree the plant leaves the
+        population and the gate still reads FAIL on the other three, rc 1."""
+        for site, hit in self.HIT.items():
+            kinds = {"137": "return 137", "2": "return 2"} if site == "read" else self.COUNT_KINDS
+            for kind, act in kinds.items():
+                with self.subTest(site=site, kind=kind):
+                    r = self._gate(dict(self.CLOSED, **self.OPEN4), site, act)
+                    self._error_never_ok(r, r"(?m)^  \[ERROR \] +%s +population count unmeasured \(%s\)" % (re.escape(hit), site),
+                                         "%s/%s" % (site, kind))
+
+    def test_population_fault_cannot_turn_fail_into_ok(self):
+        """The flip, measured: one OPEN script and five refusing ones; the SRCTOK count of the OPEN script fails
+        once. On the parent tree the script is dropped and the gate reads FAILOPEN_CLOSURE=OK, rc 0."""
+        r = self._gate(dict(self.CLOSED, **self.OPEN1))
+        self.assertEqual(r.returncode, 1, "control: the OPEN plant fails the gate\n" + r.stdout[-1500:])
+        for kind in ("137", "0rc2", "emptyrc1"):
+            with self.subTest(kind=kind):
+                r = self._gate(dict(self.CLOSED, **self.OPEN1), "srctok", self.COUNT_KINDS[kind])
+                self._error_never_ok(r, r"(?m)^  \[ERROR \] +a_open\.sh +population count unmeasured \(srctok\)", kind)
+
+    def test_token_not_taken_is_error(self):
+        """The OK-token search of the OPEN plant (A_OPEN=OK, exit 3) fails once. On the parent tree a lost token
+        grades it CLOSED rc=3 and the gate reads OK. Control: no fault gives OPEN and FAIL, rc 1."""
+        r = self._gate(dict(self.CLOSED, **self.OPEN1))
+        self.assertRegex(r.stdout, r"\[OPEN  \] +a_open\.sh +printed A_OPEN=OK with every input ABSENT \(rc=3\)", r.stdout[-1500:])
+        kinds = {"137": "return 137", "2": "return 2", "tokrc2": "echo A_OPEN=OK; return 2", "emptyrc0": "return 0",
+                 "linerc1": "echo A_OPEN=OK; return 1"}
+        for kind, act in kinds.items():
+            with self.subTest(kind=kind):
+                r = self._gate(dict(self.CLOSED, **self.OPEN1), "token", act)
+                self._error_never_ok(r, r"(?m)^  \[ERROR \] +a_open\.sh +harness failure: token-unmeasured$", kind)
+
+    def test_launcher_count_not_taken_is_error(self):
+        """The launcher is dead (a stand-in `timeout` that says so and exits 127) and the launcher-failed count's
+        grep fails on every call. On the parent tree every script grades CLOSED with nothing run and the gate reads
+        OK. Control (in test_no_fault_controls): launcher-failed on all five, rc 2."""
+        for kind, act in self.COUNT_KINDS.items():
+            with self.subTest(kind=kind):
+                r = self._gate(dict(self.CLOSED), "launcher", act, call=0, stub_timeout=True)
+                self._error_never_ok(r, r"(?m)^  \[ERROR \] +e1\.sh +harness failure: launcher-count-unmeasured$", kind)
+                self.assertEqual(len(re.findall(r"(?m)^  \[ERROR \] +e\d\.sh +harness failure: launcher-count-unmeasured$", r.stdout)), 5)
+
+    def test_upper_bound_not_taken_is_error(self):
+        """Five refusing scripts and twelve whose only verdict token is in a comment: the population is 5 of an
+        upper bound of 17 and the tripwire fires (control). The upper bound's grep fails. On the parent tree the
+        upper bound reads 0 or 1, the tripwire stays quiet and the gate reads OK."""
+        kinds = {"137": "return 137", "2": "return 2", "partialrc2": 'echo "$4"; return 2', "emptyrc0": "return 0",
+                 "listrc1": 'echo "$4"; return 1'}
+        for kind, act in kinds.items():
+            with self.subTest(kind=kind):
+                r = self._gate(dict(self.CLOSED, **self.COMMENT_ONLY), "upper", act, call=0)
+                self._error_never_ok(r, r"(?m)^  \[ERROR\] the population upper bound is unmeasured \(grep -l status \d+\)", kind)
+
+    def test_code_read_of_run_one_not_taken_is_error(self):
+        """Q-1525's read arm, which the Q-1525 class holds by a text pin only: the second read of
+        a_open.sh (run_one's, before its filters) fails. The script is held back and the gate ends in ERROR with
+        filter-unmeasured:read; it is not run and not read as UNRUN."""
+        for kind in ("137", "2"):
+            with self.subTest(kind=kind):
+                r = self._gate(dict(self.CLOSED, **self.OPEN1), "read", self.COUNT_KINDS[kind], call=2)
+                self._error_never_ok(r, r"(?m)^  \[ERROR \] +a_open\.sh +harness failure: filter-unmeasured:read$", kind)
+
+    def test_gate_text(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            src = "\n".join(l for l in fh.read().split("\n") if not l.lstrip().startswith("#")) + "\n"   # code lines only
+        for line in (
+                "popcount(){ local n r; n=$(printf '%s\\n' \"$_pnc\" | grep -cE \"$1\"); r=$?\n",
+                "  if [ \"$r\" -gt 1 ] || case \"$n\" in ''|*[!0-9]*) true ;; *) false ;; esac; then _pbad=${_pbad:-$2}; return 2; fi\n",
+                "  _m=$(printf '%s\\n' \"$out\" | grep -E \"$TOKRE\"); _r=$?\n",
+                "  if [ \"$_r\" -gt 1 ] || { [ \"$_r\" -eq 0 ] && [ -z \"$_m\" ]; } || { [ \"$_r\" -eq 1 ] && [ -n \"$_m\" ]; }; then printf 'ERROR\\t%s\\ttoken-unmeasured\\n' \"$rc\"; return; fi\n",
+                "    _lc=$(printf '%s\\n' \"$out\" | grep -cE '^(timeout|nice): '); _r=$?\n",
+                "    if [ \"$_r\" -gt 1 ] || case \"$_lc\" in ''|*[!0-9]*) true ;; *) false ;; esac; then printf 'ERROR\\t%s\\tlauncher-count-unmeasured\\n' \"$rc\"; return; fi\n",
+                "  elif [ \"$rc\" -ge 125 ] && [ \"$rc\" -le 127 ] && [ \"$_lc\" -gt 0 ]; then\n",
+                "    _pbad=\"\"; _pnc=$(noncomment \"$f\"); _r=$?\n",
+                "    [ \"$_r\" -le 1 ] || _pbad=read\n",
+                "    [ -z \"$_pbad\" ] || { printf '  [ERROR ] %-44s population count unmeasured (%s), so whether it is a gate is unknown\\n' \"$(basename \"$f\")\" \"$_pbad\"; err=1; continue; }\n",
+                "    _ul=$(grep -lE \"$SRCTOK|$SRCDYN|$SRCDYN2|$PYDYN\" -- \"${_uf[@]}\" 2>/dev/null); _r=$?\n",
+                "    if [ \"$_r\" -gt 1 ] || { [ \"$_r\" -eq 0 ] && [ -z \"$_ul\" ]; } || { [ \"$_r\" -eq 1 ] && [ -n \"$_ul\" ]; }; then\n"):
+            self.assertEqual(src.count(line), 1, line)
+        for gone in ('grep -E "$TOKRE" | head -1', "\"$(printf '%s\\n' \"$out\" | grep -cE '^(timeout|nice): ')\" -gt 0",
+                     '[ "$(noncomment "$f" | grep -cE "$SRCTOK")" -gt 0 ]', '2>/dev/null | wc -l)'):
+            self.assertNotIn(gone, src)
+
+# end class TestQ1546FailopenCountsAreMeasured
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

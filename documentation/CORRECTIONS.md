@@ -53464,3 +53464,46 @@ Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Cod
 Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. The ERROR arms are the fix
 Claude Fable 5.2 gave in its read of the first build. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
 Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-T — the fail-open closure gate read its token search, launcher count, population counts and upper bound with no status (scripts/failopen_closure_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1546, filed from a Claude Fable 5.2 (`claude-fable-5-2`) read of the Q-1525
+build (CX-37Q-M), which found four more values of the same shape in the same gate (Q-1501: OpenAI Codex,
+gpt-6.3-astra, round Q1329B-R2, finding 3). No published claim, figure, count or sha changed. With `grep` working
+the gate grades every script as before.
+
+- **The defect.** `scripts/failopen_closure_gate.sh` runs each gate-shaped script in an empty folder and fails when
+  one prints an OK token. Four values it reads came from a `grep` whose exit status was never read, so a `grep`
+  that could not run (exit 137 or 2) gave an empty or short answer that read as a safe one:
+  - the OK-token search, `tok=$(... | grep -E "$TOKRE" | head -1 | cut -c1-60)`: with no token, a script that
+    printed `A_OPEN=OK` and exited 3 graded CLOSED;
+  - the launcher-failed count, `[ "$(... | grep -cE '^(timeout|nice): ')" -gt 0 ]`: with a dead launcher every
+    script graded CLOSED, with nothing run;
+  - the six population counts, `[ "$(noncomment f | grep -cE RE)" -gt 0 ]`: the script left the population in
+    silence;
+  - the upper bound of the population tripwire, `grep -lE ... | wc -l`: it read 0, and the tripwire never fired.
+  Shown on planted trees: with one script that prints an OK token and five that refuse, one failed call of the
+  token search or of a population count made the gate read `FAILOPEN_CLOSURE=OK`; so did a failed launcher count
+  under a dead launcher, and a failed upper bound on a tree where the tripwire must fire (five scripts in the population of seventeen
+  that carry a verdict token). No such
+  fault was seen in a real run.
+- **The fix.** Each value is read with its `grep`'s status. A status above 1, a count that is not a number, or a
+  token or file list that disagrees with the status (nothing printed with status 0, something printed with status
+  1) ends the gate in ERROR, rc 2, on a row that names the value: `token-unmeasured`, `launcher-count-unmeasured`,
+  `population count unmeasured (<count>)` and `the population upper bound is unmeasured`. The population now reads
+  each script's code once, with its status, and takes each count through one function. The upper bound names only
+  readable files (an unreadable one is already an ERROR), so a tree with no `*.py` file is no longer a `grep` error,
+  and the list is counted in the shell. The token is the first matching line cut to 60 characters in the shell.
+- **Tests.** `TestQ1546FailopenCountsAreMeasured` is new (9 tests). It runs the gate on planted trees with a `grep`
+  function that fails one call shape only, on one call or on every call. For each value: exit 137, exit 2, a wrong
+  answer with exit 2, and output that disagrees with the status. Each must end in `FAILOPEN_CLOSURE=ERROR`, rc 2,
+  never OK, with its row. Controls: with no fault the planted trees read OK, FAIL with the four OPEN rows, the
+  tripwire ERROR, and the dead launcher's `launcher-failed` rows. One test
+  reaches the code-read arm of CX-37Q-M by a fault on a script's second code read (the first is the population's);
+  the class of CX-37Q-M had no such fault and held that arm by a text pin only. On the parent tree the class fails. Eighteen neighbour mutants of the new lines were each shown to fail it by behaviour.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this file,
+HISTORY.md and the regenerated index and inventory files.
+
+Found by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the Q-1525 build. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

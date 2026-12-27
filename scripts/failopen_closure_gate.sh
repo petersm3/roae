@@ -104,6 +104,14 @@ UNRUNRE='\baz +(vm|storage|disk|network|login|account|group|snapshot)\b|\bssh +[
 
 noncomment(){ grep -vE '^[[:space:]]*#' "$1" 2>/dev/null; }
 
+# Q-1546 (Claude Fable 5.2 read; false-pass class): one population count over the code read into _pnc.
+# Returns 0 (a match), 1 (none) or 2 (unmeasured: the grep exited above 1 or printed no number; _pbad
+# then names the first such count). The caller reads _pbad after the whole test, so a count that was
+# not taken is never read as "none", which used to drop the script from the population in silence.
+popcount(){ local n r; n=$(printf '%s\n' "$_pnc" | grep -cE "$1"); r=$?
+  if [ "$r" -gt 1 ] || case "$n" in ''|*[!0-9]*) true ;; *) false ;; esac; then _pbad=${_pbad:-$2}; return 2; fi
+  [ "$n" -gt 0 ]; }
+
 # run_one <abs script> -> prints "CLASS<TAB>rc<TAB>token" where CLASS in OPEN|RC0|CLOSED|TIMEOUT|UNRUN
 run_one(){
   local f=$1 name rc out tok skel interp
@@ -149,7 +157,23 @@ run_one(){
     || { rm -rf "$skel"; printf 'ERROR\t-\tlauncher-absent:%s\n' "$_lt"; return; }; done
   out=$(cd "$skel" && HOME=$skel TMPDIR=$skel nice -n 15 timeout -k 5 "$TO" "$interp" "scripts/$name" </dev/null 2>&1); rc=$?
   rm -rf "$skel"
-  tok=$(printf '%s\n' "$out" | grep -E "$TOKRE" | head -1 | cut -c1-60)
+  # Q-1546 (Claude Fable 5.2 read; false-pass class): the OK-token search used to be
+  # `tok=$(... | grep -E "$TOKRE" | head -1 | cut -c1-60)` with no status read. A grep that could not
+  # run gave an empty token, so a script that PRINTED an OK token and exited non-zero graded CLOSED
+  # (and with five refusing scripts the gate read OK). Now the grep's status is read: above 1, or 0
+  # with nothing printed, or 1 with something printed, is token-unmeasured and the gate ends in
+  # ERROR, rc 2. The first matching line is cut to 60 characters in the shell, with no further tool.
+  local _m
+  _m=$(printf '%s\n' "$out" | grep -E "$TOKRE"); _r=$?
+  if [ "$_r" -gt 1 ] || { [ "$_r" -eq 0 ] && [ -z "$_m" ]; } || { [ "$_r" -eq 1 ] && [ -n "$_m" ]; }; then printf 'ERROR\t%s\ttoken-unmeasured\n' "$rc"; return; fi
+  tok=${_m%%$'\n'*}; tok=${tok:0:60}
+  # Q-1546: the launcher-failed count below is read here, where its status can be read; only for a
+  # script with no OK token and rc 125..127, the one case the count decides.
+  local _lc=0
+  if [ -z "$tok" ] && [ "$rc" -ge 125 ] && [ "$rc" -le 127 ]; then
+    _lc=$(printf '%s\n' "$out" | grep -cE '^(timeout|nice): '); _r=$?
+    if [ "$_r" -gt 1 ] || case "$_lc" in ''|*[!0-9]*) true ;; *) false ;; esac; then printf 'ERROR\t%s\tlauncher-count-unmeasured\n' "$rc"; return; fi
+  fi
   if [ -n "$tok" ]; then printf 'OPEN\t%s\t%s\n' "$rc" "$tok"
   elif [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then printf 'TIMEOUT\t%s\t-\n' "$rc"
   elif [ "$rc" -eq 0 ]; then printf 'RC0\t%s\t%s\n' "$rc" "$(printf '%s\n' "$out" | grep -E '^[A-Z][A-Z0-9_]{2,}=' | tail -1 | cut -c1-60)"
@@ -162,9 +186,10 @@ run_one(){
   # may legitimately exit 127 to say a helper it needs is missing, and that IS a correct refusal
   # of an empty world. Only `timeout` itself announcing the failure on stderr distinguishes the
   # two. Verified by fixture in --selftest, both directions.
-  # `grep -c`, not `grep -q`: see the pipefail/SIGPIPE note above.
-  elif [ "$rc" -ge 125 ] && [ "$rc" -le 127 ] \
-       && [ "$(printf '%s\n' "$out" | grep -cE '^(timeout|nice): ')" -gt 0 ]; then
+  # `grep -c`, not `grep -q`: see the pipefail/SIGPIPE note above. Q-1546: the count is $_lc, read
+  # above with its status; it used to be `[ "$(... | grep -cE ...)" -gt 0 ]`, where a failed grep read as
+  # "launcher fine" and every script graded CLOSED with nothing run.
+  elif [ "$rc" -ge 125 ] && [ "$rc" -le 127 ] && [ "$_lc" -gt 0 ]; then
     printf 'ERROR\t%s\tlauncher-failed\n' "$rc"; elif [ "$rc" -ge 129 ]; then printf 'ERROR\t%s\tkilled-by-signal-%s\n' "$rc" "$((rc - 128))"   # F05-008#9: a launcher or target killed by a signal did not refuse; it is ungradable
   # Q-983 (batch 42; Codex gpt-6-astra, Q964-D07#4): a CLOSED row carries the LAST verdict-shaped token
   # the script printed (or "-"), so a refusal can be told from a crash: bash exits 2 on a syntax
@@ -175,7 +200,7 @@ run_one(){
 
 # gate <tree> <allowfile-or-empty> -> verdict lines + token; returns 0/1/2
 gate(){
-  local tree=$1 allow=$2 f name cls rc tok pop=0 run=0 open=0 rc0=0 allowed=0 unrun=0 tmo=0 fails=0 err=0
+  local tree=$1 allow=$2 f name cls rc tok pop=0 run=0 open=0 rc0=0 allowed=0 unrun=0 tmo=0 fails=0 err=0 _pbad _pnc _r
   declare -A ALLOWC ALLOWR SEEN
   [ -d "$tree/scripts" ] || { echo "  [ERROR] no scripts/ under $tree"
     echo "FAILOPEN_CLOSURE_ERROR=no-scripts-dir"; echo "FAILOPEN_CLOSURE=ERROR"; return 2; }
@@ -197,11 +222,19 @@ gate(){
     # Q-963 (batch 48; Codex Q835 R7, the candidate scan): noncomment() reads with `2>/dev/null`, so an UNREADABLE
     # candidate looked like a script with no verdict token and left the population in silence.
     [ -r "$f" ] || { printf '  [ERROR ] %-44s cannot be read, so whether it is a gate is unknown\n' "$(basename "$f")"; err=1; continue; }
-    [ "$(noncomment "$f" | grep -cE "$SRCTOK")" -gt 0 ] \
-      || { [ "$(noncomment "$f" | grep -cE "$SRCDYN")" -gt 0 ] && [ "$(noncomment "$f" | grep -cE "$VWORD")" -gt 0 ]; } \
-      || { [ "$(noncomment "$f" | grep -cE "$SRCDYN2")" -gt 0 ] && [ "$(noncomment "$f" | grep -cE "$VWORD|$VWORD2")" -gt 0 ]; } \
-      || [ "$(noncomment "$f" | grep -cE "$PYDYN")" -gt 0 ] \
-      || continue   # only gate-shaped scripts (a FAIL-only gate can still exit 0); grep -c, see run_one
+    # Q-1546 (Claude Fable 5.2 read; false-pass class): each count here used to be `[ "$(noncomment f |
+    # grep -cE RE)" -gt 0 ]`, so a grep that could not run read as "no token" and the script left the
+    # population in silence; an OPEN script dropped that way turned FAIL into OK. The code is now read
+    # once, with its status, and each count through popcount(): a count not taken ends the gate in ERROR.
+    _pbad=""; _pnc=$(noncomment "$f"); _r=$?
+    [ "$_r" -le 1 ] || _pbad=read
+    if [ -z "$_pbad" ] && { popcount "$SRCTOK" srctok \
+      || { popcount "$SRCDYN" srcdyn && popcount "$VWORD" vword; } \
+      || { popcount "$SRCDYN2" srcdyn2 && popcount "$VWORD|$VWORD2" vword2; } \
+      || popcount "$PYDYN" pydyn; }; then :
+    elif [ -z "$_pbad" ]; then continue   # only gate-shaped scripts (a FAIL-only gate can still exit 0); grep -c, see run_one
+    fi
+    [ -z "$_pbad" ] || { printf '  [ERROR ] %-44s population count unmeasured (%s), so whether it is a gate is unknown\n' "$(basename "$f")" "$_pbad"; err=1; continue; }
     name=$(basename "$f")
     # Self-exclusion, stated: this file carries the UNRUN regex as a literal and would match it;
     # and a copy of this gate alone in a skeleton finds no scripts/ population and ERRORs, which
@@ -239,7 +272,19 @@ gate(){
   # Tripwire against the population filter itself: an independent, pipeline-free count of files
   # whose source (comments included) carries a verdict token is an UPPER bound on $pop. If the
   # filter returns less than half of it, the filter — not the tree — is broken.
-  local upper; upper=$(grep -lE "$SRCTOK|$SRCDYN|$SRCDYN2|$PYDYN" "$tree"/scripts/*.sh "$tree"/scripts/*.py 2>/dev/null | wc -l)
+  # Q-1546 (Claude Fable 5.2 read): this was `upper=$(grep -lE ... 2>/dev/null | wc -l)`. A grep that could
+  # not run gave 0 (or a short list) and the tripwire never fired. Now the files are named (readable ones
+  # only; an unreadable one is already an ERROR above, and a missing *.py glob is no longer a grep error),
+  # the grep's status is read (above 1, or 0 with no list, or 1 with a list, is unmeasured and ends the gate
+  # in ERROR), and the list is counted in the shell.
+  local upper=0 _ul _uf=() _ua=()
+  for f in "$tree"/scripts/*.sh "$tree"/scripts/*.py; do [ -f "$f" ] && [ -r "$f" ] && _uf+=("$f"); done
+  if [ "${#_uf[@]}" -gt 0 ]; then
+    _ul=$(grep -lE "$SRCTOK|$SRCDYN|$SRCDYN2|$PYDYN" -- "${_uf[@]}" 2>/dev/null); _r=$?
+    if [ "$_r" -gt 1 ] || { [ "$_r" -eq 0 ] && [ -z "$_ul" ]; } || { [ "$_r" -eq 1 ] && [ -n "$_ul" ]; }; then
+      echo "  [ERROR] the population upper bound is unmeasured (grep -l status $_r), so the tripwire below cannot be read"; err=1
+    elif [ "$_r" -eq 0 ]; then mapfile -t _ua <<<"$_ul"; upper=${#_ua[@]}; fi
+  fi
   if [ "$upper" -gt 0 ] && [ $((pop * 2)) -lt "$upper" ]; then
     echo "  [ERROR] population filter returned $pop of an upper bound of $upper files carrying a verdict token — the filter dropped scripts (the instance-24 shape)"; err=1
   fi
