@@ -383,11 +383,11 @@ documentation/PERFORMANCE_HISTORY.md	1189	marker	Corrected	2	-	reviewed:bullet-a
 documentation/PERFORMANCE_HISTORY.md	1190	marker	Corrected	1	-	reviewed:bullet-already-says-recovery-grows-with-entry-count	f049c3d80fa9
 documentation/PERFORMANCE_HISTORY.md	1426	marker	Corrected	2	-	reviewed:bullet-above-still-carries-the-withdrawn-5.6T-days-derivation	804eda3086fb
 documentation/PERFORMANCE_HISTORY.md	1527	marker	Corrected	1	-	reviewed:bullet-already-says-the-interval-spans-the-whole-builder	6a4f4dee8118
-documentation/PREREGISTRATION_ESCROW.md	396	ledger-link	CORRECTION	n/a	-	not-a-marker	e8c644cef239
-documentation/PREREGISTRATION_ESCROW.md	417	ledger-link	CORRECTION	n/a	-	not-a-marker	72b7489475c1
-documentation/PREREGISTRATION_ESCROW.md	464	ledger-link	CORRECTION	n/a	-	not-a-marker	4f56990fed9d
-documentation/PREREGISTRATION_ESCROW.md	474	ledger-link	CORRECTION	n/a	-	not-a-marker	c9e2570fd0a0
-documentation/PREREGISTRATION_ESCROW.md	497	ledger-link	CORRECTION	n/a	-	not-a-marker	814d52154210
+documentation/PREREGISTRATION_ESCROW.md	413	ledger-link	CORRECTION	n/a	-	not-a-marker	e8c644cef239
+documentation/PREREGISTRATION_ESCROW.md	434	ledger-link	CORRECTION	n/a	-	not-a-marker	72b7489475c1
+documentation/PREREGISTRATION_ESCROW.md	481	ledger-link	CORRECTION	n/a	-	not-a-marker	4f56990fed9d
+documentation/PREREGISTRATION_ESCROW.md	491	ledger-link	CORRECTION	n/a	-	not-a-marker	c9e2570fd0a0
+documentation/PREREGISTRATION_ESCROW.md	514	ledger-link	CORRECTION	n/a	-	not-a-marker	814d52154210
 documentation/PREREG_CLASSA_QUERY_SET.md	58	marker	CORRECTED	3	GATE 86(file)	gate-anchored	ee4dfed3e343
 documentation/PREREG_CLASSA_QUERY_SET.md	166	marker	CORRECTED	3	GATE 86(file)	gate-anchored	21fdbd99b0b4
 documentation/PREREG_CLASSA_QUERY_SET.md	235	marker	CORRECTED	3	GATE 86(file)	gate-anchored	05d0f5c9b0a2
@@ -948,6 +948,7 @@ reports/evidence/f11halfb/RESULTS.md	74	ledger-link	CORRECTION	n/a	-	not-a-marke
 reports/evidence/f11halfb/RESULTS.md	182	marker	Corrected	1	-	reviewed:bullets-now-read-precursor-set-and-observed	01b9f5cba659
 reports/evidence/f11halfb/RESULTS.md	197	marker	CORRECTED	2	-	stays:the-quoted-recommended-wording-above-it-is-kept-as-TR-2-published-it-and-is-still-inaccurate	fd712baff659
 reports/evidence/qoy1_q992/README.md	8	ledger-link	CORRECTION	n/a	-	not-a-marker	4ec742660faa
+reports/evidence/qoy1_q992/README.md	62	ledger-link	CORRECTION	n/a	-	not-a-marker	73e38c360de2
 reports/evidence/qoy1_q992/README.md	146	ledger-link	CORRECTION	n/a	-	not-a-marker	59a0dd2fab56
 reports/evidence/r11/PHASE2_README.md	25	ledger-link	CORRECTION	n/a	-	not-a-marker	8ad5c8495b14
 reports/evidence/r11/PHASE2_README.md	32	ledger-link	CORRECTION	n/a	-	not-a-marker	3841bb943445

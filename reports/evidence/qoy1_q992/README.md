@@ -59,7 +59,7 @@ outputs.
 | `N1_A.out`, `N1_B.out` | unfiltered stdout+stderr of the two C1–C5 runs (10¹⁰ weighted-Knuth probes each) |
 | `N1P_A.out`, `N1P_B.out` | the same for the two runs with the C6/C7 slot pins (5×10⁹ probes each) |
 | [n0_exact.py](n0_exact.py), `n0_exact.out` | the exact pair-only null laws (§4.1), the sampler cross-check, the uniform-64 reference, the corpus controls |
-| [analyze.py](analyze.py) | applies the frozen §5 rules to the files above; its stdout is `TOKENS.txt` |
+| [analyze.py](analyze.py) | applies the frozen §5 rules to the files above; its stdout is `TOKENS.txt`. Two checks were added on 2026-11-09, after publication. It refuses to run unless each half carries the seed that §6 registered and the two halves of a pair differ. A nonzero instrument counter (`QOY_W_NOT6_LEAVES`, `QOY_INCONSISTENT_LEAVES`, `QOY_CLAMPED`) now fails the gates and gives `VOID`. The registration's `VOID` row (§5.4) does not list those counters. All three are 0 in the recorded runs and `TOKENS.txt` is unchanged ([CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-36R-B) |
 | `gates.txt` | the pre-run gates (§7.2) |
 | [prereg_qoy1_q992_defcheck.py](prereg_qoy1_q992_defcheck.py), `defcheck.out` | the freeze-time check of the hexagram-set facts in §3 (it never reads King Wen's order) |
 | `qoy_gate_full.out`, `qoy_gate_mutant.out` | the two-language gate (`solve.py` against `solve.c`) and its parity mutant, which must fail |

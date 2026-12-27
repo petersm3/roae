@@ -1625,6 +1625,7 @@ INL-14f468c5	2026-12-23	C3	corrections	inline	documentation/HISTORY.md	15932	## 
 INL-873d94e	-	C1	withdrawn	inline	documentation/HISTORY.md	15942	- **Other withdrawn wordings (CX-37Q-C).** TR-7's summary no longer compares the full space with the enumerated slice
 INL-97df1b7	-	C3	corrections	inline	documentation/HISTORY.md	15963	CORRECTIONS.md CX-37Q-D records each one word for word. The changed sentences are not touched, and no line is added
 INL-1b9a8147	-	C3	corrections	inline	documentation/HISTORY.md	15972	- **Corrections (CX-37Q-E).** CRITIQUE.md gives the three working-4-subset counts by dataset, not as one trajectory;
+INL-34168c6b	-	C3	corrections	inline	documentation/HISTORY.md	15997	- [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-O. Backlog Q-1345.
 INL-6133a61	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	33	- line 15405: 2026-12-23 ([section](HISTORY.md#2026-12-23--the-inventory-check-no-longer-depends-on-the-callers-locale-the-independent-recounts-log-is-public-and-the-certificate-pages-say-which-proofs-follow-from-which-corrections_inventorysh-reportsevidencef1-certificates-readme-tr-2-sat_climd)), below line 15393: 2026-12-25
 INL-12a68f3	2026-12-23	C3	corrections	inline	documentation/HISTORY_INDEX.md	40	- line 15932: 2026-12-23 ([section](HISTORY.md#2026-12-23--twenty-one-places-that-still-said-what-earlier-corrections-withdrew-correctionsmd-sweep-cx-30-to-cx-36b-d)), below line 15923: 2026-12-26
 INL-5fecc7a	2026-04-23	C3	correction	inline	documentation/HISTORY_INDEX.md	65	| 20 | 2026-04-23 | prose | 629 | [open](HISTORY.md#april-23-2026-late-evening--pass-1-α-correction-solvec-observability-hardening-1000t-exhaustion-attempt) April 23, 2026 late-evening — Pass 1 α correction, solve.c observability hardening, 1000T exhaustion attempt |
@@ -1685,7 +1686,7 @@ INL-2e5531ac	2026-12-24	C3	correction	inline	documentation/HISTORY_INDEX.md	444	
 INL-515dbdf	2026-12-24	C3	consistency	inline	documentation/HISTORY_INDEX.md	448	| 403 | 2026-12-24 | iso | 15180 | [open](HISTORY.md#2026-12-24--seven-gate-weak-spots-fixed-published-consistency-cli-metadata-row-assertion-n31-golden) 2026-12-24 — seven gate weak spots fixed (published consistency, CLI metadata, row assertion, n=31 golden) |
 INL-2e2b01e4	2026-12-24	C3	corrected	inline	documentation/HISTORY_INDEX.md	451	| 406 | 2026-12-24 | iso | 15236 | [open](HISTORY.md#2026-12-24--three-small-number-disagreements-between-pages-corrected-developmentmd-campaign_methodologymd-verifymd-the-100t-run-page) 2026-12-24 — three small number disagreements between pages corrected (DEVELOPMENT.md, CAMPAIGN_METHODOLOGY.md, VERIFY.md, the 100T run page) |
 INL-13c5dc4a	2026-12-26	C1	retracted	inline	documentation/HISTORY_INDEX.md	475	| 430 | 2026-12-26 | iso | 15733 | [open](HISTORY.md#2026-12-26--gate-3-also-sees-a-retracted-phrase-typed-in-another-case) 2026-12-26 — GATE 3 also sees a retracted phrase typed in another case |
-INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	493	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
+INL-324bcf8e	-	C3	corrections	inline	documentation/HISTORY_INDEX.md	494	| 148 | [open](HISTORY.md#missteps-and-corrections-summary) Missteps and corrections (summary) |
 INL-50dd000	2026-09-01	C3	corrected	inline	documentation/KING_WEN_PROVENANCE.md	32	arrangement (Shaughnessy 2022, ch. 11). *(Corrected 2026-09-01: this previously described Xiping as
 INL-154b7ffc	-	C4	hedges	inline	documentation/KING_WEN_PROVENANCE.md	43	why this repository hedges whenever it refers to the sequence's age.
 INL-1b430e04	-	C3	typo	inline	documentation/KING_WEN_PROVENANCE.md	52	| **西仁村 pottery paddles** (長安, Shaanxi) | late Western Zhou at the latest — the excavator's typological date for surface finds; the numerals were incised before firing (曹瑋 2002) | Six numeral hexagrams on two paddles, surface-collected in 2001 from a kiln site since destroyed, which — read odd = yang / even = yin, with one numeral restored — give #7·8·9·10 and #63·64: two runs consecutive in the r [...truncated]
@@ -1965,19 +1966,20 @@ INL-c9333ad	-	C3	erratum	inline	documentation/PREREGISTRATION_ESCROW.md	221	The 
 INL-d60cb4e	-	C3	erratum	inline	documentation/PREREGISTRATION_ESCROW.md	223	post-erratum file as though it were the frozen one, and for `F5` would have escrowed a state that
 INL-38008737	-	C3	erratum	inline	documentation/PREREGISTRATION_ESCROW.md	246	> a result, an erratum, a rename — cannot corrupt the escrow. It becomes a visible mismatch instead.
 INL-1a2e76d2	2026-09-02	C3	corrected	inline	documentation/PREREGISTRATION_ESCROW.md	259	not, and cannot** — corrected 2026-09-02, replacing an unconditional promise that this page's own
-INL-280594d8	2026-09-27	C1	withdrawn	inline	documentation/PREREGISTRATION_ESCROW.md	324	and 2026-09-27 with the file unfrozen, and that the file's freeze timing claim is withdrawn. The older
-INL-6fc43a7	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	332	recorded in CORRECTIONS.md CX-37L-P.
-INL-21b95d3d	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	341	CORRECTIONS.md CX-37C-K.
-INL-3b68d51c	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	353	rewritten. Found by Codex (gpt-6-astra), final review, F02-002#2; recorded in CORRECTIONS.md (fast-track batch
-INL-93ce3e3	2026-09-02	C3	superseded	inline	documentation/PREREGISTRATION_ESCROW.md	364	with a superseded-note; its table stands and remains the correct record of the 2026-09-02 → 2026-09-04
-INL-22f07b45	-	C3	erratum	inline	documentation/PREREGISTRATION_ESCROW.md	371	erratum — and both differences are stated in full rather than summarised.
-INL-2f856c8d	2026-09-02	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	376	**2026-09-02 — amended (prose lane, batch P41), no published value changed.** Four corrections, all
-INL-2cc6edf5	2026-08-22	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	395	2026-08-22. The corrections ledger entry is
-INL-250f8ccd	2026-09-02	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	396	[CORRECTIONS.md](CORRECTIONS.md) §"2026-09-02 — PREREGISTRATION_ESCROW.md".
-INL-2cf627e5	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	417	([CORRECTIONS.md](CORRECTIONS.md) CX-279), fixes every parameter the frozen text left open with
-INL-1ab7b1b0	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	464	[CORRECTIONS.md](CORRECTIONS.md) CX-293.
-INL-1ad86c0f	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	474	[CORRECTIONS.md](CORRECTIONS.md) CX-331.
-INL-1ad8f3aa	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	497	[CORRECTIONS.md](CORRECTIONS.md) CX-354.
+INL-7a7c72b	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	334	recorded in CORRECTIONS.md CX-37Q-O.
+INL-280594d8	2026-09-27	C1	withdrawn	inline	documentation/PREREGISTRATION_ESCROW.md	341	and 2026-09-27 with the file unfrozen, and that the file's freeze timing claim is withdrawn. The older
+INL-6fc43a7	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	349	recorded in CORRECTIONS.md CX-37L-P.
+INL-21b95d3d	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	358	CORRECTIONS.md CX-37C-K.
+INL-3b68d51c	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	370	rewritten. Found by Codex (gpt-6-astra), final review, F02-002#2; recorded in CORRECTIONS.md (fast-track batch
+INL-93ce3e3	2026-09-02	C3	superseded	inline	documentation/PREREGISTRATION_ESCROW.md	381	with a superseded-note; its table stands and remains the correct record of the 2026-09-02 → 2026-09-04
+INL-22f07b45	-	C3	erratum	inline	documentation/PREREGISTRATION_ESCROW.md	388	erratum — and both differences are stated in full rather than summarised.
+INL-2f856c8d	2026-09-02	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	393	**2026-09-02 — amended (prose lane, batch P41), no published value changed.** Four corrections, all
+INL-2cc6edf5	2026-08-22	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	412	2026-08-22. The corrections ledger entry is
+INL-250f8ccd	2026-09-02	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	413	[CORRECTIONS.md](CORRECTIONS.md) §"2026-09-02 — PREREGISTRATION_ESCROW.md".
+INL-2cf627e5	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	434	([CORRECTIONS.md](CORRECTIONS.md) CX-279), fixes every parameter the frozen text left open with
+INL-1ab7b1b0	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	481	[CORRECTIONS.md](CORRECTIONS.md) CX-293.
+INL-1ad86c0f	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	491	[CORRECTIONS.md](CORRECTIONS.md) CX-331.
+INL-1ad8f3aa	-	C3	corrections	inline	documentation/PREREGISTRATION_ESCROW.md	514	[CORRECTIONS.md](CORRECTIONS.md) CX-354.
 INL-19312bdf	-	C3	corrections	inline	documentation/PREREG_CLASSA_QUERY_SET.md	15	> reviewer read it while corrections are still possible; a defect found after the stamp would be
 INL-1e03ba0d	-	C3	corrected	inline	documentation/PREREG_CLASSA_QUERY_SET.md	18	> **What that costs, stated rather than hidden.** The git history will show this text being corrected
 INL-29404c08	2026-07-17	C3	rounding	inline	documentation/PREREG_CLASSA_QUERY_SET.md	20	> is about the **question text** being fixed since 2026-07-17, not about the surrounding document
@@ -3846,6 +3848,7 @@ INL-22a7d070	-	C3	consistency	inline	reports/evidence/qoy1_q992/PREREGISTRATION.
 INL-118db16b	-	C3	transcription	inline	reports/evidence/qoy1_q992/PREREGISTRATION.md	397	`key=min` labelling — a transcription check, printed as `QOY1_COSET_STRING_MATCHES_FINDING=YES|NO`).
 INL-223cb7e0	2026-10-09	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	7	§"Addendum (2026-10-09): two pre-registered tests that came back UNINFORMATIVE", and the corrections
 INL-2becb76b	-	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	8	entry is [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) CX-331.
+INL-2e061b0c	2026-11-09	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	62	| [analyze.py](analyze.py) | applies the frozen §5 rules to the files above; its stdout is `TOKENS.txt`. Two checks were added on 2026-11-09, after publication. It refuses to run unless each half carries the seed that §6 registered and the two halves of a pair differ. A nonzero instrument counter (`QOY_W_NOT6_LEAVES`, `QOY_INCONSISTENT_LEAVES`, `QOY_CLAMPED`) now fails the gates and gives `VOID`. [...truncated]
 INL-348e2412	-	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	95	back to a restatement of `verify.py`'s `_cuo` and `_zong` when `solve.py` is imported without `verify.py` beside it, and except that `qoy_c1c4_draw`'s precondition on pair 1 is an explicit `ValueError` where the pinned block has an `assert` (CX-331 item 8) (see the corrections entry). The only behavioural difference is
 INL-1ea5384	-	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	97	corrections entry: both builds print byte-identical `--qoy-verify` output on King Wen plus the 10⁵
 INL-22752989	-	C3	corrections	inline	reports/evidence/qoy1_q992/README.md	146	recorded in [CORRECTIONS.md](../../../documentation/CORRECTIONS.md) (fast-track batch FT2b-4). Both verdicts
@@ -4047,6 +4050,7 @@ INL-1dbfba98	-	C3	corrections	inline	viz/viz_tr5_orbit_collapse.md	88	theory is 
 INL-34469d7c	-	C3	corrections	inline	viz/viz_tr6_parity_alternations.md	76	is claimed novel. Developed with AI assistance (Claude, Anthropic); corrections invited.*
 INL-59b1cb3	-	C3	corrected	inline	viz/viz_tr7_circular_cycle.md	63	picture, and no renderer existed; the documents were corrected to say so. CX-191.
 INL-13a1de3a	-	C3	corrections	inline	viz/viz_tr7_circular_cycle.md	75	Developed with AI assistance (Claude, Anthropic); corrections invited.*
+GIT-18816ca2	2026-12-26	C3	correction	git	91aa187f	-	LOW/NOTE follow-up batch 1: CRITIQUE.md's working-4-subset counts by dataset, the keystone heading, verify.py's 337 GB and closed reader, three test fixes (CX-37Q-E)
 GIT-1b80f320	2026-12-26	C3	corrections	git	5de362af	-	Fable CORRECTIONS.md sweep: the twelve page notes of CX-37Q-C are taken off the pages and recorded in CORRECTIONS.md (CX-37Q-D)
 GIT-38433204	2026-12-26	C1	withdrawn	git	d88f6ab3	-	Fable CORRECTIONS.md sweep, CX-30 to CX-36B-D: twenty-one places that still said what earlier corrections withdrew (CX-37Q-C)
 GIT-33cb8404	2026-12-26	C3	corrections	git	d5a83126	-	Q-1529: README's "Built with" line names OpenAI Codex as a reviewer (CX-37Q-I)

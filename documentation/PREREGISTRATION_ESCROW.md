@@ -146,7 +146,7 @@ freeze-state hash are the same value. For `PREREG_H1_H3_TEST_2026_07_26.md`: The
 
 These freeze-state digests carry **the same caveat as the date column**: they are derived from the
 operator-held private history and are a claim, not a proof. What a reader gains is that a disclosed
-file can now be checked against *either* state, and that the two states are no longer conflated.
+file can now be checked against *either* state, and that the two states are no longer conflated. For `PREREG_REPR_COST_VS_T_2026_08_18.md`: the private file has changed twice since its escrowed state, so a copy disclosed today matches neither digest on this page. Its digest on 2026-12-26 is `d1f772c1fb4145aded440bf134744fbdf0a0471b5cb5cfbb722b4c4a1160f70b`, 11,983 bytes. A 2026-09-04 commit added one dated note (8 lines), which says that the test waits on the ladder's check passing, not on the ladder being built. A 2026-09-19 commit added three dated notes (39 lines), which say that this condition was met on 2026-09-15. No line of the escrowed text was changed or removed, and neither commit adds a result of the registered comparison.
 
 ## Pre-registrations that are NOT escrowed here
 
@@ -290,7 +290,7 @@ third frozen pre-registration outside this table is public in full:
   [`reports/evidence/f11/PREREGISTRATION.md`](../reports/evidence/f11/PREREGISTRATION.md) is headed
   "FROZEN 2026-07-04 by operator approval", is 3,901 bytes, hashes to
   `51b78890e8fe9ef87ee651832470c69d7499118ed2e8752bed2b4cb99a7376c5`, and has no row above. It needs no escrow — it has been public since before this page existed — but it is a direct
-  counterexample to the claim that the pre-registration files are not publicly fetchable.
+  counterexample to the claim that the pre-registration files are not publicly fetchable. This file and `F11_BAYES_PREREGISTRATION_2026_07.md` in §"The six, escrowed 2026-09-04" are the same registration. The public copy differs from the private original (2,635 bytes, `4e2eb0a2d5cfed76ee1e60fae7ae677b584f2e3d18de849b266f015c1869093e`) in four places: the title's "(NOT RUN)" is removed; two dated paragraphs are added under the title, one on status and one on where the bands come from; the label "**Status:**" reads "**Status at freeze time (2026-07-04, preserved verbatim):**"; and a citation link is added at "Rutt's". No model form, prior or band differs. So the public file's sentence "The pre-registration text below is unaltered" holds for the design, not for every byte below it.
 
 **2026-09-29 — three public copies redacted, and how to check the originals (CX-230).** On the
 operator's decision, dollar figures were removed from the current tree; git history is unchanged.
@@ -315,6 +315,23 @@ in redacted form and does not. For the eight, this page is the public, checkable
 it makes checkable is content identity from 2026-08-22 onward, not freeze timing.* ⚠ *(Annotated 2026-12-24: the count is of 2026-09-02. Since 2026-09-04 `PREREG_H1_H3_TEST_2026_07_26.md` is also published, as [`documentation/PREREG_H1_H3_TEST_2026_07_26.md`](PREREG_H1_H3_TEST_2026_07_26.md). So **seven** of the ten are private; two are published and verify against their rows at commit `5ad06afa` (this one and the V-matched gate, as the 2026-09-29 table above shows); one is published in redacted form and does not. The V-matched gate is therefore no longer "the only row of the ten" a reader can check end to end.)*
 
 ## Amendment log
+
+### 2026-12-26 — three disclosures added in place; no published value changed
+
+1. §"The escrowed hash is the file's state on 2026-08-22, not necessarily its state at the freeze": five sentences
+   now follow the paragraph that begins "These freeze-state digests carry". They say that the private
+   `PREREG_REPR_COST_VS_T_2026_08_18.md` has changed twice since its escrowed state, give its digest and size on
+   2026-12-26, and say what the two changes are. Neither change adds a result of the registered comparison.
+2. §"Which of these files are already public": four sentences now follow the item on
+   `reports/evidence/f11/PREREGISTRATION.md`. They say that it is the same registration as
+   `F11_BAYES_PREREGISTRATION_2026_07.md` in §"The six, escrowed 2026-09-04", and list the four places where the
+   public copy differs from the private original. No model form, prior or band differs.
+3. One more criterion that was fixed before its run has **no row on this page**: the three-band criterion of the
+   decoy cardinality tier ([reports/evidence/decoy/README.md](../reports/evidence/decoy/README.md)). It is in the
+   private note `DECOY_CONTROL_SCOPED.md`, first committed 2026-09-04 10:32 UTC. Escrowing it is an operator
+   action and has not been done.
+4. No hash, byte count or date on this page is changed or removed. Backlog Q-1345; found by Claude Fable 5.2;
+   recorded in CORRECTIONS.md CX-37Q-O.
 
 ### 2026-12-24 — two disclosures added in place; no published value changed
 

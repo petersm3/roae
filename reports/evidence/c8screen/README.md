@@ -171,7 +171,7 @@ shipped outputs.
 | `kw.out` | `solve.py --c8-kw`: the 1,349 member values on King Wen, with the instrument pin echoed and the evaluation time |
 | `controls.out` | `solve.py --c8-controls`: the member values on the Jing Fang, Mawangdui and Fu Xi orderings, `NA` per amendment A2 |
 | `members.tsv`, `subgroups.tsv` | `solve --c8-list members` and `--c8-list subgroups`: the member table with declared ranges, and the 651 subgroups in canonical order |
-| `gates.txt` | the pre-run gates (§7.2 as amended): digests verified, defchecks, the two-language gate and its mutant, build, self-test, instrument pin |
+| `gates.txt` | the pre-run gates (§7.2 as amended): digests verified, defchecks, the two-language gate and its mutant, build, self-test, instrument pin. Its `DEFCHECK_FROZEN_PASS_LINES=32` and `DEFCHECK_A1_PASS_LINES=42` are each one more than the registered 31 and 41 PASS lines. `defcheck.out` has 31 lines that start with `PASS` and `defcheck_a1.out` has 41 (`grep -c '^PASS'`); each file also has the line `DEFCHECK=PASS`, so a count of every line that holds `PASS` gives 32 and 42 |
 | [S9_A5_INSTRUMENT_PIN.txt](S9_A5_INSTRUMENT_PIN.txt) | the §9-A5 instrument pin, written before `--c8-kw` ran, kept beside the run so that the locked amendment bytes stay unchanged |
 | `c8_gate_full.out`, `c8_gate_mutant.out` | the two-language gate (`solve.py` against `solve.c`) on 10⁵ gate-seed orderings, and a parity mutant that must fail |
 | `seeds_rederived.out` | the six §6 seeds re-derived from their frozen strings |

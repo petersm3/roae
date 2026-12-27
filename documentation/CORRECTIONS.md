@@ -53298,3 +53298,60 @@ CX-37K-F set stands.
 
 Found by Claude Fable 5.2 (`claude-fable-5-2`) in its reads of earlier changes. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-O — six smaller preregistration disclosures: a registered table that was never made, a private file that changed after escrow, a criterion with no named source, two unexplained counts, checks added to an analyzer after publication, and a public copy not joined to its original
+
+**2026-12-26.** **Source.** Claude Fable 5.2, preregistration audit of 2026-12-22, items P2-1 to P2-6 (backlog Q-1345).
+CX-37L-P recorded the four larger items of that audit. No verdict, count, bar, hash or date changes. No frozen
+registration file is edited. Each change is made inside its line, so no line is added or removed, except the new
+entry in the escrow page's amendment log.
+
+- **Half B extension: the registered 2x2 table (reports/evidence/f11halfb/RESULTS.md line 110).**
+  `PREREGISTRATION_EXTENDED.md` fixes three reports "unconditionally" and adds "Plus the 2x2 confusion structure
+  against Half A." RESULTS.md gives the three reports and no 2x2 table, and said nothing about it. Added after the
+  line that names the run's artifacts: "The registration fixed three reports and one more output, "the 2x2
+  confusion structure against Half A". The three reports are below. The 2x2 structure was not produced and is not
+  in this bundle."
+- **Escrow page: `PREREG_REPR_COST_VS_T_2026_08_18.md` changed after its escrowed state
+  (PREREGISTRATION_ESCROW.md line 149).** The page gave two digests for this private file, and was silent on two
+  later private commits. Added: the file's digest and size on 2026-12-26 (`d1f772c1…f70b`, 11,983 bytes), and what the
+  two commits are: one dated note on 2026-09-04 (8 lines) and three dated notes on 2026-09-19 (39 lines). Both
+  commits only add lines. Neither adds a result of the registered comparison.
+- **Decoy cardinality tier: the criterion (reports/evidence/decoy/README.md line 84).** Was: "The pre-registered
+  criterion (survives below the 1st percentile, fails between the 5th and 95th)". That named no registration and
+  left out the third band. Now: "The criterion has three bands: the framing survives below the 1st percentile,
+  fails between the 5th and 95th, and is indeterminate between the 1st and 5th. It comes from a private scoping
+  note, `DECOY_CONTROL_SCOPED.md`, first committed 2026-09-04 10:32 UTC; the result was committed later that day.
+  The note has no row on the escrow page, so that timing is attested, not checkable. The criterion". King Wen is at
+  the 65th percentile, so the FAIL verdict is as the criterion gives it. The escrow page's amendment log now lists
+  the note as having no row.
+- **C8 screen: 32 and 42 against the registered 31 and 41 (reports/evidence/c8screen/README.md line 174;
+  SHA256SUMS).** The registration and its amendment fix "31 PASS lines" and "41 PASS lines". `gates.txt` records
+  `DEFCHECK_FROZEN_PASS_LINES=32` and `DEFCHECK_A1_PASS_LINES=42`, and the bundle did not explain the difference.
+  Added to the `gates.txt` row: the two output files have 31 and 41 lines that start with `PASS`, and each also
+  has the line `DEFCHECK=PASS`, so a count of every line that holds `PASS` gives 32 and 42. `gates.txt` is not
+  changed. The README's line in SHA256SUMS is updated.
+- **Q-OY1 / Q-992: checks added to `analyze.py` after publication (reports/evidence/qoy1_q992/README.md line
+  62).** The README noted the `math.fsum` change only. The script also gained two checks on 2026-11-09 (CX-36R-B):
+  it refuses to run unless each half carries its registered seed and the two halves differ, and a nonzero
+  instrument counter now gives `VOID`. The registration's `VOID` row does not list those counters. Added to the
+  `analyze.py` row. All three counters are 0 in the recorded runs and `TOKENS.txt` is unchanged.
+- **F11: the public copy and its escrowed original (PREREGISTRATION_ESCROW.md line 293).** The page listed
+  `F11_BAYES_PREREGISTRATION_2026_07.md` among the six escrowed files and, separately, said the public
+  `reports/evidence/f11/PREREGISTRATION.md` has no row. It never said they are the same registration. The public
+  file says "The pre-registration text below is unaltered"; it differs from the private original in four places
+  (the title's "(NOT RUN)" removed, two dated paragraphs added under the title, one label reworded, one citation
+  link added). Added after the item on the public file. No model form, prior or band differs. The public file is
+  digest-pinned on the escrow page and is not edited.
+- **The escrow page's amendment log (a new entry directly under "## Amendment log", line 317).** The page's rule
+  says every change to it is dated and itemized at its foot. The entry "2026-12-26 — three disclosures added in place;
+  no published value changed" itemizes the two additions above and the decoy note. It moves the lines below it down
+  by 17: the lines that older entries of this ledger cite as PREREGISTRATION_ESCROW.md:403 and :406, which CX-37L-P
+  gave as lines 418 and 421, are now lines 435 and 438.
+
+**Seen and not changed.** The frozen registration files (`f11/PREREGISTRATION.md`,
+`f11halfb/PREREGISTRATION_EXTENDED.md`, `c8screen/PREREGISTRATION.md` and its amendment,
+`qoy1_q992/PREREGISTRATION.md`) and `c8screen/gates.txt` are byte-identical to their parents. TR-2's revision row
+v1.25 is backlog Q-1383.
+
+**Test.** `TestQ1345P2Disclosures`. It fails on the parent tree.

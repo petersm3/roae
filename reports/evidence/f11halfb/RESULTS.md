@@ -107,7 +107,7 @@ withdrawal of the BF and posterior as claimed results on 2026-08-07, operator-au
 # EXTENSION RESULT — n=1000 estimation (pre-registered 2026-08-03, no bar)
 
 Run per `PREREG_HALFB_EXTENDED_2026_08_03.md`: same master seed **20260802**, `--n 1000 --procs 14`,
-wall 1651.9 s. Artifacts: `scratchpad/HALFB_N1000_20260803.{json,log}`.
+wall 1651.9 s. Artifacts: `scratchpad/HALFB_N1000_20260803.{json,log}`. The registration fixed three reports and one more output, "the 2x2 confusion structure against Half A". The three reports are below. The 2x2 structure was not produced and is not in this bundle.
 
 ## The gate verdict is UNCHANGED
 

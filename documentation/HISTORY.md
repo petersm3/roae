@@ -15981,3 +15981,17 @@ with the project's private records and is not in this repository. Backlog row Q-
   (31 mutants). `TestFactsQ1259Q1334Q1335` retakes its two pins on CRITIQUE.md line 250.
 - No figure, count, canonical sha, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`);
   built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-26 — six smaller preregistration disclosures (the rest of the 2026-12-22 audit)
+
+- The preregistration audit of 2026-12-22 (Claude Fable 5.2) had four larger findings, recorded on 2026-12-24, and
+  six smaller ones. This entry records the six. No verdict, count, bar, hash or date changes, and no frozen
+  registration file is edited.
+- Half B's results now say that the registered 2x2 table against Half A was not produced. The decoy README now
+  gives all three bands of its criterion and says where the criterion comes from. The C8 screen README explains
+  why `gates.txt` records 32 and 42 where the registration says 31 and 41. The Q-OY1 / Q-992 README names two
+  checks added to `analyze.py` after publication.
+- The escrow page now says that one private registration changed twice after its escrowed state, joins the public
+  F11 registration to its escrowed original, and lists the decoy note as having no row. Its amendment log has an
+  entry for these.
+- [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-O. Backlog Q-1345.
