@@ -16103,3 +16103,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   checks three neighbour mutants. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Found and ruled by Claude Fable 5.2; built in an
   Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — the compile gate's warning table is chosen by gcc version
+
+- **gcc 15 (Q-1542 item 2, CX-37Q-R).** The compile gate held `solve.c`'s warnings to one table measured with
+  gcc 13. gcc 15 adds one `-Wnonnull` warning at a guarded `memcpy` in `h2_ball_enum` that no caller can reach with a
+  NULL source, so it is not a bug. The table is now chosen by gcc's major version. gcc 15's table allows that
+  `-Wnonnull` warning only at that site. Any other major version fails the gate until a table is measured for it.
+  `solve.c` is not changed.
+- **Tests.** `TestQ1542CompileGateGccMajor` is new: it runs the gate's warning check on recorded gcc 13.3.0 and
+  gcc 15.2.0 output and checks five neighbour mutants. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this section.

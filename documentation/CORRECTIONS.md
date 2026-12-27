@@ -53725,3 +53725,45 @@ VACUOUS.
 
 Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`).
 OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-R — the compile gate's warning baseline is chosen by gcc's major version, with a gcc 15 table (scripts/pre_push_compile_gate.sh; scripts/atlas_path_portability_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1542 item 2, filed 2026-12-26 after the gates were run with gcc 15.2 on
+Ubuntu 26.04; ruled by Claude Fable 5.2 the same day.
+
+**What was wrong.**
+- `scripts/pre_push_compile_gate.sh` holds `solve.c`'s compiler warnings to one table, measured with gcc 13. The
+  table is right for gcc 13, but the gate used it for any gcc.
+- gcc 15 prints the same seven warnings as gcc 13 plus `-Wnonnull` at one line of `h2_ball_enum`:
+  `if (nreq) memcpy(ts, req, (size_t)n * sizeof(int))`. The gate failed on that one class. The backlog row had read
+  all 8 warnings as outside the table; 7 of them are inside it.
+- The `-Wnonnull` warning is not a real bug. Of the five callers of `h2_ball_enum`, four pass `req = NULL` with
+  `nreq = 0`, and one passes a stack array with `nreq` at most 3. So `req` is NULL only when `nreq` is 0, and the call
+  is under `if (nreq)`. gcc 15 warns about a path in its own specialised copy of the function that no caller takes.
+
+**What changed.**
+- The gate reads gcc's major version (`gcc -dumpversion`, cut at the first dot). For gcc 13 the table is the same as
+  before. For gcc 15 the table adds `-Wnonnull` with a limit of 4, because its count moves with the gcc build and the
+  flags (0 to 4 measured; the Ubuntu 26.04 build printed 1, the upstream build 2). The `-Wnonnull` warning is allowed
+  only at the site above: each `-Wnonnull` warning must be followed by gcc's echo of that source line, matched by
+  text and not by line number. A `-Wnonnull` warning anywhere else fails the gate with any gcc.
+- For any other major version the gate fails and asks for a re-measured table. It does not fall back to the gcc 13
+  table.
+- One comment in `scripts/atlas_path_portability_gate.sh` names a line of the compile gate by number. That line
+  moved, and the comment now gives its new number.
+- `solve.c` is not changed. The guard `if (nreq && req)` removes the warning under gcc 15.2.0; it is kept for the next
+  change that moves `solve.c`'s sha anyway.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1542CompileGateGccMajor` cuts the warning check out of the gate and runs it on recorded compiler
+output: `solve.c` compiled with the gate's own command line by gcc 13.3.0 and by an upstream gcc 15.2.0 build. With
+gcc 15 the gcc 15 output passes, both as an upstream version string (`15.2.0`) and as Ubuntu's (`15`); so does an
+8-warning input cut from the upstream output to the class counts reported from the Ubuntu 26.04 build (that build's
+own output text was not recorded). A second `-Wnonnull` at another site fails, a `-Wnonnull` with no source echo
+fails, and six at the site fail. The gcc 15 output fails with gcc 13. An unknown major and an empty version fail.
+Five neighbour mutants must each be reported. It fails on the parent tree. The whole gate, run with real compilers,
+passed with gcc 13.3.0 and with the upstream gcc 15.2.0 build.
+
+Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
+not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

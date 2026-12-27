@@ -86,6 +86,29 @@ WARN_BASELINE='3 [-Wmisleading-indentation]
 # `snprintf(best_dev, sizeof(best_dev), "%s", dev)`, which gcc can see is safe. Removed rather than
 # left at 1 because this gate's own guidance is that a stale baseline entry keeps a slot open for a
 # FUTURE warning of that class to land unnoticed -- the baseline is a census of what IS, not a budget.
+# ---- PER-COMPILER TABLE (Q-1542 item 2, CX-37Q-R; ruled by Claude Fable 5.2, FQ1542) ----------------
+# The table above is gcc 13's. The warning set is toolchain-relative, so the table is chosen by gcc's MAJOR
+# version (`gcc -dumpversion`: "13" on Ubuntu, "15.2.0" on an upstream build), and a major with no table FAILS
+# CLOSED: re-measure solve.c's warnings and add a table, never run the gate against another compiler's table.
+#   gcc 13 (measured 2026-12-26 on gcc 13.3.0 with this compile line: 7 warnings, the table's sites).
+#   gcc 15 (measured 2026-12-26 on an upstream gcc 15.2.0 build): the same 7 sites, -Wformat-truncation= once,
+#     and -Wnonnull at h2_ball_enum's guarded `if (nreq) memcpy(ts, req, ...)`. That -Wnonnull is NOT a bug:
+#     every caller that passes req = NULL passes nreq = 0, and the call is under `if (nreq)`; gcc 15 warns
+#     about a path in its own specialised copy that no caller takes. Its count moves with the build and the
+#     flags (measured 0 to 4; the Ubuntu 26.04 build printed 1, the upstream build 2), so the row allows up
+#     to 4, and ONLY at that site: every -Wnonnull diagnostic must be followed by gcc's echo of that source
+#     line (matched by text, not line number). A -Wnonnull anywhere else fails on any compiler.
+GCC_MAJOR=$(gcc -dumpversion 2>/dev/null) || GCC_MAJOR=""
+GCC_MAJOR=${GCC_MAJOR%%.*}
+NONNULL_SITE='if (nreq) memcpy(ts, req, (size_t)n * sizeof(int))'
+case "$GCC_MAJOR" in
+    13) ;;
+    15) WARN_BASELINE="$WARN_BASELINE
+4 [-Wnonnull]" ;;
+    *)  [ -n "$GCC_MAJOR" ] || GCC_MAJOR=unknown; echo "FAIL: no solve.c warning baseline for gcc major '$GCC_MAJOR' (tables: 13, 15)."
+        echo "      The baseline is toolchain-relative: re-measure and add a table for gcc $GCC_MAJOR."
+        exit 1 ;;
+esac
 
 # Census: one "count class" line per class seen. awk ERE has no bounded
 # repetition ('+' only). Lines matching ' warning:' but carrying no tag are
@@ -115,12 +138,22 @@ while read -r n cls; do
     elif [ "$n" -gt "$base" ]; then
         echo "FAIL: solve.c warning class $cls grew: $n emitted, baseline $base"
         WARN_BAD=1
-    elif [ "$n" -lt "$base" ]; then
+    elif [ "$n" -lt "$base" ] && [ "$cls" != "[-Wnonnull]" ]; then
         echo "note: solve.c warning class $cls shrank ($n < baseline $base) — ratchet the baseline down"
     fi
 done <<EOF
 $WARN_SEEN
 EOF
+# -Wnonnull is allowed ONLY at h2_ball_enum's guarded memcpy (gcc 15 table): count the -Wnonnull diagnostics
+# whose next line is not gcc's echo of that source line.
+NONNULL_OFF=$(awk -v site="$NONNULL_SITE" '
+    pend { if (!($0 ~ /^ *[0-9]+ \| / && index($0, site))) off++; pend = 0 }
+    /^[^ \t].*warning:/ { s = $0; sub(/[ \t\r]+$/, "", s); if (s ~ /\[-Wnonnull\]$/) pend = 1 }
+    END { if (pend) off++; print off + 0 }' "$WARN_LOG") || { echo "FAIL: could not read the warning log $WARN_LOG"; exit 1; }
+if [ "$NONNULL_OFF" != 0 ]; then
+    echo "FAIL: $NONNULL_OFF -Wnonnull diagnostic(s) not at h2_ball_enum's guarded memcpy, the only site any table allows"
+    WARN_BAD=1
+fi
 # ---- ELIMINATED-CLASS SWEEP -------------------------------------------------
 # 🔴 The census loop above iterates over classes that were EMITTED, so it can only
 # report a class that SHRANK, never one that reached ZERO — the best outcome is the
@@ -133,6 +166,10 @@ EOF
 while read -r base cls; do
     [ -n "$cls" ] || continue
     seen=$(printf '%s\n' "$WARN_SEEN" | grep -F -- " $cls" | awk '{print $1}')
+    if [ -z "$seen" ] && [ "$cls" = "[-Wnonnull]" ]; then
+        echo "note: the gcc 15 row [-Wnonnull] is not emitted by this build (its count depends on the build and flags)"
+        continue
+    fi
     if [ -z "$seen" ]; then
         echo "note: solve.c warning class $cls is now ELIMINATED (baseline $base, 0 emitted)"
         echo "      — remove it from WARN_BASELINE in this same commit. Leaving it keeps the"
@@ -231,7 +268,8 @@ if ! SOLVE="$TMP_BIN" bash "$REPO_ROOT/scripts/atlas_path_portability_gate.sh"; 
 fi
 
 echo "PASS: solve.c compiles under -Wall -Wextra with $WARN_TOTAL warning(s), all inside"
-echo "      the inventoried baseline (8 across 5 classes since 2026-09-27 — no new warnings);"
+echo "      the inventoried baseline for gcc $GCC_MAJOR (gcc 13: 8 across 5 classes since 2026-09-27; gcc 15: the"
+echo "      same plus -Wnonnull at h2_ball_enum's guarded memcpy only — no new warnings);"
 echo "      verify.c compiles warning-free; selftest produces (binary-internal) canonical sha $ACTUAL;"
 echo "      the --kc-scan atlas is byte-identical across directories (path-portable)"
 exit 0

@@ -116402,6 +116402,245 @@ exec "$Q1545_REAL_COMM" "$@"
         self.assertEqual(got, {1: [1], 2: [2], 3: [3]}, "check i removed must miss exactly call i")
 
 
+class TestQ1542CompileGateGccMajor(unittest.TestCase):
+    """Q-1542 item 2 (CX-37Q-R), ruled by Claude Fable 5.2 (FQ1542). scripts/pre_push_compile_gate.sh held solve.c's
+    warnings to one table measured on gcc 13. gcc 15 prints the same seven warnings plus -Wnonnull at h2_ball_enum's
+    guarded memcpy, a path no caller takes, so the gate failed on gcc 15 for a warning that is not a bug. The table is
+    now chosen by gcc's major version: 13 is the table as it was; 15 adds `4 [-Wnonnull]`, allowed only when every
+    -Wnonnull diagnostic is followed by gcc's echo of that source line; any other major fails closed.
+
+    The fixtures are RECORDED compiler output, not invented: solve.c of public main 8974966a compiled with the gate's
+    own line (`-O3 -Wall -Wextra -pthread -fopenmp -march=native`, LC_ALL=C) by gcc 13.3.0 (Ubuntu 24.04) and by the
+    upstream gcc 15.2.0 build xpack-gcc-15.2.0-1 on 2026-12-26; the build folder was cut from the paths, and the
+    source path is spelled @SOLVE_C@ in the literals (restored on load) so the citation gate does not read them as citations. The
+    census block (WARN_BASELINE through the WARN_BAD exit) is cut from the gate and run with a `gcc` shim that
+    answers -dumpversion. Five neighbour mutants must each be reported. Developed with AI assistance (Claude,
+    Anthropic)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SRC = "solve.c"   # the fixtures spell it @SOLVE_C@ so that no line of this file reads as a solve.c:N citation
+    G13 = (
+        "@SOLVE_C@: In function 'estimate_tree_knuth':\n"
+        "@SOLVE_C@:8676:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]\n"
+        ' 8676 |     if (nthreads<1) nthreads=1; if (nthreads>256) nthreads=256;\n'
+        '      |     ^~\n'
+        "@SOLVE_C@:8676:33: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n"
+        ' 8676 |     if (nthreads<1) nthreads=1; if (nthreads>256) nthreads=256;\n'
+        '      |                                 ^~\n'
+        "@SOLVE_C@: In function 'external_merge_sort':\n"
+        "@SOLVE_C@:11743:17: warning: this 'for' clause does not guard... [-Wmisleading-indentation]\n"
+        '11743 |                 for (int j = 0; j < w; j++) free(bufs[j]); free(bufs); free(counts); return 1; }\n'
+        '      |                 ^~~\n'
+        "@SOLVE_C@:11743:60: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'for'\n"
+        '11743 |                 for (int j = 0; j < w; j++) free(bufs[j]); free(bufs); free(counts); return 1; }\n'
+        '      |                                                            ^~~~\n'
+        '@SOLVE_C@: At top level:\n'
+        '@SOLVE_C@:17822:35: warning: "/*" within comment [-Wcomment]\n'
+        '17822 |  * kidx/vidx arrays into *out_kidx/*out_vidx (caller frees).\n'
+        '      |                                    \n'
+        "@SOLVE_C@: In function 'main':\n"
+        "@SOLVE_C@:42315:13: warning: this 'if' clause does not guard... [-Wmisleading-indentation]\n"
+        '42315 |             if (Mroots < 1) Mroots = 1; if (Kprobes < 1) Kprobes = 1;\n'
+        '      |             ^~\n'
+        "@SOLVE_C@:42315:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n"
+        '42315 |             if (Mroots < 1) Mroots = 1; if (Kprobes < 1) Kprobes = 1;\n'
+        '      |                                         ^~\n'
+        '@SOLVE_C@: At top level:\n'
+        "@SOLVE_C@:6797:20: warning: 'db1_group_names' defined but not used [-Wunused-variable]\n"
+        ' 6797 | static const char *db1_group_names[7] = { "A", "B", "C", "D", "E", "F", "G" };\n'
+        '      |                    ^~~~~~~~~~~~~~~\n'
+        "@SOLVE_C@:834:12: warning: 'sol_read_header' defined but not used [-Wunused-function]\n"
+        '  834 | static int sol_read_header(FILE *f, uint64_t *out_records) {\n'
+        '      |            ^~~~~~~~~~~~~~~\n'
+        "@SOLVE_C@:785:12: warning: 'sol_write_header' defined but not used [-Wunused-function]\n"
+        '  785 | static int sol_write_header(FILE *f, uint64_t n_records) {\n'
+        '      |            ^~~~~~~~~~~~~~~~\n'
+    ).replace("@SOLVE_C@", "solve.c")
+    G15 = (
+        "@SOLVE_C@: In function 'estimate_tree_knuth':\n"
+        "@SOLVE_C@:8676:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]\n"
+        ' 8676 |     if (nthreads<1) nthreads=1; if (nthreads>256) nthreads=256;\n'
+        '      |     ^~\n'
+        "@SOLVE_C@:8676:33: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n"
+        ' 8676 |     if (nthreads<1) nthreads=1; if (nthreads>256) nthreads=256;\n'
+        '      |                                 ^~\n'
+        "@SOLVE_C@: In function 'external_merge_sort':\n"
+        "@SOLVE_C@:11743:17: warning: this 'for' clause does not guard... [-Wmisleading-indentation]\n"
+        '11743 |                 for (int j = 0; j < w; j++) free(bufs[j]); free(bufs); free(counts); return 1; }\n'
+        '      |                 ^~~\n'
+        "@SOLVE_C@:11743:60: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'for'\n"
+        '11743 |                 for (int j = 0; j < w; j++) free(bufs[j]); free(bufs); free(counts); return 1; }\n'
+        '      |                                                            ^~~~\n'
+        '@SOLVE_C@: At top level:\n'
+        "@SOLVE_C@:17822:35: warning: '/*' within comment [-Wcomment]\n"
+        '17822 |  * kidx/vidx arrays into *out_kidx/*out_vidx (caller frees).\n'
+        "@SOLVE_C@: In function 'main':\n"
+        "@SOLVE_C@:42315:13: warning: this 'if' clause does not guard... [-Wmisleading-indentation]\n"
+        '42315 |             if (Mroots < 1) Mroots = 1; if (Kprobes < 1) Kprobes = 1;\n'
+        '      |             ^~\n'
+        "@SOLVE_C@:42315:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'\n"
+        '42315 |             if (Mroots < 1) Mroots = 1; if (Kprobes < 1) Kprobes = 1;\n'
+        '      |                                         ^~\n'
+        '@SOLVE_C@: At top level:\n'
+        "@SOLVE_C@:6797:20: warning: 'db1_group_names' defined but not used [-Wunused-variable]\n"
+        ' 6797 | static const char *db1_group_names[7] = { "A", "B", "C", "D", "E", "F", "G" };\n'
+        '      |                    ^~~~~~~~~~~~~~~\n'
+        "@SOLVE_C@:834:12: warning: 'sol_read_header' defined but not used [-Wunused-function]\n"
+        '  834 | static int sol_read_header(FILE *f, uint64_t *out_records) {\n'
+        '      |            ^~~~~~~~~~~~~~~\n'
+        "@SOLVE_C@:785:12: warning: 'sol_write_header' defined but not used [-Wunused-function]\n"
+        '  785 | static int sol_write_header(FILE *f, uint64_t n_records) {\n'
+        '      |            ^~~~~~~~~~~~~~~~\n'
+        "@SOLVE_C@: In function 'h2_ball_enum.constprop':\n"
+        '@SOLVE_C@:7748:23: warning: argument 2 null where non-null expected [-Wnonnull]\n'
+        ' 7748 |             if (nreq) memcpy(ts, req, (size_t)n * sizeof(int));   /* req may be NULL when nreq==0; memcpy(_,NULL,0) is UB */\n'
+        '      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n'
+        'In file included from @SOLVE_C@:319:\n'
+        "/usr/include/string.h:43:14: note: in a call to function 'memcpy' declared 'nonnull'\n"
+        '   43 | extern void *memcpy (void *__restrict __dest, const void *__restrict __src,\n'
+        '      |              ^~~~~~\n'
+        '@SOLVE_C@:7748:23: warning: argument 2 null where non-null expected because argument 3 is nonzero [-Wnonnull]\n'
+        ' 7748 |             if (nreq) memcpy(ts, req, (size_t)n * sizeof(int));   /* req may be NULL when nreq==0; memcpy(_,NULL,0) is UB */\n'
+        '      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n'
+        "/usr/include/string.h:43:14: note: in a call to function 'memcpy' declared 'nonnull_if_nonzero'\n"
+        '   43 | extern void *memcpy (void *__restrict __dest, const void *__restrict __src,\n'
+        '      |              ^~~~~~\n'
+        "@SOLVE_C@: In function 'main':\n"
+        "@SOLVE_C@:40597:41: warning: '%s' directive output may be truncated writing up to 65535 bytes into a region of size 256 [-Wformat-truncation=]\n"
+        '40597 |                     snprintf(tmp, 256, "%s", layer_names[a]);\n'
+        '      |                                         ^~\n'
+        "@SOLVE_C@:40597:21: note: 'snprintf' output between 1 and 65536 bytes into a destination of size 256\n"
+        '40597 |                     snprintf(tmp, 256, "%s", layer_names[a]);\n'
+        '      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n'
+    ).replace("@SOLVE_C@", "solve.c")
+    OTHER_NONNULL = ("@SOLVE_C@: In function 'other_fn':\n"
+                     "@SOLVE_C@:900:9: warning: argument 1 null where non-null expected [-Wnonnull]\n"
+                     "  900 |         memcpy(dst, src, len);\n"
+                     "      |         ^~~~~~~~~~~~~~~~~~~~~\n").replace("@SOLVE_C@", "solve.c")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1542g_")
+        cls.bin = os.path.join(cls.tmp, "bin")
+        os.makedirs(cls.bin)
+        with open(os.path.join(cls.bin, "gcc"), "w") as fh:
+            fh.write('#!/bin/bash\n[ "$1" = -dumpversion ] && { printf "%s\\n" "$Q1542_GCC_VERSION"; exit 0; }\nexit 99\n')
+        os.chmod(os.path.join(cls.bin, "gcc"), 0o755)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(getattr(cls, "tmp", ""), ignore_errors=True)
+
+    def _gate(self):
+        with open(os.path.join(self.ROOT, "scripts", "pre_push_compile_gate.sh"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _block(self, s):
+        i = s.index("WARN_BASELINE='")
+        j = s.index("# ---- verify.c: compile + hold at ZERO warnings", i)
+        return s[i:j]
+
+    def _p3(self):
+        """An 8-warning input cut from the upstream gcc 15.2.0 output to the class counts reported from the
+        Ubuntu 26.04 build (one -Wnonnull, no -Wformat-truncation=); that build's own output text was not
+        recorded."""
+        t = self.G15
+        k = t.index(self.SRC + ":7748:23: warning: argument 2 null where non-null expected because")
+        e = t.index(self.SRC + ": In function 'main':\n" + self.SRC + ":40597", k)
+        t = t[:k] + t[e:]
+        return t[:t.index(self.SRC + ": In function 'main':\n" + self.SRC + ":40597")]
+
+    def _run(self, warn, version, block=None):
+        log = os.path.join(tempfile.mkdtemp(dir=self.tmp), "warn.log")
+        with open(log, "w") as fh:
+            fh.write(warn)
+        sc = "set -e; export LC_ALL=C\nWARN_LOG=%s\n%s\necho CENSUS_PASS\n" % (shlex.quote(log), block or self._block(self._gate()))
+        r = subprocess.run(["bash", "-c", sc], capture_output=True, text=True, timeout=120,
+                           env=dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], Q1542_GCC_VERSION=version))
+        return r.returncode, r.stdout + r.stderr
+
+    def _ok(self, warn, version, block=None):
+        rc, out = self._run(warn, version, block)
+        return rc == 0 and "CENSUS_PASS" in out.splitlines() and "FAIL:" not in out
+
+    def test_fixtures_are_the_recorded_shapes(self):
+        cls13 = sorted(re.findall(r"\[-W[a-zA-Z0-9=-]+\]$", self.G13, re.M))
+        cls15 = sorted(re.findall(r"\[-W[a-zA-Z0-9=-]+\]$", self.G15, re.M))
+        self.assertEqual(len(cls13), 7)
+        self.assertEqual(len(cls15), 10)
+        self.assertEqual(cls15.count("[-Wnonnull]"), 2)
+        self.assertEqual(self._p3().count("[-Wnonnull]"), 1)
+        self.assertNotIn("[-Wformat-truncation=]", self._p3())
+        self.assertEqual(len(re.findall(r"warning:", self._p3())), 8, "the P3 reported 8 warnings")
+
+    def test_census_by_gcc_major(self):
+        cases = {
+            "gcc 13 output, major 13": (self.G13, "13", True),
+            "gcc 13 output, major 15 (row not emitted: a note)": (self.G13, "15", True),
+            "gcc 15 output, upstream version string 15.2.0": (self.G15, "15.2.0", True),
+            "gcc 15 output, Ubuntu version string 15": (self.G15, "15", True),
+            "an input cut to the P3's class counts, major 15": (self._p3(), "15", True),
+            "gcc 15 output under major 13": (self.G15, "13", False),
+            "an input cut to the P3's class counts, under major 13": (self._p3(), "13", False),
+            "a second -Wnonnull at another site, major 15": (self.G15 + self.OTHER_NONNULL, "15", False),
+            "a -Wnonnull with no source echo after it, major 15": (self.G15 + self.SRC + ":1:1: warning: x [-Wnonnull]\n", "15", False),
+            "six -Wnonnull at the site, major 15": (self.G15 + self.G15[self.G15.index(self.SRC + ": In function 'h2_ball_enum"):self.G15.index(self.SRC + ": In function 'main':\n" + self.SRC + ":40597")] * 2, "15", False),
+            "unknown major 14": (self.G15, "14", False),
+            "no version": (self.G13, "", False),
+        }
+        got = {k: self._ok(w, v) for k, (w, v, _) in cases.items()}
+        self.assertEqual(got, {k: e for k, (_, _, e) in cases.items()})
+        rc, out = self._run(self.G15, "14")
+        self.assertEqual(rc, 1)
+        self.assertIn("no solve.c warning baseline for gcc major '14'", out)
+        rc, out = self._run(self.G15 + self.OTHER_NONNULL, "15")
+        self.assertIn("FAIL: 1 -Wnonnull diagnostic(s) not at h2_ball_enum's guarded memcpy", out)
+        rc, out = self._run(self.G15, "13")
+        self.assertIn("FAIL: solve.c emits a warning class OUTSIDE the baseline: 2 x [-Wnonnull]", out)
+        rc, out = self._run(self.G13, "15")
+        self.assertIn("note: the gcc 15 row [-Wnonnull] is not emitted by this build", out)
+        self.assertNotIn("[-Wnonnull] is now ELIMINATED", out)
+        rc, out = self._run(self.G15, "15")   # FABLE_P3P_READ C2: 4 is a cap; no "ratchet down" note for it
+        self.assertNotIn("[-Wnonnull] shrank", out)
+
+    def test_table_text_pinned(self):
+        s = self._gate()
+        rows = re.search(r"(?ms)^WARN_BASELINE='(.*?)'", s).group(1).split("\n")
+        self.assertEqual(sum(int(r.split()[0]) for r in rows), 8, "the gcc 13 table is unchanged")
+        self.assertNotIn("[-Wnonnull]", "\n".join(rows))
+        self.assertEqual(s.count("NONNULL_SITE='if (nreq) memcpy(ts, req, (size_t)n * sizeof(int))'"), 1)
+        self.assertEqual(s.count('    15) WARN_BASELINE="$WARN_BASELINE\n4 [-Wnonnull]" ;;\n'), 1)
+        self.assertLess(s.index("set -e; export LC_ALL=C"), s.index("GCC_MAJOR="))
+        self.assertEqual(s.split("\n").index("set -e; export LC_ALL=C  # V3A-123#1: the census greps gcc's C-locale 'warning:'; a translated catalog would hide every warning"), 53,
+                         "line 54 is still `set -e` (the verify.c note cites it)")
+
+    def test_neighbour_mutants_are_reported(self):
+        s = self._gate()
+        b = self._block(s)
+        off_a = b.index("NONNULL_OFF=$(awk")
+        off_b = b.index("# ---- ELIMINATED-CLASS SWEEP")
+        anchors = ('    13) ;;\n    15) WARN_BASELINE="$WARN_BASELINE\n4 [-Wnonnull]" ;;\n',
+                   "    *)  [ -n \"$GCC_MAJOR\" ] || GCC_MAJOR=unknown; echo \"FAIL: no solve.c warning baseline",
+                   "index($0, site)", "GCC_MAJOR=${GCC_MAJOR%%.*}\n")
+        for a in anchors:
+            self.assertEqual(b.count(a), 1, "precondition: mutant anchor " + a)
+        star = b.index(anchors[1])
+        star_end = b.index("exit 1 ;;\n", star) + len("exit 1 ;;\n")
+        mutants = {
+            "site check removed": (b[:off_a] + b[off_b:], self.G15 + self.OTHER_NONNULL, "15"),
+            "-Wnonnull row on the gcc 13 table too": (b.replace(anchors[0], '    13|15) WARN_BASELINE="$WARN_BASELINE\n4 [-Wnonnull]" ;;\n'), self.G15, "13"),
+            "unknown major falls back to the gcc 13 table": (b[:star] + "    *) ;;\n" + b[star_end:], self.G13, "14"),
+            "any source echo accepted (site text not matched)": (b.replace("index($0, site)", "1"), self.G15 + self.OTHER_NONNULL, "15"),
+            "full version string not cut to the major": (b.replace(anchors[3], ""), self.G15, "15.2.0"),
+        }
+        got = {}
+        for name, (mb, warn, ver) in mutants.items():
+            expect_ok = name.startswith("full version")
+            got[name] = self._ok(warn, ver, mb) != expect_ok
+        self.assertEqual([k for k, v in got.items() if not v], [], "mutants not reported: True = reported")
+        self.assertTrue(self._ok(self.G15, "15.2.0", b), "control: the unmutated block passes the gcc 15 fixture")
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
