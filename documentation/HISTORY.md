@@ -16115,3 +16115,14 @@ with the project's private records and is not in this repository. Backlog row Q-
   gcc 15.2.0 output and checks five neighbour mutants. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — two tests no longer depend on strace's format or on coreutils `sync`
+
+- **strace and fsync (Q-1542 items 6 and 7, CX-37Q-S).** A test required a comma that strace 6.19 no longer prints
+  before `<unfinished ...>`; it now accepts both forms. The fsync fault-injection test checked the injection with
+  `sync FILE`, which the uutils `sync` runs without calling `fsync`; it now uses Python's `os.fsync`. Only `tests.py`
+  changed.
+- **Tests.** `TestQ1542StraceShapeAndFsyncControl` is new: fixed samples of both strace forms, and the fsync check run
+  with a `sync` that never calls `fsync`. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this section.

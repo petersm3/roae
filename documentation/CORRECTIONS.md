@@ -53767,3 +53767,36 @@ passed with gcc 13.3.0 and with the upstream gcc 15.2.0 build.
 
 Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
 not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-S — two tests no longer depend on strace's output format or on coreutils `sync` (tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1542 items 6 and 7, filed 2026-12-26 after the test suite was run on Ubuntu
+26.04; ruled by Claude Fable 5.2 the same day.
+
+**What was wrong.**
+- A test of the strace rejoining helper checked that a real trace holds a line of the form
+  `read(N<pipe:[N]>,  <unfinished ...>`. strace 6.19 prints no comma before `<unfinished ...>`, so the test failed
+  there, although the helper it tests handles both forms.
+- The fsync fault-injection test first checks that the injection works on the host, by running `sync FILE` under
+  `strace -e inject=fsync:error=EIO`. GNU `sync FILE` calls `fsync`. The uutils `sync` (Ubuntu 26.04's default) calls
+  `sync` instead, so nothing was injected, the check passed nothing to fail, and the test stopped with "fault
+  injection had no effect". Only this check was affected: the program under test was not shown to be at fault.
+
+**What changed.**
+- The strace check accepts both forms: `>,?\s+<unfinished \.\.\.>$`.
+- The fault-injection check now calls Python's `os.fsync` on the file, which uses `fsync` on every system.
+- No gate script uses `sync FILE` as such a check. The bare `sync` calls in `scripts/perf_bench.sh` and in three
+  evidence scripts flush the disk and check nothing.
+
+No figure, digest, canonical sha, count, verdict or theorem changed. Only `tests.py` changed.
+
+**Tests.** `TestQ1542StraceShapeAndFsyncControl` checks the strace regex against fixed samples of both forms and
+checks that the helper joins both. It checks that the fault-injection test uses the `os.fsync` call. It runs that call
+with and without the injection. It also runs it with a `sync` first on PATH that never calls `fsync`: there the old
+check passes nothing to fail, and the new one still fails under the injection. It fails on the parent tree. With the
+upstream uutils 0.10.0 `sync` first on PATH, the fault-injection test failed on the parent tree and passes on this one.
+The 6.19 form of the first line is the one reported from Ubuntu 26.04; the matching second line in the samples is not
+recorded output, and the join check does not depend on it.
+
+Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
+not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

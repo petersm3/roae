@@ -9496,10 +9496,10 @@ class TestQ553Q563KcArtifactDurabilityAndThreadGrant(unittest.TestCase):
         self._need_strace()
         inj = ["strace", "-f", "-qq", "-o", os.devnull, "-e", "trace=fsync",
                "-e", "inject=fsync:error=EIO"]
-        # POSITIVE CONTROL: the injection really makes fsync fail on this host
+        # POSITIVE CONTROL: the injection really makes fsync fail on this host (Q-1542 item 7: python's os.fsync, not `sync FILE`, which uutils runs as sync(2))
         probe = os.path.join(self.tmp, "probe")
         open(probe, "w").close()
-        r = subprocess.run(inj + ["sync", probe], capture_output=True, text=True)
+        r = subprocess.run(inj + [sys.executable, "-c", "import os, sys; os.fsync(os.open(sys.argv[1], os.O_RDONLY))", probe], capture_output=True, text=True)
         self.assertNotEqual(0, r.returncode, "fault injection had no effect; the leg below proves nothing")
         dst = os.path.join(self.tmp, "chunk_eio.json")
         r = subprocess.run(inj + [self.sbin, "--kc-scan", self.fdir, self.gdir, dst, "--kc-tdir",
@@ -21907,7 +21907,7 @@ int main(int argc, char **argv) {
         with open(log, encoding="utf-8", errors="replace") as fh:
             raw = fh.read()
         # positive control: the real trace really is split (the parent's read waits on the child)
-        self.assertRegex(raw, r"(?m)^\d+ read\(\d+<pipe:\[\d+\]>,\s+<unfinished \.\.\.>$", raw[-3000:])
+        self.assertRegex(raw, r"(?m)^\d+ read\(\d+<pipe:\[\d+\]>,?\s+<unfinished \.\.\.>$", raw[-3000:])   # Q-1542 item 6: strace 6.19 prints no comma before <unfinished ...>
         self.assertRegex(raw, r"(?m)^\d+ <\.\.\. read resumed>", raw[-3000:])
         self.assertNotRegex(raw, r'(?m)^\d+ read\(\d+<pipe:\[\d+\]>, "y", 1\)\s+=\s+1$')
         joined = self.strace_join(raw)
@@ -116639,6 +116639,92 @@ class TestQ1542CompileGateGccMajor(unittest.TestCase):
             got[name] = self._ok(warn, ver, mb) != expect_ok
         self.assertEqual([k for k, v in got.items() if not v], [], "mutants not reported: True = reported")
         self.assertTrue(self._ok(self.G15, "15.2.0", b), "control: the unmutated block passes the gcc 15 fixture")
+
+
+class TestQ1542StraceShapeAndFsyncControl(unittest.TestCase):
+    """Q-1542 items 6 and 7 (CX-37Q-S; tests only), ruled by Claude Fable 5.2 (FQ1542).
+
+    Item 6: TestLaneHPGrepQStraceSplitPerTaskDoc's real-trace test required `read(N<pipe:[N]>,\\s+<unfinished ...>`.
+    strace 6.19 prints no comma there (`read(3<pipe:[N]> <unfinished ...>`), so the test failed on Ubuntu 26.04 although
+    strace_join, the code under test, handles both shapes. The regex is now `>,?\\s+<unfinished \\.\\.\\.>$`. Fixed samples
+    of both shapes keep both covered on any host. The 6.19 unfinished line is the one the P3 lane reported; its resumed
+    half (`<... read resumed>, "y", 1) = 1`) is not recorded output, and the join test below does not depend on it.
+
+    Item 7: TestQ553's positive control ran `sync FILE` under `strace -e inject=fsync:error=EIO`. GNU `sync FILE`
+    calls fsync(2); uutils `sync FILE` (Ubuntu 26.04's default) calls sync(2), so nothing was injected, the control
+    exited 0 and the test stopped with "fault injection had no effect". The control is now python's os.fsync. Here a
+    PATH `sync` that never calls fsync (the uutils shape) shows the old control blind and the new one not.
+    Developed with AI assistance (Claude, Anthropic)."""
+
+    PROBE = 'inj + [sys.executable, "-c", "import os, sys; os.fsync(os.open(sys.argv[1], os.O_RDONLY))", probe]'
+    SHAPES = {
+        "strace 6.8 (comma)": ("4711 read(3<pipe:[812]>,  <unfinished ...>\n4712 write(4<pipe:[812]>, \"y\", 1) = 1\n"
+                               "4711 <... read resumed>\"y\", 1) = 1\n"),
+        "strace 6.19 (no comma)": ("4711 read(3<pipe:[812]> <unfinished ...>\n4712 write(4<pipe:[812]>, \"y\", 1) = 1\n"
+                                   "4711 <... read resumed>, \"y\", 1) = 1\n"),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1542s_")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(getattr(cls, "tmp", ""), ignore_errors=True)
+
+    def _regex(self):
+        import inspect
+        src = inspect.getsource(TestLaneHPGrepQStraceSplitPerTaskDoc.test_strace_join_on_a_real_split_trace_and_f_follows_the_child)
+        lits = re.findall(r'assertRegex\(raw, (r"[^"]*<unfinished[^"]*")', src)
+        self.assertEqual(len(lits), 1, "precondition: one <unfinished ...> assertion in the real-trace test")
+        import ast
+        return ast.literal_eval(lits[0])
+
+    def test_real_trace_regex_takes_both_shapes(self):
+        rx = self._regex()
+        self.assertIn(">,?\\s+<unfinished \\.\\.\\.>$", rx)
+        for name, text in self.SHAPES.items():
+            with self.subTest(shape=name):
+                self.assertRegex(text, rx)
+        self.assertNotRegex("4711 read(3<pipe:[812]>, \"y\", 1) = 1\n", rx, "a whole read line is not an unfinished one")
+
+    def test_strace_join_pairs_both_shapes(self):
+        for name, text in self.SHAPES.items():
+            with self.subTest(shape=name):
+                j = TestLaneHPGrepQStraceSplitPerTaskDoc.strace_join(text)
+                self.assertNotIn("<unfinished ...>", j)
+                self.assertNotIn(" resumed>", j)
+                lines = [l for l in j.split("\n") if l]
+                self.assertEqual(len(lines), 2, j)
+                self.assertTrue(lines[1].startswith("4711 read(3<pipe:[812]>"), j)
+                self.assertTrue(lines[1].endswith('"y", 1) = 1'), j)
+
+    def test_fsync_control_does_not_depend_on_coreutils_sync(self):
+        import inspect
+        src = inspect.getsource(TestQ553Q563KcArtifactDurabilityAndThreadGrant.test_q553_an_fsync_failure_fails_the_chunk_and_leaves_no_file)
+        self.assertEqual(src.count(self.PROBE), 1, "the positive control is the os.fsync probe")
+        self.assertNotIn('["sync", probe]', src)
+        if not shutil.which("strace"):
+            self.skipTest("strace is not installed; the Q-553 durability legs need it to observe fsync")
+        probe = os.path.join(self.tmp, "probe")
+        open(probe, "w").close()
+        inj = ["strace", "-f", "-qq", "-o", os.devnull, "-e", "trace=fsync", "-e", "inject=fsync:error=EIO"]
+        new = eval(self.PROBE, {"inj": inj, "sys": sys, "probe": probe})
+        r = subprocess.run(new, capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(r.returncode, 0, "under injection the os.fsync probe fails")
+        self.assertIn("Input/output error", r.stderr)
+        r = subprocess.run(new[len(inj):], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, "without injection the probe succeeds: " + r.stderr)
+        sd = os.path.join(self.tmp, "uu_sync")
+        os.makedirs(sd, exist_ok=True)
+        with open(os.path.join(sd, "sync"), "w") as fh:
+            fh.write("#!/bin/bash\n# a `sync FILE` that calls sync(2), never fsync(2), as uutils 0.10.0 does\nexit 0\n")
+        os.chmod(os.path.join(sd, "sync"), 0o755)
+        env = dict(os.environ, PATH=sd + os.pathsep + os.environ["PATH"])
+        old = subprocess.run(inj + ["sync", probe], capture_output=True, text=True, timeout=120, env=env)
+        self.assertEqual(old.returncode, 0, "positive control of this test: the old control is blind with such a sync")
+        r = subprocess.run(new, capture_output=True, text=True, timeout=120, env=env)
+        self.assertNotEqual(r.returncode, 0, "the new control does not depend on `sync`")
 
 
 if __name__ == "__main__":
