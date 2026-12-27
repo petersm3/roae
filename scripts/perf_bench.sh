@@ -75,8 +75,8 @@ set -uo pipefail
 # killed it first and the INT trap's own emit then died of SIGPIPE before the EXIT-trap teardown
 # ran, leaving the bench host allocated. The tee now ignores INT/TERM/HUP and exits on EOF when
 # this script exits; the signal traps below also ignore PIPE, so a dead log reader cannot
-# pre-empt the teardown.
-exec > >(trap '' INT TERM HUP; exec tee /tmp/perf_bench_$$.log) 2>&1 3>&1 # Q-1083: fd 3 is the log pipe too; see the traps
+# pre-empt the teardown. Q-1586: `tee -i` (under bash 5.3 the `trap '' INT` here does not reach tee).
+exec > >(trap '' INT TERM HUP; exec tee -i /tmp/perf_bench_$$.log) 2>&1 3>&1 # Q-1083: fd 3 is the log pipe too; see the traps
 
 # ---------- argparse ----------
 CONTROL_COMMIT=""

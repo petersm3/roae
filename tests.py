@@ -118401,6 +118401,151 @@ class TestQ1584RevhistAsciiDigits(unittest.TestCase):
 # end class TestQ1584RevhistAsciiDigits
 
 
+class TestQ1586PerfBenchTeeIgnoresInt(unittest.TestCase):
+    """Q-1586 (CX-37R-J): scripts/perf_bench.sh lost its INTERRUPTED and TEARDOWN lines under bash 5.3.
+
+    The script sends its output through `exec > >(trap '' INT TERM HUP; exec tee LOG)`. The tee must outlive
+    a Ctrl-C, so that the INT trap's lines still reach the terminal and the log. Under bash 5.3 the
+    `trap '' INT` inside the process substitution leaves SIGINT at its default in the exec'd tee, so the
+    group SIGINT killed the tee; the trap and the teardown still ran, but wrote to a dead pipe.
+    SigIgn of the tee (read from /proc/<pid>/status), measured by Fable FQ1542PICK and again by the build lane
+    on Ubuntu 24.04, bash 5.2.21 (the distribution's) and bash 5.3.9 (upstream source plus patches 001-009,
+    built user-local):
+        `trap '' INT TERM HUP; exec tee`     5.2.21: HUP INT TERM    5.3.9: HUP QUIT TERM   (INT lost)
+        `trap '' INT TERM HUP; exec tee -i`  5.2.21: HUP INT TERM    5.3.9: HUP INT QUIT TERM
+    The fix is `tee -i` (tee ignores SIGINT itself); the trap stays and still gives TERM and HUP.
+
+    The two TestBatchPerfBench interrupt tests are the behaviour test, but they are red on the parent only
+    under bash 5.3. This class adds a control that does not depend on the bash version: the script's own
+    line 79 shape is run and its tee's SigIgn must hold INT, TERM and HUP; and a source pin on the exact
+    process-substitution text. Neighbour mutants: `-i` removed; the trap removed; `tee -i` written outside
+    the substitution (in the line's comment); the trap without INT. Every mutant is refused by the pin.
+    The SigIgn probe kills the no-trap mutant on any bash and the no-`-i` and outside-`-i` mutants on
+    bash 5.3 or later. `trap '' TERM HUP; exec tee -i` works on both versions but is pinned out: the row
+    keeps the trap as it was. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    PB = "scripts/perf_bench.sh"
+    SUBST = "exec > >(trap '' INT TERM HUP; exec tee -i /tmp/perf_bench_$$.log) 2>&1 3>&1"
+    OLD = "exec > >(trap '' INT TERM HUP; exec tee /tmp/perf_bench_$$.log) 2>&1 3>&1"
+    MUTANTS = (   # (name, old text, new text, SigIgn verdict on any bash, SigIgn verdict on bash >= 5.3)
+        ("no -i", "exec tee -i /tmp", "exec tee /tmp", None, "INT"),
+        ("no trap", "(trap '' INT TERM HUP; exec tee -i", "(exec tee -i", "TERM", "TERM"),
+        ("-i outside the substitution", "exec tee -i /tmp/perf_bench_$$.log) 2>&1 3>&1",
+         "exec tee /tmp/perf_bench_$$.log) 2>&1 3>&1 # tee -i", None, "INT"),
+        ("trap without INT", "(trap '' INT TERM HUP;", "(trap '' TERM HUP;", None, None),
+    )
+
+    _default_signals = staticmethod(TestBatchFV2R._default_signals)
+    _sig_ignored = staticmethod(TestBatchFV2R._sig_ignored)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1586_")
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _line(self, text=None):
+        lines = [l for l in (text if text is not None else self._r(self.PB)).split("\n") if l.startswith("exec > >(")]
+        self.assertEqual(len(lines), 1, "precondition: one `exec > >(` line in perf_bench.sh")
+        return lines[0]
+
+    @classmethod
+    def _pin_problems(cls, line):
+        """Why the tee line is not the fixed shape ([] when it is). The process substitution is read up to its
+        closing parenthesis, so text after it (a comment) cannot satisfy the pin."""
+        if not line.startswith("exec > >("):
+            return ["not the exec > >( line"]
+        inner = line[len("exec > >("):].split(")", 1)[0]
+        out = []
+        if inner != "trap '' INT TERM HUP; exec tee -i /tmp/perf_bench_$$.log":
+            out.append("substitution is %r" % inner)
+        if not line.startswith(cls.SUBST):
+            out.append("line does not start with the fixed text")
+        return out
+
+    def _bash_major_minor(self):
+        r = subprocess.run(["bash", "-c", 'echo "${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"'], capture_output=True,
+                           text=True, timeout=30)
+        a, b = r.stdout.split()
+        return int(a), int(b)
+
+    def _tee_ignored(self, line):
+        """Run `line` (the log path made a scratch file) under `bash -c` with default dispositions in its own
+        session, find the tee it starts, and return the set of INT/TERM/HUP that tee ignores."""
+        if not os.path.exists("/proc/self/status"):
+            self.skipTest("needs /proc/<pid>/status")
+        type(self).n += 1
+        log = os.path.join(self.tmp, "l%d.log" % self.n)
+        sc = line.replace("/tmp/perf_bench_$$.log", shlex.quote(log)) + "\nexec /bin/sleep 30\n"
+        p = subprocess.Popen(["bash", "-c", sc], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True, preexec_fn=self._default_signals)
+        try:
+            tee, t0 = None, time.time()
+            while tee is None and time.time() - t0 < 30 and p.poll() is None:
+                for d in os.listdir("/proc"):
+                    if not d.isdigit():
+                        continue
+                    try:
+                        with open("/proc/%s/stat" % d) as fh:
+                            st = fh.read()
+                    except OSError:
+                        continue
+                    comm, rest = st[st.index("(") + 1:st.rindex(")")], st[st.rindex(")") + 2:].split()
+                    if comm == "tee" and int(rest[1]) == p.pid:
+                        tee = int(d)
+                        break
+                else:
+                    time.sleep(0.05)
+            self.assertIsNotNone(tee, "precondition: the line started a tee under the shell")
+            time.sleep(0.3)   # the child sets its dispositions before exec; the tee's own -i is set at its start
+            got = {n for n, s in (("INT", signal.SIGINT), ("TERM", signal.SIGTERM), ("HUP", signal.SIGHUP))
+                   if self._sig_ignored(tee, s)}
+            self.assertIsNotNone(self._sig_ignored(tee, signal.SIGINT), "precondition: SigIgn readable")
+            return got
+        finally:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait(timeout=30)
+
+    def test_the_tee_line_is_pinned(self):
+        s = self._r(self.PB)
+        line = self._line(s)
+        self.assertEqual(self._pin_problems(line), [], line)
+        self.assertNotIn(self.OLD, s, "the old tee line (no -i) is back")
+        self.assertIn("exec tee ", line, "TestBatchPerfBench q1085 finds the line by `exec tee `")
+        self.assertEqual(s.count("\n"), 699, "perf_bench.sh changed length (TestBatchPerfBench q1083 pins it)")
+
+    def test_the_scripts_tee_ignores_int_term_and_hup(self):
+        """The version-independent control: the script's own line, its tee's SigIgn."""
+        self.assertEqual(self._tee_ignored(self._line()), {"INT", "TERM", "HUP"})
+
+    def test_neighbour_mutants_are_killed(self):
+        line = self._line()
+        major, minor = self._bash_major_minor()
+        new_bash = (major, minor) >= (5, 3)
+        for name, a, b, lost_any, lost_new in self.MUTANTS:
+            with self.subTest(mutant=name):
+                self.assertEqual(line.count(a), 1, "precondition: the mutant's anchor occurs once")
+                m = line.replace(a, b, 1)
+                self.assertNotEqual(self._pin_problems(m), [], "the pin accepts the mutant: " + m)
+                lost = lost_new if new_bash else lost_any
+                if lost is not None:
+                    got = self._tee_ignored(m)
+                    self.assertNotIn(lost, got, "bash %d.%d: the mutant's tee still ignores %s" % (major, minor, lost))
+
+# end class TestQ1586PerfBenchTeeIgnoresInt
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

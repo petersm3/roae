@@ -54313,3 +54313,33 @@ on only the date pattern, or on neither, and `[0-9]` without `re.ASCII` on only 
 Found by an audit in a Claude Opus 5.5 lane (Q-1580), from a note by Claude Fable 5.2 (`claude-fable-5-2`). Built in
 a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance
 (Claude, Anthropic).
+
+## CX-37R-J — under bash 5.3, an interrupted `perf_bench.sh` lost its INTERRUPTED and TEARDOWN lines (scripts/perf_bench.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1586, filed 2026-12-26 from Claude Fable 5.2's reading of the Ubuntu 26.04
+test failures (Q-1542 item 5), which it reproduced with an upstream bash 5.3.9.
+
+**What was wrong.** `scripts/perf_bench.sh` sends all its output through `exec > >(trap '' INT TERM HUP; exec tee
+LOG)`. The `tee` must outlive a Ctrl-C, so that the INT trap's INTERRUPTED line, the TEARDOWN line and the output of
+the resource-group delete still reach the terminal and the log. Under bash 5.2 the `trap ''` inside the process
+substitution makes the `tee` ignore INT, TERM and HUP. Under bash 5.3 it does not: the `tee` ignores TERM and HUP
+(and QUIT), but INT is back at its default (measured from `/proc/<pid>/status`, bash 5.2.21 and an upstream bash
+5.3.9). So a Ctrl-C, or a SIGINT to the process group, killed the `tee`. The trap and the teardown still ran and
+the bench host was still deleted, but their lines reached neither the terminal nor the log. TestBatchPerfBench's
+two interrupt tests failed for this reason on any bash 5.3 host.
+
+**What changed.** Line 79 runs `exec tee -i` instead of `exec tee`: with `-i`, `tee` ignores SIGINT itself. The
+`trap` stays and still covers TERM and HUP. The comment line above it says why. The file keeps its 699 lines.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1586PerfBenchTeeIgnoresInt` runs the script's own line 79 and reads its `tee`'s ignored signals
+from `/proc`: INT, TERM and HUP must all be ignored, under any bash. It pins the exact text inside the process
+substitution, and checks four neighbour mutants (no `-i`; no `trap`; `tee -i` written after the substitution, in
+the comment; the `trap` without INT): the pin refuses all four, and the signal check also catches the no-`trap`
+mutant under any bash and the no-`-i` and after-the-substitution mutants under bash 5.3. It fails on the parent
+tree. Under bash 5.3.9, the parent tree failed TestBatchPerfBench's two interrupt tests and this class's signal
+check; this tree passes TestBatchPerfBench (7 tests) and the new class under bash 5.2.21 and 5.3.9.
+
+Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
+Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

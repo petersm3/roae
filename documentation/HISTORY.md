@@ -16271,3 +16271,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   fail on the parent tree; the two ASCII controls fail the gate on both trees.
 - No TR page, count, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (claude-opus-5-5).
   OpenAI Codex has not reviewed this change.
+
+## 2026-12-26 — `perf_bench.sh` keeps its interrupt lines under bash 5.3
+
+- **perf_bench.sh (Q-1586, CX-37R-J).** Under bash 5.3 the `trap '' INT` inside the script's `exec > >(... tee ...)`
+  line no longer makes the `tee` ignore SIGINT, so a Ctrl-C killed the `tee`, and the INTERRUPTED and TEARDOWN
+  lines were lost (the host was still deleted). The line now runs `tee -i`, which ignores SIGINT itself; the trap
+  stays for TERM and HUP.
+- **Tests.** `TestQ1586PerfBenchTeeIgnoresInt` is new: the `tee`'s ignored signals read from `/proc` on the script's
+  own line, a pin on its text, and four neighbour mutants. It fails on the parent tree. TestBatchPerfBench passes
+  under bash 5.2.21 and 5.3.9.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus
+  lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
