@@ -16126,3 +16126,27 @@ with the project's private records and is not in this repository. Backlog row Q-
   with a `sync` that never calls `fsync`. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared
+
+- **Doc-to-code leg (Q-1329 part B, CX-37Q-H).** GATE 2 checked only that each declared flag is documented. A new
+  script, `scripts/cli_doc_to_code_gate.sh`, checks the other way, on GATE 2's own sets and for the six programs
+  GATE 2 pairs only: every flag a CLI doc names must be declared by the program it documents, or have a row in the
+  new table `scripts/cli_doc_to_code_rows.tsv`. A row for another of the six programs' flags, or for a flag the
+  program reads from argv, is checked; a row for a script's flag, or for a token that is not a flag, is a pinned
+  statement, and the leg reads no script. 225 rows today. A flag no longer declared by its program now fails, even
+  when a script the doc names still calls it. Declared means what GATE 2's extractor reads: in `solve.c`, `sat.py`
+  and `verify.c` any double-quoted literal of the flag counts, so a flag whose argument test is removed passes while
+  another literal is left (a stated limit). The verdict is PASS only on positive evidence. GATE 2 runs it as a leg.
+- **Marker inventory (CX-37Q-H).** Four correction markers on `SOLVE_C_CLI.md`, `SOLVE_PY_CLI.md` and `VERIFY.md` name
+  a flag that a row of the new table rests on, so they are class 3 for GATE 2.
+  `scripts/correction_marker_inventory.sh` now ties the leg's stale-row finding to the marker whose text names the
+  flag, instead of spreading it over the page, and gains a guarded `--ablate` mode;
+  `TestQ1329MarkerInventoryOnTheCliPages` checks this on the tree. The inventory change is by Claude Fable 5.2.
+- **Tests.** `TestQ1329CliDocToCodeLeg` is new, with 76 planted cases that must fail or error, seven controls and
+  one known-limit case that must pass, runs with failing helper programs, and a check that `doc_gates.sh cli`
+  itself fails on a stale flag. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Design by Claude Fable 5.2
+  (`claude-fable-5-2`); drafted in an Opus lane (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) reviewed an earlier
+  build and then, twice, the narrowed script, table and test class; Claude Fable 5.2 ruled on its findings each
+  time, and the script and the test class changed with them. Codex has not read the last changes or this section.

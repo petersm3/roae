@@ -1,0 +1,236 @@
+# scripts/cli_doc_to_code_rows.tsv -- the pinned rows of GATE 2's doc-to-code leg (scripts/cli_doc_to_code_gate.sh).
+# One row per (doc, token) for every `--name` token a CLI doc names that its own program(s) do not DECLARE
+# (GATE 2's _cli_flags). Columns, tab-separated: doc, token, kind, value.
+#   OTHER <program>  the token is a flag of another of the six programs GATE 2 pairs. Checked: <program> declares it.
+#   ARGV <program>   the doc's own py-mode <program> reads the token from argv without a declaration _cli_flags
+#                    reads. Checked: its syntax tree holds a string constant equal to the token.
+#   SCRIPT <file>    pinned: the token is a flag of <file>, a script outside the six programs. Checked only that
+#                    <file> exists and is not one of the six. Whether the script still has the flag is NOT checked.
+#   NOTFLAG <why>    pinned: the token is no file's flag. Checked: none of the six programs declares it.
+# A row whose token the doc no longer names, or that the doc's program now declares, is a FAIL: remove it.
+# Measured 2026-12-24 at public 3314569f; a flag added to a doc later needs its declaration or a row.
+documentation/ROAE_PY_CLI.md	--check-null-g	OTHER	verify.py
+documentation/ROAE_PY_CLI.md	--gs-	NOTFLAG	a family prefix for the --gs-* flags, not a flag
+documentation/ROAE_PY_CLI.md	--trial	NOTFLAG	an abbreviation of --trials that argparse accepts; the doc shows it as the spelling the exporters do not see
+documentation/ROAE_PY_CLI.md	--unpinned	OTHER	verify.py
+documentation/SOLVE_PY_CLI.md	--all-files	NOTFLAG	an option of scripts/citation_line_gate.sh, a text gate that is never read as an owner
+documentation/SOLVE_PY_CLI.md	--all-targets	NOTFLAG	an option of scripts/citation_line_gate.sh, a text gate that is never read as an owner
+documentation/SOLVE_PY_CLI.md	--atlas-	NOTFLAG	a family prefix for the --atlas-* flags, not a flag
+documentation/SOLVE_PY_CLI.md	--bivariate-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--books-verify-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--branch-yield-	NOTFLAG	a family prefix for the --branch-yield-* flags, not a flag
+documentation/SOLVE_PY_CLI.md	--c8-list	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--compare-depth-profile-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--compute-stats-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--estimate-knuth	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--extended-selftest-solvepy-not-a-solve-c-subcommand	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--f1-pairs	OTHER	sat.py
+documentation/SOLVE_PY_CLI.md	--f5-verify	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--joint-density-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--kc-	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-build	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-class-swap-detect	ARGV	solve.py
+documentation/SOLVE_PY_CLI.md	--kc-enum	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-extremal	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-g-build	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-gdir	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-json	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-o3-rank	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-profile	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-raw	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-record	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-sample	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-scan	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-t-build	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-t-cert	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-tdir	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-trace	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-tsv	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kc-unrank	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--kde-score-stream	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--keep	OTHER	sat.py
+documentation/SOLVE_PY_CLI.md	--marginals-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--n9	SCRIPT	scripts/tr12_repro.sh
+documentation/SOLVE_PY_CLI.md	--null-historical	OTHER	solve.c
+documentation/SOLVE_PY_CLI.md	--opb	NOTFLAG	an option of the external d4 counter (`d4 --opb`)
+documentation/SOLVE_PY_CLI.md	--parity	OTHER	roae.py
+documentation/SOLVE_PY_CLI.md	--pb	NOTFLAG	an option of the external ganak counter (`ganak --pb`)
+documentation/SOLVE_PY_CLI.md	--r7-corpus-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--r7-verify-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--regen	SCRIPT	scripts/tr12_repro.sh
+documentation/SOLVE_PY_CLI.md	--registry-verify-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--rigidity-cnf	OTHER	sat.py
+documentation/SOLVE_PY_CLI.md	--stratified-	NOTFLAG	a family prefix for the --stratified-* flags, not a flag
+documentation/SOLVE_PY_CLI.md	--tr8-dof-	NOTFLAG	a family prefix for the --tr8-dof-* flags, not a flag
+documentation/SOLVE_PY_CLI.md	--vdb-verify-solvepy-only	NOTFLAG	a section label (anchor) for a solve.py-only mode, not a flag
+documentation/SOLVE_PY_CLI.md	--verify	OTHER	roae.py
+documentation/SOLVE_C_CLI.md	--atlas-q3-trace	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--battery	SCRIPT	scripts/selftest_resume_167_gate.sh
+documentation/SOLVE_C_CLI.md	--bivariate	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--books-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--c8-kw	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--c8-print	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--check-midjoin	OTHER	verify.py
+documentation/SOLVE_C_CLI.md	--compare-depth-profile	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--compare-depth-profile-threshold	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--compute-stats	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--extended-selftest	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--f1-dec-roundtrip	OTHER	verify.py
+documentation/SOLVE_C_CLI.md	--ful	NOTFLAG	a misspelling of --full, shown as a refused argument
+documentation/SOLVE_C_CLI.md	--h2-mass	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--h2-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--ie-count	OTHER	verify.c
+documentation/SOLVE_C_CLI.md	--jobs	OTHER	verify.py
+documentation/SOLVE_C_CLI.md	--joint-density	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--joint-density-bandwidth	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--joint-density-exhaustive	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--joint-density-v2	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--kc-alt	NOTFLAG	a misspelling of --kc-alts in the typo-refusal table
+documentation/SOLVE_C_CLI.md	--kc-braket	NOTFLAG	a misspelling of --kc-bracket in the typo-refusal table
+documentation/SOLVE_C_CLI.md	--kc-witnes	NOTFLAG	a misspelling of --kc-witness in the typo-refusal table
+documentation/SOLVE_C_CLI.md	--kc-x-recheck	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--marginals	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--markov	OTHER	roae.py
+documentation/SOLVE_C_CLI.md	--null-	NOTFLAG	a family prefix for the --null-* flags, not a flag
+documentation/SOLVE_C_CLI.md	--option	NOTFLAG	a placeholder for any unrecognised leading option
+documentation/SOLVE_C_CLI.md	--perm-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--prove-	NOTFLAG	a family prefix for the --prove-* flags, not a flag
+documentation/SOLVE_C_CLI.md	--qoy-gate	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--r7-corpus	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--r7-n	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--r7-seed	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--r7-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--registry-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--validate-count	NOTFLAG	a misspelling of --validate-counts, shown as what used to be ignored
+documentation/SOLVE_C_CLI.md	--vdb-verify	OTHER	solve.py
+documentation/SOLVE_C_CLI.md	--xxx	NOTFLAG	a placeholder for a subcommand name
+documentation/SOLVE_C_CLI.md	--yinyang	OTHER	roae.py
+documentation/SAT_CLI.md	--bin	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--cadical	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--cadical-sha	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--cake	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--cake-sha	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--checker	SCRIPT	scripts/n12_partition_all.py
+documentation/SAT_CLI.md	--cnf	SCRIPT	scripts/cover_cert_check.py
+documentation/SAT_CLI.md	--count	NOTFLAG	an option of the external CPOG checker (`checker --count`) that scripts/decomp_certify_v3.py runs
+documentation/SAT_CLI.md	--cpog-gen	SCRIPT	scripts/n12lean_run.py
+documentation/SAT_CLI.md	--d4	SCRIPT	scripts/n12lean_run.py
+documentation/SAT_CLI.md	--dir	SCRIPT	scripts/cover_cert_check.py
+documentation/SAT_CLI.md	--disk-gate-mb	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--estimate-s	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--expect-leaves	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--expect-sum	SCRIPT	scripts/n10lean_run.py
+documentation/SAT_CLI.md	--f1-exact-c1c2c4c5	OTHER	solve.c
+documentation/SAT_CLI.md	--force-split-depth	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--help	OTHER	solve.c
+documentation/SAT_CLI.md	--jobs	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--label	OTHER	solve.c
+documentation/SAT_CLI.md	--lean	SCRIPT	scripts/lrat_run.py
+documentation/SAT_CLI.md	--lean-cpog	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--lean-headroom-mb	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--lean-lrat	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--lean-lrat-factor	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--lean-margin-mb	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--lean-rss-factor	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--ledger	SCRIPT	scripts/cover_cert_check.py
+documentation/SAT_CLI.md	--lrat	NOTFLAG	an option of the external cadical solver (`cadical --no-binary --lrat --unsat`) that scripts/decomp_certify_v3.py and scripts/cake_lpr_run.py run
+documentation/SAT_CLI.md	--max-pieces	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--no-binary	NOTFLAG	an option of the external cadical solver (`cadical --no-binary --lrat --unsat`) that scripts/decomp_certify_v3.py and scripts/cake_lpr_run.py run
+documentation/SAT_CLI.md	--no-lean	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--out	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--proofs	SCRIPT	scripts/lrat_run.py
+documentation/SAT_CLI.md	--proofs-sha	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--q7-resolve	SCRIPT	scripts/tr12_repro.sh
+documentation/SAT_CLI.md	--route	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--run-name	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--sat-c3	OTHER	solve.py
+documentation/SAT_CLI.md	--sat-encode	OTHER	solve.py
+documentation/SAT_CLI.md	--source	SCRIPT	scripts/lrat_run.py
+documentation/SAT_CLI.md	--source-sha	NOTFLAG	built by a loop in scripts/cake_lpr_run.py (`"--" + k`, `"--%s-sha" % k`), which no token search can see
+documentation/SAT_CLI.md	--src	SCRIPT	scripts/n10lean_run.py
+documentation/SAT_CLI.md	--symmetry-completeness	OTHER	solve.py
+documentation/SAT_CLI.md	--timeout	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--unsat	NOTFLAG	an option of the external cadical solver (`cadical --no-binary --lrat --unsat`) that scripts/decomp_certify_v3.py and scripts/cake_lpr_run.py run
+documentation/SAT_CLI.md	--vcap-kb	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--wittness	NOTFLAG	a misspelling shown as an unrecognised subcommand token
+documentation/SAT_CLI.md	--work	SCRIPT	scripts/cake_lpr_run.py
+documentation/SAT_CLI.md	--workdir	SCRIPT	scripts/decomp_certify_v3.py
+documentation/VERIFY.md	--abbrev-ref	NOTFLAG	an option of git (`git rev-parse --abbrev-ref`) in the build line
+documentation/VERIFY.md	--atlas-allow-t-not-run	OTHER	solve.py
+documentation/VERIFY.md	--atlas-queries	OTHER	solve.py
+documentation/VERIFY.md	--atlas-residual-rank	OTHER	solve.py
+documentation/VERIFY.md	--atlas-selftest	OTHER	solve.py
+documentation/VERIFY.md	--cert-out	OTHER	solve.c
+documentation/VERIFY.md	--check-arrangement	OTHER	solve.c
+documentation/VERIFY.md	--check-arrangement-selftest	OTHER	solve.c
+documentation/VERIFY.md	--compute-stats	OTHER	solve.py
+documentation/VERIFY.md	--estimate-knuth	OTHER	solve.c
+documentation/VERIFY.md	--expect	OTHER	sat.py
+documentation/VERIFY.md	--f1-b0	OTHER	solve.c
+documentation/VERIFY.md	--f1-c3-hist	OTHER	solve.c
+documentation/VERIFY.md	--f1-exact-c1c2c4c5	OTHER	solve.c
+documentation/VERIFY.md	--f1-out-of-core	OTHER	solve.c
+documentation/VERIFY.md	--f1-pairs	OTHER	sat.py
+documentation/VERIFY.md	--fdir	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--gdir	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--help	OTHER	solve.c
+documentation/VERIFY.md	--kc-	OTHER	solve.c
+documentation/VERIFY.md	--kc-ar2-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-bracket	OTHER	solve.c
+documentation/VERIFY.md	--kc-build	OTHER	solve.c
+documentation/VERIFY.md	--kc-c3-max	OTHER	solve.c
+documentation/VERIFY.md	--kc-cache-mb	OTHER	solve.c
+documentation/VERIFY.md	--kc-cert-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-chi2-samples	OTHER	solve.c
+documentation/VERIFY.md	--kc-coset-census	NOTFLAG	the name of a subcommand that does not exist, shown in the skip token `PENDING:--kc-coset-census` (scripts/tr12_repro.sh: not aggregated by any subcommand)
+documentation/VERIFY.md	--kc-count	OTHER	solve.c
+documentation/VERIFY.md	--kc-enum-desc	OTHER	solve.c
+documentation/VERIFY.md	--kc-enum-desc-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-g-build	OTHER	solve.c
+documentation/VERIFY.md	--kc-g-check	OTHER	solve.c
+documentation/VERIFY.md	--kc-g-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-ladder-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-layers	OTHER	solve.c
+documentation/VERIFY.md	--kc-member	OTHER	solve.c
+documentation/VERIFY.md	--kc-midjoin	OTHER	solve.c
+documentation/VERIFY.md	--kc-midn	OTHER	solve.c
+documentation/VERIFY.md	--kc-o3-rank	OTHER	solve.c
+documentation/VERIFY.md	--kc-o3-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-ooc	OTHER	solve.c
+documentation/VERIFY.md	--kc-oracle-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-profile	OTHER	solve.c
+documentation/VERIFY.md	--kc-rank	OTHER	solve.c
+documentation/VERIFY.md	--kc-raw	OTHER	solve.c
+documentation/VERIFY.md	--kc-record	OTHER	solve.c
+documentation/VERIFY.md	--kc-repr-normalize	NOTFLAG	a flag of the tag v4-repr-fc-legc-20260813 only, stated as not in this tree
+documentation/VERIFY.md	--kc-sample	OTHER	solve.c
+documentation/VERIFY.md	--kc-scan	OTHER	solve.c
+documentation/VERIFY.md	--kc-scan-merge	OTHER	solve.c
+documentation/VERIFY.md	--kc-scan-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-t-build	OTHER	solve.c
+documentation/VERIFY.md	--kc-t-check	OTHER	solve.c
+documentation/VERIFY.md	--kc-t-selftest	OTHER	solve.c
+documentation/VERIFY.md	--kc-tdir	OTHER	solve.c
+documentation/VERIFY.md	--kc-trace	OTHER	solve.c
+documentation/VERIFY.md	--kc-tsv	OTHER	solve.c
+documentation/VERIFY.md	--kc-unrank	OTHER	solve.c
+documentation/VERIFY.md	--layers-dir	OTHER	solve.c
+documentation/VERIFY.md	--mint-missing	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--n9	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--no-c2	OTHER	solve.c
+documentation/VERIFY.md	--null-pair-constrained	OTHER	solve.c
+documentation/VERIFY.md	--q7-resolve	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--rc4b-verify	OTHER	solve.c
+documentation/VERIFY.md	--regen	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--selftest	OTHER	solve.c
+documentation/VERIFY.md	--short	NOTFLAG	an option of git (`git rev-parse --short`) in the build line and its note
+documentation/VERIFY.md	--symmetry-completeness	OTHER	solve.py
+documentation/VERIFY.md	--tdir	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--verify	OTHER	roae.py
+documentation/VERIFY.md	--with-c5	OTHER	solve.c
+documentation/VERIFY.md	--with-gcheck	SCRIPT	scripts/tr12_repro.sh
+documentation/VERIFY.md	--with-tcheck	SCRIPT	scripts/tr12_repro.sh
+documentation/SOLVE_C_CLI.md	--r7-palace-sweep	OTHER	solve.py
+documentation/SAT_CLI.md	--selftest	SCRIPT	scripts/n12lean_run.py
+documentation/SAT_CLI.md	--uncertified	SCRIPT	scripts/decomp_certify_v3.py
+documentation/SAT_CLI.md	--tags	SCRIPT	scripts/n12lean_run.py

@@ -53800,3 +53800,143 @@ recorded output, and the join check does not depend on it.
 
 Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
 not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-H — the CLI doc gate never checked that a documented flag is still declared by its program (scripts/doc_gates.d/10_numbers_cli_citations.sh; scripts/cli_doc_to_code_gate.sh; scripts/cli_doc_to_code_rows.tsv; scripts/correction_marker_inventory.sh; tests.py)
+
+**2026-12-27.** **Source.** Backlog Q-1329 (part B), filed 2026-12-17 from a coordinator measurement at public 9047efbc;
+the design is by Claude Fable 5.2 (`claude-fable-5-2`).
+
+**What was wrong.** GATE 2 (`bash scripts/doc_gates.sh cli`) checks one direction: every long flag a program declares
+must be named in its CLI doc. The other direction was not checked: a flag removed from a program but still named in
+its doc stayed green.
+
+**What changed.**
+- `scripts/cli_doc_to_code_gate.sh` is new (verdict `CLI_DOC_TO_CODE=PASS|FAIL|ERROR`, exit 0 / 1 / 2). It is the
+  inverse of GATE 2, on GATE 2's own sets, and it reads the code of the six programs GATE 2 pairs (`roae.py`,
+  `solve.py`, `solve.c`, `sat.py`, `verify.py`, `verify.c`) and of no other file. For each CLI doc, every `--name`
+  token must be DECLARED by the doc's own program(s), as GATE 2's extractor `_cli_flags` reads them (the extractor's
+  text is taken from the gate module at run time). Declared means what that extractor reads. For `roae.py`,
+  `solve.py` and `verify.py` (py mode) a flag that is only named in a message, a usage string or a comment is not
+  declared. For `solve.c`, `sat.py` and `verify.c` (c mode) any double-quoted literal that is exactly the flag, or
+  begins with it and `=`, declares it: a usage or lookup-table entry, an argv array, a message that begins `"--x=`.
+- Every other token needs one row in the new table `scripts/cli_doc_to_code_rows.tsv`, of one of four kinds. Two
+  are checked against the programs: `OTHER` (a flag of another of the six programs, named exactly; checked: that
+  program declares it) and `ARGV` (the doc's own py-mode program reads it from argv without a declaration the
+  extractor reads; checked: the program's syntax tree, read by Python's own parser, holds a string constant equal
+  to the token). Two are pinned statements, drafted in the build lane and read by the reviewer, that the leg takes as
+  written: `SCRIPT` (a flag of a script outside the six programs; checked only that the file is a plainly spelled
+  relative path of an existing `.py`, `.c` or `.sh` file that is not one of the six programs) and `NOTFLAG` (not a
+  flag, with the reason; checked: none of the six programs declares it). A row whose token the doc no longer names,
+  or that the doc's program now declares, is a FAIL; so is a malformed or duplicate row.
+- The leg reads no script, not even the file of a `SCRIPT` row. The comparison is doc minus code, so reading more
+  code text can only hide findings: a rule that accepts a token found anywhere in the text of a program or of a
+  file the doc names keeps passing a removed flag while a message or a script still names it.
+- The verdict is PASS only on positive evidence: the checker exited 0, printed no error line and exactly one result
+  line, and that line is a pass. Anything else that is not a clean FAIL is ERROR. The verdict is read by the shell
+  itself, with no helper program, so a helper that is missing, killed or cannot start cannot turn a failure into a
+  pass.
+- Each run removes one flag from each doc's program in a temporary copy and must report it. The flag is a
+  documented flag that exactly one of the doc's programs declares and that has no row. A flag whose literals cannot
+  all be renamed (a second declaration written as adjacent literals) is skipped and the next is tried, up to 8. No
+  usable flag, or a removal that is not reported, is an ERROR. The control builds the declared set with the same
+  function as the live comparison. It shows that a removed declaration is reported; it does not show that the
+  declared set is not widened in some other way (the tests plant those cases).
+- GATE 2 runs the script as its doc-to-code leg.
+
+Measured on 2026-12-24 at 3314569f before the change, under this rule: 222 tokens across the five docs are not
+declared by their own program (4 in `ROAE_PY_CLI.md`, 51 in `SOLVE_PY_CLI.md`, 41 in `SOLVE_C_CLI.md`, 50 in
+`SAT_CLI.md`, 76 in `VERIFY.md`). Each has a row: 130 `OTHER`, 45 `SCRIPT` (over nine scripts), 1 `ARGV`
+(`solve.py --kc-class-swap-detect`), 46 `NOTFLAG`. Options of other tools are `NOTFLAG` rows, among them `--count`,
+`--lrat`, `--no-binary` and `--unsat`, which scripts the doc names pass to the tools they run. One token is a flag
+name that nothing has: `VERIFY.md` names `--kc-coset-census`, a subcommand that does not exist
+(`scripts/tr12_repro.sh` shows it only in the skip token `PENDING:--kc-coset-census`); its row is `NOTFLAG` with
+that reason. No other row covers a flag that is gone: at 3314569f the script of each of the 45 `SCRIPT` rows held the
+row's token in its code text, measured once with an earlier draft of the leg (the leg does not re-check it), and each
+`NOTFLAG` reason was read against the doc line. At least 173 of the 500 documented flags that the programs declare
+are also named in a file the doc names; under a code-text rule each of them would still pass if removed from its
+program, which is why the leg reads no code text.
+
+Between that measurement and this commit the docs gained 4 tokens that their own programs do not declare. Each has a
+row, read against its doc line: `SOLVE_C_CLI.md` `--r7-palace-sweep`, `OTHER` `solve.py`; `SAT_CLI.md` `--selftest`,
+`SCRIPT` `scripts/n12lean_run.py`; `SAT_CLI.md` `--uncertified`, `SCRIPT` `scripts/decomp_certify_v3.py`;
+`SAT_CLI.md` `--tags`, `SCRIPT` `scripts/n12lean_run.py`. One row went: `verify.c` now declares a `--threads` flag
+of its own, which `VERIFY.md` documents, so the leg takes no row for that token on that page. The `NOTFLAG` row for
+Lean's `--threads` is gone; the leg reads a token once per page, so the Lean option on that page now passes as
+`verify.c`'s flag. At this commit the table has 225 rows: 131 `OTHER`, 1 `ARGV`, 48 `SCRIPT`, 45 `NOTFLAG`.
+
+The correction-marker inventory (`scripts/correction_marker_inventory.sh`) measures which markers each gate depends on
+by blanking the marker spans in a copy of the tree. Four markers name a flag that a row of this table rests on:
+`SOLVE_C_CLI.md` (`--ie-count`), `SOLVE_PY_CLI.md` (`--kc-record`) and `VERIFY.md` (`--with-c5` and `--q7-resolve`).
+In the blanked copy the page no longer names the flag and the leg reports the row as stale. That is true: if such a
+marker moves to this ledger, its row must go in the same commit. So these four markers are class 3 for GATE 2. The
+inventory now ties the leg's stale-row finding (the page no longer names the flag; remove the row) to each marker or
+narration line of that page whose span names the flag as a whole token, with the plain leg `GATE 2`; if no span names
+it, the finding stays unattributed. Before, this finding was spread over every marker of the page,
+which left 59 reviewed keys of the three pages stale and the inventory INCOMPLETE. The four markers' old reviewed keys
+are kept as retired comments, the three GATE 2 population notes are reworded and one is added for the leg's advice
+lines, and the inventory gains a guarded `--ablate` mode that blanks only a copy made by its own `--snapshot`.
+`scripts/cli_doc_to_code_gate.sh` gains four comment lines that state this; what it checks does not change. The change
+to the inventory is by Claude Fable 5.2 (`claude-fable-5-2`).
+
+Limits, stated in the script: short options, positional arguments and flags shown only in an image are not
+checked. Whether a `SCRIPT` or `NOTFLAG` row is true is not checked, nor whether the doc names the script. A token
+declared by any of a doc's own programs satisfies it anywhere on the page (`verify.py` and `verify.c` share
+`VERIFY.md`), and a row covers its token everywhere on its page. An `ARGV` row is satisfied by any string constant
+equal to the token, wherever it stands in the program. The leg checks the declaration as GATE 2's extractor reads
+it, not the code that reads the flag. In c mode a flag whose argument test is removed stays declared while any
+other literal of it is left: `sat.py`'s `--f1-pairs` stays declared by its `_APPLIES` table when the three lines
+that read it go (the tests pin this case as a known limit). Measured on 2026-12-24 at 3314569f as documented
+declared flags with two or more such literals (an upper bound): `sat.py` 16 of 16, `solve.c` 60 of 187, `verify.c`
+3 of 49. In py mode a flag dropped from one `add_argument` call and kept in another stays declared (two or more
+calls: `solve.py` 1 of 138, `roae.py` 0 of 59, `verify.py` 0 of 53). GATE 2's c mode reads flag names of lower-case
+letters, digits and hyphens only, while the doc side also reads an underscore, so a c-mode flag with an underscore
+in its name would read as not declared (measured at 3314569f: no program and no doc has such a name). The leg trusts
+`bash`, `python3` and `awk`, and the text of the gate module and of the two files it sources: a helper that answers
+wrongly in the right form (an interpreter that prints a pass line, a sourced file that prints a flag name) is
+believed. The leg reads a program more than once in a run and takes the tree not to change meanwhile: a file replaced
+between two reads is not noticed.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1329CliDocToCodeLeg` pins the leg in GATE 2, and checks by behaviour, in a real copy of the tree,
+that `bash scripts/doc_gates.sh cli` passes there and fails once a doc names a stale flag. It runs the script on
+the tree (PASS, five positive controls), pins by text that the live comparison and the control build the declared
+set with one function, pins the verdict reader's lines, and checks the table's counts. It runs planted cases on
+overlay trees: 58 that must FAIL, among them `--f1-pairs` removed from `solve.c` while `scripts/tr12_repro.sh` still
+calls it, a declaration removed from `solve.py` and from `solve.c` while a message still names the flag, an `ARGV`
+literal replaced by a longer string that quotes it, an `ARGV` read site that is a string constant only when the
+file's source-encoding line is ignored, `OTHER` and `SCRIPT` rows that name the wrong file or spell it another way,
+one new undeclared token per doc, and a stale row on the run's own control flag; 18 that must ERROR, among them an
+extractor that exits non-zero or is killed by a signal after printing its flags, prints nothing, or prints a line
+that is not one flag name; 7 that must pass, and the known-limit case above (`sat.py` without the lines that read
+`--f1-pairs`). It also runs the script with every `grep` failing, with no `grep`, `sed` or `tail` on the path, and
+with the shell's `[` test switched off in the script: a failing tree still fails, a broken tree still errors, and the
+clean tree passes. With `mktemp` failing, with `awk` or the checker's interpreter exiting non-zero after its output,
+or with a checker that prints an error line or a second result line before a pass line, every tree is an ERROR. It
+fails on the parent tree. `TestQ1329MarkerInventoryOnTheCliPages` runs the inventory's `--snapshot`, `--ablate` and
+`--attribute` on the tree for this leg: the leg passes on the tree and, in the blanked copy, fails only with stale-row
+findings, exactly for the row tokens the blanking removed; each is tied to a class-3 marker of its page, never to the
+whole page; nothing of GATE 2 is unattributed and no reviewed key is stale; `--ablate` refuses a directory that
+`--snapshot` did not make. Its two attribution tests fail when the script keeps the parent's attribution and gains
+only the `--ablate` mode. With the parent's script as it is, which has no `--ablate`, the first two tests fail and
+the other three pass.
+
+Drafted in an Opus lane (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) reviewed an earlier build of this change
+and found the fail-open verdict reader and the breaks in the row checks; Claude Fable 5.2 ruled on those findings
+and wrote the narrowed script and table. Codex then read the narrowed script, the table as measured at 3314569f and
+the test class, with a small synthetic tree in place of the repository; Claude Fable 5.2 ruled on its 30 findings.
+Accepted, and changed here: the `ARGV` check parses the program's bytes, so that a source-encoding line counts; the
+script's last step is a `case` statement and it ends in ERROR unless an arm chose PASS or FAIL; a table line of only
+tabs is a malformed row; and the test class gained a case for each of the eighteen one-line changes to the script
+that Codex listed and the earlier class did not catch. Accepted in part, each seen only with a helper or a gate file
+altered to answer wrongly: the extractor's output is read line by line, `awk`'s exit status is read, the checker's
+text reaches the interpreter with no helper program in between, and the test class requires that the gate module
+defines the extractor once. Not accepted: five findings that need a gate file or the interpreter to answer wrongly in
+the right form; the script now says that it trusts them. Codex then read that build in the same way; Claude Fable 5.2
+ruled on its 19 findings. Accepted in part, seen only with the extractor altered: its output is split on line feeds
+only, so a line that holds a carriage return is refused as not one flag name. Accepted: a test case for each of the
+thirteen one-line changes to the script that Codex listed and the class did not catch, and for three more of the same
+kind found on reading the remaining checks. Not accepted: a finding that needs a program file replaced while the leg
+runs, which the script now states as a limit, and four that need the interpreter replaced, which the script already
+said it trusts. Codex has not read the changes made after that round, nor this entry.
+Developed with AI assistance (Claude, Anthropic).

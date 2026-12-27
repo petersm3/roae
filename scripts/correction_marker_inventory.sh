@@ -32,7 +32,11 @@
 #   A changed line that cites no line is handled by shape: the citation gate's `A.md->B[key]` pin
 #   form is tied to the marker in A whose block holds `key`; a FINDING ([FAIL]/[note]/…) naming a
 #   file is tied to the markers whose block holds a string the finding quotes, else to every marker
-#   in that file (leg suffixed `(file)`); a COUNT line ([ok]/[info]/[cite] …) means the gate's
+#   in that file (leg suffixed `(file)`); GATE 2's doc-to-code leg's stale-row finding
+#   (`scripts/cli_doc_to_code_rows.tsv:N: DOC.md no longer names --flag; remove the row`, Q-1329) is tied
+#   to the markers of DOC.md whose span holds `--flag` as a whole token, and to no other marker: the row
+#   rests on that span, and must be removed in the commit that moves the marker. With no such span the
+#   finding stays UNATTRIBUTED; it is never spread over the file. A COUNT line ([ok]/[info]/[cite] …) means the gate's
 #   population moved, and becomes a `population` row (class `3?`, per gate and file), because no
 #   single marker can be named from it. Those rows are what makes the verdict INCOMPLETE.
 #   GATE 13 (a TR body edit needs a revision row; report-only) changes on ANY edit and is recorded
@@ -94,6 +98,7 @@
 #   CMI_KEEP_LOGS=DIR …                               # also keep the two gate logs in DIR, and
 #   scripts/correction_marker_inventory.sh --attribute BASE.log ABL.log   # re-attribute them
 #   scripts/correction_marker_inventory.sh --snapshot NEWDIR  # the tree both gate runs read, committed (snapshot())
+#   scripts/correction_marker_inventory.sh --ablate SNAPDIR   # blank the marker spans in a --snapshot copy; prints the span count
 # Verdict (restated 2026-12-18, Q-1296, CX-37H-W). The default run and --stdout report
 # CORRECTION_MARKER_INVENTORY=<COMPLETE|INCOMPLETE|ERROR> on stderr.
 #   ERROR      a required check or operation failed, including the positive control below.
@@ -811,8 +816,10 @@ REVIEWED = {
         ('1', 'reviewed:line-already-gives-the-256-ceiling'),
     ('documentation/SOLVE_C_CLI.md', '45051dcbdad8'):
         ('1', 'reviewed:rule-already-sized-from-input-bytes'),
-    ('documentation/SOLVE_C_CLI.md', '46a97e015195'):
-        ('1', 'reviewed:text-already-reads-62-bit-primes'),
+    # ('documentation/SOLVE_C_CLI.md', '46a97e015195') was read as class 1 (text-already-reads-62-bit-primes). Retired by Q-1329: the row is class 3 by GATE 2 (the
+    # doc-to-code leg's row for `--ie-count` rests on this span and goes when the marker moves), so this key no longer
+    # applies and would be reported stale. The marker line did not change; the reading stands as the editorial
+    # verdict for the day the row is removed with the marker.
     ('documentation/SOLVE_C_CLI.md', '592602838f8a'):
         ('1', 'reviewed:text-already-names-q3_profile_exact.tsv'),
     ('documentation/SOLVE_C_CLI.md', '63c0c714db2a'):
@@ -886,8 +893,10 @@ REVIEWED = {
         ('2', 'reviewed:only-statement-that-the-CI-is-conditional-on-the-shared-pool'),
     ('documentation/SOLVE_PY_CLI.md', '69dfe1571f39'):
         ('1', 'reviewed:dated-label;sentence-already-reads-correctly'),
-    ('documentation/SOLVE_PY_CLI.md', '871c547dbacd'):
-        ('2', 'reviewed:paragraph-above-still-says-the-sampler-is-not-on-main'),
+    # ('documentation/SOLVE_PY_CLI.md', '871c547dbacd') was read as class 2 (paragraph-above-still-says-the-sampler-is-not-on-main). Retired by Q-1329: the row is class 3 by GATE 2 (the
+    # doc-to-code leg's row for `--kc-record` rests on this span and goes when the marker moves), so this key no longer
+    # applies and would be reported stale. The marker line did not change; the reading stands as the editorial
+    # verdict for the day the row is removed with the marker.
     ('documentation/SOLVE_PY_CLI.md', 'a9311de1c5bb'):
         ('1', 'reviewed:row-already-pins-hexagram-63-first'),
     ('documentation/SOLVE_PY_CLI.md', 'adef18abb0c4'):
@@ -952,8 +961,10 @@ REVIEWED = {
         ('1', 'reviewed:row-already-attributes-to-Yu-Fan-and-scopes-the-12-16-band'),
     ('documentation/VERIFY.md', '453d2b32b175'):
         ('1', 'reviewed:text-already-gives-9-15-7'),
-    ('documentation/VERIFY.md', '4b56db87bbf7'):
-        ('2', 'reviewed:paragraph-above-still-says-the-witness-row-does-not-exist'),
+    # ('documentation/VERIFY.md', '4b56db87bbf7') was read as class 2 (paragraph-above-still-says-the-witness-row-does-not-exist). Retired by Q-1329: the row is class 3 by GATE 2 (the
+    # doc-to-code leg's row for `--q7-resolve` rests on this span and goes when the marker moves), so this key no longer
+    # applies and would be reported stale. The marker line did not change; the reading stands as the editorial
+    # verdict for the day the row is removed with the marker.
     ('documentation/VERIFY.md', '51e29f0a7e61'):
         ('1', 'reviewed:text-already-compares-the-Actual-sha256-line'),
     ('documentation/VERIFY.md', 'b0831baa9ed2'):
@@ -962,8 +973,10 @@ REVIEWED = {
         ('1', 'reviewed:row-already-names-KingWen.lean'),
     ('documentation/VERIFY.md', 'ccc7478b2a31'):
         ('1', 'reviewed:dated-label;row-already-cites-Lemma-1'),
-    ('documentation/VERIFY.md', 'fa839526f832'):
-        ('1', 'reviewed:paragraph-already-says-no-instrument-here-counts-C3-conditioned'),
+    # ('documentation/VERIFY.md', 'fa839526f832') was read as class 1 (paragraph-already-says-no-instrument-here-counts-C3-conditioned). Retired by Q-1329: the row is class 3 by GATE 2 (the
+    # doc-to-code leg's row for `--with-c5` rests on this span and goes when the marker moves), so this key no longer
+    # applies and would be reported stale. The marker line did not change; the reading stands as the editorial
+    # verdict for the day the row is removed with the marker.
     ('enumeration/LEADERBOARD.md', '2cb7abe5c0a2'):
         ('1', 'reviewed:paragraph-already-reads-from-the-742M-archive'),
     # re-keyed batch 35 (was 829aed6413ee): only a line-number cite on the line moved; re-read, same verdict.
@@ -1369,11 +1382,13 @@ REVIEWED = {
     ('documentation/SOLVE_PY_CLI.md', 'pop:GATE 2c'):
         ('n/a', 'reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-for-the-citation-gate-not-by-a-cited-line;GATE-2c-was-not-run-with-one-marker-removed'),
     ('documentation/SOLVE_C_CLI.md', 'pop:GATE 2'):
-        ('n/a', 'reviewed:documented-flag-count-211-to-210-because-a-deleted-span-names-a-flag;verdict-stays-ok;SOLVE_C_CLI.md-one-file-run'),
+        ('n/a', 'reviewed:documented-flag-count-and-doc-token-count-fall-by-1-because-a-deleted-span-names-a-flag;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-row-of-that-flag-and-that-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs'),
     ('documentation/SOLVE_PY_CLI.md', 'pop:GATE 2'):
-        ('n/a', 'reviewed:documented-flag-count-170-to-169-because-a-deleted-span-names-a-flag;verdict-stays-ok;SOLVE_PY_CLI.md-one-file-run'),
+        ('n/a', 'reviewed:documented-flag-count-and-doc-token-count-fall-by-1-because-a-deleted-span-names-a-flag;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-row-of-that-flag-and-that-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs'),
     ('documentation/VERIFY.md', 'pop:GATE 2'):
-        ('n/a', 'reviewed:documented-flag-count-167-to-165-because-deleted-spans-name-flags;verdict-stays-ok;VERIFY.md-one-file-run'),
+        ('n/a', 'reviewed:documented-flag-count-and-doc-token-count-fall-by-2-because-deleted-spans-name-flags;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-rows-of-those-flags-and-each-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs'),
+    ('-', 'pop:GATE 2'):
+        ('n/a', 'reviewed:the-four-lines-of-advice-the-doc-to-code-leg-prints-under-its-stale-row-FAILs-name-no-doc;each-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs'),
     # Q-1079 (D990, 2026-11-15): an allow column is bound to a count, so blanking the spans makes GATE 3 print
     # `<file>(stale-allowance:...)` for each allowed file whose quotation sits inside a deleted span. Read from the
     # kept base/abl logs of one run: every changed GATE 3 line is one of those FAILs, its header, or the registry
@@ -1781,6 +1796,11 @@ MDPATH = re.compile(r'[A-Za-z0-9_./-]+\.md\b')
 ARROW = re.compile(r'([A-Za-z0-9_./-]+\.md)->[A-Za-z0-9_./-]+\[([^\]]+)\]')
 QUOTE = re.compile(r'"([^"]{6,})"')
 SECREF = re.compile(r'([A-Za-z0-9_./-]+\.md) -> ([A-Za-z0-9_./-]+\.md) §"([^"]+)"')   # GATE 4b's stale-row form
+# Q-1329: the stale-row finding of GATE 2's doc-to-code leg (scripts/cli_doc_to_code_gate.sh), and that leg's
+# doc-side token pattern. A row of scripts/cli_doc_to_code_rows.tsv covers a token the doc names; when the only
+# places that name it are inside marker spans, the ablated doc no longer names it and the leg says so.
+STALEROW = re.compile(r'scripts/cli_doc_to_code_rows\.tsv:[0-9]+: ([A-Za-z0-9_./-]+\.md) no longer names (--[a-z0-9][a-z0-9_-]*); remove the row$')
+CLITOKEN = re.compile(r'--[a-z0-9][a-z0-9_-]*')
 # Legs whose output changes on ANY edit to a file of their population, whatever the edit: a TR body
 # edit needs a revision row (GATE 13, report-only), and the citation gate's leg-A summary counts
 # edited files. They are requirements every tranche meets, not evidence that a marker is anchored.
@@ -1926,6 +1946,22 @@ def attribute(base, abl):
     # them, and is not spread over every other marker in that file.
     deferred_untied = []
     for (sec, leg, l) in deferred:
+        # Q-1329: the doc-to-code leg's stale-row finding names a file and a flag, cites no line and quotes
+        # nothing, so the fallback below spread it over EVERY marker of the file (measured on the q1329b7 tree:
+        # four findings made all 67 marker rows of three CLI pages class 3 `GATE 2(file)`, and 59 reviewed keys
+        # went stale). The row rests on the spans that hold the token, read with the leg's own token pattern.
+        # A finding of this shape that no span explains is left UNATTRIBUTED: nothing in the ablation removed
+        # the token, so no marker is evidence for it.
+        m = STALEROW.search(l)
+        if m:
+            a = resolve(m.group(1)); near = []
+            if a is not None:
+                text = read_lf(a)
+                near = [r for r in by[a] if r['kind'] in ('marker', 'narration')
+                        and m.group(2) in CLITOKEN.findall(text[r['b']:r['e']])]
+            for r in near: tag(r, leg, sec, l)
+            if not near: deferred_untied.append((sec, l))
+            continue
         # GATE 4b's stale-row form `SRC.md -> TGT.md §"key"` (Q-937): the row exempted a reference
         # written in SRC, so the marker it rests on is the one in SRC whose block names TGT's file
         # and the key as a word (case folded, as GATE 4b folds it). Without this the finding named two
@@ -2130,9 +2166,9 @@ elif mode == 'selftest':
     # UNATTRIBUTED findings. A line citation is written `@N` here and becomes a colon and N when the case is built: the
     # citation gate reads this file, and a literal one would be a citation of a file that does not exist.
     SP, S7 = 'documentation/SOLVE_PY_CLI.md', dict(SOLO_MEASURED)
-    chk('Q-1296 n7 the table as shipped: one measured row, retired from REVIEWED; its paragraph neighbour is still a reviewed class 2',
-        (sorted(S7), [v[0] for v in S7.values()], (SP, 'e7c1a21b83f7') in REVIEWED, REVIEWED.get((SP, '871c547dbacd'), ('',))[0], sorted(set(S7) & set(REVIEWED))),
-        ([(SP, 'e7c1a21b83f7')], ['CITATION LINE GATE'], False, '2', []))
+    chk('Q-1296 n7 the table as shipped: one measured row, retired from REVIEWED; its paragraph neighbour is retired too (Q-1329: class 3 by GATE 2), and the next reviewed key of the page is still a class 1',
+        (sorted(S7), [v[0] for v in S7.values()], (SP, 'e7c1a21b83f7') in REVIEWED, (SP, '871c547dbacd') in REVIEWED, REVIEWED.get((SP, 'adef18abb0c4'), ('',))[0], sorted(set(S7) & set(REVIEWED))),
+        ([(SP, 'e7c1a21b83f7')], ['CITATION LINE GATE'], False, False, '1', []))
     CG, G27 = '== CITATION LINE GATE ==', '== GATE 27: w =='
     KL, OL, WL, LL = 'keyed [CORRECTED k]', 'other [CORRECTED o]', 'fig 123 [WITHDRAWN k]', '[CORRECTIONS.md](CORRECTIONS.md) and [CORRECTED k]'
     NL, WP = 'keyed [CORRECTED k] and it now reads x', '  [weak-pin-unmatched] A.md -> solve.c #66e816717890'
@@ -2296,6 +2332,59 @@ elif mode == 'selftest':
     with open(os.path.join(d, 'cr.log'), 'w', encoding='utf-8', newline='') as fh: fh.write(G9 + '\n  [FAIL] one output line with a carriage\rreturn inside\n')
     chk('Q-1297 k13 a carriage return inside a line of a gate log does not end the line', [l for (_, l) in sections(os.path.join(d, 'cr.log'))],
         [G9, '  [FAIL] one output line with a carriage\rreturn inside', ''])
+    # Q-1329 (ruled by Fable claude-fable-5-2, lane FQ1329B7D): the doc-to-code leg's stale-row finding is tied by
+    # token. Each case is a small tree and two GATE 2 logs. Wanted: (legs of each marker row by line, findings left
+    # untied, population pairs). The finding's path is built here, so this file holds no line citation of the table.
+    G2 = '== GATE 2: CLI flags live in code but undocumented =='
+    OKL = '  [ok]   every flag the CLI docs name is declared by its program or has its row'
+    def SR(doc, flag, n=7): return '  [FAIL] scripts/cli_doc_to_code_rows.tsv' + ':%d: %s no longer names %s; remove the row' % (n, doc, flag)
+    ADV = ['         A documented flag its program does not declare is stale: remove it from the doc, or',
+           '         NOTFLAG <reason>).']
+    def q1329(name, files, new, want):
+        global ok
+        cd = os.path.join(d, 'q1295_%d' % len(os.listdir(d))); os.makedirs(cd); os.chdir(cd)
+        subprocess.run(['git', 'init', '-q'], check=True)
+        for fn, tx in files.items():
+            if os.path.dirname(fn): os.makedirs(os.path.dirname(fn), exist_ok=True)
+            with open(fn, 'wb') as fh: fh.write(tx.encode('utf-8'))
+        subprocess.run(['git', 'add', '-f', '--'] + sorted(files), check=True)
+        open('base.log', 'w', encoding='utf-8').write(G2 + '\n' + OKL + '\n')
+        open('abl.log', 'w', encoding='utf-8').write(G2 + '\n' + '\n'.join(new) + '\n')
+        SOLO_MEASURED.clear(); got = None
+        try:
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                rows_, _ua, _ae, pop_, untied_ = attribute('base.log', 'abl.log')
+            got = (sorted((r['file'], r['line'], sorted(r.get('legs', ()))) for r in rows_), len(untied_), sorted(pop_))
+        except SystemExit as e: got = 'exit %s' % e.code
+        except Exception as e: got = ('exception', type(e).__name__)
+        finally: SOLO_MEASURED.clear(); SOLO_MEASURED.update(S7)
+        chk(name, got, want); os.chdir(d)
+    D3 = 'first [CORRECTED says nothing of flags] here\n\nsecond [CORRECTED run `prog --zz-flag` for it] here\n\nthird [CORRECTED names `--zz-flag-two` only] here\n'
+    q1329('Q-1329 p1 the marker whose span names the flag takes the leg; the other markers of the file take none, and none reads (file)',
+          {'A.md': D3}, [SR('A.md', '--zz-flag')], ([('A.md', 1, []), ('A.md', 3, ['GATE 2']), ('A.md', 5, [])], 0, []))
+    q1329('Q-1329 p2 a longer flag that begins with the name is another token: only its own marker is tied',
+          {'A.md': D3}, [SR('A.md', '--zz-flag-two')], ([('A.md', 1, []), ('A.md', 3, []), ('A.md', 5, ['GATE 2'])], 0, []))
+    q1329('Q-1329 p3 a flag no span names: the finding stays untied and no marker of the file is tagged',
+          {'A.md': D3}, [SR('A.md', '--zz-other')], ([('A.md', 1, []), ('A.md', 3, []), ('A.md', 5, [])], 1, []))
+    q1329('Q-1329 p3b a flag named only in plain text beside a marker is not in its span: untied',
+          {'A.md': 'plain `--zz-plain` text [CORRECTED no flag] here\n'}, [SR('A.md', '--zz-plain')], ([('A.md', 1, [])], 1, []))
+    q1329('Q-1329 p4 two spans name the flag: both are tied',
+          {'A.md': 'one [CORRECTED `--zz-flag`] a\n\ntwo [WITHDRAWN `--zz-flag` too] b\n\nthree [CORRECTED none] c\n'}, [SR('A.md', '--zz-flag')],
+          ([('A.md', 1, ['GATE 2']), ('A.md', 3, ['GATE 2']), ('A.md', 5, [])], 0, []))
+    q1329('Q-1329 p5 the flag on the second line of a span, and the doc in a directory',
+          {'documentation/B.md': 'x [CORRECTED a long note\nthat ends with `--zz-flag`] y\n\nz [CORRECTED none] w\n'}, [SR('documentation/B.md', '--zz-flag')],
+          ([('documentation/B.md', 1, ['GATE 2']), ('documentation/B.md', 4, [])], 0, []))
+    q1329('Q-1329 p6 precondition of p1 and p3: a finding of another shape that names the file is still spread over it',
+          {'A.md': D3}, ['  [FAIL] A.md no longer says something'], ([('A.md', 1, ['GATE 2(file)']), ('A.md', 3, ['GATE 2(file)']), ('A.md', 5, ['GATE 2(file)'])], 0, []))
+    q1329('Q-1329 p6b a near miss of the shape (another table) is not this shape: spread as before',
+          {'A.md': D3}, [SR('A.md', '--zz-flag').replace('cli_doc_to_code_rows', 'another_rows')], ([('A.md', 1, ['GATE 2(file)']), ('A.md', 3, ['GATE 2(file)']), ('A.md', 5, ['GATE 2(file)'])], 0, []))
+    q1329('Q-1329 p7 the advice lines under the finding make the file-less population pair, and the finding is still tied',
+          {'A.md': D3}, [SR('A.md', '--zz-flag')] + ADV, ([('A.md', 1, []), ('A.md', 3, ['GATE 2']), ('A.md', 5, [])], 0, [(G2, '-')]))
+    chk('Q-1329 p8 the file-less GATE 2 pair is reviewed, so it is not UNATTRIBUTED; the same pair of an unnamed gate is',
+        [pop_rows([(G2, '-')])[1], pop_rows([('== GATE 999: none ==', '-')])[1]], [[], [('== GATE 999: none ==', '-')]])
+    chk('Q-1329 p9 the four keys are retired from REVIEWED',
+        [k for k in [('documentation/SOLVE_C_CLI.md', '46a97e015195'), ('documentation/SOLVE_PY_CLI.md', '871c547dbacd'),
+                     ('documentation/VERIFY.md', '4b56db87bbf7'), ('documentation/VERIFY.md', 'fa839526f832')] if k in REVIEWED], [])
     print('CORRECTION_MARKER_INVENTORY_SELFTEST=' + ('PASS' if ok else 'FAIL'))
     sys.exit(0 if ok else 1)   # F06-002#9: a failed known answer is a failed process, not just a word
 PY
@@ -2345,9 +2434,13 @@ case "$MODE" in
   --snapshot) [ -n "${2:-}" ] && [ ! -e "$2" ] || { echo "usage: $0 --snapshot NEWDIR" >&2; exit 2; }
               snapshot "$2"; exit $? ;;
   --list)     core list; exit $? ;;
+  --ablate)   # (Q-1329) blank the marker spans of a copy, as the full run does. Only a directory that --snapshot made
+              # is accepted, so this checkout itself can never be the one that is blanked.
+              [ -n "${2:-}" ] && [ -f "$2/.git/cmi_snapshot_paths.z" ] || { echo "usage: $0 --ablate SNAPSHOTDIR (made by --snapshot)" >&2; exit 2; }
+              core ablate "$2"; exit $? ;;
   --attribute) core attribute "$2" "$3"; exit $? ;;   # re-attribute two kept gate logs (CMI_KEEP_LOGS)
   write|--stdout) ;;
-  *) echo "usage: $0 [--stdout|--list|--selftest|--snapshot NEWDIR]" >&2; exit 2 ;;
+  *) echo "usage: $0 [--stdout|--list|--selftest|--snapshot NEWDIR|--ablate SNAPDIR|--attribute BASE.log ABL.log]" >&2; exit 2 ;;
 esac
 
 W=$(mktemp -d) || { echo "CORRECTION_MARKER_INVENTORY=ERROR mktemp" >&2; exit 2; }

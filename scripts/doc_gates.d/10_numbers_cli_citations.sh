@@ -449,6 +449,25 @@ PYEOF
     fi
   fi
 
+  # ---- LEG: doc to code (Q-1329) ---------------------------------------------------------------
+  # Every check above runs code to doc. scripts/cli_doc_to_code_gate.sh runs the other way, on this
+  # gate's own sets: a flag a CLI doc names must be DECLARED by its program (the _cli_flags above, read
+  # from this file at run time), or have a row in scripts/cli_doc_to_code_rows.tsv (a flag of
+  # another of the six programs, an argv-read flag of the program, a pinned script flag, or not a flag,
+  # with its reason). Judged on its whole-line token, captured first.
+  echo "  -- doc-to-code leg (scripts/cli_doc_to_code_gate.sh)"
+  if [ ! -r scripts/cli_doc_to_code_gate.sh ]; then
+    echo "  [FAIL] scripts/cli_doc_to_code_gate.sh missing — the doc-to-code leg checked NOTHING"; bad=1
+  else
+    _dc=$(bash scripts/cli_doc_to_code_gate.sh 2>&1); _dc_rc=$?
+    sed -n '/^  \[/p; /^         /p' <<<"$_dc"
+    if ! require_pass_token CLI_DOC_TO_CODE PASS "$_dc" "$_dc_rc"; then
+      grep -qxE 'CLI_DOC_TO_CODE=(FAIL|ERROR)' <<<"$_dc" \
+        || echo "  [FAIL] the doc-to-code leg printed no verdict token — treated as FAIL"
+      bad=1
+    fi
+  fi
+
   return $bad
 
 

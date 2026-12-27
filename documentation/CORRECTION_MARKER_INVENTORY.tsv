@@ -537,7 +537,7 @@ documentation/SOLVE_C_CLI.md	840	marker	CORRECTED	1	-	reviewed:paragraph-above-a
 documentation/SOLVE_C_CLI.md	847	marker	Corrected	1	-	reviewed:section-already-compares-the-two-correctly	e7b031833ffa
 documentation/SOLVE_C_CLI.md	1165	marker	Corrected	1	-	reviewed:dated-label;bullet-already-reads-correctly	2338b84a23d6
 documentation/SOLVE_C_CLI.md	1264	marker	CORRECTED	2	-	reviewed:only-warning-that-the-pipeline-reproduces-figures-withdrawn-as-evidence	146211320601
-documentation/SOLVE_C_CLI.md	1421	marker	CORRECTED	1	-	reviewed:text-already-reads-62-bit-primes	46a97e015195
+documentation/SOLVE_C_CLI.md	1421	marker	CORRECTED	3	GATE 2	gate-anchored	46a97e015195
 documentation/SOLVE_C_CLI.md	1585	marker	Corrected	1	-	reviewed:text-already-says-unreadable-layer-is-an-error	b85869d92f61
 documentation/SOLVE_C_CLI.md	1735	marker	CORRECTED	1	-	reviewed:text-already-scopes-the-battery-to-recomputed-fields	63c0c714db2a
 documentation/SOLVE_C_CLI.md	1790	marker	CORRECTED	1	-	reviewed:cell-already-says-priced-and-declined	aa7908b7e52b
@@ -575,7 +575,7 @@ documentation/SOLVE_C_CLI.md	3602	marker	Corrected	1	-	reviewed:paragraph-alread
 documentation/SOLVE_C_CLI.md	3611	marker	Corrected	3	CITATION LINE GATE,GATE 2c	gate-anchored	f27afff66d20
 documentation/SOLVE_PY_CLI.md	105	ledger-link	CORRECTION	n/a	-	not-a-marker	a58aaf62825f
 documentation/SOLVE_PY_CLI.md	156	marker	CORRECTED	3	CITATION LINE GATE(solo)	gate-anchored;solo:holds-the-content-pinned-solve.c-citation;removed-alone-the-citation-gate-fails	e7c1a21b83f7
-documentation/SOLVE_PY_CLI.md	174	marker	CORRECTED	2	-	reviewed:paragraph-above-still-says-the-sampler-is-not-on-main	871c547dbacd
+documentation/SOLVE_PY_CLI.md	174	marker	CORRECTED	3	GATE 2	gate-anchored	871c547dbacd
 documentation/SOLVE_PY_CLI.md	241	marker	Corrected	1	-	reviewed:row-already-pins-hexagram-63-first	a9311de1c5bb
 documentation/SOLVE_PY_CLI.md	310	ledger-link	CORRECTION	n/a	-	not-a-marker	48d2d2b3ac8d
 documentation/SOLVE_PY_CLI.md	335	marker	CORRECTED	2	-	reviewed:only-statement-that-the-CI-is-conditional-on-the-shared-pool	ce4fc3faed93
@@ -629,12 +629,12 @@ documentation/VERIFY.md	76	marker	Corrected	1	-	reviewed:row-already-attributes-
 documentation/VERIFY.md	78	marker	Corrected	1	-	reviewed:dated-label;row-already-cites-Lemma-1	ccc7478b2a31
 documentation/VERIFY.md	157	marker	CORRECTED	2	-	reviewed:the-sentence-it-withdraws-still-stands-immediately-above-it	b0831baa9ed2
 documentation/VERIFY.md	692	marker	Corrected	1	-	reviewed:text-already-gives-9-15-7	453d2b32b175
-documentation/VERIFY.md	958	marker	CORRECTED	1	-	reviewed:paragraph-already-says-no-instrument-here-counts-C3-conditioned	fa839526f832
+documentation/VERIFY.md	958	marker	CORRECTED	3	GATE 2	gate-anchored	fa839526f832
 documentation/VERIFY.md	1023	marker	CORRECTED	1	-	reviewed:text-already-compares-the-Actual-sha256-line	51e29f0a7e61
 documentation/VERIFY.md	1235	ledger-link	CORRECTION	n/a	-	not-a-marker	9690cbc0bc97
 documentation/VERIFY.md	1285	ledger-link	CORRECTION	n/a	-	not-a-marker	643fc4077a58
 documentation/VERIFY.md	1344	ledger-link	CORRECTION	n/a	-	not-a-marker	5323f5a21fba
-documentation/VERIFY.md	1430	marker	Corrected	2	-	reviewed:paragraph-above-still-says-the-witness-row-does-not-exist	4b56db87bbf7
+documentation/VERIFY.md	1430	marker	Corrected	3	GATE 2	gate-anchored	4b56db87bbf7
 enumeration/LEADERBOARD.md	5	ledger-link	CORRECTION	n/a	-	not-a-marker	7ea8d3dc0dfd
 enumeration/LEADERBOARD.md	7	ledger-link	CORRECTION	n/a	-	not-a-marker	5534e3ec4680
 enumeration/LEADERBOARD.md	7	marker	CORRECTED	1	-	reviewed:sentence-already-calls-it-an-overlap-ratio	5534e3ec4680
@@ -1022,9 +1022,10 @@ documentation/SEARCH_SPACE_SIZE.md	-	population	-	n/a	GATE 26	reviewed:GATE-26-F
 -	-	population	-	n/a	GATE 27	reviewed:excerpt-and-explanation-text-of-GATE-27-FAILs;each-excerpt-is-printed-by-its-own-files-one-file-run;all-6-files-have-class-3-GATE-27-rows	-
 documentation/SEARCH_SPACE_SIZE.md	-	population	-	n/a	GATE 27	reviewed:GATE-27-FAIL-excerpt-that-links-to-SEARCH_SPACE_SIZE.md;printed-by-the-BRANCHES_EXPLAINED.md-one-file-run;its-markers-are-class-3-GATE-27	-
 -	-	population	-	n/a	GATE 29	reviewed:directive-shape-count-3-to-2-falls-with-the-correction-that-quotes-one;no-finding;TR8-one-file-run	-
-documentation/SOLVE_C_CLI.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-211-to-210-because-a-deleted-span-names-a-flag;verdict-stays-ok;SOLVE_C_CLI.md-one-file-run	-
-documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-170-to-169-because-a-deleted-span-names-a-flag;verdict-stays-ok;SOLVE_PY_CLI.md-one-file-run	-
-documentation/VERIFY.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-167-to-165-because-deleted-spans-name-flags;verdict-stays-ok;VERIFY.md-one-file-run	-
+-	-	population	-	n/a	GATE 2	reviewed:the-four-lines-of-advice-the-doc-to-code-leg-prints-under-its-stale-row-FAILs-name-no-doc;each-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs	-
+documentation/SOLVE_C_CLI.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-and-doc-token-count-fall-by-1-because-a-deleted-span-names-a-flag;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-row-of-that-flag-and-that-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs	-
+documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-and-doc-token-count-fall-by-1-because-a-deleted-span-names-a-flag;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-row-of-that-flag-and-that-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs	-
+documentation/VERIFY.md	-	population	-	n/a	GATE 2	reviewed:documented-flag-count-and-doc-token-count-fall-by-2-because-deleted-spans-name-flags;the-code-to-doc-verdict-stays-ok;the-doc-to-code-leg-FAILs-on-the-rows-of-those-flags-and-each-FAIL-is-tied-to-its-marker-by-token;q1329b7-kept-logs	-
 -	-	population	-	n/a	GATE 2c	reviewed:summary-counts-of-the-embedded-citation-run-only;counts-fall-with-citations-inside-deleted-spans;legA2-moves-on-any-edit;FAILs-already-tied-by-line	-
 documentation/SOLVE.md	-	population	-	n/a	GATE 2c	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE.md-one-file-run-prints-it;SOLVE.md-markers-are-class-3-by-line	-
 documentation/SOLVE_PY_CLI.md	-	population	-	n/a	GATE 2c	reviewed:weak-pin-unmatched-list-of-the-content-rule-FAIL;the-SOLVE_PY_CLI.md-one-file-run-prints-it;the-marker-holding-the-pinned-citation-is-class-3-by-SOLO_MEASURED-for-the-citation-gate-not-by-a-cited-line;GATE-2c-was-not-run-with-one-marker-removed	-

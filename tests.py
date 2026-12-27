@@ -116727,6 +116727,803 @@ class TestQ1542StraceShapeAndFsyncControl(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, "the new control does not depend on `sync`")
 
 
+class TestQ1329CliDocToCodeLeg(unittest.TestCase):
+    """Q-1329 part B: GATE 2 (`doc_gates.sh cli`) checked CLI flags code to doc only. scripts/cli_doc_to_code_gate.sh
+    is the other direction, on GATE 2's own sets, for the six programs GATE 2 pairs and nothing else: every `--name`
+    token a CLI doc names must be DECLARED by its own program(s) (GATE 2's `_cli_flags`, read from module 10 at run
+    time), or have one row in scripts/cli_doc_to_code_rows.tsv. Two row kinds are checked (OTHER: another of the six
+    programs declares it; ARGV: the doc's own py-mode program holds a string constant equal to it) and two are pinned
+    (SCRIPT: a flag of a script outside the six programs, whose text the leg does not read; NOTFLAG: not a flag, with
+    its reason). Stale rows fail both ways. The verdict is read by the shell's own `case` and is ERROR unless there is
+    positive evidence, so a helper program that fails cannot turn FAIL or ERROR into PASS (cases C8). gate_cli runs
+    it as a leg (C9, by behaviour, in a real copy with a git index). The live comparison and the positive control
+    build OWN with one function (own_set). The cases C1 to C11 below are the ones Claude Fable 5.2 listed for this
+    build after a Codex review of the earlier one; each overlay case is a neighbour of the rule it plants against.
+    A known limit is pinned as a control that must PASS: in c mode any literal GATE 2 reads declares a flag, so
+    sat.py's --f1-pairs stays declared by its _APPLIES table when the lines that read it go. Red on the parent: the
+    script, the table and the leg are absent. Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = "scripts/cli_doc_to_code_gate.sh"
+    ROWS = "scripts/cli_doc_to_code_rows.tsv"
+    MOD = "scripts/doc_gates.d/10_numbers_cli_citations.sh"
+    DOCS = ("documentation/ROAE_PY_CLI.md", "documentation/SOLVE_PY_CLI.md", "documentation/SOLVE_C_CLI.md",
+            "documentation/SAT_CLI.md", "documentation/VERIFY.md")
+    F, E, P = ("CLI_DOC_TO_CODE=FAIL", 1), ("CLI_DOC_TO_CODE=ERROR", 2), ("CLI_DOC_TO_CODE=PASS", 0)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8", errors="surrogateescape") as fh:
+            return fh.read()
+
+    def _overlay(self, changes):
+        """A tree that reads as ROOT (symlinks to every entry) except at the paths in `changes` ({rel: text}),
+        which are real files in real parent directories. None deletes the path; ("->", target) makes a symlink;
+        ("=", rel) makes a hard link to rel, a real file this overlay already holds (listed earlier in `changes`)."""
+        d = tempfile.mkdtemp(prefix="q1329b_")
+        self.addCleanup(shutil.rmtree, d, True)
+        done = set()
+
+        def mirror(rel_dir):
+            if rel_dir in done:
+                return
+            done.add(rel_dir)
+            src, dst = os.path.join(self.ROOT, rel_dir), os.path.join(d, rel_dir)
+            if os.path.islink(dst):
+                os.remove(dst)
+            os.makedirs(dst, exist_ok=True)
+            for e in os.listdir(src):
+                if e != ".git":
+                    os.symlink(os.path.join(src, e), os.path.join(dst, e))
+        mirror("")
+        for rel, text in changes.items():
+            parts = rel.split("/")
+            for i in range(1, len(parts)):
+                mirror("/".join(parts[:i]))
+            p = os.path.join(d, rel)
+            if os.path.lexists(p):
+                os.remove(p)
+            if isinstance(text, tuple) and text[0] == "->":
+                os.symlink(text[1], p)
+            elif isinstance(text, tuple) and text[0] == "=":
+                os.link(os.path.join(d, text[1]), p)
+            elif text is not None:
+                with open(p, "w", encoding="utf-8", errors="surrogateescape") as fh:
+                    fh.write(text)
+        return d
+
+    def _run(self, cwd, pre="", env=None):
+        """One gate run in cwd; `pre` is shell text run first in the same shell (a fault), `env` replaces names."""
+        e = dict(os.environ)
+        e.update(env or {})
+        return subprocess.run(["bash", "-c", pre + 'bash "$0"; exit $?', self.GATE], cwd=cwd, capture_output=True,
+                              text=True, timeout=600, env=e)
+
+    def _verdict(self, r):
+        v = [l for l in r.stdout.split("\n") if l.startswith("CLI_DOC_TO_CODE=")]
+        self.assertEqual(len(v), 1, "exactly one verdict line expected:\n" + r.stdout[-3000:] + r.stderr[-1000:])
+        return v[0]
+
+    def _many(self, cases):
+        """Run the gate on one overlay per case, four at a time; returns [(case, result)]."""
+        import concurrent.futures
+        dirs = [self._overlay(c[1]) for c in cases]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            res = list(ex.map(self._run, dirs))
+        return list(zip(cases, res))
+
+    def _check(self, cases):
+        """cases: [(name, changes, (verdict, rc), needle or None)]; each must give exactly that verdict and rc."""
+        for (name, _ch, (verdict, rc), needle), r in self._many(cases):
+            with self.subTest(case=name):
+                self.assertEqual(self._verdict(r), verdict, name + ":\n" + r.stdout[-3000:])
+                self.assertEqual(r.returncode, rc, name)
+                if needle is not None:
+                    self.assertIn(needle, r.stdout, name + ":\n" + r.stdout[-3000:])
+
+    @staticmethod
+    def _rename_literals(src, flag, to="--q1329b-gone"):
+        """src with every exact string literal of flag renamed; longer strings that mention it are kept."""
+        return re.sub(r"""(["'])%s(\1|=)""" % re.escape(flag), lambda m: m.group(1) + to + m.group(2), src)
+
+    @staticmethod
+    def _names(text, flag):
+        """Precondition helper only: text holds flag as a whole token (not inside a longer flag name)."""
+        return re.search(r"(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_-])" % re.escape(flag), text) is not None
+
+    @staticmethod
+    def _eq_consts(tree, tok):
+        """How many string constants equal to tok a syntax tree holds."""
+        import ast
+        return sum(1 for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value == tok)
+
+    def _mod_first_line(self, line):
+        """Module 10 with `line` put first in the body of _cli_flags (an extractor fault)."""
+        m = self._r(self.MOD)
+        self.assertEqual(m.count("\n  _cli_flags() {\n"), 1, "precondition: the extractor is there once")
+        return m.replace("\n  _cli_flags() {\n", "\n  _cli_flags() {\n" + line, 1)
+
+    def _row(self, doc, tok):
+        rows = [l for l in self._r(self.ROWS).split("\n") if l.startswith(doc + "\t" + tok + "\t")]
+        self.assertEqual(len(rows), 1, "precondition: one row for %s %s" % (doc, tok))
+        return rows[0]
+
+    def _controls(self, stdout):
+        """{doc: (flag, program)} from the leg's positive-control lines."""
+        ctl = re.findall(r"^  \[ok\]   positive control: (documentation/\S+): (--\S+) removed from a copy of (\S+) "
+                         r"is reported$", stdout, re.M)
+        return {d: (f, p) for d, f, p in ctl}
+
+    # ---- pins by text ---------------------------------------------------------------------------------
+
+    def test_gate_cli_runs_the_leg(self):
+        m = self._r(self.MOD)
+        self.assertEqual(m.count("_dc=$(bash scripts/cli_doc_to_code_gate.sh 2>&1); _dc_rc=$?\n"), 1, "the leg runs")
+        self.assertEqual(m.count('if ! require_pass_token CLI_DOC_TO_CODE PASS "$_dc" "$_dc_rc"; then\n'), 1,
+                         "the leg is judged on its whole-line token and rc")
+        i, j = m.find("\ngate_cli() {\n"), m.find("\ngate_citation_lines() {\n")
+        k = m.find("_dc=$(bash")
+        self.assertTrue(0 <= i < k < m.find("\n  return $bad\n", k) < j, "the leg sits inside gate_cli, before return")
+        self.assertEqual(m.count("\n  _cli_flags() {\n"), 1, "precondition: the extractor the leg reads is there once")
+        # The leg takes the first block that starts `  _cli_flags() {`; GATE 2 runs whichever definition is live.
+        # They are the same function only while the module defines it once, in any spelling.
+        self.assertEqual(len(re.findall(r"_cli_flags[ \t]*\(", m)), 1, "the module defines _cli_flags once, in any spelling")
+        self.assertIsNone(re.search(r"function[ \t]+_cli_flags", m), "and not as `function _cli_flags` either")
+
+    def test_pins_by_text(self):
+        g = self._r(self.GATE)
+        self.assertEqual(g.count("\n    own = own_set(doc)\n"), 1, "the live comparison builds OWN with own_set")
+        self.assertEqual(g.count("\n            mown = own_set(doc, (p, cp))\n"), 1,
+                         "the control builds OWN with own_set, not with declared() directly")
+        # The verdict reader. The ERROR arm and the two-RESULT arm cannot be reached by any tree input (the checker
+        # prints no RESULT line when it has errors); they are second guards, so they are pinned here by text.
+        reader = ('\nverdict=ERROR\ncase "$padded" in\n'
+                  '  *"${nl}ERROR"*) ;;                                   # the checker named an error\n'
+                  '  *"${nl}RESULT "*"${nl}RESULT "*) ;;                  # more than one RESULT line\n'
+                  '  *"${nl}RESULT PASS${nl}"*) verdict=PASS ;;\n'
+                  '  *"${nl}RESULT FAIL${nl}"*) verdict=FAIL ;;\nesac\n')
+        self.assertEqual(g.count(reader), 1, "the case reader: verdict=ERROR first, then its four arms")
+        self.assertEqual(g.count("verdict="), 3, "the verdict is set only by the reader")
+        self.assertEqual(g.count('\nnl=$\'\\n\'\npadded="$nl${out//$nl/$nl$nl}$nl"\nverdict=ERROR\n'), 1,
+                         "every output line gets its own leading and trailing newline, the first line too")
+        self.assertEqual(g.count('\nout=$(python3 - "$ctl_dir" 2>&1 <<\'CLIDOC_PY\'\n'), 1,
+                         "the checker reaches python3 as a here-document of the shell, with no helper program")
+        self.assertEqual(g.count("\nCLIDOC_PY\n); pyrc=$?\n"), 1, "the interpreter's own exit status is read")
+        tail = g.split("\nCLIDOC_PY\n")[-1]
+        code = [l.split("#")[0] for l in tail.split("\n")]
+        self.assertEqual([l for l in code if "grep" in l], [], "no grep reads the verdict")
+        self.assertEqual([l for l in code if re.search(r"(?:^|[\s;(])\[\[?\s", l)], [], "no `[` test reads the verdict")
+        self.assertEqual(tail.count('\ncase "$pyrc" in\n  0) ;;\n'), 1, "the checker's exit status is read by case")
+        self.assertEqual(tail.count('\ncase "$verdict" in\n  PASS)\n'), 1, "PASS is printed inside a case arm")
+        self.assertEqual(g.count('echo "CLI_DOC_TO_CODE=PASS"'), 1, "PASS is printed in one place")
+        self.assertTrue(g.endswith('\nesac\nprintf \'%s\\n\' "$out" | sed -n \'s/^ERROR /  [FAIL] /p\'\n'
+                                   'echo "  [FAIL] doc-to-code leg measured NOTHING trustworthy (see above) — this is not '
+                                   'agreement"\necho "CLI_DOC_TO_CODE=ERROR"\nexit 2\n'),
+                        "after the last case the script can only end in ERROR")
+
+    def test_rows_table_is_well_formed_and_measured(self):
+        rows = [l.split("\t") for l in self._r(self.ROWS).split("\n") if l and not l.startswith("#")]
+        self.assertTrue(all(len(c) == 4 for c in rows))
+        self.assertEqual(len({(c[0], c[1]) for c in rows}), len(rows), "one row per (doc, token)")
+        import collections
+        kinds = collections.Counter(c[2] for c in rows)
+        self.assertEqual(dict(kinds), {"OTHER": 131, "ARGV": 1, "SCRIPT": 48, "NOTFLAG": 45})
+        self.assertEqual(len(rows), 225)
+        self.assertIn("documentation/SOLVE_PY_CLI.md\t--kc-class-swap-detect\tARGV\tsolve.py", self._r(self.ROWS))
+        six = {"roae.py", "solve.py", "solve.c", "sat.py", "verify.py", "verify.c"}
+        self.assertTrue(all(c[3] in six for c in rows if c[2] == "OTHER"), "OTHER names one of the six programs")
+        self.assertTrue(all(c[3] not in six and os.path.isfile(os.path.join(self.ROOT, c[3]))
+                            for c in rows if c[2] == "SCRIPT"), "SCRIPT names an existing file outside the six")
+
+    # ---- the live tree, and the cases that depend on its controls (C7, two of C10) --------------------------
+
+    def test_live_tree_passes_and_control_dependent_cases(self):
+        r = self._run(self.ROOT)
+        self.assertEqual(self._verdict(r), "CLI_DOC_TO_CODE=PASS", r.stdout[-3000:])
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(len([l for l in r.stdout.split("\n") if l.startswith("  [info] documentation/")]), 5)
+        ctl = self._controls(r.stdout)
+        self.assertEqual(sorted(ctl), sorted(self.DOCS), r.stdout[-3000:])
+        rows = self._r(self.ROWS)
+        # C7: a stale row on the run's own control flag is a FAIL with the stale-row line, not an ERROR.
+        rd = "documentation/ROAE_PY_CLI.md"
+        cf, cprog = ctl[rd]
+        # C10: the VERIFY.md control flag given a second valid declaration in the doc's other program.
+        vf, vprog = ctl["documentation/VERIFY.md"]
+        other = {"verify.py": "verify.c", "verify.c": "verify.py"}[vprog]
+        second = ('\nif False:\n    import argparse as _q1329b\n    _q1329b.ArgumentParser().add_argument("%s")\n' % vf
+                  if other == "verify.py" else '\nstatic const char *q1329b_second = "%s";\n' % vf)
+        # C10: the SOLVE_C_CLI.md control flag given a second declaration as adjacent literals.
+        sf, sprog = ctl["documentation/SOLVE_C_CLI.md"]
+        self.assertEqual(sprog, "solve.c")
+        adj = '\nstatic const char *q1329b_also = "%s" "%s";\n' % (sf[:-3], sf[-3:])
+        cases = [
+            ("C7 stale row on the control flag", {self.ROWS: rows + "%s\t%s\tNOTFLAG\ta placeholder\n" % (rd, cf)},
+             self.F, "%s is now declared by %s; remove the row" % (cf, cprog)),
+            ("C10 control flag declared by both programs of VERIFY.md",
+             {other: self._r(other) + second}, self.P, None),
+            ("C10 control flag declared a second time as adjacent literals",
+             {"solve.c": self._r("solve.c") + adj}, self.P, None),
+        ]
+        res = self._many(cases)
+        for (name, _ch, (verdict, rc), needle), x in res:
+            with self.subTest(case=name):
+                self.assertEqual(self._verdict(x), verdict, name + ":\n" + x.stdout[-3000:])
+                self.assertEqual(x.returncode, rc, name)
+                if needle is not None:
+                    self.assertIn(needle, x.stdout, name + ":\n" + x.stdout[-3000:])
+        c7, c10a, c10b = (x for _c, x in res)
+        self.assertNotIn("is NOT reported", c7.stdout, "C7: the row's flag is not taken as the control")
+        self.assertIn(rd, self._controls(c7.stdout), "C7: ROAE_PY_CLI.md still has a control")
+        got = self._controls(c10a.stdout).get("documentation/VERIFY.md", (vf,))[0]
+        self.assertNotEqual(got, vf, "C10 (shared declaration): the control line names another flag:\n" + c10a.stdout[-3000:])
+        got = self._controls(c10b.stdout).get("documentation/SOLVE_C_CLI.md", (sf,))[0]
+        self.assertNotEqual(got, sf, "C10 (adjacent literals): the control line names another flag:\n" + c10b.stdout[-3000:])
+
+    # ---- FAIL cases: C1 to C6 ---------------------------------------------------------------------------
+
+    def test_red_cases_are_reported(self):
+        sc, sp, vc, sat = self._r("solve.c"), self._r("solve.py"), self._r("verify.c"), self._r("sat.py")
+        tr = self._r("scripts/tr12_repro.sh")
+        scd, spd, vmd = (self._r("documentation/SOLVE_C_CLI.md"), self._r("documentation/SOLVE_PY_CLI.md"),
+                         self._r("documentation/VERIFY.md"))
+        satd, rows = self._r("documentation/SAT_CLI.md"), self._r(self.ROWS)
+        # C1 preconditions: the --f1-pairs case is one a code-text rule passes, because tr12_repro.sh still calls it.
+        self.assertTrue(self._names(scd, "--f1-pairs"), "precondition: SOLVE_C_CLI.md names --f1-pairs")
+        self.assertTrue(self._names(tr, "--f1-pairs"), "precondition: tr12_repro.sh still names --f1-pairs")
+        self.assertIn("scripts/tr12_repro.sh", scd, "precondition: SOLVE_C_CLI.md names tr12_repro.sh")
+        no_f1 = re.sub(r"(?<![A-Za-z0-9_-])--f1-pairs(?![A-Za-z0-9_-])", "--q1329b-f1-gone", sc)
+        self.assertFalse(self._names(no_f1, "--f1-pairs"), "the rename removed every --f1-pairs")
+        # A declaration removed while a message of the same program still names the flag (py and C).
+        jp = self._rename_literals(sp, "--joint-permutation-test")
+        self.assertTrue(self._names(jp, "--joint-permutation-test"), "precondition: solve.py's text still names it")
+        mj = self._rename_literals(sc, "--kc-midjoin-selftest")
+        self.assertTrue(self._names(mj, "--kc-midjoin-selftest"), "precondition: solve.c's text still names it")
+        cs = self._rename_literals(sp, "--kc-class-swap-detect")
+        self.assertNotEqual(cs, sp, "precondition: solve.py holds the ARGV literal")
+        self.assertTrue(self._names(cs, "--kc-class-swap-detect"), "precondition: a mention survives")
+        r_kc = self._row("documentation/VERIFY.md", "--kc-")
+        r_fdir = self._row("documentation/VERIFY.md", "--fdir")
+        r_ab = self._row("documentation/VERIFY.md", "--abbrev-ref")
+        r_q7 = self._row("documentation/VERIFY.md", "--q7-resolve")
+        self._row("documentation/SAT_CLI.md", "--q7-resolve")   # precondition: another doc has the same token's row
+        self.assertEqual(vmd.count("git rev-parse --abbrev-ref HEAD"), 1, "precondition: one --abbrev-ref")
+        v_sc = [l for l in rows.split("\n") if l.startswith("documentation/VERIFY.md\t") and l.endswith("\tOTHER\tsolve.c")]
+        self.assertGreater(len(v_sc), 5, "precondition: VERIFY.md has OTHER solve.c rows")
+        r_sc = v_sc[1]
+        tok_sc = r_sc.split("\t")[1]
+        self.assertNotIn('"%s"' % tok_sc, sp, "precondition: solve.py has no literal of " + tok_sc)
+        self.assertTrue(r_fdir.endswith("\tSCRIPT\tscripts/tr12_repro.sh"), "precondition: --fdir is a SCRIPT row")
+        V = "documentation/VERIFY.md"
+
+        def row(doc, tok, kind, val):
+            return "%s\t%s\t%s\t%s\n" % (doc, tok, kind, val)
+        new_v = {V: vmd + "\nRun `./verify --q1329b-no-such`.\n"}
+        jp_row = lambda kind, val: {"solve.py": jp, self.ROWS: rows + row("documentation/SOLVE_PY_CLI.md",
+                                                                         "--joint-permutation-test", kind, val)}
+        nev = "--never-declared"
+        for doc in self.DOCS:
+            self.assertFalse(self._names(self._r(doc), nev), "precondition: %s does not name %s" % (doc, nev))
+        ext = self._rename_literals(sp, "--joint-permutation-test", "--joint-permutation-test-extended")
+        self.assertFalse(self._names(spd, "--joint-permutation-test-extended"), "precondition: not named yet")
+        swap = cs + "\nprint('removed \"--kc-class-swap-detect\"')\n"
+        # Codex round 3 preconditions.
+        ro, rod = self._r("roae.py"), self._r("documentation/ROAE_PY_CLI.md")
+        RD, SPD = "documentation/ROAE_PY_CLI.md", "documentation/SOLVE_PY_CLI.md"
+        self.assertIn('"--lookup"', ro, "precondition: roae.py declares --lookup")
+        self.assertNotIn('"--lookup"', sp, "precondition: solve.py has no literal of --lookup")
+        self.assertTrue(self._names(rod, "--lookup"), "precondition: ROAE_PY_CLI.md names --lookup")
+        self.assertFalse(self._names(spd, "--lookup"), "precondition: SOLVE_PY_CLI.md does not name --lookup")
+        self.assertNotIn('"--fdir"', vc + self._r("verify.py"), "precondition: no VERIFY.md program has a literal of --fdir")
+        self.assertNotIn("--q1329b-fam-", vmd + sc, "precondition: the planted family prefix is new")
+        # Codex round 4 preconditions.
+        self.assertFalse(self._names(vmd, "--lookup"), "precondition: VERIFY.md does not name --lookup")
+        self.assertNotIn('"--lookup"', sc + sat + vc + self._r("verify.py"), "precondition: only roae.py has a literal of --lookup")
+        self.assertIn('"--kc-midjoin-selftest"', sc, "precondition: solve.c declares a name that begins --kc-midjoin-")
+        self.assertIsNone(re.search(r'"--kc-midjoin-["=]', sc), "precondition: solve.c has no literal of the bare prefix")
+        self.assertIsNone(re.search(r"--kc-midjoin-(?![a-z0-9_-])", vmd), "precondition: VERIFY.md does not name the bare prefix")
+        self.assertNotIn('"%s"' % tok_sc, vc, "precondition: verify.c has no literal of " + tok_sc)
+        self.assertFalse(self._names(rod, "--lookup_"), "precondition: ROAE_PY_CLI.md does not name --lookup_")
+        abs_script = os.path.join(self.ROOT, "scripts/tr12_repro.sh")
+        self.assertTrue(os.path.isabs(abs_script) and abs_script == os.path.normpath(abs_script) and os.path.isfile(abs_script),
+                        "precondition: a normalized absolute path of an existing script")
+        decl = '\nif False:\n    import argparse as _q1329b\n    _q1329b.ArgumentParser().add_argument("%s")\n'
+        # An existing .sh file outside the tree: every overlay is made in the temporary directory, so from an
+        # overlay's top the file is `../<its name>`, a normalized relative path that leaves the tree.
+        fd, outside = tempfile.mkstemp(prefix="q1329b_out_", suffix=".sh")
+        os.close(fd)
+        self.addCleanup(os.remove, outside)
+        self.assertEqual(os.path.dirname(self._overlay({})), os.path.dirname(outside),
+                         "precondition: an overlay's parent directory holds the outside file")
+        out_rel = "../" + os.path.basename(outside)
+        self.assertEqual(out_rel, os.path.normpath(out_rel), "precondition: the outside path is normalized")
+        # A source-encoding line (PEP 263) under which the argv read site is text inside a string: read as UTF-8
+        # text the file holds the constant, read as Python reads it (bytes, under the declared encoding) it does not.
+        l = cs.split("\n")
+        self.assertTrue(l[0].startswith("#!") and "coding" not in l[1], "precondition: solve.py has no source-encoding line")
+        cookie = ("\n".join([l[0], "# coding: raw_unicode_escape"] + l[1:])
+                  + '\n# \\u000a"""\nif "--kc-class-swap-detect" in sys.argv[1:]:\n    pass\n# \\u000a"""\n')
+        import ast
+        self.assertEqual(self._eq_consts(ast.parse(cookie), "--kc-class-swap-detect"), 1,
+                         "precondition: read as text, the planted read site is a string constant")
+        self.assertEqual(self._eq_consts(ast.parse(cookie.encode("utf-8", "surrogateescape")), "--kc-class-swap-detect"), 0,
+                         "precondition: under its declared encoding, Python's tree holds no such constant")
+        F = self.F
+        cases = [
+            # C1 (kept from rebuild 3)
+            ("C1 --f1-pairs gone from solve.c, still in tr12_repro.sh", {"solve.c": no_f1}, F,
+             "documentation/SOLVE_C_CLI.md names --f1-pairs, which its program(s) do not declare"),
+            ("C1 py declaration gone, message kept", {"solve.py": jp}, F,
+             "documentation/SOLVE_PY_CLI.md names --joint-permutation-test, which"),
+            ("C1 C declaration gone, message kept", {"solve.c": mj}, F,
+             "documentation/SOLVE_C_CLI.md names --kc-midjoin-selftest, which"),
+            ("C1 doc names a flag no file has", new_v, F, "names --q1329b-no-such, which"),
+            ("C1 a row is missing", {self.ROWS: rows.replace(r_fdir + "\n", "")}, F, "names --fdir, which"),
+            ("C1 another doc's row does not cover the token", {self.ROWS: rows.replace(r_q7 + "\n", "")}, F,
+             "documentation/VERIFY.md names --q7-resolve, which"),
+            ("C1 stale row: the doc dropped the token",
+             {V: vmd.replace("git rev-parse --abbrev-ref HEAD", "git rev-parse HEAD")}, F,
+             "no longer names --abbrev-ref; remove the row"),
+            ("C1 stale row: own program now declares it",
+             {"verify.c": vc + '\nstatic const char *q1329b_fx = "--abbrev-ref";\n'}, F,
+             "--abbrev-ref is now declared by verify.c+verify.py; remove the row"),
+            ("C1 OTHER row: a program that does not declare it",
+             {self.ROWS: rows.replace(r_sc, r_sc.replace("\tOTHER\tsolve.c", "\tOTHER\tsolve.py"))}, F,
+             "solve.py does not declare " + tok_sc),
+            ("C1 OTHER row: the doc's own program", {self.ROWS: rows.replace(r_fdir, row(V, "--fdir", "OTHER", "verify.py")[:-1])},
+             F, "verify.py is documentation/VERIFY.md's own program"),
+            ("C1 NOTFLAG row for a declared flag",
+             {self.ROWS: rows.replace(r_kc, "documentation/VERIFY.md\t--kc-\tNOTFLAG\ta family prefix")}, F,
+             "--kc- is NOTFLAG, but solve.c declares it"),
+            ("C1 ARGV row whose literal is gone", {"solve.py": cs}, F,
+             "solve.py holds no string constant equal to --kc-class-swap-detect"),
+            ("C1 ARGV row naming a file that is not the doc's program",
+             {self.ROWS: rows.replace("\tARGV\tsolve.py\n", "\tARGV\ttests.py\n")}, F,
+             "ARGV names tests.py, which is not a program of documentation/SOLVE_PY_CLI.md"),
+            ("C1 duplicate row", {self.ROWS: rows + r_ab + "\n"}, F, "duplicate row for documentation/VERIFY.md --abbrev-ref"),
+            ("C1 malformed row", {self.ROWS: rows + "documentation/VERIFY.md\t--q1329b\tNOTFLAG\n"}, F, "malformed row"),
+            ("C1 unknown kind", {self.ROWS: rows.replace(r_ab, r_ab.replace("\tNOTFLAG\t", "\tLABEL\t"))}, F,
+             "kind 'LABEL' is not OTHER, ARGV, SCRIPT or NOTFLAG"),
+            # C1, added after Codex round 3 (each is the input of a one-line mutant the class did not catch)
+            ("C1 a table line of three tabs", {self.ROWS: rows + "\t\t\t\n"}, F, "malformed row"),
+            ("C1 a row for a doc the gate does not read",
+             {self.ROWS: rows + row("documentation/DELETED.md", "--q1329b-left", "NOTFLAG", "a label")}, F,
+             "documentation/DELETED.md is not a doc this gate reads"),
+            ("C1 a row whose token is not a flag token", {self.ROWS: rows + row(V, "-q1329b", "NOTFLAG", "a label")}, F,
+             "'-q1329b' is not a flag token"),
+            ("C1 a second row of another kind for the same token",
+             {self.ROWS: rows + row(V, "--abbrev-ref", "SCRIPT", "scripts/tr12_repro.sh")}, F,
+             "duplicate row for documentation/VERIFY.md --abbrev-ref"),
+            ("C1 stale row: the token is left only inside a longer token",
+             {V: vmd.replace("git rev-parse --abbrev-ref HEAD", "git rev-parse --abbrev-ref-q1329b HEAD"),
+              self.ROWS: rows + row(V, "--abbrev-ref-q1329b", "NOTFLAG", "a planted token")}, F,
+             "no longer names --abbrev-ref; remove the row"),
+            ("C1 stale SCRIPT row: own program now declares it",
+             {"verify.c": vc + '\nstatic const char *q1329b_fx2 = "--fdir";\n'}, F,
+             "--fdir is now declared by verify.c+verify.py; remove the row"),
+            ("C1 a family prefix with no row", {V: vmd + "\n`./verify --q1329b-fam-`\n"}, F, "names --q1329b-fam-, which"),
+            ("C1 OTHER row for a family prefix the program does not declare",
+             {V: vmd + "\n`./solve --q1329b-fam-`\n", self.ROWS: rows + row(V, "--q1329b-fam-", "OTHER", "solve.c")}, F,
+             "solve.c does not declare --q1329b-fam-"),
+            ("C1 a longer token that continues a declared name with an underscore",
+             {RD: rod + "\n`roae.py --lookup_q1329b`\n"}, F, "names --lookup_q1329b, which"),
+            # C1, added after Codex round 4 (again each is the input of a one-line mutant the class did not catch)
+            ("C1 stale ARGV row: own program now declares it", {"solve.py": sp + decl % "--kc-class-swap-detect"}, F,
+             "--kc-class-swap-detect is now declared by solve.py; remove the row"),
+            ("C1 stale OTHER row: own program now declares it",
+             {"verify.c": vc + '\nstatic const char *q1329b_fx3 = "%s";\n' % tok_sc}, F,
+             "%s is now declared by verify.c+verify.py; remove the row" % tok_sc),
+            ("C1 OTHER row for a family prefix that only begins a declared name",
+             {V: vmd + "\n`./solve --kc-midjoin-`\n", self.ROWS: rows + row(V, "--kc-midjoin-", "OTHER", "solve.c")}, F,
+             "solve.c does not declare --kc-midjoin-"),
+            ("C1 NOTFLAG row for a flag that a py-mode program declares",
+             {V: vmd + "\n`roae.py --lookup`\n", self.ROWS: rows + row(V, "--lookup", "NOTFLAG", "a label")}, F,
+             "--lookup is NOTFLAG, but roae.py declares it"),
+            ("C1 a token that continues a declared name with a trailing underscore",
+             {RD: rod + "\n`roae.py --lookup_`\n"}, F, "names --lookup_, which"),
+            ("C1 a row whose fourth field is empty",
+             {self.ROWS: rows.replace(r_ab, "\t".join(r_ab.split("\t")[:3]) + "\t")}, F, "malformed row"),
+            ("C1 an indented comment line in the table", {self.ROWS: rows + " # q1329b\n"}, F, "malformed row"),
+            # C1, three more of the same kind (Claude Fable 5.2, reading the checks that still had no case)
+            ("C1 a row whose fourth field ends in a space", {self.ROWS: rows.replace(r_ab, r_ab + " ")}, F, "malformed row"),
+            # C2 OTHER names one of the six programs, spelled exactly
+            ("C2 OTHER naming a script", {self.ROWS: rows.replace(r_fdir, row(V, "--fdir", "OTHER", "scripts/tr12_repro.sh")[:-1])},
+             F, "OTHER names scripts/tr12_repro.sh, which is not one of the six programs"),
+            ("C2 OTHER naming tests.py", dict(new_v, **{self.ROWS: rows + row(V, "--q1329b-no-such", "OTHER", "tests.py")}),
+             F, "OTHER names tests.py, which is not one of the six programs"),
+            ("C2 OTHER naming scripts/../solve.c",
+             {self.ROWS: rows.replace(r_sc, r_sc.replace("\tOTHER\tsolve.c", "\tOTHER\tscripts/../solve.c"))}, F,
+             "OTHER names scripts/../solve.c, which is not one of the six programs"),
+            # C3 SCRIPT: a plainly spelled existing .py/.c/.sh file that is not one of the six programs
+            ("C3 SCRIPT a missing file", jp_row("SCRIPT", "scripts/q1329b_absent.sh"), F,
+             "SCRIPT scripts/q1329b_absent.sh is not an existing .py, .c or .sh file"),
+            ("C3 SCRIPT scripts/../tests.py", jp_row("SCRIPT", "scripts/../tests.py"), F,
+             "SCRIPT scripts/../tests.py is not a plainly spelled relative path"),
+            ("C3 SCRIPT ./solve.py", jp_row("SCRIPT", "./solve.py"), F,
+             "SCRIPT ./solve.py is not a plainly spelled relative path"),
+            ("C3 SCRIPT solve.py", jp_row("SCRIPT", "solve.py"), F, "SCRIPT solve.py is solve.py, one of the six programs"),
+            ("C3 SCRIPT a symlink to solve.py",
+             dict(jp_row("SCRIPT", "scripts/q1329b_alias.py"), **{"scripts/q1329b_alias.py": ("->", "../solve.py")}), F,
+             "SCRIPT scripts/q1329b_alias.py is solve.py, one of the six programs"),
+            ("C3 SCRIPT a file that is not .py, .c or .sh", jp_row("SCRIPT", "documentation/VERIFY.md"), F,
+             "SCRIPT documentation/VERIFY.md is not an existing .py, .c or .sh file"),
+            ("C3 SCRIPT a hard link to solve.py",
+             dict(jp_row("SCRIPT", "scripts/q1329b_hard.py"), **{"scripts/q1329b_hard.py": ("=", "solve.py")}), F,
+             "SCRIPT scripts/q1329b_hard.py is solve.py, one of the six programs"),
+            ("C3 SCRIPT an absolute path of an existing script (Codex round 4)", jp_row("SCRIPT", abs_script), F,
+             "scripts/tr12_repro.sh is not a plainly spelled relative path"),
+            ("C3 SCRIPT an existing script outside the tree, spelled ../name", jp_row("SCRIPT", out_rel), F,
+             "SCRIPT %s is not a plainly spelled relative path" % out_rel),
+            ("C3 SCRIPT an existing script with a backslash in its name",
+             dict(jp_row("SCRIPT", "scripts/q1329b\\tool.sh"), **{"scripts/q1329b\\tool.sh": "#!/bin/sh\n"}), F,
+             "SCRIPT scripts/q1329b\\tool.sh is not a plainly spelled relative path"),
+            # C4 ARGV
+            ("C4 ARGV literal gone, a longer string quotes it", {"solve.py": swap}, F,
+             "solve.py holds no string constant equal to --kc-class-swap-detect"),
+            ("C4 ARGV row naming sat.py (c mode), literal present",
+             {"documentation/SAT_CLI.md": satd + "\n`sat.py --q1329b-argv`\n",
+              self.ROWS: rows + row("documentation/SAT_CLI.md", "--q1329b-argv", "ARGV", "sat.py"),
+              "sat.py": sat + "\n_q1329b = ['--q1329b-argv', 0]\n"}, F,
+             "ARGV names sat.py, which GATE 2 reads in c mode"),
+            ("C4 ARGV row naming another py-mode program, which holds the constant",
+             {SPD: spd + "\n`roae.py --lookup`\n", self.ROWS: rows + row(SPD, "--lookup", "ARGV", "roae.py")}, F,
+             "ARGV names roae.py, which is not a program of documentation/SOLVE_PY_CLI.md"),
+            ("C4 ARGV read site that is a constant only when the source-encoding line is ignored", {"solve.py": cookie}, F,
+             "solve.py holds no string constant equal to --kc-class-swap-detect"),
+            ("C4 ARGV literal gone, a longer constant begins with the token and `=` (Codex round 4)",
+             {"solve.py": cs + '\nif "--kc-class-swap-detect=1" in sys.argv[1:]:\n    pass\n'}, F,
+             "solve.py holds no string constant equal to --kc-class-swap-detect"),
+        ]
+        # C5: one new undeclared token per doc, so no doc's comparison can be skipped (a doc's comparison skipped)
+        for doc, prog in zip(self.DOCS, ("roae.py", "solve.py", "./solve", "sat.py", "./verify")):
+            cases.append(("C5 %s names a new undeclared token" % doc, {doc: self._r(doc) + "\n`%s %s`\n" % (prog, nev)},
+                          F, "%s names %s, which" % (doc, nev)))
+        # C6: the doc names a flag that is a prefix of a declared one (a prefix rule)
+        cases.append(("C6 solve.py declares only --joint-permutation-test-extended, the doc names both",
+                      {"solve.py": ext, "documentation/SOLVE_PY_CLI.md": spd + "\n`solve.py --joint-permutation-test-extended`\n"},
+                      F, "documentation/SOLVE_PY_CLI.md names --joint-permutation-test, which"))
+        self._check(cases)
+
+    # ---- PASS cases: C10 (the two control-dependent ones are in the live test) ----------------------------
+
+    def test_controls_are_not_reported(self):
+        vmd, rows, sp = self._r("documentation/VERIFY.md"), self._r(self.ROWS), self._r("solve.py")
+        six = [self._r(p) for p in ("roae.py", "solve.py", "solve.c", "sat.py", "verify.py", "verify.c")]
+        self.assertFalse(self._names(vmd, "--c3-dist"), "precondition: VERIFY.md does not name it yet")
+        self.assertIn('"--c3-dist"', self._r("solve.c"), "precondition: solve.c declares --c3-dist")
+        self.assertIn('"--ie-pin"', self._r("verify.c"), "precondition: verify.c declares --ie-pin")
+        # `git --no-pager` is a real option of git (its global "do not page output" option); no program declares it
+        # and VERIFY.md does not name it yet.
+        self.assertFalse(self._names(vmd, "--no-pager"), "precondition: VERIFY.md does not name --no-pager")
+        self.assertFalse(any(self._names(t, "--no-pager") for t in six), "precondition: no program names --no-pager")
+        self.assertFalse(self._names(vmd, "--widget"), "precondition: VERIFY.md does not name --widget")
+        cs = self._rename_literals(sp, "--kc-class-swap-detect")
+        self.assertNotEqual(cs, sp)
+        cases = [
+            ("C10 a doc names a declared flag once more", {"documentation/VERIFY.md": vmd + "\n`./verify --ie-pin`\n"},
+             self.P, None),
+            ("C10 a new token with a true OTHER row",
+             {"documentation/VERIFY.md": vmd + "\n`solve --c3-dist`\n",
+              self.ROWS: rows + "documentation/VERIFY.md\t--c3-dist\tOTHER\tsolve.c\n"}, self.P, None),
+            ("C10 a new token with a true NOTFLAG row (git --no-pager)",
+             {"documentation/VERIFY.md": vmd + "\n`git --no-pager log -1`\n",
+              self.ROWS: rows + "documentation/VERIFY.md\t--no-pager\tNOTFLAG\tan option of git (`git --no-pager`)\n"},
+             self.P, None),
+            ("C10 a new token with a SCRIPT row",
+             {"scripts/q1329b_tool.sh": '#!/bin/sh\ncase "$1" in --widget) echo ok;; esac\n',
+              "documentation/VERIFY.md": vmd + "\nRun `scripts/q1329b_tool.sh --widget`.\n",
+              self.ROWS: rows + "documentation/VERIFY.md\t--widget\tSCRIPT\tscripts/q1329b_tool.sh\n"}, self.P, None),
+            ("C10 the ARGV read site written as adjacent literals",
+             {"solve.py": cs + '\nif "--kc-class-" "swap-detect" in sys.argv[1:]:\n    pass\n'}, self.P, None),
+        ]
+        self._check(cases)
+
+    def test_known_limit_any_c_mode_literal_declares(self):
+        """KNOWN LIMIT, pinned so it is not forgotten (stated in the script's header): GATE 2 reads sat.py in c mode,
+        where any double-quoted literal of a flag declares it. With the three lines that read --f1-pairs from the
+        arguments gone, the literal in the _APPLIES table keeps it declared, and the leg PASSES."""
+        sat, doc, rows = self._r("sat.py"), self._r("documentation/SAT_CLI.md"), self._r(self.ROWS)
+        reader = ('    if "--f1-pairs" in args:                         # reduced subset instance (TASK #225 probe)\n'
+                  '        i = args.index("--f1-pairs")\n'
+                  "        npairs = _int_arg('--f1-pairs', args, i); del args[i:i + 2]; given.add(\"--f1-pairs\")\n")
+        self.assertEqual(sat.count(reader), 1, "precondition: sat.py reads --f1-pairs in these three lines")
+        cut = sat.replace(reader, "")
+        self.assertNotIn('args.index("--f1-pairs")', cut, "precondition: nothing else reads it")
+        self.assertIn('"--f1-pairs"}', cut, "precondition: the _APPLIES literal is left")
+        self.assertTrue(self._names(doc, "--f1-pairs"), "precondition: SAT_CLI.md names --f1-pairs")
+        self.assertNotIn("documentation/SAT_CLI.md\t--f1-pairs\t", rows, "precondition: no row covers it")
+        ((_n, _c), r), = self._many([("sat.py stops reading --f1-pairs", {"sat.py": cut})])
+        self.assertEqual(self._verdict(r), "CLI_DOC_TO_CODE=PASS", r.stdout[-3000:])
+        self.assertEqual(r.returncode, 0)
+
+    # ---- ERROR cases: C11 ---------------------------------------------------------------------------------
+
+    def test_error_cases(self):
+        rows = self._r(self.ROWS)
+        rd = "documentation/ROAE_PY_CLI.md"
+        rowed = {tuple(l.split("\t")[:2]) for l in rows.split("\n") if l and not l.startswith("#")}
+        cover = "".join("%s\t%s\tNOTFLAG\tq1329b planted\n" % (rd, t)
+                        for t in sorted(set(re.findall(r"--[a-z0-9][a-z0-9_-]*", self._r(rd))))
+                        if (rd, t) not in rowed)
+        self.assertIn("\t--lines\t", cover, "precondition: the planted rows cover every ROAE_PY_CLI.md token")
+        # Codex round 3. Every flag roae.py declares with an exact literal gets a second declaration written as
+        # adjacent literals, so no control candidate can be removed and all eight tries are used up.
+        ro, mod = self._r("roae.py"), self._r(self.MOD)
+        twice = sorted(t for t in set(re.findall(r"--[a-z0-9][a-z0-9_-]*", self._r(rd))) if '"%s"' % t in ro)
+        self.assertGreater(len(twice), 20, "precondition: roae.py declares these with an exact literal")
+        again = ("\nif False:\n    import argparse as _q1329b\n    _q1329b = _q1329b.ArgumentParser()\n"
+                 + "".join('    _q1329b.add_argument("%s" "%s")\n' % (t[:3], t[3:]) for t in twice))
+        self.assertEqual(mod.count('return "${_ps[1]}"'), 1, "precondition: the extractor returns its interpreter's status once")
+        no_lookup = self._rename_literals(ro, "--lookup")
+        self.assertNotEqual(no_lookup, ro, "precondition: roae.py declares --lookup")
+        data = [x for x in rows.split("\n") if x and not x.startswith("#")]
+        head = [x for x in rows.split("\n") if x.startswith("#")]
+        self.assertGreaterEqual(len(head) + 149, 150, "precondition: with its comment lines the cut table has 150 lines or more")
+        # Codex round 4. VERIFY.md (the doc with two programs) cut below its floor of 150 tokens, keeping every
+        # token that has a row (so no row is stale) and 40 declared ones (so a control flag is left).
+        V = "documentation/VERIFY.md"
+        vtok = sorted(set(re.findall(r"--[a-z0-9][a-z0-9_-]*", self._r(V))))
+        vrow = [x for x in vtok if (V, x) in rowed]
+        vown = [x for x in vtok if (V, x) not in rowed]
+        self.assertTrue(len(vown) >= 40 and 60 <= len(vrow) + 40 < 150, "precondition: the cut VERIFY.md is below its floor")
+        small_v = "".join("`%s`\n" % x for x in vrow + vown[:40])
+        E = self.E
+        self._check([
+            ("C11 rows cover every token of one doc", {self.ROWS: rows + cover}, E,
+             "documentation/ROAE_PY_CLI.md: no usable control flag"),
+            ("C11 own program does not parse", {"roae.py": "def (:\n"}, E, "declared flags cannot be read"),
+            ("C11 the extractor is gone from module 10",
+             {self.MOD: self._r(self.MOD).replace("\n  _cli_flags() {\n", "\n  _cli_flagz() {\n")}, E,
+             "could not take _cli_flags"),
+            ("C11 doc below its floor", {"documentation/SAT_CLI.md": "`--route` `--out`\n"}, E, "floor 55"),
+            ("C11 table below its floor", {self.ROWS: "\n".join(rows.split("\n")[:40]) + "\n"}, E, "floor 150"),
+            ("C11 table missing", {self.ROWS: None}, E, "cli_doc_to_code_rows.tsv missing or unreadable"),
+            # added after Codex round 3
+            ("C11 eight control candidates in a row cannot be removed", {"roae.py": ro + again}, E, "8 tried); the control cannot run"),
+            ("C11 the extractor exits non-zero after printing its flags",
+             {self.MOD: mod.replace('return "${_ps[1]}"', "return 137")}, E, "exited 137 with"),
+            ("C11 the extractor prints nothing for one program and exits 0",
+             {self.MOD: self._mod_first_line('    if [ "$2" = roae.py ]; then return 0; fi\n')}, E,
+             "_cli_flags py roae.py code exited 0 with 0 flag(s)"),
+            ("C11 the extractor prints a line that is not a flag name",
+             {self.MOD: self._mod_first_line("    echo '--q1329b-oops!'\n")}, E, "printed '--q1329b-oops!', not a flag"),
+            ("C11 the extractor prints two names on one line (a 0x1c byte between them); one is a removed flag",
+             {"roae.py": no_lookup, self.MOD: self._mod_first_line('    printf -- "--q1329b-other\\034--lookup\\n"\n')}, E,
+             "--lookup', not a flag"),
+            ("C11 doc below its floor, its two tokens repeated", {"documentation/SAT_CLI.md": "`--route` `--out`\n" * 60}, E,
+             "floor 55"),
+            ("C11 table below its floor by one row, comment lines kept",
+             {self.ROWS: "\n".join(head + data[:149]) + "\n"}, E, "yields only 149 row(s), floor 150"),
+            # added after Codex round 4
+            ("C11 the extractor is killed by a signal after printing its flags",
+             {self.MOD: mod.replace('return "${_ps[1]}"', 'kill -KILL "$$"')}, E, "exited -9 with"),
+            ("C11 the extractor fails on the control's copy of a program only",
+             {self.MOD: self._mod_first_line('    case "$2" in */ctl1_roae.py) return 17;; esac\n')}, E,
+             "control copy of roae.py cannot be read"),
+            ("C11 the extractor prints a name with a space before it; the name is a removed flag",
+             {"roae.py": no_lookup, self.MOD: self._mod_first_line('    if [ "$2" = roae.py ]; then printf " --lookup\\n"; fi\n')}, E,
+             "printed ' --lookup', not a flag"),
+            ("C11 the extractor prints two names on one line (a carriage return between them); one is a removed flag",
+             {"roae.py": no_lookup,
+              self.MOD: self._mod_first_line('    if [ "$2" = roae.py ]; then printf -- "--q1329b-other\\r--lookup\\n"; fi\n')}, E,
+             "--lookup', not a flag"),
+            ("C11 the two-program doc below its floor, every row's token kept", {V: small_v}, E,
+             "documentation/VERIFY.md: only %d doc-side token(s), floor 150" % (len(vrow) + 40)),
+        ])
+
+    # ---- C8: reader faults (the fail-open verdict reader Codex found in the earlier build) ---------------
+
+    def test_reader_faults_never_pass(self):
+        vmd = self._r("documentation/VERIFY.md")
+        d_fail = self._overlay({"documentation/VERIFY.md": vmd + "\nRun `./verify --q1329b-no-such`.\n"})
+        d_err = self._overlay({"roae.py": "def (:\n"})
+        nb = tempfile.mkdtemp(prefix="q1329b_path_")
+        self.addCleanup(shutil.rmtree, nb, True)
+        for t in ("bash", "sh", "awk", "python3", "mktemp", "cat", "rm", "env", "sort", "comm", "tr", "head", "wc",
+                  "dirname", "basename", "uniq", "cut"):
+            w = shutil.which(t)
+            if w:
+                os.symlink(w, os.path.join(nb, t))
+        for t in ("grep", "sed", "tail", "[", "test"):
+            self.assertFalse(os.path.lexists(os.path.join(nb, t)), "precondition: no %s on the reduced PATH" % t)
+        # A file bash reads at start (BASH_ENV) that switches the `[` builtin off in the wrapper. The extractor's
+        # own shell ($0 is `clidoc`) keeps it: GATE 2's _cli_flags uses `[`, and the fault under test is the wrapper's.
+        be = os.path.join(nb, "q1329b_bash_env")
+        with open(be, "w", encoding="utf-8") as fh:
+            fh.write('if [[ $0 != clidoc ]]; then enable -n "["; fi\n')
+        fake = "python3() { command cat >/dev/null; printf '%s'; }; export -f python3; "
+        # (name, shell text run first, environment, the verdict wanted: None = each tree's true verdict, else that
+        # verdict on every tree, needle or None)
+        faults = [
+            ("every grep exits 137", "grep() { return 137; }; export -f grep; ", None, None, None),
+            ("no grep, sed or tail on PATH", "", {"PATH": nb}, None, None),
+            ("the wrapper's `[` test is switched off and none is on PATH", "", {"PATH": nb, "BASH_ENV": be}, None, None),
+            ("awk exits 137 after its output", 'awk() { command awk "$@"; return 137; }; export -f awk; ', None, self.E,
+             "could not take _cli_flags"),
+            ("the checker's interpreter exits 137 after its output",
+             'python3() { command python3 "$@"; local rc=$?; case $# in 2) return 137;; esac; return $rc; }; '
+             "export -f python3; ", None, self.E, "the doc-to-code checker exited 137"),
+            ("a checker that prints an ERROR line and then RESULT PASS", fake % "ERROR q1329b\\nRESULT PASS\\n", None,
+             self.E, None),
+            ("a checker that prints RESULT FAIL and then RESULT PASS", fake % "RESULT FAIL\\nRESULT PASS\\n", None,
+             self.E, None),
+            ("mktemp fails (Codex round 4)", "mktemp() { return 1; }; export -f mktemp; ", None, self.E, "mktemp failed"),
+        ]
+        trees = [("FAIL tree", d_fail, self.F), ("ERROR tree", d_err, self.E), ("clean tree", self.ROOT, self.P)]
+        import concurrent.futures
+        jobs = [(fn, tn, d, always or want, pre, env, needle) for fn, pre, env, always, needle in faults
+                for tn, d, want in trees]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            res = list(ex.map(lambda j: self._run(j[2], pre=j[4], env=j[5]), jobs))
+        for (fn, tn, _d, (verdict, rc), _p, _e, needle), r in zip(jobs, res):
+            with self.subTest(fault=fn, tree=tn):
+                if verdict != "CLI_DOC_TO_CODE=PASS":
+                    self.assertNotIn("CLI_DOC_TO_CODE=PASS", r.stdout, "%s, %s: a fault printed PASS" % (fn, tn))
+                self.assertEqual(self._verdict(r), verdict, "%s, %s:\n%s%s" % (fn, tn, r.stdout[-3000:], r.stderr[-800:]))
+                self.assertEqual(r.returncode, rc, "%s, %s" % (fn, tn))
+                if needle is not None:
+                    self.assertIn(needle, r.stdout, "%s, %s:\n%s" % (fn, tn, r.stdout[-3000:]))
+
+    # ---- C9: dispatch by behaviour (Codex found that no case of the earlier class ran the dispatcher) ------
+
+    def test_doc_gates_cli_fails_on_a_stale_documented_flag(self):
+        """`bash scripts/doc_gates.sh cli` must exit non-zero on a stale documented flag. Two measured pitfalls: in an
+        overlay whose scripts/ is a symlink the dispatcher runs in the REAL tree, and without a git index it exits 2
+        ("cannot enumerate the markdown corpus"). So this runs in a real copy with `git init` and `git add -A`."""
+        d = tempfile.mkdtemp(prefix="q1329b_dg_")
+        self.addCleanup(shutil.rmtree, d, True)
+        t = os.path.join(d, "t")
+        # Only the files git lists (tracked, and untracked but not ignored) are copied: an ignored build or run
+        # output in the working tree (solutions.bin, a Lake build directory) can be many GB and is not part of GATE 2.
+        ls = subprocess.run(["git", "-C", self.ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                            capture_output=True, timeout=600)
+        if ls.returncode != 0:
+            self.skipTest("not a git checkout; the copy is made from `git ls-files`")
+        ncopied = 0
+        for f in ls.stdout.decode("utf-8", "surrogateescape").split("\0"):
+            src = os.path.join(self.ROOT, f)
+            if not f or not os.path.lexists(src):
+                continue
+            dst = os.path.join(t, f)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if os.path.islink(src):
+                os.symlink(os.readlink(src), dst)
+            elif os.path.isfile(src):
+                shutil.copy2(src, dst)
+            ncopied += 1
+        self.assertGreater(ncopied, 500, "precondition: the copy holds the tree's files")
+        for f in (self.GATE, self.ROWS, self.MOD, "scripts/doc_gates.sh"):
+            self.assertTrue(os.path.isfile(os.path.join(t, f)), "precondition: the copy holds " + f)
+        self.assertFalse(os.path.islink(os.path.join(t, "scripts")), "precondition: scripts/ is a real directory")
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        for a in (["init", "-q"], ["add", "-A"]):
+            subprocess.run(["git"] + a, cwd=t, check=True, capture_output=True, timeout=600, env=env)
+
+        def dg():
+            return subprocess.run(["bash", "scripts/doc_gates.sh", "cli"], cwd=t, capture_output=True, text=True,
+                                  timeout=1200)
+        clean = dg()
+        self.assertEqual(clean.returncode, 0, "the unchanged copy passes:\n" + clean.stdout[-3000:] + clean.stderr[-1000:])
+        self.assertIn("  [ok]   every flag the CLI docs name is declared by its program or has its row", clean.stdout)
+        with open(os.path.join(t, "documentation/VERIFY.md"), "a", encoding="utf-8") as fh:
+            fh.write("\nRun `./verify --q1329b-no-such`.\n")
+        stale = dg()
+        self.assertNotEqual(stale.returncode, 0, "a stale documented flag fails GATE 2:\n" + stale.stdout[-3000:])
+        self.assertNotEqual(stale.returncode, 2, "not the no-index exit:\n" + stale.stdout[-3000:] + stale.stderr[-1000:])
+        self.assertIn("  [FAIL] documentation/VERIFY.md names --q1329b-no-such, which its program(s) do not declare",
+                      stale.stdout)
+        self.assertNotIn("DOC GATES: PASS", stale.stdout)
+
+# end class TestQ1329CliDocToCodeLeg
+
+
+
+class TestQ1329MarkerInventoryOnTheCliPages(unittest.TestCase):
+    """Q-1329: the correction-marker inventory, run on THIS tree for GATE 2's doc-to-code leg.
+    The inventory measures which markers a gate depends on by blanking every marker span in a copy of the tree and
+    comparing the gates' output. The doc-to-code leg has rows for flags a CLI page names; when a page names a flag
+    only inside marker spans, the blanked page no longer names it and the leg reports the row as stale. That is a
+    true dependency of the row on the marker. This class makes the two copies with the inventory's own --snapshot
+    and --ablate, runs scripts/cli_doc_to_code_gate.sh in each, and re-attributes the two outputs with --attribute.
+    It checks the whole chain on the live pages: the leg passes on the tree and fails in the blanked copy only with
+    stale-row findings; those findings are exactly the row tokens that the blanking removed (computed here from the
+    two copies of each page, not from the leg); each is tied to a marker of its page and never spread over the page
+    (`GATE 2(file)`); nothing of GATE 2 is UNATTRIBUTED; and no REVIEWED key is stale.
+    Not covered: every other gate. Only the full inventory run measures those (about 12 minutes on 16 cores)."""
+    CMI, LEG, ROWS = "scripts/correction_marker_inventory.sh", "scripts/cli_doc_to_code_gate.sh", "scripts/cli_doc_to_code_rows.tsv"
+    HEAD = "== GATE 2: CLI flags live in code but undocumented =="
+    DOCS = ["documentation/ROAE_PY_CLI.md", "documentation/SOLVE_PY_CLI.md", "documentation/SOLVE_C_CLI.md",
+            "documentation/SAT_CLI.md", "documentation/VERIFY.md"]
+    TOK = re.compile(r"--[a-z0-9][a-z0-9_-]*")
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    STALE = re.compile(r"^  \[FAIL\] scripts/cli_doc_to_code_rows\.tsv:[0-9]+: (\S+\.md) no longer names (--[a-z0-9][a-z0-9_-]*); remove the row$")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = _class_tmpdir(cls, prefix="q1329_cmi_")
+        def run(args, cwd=cls.ROOT, timeout=1800):
+            return subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        cls.run_ = staticmethod(run)
+        base, abl = os.path.join(cls.d, "base"), os.path.join(cls.d, "abl")
+        cls.snap = run(["bash", cls.CMI, "--snapshot", base])
+        if cls.snap.returncode != 0:
+            raise AssertionError("--snapshot failed: %s" % cls.snap.stderr[-400:])
+        shutil.copytree(base, abl, symlinks=True)
+        cls.ablate = run(["bash", cls.CMI, "--ablate", abl])
+        cls.out = {}
+        for name, d in (("base", base), ("abl", abl)):
+            r = run(["bash", cls.LEG], cwd=d)
+            cls.out[name] = r
+            with open(os.path.join(cls.d, name + ".log"), "w", encoding="utf-8") as fh:
+                fh.write(cls.HEAD + "\n" + "".join(l + "\n" for l in r.stdout.split("\n")
+                                                   if l.startswith("  [") or l.startswith("         ")))
+        cls.attr = run(["bash", cls.CMI, "--attribute", os.path.join(cls.d, "base.log"), os.path.join(cls.d, "abl.log")])
+        cls.base, cls.abl = base, abl
+
+    def _stale(self):
+        return sorted(m.groups() for m in map(self.STALE.match, self.out["abl"].stdout.split("\n")) if m)
+
+    def test_1_precondition_the_leg_passes_here_and_fails_only_with_stale_rows_in_the_blanked_copy(self):
+        self.assertRegex(self.ablate.stdout.strip(), r"^[1-9][0-9]*$", self.ablate.stderr[-300:])
+        self.assertEqual((self.out["base"].returncode, "CLI_DOC_TO_CODE=PASS" in self.out["base"].stdout.split("\n")), (0, True))
+        self.assertEqual((self.out["abl"].returncode, "CLI_DOC_TO_CODE=FAIL" in self.out["abl"].stdout.split("\n")), (1, True))
+        fails = [l for l in self.out["abl"].stdout.split("\n") if "[FAIL]" in l]
+        self.assertTrue(fails)
+        self.assertEqual([l for l in fails if not self.STALE.match(l)], [])
+
+    def test_2_the_stale_rows_are_exactly_the_row_tokens_the_blanking_removed(self):
+        rows = set()
+        with open(os.path.join(self.ROOT, self.ROWS), encoding="utf-8") as fh:
+            for l in fh.read().split("\n"):
+                if l and not l.startswith("#"):
+                    c = l.split("\t"); rows.add((c[0], c[1]))
+        want = []
+        for doc in self.DOCS:
+            b = set(self.TOK.findall(open(os.path.join(self.base, doc), encoding="utf-8", errors="surrogateescape").read()))
+            a = set(self.TOK.findall(open(os.path.join(self.abl, doc), encoding="utf-8", errors="surrogateescape").read()))
+            self.assertLessEqual(a, b)
+            want += [(doc, t) for t in b - a if (doc, t) in rows]
+        self.assertTrue(want)
+        self.assertEqual(self._stale(), sorted(want))
+
+    def test_3_each_finding_is_tied_to_a_marker_of_its_page_and_never_spread(self):
+        self.assertEqual(self.attr.returncode, 0, self.attr.stderr[-400:])
+        rows = [l.split("\t") for l in self.attr.stdout.split("\n")[1:] if l]
+        legs = lambda r: r[5].split(",")
+        self.assertEqual([r[:2] for r in rows if any(x.startswith("GATE 2(") for x in legs(r))], [])
+        tied = [r for r in rows if r[2] in ("marker", "narration") and "GATE 2" in legs(r)]
+        stale = self._stale()
+        self.assertEqual(sorted({r[0] for r in tied}), sorted({d for d, _ in stale}))
+        self.assertEqual([r[4] for r in tied], ["3"] * len(tied))
+        # each finding has a tied marker whose line is at or above a line that names the flag, and the page's lines
+        # from the marker to that line were changed by the blanking (the span runs over them)
+        occ = 0
+        for doc, tok in stale:
+            b = open(os.path.join(self.base, doc), encoding="utf-8", errors="surrogateescape").read().split("\n")
+            a = open(os.path.join(self.abl, doc), encoding="utf-8", errors="surrogateescape").read().split("\n")
+            at = [i + 1 for i, l in enumerate(b) if tok in self.TOK.findall(l)]
+            occ += len(at)
+            ok = [r for r in tied if r[0] == doc and any(int(r[1]) <= n and all(a[k - 1] != b[k - 1] for k in range(int(r[1]), n + 1)) for n in at)]
+            self.assertTrue(ok, (doc, tok, at))
+        self.assertLessEqual(len(tied), occ)
+
+    def test_4_nothing_of_gate_2_is_unattributed_and_no_reviewed_key_is_stale(self):
+        err = self.attr.stderr.split("\n")
+        self.assertEqual([l for l in err if l.startswith("UNATTRIBUTED")], [])
+        self.assertEqual([l for l in err if l.startswith("REVIEWED key matches no unanchored marker line")], [])
+        self.assertEqual([l for l in err if re.match(r"G27=\d+ UNATTR=0 POP=\d+ MARKERS=[1-9]\d*$", l)].__len__(), 1)
+
+    def test_5_ablate_refuses_a_directory_that_snapshot_did_not_make(self):
+        plain = os.path.join(self.d, "plain"); os.makedirs(plain)
+        with open(os.path.join(plain, "A.md"), "w", encoding="utf-8") as fh: fh.write("text [CORRECTED a] here\n")
+        for target in (plain, self.ROOT):
+            r = self.run_(["bash", self.CMI, "--ablate", target])
+            self.assertEqual((r.returncode, r.stdout), (2, ""), target)
+        self.assertEqual(open(os.path.join(plain, "A.md"), encoding="utf-8").read(), "text [CORRECTED a] here\n")
+        r = self.run_(["git", "status", "--porcelain", "--", "*.md"])
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+# end class TestQ1329MarkerInventoryOnTheCliPages (Q-1329)
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
