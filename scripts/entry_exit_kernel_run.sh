@@ -56,6 +56,8 @@
 # outputs of an earlier run) are removed first. Nothing is ever removed from any other directory.
 # LEAN=/path/to/lean overrides the binary (default: lean on PATH, else $HOME/.elan/bin/lean).
 set -u
+# Q-1574: bash's [0-9] follows the locale; in C it is the ten ASCII digits (see MEMORY below).
+export LC_ALL=C
 EXPECT_ENTRY=200064
 EXPECT_EXIT=191616
 EXPECT_BLIND=26112
@@ -120,11 +122,15 @@ have=$(sed -n 's/^Lean (version \([0-9.]*\),.*/\1/p' "$W/version.out"); [ "$ver_
   || verdict "$T=FAIL leg=TOOLCHAIN pinned=${pin:-unreadable} have=${have:-unreadable} rc=$ver_rc lines=$ver_lines toolchain_file_lines=$pin_lines" 1
 
 # MEMORY
+# Q-1574 (2026-12-26): under en_US.utf8 bash's [!0-9] also passed digits such as `٣` and `⁴`, so
+# ENTRY_EXIT_MIN_GB=1٣ passed this case, the memory test errored, the SKIP was not taken and the Lean run
+# started. LC_ALL=C is now exported at the top, the case lists the ten ASCII digits, and the SKIP is taken
+# unless the `-ge` test succeeds.
 min_gb=${ENTRY_EXIT_MIN_GB:-8}
-case $min_gb in ''|*[!0-9]*|?????*) verdict "$T=FAIL leg=MEMORY ENTRY_EXIT_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
+case $min_gb in ''|*[!0123456789]*|?????*) verdict "$T=FAIL leg=MEMORY ENTRY_EXIT_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
 avail_kb=$(sed -n 's/^MemAvailable:[[:space:]]*\([0-9]*\) kB$/\1/p' /proc/meminfo 2>/dev/null | head -n 1)
 case $avail_kb in ''|*[!0-9]*) avail_kb=0 ;; esac
-if [ "$((avail_kb / 1048576))" -lt "$min_gb" ] && [ "${ENTRY_EXIT_FORCE:-0}" != 1 ]; then
+if ! [ "$((avail_kb / 1048576))" -ge "$min_gb" ] && [ "${ENTRY_EXIT_FORCE:-0}" != 1 ]; then   # Q-1574: an error skips
   verdict "$T=SKIP reason=memory available_gb=$((avail_kb / 1048576)) needed_gb=$min_gb" 2
 fi
 

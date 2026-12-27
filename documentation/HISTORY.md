@@ -16245,3 +16245,15 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — the two opt-in Lean kernel runners refuse a memory floor written in non-ASCII digits
+
+- **Non-ASCII digits (Q-1574, CX-37R-F).** Under `en_US.utf8`, bash's `[!0-9]` also passes digits such as `٣`, `⁴` and
+  `３`. `entry_exit_kernel_run.sh` and `rung10_kernel_run.sh` took a memory floor such as `1٣`, the memory test
+  errored, and Lean started without the memory SKIP. Both now run in the C locale, their checks list the ten ASCII
+  digits, and a memory test that errors skips.
+- **Tests.** `TestQ1574KernelRunMinGbAsciiDigits` runs both runners under `en_US.utf8` with a stub `lean` (the n = 12
+  memory block as an extract of the runner's text); its refusal tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

@@ -54227,3 +54227,44 @@ Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `c
 Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-F — the two opt-in Lean kernel runners took a memory floor such as `1٣` under en_US.utf8 and started Lean without the memory check (scripts/entry_exit_kernel_run.sh; scripts/rung10_kernel_run.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1574.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** The runners checked `ENTRY_EXIT_MIN_GB`, `RUNG10_MIN_GB` and `RUNG12_MIN_GB` with
+  `case … ''|*[!0-9]*|?????*)`. Under `en_US.utf8` that passed `1٣`, `1⁴` and `１３`. The memory test
+  `[ "$((avail_kb / 1048576))" -lt "$min_gb" ]` then failed, the memory SKIP was not taken, and the Lean run started.
+  Measured with a stub `lean`: each value reached the first Lean compile.
+- **What it could cost.** A Lean run that the memory leg should have skipped, and an out-of-memory kill. A kill is a
+  FAIL, never a PASS, so no verdict is affected.
+- **Fix.** Three layers in both runners. Each exports `LC_ALL=C` at the top. Each memory check lists the ten ASCII
+  digits. Each SKIP is written `if ! [ "$((avail_kb / 1048576))" -ge "$min_gb" ] && …`, so a test that errors skips.
+- **Tests.** `TestQ1574KernelRunMinGbAsciiDigits` runs both runners in a scratch root under `en_US.utf8` with a stub
+  `lean` that answers `--version` with the pinned version and logs and refuses anything else. `1٣`, `1⁴` and `１３` must
+  give `FAIL leg=MEMORY` with exit 1 and no Lean call; each value is first shown to pass the old `case` form under
+  that locale. On the parent tree all three call the stub. The n = 12 memory block runs only after a real n = 10 Lean
+  run, so it is run as an extract of the runner's own text: the lines up to `verdict()`, then the seven lines of the
+  block. A value of twenty ASCII digits, which bash could not compare, is refused by the script's existing length
+  bound on both trees (a control; Fable's Q-1576 spec asks each comparator to fail closed, and the flipped comparison
+  is the second line behind that bound). Controls: 9999 gives SKIP, 0 reaches Lean. A source pin holds the layers. The
+  class skips, saying why, where `en_US.utf8` is not installed or does not show the fault. Ten neighbour mutants were
+  run against the class (each layer of `entry_exit_kernel_run.sh` removed alone, two together and all three; in
+  `rung10_kernel_run.sh` the locale line removed, the locale and the n = 10 list, the n = 12 list and comparison, the
+  locale and the n = 12 list, and all of them). Each one fails the class. The five that leave the C locale or the
+  digit list in place fail only the source pin; the five that remove both from a site also fail a refusal test.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

@@ -118130,6 +118130,127 @@ class TestQ1573SpotPrecheckAsciiDigits(unittest.TestCase):
 # end class TestQ1573SpotPrecheckAsciiDigits
 
 
+class TestQ1574KernelRunMinGbAsciiDigits(unittest.TestCase):
+    """Q-1574 (LOCALEFIX1, CX-37R-F; audit Q1564AUDIT C7, C8, C9). Under en_US.utf8 bash's `[!0-9]` also passed digits
+    such as `٣`, `⁴` and `３`, so scripts/entry_exit_kernel_run.sh (ENTRY_EXIT_MIN_GB) and scripts/rung10_kernel_run.sh
+    (RUNG10_MIN_GB, and RUNG12_MIN_GB at its n = 12 leg) took them, the memory test `[ avail -lt "$min_gb" ]` errored,
+    the memory SKIP was not taken, and the Lean run started. The two runners run in a scratch root under en_US.utf8
+    with a stub `lean` that answers `--version` with the pinned version and logs and refuses anything else (as in
+    TestQ1173EntryExitOptIn). Each non-ASCII value must give FAIL leg=MEMORY, exit 1, with no Lean call (each value is
+    first shown to pass the parent's `case` form under that locale); on the parent tree the Arabic-Indic,
+    superscript-four and fullwidth values call the stub. The n = 12 memory block is reached only after a real n = 10
+    Lean run, so it is run as an extract of the runner's own text: every line up to `verdict()` (the `set -u` and
+    locale lines among them), then the seven lines of the block, then a REACHED line. ASCII controls: 9999 gives SKIP
+    reason=memory, 0 reaches Lean. A source pin holds the three layers in both runners. Skips (NOT-RUN) where
+    en_US.utf8 is missing or does not show the class. Tests by Claude (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    RUNNERS = (("scripts/entry_exit_kernel_run.sh", "lean/RungEntryExit.lean.optin", "ENTRY_EXIT", "ENTRY_EXIT_KERNEL"),
+               ("scripts/rung10_kernel_run.sh", "lean/RungAnchors10.lean.optin", "RUNG10", "RUNG10_KERNEL"))
+    VALUES = ("1" + _LF1_AR3, "1" + _LF1_SUP4, _lf1_full("13"))
+
+    def _src(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _run(self, env, run, optin, var, value):
+        root = tempfile.mkdtemp(prefix="q1574_")
+        self.addCleanup(shutil.rmtree, root, True)
+        for sub in ("lean", "scripts", "stub"):
+            os.makedirs(os.path.join(root, sub))
+        for rel in (run, optin, "lean/RungAnchors.lean", "lean/AxiomCensus.lean.in", "lean/lean-toolchain"):
+            shutil.copy(os.path.join(self.ROOT, rel), os.path.join(root, rel))
+        pin = self._src("lean/lean-toolchain").strip().split(":v")[-1]
+        stub, log = os.path.join(root, "stub", "lean"), os.path.join(root, "lean_calls.log")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/sh\nif [ "$1" = --version ]; then echo "Lean (version %s, stub)"; exit 0; fi\n'
+                     'echo "$*" >> %s\nexit 97\n' % (pin, shlex.quote(log)))
+        os.chmod(stub, 0o755)
+        e = {k: v for k, v in env.items() if not k.endswith("_FORCE") and not k.endswith("_MIN_GB")}
+        e.update(LEAN=stub, TMPDIR=root)
+        e[var + "_MIN_GB"] = value
+        r = _lf1_text(["timeout", "300", "bash", run, "w"], cwd=root, env=e, timeout=360)
+        return r.stdout.rstrip("\n").split("\n")[-1], r.returncode, os.path.exists(log), r.stdout + r.stderr
+
+    def test_min_gb_with_non_ascii_digits_fails_the_memory_leg(self):
+        env = _lf1_en_us_env(self)
+        for run, optin, var, tok in self.RUNNERS:
+            for value in self.VALUES:
+                with self.subTest(runner=run, value=value):
+                    _lf1_takes(self, env, "case", value)
+                    last, rc, called, out = self._run(env, run, optin, var, value)
+                    self.assertFalse(called, "%s_MIN_GB=%r reached the Lean run:\n%s" % (var, value, out))
+                    self.assertTrue(last.startswith(tok + "=FAIL leg=MEMORY "), out)
+                    self.assertEqual(rc, 1, out)
+
+    # Fable FQ1576 (3): twenty ASCII digits would make a bash integer test error in any locale. Here the existing
+    # four-digit bound refuses them first (a control: it passes on the parent tree too).
+    def test_min_gb_beyond_the_integer_range_fails_the_memory_leg(self):
+        env = _lf1_en_us_env(self)
+        for run, optin, var, tok in self.RUNNERS:
+            with self.subTest(runner=run):
+                last, rc, called, out = self._run(env, run, optin, var, "9" * 20)
+                self.assertFalse(called, "%s_MIN_GB of twenty digits reached the Lean run:\n%s" % (var, out))
+                self.assertTrue(last.startswith(tok + "=FAIL leg=MEMORY "), out)
+                self.assertEqual(rc, 1, out)
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        for run, optin, var, tok in self.RUNNERS:
+            with self.subTest(runner=run):
+                last, rc, called, out = self._run(env, run, optin, var, "9999")
+                self.assertTrue(last.startswith(tok + "=SKIP reason=memory "), out)
+                self.assertEqual((rc, called), (2, False), out)
+                last, rc, called, out = self._run(env, run, optin, var, "0")
+                self.assertTrue(called, "precondition: an ASCII 0 reaches the Lean run\n" + out)
+                self.assertTrue(last.startswith(tok + "=FAIL leg=BASE "), out)
+
+    def _rung12(self, env, value):
+        lines = self._src("scripts/rung10_kernel_run.sh").split("\n")
+        head = lines.index('verdict() { echo "$1"; exit "$2"; }')
+        start = lines.index("min_gb=${RUNG12_MIN_GB:-24}")
+        end = next(i for i in range(start, len(lines)) if lines[i] == "fi")
+        self.assertEqual(end - start, 6, "precondition: the n = 12 memory block is the seven lines this extract takes")
+        text = "\n".join(lines[:head + 1] + ["T=RUNG12_KERNEL"] + lines[start:end + 1]
+                         + ['echo "REACHED: the n = 12 Lean run would start"', "exit 0", ""])
+        d = tempfile.mkdtemp(prefix="q1574x_")
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "x.sh"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        e = {k: v for k, v in env.items() if not k.startswith("RUNG1")}
+        e["RUNG12_MIN_GB"] = value
+        r = _lf1_text(["timeout", "60", "bash", "x.sh"], cwd=d, env=e, timeout=120)
+        return r.stdout.rstrip("\n").split("\n")[-1], r.returncode, r.stdout + r.stderr
+
+    def test_rung12_min_gb_with_non_ascii_digits_fails_the_memory_leg(self):
+        env = _lf1_en_us_env(self)
+        for value in self.VALUES:
+            with self.subTest(RUNG12_MIN_GB=value):
+                _lf1_takes(self, env, "case", value)
+                last, rc, out = self._rung12(env, value)
+                self.assertNotIn("REACHED", out, "RUNG12_MIN_GB=%r reached the n = 12 run:\n%s" % (value, out))
+                self.assertTrue(last.startswith("RUNG12_KERNEL=FAIL leg=MEMORY "), out)
+                self.assertEqual(rc, 1, out)
+        last, rc, out = self._rung12(env, "9999")
+        self.assertTrue(last.startswith("RUNG12_KERNEL=SKIP reason=memory "), "control: " + out)
+        self.assertEqual(rc, 2, out)
+        last, rc, out = self._rung12(env, "0")
+        self.assertEqual((last, rc), ("REACHED: the n = 12 Lean run would start", 0), "control: " + out)
+
+    def test_source_holds_the_three_layers(self):
+        for run, _, var, _ in self.RUNNERS:
+            src = self._src(run)
+            with self.subTest(runner=run):
+                _lf1_top_line_before(self, src, r"export LC_ALL=C(\s|$)", "case $min_gb in")
+                for v in (var, "RUNG12") if var == "RUNG10" else (var,):
+                    self.assertEqual(src.count("case $min_gb in ''|*[!0123456789]*|?????*) verdict \"$T=FAIL leg=MEMORY %s_MIN_GB "
+                                               % v), 1, v)
+                    self.assertEqual(src.count('if ! [ "$((avail_kb / 1048576))" -ge "$min_gb" ] && [ "${%s_FORCE:-0}" != 1 ]; then'
+                                               % v), 1, v)
+                self.assertEqual(src.count('if [ "$((avail_kb / 1048576))" -lt "$min_gb" ]'), 0, "the test whose error skips the SKIP")
+# end class TestQ1574KernelRunMinGbAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

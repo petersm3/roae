@@ -65,6 +65,8 @@
 # outputs of an earlier run) are removed first. Nothing is ever removed from any other directory.
 # LEAN=/path/to/lean overrides the binary (default: lean on PATH, else $HOME/.elan/bin/lean).
 set -u
+# Q-1574: bash's [0-9] follows the locale; in C it is the ten ASCII digits (see MEMORY below).
+export LC_ALL=C
 EXPECT_COUNT=123677568
 EXPECT_BASE_SHA256=1203c02f00a33d2a04c46581f3c7094c6840c87ea500c3f7e68672514a748ecf
 EXPECT_BASE_LINES=144
@@ -137,11 +139,15 @@ have=$(sed -n 's/^Lean (version \([0-9.]*\),.*/\1/p' "$W/version.out"); [ "$ver_
   || verdict "$T=FAIL leg=TOOLCHAIN pinned=${pin:-unreadable} have=${have:-unreadable} rc=$ver_rc lines=$ver_lines toolchain_file_lines=$pin_lines" 1
 
 # MEMORY
+# Q-1574 (2026-12-26): under en_US.utf8 bash's [!0-9] also passed digits such as `٣` and `⁴`, so
+# RUNG10_MIN_GB=1٣ passed this case (RUNG12_MIN_GB at the n = 12 leg the same), the memory test errored,
+# the SKIP was not taken and the Lean run started. LC_ALL=C is now exported at the top, both cases list the
+# ten ASCII digits, and each SKIP is taken unless its `-ge` test succeeds.
 min_gb=${RUNG10_MIN_GB:-8}
-case $min_gb in ''|*[!0-9]*|?????*) verdict "$T=FAIL leg=MEMORY RUNG10_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
+case $min_gb in ''|*[!0123456789]*|?????*) verdict "$T=FAIL leg=MEMORY RUNG10_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
 avail_kb=$(sed -n 's/^MemAvailable:[[:space:]]*\([0-9]*\) kB$/\1/p' /proc/meminfo 2>/dev/null | head -n 1)
 case $avail_kb in ''|*[!0-9]*) avail_kb=0 ;; esac
-if [ "$((avail_kb / 1048576))" -lt "$min_gb" ] && [ "${RUNG10_FORCE:-0}" != 1 ]; then
+if ! [ "$((avail_kb / 1048576))" -ge "$min_gb" ] && [ "${RUNG10_FORCE:-0}" != 1 ]; then   # Q-1574: an error skips
   verdict "$T=SKIP reason=memory available_gb=$((avail_kb / 1048576)) needed_gb=$min_gb" 2
 fi
 
@@ -412,10 +418,10 @@ cp lean/RungAnchors12.lean.optin "$W/RungAnchors12.lean" \
   && sed 's/MODNAME/RungAnchors12/g' lean/AxiomCensus.lean.in > "$W/AxiomCensus_RungAnchors12.lean" \
   || verdict "$T=FAIL leg=WORKDIR copy failed" 1
 min_gb=${RUNG12_MIN_GB:-24}
-case $min_gb in ''|*[!0-9]*|?????*) verdict "$T=FAIL leg=MEMORY RUNG12_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
+case $min_gb in ''|*[!0123456789]*|?????*) verdict "$T=FAIL leg=MEMORY RUNG12_MIN_GB must be a whole number of GB of at most four digits" 1 ;; esac
 avail_kb=$(sed -n 's/^MemAvailable:[[:space:]]*\([0-9]*\) kB$/\1/p' /proc/meminfo 2>/dev/null | head -n 1)
 case $avail_kb in ''|*[!0-9]*) avail_kb=0 ;; esac
-if [ "$((avail_kb / 1048576))" -lt "$min_gb" ] && [ "${RUNG12_FORCE:-0}" != 1 ]; then
+if ! [ "$((avail_kb / 1048576))" -ge "$min_gb" ] && [ "${RUNG12_FORCE:-0}" != 1 ]; then   # Q-1574: an error skips
   verdict "$T=SKIP reason=memory available_gb=$((avail_kb / 1048576)) needed_gb=$min_gb" 2
 fi
 cat > "$W/module12.expect" <<'EXPECT' || verdict "$T=FAIL leg=WORKDIR cannot write module12.expect" 1
