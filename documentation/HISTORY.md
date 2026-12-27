@@ -16197,3 +16197,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex
   (gpt-6.3-astra) found the same bypass independently in a later review of this script at the parent commit; it has
   not reviewed this change.
+
+## 2026-12-26 — the size gate refuses a LIMIT written in non-ASCII digits
+
+- **Non-ASCII digits (Q-1570, CX-37R-B).** Under `en_US.utf8`, bash's `[!0-9]` also passes digits such as `３` and `٣`.
+  The size gate took `LIMIT=１３１０７２０`, its size test errored on every file, and it printed `SIZE_GATE=OK` with a 2 MB
+  file staged. The gate now runs in the C locale, its checks list the ten ASCII digits, and a size test that errors no
+  longer skips the file.
+- **Tests.** `TestQ1570SizeGateAsciiDigits` runs the real gate under `en_US.utf8` in a scratch repository; its refusal
+  tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

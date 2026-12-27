@@ -54068,3 +54068,44 @@ Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `c
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex (gpt-6.3-astra) found the same bypass independently in a later review of this
 script at the parent commit; it has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-B — the size gate took LIMIT=１３１０７２０ (fullwidth digits) under en_US.utf8 and passed a 2 MB file (scripts/pre_commit_size_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1570.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** The gate checked `LIMIT` with `case … ''|*[!0-9]*|0*)`. Under `en_US.utf8` that passed
+  `１３１０７２０`, `1٣` and `1⁴`. The size test `[ "$sz" -ge "$LIMIT" ] || continue` then failed on every staged file,
+  `|| continue` skipped it, and the gate printed `SIZE_GATE=OK` with a 2,000,000-byte file staged. Bypass #5 in the
+  script's header (a `LIMIT` the test cannot compare) was recorded as closed; it was closed only in the C locale.
+- **What it could cost.** A large file newly tracked without the approval the gate exists to require, when a caller
+  sets `LIMIT` in such digits. `LIMIT` is not set by the project's own hooks.
+- **Fix.** The gate exports `LC_ALL=C` near the top. The `LIMIT` check and the size-value check list the ten ASCII
+  digits. The size test is written `if [ "$sz" -lt "$LIMIT" ]; then continue; fi`, so a test that errors does not skip
+  the file. Bypass #5 keeps its text and gains a dated note.
+- **Tests.** `TestQ1570SizeGateAsciiDigits` runs the real gate under `en_US.utf8` in a scratch repository with a
+  2,000,000-byte file staged. `LIMIT` set to `１３１０７２０`, `1٣` or `1⁴` must give `SIZE_GATE=ERROR` and
+  `SIZE_GATE_ERROR=limit-invalid` with exit 2; each value is first shown to pass the old `case` form under that
+  locale. On the parent tree all three give `SIZE_GATE=OK`. A value of twenty ASCII digits, which bash could not
+  compare, is refused by the script's existing length bound on both trees (a control; Fable's Q-1576 spec asks each
+  comparator to fail closed, and the flipped comparison is the second line behind that bound). Controls: the real
+  limit refuses the file, a higher limit passes it, and `1.25MiB` is still an ERROR. A source pin holds the layers.
+  The class skips, saying why, where `en_US.utf8` is not installed or does not show the fault. Seven neighbour mutants
+  were run against the class: the locale line removed or moved below the check, each digit list put back, the size
+  test put back, and the locale and list together, and all three. Each one fails the class. Five fail only the source
+  pin (the locale line removed or moved, either list put back, the size test put back); the other two also fail the
+  refusal test.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

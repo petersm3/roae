@@ -117793,6 +117793,93 @@ class TestQ1569KcMidnAsciiDigits(unittest.TestCase):
 # end class TestQ1569KcMidnAsciiDigits
 
 
+class TestQ1570SizeGateAsciiDigits(unittest.TestCase):
+    """Q-1570 (LOCALEFIX1, CX-37R-B; audit Q1564AUDIT C3). Under en_US.utf8 bash's `[!0-9]` also passed digits such as
+    `３` and `٣`, so scripts/pre_commit_size_gate.sh took LIMIT=１３１０７２０ (fullwidth) as a number, its size test `[ "$sz"
+    -ge "$LIMIT" ] || continue` errored and skipped every file, and the gate printed SIZE_GATE=OK with a
+    2,000,000-byte file staged: bypass #5 of the script's header, open again. The real gate runs under en_US.utf8 in a
+    scratch repository with that file staged. Each non-ASCII LIMIT must give SIZE_GATE=ERROR,
+    SIZE_GATE_ERROR=limit-invalid and exit 2; on the parent tree the fullwidth, Arabic-Indic and superscript-four
+    values give SIZE_GATE=OK (each value is first shown to pass the parent's `case` form under that locale). ASCII
+    controls: the real limit refuses, a higher one passes, `1.25MiB` is still an ERROR. A source pin holds the three
+    layers (LC_ALL=C exported before the check, the ten ASCII digits listed, a size test whose error does not skip the
+    file). Skips (NOT-RUN) where en_US.utf8 is missing or does not show the class. Tests by Claude (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SCRIPT = os.path.join("scripts", "pre_commit_size_gate.sh")
+
+    @staticmethod
+    def _git_env(base):
+        e = {k: v for k, v in base.items() if not k.startswith("GIT_")}
+        e.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                 GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        return e
+
+    def _repo(self):
+        d = tempfile.mkdtemp(prefix="q1570_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, self.SCRIPT), os.path.join(d, self.SCRIPT))
+        ge = self._git_env(os.environ)
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"], ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=ge, check=True, capture_output=True, timeout=120)
+        with open(os.path.join(d, "big.bin"), "wb") as fh:
+            fh.write(b"\x5a" * 2000000)
+        subprocess.run(["git", "add", "--", "big.bin"], cwd=d, env=ge, check=True, capture_output=True, timeout=120)
+        return d
+
+    def _gate(self, d, env, limit):
+        e = self._git_env(env)
+        e["LIMIT"] = limit
+        r = _lf1_text(["timeout", "120", "bash", self.SCRIPT], cwd=d, env=e, timeout=180)
+        return r.returncode, r.stdout + r.stderr, r.stdout.splitlines()
+
+    def test_limit_with_non_ascii_digits_is_an_error(self):
+        env = _lf1_en_us_env(self)
+        d = self._repo()
+        for limit in (_lf1_full("1310720"), "1" + _LF1_AR3, "1" + _LF1_SUP4):
+            with self.subTest(LIMIT=limit):
+                _lf1_takes(self, env, "case", limit)
+                rc, out, lines = self._gate(d, env, limit)
+                self.assertNotIn("SIZE_GATE=OK", lines, "a 2 MB file passed under LIMIT=%r:\n%s" % (limit, out))
+                self.assertIn("SIZE_GATE=ERROR", lines, out)
+                self.assertIn("SIZE_GATE_ERROR=limit-invalid", lines, out)
+                self.assertEqual(rc, 2, out)
+
+    # Fable FQ1576 (3): twenty ASCII digits would make a bash integer test error in any locale. Here the existing
+    # 18-digit bound refuses them first (a control: it passes on the parent tree too).
+    def test_limit_beyond_the_integer_range_is_an_error(self):
+        env = _lf1_en_us_env(self)
+        rc, out, lines = self._gate(self._repo(), env, "9" * 20)
+        self.assertNotIn("SIZE_GATE=OK", lines, "a LIMIT bash cannot compare skipped the staged file:\n" + out)
+        self.assertIn("SIZE_GATE_ERROR=limit-invalid", lines, out)
+        self.assertEqual(rc, 2, out)
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        d = self._repo()
+        rc, out, lines = self._gate(d, env, "1310720")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("SIZE_GATE=REFUSED", lines)
+        self.assertIn("SIZE_GATE_UNAPPROVED=1", lines)
+        rc, out, lines = self._gate(d, env, "3000000")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SIZE_GATE=OK", lines)
+        rc, out, lines = self._gate(d, env, "1.25MiB")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("SIZE_GATE_ERROR=limit-invalid", lines)
+
+    def test_source_holds_the_three_layers(self):
+        with open(os.path.join(self.ROOT, self.SCRIPT), encoding="utf-8") as fh:
+            src = fh.read()
+        _lf1_top_line_before(self, src, r"export LC_ALL=C(\s|$)", 'case "$LIMIT" in')
+        self.assertEqual(src.count("  ''|*[!0123456789]*|0*) _limit_ok=0 ;;"), 1)
+        self.assertEqual(src.count("  case \"${sz:-}\" in ''|*[!0123456789]*) echo"), 1)
+        self.assertEqual(src.count('  if [ "$sz" -lt "$LIMIT" ]; then continue; fi'), 1)
+        self.assertEqual(src.count('  [ "$sz" -ge "$LIMIT" ] || continue'), 0, "the size test whose error skips the file")
+# end class TestQ1570SizeGateAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

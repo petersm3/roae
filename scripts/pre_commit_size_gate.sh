@@ -34,6 +34,7 @@
 # of them. The prose moved to its own line and the numbers to the companion tokens above.
 set -uo pipefail
 export GIT_NO_REPLACE_OBJECTS=1   # Q-971 (c): replace refs must not change the blobs sized below
+export LC_ALL=C   # Q-1570: bash's [0-9] follows the locale; in C it is the ten ASCII digits (see #5 below)
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "  [ERROR] not inside a git repository — there is no index to measure"
   echo "SIZE_GATE_UNAPPROVED=-1"; echo "SIZE_GATE_LIMIT=-1"
@@ -65,9 +66,14 @@ ALLOW=${ALLOW:-scripts/oversize_approved.tsv} # path<TAB>who approved<TAB>date<T
 #   #5 LIMIT=1.25MiB: `[ "$sz" -ge "$LIMIT" ]` errored ("integer expression expected"), the
 #      `|| continue` swallowed the error, and nothing was ever compared. LIMIT is now validated
 #      first and anything but a plain positive decimal integer is SIZE_GATE=ERROR.
+#      Q-1570 (2026-12-26): #5 was open again under en_US.utf8, where bash's [0-9] in the case below
+#      also matched digits such as `３` and `٣`: LIMIT=１３１０７２０ passed it, the size test errored,
+#      and the gate said SIZE_GATE=OK with a 2 MB file staged. LC_ALL=C is now exported above, the
+#      case lists the ten ASCII digits, and the size test is written so that an error measures the
+#      file as at or over the limit.
 # Found by nothing in this repository: every one was a path the gate's author did not try.
 case "$LIMIT" in
-  ''|*[!0-9]*|0*) _limit_ok=0 ;;
+  ''|*[!0123456789]*|0*) _limit_ok=0 ;;
   *) [ "${#LIMIT}" -le 18 ] && _limit_ok=1 || _limit_ok=0 ;;
 esac
 if [ "$_limit_ok" != 1 ]; then
@@ -181,8 +187,8 @@ while IFS= read -r -d '' meta && IFS= read -r -d '' f; do
       bad=$((bad+1)); continue ;;
   esac
   sz=$(git cat-file -s "$blob" 2>/dev/null)
-  case "${sz:-}" in ''|*[!0-9]*) echo "  [FAIL] $f: could not size its staged blob"; bad=$((bad+1)); continue;; esac
-  [ "$sz" -ge "$LIMIT" ] || continue
+  case "${sz:-}" in ''|*[!0123456789]*) echo "  [FAIL] $f: could not size its staged blob"; bad=$((bad+1)); continue;; esac
+  if [ "$sz" -lt "$LIMIT" ]; then continue; fi   # Q-1570: a test that errors does not skip the file
   # solve.c is exempt by operator ruling 2026-08-06 (it is the enumerator; it grows by design).
   [ "$f" = "solve.c" ] && { echo "  [ok]   $f ($sz B) — exempt by operator ruling 2026-08-06"; continue; }
   if _approved "$f"; then
