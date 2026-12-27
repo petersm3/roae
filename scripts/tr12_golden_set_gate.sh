@@ -65,9 +65,9 @@ pairs=$(awk '
   w[1]=="ladder_row" && w[2] ~ /^[a-z0-9_]+$/ { print w[2] "\t" w[3]; print w[4] "\t" w[5]; next }
   w[1]=="indep_ladder_row" && w[2] ~ /^[a-z0-9_]+$/ { print w[2] "\t" w[3]; next }
 ' "$BATTERY") || { echo "  [FAIL] could not parse $BATTERY"; echo "TR12_GOLDEN_SET=FAIL"; exit 1; }
-rows=$(printf '%s\n' "$pairs" | cut -f1 | grep . | sort -u)
+rows=$(printf '%s\n' "$pairs" | cut -f1 | grep . | LC_ALL=C sort -u)
 infra(){ echo "  [FAIL] $* -- nothing was reconciled"; echo "TR12_GOLDEN_SET=FAIL"; exit 1; }
-goldens=$(find "$EXP" -maxdepth 1 -type f -name '*.txt' ! -name '_*' -printf '%f\n' | sed 's/\.txt$//' | sort -u) \
+goldens=$(find "$EXP" -maxdepth 1 -type f -name '*.txt' ! -name '_*' -printf '%f\n' | sed 's/\.txt$//' | LC_ALL=C sort -u) \
   || infra "could not list the goldens under $EXP"
 # FV2-G3b (CX-36G-B; Codex F05-012#16; FV2 D1246): a digest row is 64 hex digits (either case) and a .txt name; any
 # other non-comment, non-blank line is a MALFORMED manifest row, not one to drop -- an uppercase digest
@@ -75,7 +75,7 @@ goldens=$(find "$EXP" -maxdepth 1 -type f -name '*.txt' ! -name '_*' -printf '%f
 malformed=$(awk '/^[[:space:]]*(#|$)/ {next} !(NF==2 && length($1)==64 && $1 ~ /^[0-9a-fA-F]+$/ && $2 ~ /\.txt$/) {print NR": "$0}' "$EXP/_MANIFEST.txt") \
   || infra "could not read $EXP/_MANIFEST.txt"
 [ -z "$malformed" ] || infra "$EXP/_MANIFEST.txt carries malformed row(s): $(printf '%s' "$malformed" | head -3 | tr '\n' ' ')"
-manifest=$(awk 'NF==2 && length($1)==64 && $1 ~ /^[0-9a-fA-F]+$/ && $2 ~ /\.txt$/ {sub(/\.txt$/, "", $2); print $2}' "$EXP/_MANIFEST.txt" | sort -u) \
+manifest=$(awk 'NF==2 && length($1)==64 && $1 ~ /^[0-9a-fA-F]+$/ && $2 ~ /\.txt$/ {sub(/\.txt$/, "", $2); print $2}' "$EXP/_MANIFEST.txt" | LC_ALL=C sort -u) \
   || infra "could not read $EXP/_MANIFEST.txt"
 # Pinned NOT RUN means the pin's VALUE says so -- SKIP or PENDING (Codex, gpt-6-astra, F05-012#16):
 # a token pinned `=PASS`, `=FAIL` or empty is a row that runs, and a missing golden for it is a FAIL.
@@ -90,7 +90,7 @@ echo "TR12_GOLDENS=$ngold"
 # Each set difference is computed and its status read BEFORE its loop (Codex, gpt-6-astra,
 # F05-012#14): inside an unchecked `for g in $(comm ...)` a comm that failed without output ran
 # every loop zero times and the gate passed on the size floors alone.
-setdiff(){ comm "$1" <(printf '%s\n' "$2") <(printf '%s\n' "$3"); }
+setdiff(){ LC_ALL=C comm "$1" <(printf '%s\n' "$2") <(printf '%s\n' "$3"); }  # Q-1542 (CX-37Q-P): sort and comm both in byte order (LC_ALL=C); a byte-comparing comm refused a locale-sorted file
 orphans=$(setdiff -13 "$rows" "$goldens")       || infra "comm failed computing orphans"
 unmanif=$(setdiff -23 "$goldens" "$manifest")   || infra "comm failed computing unmanifested goldens"
 mmissing=$(setdiff -13 "$goldens" "$manifest")  || infra "comm failed computing manifest-missing entries"

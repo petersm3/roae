@@ -119,7 +119,7 @@ else:
 for f in sorted(out):
     print(f)
 CLIPY
-    } | python3 - "$@" | sort -u
+    } | python3 - "$@" | LC_ALL=C sort -u  # Q-1542 (CX-37Q-P): sort and comm both in byte order (LC_ALL=C); a byte-comparing comm refused a locale-sorted file
     local _ps=("${PIPESTATUS[@]}"); [ "${_ps[0]}" -eq 0 ] && [ "${_ps[2]}" -eq 0 ] || return 1; return "${_ps[1]}"   # CX-36S-B: every stage
   }
   check_pair() { # $1=code file  $2=doc file  $3=extractor
@@ -199,10 +199,10 @@ CLIPY
     # Q-963 (batch 48; Codex Q835 A04#2): both producers are CHECKED. grep exits 1 for a doc naming no
     # flag (normal: every code flag is then missing) and 2 for one it cannot read; a failed `comm`
     # printed nothing, and an empty `miss` is the [ok] arm below: every flag "documented", none compared.
-    grep -oE -- '--[a-z0-9][a-z0-9_-]*' "$doc" | sort -u > "$df"
+    grep -oE -- '--[a-z0-9][a-z0-9_-]*' "$doc" | LC_ALL=C sort -u > "$df"   # Q-1542 (CX-37Q-P): sort and comm both in byte order (LC_ALL=C); a byte-comparing comm refused a locale-sorted file
     case "${PIPESTATUS[0]}:${PIPESTATUS[1]}" in [01]:0) ;; *)
       echo "  [FAIL] $doc could not be read, so NOTHING was compared for $code."; bad=1; rm -f "$cf" "$df"; return 1;; esac
-    miss=$(comm -23 "$cf" "$df") || {
+    miss=$(LC_ALL=C comm -23 "$cf" "$df") || {
       echo "  [FAIL] comm could not compare $code with $doc, so NOTHING was compared."; bad=1; rm -f "$cf" "$df"; return 1; }
     # THE PASS LINE CARRIES A CENSUS (item B9, round 9, 2026-08-02). It did not, and the
     # consequence was measured rather than supposed: GATE 2's two negative controls could

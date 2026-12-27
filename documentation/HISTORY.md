@@ -16081,3 +16081,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   each fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed. Found and specified by Claude Fable 5.2 (`claude-fable-5-2`);
   built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.
+
+## 2026-12-26 — the gates' `comm` and `sort` calls run in byte order
+
+- **Byte order (Q-1542 item 1, CX-37Q-P).** A `comm` that compares bytes, such as Ubuntu 26.04's default, refused
+  files that a plain `sort` had ordered by the locale, so under `en_US.UTF-8` several gates failed with "comm could
+  not compare". Each `comm` call in the gates, and each `sort` that feeds one, now runs with `LC_ALL=C`: 18 `comm`
+  calls in 7 files. It is set per command. Under `C.UTF-8` nothing changes.
+- **Tests.** `TestQ1542CommByteOrder` is new: a census of the `comm` calls, the feeding `sort` calls pinned by text,
+  gates run with strict stub `comm` and `sort` programs under `en_US.UTF-8`, and four neighbour mutants. It fails on
+  the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this section.

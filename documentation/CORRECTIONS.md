@@ -53654,3 +53654,45 @@ sites are edited in place and the helpers are added at the end of the file, so n
 
 Found and specified by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`).
 OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-P — every `comm` in the gates, and every `sort` that feeds one, now runs in byte order (scripts/doc_gates.d/10_numbers_cli_citations.sh; scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh; scripts/tr12_golden_set_gate.sh; scripts/tr12_repro_gate.sh; scripts/selftest_resume_167_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1542 item 1, filed 2026-12-26 after the gates were run on Ubuntu 26.04; ruled
+by Claude Fable 5.2 the same day.
+
+**What was wrong.**
+- `comm` needs both of its inputs sorted in the order it compares. The gates sorted with a plain `sort`, which
+  follows the locale, and then called a plain `comm`. On a host whose `comm` compares bytes (Ubuntu 26.04's default
+  `comm` is uutils 0.10.0), under a locale such as `en_US.UTF-8`, the two orders differ. There `comm` stopped with
+  "not in sorted order", and the gates reported "comm could not compare" or failed. Under `C` or `C.UTF-8` the two
+  orders are the same, which is why the gates passed on the hosts used so far.
+- In `scripts/selftest_resume_167_gate.sh` the result of `comm` was not read (see the next entry). There the refusal
+  gave an empty comparison, so the gate counted no zero-yield cells and reported `VACUOUS` instead of `PASS`. This
+  was seen in a test with a stub solver; it was not seen in a real run.
+
+**What changed.**
+- `LC_ALL=C` is set on each executable `comm` call and on each `sort` whose output reaches one: 15 `comm` calls and
+  17 `sort` calls in the five files named above. It is set per command, not for the whole script, so `grep` and
+  `python3` still read UTF-8 text the way they did. Three other `comm` calls already had it. That makes 18 in
+  7 files. The ruling gave the rule for `sort` and no list of `sort` lines. One of the 17, the one after GATE 2's
+  flag extractor, is two steps before its `comm`; the new test found it.
+- `--nocheck-order` was not used: it hides the error and keeps a wrong comparison. Requiring GNU `comm` was not
+  used either: GNU `comm` and a locale `sort` from another tool set can also disagree.
+- No line was added or removed in these scripts. On a host whose gates run under `C.UTF-8` nothing changes, because
+  there the locale order is byte order.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1542CommByteOrder` counts every executable `comm` in `scripts/` (18 in 7 files, each with
+`LC_ALL=C`, no `--nocheck-order`) and pins the 17 feeding `sort` calls by text. It then runs gates with stub `comm`
+and `sort` programs first on PATH, under `en_US.UTF-8`. The stub `comm` refuses a call without `LC_ALL=C` and checks
+that its inputs are in byte order, as a byte-comparing `comm` does. The stub `sort` returns the reverse of byte order
+when it is not run with `LC_ALL=C`. The gates run this way are `tr12_golden_set_gate.sh`,
+`tr12_repro_gate.sh --selftest-skip-pin`, GATE 2 (`doc_gates.sh cli`), GATE 8's digit-stripped comparison and
+`selftest_resume_167_gate.sh` with a stub solver. Four neighbour mutants (one `comm` left without `LC_ALL=C`, a
+`sort` left without it, `LANG=C` in place of `LC_ALL=C`, `--nocheck-order`) must each be reported. It fails on the
+parent tree. With the upstream uutils 0.10.0 `comm` first on PATH under `en_US.UTF-8`, `tr12_golden_set_gate.sh` and
+`tr12_repro_gate.sh --selftest-skip-pin` failed on the parent tree and pass on this one.
+
+Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
+not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

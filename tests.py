@@ -116001,6 +116001,307 @@ class TestQ1347bOutputNotInPlace(_Q1347bSolve, unittest.TestCase):
         self.assertEqual(c.count("q1347b_commit_output(q1347b_tmp, "), 4, "one commit per site")
 
 
+class TestQ1542CommByteOrder(unittest.TestCase):
+    """Q-1542 item 1 (CX-37Q-P), ruled by Claude Fable 5.2 (FQ1542). A `comm` that compares bytes (Ubuntu 26.04's
+    default `comm` is uutils 0.10.0) refused a file that a plain `sort` had ordered by the locale, so under a
+    non-C locale several gates stopped with "comm could not compare" or "not in sorted order". In
+    selftest_resume_167_gate.sh the refusal was not even read. Every executable `comm` in scripts/ and every
+    `sort` whose output reaches one now runs under LC_ALL=C, per command (not a script-wide export).
+
+    (1) Census: 18 executable `comm` calls in 7 files, each written `LC_ALL=C comm`; no `--nocheck-order`.
+    (2) The 17 sort producers that feed them are pinned by text, each once.
+    (3) Behaviour, with no special locale installed: PATH shims model both failure shapes. The `comm` shim
+        refuses a call whose own LC_ALL is not C, refuses `--nocheck-order`, and checks that both inputs are in
+        byte order (as a byte-comparing comm does). The `sort` shim, when its LC_ALL is not C, returns a
+        plain-text sort in reverse byte order (a collation that is not byte order). The gates run with
+        LC_ALL=LANG=en_US.UTF-8: tr12_golden_set_gate.sh, tr12_repro_gate.sh --selftest-skip-pin, GATE 2
+        (doc_gates.sh cli), GATE 8's digit-stripped diagnostic (_norm/_cmp cut from module 40) and
+        selftest_resume_167_gate.sh driven by TestQ851's stub solve.
+    (4) Neighbour mutants of tr12_golden_set_gate.sh and of the census must each be reported, and the census must
+        see three more call shapes: `comm <(...)`, `comm $A $B` and `/usr/bin/comm -23`. It does not see
+        `comm a.txt b.txt` (bare file names, no option) or a differently named binary such as `gnucomm`.
+    Developed with AI assistance (Claude, Anthropic)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    COMM_FILES = {
+        "scripts/doc_gates.d/10_numbers_cli_citations.sh": 1,
+        "scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh": 7,
+        "scripts/tr12_golden_set_gate.sh": 1,
+        "scripts/tr12_repro_gate.sh": 3,
+        "scripts/selftest_resume_167_gate.sh": 3,
+        "scripts/group_c_n9_rehearsal_gate.sh": 2,
+        "scripts/pre_commit_repro_current_gate.sh": 1,
+    }
+    FEEDERS = {
+        "scripts/doc_gates.d/10_numbers_cli_citations.sh": [
+            """} | python3 - "$@" | LC_ALL=C sort -u""",
+            """'--[a-z0-9][a-z0-9_-]*' "$doc" | LC_ALL=C sort -u > "$df\""""],
+        "scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh": [
+            """| grep -v '^ *$' | LC_ALL=C sort; }""",
+            """grep -av '^[[:space:]]*$' "$f" | LC_ALL=C sort > "$cur\"""",
+            """grep -av '^[[:space:]]*$' "$g10b_base" | LC_ALL=C sort > "$tmp\"""",
+            """sed -n 's/^< //p' | LC_ALL=C sort | LC_ALL=C comm -12 - "$cur\""""],
+        "scripts/tr12_golden_set_gate.sh": [
+            """cut -f1 | grep . | LC_ALL=C sort -u)""",
+            """sed 's/\\.txt$//' | LC_ALL=C sort -u) \\""",
+            """"$EXP/_MANIFEST.txt" | LC_ALL=C sort -u) \\"""],
+        "scripts/tr12_repro_gate.sh": [
+            """printf '%s\\n' "$all" | LC_ALL=C sort -u > "$_cmA\"""",
+            """printf '%s\\n' "$declared"; } | LC_ALL=C sort -u > "$_cmB\"""",
+            """_REASON=|^$' | LC_ALL=C sort -u; local _ps""",
+            """exp=$(printf '%s\\n' "$exp" | LC_ALL=C sort -u)"""],
+        "scripts/selftest_resume_167_gate.sh": [
+            """sed 's/\\.dfs_state$//' | LC_ALL=C sort > "$wd/_s.txt\"""",
+            """sed 's/\\.bin$//'       | LC_ALL=C sort > "$wd/_b.txt\"""",
+            """sed 's/\\.dfs_state$//' | LC_ALL=C sort > "$wd/s.txt\"""",
+            """sed 's/\\.bin$//'       | LC_ALL=C sort > "$wd/b.txt\""""],
+    }
+    _COMM = re.compile(r"""(?<![\w.$-])comm(?=\s+(?:-|"|'|<\(|\$))""")
+
+    COMM_SHIM = r"""#!/bin/bash
+printf 'comm LC_ALL=%s %s\n' "${LC_ALL-unset}" "$*" >> "$Q1542_LOG"
+[ "${LC_ALL-}" = C ] || { echo "comm-shim: called without LC_ALL=C" >&2; exit 2; }
+opts=(); files=()
+for a in "$@"; do
+  case "$a" in
+    --nocheck-order) echo "comm-shim: --nocheck-order refused" >&2; exit 2;;
+    -?*) opts+=("$a");;
+    *) files+=("$a");;
+  esac
+done
+[ "${#files[@]}" -eq 2 ] || { echo "comm-shim: expected two files" >&2; exit 2; }
+d=$(mktemp -d) || exit 2
+i=0
+for f in "${files[@]}"; do
+  i=$((i+1))
+  if [ "$f" = - ]; then cat > "$d/$i"; else cat -- "$f" > "$d/$i"; fi || { rm -rf "$d"; exit 2; }
+  "$Q1542_REAL_SORT" -c "$d/$i" 2>/dev/null || { echo "comm: file $i is not in sorted order" >&2; rm -rf "$d"; exit 1; }
+done
+"$Q1542_REAL_COMM" "${opts[@]}" "$d/1" "$d/2"; rc=$?; rm -rf "$d"; exit $rc
+"""
+    SORT_SHIM = r"""#!/bin/bash
+printf 'sort LC_ALL=%s %s\n' "${LC_ALL-unset}" "$*" >> "$Q1542_LOG"
+[ "${LC_ALL-}" = C ] && exec "$Q1542_REAL_SORT" "$@"
+for a in "$@"; do case "$a" in --*|-*[nghMVRrkt]*) exec env LC_ALL=C "$Q1542_REAL_SORT" "$@";; esac; done
+exec env LC_ALL=C "$Q1542_REAL_SORT" -r "$@"
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1542c_")
+        cls.real_comm, cls.real_sort = shutil.which("comm"), shutil.which("sort")
+        cls.shims = os.path.join(cls.tmp, "shims")
+        os.makedirs(cls.shims)
+        for name, body in (("comm", cls.COMM_SHIM), ("sort", cls.SORT_SHIM)):
+            p = os.path.join(cls.shims, name)
+            with open(p, "w") as fh:
+                fh.write(body)
+            os.chmod(p, 0o755)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(getattr(cls, "tmp", ""), ignore_errors=True)
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    @staticmethod
+    def _code(line):
+        """The part of one shell line before an unquoted comment (per line; good enough for a census)."""
+        q, prev = None, " "
+        for i, ch in enumerate(line):
+            if q:
+                if ch == q and (q == "'" or line[i - 1] != "\\"):
+                    q = None
+            elif ch in "'\"":
+                q = ch
+            elif ch == "#" and prev in " \t;":
+                return line[:i]
+            prev = ch
+        return line
+
+    def _census(self, text):
+        """[(line number, pinned?)] for every executable comm call; plus the --nocheck-order lines."""
+        hits, noc = [], []
+        for n, ln in enumerate(text.split("\n"), 1):
+            if ln.lstrip().startswith("#"):
+                continue
+            code = self._code(ln)
+            if "--nocheck-order" in code:
+                noc.append(n)
+            for m in self._COMM.finditer(code):
+                hits.append((n, bool(re.search(r"(?:^|[\s;|&({])LC_ALL=C\s+$", code[:m.start()]))))
+        return hits, noc
+
+    def _script_files(self):
+        out = []
+        for dp, dn, fn in os.walk(os.path.join(self.ROOT, "scripts")):
+            dn[:] = [d for d in dn if d not in ("__pycache__",)]
+            for f in fn:
+                p = os.path.join(dp, f)
+                try:
+                    with open(p, encoding="utf-8") as fh:
+                        s = fh.read()
+                except (UnicodeDecodeError, OSError):
+                    continue
+                if f.endswith(".sh") or s.startswith("#!/bin/bash") or s.startswith("#!/usr/bin/env bash"):
+                    out.append((os.path.relpath(p, self.ROOT), s))
+        return out
+
+    def _env(self, **kw):
+        env = dict(os.environ, PATH=self.shims + os.pathsep + os.environ["PATH"], LC_ALL="en_US.UTF-8",
+                   LANG="en_US.UTF-8", Q1542_REAL_COMM=self.real_comm, Q1542_REAL_SORT=self.real_sort)
+        env.update(kw)
+        return env
+
+    def _log(self, name):
+        p = os.path.join(self.tmp, name + ".log")
+        open(p, "w").close()
+        return p
+
+    def _comm_lines(self, log):
+        with open(log) as fh:
+            return [l for l in fh.read().split("\n") if l.startswith("comm ")]
+
+    # ------------------------------------------------------------------ (1) census
+    def test_every_comm_in_scripts_is_pinned(self):
+        found = {}
+        for rel, s in self._script_files():
+            hits, noc = self._census(s)
+            self.assertEqual(noc, [], "%s: --nocheck-order hides the error and keeps a wrong answer (FQ1542)" % rel)
+            if hits:
+                found[rel] = hits
+        self.assertEqual({k: len(v) for k, v in found.items()}, self.COMM_FILES,
+                         "the executable comm census moved (18 calls in 7 files at CX-37Q-P)")
+        self.assertEqual(sum(self.COMM_FILES.values()), 18)
+        bad = ["%s:%d" % (rel, n) for rel, hits in found.items() for n, ok in hits if not ok]
+        self.assertEqual(bad, [], "comm without LC_ALL=C (byte order) at these lines")
+
+    # ------------------------------------------------------------------ (2) feeders
+    def test_sort_feeders_are_pinned(self):
+        for rel, needles in self.FEEDERS.items():
+            s = self._read(rel)
+            for nd in needles:
+                with self.subTest(file=rel, needle=nd):
+                    self.assertEqual(s.count(nd), 1, nd)
+        self.assertNotIn("export LC_ALL", self._read("scripts/tr12_golden_set_gate.sh"),
+                         "per command, not script-wide (FQ1542)")
+
+    # ------------------------------------------------------------------ (3) behaviour
+    def _golden(self, gate, log):
+        r = subprocess.run(["timeout", "600", "bash", gate], capture_output=True, text=True, cwd=self.ROOT,
+                           env=self._env(Q1542_LOG=log, TR12_GOLDEN_ROOT=self.ROOT))
+        return r.returncode, r.stdout + r.stderr
+
+    def test_golden_set_gate_under_strict_shims(self):
+        log = self._log("golden")
+        rc, out = self._golden(os.path.join(self.ROOT, "scripts", "tr12_golden_set_gate.sh"), log)
+        cl = self._comm_lines(log)
+        self.assertEqual(len(cl), 4, "precondition: the shim saw the four set differences\n" + out[-2000:])
+        self.assertEqual(rc, 0, out[-2000:])
+        self.assertIn("TR12_GOLDEN_SET=PASS", out.splitlines())
+        self.assertNotIn("not in sorted order", out)
+
+    def test_skip_pin_selftest_under_strict_shims(self):
+        log = self._log("skippin")
+        r = subprocess.run(["timeout", "600", "bash", os.path.join("scripts", "tr12_repro_gate.sh"), "--selftest-skip-pin"],
+                           capture_output=True, text=True, cwd=self.ROOT, env=self._env(Q1542_LOG=log))
+        out = r.stdout + r.stderr
+        self.assertGreaterEqual(len(self._comm_lines(log)), 2, "precondition: the shim saw the skip-set comparison\n" + out[-2000:])
+        self.assertEqual(r.returncode, 0, out[-2000:])
+        self.assertIn("TR12_SKIP_PIN_SELFTEST=PASS", out.splitlines())
+
+    def test_gate2_cli_pairs_under_strict_shims(self):
+        log = self._log("gate2")
+        r = subprocess.run(["timeout", "1800", "bash", os.path.join("scripts", "doc_gates.sh"), "cli"],
+                           capture_output=True, text=True, cwd=self.ROOT, env=self._env(Q1542_LOG=log))
+        out = r.stdout + r.stderr
+        self.assertGreaterEqual(len([l for l in self._comm_lines(log) if " -23 " in l]), 5,
+                                "precondition: the shim saw GATE 2's pair comparisons\n" + out[-2500:])
+        self.assertNotIn("comm could not compare", out)
+        self.assertNotIn("not in sorted order", out)
+        self.assertEqual(r.returncode, 0, out[-2500:])
+
+    def test_gate8_digit_stripped_diagnostic_under_strict_shims(self):
+        t = self._read("scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh")
+        norm = [l for l in t.split("\n") if l.lstrip().startswith("_norm() {")]
+        self.assertEqual(len(norm), 1, "precondition: one _norm definition")
+        a = t.index("  _cmp() {   # <artifact> <reference> <label>\n")
+        b = t.index("\n  }\n", a) + len("\n  }\n")
+        d = tempfile.mkdtemp(dir=self.tmp)
+        art, ref = os.path.join(d, "art.txt"), os.path.join(d, "ref.txt")
+        with open(ref, "w") as fh:
+            fh.write("Alpha line 1\nbeta line 22\nGamma line 3\n")
+        with open(art, "w") as fh:
+            fh.write("Alpha line 1\nbeta line 22\ndelta line 4\n")
+        sc = "ROAE_EXAMPLE_SEED=7\n_present(){ return 0; }\n%s\n%s\n_cmp %s %s label\n" % (
+            norm[0].strip(), t[a:b], shlex.quote(art), shlex.quote(ref))
+        log = self._log("gate8")
+        r = subprocess.run(["bash", "-c", sc], capture_output=True, text=True, env=self._env(Q1542_LOG=log), timeout=120)
+        out = r.stdout + r.stderr
+        self.assertEqual(len(self._comm_lines(log)), 4, "precondition: the diagnostic ran all four comm calls\n" + out)
+        self.assertIn("digit-stripped: 1 added, 1 missing", out)
+        self.assertIn("+added   > delta line", out)
+        self.assertIn("-missing > Gamma line", out)
+        self.assertNotIn("NUMERIC ONLY", out)
+
+    def test_resume_167_gate_under_strict_shims(self):
+        solve = os.path.join(self.tmp, "solve_stub")
+        with open(solve, "w") as fh:
+            fh.write(TestQ851ScriptWorkdirTmpReuse.STUB_SOLVE)
+        os.chmod(solve, 0o755)
+        log = self._log("r167")
+        env = self._env(Q1542_LOG=log, RESUME_167_ALLOW_STALE="1")
+        env.pop("STUB_LIE", None)
+        wd = tempfile.mkdtemp(dir=self.tmp)
+        r = subprocess.run(["timeout", "600", "bash", os.path.join(self.ROOT, "scripts", "selftest_resume_167_gate.sh"),
+                            "--solve", solve, "--threads", "1", "--nodes-a", "1000", "--nodes-b", "4000", "--workdir", wd], capture_output=True, text=True, cwd=self.tmp, env=env)
+        out = r.stdout + r.stderr
+        self.assertEqual(len(self._comm_lines(log)), 3, "precondition: the gate ran its three comm calls\n" + out[-2500:])
+        self.assertIn("SELFTEST_RESUME_167=PASS", out.splitlines(), out[-2500:])
+        self.assertIn("RESUME_167_ZERO_YIELD_CELLS=2", out.splitlines())
+        self.assertEqual(r.returncode, 0)
+
+    # ------------------------------------------------------------------ (4) mutants
+    def test_neighbour_mutants_are_reported(self):
+        rel = "scripts/tr12_golden_set_gate.sh"
+        g = self._read(rel)
+        sd = """setdiff(){ LC_ALL=C comm "$1" """
+        rows = """cut -f1 | grep . | LC_ALL=C sort -u)"""
+        self.assertEqual((g.count(sd), g.count(rows)), (1, 1), "precondition: mutant anchors")
+        behaviour = {
+            "control (unmutated)": g,
+            "one comm call left unpinned (sort pinned)": g.replace(sd, """setdiff(){ comm "$1" """),
+            "sort left unpinned, comm pinned": g.replace(rows, """cut -f1 | grep . | sort -u)"""),
+            "LANG=C instead of LC_ALL=C on comm": g.replace(sd, """setdiff(){ LANG=C comm "$1" """),
+            "--nocheck-order added": g.replace(sd, """setdiff(){ LC_ALL=C comm --nocheck-order "$1" """),
+        }
+        d = tempfile.mkdtemp(dir=self.tmp)
+        got = {}
+        for name, text in behaviour.items():
+            p = os.path.join(d, "gate.sh")
+            with open(p, "w") as fh:
+                fh.write(text)
+            rc, out = self._golden(p, self._log("mut"))
+            got[name] = (rc == 0 and "TR12_GOLDEN_SET=PASS" in out.splitlines())
+        self.assertEqual(got, {k: k.startswith("control") for k in behaviour}, "behaviour mutants: True = gate PASSED")
+        census = {}
+        for f in ("scripts/doc_gates.d/10_numbers_cli_citations.sh", "scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh",
+                  "scripts/tr12_golden_set_gate.sh", "scripts/tr12_repro_gate.sh", "scripts/selftest_resume_167_gate.sh"):
+            s = self._read(f)
+            k = s.index("LC_ALL=C comm")
+            for name, m in (("unpinned", s[:k] + s[k + len("LC_ALL=C "):]), ("LANG=C", s[:k] + "LANG=C" + s[k + len("LC_ALL=C"):]),
+                            ("nocheck", s[:k] + "LC_ALL=C comm --nocheck-order" + s[k + len("LC_ALL=C comm"):])):
+                hits, noc = self._census(m)
+                census[(f, name)] = bool(noc) or any(not ok for _, ok in hits)
+            self.assertTrue(all(ok for _, ok in self._census(s)[0]), "precondition: %s is clean" % f)
+        for probe in ('x=$(comm <(sort a) <(sort b))', 'comm $A $B > out', '/usr/bin/comm -23 a b'):
+            hits, noc = self._census(probe)   # FABLE_P3P_READ A1: shapes the first regex did not see
+            census[("probe", probe)] = bool(noc) or any(not ok for _, ok in hits)
+        self.assertEqual([k for k, v in census.items() if not v], [], "census mutants not reported")
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

@@ -283,7 +283,7 @@ gate_generated() {
   # commas are collapsed FIRST (the /g scan handles multi-group values: 1,234,567 -> 1234567),
   # then digits are stripped. Commas that are not between two digits — ordinary prose
   # punctuation — are untouched, so no sensitivity to hand-edited prose is given up.
-  _norm() { sed -E 's/([0-9]),([0-9])/\1\2/g; s/[0-9]//g; s/[[:space:]]+/ /g' "$1" | grep -v '^ *$' | sort; }
+  _norm() { sed -E 's/([0-9]),([0-9])/\1\2/g; s/[0-9]//g; s/[[:space:]]+/ /g' "$1" | grep -v '^ *$' | LC_ALL=C sort; }  # Q-1542 (CX-37Q-P): sort and comm both in byte order (LC_ALL=C); a byte-comparing comm refused a locale-sorted file
   # BOTH DIRECTIONS. The first version compared one way only (`comm -13`: lines the
   # ARTIFACT has that the generator does not), so a pure DELETION from a shipped
   # artifact passed -- and passed while printing "matches ... exactly", which is the
@@ -335,8 +335,8 @@ gate_generated() {
       return 0
     fi
     local extra missing
-    extra=$(comm -13 <(_norm "$2") <(_norm "$1") | wc -l)
-    missing=$(comm -23 <(_norm "$2") <(_norm "$1") | wc -l)
+    extra=$(LC_ALL=C comm -13 <(_norm "$2") <(_norm "$1") | wc -l)
+    missing=$(LC_ALL=C comm -23 <(_norm "$2") <(_norm "$1") | wc -l)
     echo "  [FAIL] $1 differs BYTE-FOR-BYTE from a fresh $3 --seed $ROAE_EXAMPLE_SEED -- hand-edited?"
     echo "         $1 digit-stripped: $extra added, $missing missing"
     if [ "$extra" -eq 0 ] && [ "$missing" -eq 0 ]; then
@@ -344,8 +344,8 @@ gate_generated() {
       echo "         a hand-edited number, or a regeneration under a seed other than"
       echo "         $ROAE_EXAMPLE_SEED. Digits were not compared here before 2026-09-04."
     else
-      comm -13 <(_norm "$2") <(_norm "$1") | head -3 | sed 's/^/           +added   > /'
-      comm -23 <(_norm "$2") <(_norm "$1") | head -3 | sed 's/^/           -missing > /'
+      LC_ALL=C comm -13 <(_norm "$2") <(_norm "$1") | head -3 | sed 's/^/           +added   > /'
+      LC_ALL=C comm -23 <(_norm "$2") <(_norm "$1") | head -3 | sed 's/^/           -missing > /'
     fi
     diff "$2" "$1" | head -6 | sed 's/^/           /'
     echo "         Fix the SOURCE (roae.py) and regenerate; never edit the artifact."
@@ -1231,7 +1231,7 @@ _g10b_one() {
   g10b_base=$(mktemp) || { rm -f "$cur" "$tmp" "$g10b_diff" "$g10b_rew"; return 1; }
   # Q-963 (batch 48): `grep -v` exits 1 when every line is blank (a legitimate empty set) and 2 when
   # the file cannot be read; only 0 and 1 may pass, and sort must succeed.
-  grep -av '^[[:space:]]*$' "$f" | sort > "$cur"   # Q-1156 (N2): -a as for the baselines, or a non-UTF-8 line present in both read as lost
+  grep -av '^[[:space:]]*$' "$f" | LC_ALL=C sort > "$cur"   # Q-1542 (CX-37Q-P): byte order, as the comm calls that read it. Q-1156 (N2): -a as for the baselines, or a non-UTF-8 line present in both read as lost
   case "${PIPESTATUS[0]}:${PIPESTATUS[1]}" in [01]:0) ;; *)
     echo "  [FAIL] GATE 10b: could not read the working copy of $f, so NOTHING was checked."
     rm -f "$cur" "$tmp" "$g10b_diff" "$g10b_rew" "$g10b_base" "$g10b_curo" "$g10b_ord"; return 1;; esac
@@ -1473,10 +1473,10 @@ _g10b_one() {
     local lost _g10b_ps
     git cat-file -p "$blob" 2>/dev/null | _g10_money_align "$f" > "$g10b_base" || {
       echo "  [FAIL] GATE 10b: could not read the version $blob of $f (from $src), so it was NOT checked."; bad=1; continue; }
-    grep -av '^[[:space:]]*$' "$g10b_base" | sort > "$tmp"; _g10b_ps="${PIPESTATUS[0]}:${PIPESTATUS[1]}"   # Q-1156 (U4a-2): -a, a NUL in an OLDER version made grep print nothing (rc 0), so it lost no line
+    grep -av '^[[:space:]]*$' "$g10b_base" | LC_ALL=C sort > "$tmp"; _g10b_ps="${PIPESTATUS[0]}:${PIPESTATUS[1]}"   # Q-1156 (U4a-2): -a, a NUL in an OLDER version made grep print nothing (rc 0), so it lost no line
     case "$_g10b_ps" in [01]:0) ;; *)
       echo "  [FAIL] GATE 10b: could not prepare the version $blob of $f (grep:sort $_g10b_ps), so it was NOT checked."; bad=1; continue;; esac
-    lost=$(comm -23 "$tmp" "$cur" | wc -l) && [[ "$lost" =~ ^[[:space:]]*[0-9]+$ ]] || {
+    lost=$(LC_ALL=C comm -23 "$tmp" "$cur" | wc -l) && [[ "$lost" =~ ^[[:space:]]*[0-9]+$ ]] || {
       echo "  [FAIL] GATE 10b: comm could not compare the version $blob of $f, so it was NOT checked."; bad=1; continue; }
     # Q-1079 (D1002, Codex F06-007#16): ORDER, for a version at or after the floor. The multiset check
     # above passes a committed REORDER (every line still there). `diff` of the ordered blank-free texts
@@ -1506,7 +1506,7 @@ _g10b_one() {
             echo "  [note] $_g10b_mv line(s) of $src ($blob) [$_g10b_kind] are here in a different order. Reported, not failed:"
             ;;
         esac
-        diff --text "$g10b_ord" "$g10b_curo" | sed -n 's/^< //p' | sort | comm -12 - "$cur" | head -3 | cut -c1-140 | sed 's/^/           /'
+        diff --text "$g10b_ord" "$g10b_curo" | sed -n 's/^< //p' | LC_ALL=C sort | LC_ALL=C comm -12 - "$cur" | head -3 | cut -c1-140 | sed 's/^/           /'
       fi
     fi
     if [ "${lost:-0}" -ne 0 ]; then
@@ -1520,7 +1520,7 @@ _g10b_one() {
       fi
       # Q-963 (batch 48; Codex Q835 A05#5): the classifier's status is read. Unread, a crashed
       # classifier wrote an empty LOST list, and `lost` below then read 0: a lost line passed.
-      comm -23 "$tmp" "$cur" | DG_DIFF="$g10b_diff" DG_REW="$g10b_rew" python3 -c '
+      LC_ALL=C comm -23 "$tmp" "$cur" | DG_DIFF="$g10b_diff" DG_REW="$g10b_rew" python3 -c '
 import os, re, sys, difflib, collections
 def classify(dt):  # Q-718: a normal-format diff -> (re-wrapped, lost) removed lines, judged hunk by hunk
     rew, lost = [], []
