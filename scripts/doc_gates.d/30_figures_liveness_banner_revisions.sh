@@ -929,9 +929,13 @@ import re, subprocess, sys
 
 HEAD = '## Revision history'
 ROW  = re.compile(r'^\|\s*(v[0-9][^|]*?)\s*\|\s*([^|]*?)\s*\|')
-VER  = re.compile(r'^v(\d+)\.(\d+)(.*)$')
+VER  = re.compile(r'^v(\d+)\.(\d+)(.*)$', re.ASCII)
 DRAFT = re.compile(r'^-draft$', re.I)
-DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$', re.ASCII)
+# Q-1584: VER and DATE are ASCII-only (re.ASCII). With a Unicode \d they took Arabic-Indic or
+# fullwidth digits: the date order compares text, where such digits sort after every ASCII digit, and the
+# duplicate check keys on raw text while the order key is int(), so a backwards date or a repeated released
+# version passed. Such a cell now FAILs as "not YYYY-MM-DD" or "not vN.N".
 
 out = subprocess.run(['git', 'ls-files', 'reports/TR*.md'],
                      capture_output=True, text=True, check=True)

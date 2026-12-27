@@ -118251,6 +118251,156 @@ class TestQ1574KernelRunMinGbAsciiDigits(unittest.TestCase):
 # end class TestQ1574KernelRunMinGbAsciiDigits
 
 
+class TestQ1584RevhistAsciiDigits(unittest.TestCase):
+    """Q-1584 (CX-37R-I, 2026-12-26): doc GATE 12 (`doc_gates.sh revhist`, the TR revision tables) reads the
+    version cell and the date cell with ASCII-only patterns (re.ASCII on VER and DATE). With a Unicode \\d the
+    gate took Arabic-Indic and fullwidth digits: a date in them passed the order check, which compares dates as
+    text, where every such digit sorts after every ASCII digit; and `v1.<52 in such digits>` after `v1.52`
+    passed the duplicate check, which keys on the raw text while the order key is int(). The defect and the
+    fix form are from the Q-1580 audit (lane Q1580AUDIT, section 2, cases M1-M6).
+
+    One full-tree fixture (every tracked file, a scratch git index); the gate runs through its entry point on a
+    copy of TR-4 whose LAST revision row (the *(current)* one) is changed, and the file is put back after:
+    (a) the unchanged tree passes;
+    (b) M2 / M3: the current row's date set to 2025-01-01 in Arabic-Indic / fullwidth digits FAILs as
+        "not YYYY-MM-DD" (before the fix: rc 0, "[ok]");
+    (c) M5 / M6: the current row's version set to the row above's version with its minor number in
+        Arabic-Indic / fullwidth digits FAILs as "not vN.N" (before the fix: rc 0, "[ok]");
+    (d) controls M1 (ASCII 2025-01-01, "dates run BACKWARDS") and M4 (the row above's ASCII version repeated,
+        "released version ... is already used") FAIL before and after the fix.
+    The rows are found by shape, not by line number, so a later TR-4 revision row does not break the fixture.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    TR = "reports/TR4_SIZE_OF_THE_SPACE.md"
+    HEAD = "## Revision history"
+    # Built from code points so the digits are exact: U+0660..U+0669 and U+FF10..U+FF19.
+    ARABIC = "".join(chr(0x0660 + i) for i in range(10))
+    FULLWIDTH = "".join(chr(0xFF10 + i) for i in range(10))
+    ROWRE = re.compile(r"^\| (v[0-9]+\.[0-9]+)( \*\(current\)\*)? \| ([0-9]{4}-[0-9]{2}-[0-9]{2}) \|", re.ASCII)
+    EARLY = "2025-01-01"
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = _class_tmpdir(cls, prefix="q1584_")
+        cls.repo = os.path.join(cls._tmp, "repo")
+        files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
+                               check=True).stdout.decode("utf-8").split("\0")
+        for f in files:
+            src = os.path.join(cls.ROOT, f)
+            if not f or not os.path.isfile(src):
+                continue
+            dst = os.path.join(cls.repo, f)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+        subprocess.run(["git", "-C", cls.repo, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", cls.repo, "add", "-A"], check=True)
+        with open(os.path.join(cls.repo, cls.TR), encoding="utf-8") as fh:
+            cls.text = fh.read()
+        lines = cls.text.split("\n")
+        start = [i for i, l in enumerate(lines) if l.strip() == cls.HEAD]
+        rows = []
+        if len(start) == 1:
+            for i in range(start[0] + 1, len(lines)):
+                m = cls.ROWRE.match(lines[i])
+                if m:
+                    rows.append((i + 1, m.group(1), bool(m.group(2)), m.group(3), lines[i]))
+        cls.start, cls.rows = start, rows
+
+    def _rows(self):
+        self.assertEqual(len(self.start), 1, "precondition: TR-4 has one %r heading" % self.HEAD)
+        self.assertGreaterEqual(len(self.rows), 2, "precondition: TR-4 has two plain revision rows")
+        prev, cur = self.rows[-2], self.rows[-1]
+        self.assertTrue(cur[2] and not prev[2], "precondition: the last row is the *(current)* one")
+        self.assertEqual(cur[0], prev[0] + 1, "precondition: the two rows are adjacent")
+        self.assertGreater(prev[3], self.EARLY, "precondition: the row above is dated after %s" % self.EARLY)
+        return prev, cur
+
+    @staticmethod
+    def _tr(s, digits):
+        return "".join(digits[int(c)] if c in "0123456789" else c for c in s)
+
+    def _case(self, name):
+        """(new TR-4 text, line, expected FAIL text) for case `name`."""
+        prev, cur = self._rows()
+        pln, pver, _, pdate, _ = prev
+        ln, ver, _, date, line = cur
+        major, minor = pver[1:].split(".")
+        new_date, new_ver = {
+            "M1": (self.EARLY, ver),
+            "M2": (self._tr(self.EARLY, self.ARABIC), ver),
+            "M3": (self._tr(self.EARLY, self.FULLWIDTH), ver),
+            "M4": (date, pver),
+            "M5": (date, "v%s.%s" % (major, self._tr(minor, self.ARABIC))),
+            "M6": (date, "v%s.%s" % (major, self._tr(minor, self.FULLWIDTH))),
+        }[name]
+        old_head = "| %s *(current)* | %s |" % (ver, date)
+        self.assertTrue(line.startswith(old_head), "precondition: current row starts %r" % old_head)
+        new_line = "| %s *(current)* | %s |" % (new_ver, new_date) + line[len(old_head):]
+        self.assertNotEqual(new_line, line)
+        lines = self.text.split("\n")
+        lines[ln - 1] = new_line
+        want = {
+            "M1": "%s:%d — dates run BACKWARDS: %s (row above) then %s" % (self.TR, ln, pdate, self.EARLY),
+            "M2": '%s:%d — date cell "%s" is not YYYY-MM-DD, so this row\'s' % (self.TR, ln, new_date),
+            "M3": '%s:%d — date cell "%s" is not YYYY-MM-DD, so this row\'s' % (self.TR, ln, new_date),
+            "M4": "%s:%d — released version %s is already used at line %d" % (self.TR, ln, pver, pln),
+            "M5": '%s:%d — version cell "%s" is not vN.N' % (self.TR, ln, new_ver),
+            "M6": '%s:%d — version cell "%s" is not vN.N' % (self.TR, ln, new_ver),
+        }[name]
+        return "\n".join(lines), want
+
+    def _run(self, text=None):
+        path = os.path.join(self.repo, self.TR)
+        env = dict(os.environ, LC_ALL="C.UTF-8", LANG="C.UTF-8")
+        try:
+            if text is not None:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            r = subprocess.run(["timeout", "600", "bash", "scripts/doc_gates.sh", "revhist"], cwd=self.repo,
+                               capture_output=True, text=True, encoding="utf-8", env=env, timeout=660)
+        finally:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self.text)
+        return r.returncode, r.stdout + r.stderr
+
+    def _assert_fails(self, name):
+        text, want = self._case(name)
+        rc, out = self._run(text)
+        fails = [l.strip() for l in out.split("\n") if l.strip().startswith("[FAIL]")]
+        self.assertEqual(rc, 1, "%s: doc_gates.sh revhist must FAIL\n%s" % (name, out[-3000:]))
+        self.assertIn("== GATE 12:", out)
+        self.assertNotIn("[ok]", out, "%s: GATE 12 printed its pass line\n%s" % (name, out[-3000:]))
+        self.assertEqual(fails, ["[FAIL] " + want], "%s\n%s" % (name, out[-3000:]))
+
+    def test_clean_tree_passes(self):
+        self._rows()
+        rc, out = self._run()
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertIn("no repeated released version, dates and versions ascending", out)
+        self.assertNotIn("[FAIL]", out)
+
+    def test_m1_ascii_backwards_date_control(self):
+        self._assert_fails("M1")
+
+    def test_m2_arabic_indic_date_fails(self):
+        self._assert_fails("M2")
+
+    def test_m3_fullwidth_date_fails(self):
+        self._assert_fails("M3")
+
+    def test_m4_ascii_repeated_version_control(self):
+        self._assert_fails("M4")
+
+    def test_m5_arabic_indic_repeated_version_fails(self):
+        self._assert_fails("M5")
+
+    def test_m6_fullwidth_repeated_version_fails(self):
+        self._assert_fails("M6")
+
+# end class TestQ1584RevhistAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

@@ -54268,3 +54268,48 @@ Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `c
 Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-I — doc GATE 12 (TR revision tables) passed a date or a version written in non-ASCII digits (scripts/doc_gates.d/30_figures_liveness_banner_revisions.sh; tests.py)
+
+**2026-12-26.** **What was wrong.** Backlog Q-1584, from the Q-1580 audit of Python that accepts Unicode digits.
+GATE 12 (`doc_gates.sh revhist`) checks each TR revision table: one *(current)* row, last; no repeated released
+version; dates and versions ascending. It read the version cell with `^v(\d+)\.(\d+)(.*)$` and the date cell with
+`^\d{4}-\d{2}-\d{2}$`. In a Python str pattern, `\d` matches any Unicode decimal digit, not only 0-9. Two checks
+then passed rows they should fail:
+
+- **Dates.** A date in Arabic-Indic or fullwidth digits matched the date pattern. The order check compares dates as
+  text, and every such digit sorts after every ASCII digit. So a row dated 2025-01-01 in those digits, placed after
+  a row dated 2026-11-17, was not "backwards", and the gate printed its pass line.
+- **Versions.** `v1.52` with the 52 in Arabic-Indic or fullwidth digits matched the version pattern. The order key
+  is `int()`, which reads it as (1, 52), but the duplicate check compares the raw text, which differs from `v1.52`.
+  So a repeated released version passed.
+
+Measured on public main 91aa187f by running the gate on rows planted in TR-4 (the audit's cases M1-M6): the two
+ASCII controls failed (rc 1) and the four non-ASCII cases passed (rc 0). The reach is small: TR revision tables only.
+A likely way in is digits pasted from CJK text, which this project quotes.
+
+**Fix.** `re.ASCII` on both patterns (lines 932 and 934), with a comment that says why. Such a cell now fails as
+"date cell ... is not YYYY-MM-DD" or "version cell ... is not vN.N", messages the gate already had. Spelling `[0-9]`
+in place of `\d` is equivalent for these two patterns (they have no `\w`, `\s`, `\b` or case folding); checked over
+every code point. The other patterns in GATE 12 do not change the result: the row selector already needs an ASCII
+digit (`v[0-9]`), the unused `ROW` pattern is never called, and the draft-suffix pattern (`^-draft$`, case-blind)
+matches no non-ASCII letter (checked over every code point).
+
+- **Not changed.** No TR page, revision row, count, canonical sha, verdict or theorem changed. All twelve TR
+  revision tables pass as before. GATE 12 still reads ASCII leading zeros (`v1.052`) as a new released version; that
+  is a separate shape, not fixed here. Two more shapes pass before and after this change. A row whose version cell
+  does not start with `v` and an ASCII digit (for example a version written wholly in fullwidth digits) is not read
+  as a revision row, so it is not checked. A non-ASCII digit after the minor number (`v1.52` followed by a
+  fullwidth 5) is read as a suffix, so it counts as a different released version. Neither is fixed here.
+
+**Tests.** `TestQ1584RevhistAsciiDigits` is new (7 tests). It copies the tracked tree to a scratch git index and runs
+`doc_gates.sh revhist` with TR-4's last revision row changed, then puts the file back. The clean tree passes. The
+four non-ASCII cases (dates M2 and M3, versions M5 and M6) must fail with the exact message; on the parent tree they
+pass, so those four tests fail there. The ASCII controls M1 (a backwards date) and M4 (a repeated version) fail with
+their messages on both trees. Neighbour mutants, each run against the class: `re.ASCII` on only the version pattern,
+on only the date pattern, or on neither, and `[0-9]` without `re.ASCII` on only one pattern, are each caught.
+`[0-9]` on both patterns passes every test, as it should, since it is the same fix.
+
+Found by an audit in a Claude Opus 5.5 lane (Q-1580), from a note by Claude Fable 5.2 (`claude-fable-5-2`). Built in
+a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance
+(Claude, Anthropic).

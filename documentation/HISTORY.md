@@ -16257,3 +16257,17 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — doc GATE 12 reads TR revision dates and version numbers as ASCII digits only
+
+- **Gate (CX-37R-I).** GATE 12 (`doc_gates.sh revhist`) reads the version and date cells of the TR revision tables
+  with ASCII-only patterns. Before, a date in Arabic-Indic or fullwidth digits passed, and so did a version such as
+  `v1.52` with the 52 in such digits: the date order is compared as text, and the duplicate check compares raw text
+  while the order key is a number. Such a cell now fails as not YYYY-MM-DD or not vN.N. Two shapes pass as before
+  and are not changed here: a row whose version cell does not start with `v` and an ASCII digit is not read as a
+  revision row, and text after the minor number, a non-ASCII digit included, is read as a suffix. Found by the
+  Q-1580 audit (backlog Q-1584).
+- **Tests.** `TestQ1584RevhistAsciiDigits` runs the gate on TR-4 with its last row changed. Its four non-ASCII cases
+  fail on the parent tree; the two ASCII controls fail the gate on both trees.
+- No TR page, count, canonical sha, verdict or theorem changed. Built in a Claude Opus 5.5 lane (claude-opus-5-5).
+  OpenAI Codex has not reviewed this change.
