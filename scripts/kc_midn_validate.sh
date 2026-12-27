@@ -30,6 +30,8 @@
 #        KC_MIDN_MAX_N=22 (raise ONLY on a right-sized worker, never here)
 # ============================================================================
 set -euo pipefail
+# Q-1569: bash's [0-9] follows the locale; in the C locale it is the ten ASCII digits only (see below).
+export LC_ALL=C
 
 BIN="${SOLVE_BIN:-./solve}"
 NS="${KC_MIDN_NS:-18 19 21 22}"
@@ -37,9 +39,13 @@ MAXN="${KC_MIDN_MAX_N:-22}"
 # Codex (gpt-6-astra) F04-021#11 (FV2 D1144): a non-integer or oversized KC_MIDN_MAX_N (or n) made
 # `[ "$n" -gt "$MAXN" ]` error, which an `if` reads as false, so the ceiling never refused and an
 # oversized n ran here. Both are validated as plain integers before anything runs.
-[[ "$MAXN" =~ ^[0-9]{1,6}$ ]] || { echo "ERROR: KC_MIDN_MAX_N='$MAXN' is not an integer of at most 6 digits." >&2; exit 2; }
+# Q-1569 (2026-12-26): that held only in the C locale. Under en_US.utf8 bash's [0-9] also matched
+# digits such as `²`, `٣` and `３`, so KC_MIDN_MAX_N=2² or a KC_MIDN_NS entry 4٠ passed the two checks
+# below, the ceiling test errored and the run went on to --kc-build. LC_ALL=C is now exported above, the
+# checks list the ten ASCII digits, and the ceiling refuses unless its `-le` test succeeds.
+[[ "$MAXN" =~ ^[0123456789]{1,6}$ ]] || { echo "ERROR: KC_MIDN_MAX_N='$MAXN' is not an integer of at most 6 digits." >&2; exit 2; }
 for n in $NS; do
-  [[ "$n" =~ ^[0-9]{1,6}$ ]] || { echo "ERROR: KC_MIDN_NS entry '$n' is not an integer of at most 6 digits." >&2; exit 2; }
+  [[ "$n" =~ ^[0123456789]{1,6}$ ]] || { echo "ERROR: KC_MIDN_NS entry '$n' is not an integer of at most 6 digits." >&2; exit 2; }
 done
 # Codex F04-006#10 (FV2 D1145): a mktemp'd WORK was left behind on every failure path. When this
 # script created WORK it now removes it on exit (KC_MIDN_KEEP=1 keeps it for inspection); a WORK the
@@ -82,7 +88,7 @@ TAB="$WORK/results.md"
 
 fails=0; ran=0   # G5b (Codex F04-021#12): a whitespace-only KC_MIDN_NS ran nothing and printed ALL PASS
 for n in $NS; do
-  if [ "$n" -gt "$MAXN" ]; then
+  if ! [ "$n" -le "$MAXN" ]; then   # Q-1569: a test that errors refuses
     echo "REFUSED: n=$n exceeds the local light ceiling (KC_MIDN_MAX_N=$MAXN)." >&2
     echo "         Larger n is a GATED Spot-worker job — do not run on the orchestrator." >&2
     exit 3

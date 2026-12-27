@@ -117651,6 +117651,148 @@ class TestQ1342PublishedMasksReaderControl(unittest.TestCase):
 # end class TestQ1342PublishedMasksReaderControl
 
 
+# ---- LOCALEFIX1 (Q-1569..Q-1574): bash digit checks under en_US.utf8 --------------------------------------------------
+# Neighbour mutants of the six LOCALEFIX1 classes are listed in each class's CORRECTIONS entry (CX-37R-A..F) before
+# the class: per script, the locale line removed or moved below the check, the ASCII digit list put back to `[0-9]`,
+# the comparison put back to the form whose error reads as false, and pairs of these.
+_LF1_LOCALE = "en_US.utf8"
+_LF1_SUP2, _LF1_SUP4, _LF1_SUP0 = "\u00b2", "\u2074", "\u2070"   # superscript two, four, zero
+_LF1_AR0, _LF1_AR3 = "\u0660", "\u0663"                          # Arabic-Indic zero, three
+
+
+def _lf1_full(s):
+    """`s` written in fullwidth digits (U+FF10..U+FF19), which look almost like ASCII digits on screen."""
+    return "".join(chr(0xFF10 + ord(c) - 48) if "0" <= c <= "9" else c for c in s)
+
+
+def _lf1_en_us_env(tc, base=None):
+    """The environment the LOCALEFIX1 classes run a script in: LANG and LC_ALL are en_US.utf8 and no other LC_*
+    variable is passed. Skips (NOT-RUN, with the reason) unless that locale is installed AND bash's [0-9] matches
+    `1²` under it: that positive control shows the fault class can be seen on this host at all."""
+    env = {k: v for k, v in (os.environ if base is None else base).items() if not k.startswith("LC_")}
+    env.update(LANG=_LF1_LOCALE, LC_ALL=_LF1_LOCALE)
+    try:
+        r = subprocess.run(["locale", "-a"], capture_output=True, text=True, timeout=60)
+        have = r.returncode == 0 and any(l.strip().lower().replace("-", "") == "en_us.utf8" for l in r.stdout.splitlines())
+    except OSError:
+        have = False
+    if not have:
+        tc.skipTest("NOT-RUN: the locale en_US.utf8 is not installed here, so the non-ASCII digit class cannot be shown")
+    p = subprocess.run(["bash", "-c", '[[ "1%s" =~ ^[0-9]+$ ]]' % _LF1_SUP2], env=env, capture_output=True, timeout=60)
+    if p.returncode != 0:
+        tc.skipTest("NOT-RUN: under en_US.utf8 bash's [0-9] does not match 1%s here (the positive control), so the "
+                    "non-ASCII digit class cannot be shown on this host" % _LF1_SUP2)
+    return env
+
+
+_LF1_FORMS = {"regex": '[[ $1 =~ ^[0-9]+$ ]]', "case": "case $1 in ''|*[!0-9]*) exit 1 ;; esac"}
+
+
+def _lf1_takes(tc, env, form, value):
+    """Precondition for one test value: under `env` the parent's validator form (`regex` or `case`, written with
+    [0-9]) ACCEPTS `value`. A value the locale already rejects there (a superscript two in a case pattern) tests
+    nothing, and a host that fell back to C rejects every value; either way this fails loudly."""
+    p = subprocess.run(["bash", "-c", _LF1_FORMS[form], "_", value], env=env, capture_output=True, timeout=60)
+    tc.assertEqual(p.returncode, 0, "precondition: under %s the %s form %r does not take %r here, so this value "
+                   "cannot show the fault" % (env.get("LC_ALL"), form, _LF1_FORMS[form], value))
+
+
+def _lf1_top_line_before(tc, src, pattern, anchor):
+    """A top-level line matching the regex `pattern` exists and comes before the first line starting with `anchor`."""
+    lines = src.split("\n")
+    hits = [i for i, l in enumerate(lines) if re.match(pattern, l)]
+    first = [i for i, l in enumerate(lines) if l.startswith(anchor)]
+    tc.assertTrue(hits, "no top-level line matches %r" % pattern)
+    tc.assertTrue(first, "precondition: a line starts with %r" % anchor)
+    tc.assertLess(hits[0], first[0], "the line %r comes after %r" % (pattern, anchor))
+
+
+def _lf1_text(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", **kw)
+
+
+class TestQ1569KcMidnAsciiDigits(unittest.TestCase):
+    """Q-1569 (LOCALEFIX1, CX-37R-A; audit Q1564AUDIT C1 and C2). Under en_US.utf8 bash's `[0-9]` also matched digits
+    such as `²`, `٣` and `３`, so scripts/kc_midn_validate.sh took KC_MIDN_MAX_N=2² or a KC_MIDN_NS entry 4٠, its
+    ceiling test `[ "$n" -gt "$MAXN" ]` errored, an `if` read that as false, and an n over the ceiling reached
+    `--kc-build`. The real script runs under en_US.utf8 with a stub solve that logs its calls. Each non-ASCII value
+    must be refused with exit 2 before any call; on the parent tree every one of them reaches the stub. ASCII controls
+    behave as before. A source pin holds the three layers: LC_ALL=C exported at the top, before the checks; the ten
+    ASCII digits listed; the ceiling refusing unless `-le` succeeds. Skips (NOT-RUN) where en_US.utf8 is missing or
+    does not show the class. Tests by Claude (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SCRIPT = os.path.join("scripts", "kc_midn_validate.sh")
+
+    def _run(self, env, maxn, ns):
+        d = tempfile.mkdtemp(prefix="q1569_")
+        self.addCleanup(shutil.rmtree, d, True)
+        log, stub = os.path.join(d, "calls.log"), os.path.join(d, "solve_stub")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/bash\necho \"$*\" >> %s\nexit 7\n" % shlex.quote(log))
+        os.chmod(stub, 0o755)
+        e = dict(env, SOLVE_BIN=stub, KC_MIDN_ALLOW_STALE="1", KC_MIDN_MAX_N=maxn, KC_MIDN_NS=ns,
+                 KC_MIDN_WORK=os.path.join(d, "w"))
+        r = _lf1_text(["timeout", "120", "bash", os.path.join(self.ROOT, self.SCRIPT)], cwd=d, env=e, timeout=180)
+        calls = ""
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                calls = fh.read()
+        return r.returncode, r.stdout + r.stderr, calls
+
+    def test_ceiling_with_non_ascii_digits_is_refused_before_any_run(self):
+        env = _lf1_en_us_env(self)
+        for maxn in ("2" + _LF1_SUP2, "1" + _LF1_AR3, _lf1_full("22")):
+            with self.subTest(KC_MIDN_MAX_N=maxn):
+                _lf1_takes(self, env, "regex", maxn)
+                rc, out, calls = self._run(env, maxn, "40")
+                self.assertEqual(calls, "", "the stub solve was called under KC_MIDN_MAX_N=%r:\n%s%s" % (maxn, calls, out))
+                self.assertEqual(rc, 2, out)
+                self.assertIn("ERROR: KC_MIDN_MAX_N=", out)
+
+    def test_ns_entry_with_non_ascii_digits_is_refused_before_any_run(self):
+        env = _lf1_en_us_env(self)
+        for ns in ("4" + _LF1_AR0, "1" + _LF1_SUP2, _lf1_full("40")):
+            with self.subTest(KC_MIDN_NS=ns):
+                _lf1_takes(self, env, "regex", ns)
+                rc, out, calls = self._run(env, "22", ns)
+                self.assertEqual(calls, "", "the stub solve was called under KC_MIDN_NS=%r:\n%s%s" % (ns, calls, out))
+                self.assertEqual(rc, 2, out)
+                self.assertIn("ERROR: KC_MIDN_NS entry", out)
+
+    # Fable FQ1576 (3): twenty ASCII digits would make a bash integer test error in any locale. Here the existing
+    # six-digit bound refuses them first (a control: it passes on the parent tree too).
+    def test_values_beyond_the_integer_range_are_refused_before_any_run(self):
+        env = _lf1_en_us_env(self)
+        for maxn, ns in (("9" * 20, "40"), ("22", "9" * 20)):
+            with self.subTest(KC_MIDN_MAX_N=maxn, KC_MIDN_NS=ns):
+                rc, out, calls = self._run(env, maxn, ns)
+                self.assertEqual(calls, "", "the stub solve was called:\n%s%s" % (calls, out))
+                self.assertEqual(rc, 2, out)
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        rc, out, calls = self._run(env, "22", "40")
+        self.assertEqual((rc, calls), (3, ""), out)
+        self.assertIn("REFUSED: n=40 exceeds the local light ceiling (KC_MIDN_MAX_N=22).", out)
+        rc, out, calls = self._run(env, "22", "9")
+        self.assertIn("--kc-build", calls, "an n under the ceiling reaches the build: " + out)
+        self.assertIn("--f1-pairs 9", calls)
+        self.assertEqual(rc, 7, "the stub's exit ends the run under set -e: " + out)
+        rc, out, calls = self._run(env, "abc", "9")
+        self.assertEqual((rc, calls), (2, ""), out)
+
+    def test_source_holds_the_three_layers(self):
+        with open(os.path.join(self.ROOT, self.SCRIPT), encoding="utf-8") as fh:
+            src = fh.read()
+        _lf1_top_line_before(self, src, r"export LC_ALL=C(\s|$)", '[[ "$MAXN" =~')
+        self.assertEqual(src.count('[[ "$MAXN" =~ ^[0123456789]{1,6}$ ]]'), 1)
+        self.assertEqual(src.count('  [[ "$n" =~ ^[0123456789]{1,6}$ ]]'), 1)
+        self.assertEqual(src.count('  if ! [ "$n" -le "$MAXN" ]; then'), 1)
+        self.assertEqual(src.count('  if [ "$n" -gt "$MAXN" ]; then'), 0, "the ceiling test whose error reads as false")
+# end class TestQ1569KcMidnAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

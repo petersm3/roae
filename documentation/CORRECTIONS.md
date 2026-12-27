@@ -54024,3 +54024,47 @@ other than this file, HISTORY.md and the regenerated index and inventory files.
 
 Census by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
 not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-A — kc_midn_validate.sh took digits such as `²` and `٣` under en_US.utf8 and could run an n above its light ceiling (scripts/kc_midn_validate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1569.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** The script checked `KC_MIDN_MAX_N` and each `KC_MIDN_NS` entry with `^[0-9]{1,6}$`, so `2²`,
+  `1٣`, `２２` and `4٠` passed. The ceiling test `[ "$n" -gt "$MAXN" ]` then failed, the `if` read that as false, and
+  the run went on to `--kc-build` for an n above the ceiling. The comment for Codex finding F04-021#11 said this exact
+  fault was fixed; that was true only in the C locale. Measured with a stub `solve` under `en_US.utf8`:
+  `KC_MIDN_MAX_N=2²` with `KC_MIDN_NS=40` reached `--kc-build … --f1-pairs 40`.
+- **What it could cost.** A run above the light ceiling on a small machine, which the ceiling is there to stop. It
+  could run out of memory. A run that goes ahead computes the same numbers, so no result is affected.
+- **Fix.** Three layers. The script exports `LC_ALL=C` at the top. Both checks list the ten ASCII digits
+  (`[0123456789]`), which does not depend on the locale. The ceiling is written `if ! [ "$n" -le "$MAXN" ]`, so a test
+  that errors refuses. The F04-021#11 comment keeps its text and gains a dated note.
+- **Tests.** `TestQ1569KcMidnAsciiDigits` runs the real script under `en_US.utf8` with a stub `solve` that logs its
+  calls. `KC_MIDN_MAX_N` set to `2²`, `1٣` or `２２`, and `KC_MIDN_NS` set to `4٠`, `1²` or `４０`, must each exit 2
+  before any call; each value is first shown to pass the old `[[ =~ ]]` form under that locale. On the parent tree all
+  six reach the stub. A value of twenty ASCII digits, which bash could not compare, is refused by the script's
+  existing length bound on both trees (a control; Fable's Q-1576 spec asks each comparator to fail closed, and the
+  flipped comparison is the second line behind that bound). ASCII controls behave as before, and a source pin holds
+  the three layers. The class skips, saying why, where `en_US.utf8` is not installed or does not show the fault (a
+  positive control). Nine neighbour mutants were run against the class: the locale line removed or moved below the
+  checks, the digit list put back to `[0-9]`, the ceiling put back to `-gt`, the `KC_MIDN_MAX_N` check unanchored, and
+  pairs and the triple of these. Each one fails the class. Six fail only the source pin, because a layer that is left
+  still refuses: the locale line removed or moved, the list put back, the ceiling put back, and the locale line or the
+  list removed together with the ceiling. The other three (locale and list removed, all three, the check unanchored)
+  also fail a refusal test.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex (gpt-6.3-astra) found the same bypass independently in a later review of this
+script at the parent commit; it has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

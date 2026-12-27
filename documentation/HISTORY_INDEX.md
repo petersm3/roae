@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 32 place(s) over all 456 dated sections, 31 of them among the 380 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 32 place(s) over all 457 dated sections, 31 of them among the 381 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -501,8 +501,9 @@
 | 452 | 2026-12-26 | iso | 16119 | [open](HISTORY.md#2026-12-26--two-tests-no-longer-depend-on-straces-format-or-on-coreutils-sync) 2026-12-26 — two tests no longer depend on strace's format or on coreutils `sync` |
 | 453 | 2026-12-26 | iso | 16154 | [open](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree) 2026-12-26 — five gate-test control runs now show they read their test tree |
 | 454 | 2026-12-26 | iso | 16165 | [open](HISTORY.md#2026-12-26--a-test-tree-builder-no-longer-writes-through-its-links) 2026-12-26 — a test-tree builder no longer writes through its links |
-| 455 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
-| 456 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
+| 455 | 2026-12-26 | iso | 16188 | [open](HISTORY.md#2026-12-26--kc_midn_validatesh-refuses-non-ascii-digits-in-its-ceiling-and-its-ladder) 2026-12-26 — kc_midn_validate.sh refuses non-ASCII digits in its ceiling and its ladder |
+| 456 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 457 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
 
 ## Sections with no date in the heading, in file order
 

@@ -16184,3 +16184,16 @@ with the project's private records and is not in this repository. Backlog row Q-
   `TestQ1342PublishedMasksReaderControl`.
 - No canonical sha, count, verdict or theorem changed, and no other document page. Census by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — kc_midn_validate.sh refuses non-ASCII digits in its ceiling and its ladder
+
+- **Non-ASCII digits (Q-1569, CX-37R-A).** Under `en_US.utf8`, bash's `[0-9]` also matches digits such as `²`, `٣` and
+  `３`. The script took `KC_MIDN_MAX_N=2²`, its ceiling test errored, and an n above the light ceiling reached
+  `--kc-build`. The script now runs in the C locale, its checks list the ten ASCII digits, and the ceiling refuses
+  when its test errors.
+- **Tests.** `TestQ1569KcMidnAsciiDigits` runs the real script under `en_US.utf8` with a stub `solve`; its refusal
+  tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex
+  (gpt-6.3-astra) found the same bypass independently in a later review of this script at the parent commit; it has
+  not reviewed this change.
