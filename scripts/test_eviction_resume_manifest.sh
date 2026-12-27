@@ -26,7 +26,9 @@
 #   EVICTION_RESUME_MANIFEST=FAIL    #164 regressed, or the tripwire is gone.  rc 1
 #   EVICTION_RESUME_MANIFEST=ERROR   the subject could not be established.     rc 2
 #   EVICTION_RESUME_MANIFEST_ERROR=<cause>   ERROR only: stale-binary:<path> |
-#                                            binary-not-executable:<path>
+#                                            binary-not-executable:<path> |
+#                                            advisory-count-unmeasured (Q-1523: the
+#                                            grep that counts the ADVISORY lines did not run)
 #
 # 🔴 2026-09-08: ERROR was the ONLY value this token ever took. The pass and fail paths printed
 # prose and an exit status and no token at all, so a consumer told to `grep -qx` for =PASS would
@@ -106,12 +108,25 @@ echo "  corrupted line 1 sha in manifest; .dfs_state resume signal present"
 
 echo "=== POSITIVE (resume): expect ADVISORY, NO exit 22 ==="
 env "${ENUM_ENV[@]}" "$SOLVE_BIN" 0 4 > p2_resume.log 2>&1; rc_pos=$?
-adv=$(grep -c "auto-verify-manifest ADVISORY" p2_resume.log)
+# Q-1523: the count is only a count when grep itself ran. `grep -c` exits 0 (lines found) or 1
+# (none found; it still prints 0). Any other status (2 = error, 127 = not on PATH, 137 = killed)
+# means nothing was measured. Its empty output used to make the `-lt` test below an error, which
+# reads as false, so a missing ADVISORY line was not reported and the run went on to PASS. Now a
+# count that is not a plain number from a grep that exited 0 or 1 is ERROR, rc 2 (after the
+# exit-22 check, which does not depend on the count).
+adv=$(grep -c "auto-verify-manifest ADVISORY" p2_resume.log); adv_rc=$?
+adv_ok=0
+case "$adv_rc" in 0|1) case "$adv" in ''|*[!0-9]*) ;; *) adv_ok=1 ;; esac ;; esac
 echo "  exit=$rc_pos  advisory_lines=$adv"
 if [ "$rc_pos" -eq 22 ]; then
     echo "FAIL: resume false-aborted with exit 22 (#163 not fixed). See $WORK/p2_resume.log"
     grep -iE 'verify-manifest|DIVERGED|ERROR' p2_resume.log | head
     echo "EVICTION_RESUME_MANIFEST=FAIL"; exit 1
+fi
+if [ "$adv_ok" -ne 1 ]; then
+    echo "ERROR: could not count the ADVISORY lines of $WORK/p2_resume.log (grep status $adv_rc, output '$adv')" >&2
+    echo "EVICTION_RESUME_MANIFEST_ERROR=advisory-count-unmeasured"
+    echo "EVICTION_RESUME_MANIFEST=ERROR"; exit 2
 fi
 if [ "$adv" -lt 1 ]; then
     echo "FAIL: expected an ADVISORY verify line on resume; not found. See $WORK/p2_resume.log"

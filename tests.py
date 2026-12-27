@@ -114554,6 +114554,141 @@ class TestQ1345P2Disclosures(unittest.TestCase):
 
 # end class TestQ1345P2Disclosures
 
+class TestQ1523EvictionAdvisoryCountIsMeasured(unittest.TestCase):
+    """Q-1523 (lane SR1FIX survey, same class as Q-1501). scripts/test_eviction_resume_manifest.sh counted the
+    ADVISORY lines of its resume run with `adv=$(grep -c ...)` and then tested `[ "$adv" -lt 1 ]` for FAIL. When
+    grep could not run (killed 137, status 2, or not on PATH) the count was empty, the test was an error (false),
+    the missing ADVISORY line was not reported and the script printed EVICTION_RESUME_MANIFEST=PASS, rc 0. Now a
+    count that is not a plain number from a grep that exited 0 or 1 is ERROR, rc 2, with
+    EVICTION_RESUME_MANIFEST_ERROR=advisory-count-unmeasured; the exit-22 FAIL, which does not need the count, is
+    still read first.
+    The whole script is run against a stub solve binary that acts out the three phases (seed, resume, fresh
+    start), with EVICT_RESUME_ALLOW_STALE=1 so the stub needs no SOURCE_SHA. Stub modes: `good` (ADVISORY on
+    resume, exit 22 on a fresh start), `noadvisory` (no ADVISORY line on resume) and `abort22` (resume exits 22).
+    Faults: none, grep a function returning 137, returning 2, grep absent from PATH, and, for the count only, grep
+    returning 2, printing 1 and returning 2, or printing a non-number and returning 0. On the parent tree the `noadvisory` stub gives PASS rc 0 under every fault."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SCRIPT = os.path.join("scripts", "test_eviction_resume_manifest.sh")
+    FAULTS = ("none", "grep-137", "grep-2", "grep-absent", "count-only-2", "count-1-rc2", "count-junk-rc0")
+    HEX = "0123456789abcdef" * 4
+    STUB = r'''#!/bin/bash
+# Q-1523 stub solve: phase 1 seeds one shard and a manifest; a run with a .dfs_state present is a resume;
+# a run with a manifest and no .dfs_state is a fresh start. Uses no grep.
+[ "${1-}" = --emit-shard-manifest ] && exit 0
+if [ ! -f shard_manifest.txt ]; then
+  printf x > sub_0_0_0_0.bin
+  printf 'sub_0_0_0_0.bin\t1\t%s\n' "$Q1523_HEX" > shard_manifest.txt
+  exit 0
+fi
+if compgen -G '*.dfs_state' > /dev/null; then
+  case "$Q1523_MODE" in
+    abort22) echo "auto-verify-manifest FATAL: DIVERGED"; exit 22 ;;
+    noadvisory) echo "resume: nothing to say" ;;
+    *) echo "auto-verify-manifest ADVISORY on resume/extension: DIVERGED" ;;
+  esac
+  printf 'sub_0_0_0_0.bin\t1\t%s\n' "$Q1523_HEX" > shard_manifest.txt
+  exit 0
+fi
+echo "auto-verify-manifest FATAL: DIVERGED"; exit 22
+'''
+    _nogrep = None
+    _stub = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls._nogrep = _class_tmpdir(cls, prefix="q1523_nogrep_")
+        for d in ("/usr/local/bin", "/usr/bin", "/bin"):
+            if not os.path.isdir(d):
+                continue
+            for b in os.listdir(d):
+                if b in ("grep", "egrep", "fgrep", "rgrep") or os.path.lexists(os.path.join(cls._nogrep, b)):
+                    continue
+                os.symlink(os.path.join(d, b), os.path.join(cls._nogrep, b))
+        sd = _class_tmpdir(cls, prefix="q1523_stub_")
+        cls._stub = os.path.join(sd, "solve")
+        with open(cls._stub, "w", encoding="utf-8") as fh:
+            fh.write(cls.STUB)
+        os.chmod(cls._stub, 0o755)
+
+    def _pre(self, fault):
+        import shlex
+        return {"none": "",
+                "grep-137": "grep(){ return 137; }; export -f grep; ",
+                "grep-2": "grep(){ return 2; }; export -f grep; ",
+                "grep-absent": "PATH=%s; export PATH; hash -r; " % shlex.quote(self._nogrep),
+                "count-only-2": 'grep(){ case "$*" in *"auto-verify-manifest ADVISORY"*) return 2 ;; esac; '
+                                'command grep "$@"; }; export -f grep; ',
+                # the count grep prints a number but fails, or exits 0 with no number: neither is a measured count
+                "count-1-rc2": 'grep(){ case "$*" in *"auto-verify-manifest ADVISORY"*) echo 1; return 2 ;; esac; '
+                               'command grep "$@"; }; export -f grep; ',
+                "count-junk-rc0": 'grep(){ case "$*" in *"auto-verify-manifest ADVISORY"*) echo "1 x"; return 0 ;; esac; '
+                                  'command grep "$@"; }; export -f grep; '}[fault]
+
+    def _run(self, root, mode, fault):
+        import shlex
+        e = dict(os.environ, EVICT_RESUME_ALLOW_STALE="1", Q1523_MODE=mode, Q1523_HEX=self.HEX)
+        prog = self._pre(fault) + "bash %s %s" % (shlex.quote(os.path.join(root, self.SCRIPT)), shlex.quote(self._stub))
+        r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, env=e, timeout=300)
+        v = [l for l in r.stdout.splitlines() if l.startswith("EVICTION_RESUME_MANIFEST=")]
+        self.assertEqual(len(v), 1, (r.stdout + r.stderr)[-2000:])
+        return r, (r.returncode, v[0])
+
+    def test_faults_are_in_effect(self):
+        """Precondition: each fault breaks grep (the count-only fault only the count) and leaves bash tools."""
+        for fault, want in (("grep-137", "137"), ("grep-2", "2"), ("grep-absent", "127")):
+            with self.subTest(fault=fault):
+                r = subprocess.run(["bash", "-c", self._pre(fault) + 'grep -qx a <<<a; echo "rc=$?"; '
+                                    'command -v awk find mktemp readlink >/dev/null && echo tools-ok'],
+                                   capture_output=True, text=True, timeout=60)
+                self.assertIn("rc=%s" % want, r.stdout, r.stdout + r.stderr)
+                self.assertIn("tools-ok", r.stdout, r.stdout + r.stderr)
+        r = subprocess.run(["bash", "-c", self._pre("count-only-2") + 'grep -c "auto-verify-manifest ADVISORY" '
+                            '<<<x; echo "rc=$?"; grep -qx a <<<a; echo "other=$?"'],
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("rc=2", r.stdout)
+        self.assertIn("other=0", r.stdout)
+
+    def test_no_fault_verdicts(self):
+        """Control: with grep working the stub modes give PASS, FAIL (no ADVISORY) and FAIL (exit 22)."""
+        for mode, want, line in (("good", (0, "EVICTION_RESUME_MANIFEST=PASS"), "advisory_lines=1"),
+                                 ("noadvisory", (1, "EVICTION_RESUME_MANIFEST=FAIL"), "expected an ADVISORY"),
+                                 ("abort22", (1, "EVICTION_RESUME_MANIFEST=FAIL"), "false-aborted with exit 22")):
+            with self.subTest(mode=mode):
+                r, v = self._run(self.ROOT, mode, "none")
+                self.assertEqual(v, want, (r.stdout + r.stderr)[-2000:])
+                self.assertIn(line, r.stdout + r.stderr)
+
+    def test_a_count_that_was_not_measured_is_error_never_pass(self):
+        for fault in self.FAULTS[1:]:
+            for mode in ("good", "noadvisory"):
+                with self.subTest(fault=fault, mode=mode):
+                    r, v = self._run(self.ROOT, mode, fault)
+                    self.assertEqual(v, (2, "EVICTION_RESUME_MANIFEST=ERROR"), (r.stdout + r.stderr)[-2000:])
+                    self.assertIn("EVICTION_RESUME_MANIFEST_ERROR=advisory-count-unmeasured", r.stdout.splitlines())
+                    self.assertNotIn("integer expression expected", r.stdout + r.stderr)
+
+    def test_exit_22_is_still_fail_under_each_fault(self):
+        """Neighbour: the exit-22 FAIL does not depend on the count, so it is read before the count check."""
+        for fault in self.FAULTS[1:]:
+            with self.subTest(fault=fault):
+                r, v = self._run(self.ROOT, "abort22", fault)
+                self.assertEqual(v, (1, "EVICTION_RESUME_MANIFEST=FAIL"), (r.stdout + r.stderr)[-2000:])
+
+    def test_script_text(self):
+        with open(os.path.join(self.ROOT, self.SCRIPT), encoding="utf-8") as fh:
+            src = fh.read()
+        for line in ('adv=$(grep -c "auto-verify-manifest ADVISORY" p2_resume.log); adv_rc=$?\n',
+                     "adv_ok=0\n",
+                     'case "$adv_rc" in 0|1) case "$adv" in \'\'|*[!0-9]*) ;; *) adv_ok=1 ;; esac ;; esac\n',
+                     '    echo "EVICTION_RESUME_MANIFEST_ERROR=advisory-count-unmeasured"\n'):
+            self.assertEqual(src.count(line), 1, line)
+        self.assertLess(src.index('if [ "$rc_pos" -eq 22 ]; then'), src.index('if [ "$adv_ok" -ne 1 ]; then'))
+        self.assertLess(src.index('if [ "$adv_ok" -ne 1 ]; then'), src.index('if [ "$adv" -lt 1 ]; then'))
+        self.assertIn("advisory-count-unmeasured (Q-1523", src, "the header lists the new ERROR cause")
+
+# end class TestQ1523EvictionAdvisoryCountIsMeasured
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

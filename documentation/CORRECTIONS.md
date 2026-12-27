@@ -53355,3 +53355,33 @@ entry in the escrow page's amendment log.
 v1.25 is backlog Q-1383.
 
 **Test.** `TestQ1345P2Disclosures`. It fails on the parent tree.
+
+## CX-37Q-K — the eviction-resume manifest test printed PASS when its count of ADVISORY lines could not be taken (scripts/test_eviction_resume_manifest.sh; tests.py)
+
+**2026-12-25.** **Source.** Backlog Q-1523, filed by the survey of an Opus lane (SR1FIX) that read every shell
+script under `scripts/` for the shape of Q-1501 (OpenAI Codex, gpt-6.3-astra, round Q1329B-R2, finding 3; Claude
+Fable 5.2, `claude-fable-5-2`, row SR-1). No published claim, figure, count or sha changed. The test is not wired
+into the pre-push hook, the doc gates or the pre-commit hook.
+
+- **The defect.** After its resume run the test counted the lines that say `auto-verify-manifest ADVISORY` with
+  `adv=$(grep -c ...)` and reported FAIL when `[ "$adv" -lt 1 ]`. A `grep` that cannot run (killed, exit 137;
+  failing, exit 2; or not on `PATH`) prints no count. The numeric test on an empty value is an error, which reads
+  as false, so a resume run with no ADVISORY line was not reported, and the test went on to print
+  `EVICTION_RESUME_MANIFEST=PASS`, exit status 0. Shown with a stand-in `solve` that prints no ADVISORY line: PASS,
+  rc 0, under each of the three faults. No such fault was seen in a real run; the faults were injected.
+- **The fix.** The count is used only when `grep` exited 0 or 1 and printed a plain number. Anything else is
+  `EVICTION_RESUME_MANIFEST=ERROR`, exit status 2, with the new cause line
+  `EVICTION_RESUME_MANIFEST_ERROR=advisory-count-unmeasured`, which the header now lists. The exit-22 FAIL, which
+  does not need the count, is still checked first.
+- **Tests.** `TestQ1523EvictionAdvisoryCountIsMeasured` is new (5 tests). It runs the whole script against a stand-in
+  `solve` that acts out the seed, resume and fresh-start runs, with no fault, with `grep` exiting 137, exiting 2 and
+  absent from `PATH`, and with faults on the count's `grep` alone (exit 2; prints 1 and exits 2; prints a non-number
+  and exits 0). On the parent tree it fails under every fault. Seven neighbour mutants of the new lines were each
+  shown to fail it.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this file,
+HISTORY.md and the regenerated index and inventory files.
+
+Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Codex (gpt-6.3-astra, round
+Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

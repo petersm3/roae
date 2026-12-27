@@ -15995,3 +15995,16 @@ with the project's private records and is not in this repository. Backlog row Q-
   F11 registration to its escrowed original, and lists the decoy note as having no row. Its amendment log has an
   entry for these.
 - [CORRECTIONS.md](CORRECTIONS.md) CX-37Q-O. Backlog Q-1345.
+
+## 2026-12-25 — the eviction-resume manifest test no longer passes when its count cannot be taken
+
+- **A fail-open count closed (Q-1523; CX-37Q-K).** `scripts/test_eviction_resume_manifest.sh` counted the ADVISORY
+  lines of its resume run with `grep -c` and reported FAIL when the count was below 1. With `grep` killed, failing or
+  absent, the count was empty, the test of it was false, and a run with no ADVISORY line ended in
+  `EVICTION_RESUME_MANIFEST=PASS`, rc 0. Such a count is now ERROR, rc 2, with the cause
+  `advisory-count-unmeasured`.
+- **Tests.** `TestQ1523EvictionAdvisoryCountIsMeasured` runs the script against a stand-in `solve` under each fault;
+  it fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
+  of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
+  Opus lane (claude-opus-5-5).
