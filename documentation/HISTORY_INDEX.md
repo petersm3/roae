@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 30 place(s) over all 453 dated sections, 29 of them among the 377 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 31 place(s) over all 454 dated sections, 30 of them among the 378 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -40,6 +40,7 @@
 - line 15932: 2026-12-23 ([section](HISTORY.md#2026-12-23--twenty-one-places-that-still-said-what-earlier-corrections-withdrew-correctionsmd-sweep-cx-30-to-cx-36b-d)), below line 15923: 2026-12-26
 - line 15999: 2026-12-25 ([section](HISTORY.md#2026-12-25--the-eviction-resume-manifest-test-no-longer-passes-when-its-count-cannot-be-taken)), below line 15985: 2026-12-26
 - line 16067: 2026-12-26 ([section](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed)), below line 16051: 2026-12-27
+- line 16154: 2026-12-26 ([section](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree)), below line 16130: 2026-12-27
 
 ## Dated sections, in date order
 
@@ -496,8 +497,9 @@
 | 449 | 2026-12-26 | iso | 16097 | [open](HISTORY.md#2026-12-26--the-167-resume-gate-reads-comms-exit-status) 2026-12-26 — the #167 resume gate reads `comm`'s exit status |
 | 450 | 2026-12-26 | iso | 16107 | [open](HISTORY.md#2026-12-26--the-compile-gates-warning-table-is-chosen-by-gcc-version) 2026-12-26 — the compile gate's warning table is chosen by gcc version |
 | 451 | 2026-12-26 | iso | 16119 | [open](HISTORY.md#2026-12-26--two-tests-no-longer-depend-on-straces-format-or-on-coreutils-sync) 2026-12-26 — two tests no longer depend on strace's format or on coreutils `sync` |
-| 452 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
-| 453 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
+| 452 | 2026-12-26 | iso | 16154 | [open](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree) 2026-12-26 — five gate-test control runs now show they read their test tree |
+| 453 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 454 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
 
 ## Sections with no date in the heading, in file order
 

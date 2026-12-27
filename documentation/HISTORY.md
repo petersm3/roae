@@ -16150,3 +16150,14 @@ with the project's private records and is not in this repository. Backlog row Q-
   (`claude-fable-5-2`); drafted in an Opus lane (claude-opus-5-5). OpenAI Codex (gpt-6.3-astra) reviewed an earlier
   build and then, twice, the narrowed script, table and test class; Claude Fable 5.2 ruled on its findings each
   time, and the script and the test class changed with them. Codex has not read the last changes or this section.
+
+## 2026-12-26 — five gate-test control runs now show they read their test tree
+
+- **Linked test trees (Q-1547 in part; CX-37Q-X).** Fable swept the tests that run a gate in a tree of links to the
+  repository: 35 call sites, none blind. Five control runs in `TestQ1411GateBodySweep2` expected a line that the
+  repository itself would also print; each now also asserts a line that only its test tree can give (a count of
+  ledger entries or of reports).
+- **Tests.** The new assertions pass on the parent, as controls do. Each fails on a mutant of the test that leaves out
+  the planted change, and on an off-by-one count.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Sweep by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

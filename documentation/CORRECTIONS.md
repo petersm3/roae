@@ -53940,3 +53940,29 @@ kind found on reading the remaining checks. Not accepted: a finding that needs a
 runs, which the script now states as a limit, and four that need the interpreter replaced, which the script already
 said it trusts. Codex has not read the changes made after that round, nor this entry.
 Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-X — five control runs in a gate test now show they read the test tree (tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1547, from a sweep by Claude Fable 5.2 (`claude-fable-5-2`, 2026-12-26) of the
+tests that run a gate in a tree made of links to the repository, with only the changed files real. No published claim,
+figure, count or sha changed, and no code under test changed.
+
+- **The sweep.** 33 call sites in four test classes, and 2 more that the sweep found in a fifth class, run a gate in
+  such a tree. None is blind: no gate under test resolves links to find its root, so each one stays in the test tree.
+  Five runs in `TestQ1411GateBodySweep2` were right but unpinned: each expected a passing line that a run on the
+  repository itself would also print, so no assertion tied the run to the change planted in the test tree.
+- **Pinned.** Each of the five now also asserts a line that only the test tree can give:
+  `test_f1_no_documents_field_is_fail` (the floorless gate copy prints `G4_ENTRIES_WITH_DOCUMENTS=0`);
+  `test_f1_suffixed_id_is_read_whole`, in its control run and in its cut-id run (one more entry than the repository's
+  own count: the probe entry); `test_f7_no_report_is_fail` (the gate copy counts 0 reports); and
+  `test_f7_unreadable_report_is_a_finding` (the copy counts one report fewer than the repository holds). The
+  `KEY=value` lines are matched as whole lines, so a pin of `=3` cannot match `=35`.
+- **Shown.** These are controls: they pass on the parent tree, so there is no red-on-parent run. Each new assertion
+  fails on a mutant of the test that leaves out the planted change (the old assertions still pass on it), and on a
+  mutant whose expected count is off by one.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No code under test and no document page
+other than this file, HISTORY.md and the regenerated index and inventory files.
+
+Sweep and design by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
+Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

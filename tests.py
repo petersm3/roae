@@ -103516,6 +103516,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
         mut = self._mut(self.GPC, ('G4_N=0; G4_FLOOR=30', 'G4_N=0; G4_FLOOR=0'))
         d2 = self._overlay({"documentation/CORRECTIONS.md": plant, self.GPC: mut})
         out2 = self._gpc_at(d2)
+        self.assertIn("G4_ENTRIES_WITH_DOCUMENTS=0", out2.splitlines(), "control: the floorless copy read the planted ledger")
         self.assertIn("[ok]   every file a correction names carries", out2, "red: the floorless gate passes G4")
         self.assertIn("G4 at its pinned 0", out2)
 
@@ -103527,6 +103528,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
         return {"documentation/CORRECTIONS.md": led, "documentation/PROBE_Q1411.md": page_text}
 
     def test_f1_suffixed_id_is_read_whole(self):
+        n = int(re.search(r"^G4_ENTRIES_WITH_DOCUMENTS=(\d+)$", self.real, re.M).group(1))
         line = "[FAIL] CX-36W-Z names documentation/PROBE_Q1411.md, which does not carry CX-36W-Z"
         ch = self._suffixed("A probe page. It carries CX-36 and nothing longer.\n")
         out = self._gpc_at(self._overlay(ch))
@@ -103534,6 +103536,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
         self.assertIn("G4 rose to 1 from a pinned 0", out)
         # control: the page carries the whole id
         ok = self._gpc_at(self._overlay(self._suffixed("A probe page. It carries CX-36W-Z.\n")))
+        self.assertIn("G4_ENTRIES_WITH_DOCUMENTS=%d" % (n + 1), ok.splitlines(), "control: the probe entry was read")
         self.assertNotIn("CX-36W-Z names", ok)
         self.assertIn("G4 at its pinned 0", ok)
         # the hole restored (the id cut at its digits): the entry is checked as CX-36, which the page has
@@ -103541,6 +103544,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
                                    r"m = re.match(r'#{2,4} *(CX-\d+)', e)"))
         ch[self.GPC] = mut
         out2 = self._gpc_at(self._overlay(ch))
+        self.assertIn("G4_ENTRIES_WITH_DOCUMENTS=%d" % (n + 1), out2.splitlines(), "control: the probe entry was read")
         self.assertNotIn("CX-36W-Z names", out2, "red: the cut id hides the miss")
         self.assertIn("G4 at its pinned 0", out2)
 
@@ -103840,6 +103844,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
         self.assertRegex(out, r"G10 rose to [1-9]")
         # the hole restored (no floor, and the unmatched glob skipped as unreadable): [ok] over no reports
         out2 = self._no_trs(self._mut(self.GPC, ("_g10n=0; G10_FLOOR=10", "_g10n=0; G10_FLOOR=0"), self.G10_SKIP))
+        self.assertIn("G10: every re-scoping revision row of the 0 reports/TR*.md reports", out2, "control: the copy ran over the emptied reports/")
         self.assertRegex(out2, r"\[ok\]\s+G10:", "red: without the floor G10 passes over no reports")
         self.assertIn("G10 at its pinned 0", out2)
 
@@ -103858,6 +103863,7 @@ class TestQ1411GateBodySweep2(unittest.TestCase):
             d2 = self._overlay({rel: self._r(rel), self.GPC: mut})
             os.chmod(os.path.join(d2, rel), 0)
             out2 = self._gpc_at(d2)
+            self.assertIn("G10: every re-scoping revision row of the %d reports/TR*.md reports" % (len(trs) - 1), out2, "control: the copy skipped the one unreadable report of the overlay")
             self.assertNotIn("cannot read %s" % rel, out2, "red: the old loop skips it in silence")
             self.assertRegex(out2, r"\[ok\]\s+G10:")
         finally:
