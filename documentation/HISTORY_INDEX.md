@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 31 place(s) over all 455 dated sections, 30 of them among the 379 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 32 place(s) over all 456 dated sections, 31 of them among the 380 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -41,6 +41,7 @@
 - line 15999: 2026-12-25 ([section](HISTORY.md#2026-12-25--the-eviction-resume-manifest-test-no-longer-passes-when-its-count-cannot-be-taken)), below line 15985: 2026-12-26
 - line 16067: 2026-12-26 ([section](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed)), below line 16051: 2026-12-27
 - line 16154: 2026-12-26 ([section](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree)), below line 16130: 2026-12-27
+- line 16175: 2026-12-25 ([section](HISTORY.md#2026-12-25--four-tests-now-check-why-they-pass)), below line 16165: 2026-12-26
 
 ## Dated sections, in date order
 
@@ -476,31 +477,32 @@
 | 428 | 2026-12-25 | iso | 15647 | [open](HISTORY.md#2026-12-25--the-folded-fgt-catalog-its-code-file-format-and-hash-lists) 2026-12-25 — the folded f/g/t catalog: its code, file format and hash lists |
 | 429 | 2026-12-25 | iso | 15999 | [open](HISTORY.md#2026-12-25--the-eviction-resume-manifest-test-no-longer-passes-when-its-count-cannot-be-taken) 2026-12-25 — the eviction-resume manifest test no longer passes when its count cannot be taken |
 | 430 | 2026-12-25 | iso | 16012 | [open](HISTORY.md#2026-12-25--the-binary-currency-library-no-longer-reads-a-failed-grep-as-built-from-this-source) 2026-12-25 — the binary-currency library no longer reads a failed `grep` as "built from this source" |
-| 431 | 2026-12-26 | iso | 15710 | [open](HISTORY.md#2026-12-26--four-doc-gates-fail-again-on-planted-defects-they-had-passed-over) 2026-12-26 — four doc gates fail again on planted defects they had passed over |
-| 432 | 2026-12-26 | iso | 15733 | [open](HISTORY.md#2026-12-26--gate-3-also-sees-a-retracted-phrase-typed-in-another-case) 2026-12-26 — GATE 3 also sees a retracted phrase typed in another case |
-| 433 | 2026-12-26 | iso | 15750 | [open](HISTORY.md#2026-12-26--the-citation-line-gates-two-remedies-for-a-line-citation-that-was-already-wrong-are-stated-and-tested) 2026-12-26 — the citation line gate's two remedies for a line citation that was already wrong are stated and tested |
-| 434 | 2026-12-26 | iso | 15766 | [open](HISTORY.md#2026-12-26--gate-95-retires-the-transcript-class-pinned-tree) 2026-12-26 — GATE 95 retires the transcript class `pinned-tree` |
-| 435 | 2026-12-26 | iso | 15783 | [open](HISTORY.md#2026-12-26--gate-2s-declaration-metadata-leg-no-longer-prints-pass-when-grep-cannot-run) 2026-12-26 — GATE 2's declaration-metadata leg no longer prints PASS when `grep` cannot run |
-| 436 | 2026-12-26 | iso | 15798 | [open](HISTORY.md#2026-12-26--solve_c_climd-and-verifymd-state-twelve-more-exit-paths-of-solve-and-verify-and-verifys-usage-lists-two-more-modes) 2026-12-26 — SOLVE_C_CLI.md and VERIFY.md state twelve more exit paths of `solve` and `verify`, and `./verify`'s usage lists two more modes |
-| 437 | 2026-12-26 | iso | 15817 | [open](HISTORY.md#2026-12-26--four-file-format-pages-brought-into-line-with-the-code-solve_c_climd-f1c5_layer_formatmd-solutions_formatmd-verifymd) 2026-12-26 — four file-format pages brought into line with the code (SOLVE_C_CLI.md, F1C5_LAYER_FORMAT.md, SOLUTIONS_FORMAT.md, VERIFY.md) |
-| 438 | 2026-12-26 | iso | 15835 | [open](HISTORY.md#2026-12-26--the-pages-name-the-build-that-the-source-sha-check-accepts) 2026-12-26 — the pages name the build that the source-sha check accepts |
-| 439 | 2026-12-26 | iso | 15846 | [open](HISTORY.md#2026-12-26--gate-88-reads-the-evidence-directories-and-count-from-the-evidence-bullets-parenthetical-only) 2026-12-26 — GATE 88 reads the evidence directories and count from the evidence bullet's parenthetical only |
-| 440 | 2026-12-26 | iso | 15859 | [open](HISTORY.md#2026-12-26--huang-zongxis-dates-in-the-lai-zhide-entry-and-an-override-line-in-the-citation-gate) 2026-12-26 — Huang Zongxi's dates in the Lai Zhide entry, and an [override] line in the citation gate |
-| 441 | 2026-12-26 | iso | 15911 | [open](HISTORY.md#2026-12-26--the-two-per-commit-generators-run-their-parts-at-the-same-time) 2026-12-26 — the two per-commit generators run their parts at the same time |
-| 442 | 2026-12-26 | iso | 15923 | [open](HISTORY.md#2026-12-26--the-readmes-built-with-line-credits-openai-codex-as-a-reviewer) 2026-12-26 — the README's "Built with" line credits OpenAI Codex as a reviewer |
-| 443 | 2026-12-26 | iso | 15970 | [open](HISTORY.md#2026-12-26--small-items-of-lownote-follow-up-rows-in-one-batch) 2026-12-26 — small items of LOW/NOTE follow-up rows, in one batch |
-| 444 | 2026-12-26 | iso | 15985 | [open](HISTORY.md#2026-12-26--six-smaller-preregistration-disclosures-the-rest-of-the-2026-12-22-audit) 2026-12-26 — six smaller preregistration disclosures (the rest of the 2026-12-22 audit) |
-| 445 | 2026-12-26 | iso | 16025 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-holds-a-script-back-and-ends-in-error-when-its-filter-cannot-read-it) 2026-12-26 — the fail-open closure gate holds a script back and ends in ERROR when its filter cannot read it |
-| 446 | 2026-12-26 | iso | 16039 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-reads-the-status-of-four-more-counts) 2026-12-26 — the fail-open closure gate reads the status of four more counts |
-| 447 | 2026-12-26 | iso | 16067 | [open](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed) 2026-12-26 — three solve.c output-path faults fixed |
-| 448 | 2026-12-26 | iso | 16085 | [open](HISTORY.md#2026-12-26--the-gates-comm-and-sort-calls-run-in-byte-order) 2026-12-26 — the gates' `comm` and `sort` calls run in byte order |
-| 449 | 2026-12-26 | iso | 16097 | [open](HISTORY.md#2026-12-26--the-167-resume-gate-reads-comms-exit-status) 2026-12-26 — the #167 resume gate reads `comm`'s exit status |
-| 450 | 2026-12-26 | iso | 16107 | [open](HISTORY.md#2026-12-26--the-compile-gates-warning-table-is-chosen-by-gcc-version) 2026-12-26 — the compile gate's warning table is chosen by gcc version |
-| 451 | 2026-12-26 | iso | 16119 | [open](HISTORY.md#2026-12-26--two-tests-no-longer-depend-on-straces-format-or-on-coreutils-sync) 2026-12-26 — two tests no longer depend on strace's format or on coreutils `sync` |
-| 452 | 2026-12-26 | iso | 16154 | [open](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree) 2026-12-26 — five gate-test control runs now show they read their test tree |
-| 453 | 2026-12-26 | iso | 16165 | [open](HISTORY.md#2026-12-26--a-test-tree-builder-no-longer-writes-through-its-links) 2026-12-26 — a test-tree builder no longer writes through its links |
-| 454 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
-| 455 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
+| 431 | 2026-12-25 | iso | 16175 | [open](HISTORY.md#2026-12-25--four-tests-now-check-why-they-pass) 2026-12-25 — four tests now check why they pass |
+| 432 | 2026-12-26 | iso | 15710 | [open](HISTORY.md#2026-12-26--four-doc-gates-fail-again-on-planted-defects-they-had-passed-over) 2026-12-26 — four doc gates fail again on planted defects they had passed over |
+| 433 | 2026-12-26 | iso | 15733 | [open](HISTORY.md#2026-12-26--gate-3-also-sees-a-retracted-phrase-typed-in-another-case) 2026-12-26 — GATE 3 also sees a retracted phrase typed in another case |
+| 434 | 2026-12-26 | iso | 15750 | [open](HISTORY.md#2026-12-26--the-citation-line-gates-two-remedies-for-a-line-citation-that-was-already-wrong-are-stated-and-tested) 2026-12-26 — the citation line gate's two remedies for a line citation that was already wrong are stated and tested |
+| 435 | 2026-12-26 | iso | 15766 | [open](HISTORY.md#2026-12-26--gate-95-retires-the-transcript-class-pinned-tree) 2026-12-26 — GATE 95 retires the transcript class `pinned-tree` |
+| 436 | 2026-12-26 | iso | 15783 | [open](HISTORY.md#2026-12-26--gate-2s-declaration-metadata-leg-no-longer-prints-pass-when-grep-cannot-run) 2026-12-26 — GATE 2's declaration-metadata leg no longer prints PASS when `grep` cannot run |
+| 437 | 2026-12-26 | iso | 15798 | [open](HISTORY.md#2026-12-26--solve_c_climd-and-verifymd-state-twelve-more-exit-paths-of-solve-and-verify-and-verifys-usage-lists-two-more-modes) 2026-12-26 — SOLVE_C_CLI.md and VERIFY.md state twelve more exit paths of `solve` and `verify`, and `./verify`'s usage lists two more modes |
+| 438 | 2026-12-26 | iso | 15817 | [open](HISTORY.md#2026-12-26--four-file-format-pages-brought-into-line-with-the-code-solve_c_climd-f1c5_layer_formatmd-solutions_formatmd-verifymd) 2026-12-26 — four file-format pages brought into line with the code (SOLVE_C_CLI.md, F1C5_LAYER_FORMAT.md, SOLUTIONS_FORMAT.md, VERIFY.md) |
+| 439 | 2026-12-26 | iso | 15835 | [open](HISTORY.md#2026-12-26--the-pages-name-the-build-that-the-source-sha-check-accepts) 2026-12-26 — the pages name the build that the source-sha check accepts |
+| 440 | 2026-12-26 | iso | 15846 | [open](HISTORY.md#2026-12-26--gate-88-reads-the-evidence-directories-and-count-from-the-evidence-bullets-parenthetical-only) 2026-12-26 — GATE 88 reads the evidence directories and count from the evidence bullet's parenthetical only |
+| 441 | 2026-12-26 | iso | 15859 | [open](HISTORY.md#2026-12-26--huang-zongxis-dates-in-the-lai-zhide-entry-and-an-override-line-in-the-citation-gate) 2026-12-26 — Huang Zongxi's dates in the Lai Zhide entry, and an [override] line in the citation gate |
+| 442 | 2026-12-26 | iso | 15911 | [open](HISTORY.md#2026-12-26--the-two-per-commit-generators-run-their-parts-at-the-same-time) 2026-12-26 — the two per-commit generators run their parts at the same time |
+| 443 | 2026-12-26 | iso | 15923 | [open](HISTORY.md#2026-12-26--the-readmes-built-with-line-credits-openai-codex-as-a-reviewer) 2026-12-26 — the README's "Built with" line credits OpenAI Codex as a reviewer |
+| 444 | 2026-12-26 | iso | 15970 | [open](HISTORY.md#2026-12-26--small-items-of-lownote-follow-up-rows-in-one-batch) 2026-12-26 — small items of LOW/NOTE follow-up rows, in one batch |
+| 445 | 2026-12-26 | iso | 15985 | [open](HISTORY.md#2026-12-26--six-smaller-preregistration-disclosures-the-rest-of-the-2026-12-22-audit) 2026-12-26 — six smaller preregistration disclosures (the rest of the 2026-12-22 audit) |
+| 446 | 2026-12-26 | iso | 16025 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-holds-a-script-back-and-ends-in-error-when-its-filter-cannot-read-it) 2026-12-26 — the fail-open closure gate holds a script back and ends in ERROR when its filter cannot read it |
+| 447 | 2026-12-26 | iso | 16039 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-reads-the-status-of-four-more-counts) 2026-12-26 — the fail-open closure gate reads the status of four more counts |
+| 448 | 2026-12-26 | iso | 16067 | [open](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed) 2026-12-26 — three solve.c output-path faults fixed |
+| 449 | 2026-12-26 | iso | 16085 | [open](HISTORY.md#2026-12-26--the-gates-comm-and-sort-calls-run-in-byte-order) 2026-12-26 — the gates' `comm` and `sort` calls run in byte order |
+| 450 | 2026-12-26 | iso | 16097 | [open](HISTORY.md#2026-12-26--the-167-resume-gate-reads-comms-exit-status) 2026-12-26 — the #167 resume gate reads `comm`'s exit status |
+| 451 | 2026-12-26 | iso | 16107 | [open](HISTORY.md#2026-12-26--the-compile-gates-warning-table-is-chosen-by-gcc-version) 2026-12-26 — the compile gate's warning table is chosen by gcc version |
+| 452 | 2026-12-26 | iso | 16119 | [open](HISTORY.md#2026-12-26--two-tests-no-longer-depend-on-straces-format-or-on-coreutils-sync) 2026-12-26 — two tests no longer depend on strace's format or on coreutils `sync` |
+| 453 | 2026-12-26 | iso | 16154 | [open](HISTORY.md#2026-12-26--five-gate-test-control-runs-now-show-they-read-their-test-tree) 2026-12-26 — five gate-test control runs now show they read their test tree |
+| 454 | 2026-12-26 | iso | 16165 | [open](HISTORY.md#2026-12-26--a-test-tree-builder-no-longer-writes-through-its-links) 2026-12-26 — a test-tree builder no longer writes through its links |
+| 455 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 456 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
 
 ## Sections with no date in the heading, in file order
 

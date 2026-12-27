@@ -45839,7 +45839,7 @@ class TestC8Scorer(unittest.TestCase):
             self.assertTrue(solve.c8_is_c1(s))
             self.assertEqual(s[:2], [63, 0])
         self.assertNotIn(list(solve.binary_hexagrams), self.seqs, "the gate never scores King Wen")
-        self.assertEqual(solve.c8_gate_orderings(5), solve.c8_gate_orderings(5), "seeded, reproducible")
+        self.assertEqual(hashlib.sha256(repr(solve.c8_gate_orderings(5)).encode()).hexdigest(), "2ce203b2c2655f0bde4a85ebb9ede93a5f2adc8e808cd18fac77d8b7c2d6a5b6", "seeded, reproducible: the five orderings are pinned by value (Q-1342 P2-5)")
 
     def test_values_in_declared_ranges(self):
         for s in self.seqs:
@@ -52555,8 +52555,8 @@ print("RESULT=" + json.dumps({"resumed": H(res), "fresh": H(fresh)}, sort_keys=T
         r = subprocess.run(["bash", os.path.join("scripts", "kc_midn_validate.sh")], capture_output=True, text=True,
                            timeout=120, env=dict(os.environ, KC_MIDN_NS=" ", KC_MIDN_ALLOW_STALE="1", SOLVE_BIN="/bin/true",
                                                  KC_MIDN_WORK=tempfile.mkdtemp(dir=self.tmp)))
-        self.assertNotIn("== kc mid-n validation: ALL PASS ==", r.stdout.splitlines())
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 1, (r.stdout + r.stderr)[-400:])   # Q-1342 P2-1(c): rc 1 and the refusal line, not "no PASS"
+        self.assertIn("== kc mid-n validation: NO LADDER RAN (KC_MIDN_NS=' ') -- not a pass ==", r.stdout.splitlines())
 
     # ---- solve.c ----------------------------------------------------------------------------------
     def _sc(self, args, cwd=None, env=None, timeout=900):
@@ -59150,7 +59150,7 @@ class TestBatchFV2V(unittest.TestCase):
             try:
                 mod._AGG_DOC = p
                 if expect_raise:
-                    with self.assertRaises(Exception):
+                    with self.assertRaisesRegex(RuntimeError, r"section 1: layer k=5 appears more than once"):   # Q-1342 P2-3
                         mod._published_canonical_masks()
                 else:
                     mod._published_canonical_masks()   # base tree silently skips the row
@@ -68516,7 +68516,7 @@ exit 0
         axioms = [ln for ln in r["out"] if "lrat_lean axioms" in ln]
         self.assertEqual(len(axioms), 1, axioms)
         if shutil.which("lake"):
-            self.assertTrue(axioms[0].startswith(("PASS  lrat_lean axioms", "FAIL  lrat_lean axioms")), axioms)
+            self.assertTrue(axioms[0].startswith(("PASS  lrat_lean axioms", "FAIL  lrat_lean axioms")), "intent: a real run, not a SKIP; the census itself is test_toolchain_axiom_census_is_the_standard_list (Q-1342 P2-6): %r" % axioms)
         else:
             self.assertEqual(axioms[0], "SKIP  lrat_lean axioms (#print axioms of the two theorems)   (needs lake on PATH)")
         for cert, t in self.certs.items():
@@ -117595,6 +117595,60 @@ class TestQ1329MarkerInventoryOnTheCliPages(unittest.TestCase):
         r = self.run_(["git", "status", "--porcelain", "--", "*.md"])
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 # end class TestQ1329MarkerInventoryOnTheCliPages (Q-1329)
+
+class TestQ1342PublishedMasksReaderControl(unittest.TestCase):
+    """Q-1342 P2-3 (Fable vacuous-test census, claude-fable-5-2, 2026-12-22). TestBatchFV2V's decorated-row test
+    now requires the reader's own refusal (`RuntimeError`, "section 1: layer k=5 appears more than once") instead
+    of any exception. This is the control the census asked for: the UNEDITED section-1 table, written to a scratch
+    file and read through the same patched `_AGG_DOC` path, is accepted with all 31 layers; the decorated copy is
+    refused with that message. A reader that raised on every input passed the old test; it fails both checks here."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    DOC = os.path.join("reports", "FULL31_EXACT_AGGREGATES.md")
+
+    def _reader(self):
+        return _load_path("verify_q1342", os.path.abspath(os.environ.get("ROAE_TESTS_VERIFYPY_SRC",
+                                                                         os.path.join(self.ROOT, "verify.py"))))
+
+    def _via(self, V, text):
+        d = tempfile.mkdtemp(prefix="q1342_")
+        self.addCleanup(shutil.rmtree, d, True)
+        p = os.path.join(d, "full31.md")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        old = V._AGG_DOC
+        V._AGG_DOC = p
+        try:
+            return V._published_canonical_masks()
+        finally:
+            V._AGG_DOC = old
+
+    def test_unedited_table_is_accepted_through_the_patched_path(self):
+        V = self._reader()
+        with open(os.path.join(self.ROOT, self.DOC), encoding="utf-8") as fh:
+            src = fh.read()
+        got = self._via(V, src)
+        self.assertEqual(sorted(got), list(range(1, 32)), "the unedited table gives all 31 layers")
+        self.assertGreater(got[5], 0)
+
+    def test_decorated_duplicate_row_is_the_readers_refusal(self):
+        V = self._reader()
+        with open(os.path.join(self.ROOT, self.DOC), encoding="utf-8") as fh:
+            src = fh.read().splitlines()
+        out, planted, in_s1 = [], 0, False
+        for l in src:
+            out.append(l)
+            if l.startswith("## "):
+                in_s1 = l.startswith("## 1.")
+            cells = [c.strip() for c in l.strip().strip("|").split("|")]
+            if in_s1 and len(cells) == 8 and cells[0] == "5":
+                out.append("| **5** | 999,999 | " + " | ".join(cells[2:]) + " |")
+                planted += 1
+        self.assertEqual(planted, 1, "precondition: one section-1 row for layer 5 was found and doubled")
+        with self.assertRaisesRegex(RuntimeError, r"section 1: layer k=5 appears more than once"):
+            self._via(V, "\n".join(out) + "\n")
+
+# end class TestQ1342PublishedMasksReaderControl
 
 
 if __name__ == "__main__":

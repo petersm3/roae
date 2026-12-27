@@ -53992,3 +53992,35 @@ other than this file, HISTORY.md and the regenerated index and inventory files.
 
 Sweep and design by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
 Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-N — four tests that could pass for the wrong reason now check the reason (tests.py)
+
+**2026-12-25.** **Source.** Backlog Q-1342, from the vacuous-test census of Claude Fable 5.2 (`claude-fable-5-2`,
+2026-12-22): items P2-1 (c), P2-3, P2-5 and P2-6. No published claim, figure, count or sha changed, and no code
+under test changed. Items P2-1 (a) and (b), P2-2 and P2-4 of the census were already done on main (Q-1139 F1, F3
+and F6). Item P1 and the rest of the P2-1 list are not part of this entry.
+
+- **P2-1 (c).** `TestBatchG5b.test_kc_midn_validate_empty_ladder_is_not_all_pass` checked only that
+  `scripts/kc_midn_validate.sh` did not print ALL PASS and did not exit 0. A script that died before its zero-ladder
+  check also met that. The test now requires exit status 1 and the script's own line
+  `== kc mid-n validation: NO LADDER RAN (KC_MIDN_NS=' ') -- not a pass ==`.
+- **P2-3.** `TestBatchFV2V.test_d1566_full31_reader_rejects_a_decorated_contradictory_row` accepted any exception
+  from the reader of `reports/FULL31_EXACT_AGGREGATES.md`. It now requires the reader's own refusal, a
+  `RuntimeError` with "section 1: layer k=5 appears more than once". The new class
+  `TestQ1342PublishedMasksReaderControl` (2 tests) adds the control the census asked for: the unedited table, read
+  through the same patched path, gives all 31 layers, and the copy with a second layer-5 row in section 1 is refused
+  with that message.
+- **P2-5.** `TestC8Scorer.test_gate_seed_and_orderings` compared `solve.c8_gate_orderings(5)` with a second call in
+  the same process. It now pins the sha256 of the five orderings' `repr`, measured once
+  (`2ce203b2c2655f0b…`; the same under four values of `PYTHONHASHSEED`).
+- **P2-6.** `TestBatchQ1094`'s axiom-line assertion accepts PASS or FAIL on purpose: it checks that the leg really
+  ran. Its message now says so and names the sibling test that asserts the census.
+- **Shown.** Each strengthened test fails on a mutant that the old test passed: the kc_midn script exiting 2 before
+  its check (P2-1 (c)); the reader raising `NameError` on entry (P2-3, both the old test and the control); the gate
+  seed plus one (P2-5). Each edited test keeps its line count, so no later line of `tests.py` moves.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No code under test and no document page
+other than this file, HISTORY.md and the regenerated index and inventory files.
+
+Census by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
+not reviewed this change. Developed with AI assistance (Claude, Anthropic).

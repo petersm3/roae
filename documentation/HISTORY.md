@@ -16171,3 +16171,16 @@ with the project's private records and is not in this repository. Backlog row Q-
   with nothing changed. It fails on the parent and on six neighbour mutants of the guard.
 - No canonical sha, count, verdict or theorem changed, and no other document page. Sweep by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-25 — four tests now check why they pass
+
+- **Vacuous-test follow-ups (Q-1342 in part; CX-37Q-N).** Four tests from Fable's census of tests that could pass for
+  the wrong reason now check the reason: the kc mid-n driver's empty-ladder refusal (its exit status and line), the
+  published-aggregates reader's duplicate-layer refusal (its own error and message, with a new control that the
+  unedited table is accepted), the C8 gate orderings (pinned by a digest instead of a second call), and the message
+  of the LRAT axiom-line check. No code under test changed. The census item about the PNG byte leg (P1) and the rest
+  of its list stay open.
+- **Tests.** Each strengthened test fails on a mutant that the old test passed. New class
+  `TestQ1342PublishedMasksReaderControl`.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Census by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
