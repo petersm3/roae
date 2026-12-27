@@ -16161,3 +16161,13 @@ with the project's private records and is not in this repository. Backlog row Q-
   the planted change, and on an off-by-one count.
 - No canonical sha, count, verdict or theorem changed, and no other document page. Sweep by Claude Fable 5.2
   (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — a test-tree builder no longer writes through its links
+
+- **Write-through guard (Q-1547; CX-37Q-Y).** A test helper that builds a tree of links to the repository wrote a
+  nested file name through the link into the repository itself (measured on a fake copy; no test passed such a name).
+  It now refuses any name that is not a plain top-level name, before it makes anything.
+- **Tests.** A new test runs the helper on a fake repository only: a good name builds, and each bad name is refused
+  with nothing changed. It fails on the parent and on six neighbour mutants of the guard.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Sweep by Claude Fable 5.2
+  (`claude-fable-5-2`); built in an Opus lane (claude-opus-5-5).

@@ -60767,15 +60767,82 @@ sleep 20
         return out
 
     def _symlink_overlay(self, replace):
-        """A tree whose every top-level entry links to this one, except the files in `replace` ({rel: text})."""
+        """A tree whose every top-level entry links to this one, except the files in `replace` ({rel: text}).
+        Keys must be plain top-level file names (Q-1547): any other key would be written through a link into
+        the real tree, so it is refused before anything is made."""
+        for rel in replace:
+            if not rel or rel in (".", "..") or os.path.basename(rel) != rel or os.path.isabs(rel):
+                raise AssertionError("_symlink_overlay takes top-level file names only; %r would be written "
+                                     "through a link into the real tree" % (rel,))
         d = self._d()
         for e in os.listdir(self.ROOT):
             if e in replace or e == ".git":
                 continue
             os.symlink(os.path.join(self.ROOT, e), os.path.join(d, e))
         for rel, text in replace.items():
-            self._wr(os.path.join(d, rel), text)
+            p = os.path.join(d, rel)
+            if os.path.lexists(p):
+                raise AssertionError("%r is already in the overlay; writing it could go through a link" % (rel,))
+            self._wr(p, text)
         return d
+
+    def test_q1547_symlink_overlay_refuses_keys_it_would_write_through(self):
+        """Q-1547 (old Q-1544 N2): `_symlink_overlay` links every top-level entry of ROOT, so a key that is not a
+        plain top-level name (`scripts/x.sh`, `./solve.py`, an absolute path) was written THROUGH a link into
+        ROOT. Run on a FAKE root in scratch space only, never on this repository: a top-level key builds as
+        before; each other key is refused, and the refusal leaves the scratch area byte-identical (no file
+        changed or created, no link or directory made). On the parent, the nested keys overwrite or create
+        files in the fake root, so this test fails there."""
+        base = tempfile.mkdtemp(prefix="q1547_", dir=self.tmp)
+        root = os.path.join(base, "root")
+        for rel, text in (("scripts/x.sh", "ORIGINAL\n"), ("documentation/page.md", "PAGE\n"), ("solve.py", "SOLVE\n")):
+            self._wr(os.path.join(root, rel), text)
+        os.makedirs(os.path.join(base, "trees"))
+        fake = type("FakeRootQ1547", (TestBatchFV2G3b,),
+                    {"ROOT": root, "tmp": os.path.join(base, "trees"), "n": 0})("_symlink_overlay")
+        self.assertNotEqual(os.path.realpath(fake.ROOT), os.path.realpath(self.ROOT), "precondition: a fake root")
+
+        def rd(*parts):
+            with open(os.path.join(*parts), encoding="utf-8") as fh:
+                return fh.read()
+
+        def listing():
+            """Every entry under the scratch base: a link's target, a file's sha256, or 'dir'."""
+            out = {}
+            for dp, dns, fns in os.walk(base):
+                for nm in dns + fns:
+                    p = os.path.join(dp, nm)
+                    if os.path.islink(p):
+                        out[os.path.relpath(p, base)] = "link " + os.readlink(p)
+                    elif os.path.isdir(p):
+                        out[os.path.relpath(p, base)] = "dir"
+                    else:
+                        with open(p, "rb") as fh:
+                            out[os.path.relpath(p, base)] = hashlib.sha256(fh.read()).hexdigest()
+            return out
+
+        # control: a top-level key builds; the overlay's file is real, the fake root's is unchanged, scripts links
+        d = fake._symlink_overlay({"solve.py": "X\n"})
+        self.assertTrue(os.path.isfile(os.path.join(d, "solve.py")) and not os.path.islink(os.path.join(d, "solve.py")))
+        self.assertEqual(rd(d, "solve.py"), "X\n")
+        self.assertEqual(rd(root, "solve.py"), "SOLVE\n")
+        self.assertTrue(os.path.islink(os.path.join(d, "scripts")), "the tree keeps its shape: scripts is a link")
+        self.assertEqual(rd(d, "scripts", "x.sh"), "ORIGINAL\n")
+        before = listing()
+        self.assertEqual(sorted(k for k, v in before.items() if v != "dir" and not v.startswith("link ")),
+                         ["root/documentation/page.md", "root/scripts/x.sh", "root/solve.py", "trees/c1/solve.py"],
+                         "precondition: the scratch area holds the fake root and the control tree only")
+        bad = ["scripts/x.sh", "scripts/new.sh", "documentation/new.md", "./solve.py", "./new.py",
+               os.path.join(root, "solve.py"), os.path.join(root, "abs_new.txt"), "../escape.txt", "solve.py/",
+               "", ".", ".."]
+        for key in bad:
+            for rep in ({key: "OVERWRITTEN\n"}, {"solve.py": "X\n", key: "OVERWRITTEN\n"}):
+                with self.subTest(key=key, keys=len(rep)):
+                    with self.assertRaises(AssertionError) as cm:
+                        fake._symlink_overlay(rep)
+                    self.assertIn("takes top-level file names only", str(cm.exception))
+                    self.assertEqual(rd(root, "scripts", "x.sh"), "ORIGINAL\n", "the real file was not written through")
+                    self.assertEqual(listing(), before, "the refusal changed nothing under the scratch base")
 
     def test_d1199_q314_isolation_needs_the_other_gates_to_have_run(self):
         """D1199: leg 6 read isolation from the ABSENCE of other FAIL lines. A consumer that stops running the

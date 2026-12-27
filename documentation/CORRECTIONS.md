@@ -53966,3 +53966,29 @@ other than this file, HISTORY.md and the regenerated index and inventory files.
 
 Sweep and design by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
 Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-Y — a test-tree builder refuses names it would write through a link into the repository (tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1547, from the same sweep by Claude Fable 5.2 (`claude-fable-5-2`, 2026-12-26).
+No published claim, figure, count or sha changed, and no code under test changed.
+
+- **The fault.** `TestBatchFV2G3b._symlink_overlay` builds a test tree in which every top-level entry is a link to the
+  repository, except the files it is given. Given a name that is not a plain top-level name, it wrote through a link
+  into the repository itself. Measured on a fake repository in scratch space: a name for an existing file inside the
+  linked scripts directory overwrote that file, and a name for a new file there created it. `./solve.py` does the
+  same to a top-level file. No current caller passes such a name: all six pass `solve.py`.
+- **Fixed.** Before it makes anything, the builder now refuses a name that is empty, `.`, `..`, absolute, or not equal
+  to its own last component. It also checks that nothing is at each target before it writes the file.
+- **Tests.** The new test `test_q1547_symlink_overlay_refuses_keys_it_would_write_through` runs the builder on a fake
+  repository in scratch space, never on this repository. A top-level name builds as before. Twelve other names, alone
+  and after a good name, are each refused, and the refusal leaves the scratch area byte-identical: no file changed or
+  created, no link or directory made. It fails on the parent tree. Six neighbour mutants of the guard each fail it: a
+  guard that checks only nested names that already exist, a guard placed after the links are made, one that checks
+  only `scripts/`, one that lets `./solve.py` through, one that lets an absolute path through, and one that refuses
+  only after the file was written.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No code under test and no document page
+other than this file, HISTORY.md and the regenerated index and inventory files.
+
+Sweep and design by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
+Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
