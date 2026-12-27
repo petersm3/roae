@@ -118049,6 +118049,87 @@ class TestQ1572PinAsciiDigits(unittest.TestCase):
 # end class TestQ1572PinAsciiDigits
 
 
+class TestQ1573SpotPrecheckAsciiDigits(unittest.TestCase):
+    """Q-1573 (LOCALEFIX1, CX-37R-E; audit Q1564AUDIT C6). Under en_US.utf8 bash's `[!0-9]` also passed digits such as
+    `１２８` (fullwidth) and `1٣`, so scripts/spot_health_precheck.sh took them as need_vcpu, its quota test `[ "$FREE"
+    -lt "$NEED_VCPU" ]` errored, and it printed "signal-2 OK" with 28 vCPU free and went on to signal 3, which creates
+    a probe VM: the fail-open its own comment names as fixed, open again. The real script runs under en_US.utf8 with a
+    stub `az` on PATH (no restrictions; 100 of 128 Spot cores used; `vm create` leaves a marker and is refused). Each
+    non-ASCII need_vcpu must be SPOT_PRECHECK=ERROR, exit 4, before any `az` call (each value is first shown to pass
+    the parent's `case` form under that locale); on the parent tree the fullwidth, Arabic-Indic and superscript-eight
+    values reach `vm create`. ASCII controls: 64 gives WAIT, 16 reaches `vm create`. A source pin holds the three
+    layers (LC_ALL=C exported before the check, the ten ASCII digits listed, WAIT unless `-ge` succeeds). Skips
+    (NOT-RUN) where en_US.utf8 is missing or does not show the class. Tests by Claude (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    SCRIPT = os.path.join("scripts", "spot_health_precheck.sh")
+
+    def _run(self, env, need):
+        d = tempfile.mkdtemp(prefix="q1573_")
+        self.addCleanup(shutil.rmtree, d, True)
+        bd, log, made = os.path.join(d, "bin"), os.path.join(d, "az.log"), os.path.join(d, "created")
+        os.makedirs(bd)
+        with open(os.path.join(bd, "az"), "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/bash\necho "$*" >> %s\ncase "$1 $2" in\n'
+                     "  'vm list-skus') echo '[[]]' ;;\n"
+                     "  'vm list-usage') echo '{\"currentValue\": \"100\", \"limit\": \"128\"}' ;;\n"
+                     "  'vm create') : > %s; exit 1 ;;\n"
+                     "  *) exit 0 ;;\nesac\n" % (shlex.quote(log), shlex.quote(made)))
+        os.chmod(os.path.join(bd, "az"), 0o755)
+        e = dict(env, PATH=bd + os.pathsep + env.get("PATH", "/usr/bin:/bin"), HOME=d)
+        r = _lf1_text(["timeout", "120", "bash", os.path.join(self.ROOT, self.SCRIPT), "region-x", "size-x", need,
+                       "--resource-group", "group-x", "--probe-sku", "probe-x", "--vnet", "vnet-x", "--nsg", "nsg-x"],
+                      cwd=d, env=e, timeout=180)
+        calls = ""
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                calls = fh.read()
+        return r.returncode, r.stdout + r.stderr, r.stdout.splitlines(), calls, os.path.exists(made)
+
+    def test_need_vcpu_with_non_ascii_digits_is_an_error(self):
+        env = _lf1_en_us_env(self)
+        for need in (_lf1_full("128"), "1" + _LF1_AR3, "12\u2078"):
+            with self.subTest(need_vcpu=need):
+                _lf1_takes(self, env, "case", need)
+                rc, out, lines, calls, made = self._run(env, need)
+                self.assertFalse(made, "need_vcpu=%r reached `az vm create`:\n%s" % (need, out))
+                self.assertEqual(calls, "", "az was called under need_vcpu=%r:\n%s" % (need, calls))
+                self.assertEqual(rc, 4, out)
+                self.assertIn("SPOT_PRECHECK=ERROR", lines)
+                self.assertIn("need_vcpu must be a plain integer, got: %s" % need, out)
+
+    # Fable FQ1576 (3): twenty ASCII digits would make a bash integer test error in any locale. Here the existing
+    # six-digit bound refuses them first (a control: it passes on the parent tree too).
+    def test_need_beyond_the_integer_range_is_an_error(self):
+        env = _lf1_en_us_env(self)
+        rc, out, lines, calls, made = self._run(env, "9" * 20)
+        self.assertFalse(made, "a need bash cannot compare reached `vm create`:\n" + out)
+        self.assertIn("SPOT_PRECHECK=ERROR", lines, out)
+        self.assertEqual(rc, 4, out)
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        rc, out, lines, calls, made = self._run(env, "64")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("SPOT_PRECHECK=WAIT", lines)
+        self.assertIn("signal-2 WAIT: need 64 Spot vCPU but only 28 free in the region", out)
+        self.assertFalse(made)
+        rc, out, lines, calls, made = self._run(env, "16")
+        self.assertIn("signal-2 OK: 28 vCPU free, enough for 16", out)
+        self.assertTrue(made, "precondition: an ASCII need under the free count reaches `vm create`\n" + out)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("SPOT_PRECHECK=HARD-FAIL", lines)
+
+    def test_source_holds_the_three_layers(self):
+        with open(os.path.join(self.ROOT, self.SCRIPT), encoding="utf-8") as fh:
+            src = fh.read()
+        _lf1_top_line_before(self, src, r"export LC_ALL=C(\s|$)", 'case "$NEED_VCPU" in')
+        self.assertEqual(src.count("case \"$NEED_VCPU\" in\n    ''|*[!0123456789]*)\n"), 1)
+        self.assertEqual(src.count('if ! [ "$FREE" -ge "$NEED_VCPU" ]; then'), 1)
+        self.assertEqual(src.count('if [ "$FREE" -lt "$NEED_VCPU" ]; then'), 0, "the quota test whose error reads as OK")
+# end class TestQ1573SpotPrecheckAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

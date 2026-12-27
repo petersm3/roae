@@ -16233,3 +16233,15 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — the Spot pre-check refuses a need_vcpu written in non-ASCII digits
+
+- **Non-ASCII digits (Q-1573, CX-37R-E).** Under `en_US.utf8`, bash's `[!0-9]` also passes digits such as `１２８`
+  (fullwidth) and `1٣`. The pre-check took `need_vcpu=１２８`, its quota test errored, and it printed "signal-2 OK" with
+  28 vCPU free before creating a probe VM. The script now runs in the C locale, its check lists the ten ASCII digits,
+  and a quota test that errors gives WAIT.
+- **Tests.** `TestQ1573SpotPrecheckAsciiDigits` runs the real script under `en_US.utf8` with a stub `az`; its refusal
+  tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

@@ -54187,3 +54187,43 @@ Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `c
 Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-E — the Spot pre-check took need_vcpu=１２８ (fullwidth digits) under en_US.utf8 and reported quota headroom it did not have (scripts/spot_health_precheck.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1573.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** The pre-check validated `need_vcpu` with `case … ''|*[!0-9]*)`. Under `en_US.utf8` that passed
+  `１２８`, `1٣` and `12⁸`. The quota test `[ "$FREE" -lt "$NEED_VCPU" ]` then failed, the script printed "signal-2 OK:
+  28 vCPU free, enough for １２８" and went on to signal 3, which creates a small probe VM. The comment above the check
+  records this fail-open (from a Codex review) as fixed; it was fixed only in the C locale. Measured with a stub `az`
+  (100 of 128 Spot cores used).
+- **What it could cost.** A green light for a launch the quota could not hold, and a probe VM created on the way.
+- **Fix.** Three layers. The script exports `LC_ALL=C` at the top. The `need_vcpu` check lists the ten ASCII digits.
+  The quota test is written `if ! [ "$FREE" -ge "$NEED_VCPU" ]`, so a test that errors gives WAIT. The comment keeps
+  its text and gains a dated note.
+- **Tests.** `TestQ1573SpotPrecheckAsciiDigits` runs the real script under `en_US.utf8` with a stub `az` on PATH that
+  reports no restrictions and 100 of 128 Spot cores used, and refuses `vm create` after leaving a marker. `need_vcpu`
+  set to `１２８`, `1٣` or `12⁸` must give `SPOT_PRECHECK=ERROR` with exit 4 before any `az` call; each value is first
+  shown to pass the old `case` form under that locale. On the parent tree all three reach `vm create`. A value of
+  twenty ASCII digits, which bash could not compare, is refused by the script's existing length bound on both trees (a
+  control; Fable's Q-1576 spec asks each comparator to fail closed, and the flipped comparison is the second line
+  behind that bound). Controls: 64 gives WAIT and 16 reaches `vm create`. A source pin holds the layers. The class
+  skips, saying why, where `en_US.utf8` is not installed or does not show the fault. Six neighbour mutants were run
+  against the class: each layer removed alone, the locale line moved below the check, the locale and the list
+  together, and all three. Each one fails the class. Four fail only the source pin (the locale line removed or moved,
+  the list put back, the quota test put back); the other two also fail the refusal test.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

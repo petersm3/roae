@@ -66,6 +66,7 @@
 # Stderr: errors and probe output.
 
 set -uo pipefail
+export LC_ALL=C   # Q-1573: bash's [0-9] follows the locale; in C it is the ten ASCII digits (see need_vcpu below)
 
 # D5: every input is an argument with no default. Argument problems are ERROR (rc 4), the code
 # for "this check could not run", printed before any `az` call or /dev/urandom read.
@@ -110,8 +111,12 @@ done
 # FALSE -- so the script fell through to "signal-2 OK" and printed a green light
 # having checked nothing, immediately before a real `az vm create`. Measured with
 # NEED_VCPU=128vCPU. Validate the input instead of trusting the caller.
+# Q-1573 (2026-12-26): that held only in the C locale. Under en_US.utf8 bash's [!0-9] also passed digits
+# such as `１２８` (fullwidth) and `1٣`, the quota test errored, and the script printed "signal-2 OK" with
+# 28 vCPU free and went on to signal 3, which creates a probe VM. LC_ALL=C is now exported at the top, the
+# case lists the ten ASCII digits, and the quota test is written so that an error gives WAIT.
 case "$NEED_VCPU" in
-    ''|*[!0-9]*)
+    ''|*[!0123456789]*)
         echo "need_vcpu must be a plain integer, got: $NEED_VCPU" >&2
         echo "SPOT_PRECHECK=ERROR"
         exit 4 ;;
@@ -276,7 +281,7 @@ if [ -z "$USED" ] || [ -z "$LIMIT" ]; then
 fi
 FREE=$((LIMIT - USED))
 log "  regional Spot pool (lowPriorityCores): $USED / $LIMIT used; $FREE free"
-if [ "$FREE" -lt "$NEED_VCPU" ]; then
+if ! [ "$FREE" -ge "$NEED_VCPU" ]; then   # Q-1573: a test that errors waits
     log "  signal-2 WAIT: need $NEED_VCPU Spot vCPU but only $FREE free in the region"
     log "  (a deallocated Spot VM still counts -- measured 2026-09-19: one region read"
     log "   lowPriorityCores 64/128 while its only Spot VM, a 64-core one, was deallocated;"
