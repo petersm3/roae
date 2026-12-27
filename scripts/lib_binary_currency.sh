@@ -61,8 +61,8 @@
 # MATCH — which would invert this verifier exactly as the stale binary inverted the gate above.
 # The main arm therefore greps the IMAGE DIRECTLY (`grep -a -F -q -e "$want" "$bin"`, no pipe at
 # all, so grep's own status IS the answer) — the same idiom as manifest_zero_entry_gate.sh's
-# build_verified(). The foreign-sha arm below does need a pipeline; it ends in `awk NR==1`, which
-# consumes all input, never `head -1`, which would not.
+# build_verified(). The foreign-sha arm below uses no pipeline either (Q-1524): each grep runs
+# alone with its status read, and the shell does the set subtraction.
 #
 # A THIRD, STRONGER SIGNAL EXISTS where the binary can be cheaply run: solve.c emits SOURCE_SHA at
 # runtime (`source_sha=` in the --kc-record provenance trailer, solve.c:24182/:24813; also
@@ -84,7 +84,8 @@
 #       makes a stale binary look new, and this rule is indifferent to timestamps entirely.
 #   sha absent, and solve.c is NEWER than binary -> STALE     (rc 1, signal mtime)
 #   sha absent, and binary is newer or equal     -> CURRENT, weak (rc 0, signal mtime-weak)
-#   solve.c cannot be hashed, or `strings` is absent/fails -> UNMEASURED (rc 2, signal unmeasured;
+#   solve.c cannot be hashed, `strings` is absent/fails, or a grep cannot run (Q-1524)
+#                                                -> UNMEASURED (rc 2, signal unmeasured;
 #       every caller tests `! solve_binary_currency ...`, so rc 2 is an ERROR there, as rc 1 is)
 #       "Absent" does not mean stale: several gates build with a bare `gcc -O2 ... -o solve solve.c`
 #       and no -DSOURCE_SHA, leaving SOURCE_SHA at its "unknown" default (solve.c:396). Those
@@ -140,10 +141,20 @@ solve_binary_currency() {   # solve_binary_currency <binary> [solve.c]
 
   # Same idiom as scripts/manifest_zero_entry_gate.sh's build_verified(): grep the IMAGE directly.
   # NOT a pipeline, so grep's own status is the answer and there is no producer to SIGPIPE.
-  if [ -n "$want" ] && grep -a -F -q -e "$want" "$bin" 2>/dev/null; then
+  # Q-1524: grep's status is read in full. 0 = the sha is in the image; 1 = it is not; anything
+  # else (2 = an error such as an unreadable image, 127 = grep not on PATH, 137 = killed) means
+  # nothing was measured, and it used to be read as "not there", which led on to the arms below.
+  local _g=0
+  grep -a -F -q -e "$want" "$bin" 2>/dev/null || _g=$?
+  if [ "$_g" -eq 0 ]; then
     BINCUR_SIGNAL="source-sha"
     BINCUR_MSG="$bin embeds SOURCE_SHA ${want:0:12}… = sha256($src): built from this exact source."
     return 0
+  fi
+  if [ "$_g" -ne 1 ]; then
+    BINCUR_SIGNAL="unmeasured"
+    BINCUR_MSG="\`grep\` could not search $bin for the source sha (status $_g) — currency of $bin is UNMEASURED."
+    return 2
   fi
 
   # FOREIGN-SHA ARM. Any 64-hex string in the image that is neither the current source sha nor one
@@ -165,16 +176,36 @@ solve_binary_currency() {   # solve_binary_currency <binary> [solve.c]
     BINCUR_MSG="\`strings -a $bin\` failed — cannot look for a foreign SOURCE_SHA; currency UNMEASURED."
     return 2
   fi
-  local foreign
-  foreign=$(grep -oE '[0-9a-f]{64}' <<<"$imgstr" | sort -u \
-            | grep -vxF -f <( { grep -oE '[0-9a-f]{64}' "$src" 2>/dev/null; printf '%s\n' "$want"; } \
-                              | sort -u ) \
-            | awk 'NR==1{print}') || true
-  # `|| true` is load-bearing. `grep -vxF` exits 1 when it filters everything out — the NORMAL
-  # case for a current binary — and under a caller's `set -euo pipefail` that would abort this
-  # function before it reached the mtime arm, returning 1 with an EMPTY BINCUR_SIGNAL. Today every
-  # caller invokes this inside an `if`, where errexit is suppressed, so the bug is latent rather
-  # than live; a future bare call would wake it. The value is what matters here, never the status.
+  # Q-1524 (lane SR1FIX survey; same class as Q-1501): this set used to come from ONE pipeline,
+  # `grep -oE ... | sort -u | grep -vxF -f <(...) | awk NR==1`, ended by `|| true`. When a grep in
+  # it could not run (status 2, 127, 137), its output was empty, so `foreign` was empty and a binary
+  # built from a DIFFERENT source fell through to the mtime arm and could read mtime-weak (rc 0) for
+  # the non-strict callers. `|| true` was needed because `grep -vxF` exits 1 when it filters
+  # everything out, which is the normal case, so the pipeline's status could not be used.
+  # Now each grep runs on its own and its status is read: 0 (found) and 1 (none) are answers,
+  # anything else is UNMEASURED (rc 2). The subtraction and the choice of the first foreign sha
+  # (the smallest, as `sort -u | awk NR==1` gave) are done by the shell, with no other program.
+  local imghex srchex _h foreign=""
+  local -A _known=()
+  _g=0; imghex=$(grep -oE '[0-9a-f]{64}' <<<"$imgstr") || _g=$?
+  if [ "$_g" -gt 1 ]; then
+    BINCUR_SIGNAL="unmeasured"
+    BINCUR_MSG="\`grep\` could not list the 64-hex strings of $bin (status $_g) — currency UNMEASURED."
+    return 2
+  fi
+  _g=0; srchex=$(grep -oE '[0-9a-f]{64}' "$src" 2>/dev/null) || _g=$?
+  if [ "$_g" -gt 1 ]; then
+    BINCUR_SIGNAL="unmeasured"
+    BINCUR_MSG="\`grep\` could not list the 64-hex literals of $src (status $_g) — currency of $bin UNMEASURED."
+    return 2
+  fi
+  _known[$want]=1
+  while IFS= read -r _h; do [ -n "$_h" ] && _known[$_h]=1; done <<<"$srchex"
+  while IFS= read -r _h; do
+    [ -n "$_h" ] || continue
+    [ -n "${_known[$_h]+x}" ] && continue
+    if [ -z "$foreign" ] || [[ "$_h" < "$foreign" ]]; then foreign=$_h; fi
+  done <<<"$imghex"
   if [ -n "$foreign" ]; then
     BINCUR_SIGNAL="foreign-sha"
     BINCUR_MSG="$bin carries SOURCE_SHA ${foreign:0:12}… but $src hashes to ${want:0:12}… — the

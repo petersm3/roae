@@ -53385,3 +53385,38 @@ HISTORY.md and the regenerated index and inventory files.
 Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Codex (gpt-6.3-astra, round
 Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-L — the binary-currency library read a `grep` that could not run as "no foreign source sha" (scripts/lib_binary_currency.sh; tests.py)
+
+**2026-12-25.** **Source.** Backlog Q-1524, filed by the survey of an Opus lane (SR1FIX) that read every shell
+script under `scripts/` for the shape of Q-1501 (OpenAI Codex, gpt-6.3-astra, round Q1329B-R2, finding 3; Claude
+Fable 5.2, `claude-fable-5-2`, row SR-1). No published claim, figure, count or sha changed. With `grep` working the
+library gives the same answer as before for every input.
+
+- **The defect.** `solve_binary_currency` decides whether a `solve` binary was built from `solve.c`. Its foreign-sha
+  arm took the 64-hex strings of the binary, removed `solve.c`'s own literals and the current source sha, and kept
+  the first one left, in one pipeline (`grep -oE ... | sort -u | grep -vxF -f ... | awk`) ended by `|| true`. The
+  `|| true` is needed because `grep -vxF` exits 1 in the normal case, so the pipeline's status was never read. When
+  a `grep` in it could not run (exit 2, 127 or 137), the result was empty, and a binary built from a different
+  source fell through to the timestamp arm: `mtime-weak`, exit status 0, whenever it was not older than `solve.c`.
+  The callers that accept `mtime-weak` (the disk-precheck marker gate and the resume-167 self-test gate, both run
+  by the pre-push hook, and the eviction-resume manifest test) would then take that binary. The first `grep` (is the
+  current sha in the binary) also read any failure as "not there". Shown on stand-in files: a binary that carries
+  a foreign sha read `mtime-weak`, rc 0, under each fault. No such fault was seen in a real run.
+- **The fix.** Each `grep` runs on its own and its status is read: 0 and 1 are answers, anything else is
+  `unmeasured`, exit status 2, which every caller already treats as an error. The set subtraction and the choice of
+  the first foreign sha (the smallest, as `sort -u` then `awk NR==1` gave) are done by the shell. The header's
+  ladder and pipeline note say so.
+- **Tests.** `TestQ1524BinaryCurrencyReadsGrepStatus` is new (5 tests). It sources the library against stand-in
+  binaries (current sha, two foreign shas, only `solve.c`'s literal, no sha and older) and a stand-in `solve.c`: the
+  ladder with no fault, both functions under `grep` exiting 137, exiting 2 and absent, and faults on one `grep` call
+  only. On the parent tree it fails under every fault that reaches the foreign arm. Seven neighbour mutants of the
+  new lines were each shown to fail it; one of them (dropping the current sha from the subtracted set) is equivalent
+  on every input, since that sha is found by the first arm, and is caught only by the text pin.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No caller and no document page other
+than this file, HISTORY.md and the regenerated index and inventory files.
+
+Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Codex (gpt-6.3-astra, round
+Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. Built in a Claude Opus 5.5 lane
+(claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

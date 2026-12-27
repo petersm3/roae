@@ -114689,6 +114689,150 @@ echo "auto-verify-manifest FATAL: DIVERGED"; exit 22
 
 # end class TestQ1523EvictionAdvisoryCountIsMeasured
 
+class TestQ1524BinaryCurrencyReadsGrepStatus(unittest.TestCase):
+    """Q-1524 (lane SR1FIX survey, same class as Q-1501). scripts/lib_binary_currency.sh found a FOREIGN source
+    sha with one pipeline, `grep -oE ... | sort -u | grep -vxF -f <(...) | awk NR==1`, ended by `|| true`. When a
+    grep in it could not run, the set was empty, and a binary built from a different source fell through to the
+    mtime arm: mtime-weak, rc 0, whenever it was not older than solve.c (the non-strict callers accept that).
+    Its first grep (is the current sha in the image) also read any failure as "not there". Now each grep runs
+    alone and its status is read: 0 and 1 are answers, anything else is UNMEASURED (rc 2); the shell does the
+    subtraction and keeps the smallest foreign sha, as `sort -u | awk NR==1` did.
+    The library is sourced against small stand-in images (files that hold the strings) and a stand-in solve.c
+    with one 64-hex literal of its own. On the parent tree the foreign image reads mtime-weak rc 0 under every
+    fault that reaches the foreign scan."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    LIB = os.path.join("scripts", "lib_binary_currency.sh")
+    LIT = "403f" * 16                 # a 64-hex literal of the stand-in solve.c (as solve.c carries its own)
+    F1 = "1111aaaa" * 8               # two foreign shas; F1 < F2, so F1 is the one named
+    F2 = "eeee2222" * 8
+    _d = None
+    _nogrep = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls._nogrep = _class_tmpdir(cls, prefix="q1524_nogrep_")
+        for d in ("/usr/local/bin", "/usr/bin", "/bin"):
+            if not os.path.isdir(d):
+                continue
+            for b in os.listdir(d):
+                if b in ("grep", "egrep", "fgrep", "rgrep") or os.path.lexists(os.path.join(cls._nogrep, b)):
+                    continue
+                os.symlink(os.path.join(d, b), os.path.join(cls._nogrep, b))
+        cls._d = d = _class_tmpdir(cls, prefix="q1524_img_")
+        src = os.path.join(d, "solve.c")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write('/* stand-in */\nstatic const char *k = "%s";\nint main(void){return 0;}\n' % cls.LIT)
+        with open(src, "rb") as fh:
+            cls.WANT = hashlib.sha256(fh.read()).hexdigest()
+        imgs = {"cur": "\0\0header\0" + cls.WANT + "\0tail\0",
+                "foreign": "\0\0header\0" + cls.F2 + "\0" + cls.LIT + "\0" + cls.F1 + "\0",
+                "lit": "\0\0header\0" + cls.LIT + "\0unknown\0",
+                "old": "\0\0header\0unknown\0"}
+        for k, body in imgs.items():
+            p = os.path.join(d, k)
+            with open(p, "w", encoding="latin-1") as fh:
+                fh.write(body)
+            os.chmod(p, 0o755)
+        t = os.path.getmtime(src)
+        for k in ("cur", "foreign", "lit"):
+            os.utime(os.path.join(d, k), (t + 100, t + 100))
+        os.utime(os.path.join(d, "old"), (t - 100, t - 100))
+
+    def _pre(self, fault):
+        import shlex
+        return {"none": "",
+                "grep-137": "grep(){ return 137; }; ",
+                "grep-2": "grep(){ return 2; }; ",
+                "grep-absent": "PATH=%s; hash -r; " % shlex.quote(self._nogrep),
+                "list-only-2": 'grep(){ case "$1" in -oE) return 2 ;; esac; command grep "$@"; }; ',
+                "search-only-2": 'grep(){ case "$1" in -a) return 2 ;; esac; command grep "$@"; }; ',
+                # only the listing of the image's strings (two arguments: -oE and the pattern; it reads a here-string)
+                "imglist-only-2": 'grep(){ case "$#:$1" in 2:-oE) return 2 ;; esac; command grep "$@"; }; ',
+                "src-only-2": 'grep(){ case "$*" in *solve.c*) return 2 ;; esac; command grep "$@"; }; '}[fault]
+
+    def _cur(self, img, fault, fn="solve_binary_currency"):
+        import shlex
+        prog = (self._pre(fault) + ". %s; %s %s %s; echo \"rc=$? sig=$BINCUR_SIGNAL\"; printf 'msg=%%s\\n' \"$BINCUR_MSG\""
+                % (shlex.quote(os.path.join(self.ROOT, self.LIB)), fn,
+                   shlex.quote(os.path.join(self._d, img)), shlex.quote(os.path.join(self._d, "solve.c"))))
+        r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, timeout=60)
+        m = re.search(r"^rc=(\d+) sig=(\S*)$", r.stdout, re.M)
+        self.assertIsNotNone(m, r.stdout + r.stderr)
+        return (int(m.group(1)), m.group(2)), r.stdout
+
+    def test_tools_and_faults(self):
+        """Preconditions: strings and sha256sum exist; each fault breaks grep as stated and nothing else."""
+        r = subprocess.run(["bash", "-c", "command -v strings sha256sum"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, "strings and sha256sum must be on PATH for this class")
+        for fault, want in (("grep-137", "137"), ("grep-2", "2"), ("grep-absent", "127")):
+            with self.subTest(fault=fault):
+                r = subprocess.run(["bash", "-c", self._pre(fault) + 'grep -qx a <<<a; echo "rc=$?"; '
+                                    'command -v strings sort sha256sum >/dev/null && echo tools-ok'],
+                                   capture_output=True, text=True, timeout=60)
+                self.assertIn("rc=%s" % want, r.stdout, r.stdout + r.stderr)
+                self.assertIn("tools-ok", r.stdout)
+
+    def test_no_fault_ladder(self):
+        """Control: the ladder is unchanged with grep working, and the smallest foreign sha is named."""
+        want = {"cur": (0, "source-sha"), "foreign": (1, "foreign-sha"), "lit": (0, "mtime-weak"), "old": (1, "mtime")}
+        for img, exp in want.items():
+            with self.subTest(img=img):
+                got, out = self._cur(img, "none")
+                self.assertEqual(got, exp, out)
+        got, out = self._cur("foreign", "none")
+        self.assertIn("carries SOURCE_SHA %s" % self.F1[:12], out, "the first foreign sha in sorted order is named")
+        got, out = self._cur("lit", "none", "solve_binary_currency_strict")
+        self.assertEqual(got, (1, "mtime-weak"), out)
+
+    def test_a_grep_that_cannot_run_is_unmeasured_never_mtime_weak(self):
+        for fault in ("grep-137", "grep-2", "grep-absent"):
+            for img in ("cur", "foreign", "lit", "old"):
+                with self.subTest(fault=fault, img=img):
+                    got, out = self._cur(img, fault)
+                    self.assertEqual(got, (2, "unmeasured"), out)
+                    got, out = self._cur(img, fault, "solve_binary_currency_strict")
+                    self.assertEqual(got, (2, "unmeasured"), "strict passes rc 2 through: " + out)
+
+    def test_a_failure_in_one_list_only(self):
+        """Neighbours: only the sha search fails (the listings work), only the two -oE listings fail (the sha search
+        works), only the image listing fails, or only the solve.c listing fails."""
+        for img in ("cur", "foreign", "lit"):
+            with self.subTest(fault="search-only-2", img=img):
+                got, out = self._cur(img, "search-only-2")
+                self.assertEqual(got, (2, "unmeasured"), "a failed search is not 'the sha is absent': " + out)
+        for img, exp in (("cur", (0, "source-sha")), ("foreign", (2, "unmeasured")), ("lit", (2, "unmeasured"))):
+            with self.subTest(fault="list-only-2", img=img):
+                got, out = self._cur(img, "list-only-2")
+                self.assertEqual(got, exp, out)
+        for img, exp in (("cur", (0, "source-sha")), ("foreign", (2, "unmeasured")), ("lit", (2, "unmeasured"))):
+            with self.subTest(fault="imglist-only-2", img=img):
+                got, out = self._cur(img, "imglist-only-2")
+                self.assertEqual(got, exp, "an unlisted image is not 'no foreign sha': " + out)
+        for img, exp in (("foreign", (2, "unmeasured")), ("lit", (2, "unmeasured"))):
+            with self.subTest(fault="src-only-2", img=img):
+                got, out = self._cur(img, "src-only-2")
+                self.assertEqual(got, exp, "an unlisted solve.c literal is not foreign evidence: " + out)
+
+    def test_library_text(self):
+        with open(os.path.join(self.ROOT, self.LIB), encoding="utf-8") as fh:
+            src = fh.read()
+        body = src[src.index("solve_binary_currency() {"):src.index("solve_binary_currency_strict() {")]
+        code = "\n".join(l for l in body.split("\n") if not l.lstrip().startswith("#"))
+        self.assertNotIn("|| true", code, "no status is thrown away")
+        self.assertNotIn("grep -vxF", code)
+        self.assertNotIn(" | ", code.replace("sha256sum \"$src\" 2>/dev/null | cut", ""), "no other pipeline")
+        for line in ('  grep -a -F -q -e "$want" "$bin" 2>/dev/null || _g=$?\n',
+                     "  _g=0; imghex=$(grep -oE '[0-9a-f]{64}' <<<\"$imgstr\") || _g=$?\n",
+                     "  _g=0; srchex=$(grep -oE '[0-9a-f]{64}' \"$src\" 2>/dev/null) || _g=$?\n",
+                     '    if [ -z "$foreign" ] || [[ "$_h" < "$foreign" ]]; then foreign=$_h; fi\n',
+                     '  _known[$want]=1\n'):
+            self.assertEqual(body.count(line), 1, line)
+        self.assertEqual(code.count('BINCUR_SIGNAL="unmeasured"'), 6,
+                         "six UNMEASURED arms: the source hash, strings absent, strings failed, and the three greps")
+
+# end class TestQ1524BinaryCurrencyReadsGrepStatus
+
 
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree

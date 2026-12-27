@@ -16008,3 +16008,16 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
   of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
   Opus lane (claude-opus-5-5).
+
+## 2026-12-25 — the binary-currency library no longer reads a failed `grep` as "built from this source"
+
+- **A fail-open scan closed (Q-1524; CX-37Q-L).** `scripts/lib_binary_currency.sh` looked for a foreign source sha
+  in a `solve` binary with one pipeline whose status it could not read. With a `grep` killed, failing or absent,
+  the scan found nothing, and a binary built from another source could read `mtime-weak`, rc 0. Each `grep` now
+  runs alone and its status is read; a `grep` that cannot run gives `unmeasured`, rc 2, which callers treat as an
+  error. With `grep` working the answers are the same as before.
+- **Tests.** `TestQ1524BinaryCurrencyReadsGrepStatus` sources the library against stand-in binaries under each
+  fault; it fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
+  of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
+  Opus lane (claude-opus-5-5).
