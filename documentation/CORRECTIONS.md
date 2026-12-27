@@ -53552,3 +53552,105 @@ timeout, must each be reported. It fails on the parent tree.
 
 Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
 not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-U — three solve.c output-path faults: two external merges on one temp directory shared one record file, four places wrote the solutions file in place, and with fsync batching a failed sync was only a warning (solve.c; tests.py; documentation/SOLVE_C_CLI.md; documentation/DEPLOYMENT.md; documentation/DEVELOPMENT.md)
+
+**2026-12-26.** **Source.** Backlog Q-1347: findings P2-1, P2-2 and P2-5 of the output-path review by Claude Fable 5.2
+(`claude-fable-5-2`) of 2026-12-22, the three findings that CX-37J-Y listed and did not change. Fable measured them
+again on the parent tree on 2026-12-25, found a fourth place for P2-2 and two more sites for P2-5, and wrote the fixes
+built here.
+
+- **Shared record temp (P2-1).** `external_merge_sort()` writes the deduplicated record stream to a temp file, then
+  reopens it and copies it into `solutions.bin`. The temp was named `<SOLVE_TEMP_DIR>/temp_merge_records.bin`, with no
+  process id; the sorted chunks already carry one. Two external merges of different shard sets on one
+  `SOLVE_TEMP_DIR` therefore wrote, reopened and deleted the same file. 20 of 50 concurrent merges failed, none with a
+  wrong sha. The stream read back is checked only by its length. With the reopen delayed by 5 s under a tracer and a
+  complete 135,780-record stream from another run written over the file in that gap, the merge exited 0 with another
+  sha and auto-verify passed. No such result was seen without the injected delay. The temp is now
+  `temp_merge_records_<pid>.bin`. SOLVE_C_CLI.md names it in the `SOLVE_MERGE_TEMP_GZIP_LEVEL` row, the
+  `SOLVE_TEST_MERGE_RECORDS_FLIP` text and the list of files.
+- **Output written in place (P2-2).** Four places opened their output under its final name and wrote it in place: the
+  external merge, the in-memory `--merge`, the in-memory merge at the end of an enumeration, and the `--branch` output
+  `solutions_<p1>_<o1>.bin`; the review had named the first three. With each output name first made a hard link to a
+  sentinel file, all four runs overwrote the sentinel. A merge that failed part-way therefore destroyed an earlier good
+  `solutions.bin`. Two measured shapes, both over a good earlier file and its sidecars: an in-memory `--merge` under a
+  200 KiB file-size limit left a 204,800-byte file that fails `gzip -t` (exit 30); an external `--merge` whose final
+  copy failed left a 494,248-byte file that passes `gzip -t` and holds 131,072 of its header's 135,780 records (exit 1).
+  Both were left beside the earlier run's `solutions.sha256`, which still named the old sha. Both exits were non-zero,
+  and `--verify` stops the second file. Each of the four places now writes `<final>.tmp` (for example
+  `solutions.bin.tmp`). After the file is closed, the temp is checked (a gzip file must inflate cleanly; a raw file must
+  be exactly its header and records long), the old sidecars of the output are removed, the temp is renamed to the final
+  name and the directory is fsynced. The sidecars go before the rename, so the final name never holds new content beside
+  an old sidecar. They are removed one at a time: if one cannot be removed, the run stops there with the same line, the
+  earlier output stays, and a sidecar already removed stays removed (Claude Fable 5.2 measured this with
+  `solutions.meta.json` made a directory: `solutions.sha256` was gone after the run). SOLVE_C_CLI.md's `--merge` section
+  first said such a merge leaves the earlier file and its sidecars as they were; that is true only of a failure while
+  the temp file is written or checked, and the section now says both. A failure at any step removes the temp, prints
+  `MERGE_OUTPUT=WRITE_FAILED <final>`, and exits with the code that place already used (30, or 1 in the external merge).
+  The checks that ran after the write stay and now run on the renamed file. A merge over an existing `solutions.bin`
+  needs room for both files until the rename; a first merge is unchanged. Each merge now inflates its output once more,
+  for the temp check. SOLVE_C_CLI.md says this in the `--merge` section, which names the `--branch` output too, and in
+  the list of files. DEPLOYMENT.md's sentence on atomic writes, which said the in-process merge writes `solutions.bin`
+  under its final name, now says it is renamed into place. DEVELOPMENT.md's note on merge priority, which said an
+  evicted merge leaves a partial solutions.bin, now says it leaves a partial `solutions.bin.tmp` and no new
+  `solutions.bin`; the policy (Regular priority for merges) does not change.
+- **Failed batch sync (P2-5).** With `SOLVE_FSYNC_BATCH_SIZE` above 1, the per-file fsync of shards and checkpoint
+  sidecars is skipped and `syncfs()` is the only step that puts them on disk. A failed `syncfs` was a warning. With
+  every `syncfs` call made to fail by an `LD_PRELOAD` shim, at a batch size of 4, the run made 759 failed calls and not
+  one successful one, printed `ENUM_RUN=FINISHED` and exited 0 with the right sha. The fault is in the report, not the
+  content: nothing crashed, so nothing was lost. The `open(".")` that each sync needs could also fail. Before the
+  periodic sync that printed a warning and went back to per-write fsync without syncing the files already written in
+  that batch. Before the worker's final sync and the sync after the workers join, it skipped the sync with no message
+  at all. Each of the three `syncfs` calls and each of the three `open(".")` calls before them now stops the run on
+  failure: a `FATAL: [fsync-batch]` line, then the whole line `FSYNC_BATCH=SYNC_FAILED`, and exit 10, the code for an
+  I/O error. SOLVE_C_CLI.md's `SOLVE_FSYNC_BATCH_SIZE` row and exit row 10 say so. A filesystem whose `syncfs` returns
+  errors now stops a batched run where it used to print warnings. Default mode never calls `syncfs`. A failed fsync of
+  one checkpoint line in default mode is still a warning: losing a line costs a re-walk, which is the safe direction.
+- **Could a published result be affected?** The in-place writes act only when a merge fails, and a merge that
+  finished with exit 0 wrote the same content before. The batch-sync fault acts only if storage fails and the machine
+  then loses its page cache. One published measurement used batching (the 1T run with `SOLVE_FSYNC_BATCH_SIZE=16` in
+  PERFORMANCE_HISTORY.md); its sha equals the default-mode sha of the same build, and default mode never calls
+  `syncfs`. The shared temp needs two external merges at once on one `SOLVE_TEMP_DIR` with the same unique count. The
+  documented procedure runs one merge with its own scratch directory, and a sha that a second independent run
+  reproduced byte for byte cannot come from that window.
+- **Not changed.** A process id is unique on one host only, so two hosts that share one network temp directory can
+  still collide, in the record temp and in the sorted-chunk names. The record temp is still bound to the stream
+  written only by its length. A failed external merge still leaves its sorted chunks. The external merge still exits
+  1 and the in-memory merges 30 for the same kind of output failure. These are listed for later rows.
+- **Tests.** Three classes are new. `TestQ1347bRecordTempName`: an external `--merge` with
+  `SOLVE_TEST_MERGE_RECORDS_FLIP` set must name its record temp `temp_merge_records_<pid>.bin` with its own process id,
+  and twelve rounds of two concurrent external merges of two different shard sets on one temp directory must all exit 0
+  with their solo shas. `TestQ1347bOutputNotInPlace`: at each of the four places, an output name that is a hard link to
+  a sentinel must leave the sentinel byte-identical and give the right output; an in-memory `--merge` over a good trio
+  under a 200 KiB file-size limit must exit 30 with the token, leave the trio byte-identical and leave no temp; an
+  external `--merge` over a good trio whose record temp is flipped must exit 1 with `MERGE_TEMP_CHUNK=DAMAGED` and the
+  token, and leave the trio and no temp; a re-merge over a stale sidecar must write a fresh one; when an old sidecar
+  cannot be removed (it is a directory) the merge must stop before the rename, for `--merge` and, for each of its two
+  sidecars, for `--branch` (exit 30, the token, the stderr line naming that sidecar, the sentinel still at the output
+  name with link count 2, no temp); a plain merge in a fresh directory gives `403f7202…` and leaves no temp; a source
+  pin holds the order of the helper's four steps. No test makes the temp check itself fail after a clean close, so that
+  step and the directory fsync are checked by reading. `TestQ1347bBatchSyncFatal`: a batched enumeration under a shim
+  that fails every `syncfs` must exit 10 with the token and must not print `ENUM_RUN=FINISHED`; the same run without the
+  shim exits 0 with `403f7202…`; a default-mode run under the failing shim exits 0 with `403f7202…` and the shim sees no
+  call; with one worker thread the number of calls is fixed (a counting run is made twice), and failing only the last
+  call must stop the run at the sync after the workers join, while failing from the call before must stop it at the
+  worker's final sync; the three `open(".")` failures are checked by reading, with source pins, since no test makes
+  `open` fail. On the parent tree each class fails (its controls pass). Two existing tests change on the lines they
+  hold: `TestQ1347SolveOutputPathFaults` matches the record temp by a pattern that requires the process id, and
+  `TestBatchFT3fDocs.test_deployment_rows` pins the new format string in `solve.c`. Two more made a sidecar name a
+  directory so that the sidecar write after the output would fail: `TestRequiredSidecarIsAttested` (`--branch`) and
+  `TestBatchG6.test_g6_report_write_failure_is_loud` (`--merge`). The merge now removes stale sidecars before the rename
+  and stops on a name it cannot remove, so a directory there never reaches that write. They now make the sidecar's
+  `fopen` fail with an `LD_PRELOAD` shim and still require `SIDECAR=WRITE-FAILED` and `REPORT_WRITE=FAILED`. Two pins of
+  the length of `solve.c` (`TestSourceStringsAndCLI2SweepFixes`, `TestQ1348CorrectionSiblings`) take its new length, 71
+  lines longer. Twenty-seven neighbour mutants of `solve.c` were run (three for the temp name, fifteen for the output
+  commit, nine for the batch sync); each fails its class. Three of the fifteen change only the `--branch` sidecar list
+  (emptied, given the merge's two names, the `.meta.json` name dropped); before the `--branch` test was added no test
+  read that list. Five of the twenty-seven fail only a source pin: the temp check ignored, the directory fsync dropped,
+  and each of the three `open(".")` failures put back; those five places are checked by reading.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result. No `solve.c` line moves: the call
+sites are edited in place and the helpers are added at the end of the file, so no line citation changes.
+
+Found and specified by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`).
+OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

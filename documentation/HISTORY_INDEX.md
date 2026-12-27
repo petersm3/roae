@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 29 place(s) over all 447 dated sections, 28 of them among the 371 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 30 place(s) over all 448 dated sections, 29 of them among the 372 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -39,6 +39,7 @@
 - line 15872: 2026-12-22 ([section](HISTORY.md#2026-12-22--sample-results-that-read-as-explanations-25-27-in-every-greedy-minimum-a-swap-table-label-and-the-scope-of-the-438-solution-sample)), below line 15859: 2026-12-26
 - line 15932: 2026-12-23 ([section](HISTORY.md#2026-12-23--twenty-one-places-that-still-said-what-earlier-corrections-withdrew-correctionsmd-sweep-cx-30-to-cx-36b-d)), below line 15923: 2026-12-26
 - line 15999: 2026-12-25 ([section](HISTORY.md#2026-12-25--the-eviction-resume-manifest-test-no-longer-passes-when-its-count-cannot-be-taken)), below line 15985: 2026-12-26
+- line 16067: 2026-12-26 ([section](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed)), below line 16051: 2026-12-27
 
 ## Dated sections, in date order
 
@@ -490,7 +491,8 @@
 | 444 | 2026-12-26 | iso | 15985 | [open](HISTORY.md#2026-12-26--six-smaller-preregistration-disclosures-the-rest-of-the-2026-12-22-audit) 2026-12-26 — six smaller preregistration disclosures (the rest of the 2026-12-22 audit) |
 | 445 | 2026-12-26 | iso | 16025 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-holds-a-script-back-and-ends-in-error-when-its-filter-cannot-read-it) 2026-12-26 — the fail-open closure gate holds a script back and ends in ERROR when its filter cannot read it |
 | 446 | 2026-12-26 | iso | 16039 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-reads-the-status-of-four-more-counts) 2026-12-26 — the fail-open closure gate reads the status of four more counts |
-| 447 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 447 | 2026-12-26 | iso | 16067 | [open](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed) 2026-12-26 — three solve.c output-path faults fixed |
+| 448 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
 
 ## Sections with no date in the heading, in file order
 

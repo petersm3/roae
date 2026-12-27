@@ -1030,7 +1030,7 @@ Violation → `_exit(21)` with diagnostic to stderr (distinct from existing exit
 **Standing policy (codified 2026-05-14, was de facto since Phase B):**
 
 - **Enumeration phase** (sub-branch DFS, parallel, OK to evict mid-walk): Spot priority is required (CLAUDE.md VM purchase-type rule). The mid-walk checkpoint capability (`SOLVE_DFS_ITERATIVE=1 SOLVE_DFS_CHECKPOINT=1`) handles eviction-recovery safely on post-`c3ad271` code.
-- **Merge phase** (`solve --merge`, single-threaded, eviction-fragile): **Regular (non-Spot) priority is required.** A merge that is evicted leaves a partial solutions.bin and re-running it takes 60+ minutes per attempt. Running a 60-minute merge on regular (non-interruptible) capacity removes the risk of corrupting a canonical artifact.
+- **Merge phase** (`solve --merge`, single-threaded, eviction-fragile): **Regular (non-Spot) priority is required.** A merge that is evicted leaves a partial `solutions.bin.tmp` and no new `solutions.bin`, and re-running it takes 60+ minutes per attempt. Running a 60-minute merge on regular (non-interruptible) capacity removes the risk of losing that work.
 
 **Operator pre-flight gate (manual, mandatory):** before launching any canonical-scale `solve --merge`, run `az vm show --query priority -o tsv` on the target VM. If output is anything other than `null` or `Regular`, stop and switch to a non-Spot VM.
 

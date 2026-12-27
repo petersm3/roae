@@ -1223,7 +1223,7 @@ static int gz_level(void) {
     return 9;
 }
 /* Compression level for TRANSIENT external-merge scratch (temp_sorted_*.bin,
- * temp_merge_records.bin). These files are internal to the merge — never
+ * temp_merge_records_<pid>.bin). These files are internal to the merge — never
  * published, never sha'd, deleted post-merge — so their level is purely a
  * CPU-vs-scratch-bytes tradeoff and is SHA-NEUTRAL by construction. The merge
  * gzips single-threaded inline; at level 9 the re-compression of these chunks
@@ -1347,7 +1347,7 @@ static int gz_test(const char *path) {
     int ok = (n == 0 && gzeof(gf) && err == Z_OK);  /* clean EOF + CRC/length OK */
     gzclose(gf);
     return ok ? 0 : -1;
-}
+} int q1347b_commit_output(const char *tmp, const char *final_name, long long records, const char *const *sidecars); void q1347b_abandon_output(const char *tmp, const char *final_name);   /* Q-1347 fix B; defined at the end of the file */
 
 /* #169: mmap a solutions.bin that may be gz. mmap cannot read a gz container,
  * so when the file is gz we decompress it to a temp file (in SOLVE_TEMP_DIR or
@@ -1440,27 +1440,27 @@ static int gz_mmap_open(const char *path, unsigned char **out_base,
 static void gz_mmap_close(unsigned char *base, long size, const char *tmp) {
     if (base && base != MAP_FAILED) munmap(base, (size_t)size);
     if (tmp && tmp[0]) remove(tmp);
-}
+} void q1347b_batch_sync_failed(const char *where, int err) __attribute__((noreturn));   /* Q-1347 fix C; defined at the end of the file */
 
 /* Per-thread periodic syncfs. Called by the worker at the end of each
  * sub-branch iteration. Coalesces all pending file-system writes once
- * per g_fsync_batch_size iterations via syncfs(). Falls back to legacy
- * mode if the cwd fd can't be opened. */
+ * per g_fsync_batch_size iterations via syncfs(). A failed open of the cwd
+ * or a failed syncfs stops the run (Q-1347 fix C, exit 10). */
 static void thread_maybe_syncfs(void) {
     if (!fsync_batch_active()) return;
     if (++tls_subbranches_since_syncfs < g_fsync_batch_size) return;
     if (tls_cwd_fd < 0) {
         tls_cwd_fd = open(".", O_RDONLY);
         if (tls_cwd_fd < 0) {
-            fprintf(stderr, "WARN: open(\".\", O_RDONLY) for syncfs failed: %s; reverting to legacy per-write fsync\n",
-                    strerror(errno));
-            g_fsync_batch_size = 1;  /* global revert; cheap atomicity for warning purposes */
+            q1347b_batch_sync_failed("open(\".\", O_RDONLY) for the batch syncfs", errno);   /* Q-1347 fix C (P2-5): this was a WARN that reverted to per-write fsync, */
+                    /* and the files already written in this batch were never synced */
+            g_fsync_batch_size = 1;  /* not reached: the call above exits (Q-1347 fix C); this was the global revert to per-write fsync */
             tls_subbranches_since_syncfs = 0;
             return;
         }
     }
     if (syncfs(tls_cwd_fd) != 0) {
-        fprintf(stderr, "WARN: syncfs failed (errno %d: %s); continuing\n", errno, strerror(errno));
+        q1347b_batch_sync_failed("syncfs", errno);   /* Q-1347 fix C (P2-5): this was a warning, and the run went on */
     }
     tls_subbranches_since_syncfs = 0;
 }
@@ -1469,8 +1469,8 @@ static void thread_maybe_syncfs(void) {
  * before thread completion. Called once per worker. */
 static void thread_final_syncfs(void) {
     if (!fsync_batch_active()) return;
-    if (tls_cwd_fd < 0 && tls_subbranches_since_syncfs > 0) { tls_cwd_fd = open(".", O_RDONLY); }   /* G6 F04-002#10: a worker that finished fewer cells than one batch never opened the descriptor, so its writes were never synced */ if (tls_cwd_fd >= 0) {
-        if (syncfs(tls_cwd_fd) != 0) fprintf(stderr, "WARN: final syncfs failed (errno %d: %s)\n", errno, strerror(errno));
+    if (tls_cwd_fd < 0 && tls_subbranches_since_syncfs > 0) { tls_cwd_fd = open(".", O_RDONLY); if (tls_cwd_fd < 0) q1347b_batch_sync_failed("open(\".\", O_RDONLY) for the final syncfs", errno); }   /* G6 F04-002#10: a worker that finished fewer cells than one batch never opened the descriptor, so its writes were never synced */ if (tls_cwd_fd >= 0) {
+        if (syncfs(tls_cwd_fd) != 0) q1347b_batch_sync_failed("final syncfs", errno);   /* Q-1347 fix C: was a WARN */
         close(tls_cwd_fd);
         tls_cwd_fd = -1;
     }
@@ -11611,7 +11611,7 @@ static int external_merge_sort(char (*filenames)[64], int n_files,
     }
 
     /* #175 (rec #3): temp-scratch free-space pre-flight. The external sort writes
-     * sorted chunks (≈ the input volume) plus temp_merge_records into SOLVE_TEMP_DIR;
+     * sorted chunks (≈ the input volume) plus temp_merge_records_<pid>.bin into SOLVE_TEMP_DIR;
      * if the disk can't hold them the merge dies on ENOSPC after hours of work.
      * Estimate the need from the input shards' on-disk (gz) size with 1.5× headroom
      * (temp level may be below shard level → slightly larger chunks, plus the dedup
@@ -11888,7 +11888,7 @@ phase1_done:
      * level (SOLVE_MERGE_TEMP_GZIP_LEVEL, default 6) — sha-neutral;
      * this file is consumed into the final output then removed. */
     char rec_tmp[320];
-    snprintf(rec_tmp, sizeof(rec_tmp), "%s/temp_merge_records.bin", tmp_dir);
+    snprintf(rec_tmp, sizeof(rec_tmp), "%s/temp_merge_records_%ld.bin", tmp_dir, (long)getpid());   /* Q-1347 P2-1: one name per process, as the sorted chunks have; two merges on one SOLVE_TEMP_DIR shared this file */
     gzFile rectmp = gzw_open_temp(rec_tmp);
     if (!rectmp) {
         fprintf(stderr, "ERROR: cannot open merge-records temp %s\n", rec_tmp);
@@ -11953,20 +11953,20 @@ phase1_done:
      * header (correct count) then stream the dedup'd records from the temp,
      * all through one gzw_open so the decompressed file = {header}{records}
      * exactly as the raw path produced via header-reserve + fseek-patch. */
-    gzFile out = gzw_open(output_path);
+    char q1347b_tmp[PATH_MAX]; snprintf(q1347b_tmp, sizeof(q1347b_tmp), "%s.tmp", output_path); gzFile out = gzw_open(q1347b_tmp);   /* Q-1347 fix B (P2-2): written under <name>.tmp, checked, then renamed; was written in place */
     if (!out) {
         fprintf(stderr, "ERROR: cannot open %s for writing\n", output_path);
-        remove(rec_tmp); free(sfiles); free(heap); return 1;
+        q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
     }
     if (sol_write_header_gz(out, (uint64_t)unique) != 0) {
         fprintf(stderr, "FATAL: header write failed on %s\n", output_path);
-        gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
+        gzclose(out); q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
     }
     {
         void q1347_test_records_flip(const char *); q1347_test_records_flip(rec_tmp); gzFile rin = gzr_open(rec_tmp);   /* Q-1347 F1: test hook, inert unless set */
         if (!rin) {
             fprintf(stderr, "FATAL: cannot reopen merge-records temp %s\n", rec_tmp);
-            gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
+            gzclose(out); q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
         }
         unsigned char rbuf[1 << 16];
         long long copied = 0;
@@ -11974,22 +11974,22 @@ phase1_done:
         while ((n = gzread(rin, rbuf, sizeof(rbuf))) > 0) {
             if (gzfwrite(rbuf, 1, (unsigned)n, out) != (unsigned)n) {
                 fprintf(stderr, "FATAL: record copy write failed on %s\n", output_path);
-                gzclose(rin); gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
+                gzclose(rin); gzclose(out); q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
             }
             copied += n;
         }
-        { int q1347_gz_end_bad(gzFile, const char *, const char *); int q1347_bad = q1347_gz_end_bad(rin, rec_tmp, "final copy"); if (n < 0 && !q1347_bad) { fprintf(stderr, "FATAL: external merge (final copy): gzread failed on %s although the stream ended cleanly\nMERGE_TEMP_CHUNK=DAMAGED %s\n", rec_tmp, rec_tmp); q1347_bad = 1; } if (q1347_bad) { gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1; } }   /* Q-1347 F1: the helper always closes rin and names the file; a negative gzread is never silent */
+        { int q1347_gz_end_bad(gzFile, const char *, const char *); int q1347_bad = q1347_gz_end_bad(rin, rec_tmp, "final copy"); if (n < 0 && !q1347_bad) { fprintf(stderr, "FATAL: external merge (final copy): gzread failed on %s although the stream ended cleanly\nMERGE_TEMP_CHUNK=DAMAGED %s\n", rec_tmp, rec_tmp); q1347_bad = 1; } if (q1347_bad) { gzclose(out); q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1; } }   /* Q-1347 F1: the helper always closes rin and names the file; a negative gzread is never silent */
         if (copied != unique * SOL_RECORD_SIZE) {
             fprintf(stderr, "FATAL: record copy size mismatch on %s: copied %lld, expected %lld\n",
                     output_path, copied, unique * SOL_RECORD_SIZE);
-            gzclose(out); remove(rec_tmp); free(sfiles); free(heap); return 1;
+            gzclose(out); q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
         }
     }
-    if (gzw_close_durable(out, output_path) != 0) {
+    if (gzw_close_durable(out, q1347b_tmp) != 0) {
         fprintf(stderr, "FATAL: gz finish/fsync/close failed on %s\n", output_path);
-        remove(rec_tmp); free(sfiles); free(heap); return 1;
+        q1347b_abandon_output(q1347b_tmp, output_path); remove(rec_tmp); free(sfiles); free(heap); return 1;
     }
-    remove(rec_tmp);
+    remove(rec_tmp); { static const char *const q1347b_sc[] = { "solutions.sha256", "solutions.meta.json", NULL }; if (q1347b_commit_output(q1347b_tmp, output_path, unique, q1347b_sc) != 0) { free(sfiles); free(heap); return 1; } }   /* both callers pass solutions.bin */
 
     for (int i = 0; i < n_sorted; i++)
         remove(sorted_names[i]);
@@ -47717,21 +47717,21 @@ int main(int argc, char *argv[]) {
 
             printf("  Writing %s...\n", outname);
 
-            gzFile of = gzw_open(outname);   /* #169: gz (or raw if SOLVE_COMPRESS=0) */
-            if (!of) { fprintf(stderr, "ERROR: cannot open %s\n", outname); free(all); return 30; }
+            char q1347b_tmp[PATH_MAX]; snprintf(q1347b_tmp, sizeof(q1347b_tmp), "%s.tmp", outname); gzFile of = gzw_open(q1347b_tmp);   /* #169: gz (or raw if SOLVE_COMPRESS=0); Q-1347 fix B: <name>.tmp, checked, renamed */
+            if (!of) { fprintf(stderr, "ERROR: cannot open %s\n", outname); q1347b_abandon_output(q1347b_tmp, outname); free(all); return 30; }
             if (sol_write_header_gz(of, (uint64_t)unique) != 0) {
                 fprintf(stderr, "ERROR: header write failed on %s\n", outname);
-                gzclose(of); free(all); return 30;
+                gzclose(of); q1347b_abandon_output(q1347b_tmp, outname); free(all); return 30;
             }
             size_t written = gzfwrite(all, SOL_RECORD_SIZE, unique, of);
             if ((long long)written != unique) {
                 fprintf(stderr, "ERROR: short write (%zu of %lld)\n", written, unique);
-                gzclose(of); free(all); return 30;
+                gzclose(of); q1347b_abandon_output(q1347b_tmp, outname); free(all); return 30;
             }
-            if (gzw_close_durable(of, outname) != 0) {
-                fprintf(stderr, "ERROR: flush/fsync/close failed on %s\n", outname); free(all); return 30;
+            if (gzw_close_durable(of, q1347b_tmp) != 0) {
+                fprintf(stderr, "ERROR: flush/fsync/close failed on %s\n", outname); q1347b_abandon_output(q1347b_tmp, outname); free(all); return 30;
             }
-            free(all);
+            free(all); { static const char *const q1347b_sc[] = { "solutions.sha256", "solutions.meta.json", NULL }; if (q1347b_commit_output(q1347b_tmp, outname, unique, q1347b_sc) != 0) return 30; }
         }
         printf("  Unique solutions: %lld\n", unique);
         /* Post-write size verification (catches truncation). #169: raw byte-size
@@ -49677,31 +49677,31 @@ sub_enum_done:
          * sidecar sha is compression-invariant. Decompressed file =
          * {header}{records}, same as the raw path. The raw byte-size check
          * becomes a logical-size check. */
-        gzFile bf = gzw_open(bin_name);
+        char q1347b_tmp[96]; snprintf(q1347b_tmp, sizeof(q1347b_tmp), "%s.tmp", bin_name); gzFile bf = gzw_open(q1347b_tmp);   /* Q-1347 fix B: <name>.tmp, checked, renamed; was written in place */
         if (!bf) {
             fprintf(stderr, "ERROR: cannot open %s for writing\n", bin_name);
-            free(all_solutions);
+            q1347b_abandon_output(q1347b_tmp, bin_name); free(all_solutions);
             return 30;
         }
         if (sol_write_header_gz(bf, (uint64_t)unique_count) != 0) {
             fprintf(stderr, "ERROR: header write failed on %s\n", bin_name);
-            gzclose(bf); free(all_solutions); return 30;
+            gzclose(bf); q1347b_abandon_output(q1347b_tmp, bin_name); free(all_solutions); return 30;
         }
         if (all_solutions) {
             size_t written = gzfwrite(all_solutions, SOL_RECORD_SIZE, (size_t)unique_count, bf);
             if ((long long)written != unique_count) {
                 fprintf(stderr, "ERROR: short write to %s (%zu of %lld records) — disk full?\n",
                         bin_name, written, unique_count);
-                gzclose(bf);
+                gzclose(bf); q1347b_abandon_output(q1347b_tmp, bin_name);
                 free(all_solutions);
                 return 30;
             }
         }
-        if (gzw_close_durable(bf, bin_name) != 0) {
+        if (gzw_close_durable(bf, q1347b_tmp) != 0) {
             fprintf(stderr, "ERROR: gz finish/fsync/close failed on %s — write may be incomplete\n", bin_name);
-            free(all_solutions);
+            q1347b_abandon_output(q1347b_tmp, bin_name); free(all_solutions);
             return 30;
-        }
+        } { char q1347b_meta[160]; snprintf(q1347b_meta, sizeof(q1347b_meta), "%s.meta.json", bin_name); const char *const q1347b_sc[] = { sha_name, q1347b_meta, NULL }; if (q1347b_commit_output(q1347b_tmp, bin_name, unique_count, q1347b_sc) != 0) { free(all_solutions); return 30; } }   /* Q-1347 fix B */
         /* Post-write size verification: catches silent truncation (the bug
          * that produced the 23.7→8 GB incident in the 10T recovery).
          * Logical (decompressed) size = {header}{records}: SOL_HEADER_SIZE +
@@ -50753,32 +50753,32 @@ sub_enum_done:
 
         printf("Writing %lld unique solutions to solutions.bin...\n", unique_count);
         fflush(stdout);
-        gzFile f = gzw_open("solutions.bin");   /* #169: gz (or raw if SOLVE_COMPRESS=0) */
+        const char *q1347b_tmp = "solutions.bin.tmp"; gzFile f = gzw_open(q1347b_tmp);   /* #169: gz (or raw if SOLVE_COMPRESS=0); Q-1347 fix B: written under solutions.bin.tmp, checked, renamed */
         if (!f) {
             fprintf(stderr, "ERROR: cannot open solutions.bin for writing\n");
-            free(all_solutions);
+            q1347b_abandon_output(q1347b_tmp, "solutions.bin"); free(all_solutions);
             return 30;
     }
     if (sol_write_header_gz(f, (uint64_t)unique_count) != 0) {
         fprintf(stderr, "ERROR: header write failed on solutions.bin\n");
-        gzclose(f); free(all_solutions); return 30;
+        gzclose(f); q1347b_abandon_output(q1347b_tmp, "solutions.bin"); free(all_solutions); return 30;
     }
     if (all_solutions) {
         size_t written = gzfwrite(all_solutions, SOL_RECORD_SIZE, (size_t)unique_count, f);
         if ((long long)written != unique_count) {
             fprintf(stderr, "ERROR: short write to solutions.bin (%zu of %lld records) — disk full?\n",
                     written, unique_count);
-            gzclose(f);
+            gzclose(f); q1347b_abandon_output(q1347b_tmp, "solutions.bin");
             free(all_solutions);
             return 30;
         }
     }
-    if (gzw_close_durable(f, "solutions.bin") != 0) {
+    if (gzw_close_durable(f, q1347b_tmp) != 0) {
         fprintf(stderr, "ERROR: flush/fsync/close failed on solutions.bin — write may be incomplete\n");
-        free(all_solutions);
+        q1347b_abandon_output(q1347b_tmp, "solutions.bin"); free(all_solutions);
         return 30;
     }
-        free(all_solutions);
+        free(all_solutions); { static const char *const q1347b_sc[] = { "solutions.sha256", "solutions.meta.json", NULL }; if (q1347b_commit_output(q1347b_tmp, "solutions.bin", unique_count, q1347b_sc) != 0) return 30; }
     } /* end in-memory merge */
 
     /* Post-write size verification (both merge paths). Includes the
@@ -56063,8 +56063,8 @@ void g6_finalize_note(void) {
  * no later syncfs, so they were never made durable. Sync once, then restore per-write fsync (F04-002#10). */
 void g6_fsync_after_join(void) {
     if (g_fsync_batch_size <= 1) return;
-    int fd = open(".", O_RDONLY);
-    if (fd >= 0) { if (syncfs(fd) != 0) fprintf(stderr, "WARN: syncfs after the workers joined failed: %s\n", strerror(errno)); close(fd); }
+    int fd = open(".", O_RDONLY); if (fd < 0) q1347b_batch_sync_failed("open(\".\", O_RDONLY) for the syncfs after the workers joined", errno);   /* Q-1347 fix C: a failed open skipped the sync with no message */
+    if (fd >= 0) { if (syncfs(fd) != 0) q1347b_batch_sync_failed("syncfs after the workers joined", errno); close(fd); }
     g_fsync_batch_size = 1;
 }
 
@@ -56704,4 +56704,75 @@ void q1349_f1_resumed_line(int from_layer) {
     if (from_layer < 0) { printf("F1_RESUMED=0\n"); return; }
     printf("F1_RESUMED=1 from_layer=%d layer_digest=%s\n", from_layer,
            g_q1349_f1_digest == 1 ? "OK" : g_q1349_f1_digest == 2 ? "UNVERIFIED" : "UNCHECKED");
+}
+
+/* Q-1347 fix C (finding P2-5 of Claude Fable 5.2's output-path review, 2026-12-22; spec of 2026-12-25). Under
+ * SOLVE_FSYNC_BATCH_SIZE>1 the per-file fsync of shards and checkpoint sidecars is skipped (gzw_close_durable,
+ * maybe_fsync_fd) and syncfs() is the only durability step. A failed syncfs was a WARN, and the run went on to
+ * ENUM_RUN=FINISHED and exit 0 (759 failed calls and not one success in the spec's run). A failed open(".") reverted
+ * to per-write fsync without syncing the batch already written (thread_maybe_syncfs), or skipped the sync with no
+ * message (thread_final_syncfs, g6_fsync_after_join). Each of the five sites now stops the run: exit 10, the I/O-error
+ * row, with the whole-line token. exit() from a worker thread is the existing practice for a failed shard flush.
+ * Default mode (batch size 1) never calls syncfs or opens ".", so it cannot reach this. */
+void q1347b_batch_sync_failed(const char *where, int err) {
+    fprintf(stderr, "FATAL: [fsync-batch] %s failed: %s; the files written since the last successful sync may not be on disk\n"
+                    "FSYNC_BATCH=SYNC_FAILED\n", where, strerror(err));
+    exit(10);
+}
+
+/* Q-1347 fix B (finding P2-2 of Claude Fable 5.2's output-path review, 2026-12-22; spec of 2026-12-25). The four
+ * output sites (external_merge_sort, the --merge in-memory merge, the end-of-enumeration in-memory merge and the
+ * --branch / --sub-branch output) opened the output under its final name and wrote it in place. A merge that failed
+ * part-way therefore destroyed an earlier good solutions.bin and left a cut file beside the earlier run's sidecars: a
+ * 204,800-byte file that fails gzip -t under a file-size limit (in memory), or a 494,248-byte file that passes gzip -t
+ * and holds 131,072 of 135,780 records (external, failed final copy). Each site now writes <final>.tmp, and after its
+ * own close succeeds calls q1347b_commit_output(), in this order:
+ *   (1) check the temp: gzip -> gz_test() clean; raw -> size == header + records * 32;
+ *   (2) unlink the stale attestations of the old output (the sidecar names passed in); ENOENT is fine;
+ *   (3) rename(tmp, final);
+ *   (4) fsync the directory.
+ * (2) sits before (3) so the final name never holds new content beside an old sidecar: a crash between them leaves
+ * the old output with no sidecar, and a failure before (2) leaves the earlier trio as it was. Any failure unlinks the
+ * temp and prints MERGE_OUTPUT=WRITE_FAILED <final>; the caller returns its existing code (30, or 1 in the external
+ * merge). The error paths after the open call q1347b_abandon_output(). The temp name is fixed (<final>.tmp), so a
+ * rerun overwrites a leftover from a killed merge; no shard scan reads it (they all take sub_* names only). The
+ * existing post-write checks stay and now run on the renamed file. A merge over an existing output needs room for
+ * both files until the rename. */
+void q1347b_abandon_output(const char *tmp, const char *final_name) {
+    if (unlink(tmp) != 0 && errno != ENOENT)
+        fprintf(stderr, "WARN: cannot remove the unfinished output %s: %s\n", tmp, strerror(errno));
+    fprintf(stderr, "MERGE_OUTPUT=WRITE_FAILED %s\n", final_name);
+}
+int q1347b_commit_output(const char *tmp, const char *final_name, long long records, const char *const *sidecars) {
+    char why[PATH_MAX + 96] = "";
+    if (file_is_gzip(tmp)) {
+        if (gz_test(tmp) != 0) snprintf(why, sizeof(why), "%s does not inflate cleanly (gzip -t)", tmp);
+    } else {
+        struct stat st;
+        long long want = (long long)SOL_HEADER_SIZE + records * SOL_RECORD_SIZE;
+        if (stat(tmp, &st) != 0) snprintf(why, sizeof(why), "cannot stat %s: %s", tmp, strerror(errno));
+        else if ((long long)st.st_size != want)
+            snprintf(why, sizeof(why), "%s holds %lld bytes, not the %lld of its header and records", tmp, (long long)st.st_size, want);
+    }
+    for (int i = 0; !why[0] && sidecars && sidecars[i]; i++)
+        if (unlink(sidecars[i]) != 0 && errno != ENOENT)
+            snprintf(why, sizeof(why), "cannot remove the old sidecar %s: %s", sidecars[i], strerror(errno));
+    if (!why[0] && rename(tmp, final_name) != 0)
+        snprintf(why, sizeof(why), "cannot rename %s to %s: %s", tmp, final_name, strerror(errno));
+    if (!why[0]) {
+        char dir[PATH_MAX];
+        const char *sl = strrchr(final_name, '/');
+        if (!sl) snprintf(dir, sizeof(dir), ".");
+        else if (sl == final_name) snprintf(dir, sizeof(dir), "/");
+        else snprintf(dir, sizeof(dir), "%.*s", (int)(sl - final_name), final_name);
+        int dfd = open(dir, O_RDONLY | O_DIRECTORY);
+        if (dfd < 0 || fsync(dfd) != 0) snprintf(why, sizeof(why), "cannot fsync the directory %s: %s", dir, strerror(errno));
+        if (dfd >= 0) close(dfd);
+    }
+    if (why[0]) {
+        fprintf(stderr, "ERROR: the output %s was not committed: %s\n", final_name, why);
+        q1347b_abandon_output(tmp, final_name);
+        return -1;
+    }
+    return 0;
 }

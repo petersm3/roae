@@ -16063,3 +16063,21 @@ with the project's private records and is not in this repository. Backlog row Q-
   the text, and reports eleven neighbour mutants. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — three solve.c output-path faults fixed
+
+- **Shared temp name (Q-1347, CX-37Q-U).** Two external merges on one `SOLVE_TEMP_DIR` shared the file
+  `temp_merge_records.bin`. In a measured run 20 of 50 concurrent merges failed, none with a wrong sha; with an
+  injected delay a foreign stream was adopted with exit 0. The file is now `temp_merge_records_<pid>.bin`.
+- **Output written in place (Q-1347, CX-37Q-U).** Four places wrote their output under its final name, so a merge
+  that failed part-way destroyed an earlier good `solutions.bin` and left a cut file beside its old sidecars. They
+  now write `<final>.tmp`, check it, remove the old sidecars, rename it and fsync the directory; a failure removes the
+  temp and prints `MERGE_OUTPUT=WRITE_FAILED`.
+- **Batch sync (Q-1347, CX-37Q-U).** With `SOLVE_FSYNC_BATCH_SIZE` above 1, a failed `syncfs` was a warning: a
+  measured run with every sync failing made 759 failed calls and still finished with exit 0. A failed `syncfs`, or a
+  failed `open(".")` before one, now stops the run with exit 10 and `FSYNC_BATCH=SYNC_FAILED`. Default mode never
+  calls `syncfs`.
+- **Tests.** `TestQ1347bRecordTempName`, `TestQ1347bOutputNotInPlace` and `TestQ1347bBatchSyncFatal` check each fix;
+  each fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed. Found and specified by Claude Fable 5.2 (`claude-fable-5-2`);
+  built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this change.

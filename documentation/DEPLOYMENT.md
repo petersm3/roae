@@ -42,7 +42,7 @@ the whole run. Keep them independent.
 
 ## Solver invariants the monitor depends on
 
-- **Atomic writes, where they exist.** `solve.c` writes shards to `sub_*.bin.tmp` then renames, but `progress.txt`, `solve_results.json` and (on the in-process merge) `solutions.bin` are written under their final names. A mid-write
+- **Atomic writes, where they exist.** `solve.c` writes shards to `sub_*.bin.tmp` and `solutions.bin` to `solutions.bin.tmp`, then renames, but `progress.txt` and `solve_results.json` are written under their final names. A mid-write
   snapshot by the monitor can therefore read an empty or partial file of that kind; retry rather than act on it. *(2026-11-14, Codex final review F12-007#10: this said every write is tmp-then-rename)*
 - **Per-sub-branch node limits.** Thread scheduling varies, but each sub-branch
   has a deterministic node budget, so per-cell results are reproducible regardless of

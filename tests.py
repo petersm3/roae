@@ -5301,15 +5301,15 @@ class TestRequiredSidecarIsAttested(unittest.TestCase):
         if not self.build_ok:
             self.fail("solve.c did not build, so nothing was verified: " + self.build_err)
         d = tempfile.mkdtemp(dir=self.tmp)
-        if block_sidecar:
-            os.mkdir(os.path.join(d, "solutions_1_0.sha256"))
+        shim = _q1347b_fopen_fail_env(self.tmp, "solutions_1_0.sha256") if block_sidecar else {}   # fails the sidecar's fopen
+        # (this was a directory at that name; since Q-1347 fix B the run removes stale sidecars before the rename and stops on a directory)
         r = subprocess.run([self.sbin, "--branch", "1", "0", "0", "2"],  # Q-888 (1), lane B31: was a 6 s time limit, which now stops the run and writes the .partial names
-                           capture_output=True, text=True, cwd=d, timeout=900, env=dict({k: v for k, v in os.environ.items() if not k.startswith("SOLVE_")}, SOLVE_DEPTH="2", SOLVE_HASH_LOG2="16", SOLVE_PER_SUB_BRANCH_LIMIT="2000"))
+                           capture_output=True, text=True, cwd=d, timeout=900, env=dict({k: v for k, v in os.environ.items() if not k.startswith("SOLVE_")}, SOLVE_DEPTH="2", SOLVE_HASH_LOG2="16", SOLVE_PER_SUB_BRANCH_LIMIT="2000", **shim))
         return r, d, [" ".join(l.split()) for l in (r.stdout + "\n" + r.stderr).splitlines()]
 
     def test_a_sidecar_that_cannot_be_written_is_fatal(self):
         r, _, lines = self._branch(block_sidecar=True)
-        self.assertIn("SIDECAR=WRITE-FAILED", lines)
+        self.assertIn("Q1347B_SHIM fopen(solutions_1_0.sha256) failed on purpose", lines, "precondition: the shim fired"); self.assertIn("SIDECAR=WRITE-FAILED", lines)
         self.assertNotEqual(r.returncode, 0,
                             "an unwritable REQUIRED sidecar must not exit 0")
 
@@ -35634,7 +35634,7 @@ class TestSourceStringsAndCLI2SweepFixes(unittest.TestCase):
     CLI = "documentation/SOLVE_C_CLI.md"
     LEDGER = "documentation/CORRECTIONS.md"
     HIST = "documentation/HISTORY.md"
-    NLINES = {SC: 56708, CLI: 4238}   # "\n"-split lengths at the parent (56,687 and 4,237 lines + the final newline)
+    NLINES = {SC: 56779, CLI: 4238}   # "\n"-split lengths at the parent (56,687 and 4,237 lines + the final newline)
     LINES = (   # (file, finding, whole line that occurs once)
         (SC, "3", " * STATUS is EXHAUSTED (DFS finished), BUDGETED (hit the per-sub-branch node budget) or"),
         (SC, "3", " * INTERRUPTED (signal or time limit). On restart EXHAUSTED cells are skipped, BUDGETED cells"),
@@ -56308,9 +56308,9 @@ class TestBatchG6(unittest.TestCase):
         d = self._d()
         with open(os.path.join(d, "sub_1_0_2_0.bin"), "wb") as fh:
             fh.write(self._kw())
-        os.mkdir(os.path.join(d, "solutions.meta.json"))
-        rc, out, err = self._s("--merge", cwd=d)
-        self.assertTrue(os.path.isdir(os.path.join(d, "solutions.meta.json")), "precondition: the name is a directory")
+        shim = _q1347b_fopen_fail_env(self.tmp, "solutions.meta.json")   # was a directory at that name; since Q-1347 fix B the merge removes stale sidecars first and stops on a directory
+        rc, out, err = self._s("--merge", cwd=d, env=shim)
+        self.assertIn("Q1347B_SHIM fopen(solutions.meta.json) failed on purpose", err.splitlines(), "precondition: the shim fired")
         self.assertEqual(rc, 2, (out + err)[-800:])
         self.assertIn("REPORT_WRITE=FAILED", err.splitlines())
 
@@ -71519,7 +71519,7 @@ class TestBatchFT3fDocs(unittest.TestCase):
         c = self._read("solve.c")
         self._has(c, 'printf("ENUM_RUN=%s\\n", global_timed_out ? "STOPPED" : "FINISHED");', "ENUM_RUN line")
         self._has(c, '"SOLVE_SKIP_NOFILE_RAISE"', "nofile raise switch")
-        self._has(c, "temp_merge_records.bin", "external merge's record file")
+        self._has(c, "temp_merge_records_%ld.bin", "external merge's record file (Q-1347 fix A: one name per process)")
         self._has(self._read("verify.py"), "tempfile.mkstemp(prefix='verify_solbin_'", "verify.py decompresses to TMPDIR")
         d = self._read("documentation/DEPLOYMENT.md")
         self._has(d, "whole-line `ENUM_RUN=FINISHED` printed after the", "F12-007#1")
@@ -95709,7 +95709,7 @@ class TestQ1347SolveOutputPathFaults(unittest.TestCase):
         SOLVE_TEST_TEMP_CHUNK_COPY / _FLIP copy and flip the first temp chunk of a 65,536-record (2 MiB) merge; five
         flips whose stream inflates LONGER than the chunk are chosen from the clean copy (checked first) and each
         must stop the merge with MERGE_TEMP_CHUNK=DAMAGED and no sha file. Control: the clean merge. The final copy:
-        SOLVE_TEST_MERGE_RECORDS_FLIP flips one byte mid-stream in temp_merge_records.bin, where gzread then
+        SOLVE_TEST_MERGE_RECORDS_FLIP flips one byte mid-stream in temp_merge_records_<pid>.bin, where gzread then
         returns -1 (the first cut returned 1 there with no message); the merge must stop with
         MERGE_TEMP_CHUNK=DAMAGED naming that file. The heap-fill read site is checked by reading only.
       - F2: a merge rejected by auto-verify (exit 30, a record with two slots swapped) must leave its three outputs
@@ -96116,11 +96116,11 @@ class TestQ1347SolveOutputPathFaults(unittest.TestCase):
             rc, out, err = self._s(["--merge"], d, dict(ext, SOLVE_TEST_MERGE_RECORDS_FLIP="%d:%d" % (off, mask)))
             lines = err.splitlines()
             self.assertTrue(any(l.startswith("TEST_MERGE_RECORDS_FLIP=APPLIED offset=%d mask=%d " % (off, mask))
-                                and l.endswith("temp_merge_records.bin") for l in lines),
+                                and re.search(r"temp_merge_records_\d+\.bin$", l) for l in lines),
                             "precondition: the flip was applied to the merge-records temp: " + err[-600:])
             got = self._sha(d) if os.path.exists(os.path.join(d, "solutions.sha256")) else None
             self.assertNotEqual(rc, 0, "flip %d:%d of the merge-records temp merged, sha %s (clean %s)" % (off, mask, got, clean))
-            self.assertTrue(any(l.startswith("MERGE_TEMP_CHUNK=DAMAGED ") and l.endswith("temp_merge_records.bin")
+            self.assertTrue(any(l.startswith("MERGE_TEMP_CHUNK=DAMAGED ") and re.search(r"temp_merge_records_\d+\.bin$", l)
                                 for l in lines), "the final copy stopped without naming the damaged temp: " + err[-800:])
             self.assertFalse(os.path.exists(os.path.join(d, "solutions.sha256")))
 
@@ -99611,7 +99611,7 @@ class TestQ1348CorrectionSiblings(unittest.TestCase):
         'documentation/SYMMETRY_SEARCH.md': 510,
         'reports/TR12_QUERY_PROGRAM.md': 2872,
         'sat.py': 2987,
-        'solve.c': 56707,
+        'solve.c': 56778,
         'solve.py': 21278,
         'verify.py': 8436,
     }
@@ -115460,6 +115460,545 @@ class TestQ1538SelftestLegLimitAndTokens(unittest.TestCase):
                             "## 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token")):
             with open(path, encoding="utf-8") as fh:
                 self.assertEqual(fh.read().split("\n").count(line), 1, "%s holds %r exactly once" % (path, line))
+
+
+_Q1347B_FOPEN_SHIM = r"""#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static int q1347b_hit(const char *p, const char *m) {
+    const char *n = getenv("Q1347B_FAIL_FOPEN"), *b;
+    if (!n || !p || !m || m[0] != 'w') return 0;
+    b = strrchr(p, '/'); b = b ? b + 1 : p;
+    if (strcmp(b, n) != 0) return 0;
+    fprintf(stderr, "Q1347B_SHIM fopen(%s) failed on purpose\n", n); errno = EIO; return 1;
+}
+FILE *fopen(const char *p, const char *m) {
+    static FILE *(*real)(const char *, const char *);
+    if (q1347b_hit(p, m)) return NULL;
+    if (!real) real = (FILE *(*)(const char *, const char *))dlsym(RTLD_NEXT, "fopen");
+    return real(p, m);
+}
+FILE *fopen64(const char *p, const char *m) {
+    static FILE *(*real)(const char *, const char *);
+    if (q1347b_hit(p, m)) return NULL;
+    if (!real) real = (FILE *(*)(const char *, const char *))dlsym(RTLD_NEXT, "fopen64");
+    return real(p, m);
+}
+"""
+
+
+def _q1347b_fopen_fail_env(tmp, name):
+    """Env that makes solve's fopen(<name>, "w...") fail with EIO (basename match) and print one Q1347B_SHIM line.
+    Two older tests made a sidecar name a directory so that the sidecar write after the output failed. Since Q-1347
+    fix B the run removes stale sidecars before it renames the output and stops on a name it cannot remove, so a
+    directory there no longer reaches that write; this shim does."""
+    so = os.path.join(tmp, "q1347b_fopen_shim.so")
+    if not os.path.exists(so):
+        src = os.path.join(tmp, "q1347b_fopen_shim.c")
+        with open(src, "w") as fh:
+            fh.write(_Q1347B_FOPEN_SHIM)
+        r = subprocess.run(["gcc", "-O1", "-shared", "-fPIC", "-o", so, src, "-ldl"], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise AssertionError("the fopen shim did not build: " + r.stderr[-1000:])
+    return {"LD_PRELOAD": so, "Q1347B_FAIL_FOPEN": name}
+
+
+class _Q1347bSolve(object):
+    """Helpers shared by the Q-1347 residue classes (fixes A, B and C of the 2026-12-25 spec by Claude Fable 5.2). The
+    run helpers are TestQ1347SolveOutputPathFaults's own (same ENV, same binary build, ROAE_TESTS_SOLVE_SRC names
+    another source for the red run); the base directory is one full enumeration with its end-of-run merge."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    BASESHA = TestQ1347SolveOutputPathFaults.BASESHA
+    ENV = TestQ1347SolveOutputPathFaults.ENV
+    _env = TestQ1347SolveOutputPathFaults._env
+    _s = TestQ1347SolveOutputPathFaults._s
+    _d = TestQ1347SolveOutputPathFaults._d
+    _logical = TestQ1347SolveOutputPathFaults.__dict__["_logical"]
+    _sha = TestQ1347SolveOutputPathFaults._sha
+    TRIO = ("solutions.bin", "solutions.sha256", "solutions.meta.json")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1347b_")
+        cls.sbin = os.path.join(cls.tmp, "solve_q1347b")
+        src = os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(cls.ROOT, "solve.c"))
+        r = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-o", cls.sbin, src, "-lm", "-lz"],
+                           capture_output=True, text=True, timeout=1800)
+        cls.build_ok = r.returncode == 0
+        cls.build_err = r.stderr[-2000:]
+
+    @classmethod
+    def tearDownClass(cls):
+        t = getattr(cls, "tmp", None)
+        if t and os.path.basename(t).startswith("q1347b_"):
+            shutil.rmtree(t, ignore_errors=True)
+
+    def _popen(self, args, cwd, extra=None):
+        self.assertTrue(self.build_ok, "solve.c did not build: " + self.build_err)
+        return subprocess.Popen([self.sbin] + list(args), cwd=cwd, env=self._env(extra), stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
+
+    def _base(self):
+        """A finished enumeration (shards, checkpoint files, manifest) and its end-of-run merge (the trio)."""
+        b = getattr(type(self), "_basedir", None)
+        if b:
+            return b
+        d = self._d("base")
+        rc, out, err = self._s(["0"], d)
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA, "precondition: the base run gives the reference sha")
+        type(self)._basedir = d
+        return d
+
+    def _copy(self, name, trio=True):
+        d = os.path.join(self.tmp, name)
+        shutil.rmtree(d, ignore_errors=True)
+        shutil.copytree(self._base(), d, symlinks=True)
+        if not trio:
+            for n in os.listdir(d):
+                if n.startswith("solutions."):
+                    os.unlink(os.path.join(d, n))
+        return d
+
+    @staticmethod
+    def _content(p):
+        with open(p, "rb") as fh:
+            return fh.read()
+
+
+class TestQ1347bRecordTempName(_Q1347bSolve, unittest.TestCase):
+    """Q-1347 fix A (P2-1 of Claude Fable 5.2's 2026-12-22 output-path review, re-measured by Fable 5.2 on 2026-12-25).
+    external_merge_sort() named its deduplicated-record temp "<SOLVE_TEMP_DIR>/temp_merge_records.bin", with no process
+    id, so two external merges on one SOLVE_TEMP_DIR wrote, reopened and deleted the same file (20 of 50 concurrent
+    merges failed in Fable's run; with an injected 5 s delay a complete foreign stream was adopted with exit 0). The name
+    is now temp_merge_records_<pid>.bin, as the sorted chunks already carry the pid.
+      - A1 (the red): an external --merge with SOLVE_TEST_MERGE_RECORDS_FLIP set prints the temp's path in its
+        TEST_MERGE_RECORDS_FLIP=APPLIED line; it must end in temp_merge_records_<pid>.bin with the child's own pid.
+      - A2 (behaviour, not a reliable red): 12 rounds of two concurrent external merges of two different shard sets
+        on one SOLVE_TEMP_DIR; all 24 must exit 0 with their solo shas and leave no record temp. On the parent this
+        failed 20 of 50 times in Fable's run but 1 of 30 in the review's, so A1 is the red test and A2 the behaviour
+        check.
+    The strace window run of the spec (a 5 s delay injected into the reopen) needs strace and is kept as evidence only.
+    RED before (parent 8974966a, ROAE_TESTS_SOLVE_SRC): both tests fail. A1's line names ./temp_merge_records.bin; in A2
+    14 of the 24 merges failed (that count varies from run to run).
+    Neighbour mutants of solve.c: MA1 the pid dropped again; MA2 the parent's pid (getppid); MA3 the name built with
+    the pid but opened without it. Each fails both tests (in A2, MA1 failed 10 merges and MA2 2)."""
+
+    def _set_b(self):
+        """The base's shards less every cell with pair1 in 20..29, with their checkpoint lines and no manifest."""
+        d = self._copy("setb", trio=False)
+        os.unlink(os.path.join(d, "shard_manifest.txt"))
+        gone = 0
+        for n in os.listdir(d):
+            if re.match(r"sub_2\d_", n):
+                os.unlink(os.path.join(d, n))
+                gone += 1
+        self.assertGreater(gone, 0, "precondition: set B drops some shards")
+        for n in os.listdir(d):
+            if n.startswith("checkpoint") and n.endswith(".txt"):
+                p = os.path.join(d, n)
+                with open(p) as fh:
+                    keep = [ln for ln in fh if not re.search(r"pair1 2\d ", ln)]
+                with open(p, "w") as fh:
+                    fh.writelines(keep)
+        return d
+
+    def test_a1_record_temp_name_carries_the_merge_pid(self):
+        d = self._copy("a1", trio=False)
+        p = self._popen(["--merge"], d, {"SOLVE_MERGE_MODE": "external", "SOLVE_TEST_MERGE_RECORDS_FLIP": "200000:16"})
+        out, err = p.communicate(timeout=900)
+        self.assertIn("  Merge: external (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: external merge")
+        hook = [l for l in err.splitlines() if l.startswith("TEST_MERGE_RECORDS_FLIP=APPLIED ")]
+        self.assertEqual(len(hook), 1, "precondition: the final copy's hook ran: " + err[-800:])
+        self.assertTrue(hook[0].endswith("/temp_merge_records_%d.bin" % p.pid),
+                        "the record temp is not named for this process (pid %d): %s" % (p.pid, hook[0]))
+        self.assertNotEqual(p.returncode, 0, "precondition: the flipped temp stops the merge")
+        self.assertFalse([n for n in os.listdir(d) if n.startswith("temp_merge_records")], "the record temp was left")
+
+    def test_a2_concurrent_external_merges_on_one_temp_dir(self):
+        da, db = self._copy("a2a", trio=False), self._set_b()
+        t = self._d("a2tmp")
+        ext = {"SOLVE_MERGE_MODE": "external", "SOLVE_MERGE_CHUNK_GB": "1", "SOLVE_TEMP_DIR": t}
+        solo = {}
+        for k, d in (("A", da), ("B", db)):
+            rc, out, err = self._s(["--merge"], d, ext)
+            self.assertEqual(rc, 0, "solo merge %s: %s" % (k, err[-800:]))
+            self.assertIn("  Merge: external (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: external")
+            solo[k] = self._sha(d)
+        self.assertEqual(solo["A"], self.BASESHA)
+        self.assertNotEqual(solo["A"], solo["B"], "precondition: two different shard sets")
+        bad = []
+        for i in range(12):
+            for d in (da, db):
+                for n in os.listdir(d):
+                    if n.startswith("solutions."):
+                        os.unlink(os.path.join(d, n))
+            pa, pb = self._popen(["--merge"], da, ext), self._popen(["--merge"], db, ext)
+            for k, p, d in (("A", pa, da), ("B", pb, db)):
+                out, err = p.communicate(timeout=900)
+                self.assertIn("  Merge: external (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: external")
+                if p.returncode != 0:
+                    bad.append("round %d %s rc=%d: %s" % (i, k, p.returncode, err.strip().splitlines()[-1:]))
+                elif self._sha(d) != solo[k]:
+                    bad.append("round %d %s exit 0 with another sha" % (i, k))
+        self.assertEqual(bad, [], "%d of 24 concurrent merges failed" % len(bad))
+        self.assertEqual([n for n in os.listdir(t) if n.startswith("temp_merge_records")], [], "a record temp was left")
+
+
+class TestQ1347bBatchSyncFatal(_Q1347bSolve, unittest.TestCase):
+    """Q-1347 fix C (P2-5 of Claude Fable 5.2's 2026-12-22 output-path review, re-measured by Fable 5.2 on 2026-12-25).
+    Under SOLVE_FSYNC_BATCH_SIZE>1 the per-file fsync is skipped and syncfs() is the only durability step for shards
+    and checkpoint sidecars. A failed syncfs was a WARN: with every syncfs failing (an LD_PRELOAD shim) Fable's run made
+    759 failed calls and still printed ENUM_RUN=FINISHED and exited 0. A failed open(".") before a sync reverted to
+    per-write fsync (thread_maybe_syncfs) or skipped the sync silently (thread_final_syncfs, g6_fsync_after_join). Each
+    of these six calls now goes to q1347b_batch_sync_failed(): a FATAL line, the whole line FSYNC_BATCH=SYNC_FAILED, exit
+    10 (the I/O-error row).
+    The shim (compiled here) appends one byte to $SYNCFS_SHIM_LOG per call; calls numbered from $SYNCFS_FAIL_FROM on
+    fail with EIO and earlier ones go to the real syncfs; unset, every call fails.
+      - C1 (red): a batch-4 enumeration with every syncfs failing must exit 10 with the token, no ENUM_RUN=FINISHED,
+        and stop at the first periodic sync: the FATAL line names it and the shim saw at most one call per worker.
+      - C2 (control): the same run without the shim exits 0 with the reference sha.
+      - C3 (control, scope): default mode under the failing shim exits 0 with the reference sha and an EMPTY shim log,
+        so default mode never calls syncfs and the fatal cannot reach a default run.
+      - C4 (the last two sync sites, by behaviour): one worker thread and a smaller budget make the call count fixed.
+        A counting run (no call fails) gives T calls, and is repeated to show T is fixed. Failing only call T must stop
+        the run at the after-join sync; failing from call T-1 must stop it at the worker's final sync.
+      - C5 (source pins): the three open(".") failures are checked by reading only (no test makes open fail); the pins
+        hold each call and the helper's token and exit, and the three old WARN texts must be gone.
+    RED before (parent 8974966a, ROAE_TESTS_SOLVE_SRC): C1, C4 and C5 fail and the controls C2 and C3 pass. On the parent
+    C1's run exits 0 after its warnings, and failing only the last call (759 of 759 there) exits 0.
+    Neighbour mutants of solve.c, each run against the class: MC1 the periodic syncfs back to a WARN (C1 and C5 fail:
+    the run then stops only at the final sync); MC2 the final syncfs back to a WARN (C4, C5); MC3 the after-join
+    syncfs back to a WARN (C4, C5); MC4 exit 0 after the token (C1, C4, C5); MC5 the token and exit 1 (C1, C4, C5);
+    MC6 the batch guard of the periodic sync removed, so default mode syncs once per cell (C3; the spec expected this
+    one to be equivalent); MC7, MC8, MC9 each open(".") failure back to its old behaviour (C5 only: checked by
+    reading). Each fails the class."""
+
+    SHIM = r"""#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
+int syncfs(int fd) {
+    const char *p = getenv("SYNCFS_SHIM_LOG"), *f = getenv("SYNCFS_FAIL_FROM");
+    long n = 0;
+    if (p) { int l = open(p, O_WRONLY | O_CREAT | O_APPEND, 0644); if (l >= 0) { struct stat st; if (write(l, "x", 1) == 1 && fstat(l, &st) == 0) n = (long)st.st_size; close(l); } }
+    if (f && *f && n < atol(f)) { int (*real)(int) = (int (*)(int))dlsym(RTLD_NEXT, "syncfs"); return real ? real(fd) : -1; }
+    errno = EIO;
+    return -1;
+}
+"""
+    TOKEN = "FSYNC_BATCH=SYNC_FAILED"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        src = os.path.join(cls.tmp, "syncfs_shim.c")
+        with open(src, "w") as fh:
+            fh.write(cls.SHIM)
+        cls.shim = os.path.join(cls.tmp, "syncfs_shim.so")
+        r = subprocess.run(["gcc", "-O2", "-shared", "-fPIC", "-o", cls.shim, src, "-ldl"], capture_output=True,
+                           text=True, timeout=300)
+        cls.shim_ok, cls.shim_err = r.returncode == 0, r.stderr[-2000:]
+
+    def _run(self, name, extra=None, shim=None):
+        """An enumeration in a fresh directory; shim None = no shim, else the SYNCFS_FAIL_FROM value ('' = all fail).
+        Returns rc, stdout, stderr, the number of syncfs calls the shim saw, and the directory."""
+        d = self._d(name)
+        log = os.path.join(self.tmp, name + ".shimlog")
+        if os.path.exists(log):
+            os.unlink(log)
+        env = dict(extra or {})
+        if shim is not None:
+            self.assertTrue(self.shim_ok, "the shim did not build: " + self.shim_err)
+            env.update({"LD_PRELOAD": self.shim, "SYNCFS_SHIM_LOG": log, "SYNCFS_FAIL_FROM": shim})
+        rc, out, err = self._s(["0"], d, env)
+        return rc, out, err, (os.path.getsize(log) if os.path.exists(log) else 0), d
+
+    def _fatal(self, err):
+        return [l for l in err.splitlines() if l.startswith("FATAL: [fsync-batch] ")]
+
+    def test_c1_batch_mode_failed_syncfs_stops_the_run(self):
+        rc, out, err, n, d = self._run("c1", {"SOLVE_FSYNC_BATCH_SIZE": "4"}, shim="")
+        self.assertIn("SOLVE_FSYNC_BATCH_SIZE=4 (per-thread syncfs() once per 4 sub-branches; per-write fsync skipped)",
+                      out.splitlines(), "precondition: batch mode is on")
+        self.assertGreater(n, 0, "precondition: the shim was reached")
+        self.assertEqual(rc, 10, "a failed batch syncfs did not stop the run: " + (out + err)[-800:])
+        self.assertIn(self.TOKEN, err.splitlines())
+        fatal = self._fatal(err)
+        self.assertTrue(fatal and all(l.startswith("FATAL: [fsync-batch] syncfs failed: ") for l in fatal),
+                        "the run did not stop at the periodic sync: %s" % fatal)
+        self.assertLessEqual(n, 2, "the run went on after a failed periodic sync (%d calls, two workers)" % n)
+        self.assertNotIn("ENUM_RUN=FINISHED", out.splitlines())
+
+    def test_c2_control_batch_mode_without_the_shim(self):
+        rc, out, err, n, d = self._run("c2", {"SOLVE_FSYNC_BATCH_SIZE": "4"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self.assertNotIn(self.TOKEN, err)
+
+    def test_c3_control_default_mode_never_calls_syncfs(self):
+        rc, out, err, n, d = self._run("c3", shim="")
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(n, 0, "default mode called syncfs %d time(s)" % n)
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self.assertNotIn(self.TOKEN, err)
+
+    def test_c4_final_and_after_join_syncs_are_fatal(self):
+        one = {"SOLVE_FSYNC_BATCH_SIZE": "4", "SOLVE_THREADS": "1", "SOLVE_NODE_LIMIT": "20000000"}
+        counts = []
+        for k in range(2):
+            rc, out, err, n, d = self._run("c4count%d" % k, one, shim="1000000000")
+            self.assertEqual(rc, 0, "precondition: the counting run passes every call through: " + err[-800:])
+            counts.append(n)
+        self.assertEqual(counts[0], counts[1], "precondition: the call count is fixed with one worker")
+        t = counts[0]
+        self.assertGreaterEqual(t, 3, "precondition: periodic, final and after-join calls")
+        rc, out, err, n, d = self._run("c4last", one, shim=str(t))
+        self.assertEqual(rc, 10, "failing call %d of %d (after the join) did not stop the run: %s" % (t, t, err[-800:]))
+        self.assertEqual(n, t)
+        self.assertEqual(self._fatal(err), ["FATAL: [fsync-batch] syncfs after the workers joined failed: Input/output "
+                                            "error; the files written since the last successful sync may not be on disk"])
+        self.assertIn(self.TOKEN, err.splitlines())
+        rc, out, err, n, d = self._run("c4final", one, shim=str(t - 1))
+        self.assertEqual(rc, 10, "failing call %d of %d (the final sync) did not stop the run: %s" % (t - 1, t, err[-800:]))
+        self.assertEqual(n, t - 1, "the run stopped at the first failed call")
+        self.assertEqual(self._fatal(err), ["FATAL: [fsync-batch] final syncfs failed: Input/output error; the files "
+                                            "written since the last successful sync may not be on disk"])
+        self.assertIn(self.TOKEN, err.splitlines())
+
+    def test_c5_source_pins_for_the_open_sites_and_the_helper(self):
+        """Reads the source the class built (ROAE_TESTS_SOLVE_SRC when set), so the red run and mutants are pinned too."""
+        with open(os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(self.ROOT, "solve.c")), encoding="utf-8") as fh:
+            c = fh.read()
+        for pin in ('        if (tls_cwd_fd < 0) {\n            q1347b_batch_sync_failed("open(\\".\\", O_RDONLY) for the batch syncfs", errno);',
+                    '{ tls_cwd_fd = open(".", O_RDONLY); if (tls_cwd_fd < 0) q1347b_batch_sync_failed("open(\\".\\", O_RDONLY) for the final syncfs", errno); }',
+                    '    int fd = open(".", O_RDONLY); if (fd < 0) q1347b_batch_sync_failed("open(\\".\\", O_RDONLY) for the syncfs after the workers joined", errno);',
+                    '    if (syncfs(tls_cwd_fd) != 0) {\n        q1347b_batch_sync_failed("syncfs", errno);',
+                    'if (syncfs(tls_cwd_fd) != 0) q1347b_batch_sync_failed("final syncfs", errno);',
+                    'if (syncfs(fd) != 0) q1347b_batch_sync_failed("syncfs after the workers joined", errno);',
+                    '                    "FSYNC_BATCH=SYNC_FAILED\\n", where, strerror(err));\n    exit(10);\n}\n'):
+            self.assertEqual(c.count(pin), 1, pin)
+        self.assertEqual(c.count("q1347b_batch_sync_failed("), 8, "prototype, six calls, definition")
+        for old in ("WARN: syncfs failed", "WARN: final syncfs failed", "WARN: syncfs after the workers joined failed",
+                    "reverting to legacy per-write fsync"):
+            self.assertNotIn(old, c)
+
+
+class TestQ1347bOutputNotInPlace(_Q1347bSolve, unittest.TestCase):
+    """Q-1347 fix B (P2-2 of Claude Fable 5.2's 2026-12-22 output-path review, re-measured by Fable 5.2 on 2026-12-25).
+    Four sites opened their output under its final name and wrote it in place: external_merge_sort, the --merge
+    in-memory merge, the end-of-enumeration in-memory merge and the --branch output (solutions_<p>_<o>.bin). A merge
+    that failed part-way destroyed an earlier good solutions.bin and left a cut file beside the earlier sidecars. Each
+    site now writes <final>.tmp and q1347b_commit_output() checks it, unlinks the old sidecars, renames it and fsyncs the
+    directory; a failure unlinks the temp and prints MERGE_OUTPUT=WRITE_FAILED <final>.
+      - B1-B4 (red, one per site): the output name is first made a hard link to a sentinel file (link count 2 is the
+        precondition); after the run the sentinel must be byte-identical and the output right: the reference sha for
+        the three merges; for --branch 1 0 (SOLVE_NODE_LIMIT=20000000, a global budget whose record set can vary from
+        run to run) a header count that matches the records and a sidecar equal to the content sha.
+      - B5 (red): in-memory --merge over a good trio under RLIMIT_FSIZE = 200 KiB (SIGXFSZ ignored) must exit 30 with
+        MERGE_OUTPUT=WRITE_FAILED solutions.bin, the trio byte-identical and no solutions.bin.tmp. Preconditions: the
+        good output is larger than the limit and the same merge without the limit exits 0. The failure lands in the
+        close ("flush/fsync/close failed"), before the commit helper, so B5 tests the abandon path.
+      - B6 (red): external --merge over a good trio with SOLVE_TEST_MERGE_RECORDS_FLIP=200000:16 must exit 1 with
+        MERGE_TEMP_CHUNK=DAMAGED and the token, the trio byte-identical, no temp left.
+      - B7 (order of the commit): (a) a re-merge over a trio whose solutions.sha256 holds a marker line ends with a fresh
+        sidecar equal to the content sha (a control: it passes on the parent too); (b) with solutions.bin a sentinel
+        and solutions.sha256 a directory (unlink fails with EISDIR), the merge must exit 30 with the token, the sentinel
+        must still be solutions.bin and no temp may remain: step (2) runs, and fails, before the rename.
+      - B7c (red; Fable's Q1347FIX read, R1): --branch 1 0 (SOLVE_NODE_LIMIT=20000000) with solutions_1_0.bin a hard
+        link to the sentinel and, in two cases, solutions_1_0.sha256 or solutions_1_0.bin.meta.json a directory: exit
+        30, the whole line MERGE_OUTPUT=WRITE_FAILED solutions_1_0.bin, a stderr line naming that sidecar as the one
+        that could not be removed, the sentinel unchanged with link count 2, no temp left. It is the only test that
+        reads the --branch sidecar list.
+      - Controls: a plain merge in a fresh directory gives the reference sha and leaves no .tmp; the F2 test of
+        TestQ1347SolveOutputPathFaults (.REJECTED) is unchanged.
+      - Source pin: the helper's four steps in order (check, sidecar unlink, rename, directory fsync). No test makes
+        the temp check (step 1) fail after a clean close, so steps (1) and (4) are checked by reading.
+    RED before (parent 8974966a, ROAE_TESTS_SOLVE_SRC): every test fails except the two controls (B7a and the plain
+    merge), which pass.
+    Neighbour mutants of solve.c, each run against the class: MB1a-MB1d one site left in place (its temp name made the
+    final name; B2 and B6, B1 and B5 and B7b, B3, B4 fail); MB2 rename before the temp check (B7b); MB3 the temp not
+    unlinked on failure (B5, B6, B7b); MB4a the sidecar unlink after the rename, MB4b it dropped (B7b and the source
+    pin); MB5 the commit ignores a failed gz_test, MB6 no directory fsync (the source pin only: checked by reading);
+    MB7 the in-memory close failure does not abandon (B5); MB8 the external final-copy damage path does not abandon
+    (B6); MB9a the --branch sidecar list emptied and MB9b given the merge's two names (B7c, both cases); MB9c the
+    .meta.json name dropped from it (B7c, the .meta.json case only). Each fails the class."""
+
+    TOKEN = "MERGE_OUTPUT=WRITE_FAILED solutions.bin"
+    SENT = b"SENTINEL-not-a-solutions-file\n"
+
+    def _sentinel(self, d, name):
+        k, out = os.path.join(d, "keep.bin"), os.path.join(d, name)
+        with open(k, "wb") as fh:
+            fh.write(self.SENT)
+        if os.path.exists(out):
+            os.unlink(out)
+        os.link(k, out)
+        self.assertEqual(os.stat(out).st_nlink, 2, "precondition: the output name is a hard link to the sentinel")
+        return k
+
+    def _no_tmp(self, d):
+        self.assertEqual([n for n in os.listdir(d) if n.endswith(".bin.tmp") and not n.startswith("sub_")], [],
+                         "an output temp was left")
+
+    def _trio(self, d):
+        return {n: self._content(os.path.join(d, n)) for n in self.TRIO}
+
+    def test_b1_inmemory_merge_is_not_written_in_place(self):
+        d = self._copy("b1", trio=False)
+        k = self._sentinel(d, "solutions.bin")
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_MERGE_MODE": "memory"})
+        self.assertIn("  Merge: in-memory (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: in-memory")
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._content(k), self.SENT, "the merge wrote into the old solutions.bin in place")
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_b2_external_merge_is_not_written_in_place(self):
+        d = self._copy("b2", trio=False)
+        k = self._sentinel(d, "solutions.bin")
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_MERGE_MODE": "external"})
+        self.assertIn("  Merge: external (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: external")
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._content(k), self.SENT, "the merge wrote into the old solutions.bin in place")
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_b3_end_of_enumeration_merge_is_not_written_in_place(self):
+        d = self._d("b3")
+        k = self._sentinel(d, "solutions.bin")
+        rc, out, err = self._s(["0"], d, {"SOLVE_MERGE_MODE": "memory"})
+        self.assertIn("Merge mode: in-memory (forced by SOLVE_MERGE_MODE)", out.splitlines(), "precondition: in-process merge")
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._content(k), self.SENT, "the merge wrote into the old solutions.bin in place")
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_b4_branch_output_is_not_written_in_place(self):
+        d = self._d("b4")
+        k = self._sentinel(d, "solutions_1_0.bin")
+        rc, out, err = self._s(["--branch", "1", "0"], d, {"SOLVE_NODE_LIMIT": "20000000"})
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertIn("ENUM_RUN=FINISHED", out.splitlines(), "precondition: the branch ran to its end")
+        self.assertEqual(self._content(k), self.SENT, "the branch merge wrote into the old file in place")
+        b = self._logical(os.path.join(d, "solutions_1_0.bin"))
+        self.assertEqual(b[:4], b"ROAE", "not a solutions file")
+        n = struct.unpack_from("<Q", b, 8)[0]
+        self.assertGreater(n, 0)
+        self.assertEqual(len(b), 32 + 32 * n, "the header's count does not match the records")
+        with open(os.path.join(d, "solutions_1_0.sha256")) as fh:
+            self.assertEqual(fh.read().split()[0], hashlib.sha256(b).hexdigest(), "the sidecar is not the content sha")
+        self._no_tmp(d)
+
+    def _fsize_limited(self, d, extra, limit):
+        import resource
+        def lim():
+            resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        self.assertTrue(self.build_ok, "solve.c did not build: " + self.build_err)
+        r = subprocess.run([self.sbin, "--merge"], cwd=d, env=self._env(extra), capture_output=True, text=True,
+                           timeout=900, preexec_fn=lim)
+        return r.returncode, r.stdout, r.stderr
+
+    def test_b5_failed_inmemory_write_keeps_the_earlier_trio(self):
+        limit = 200 * 1024
+        mem = {"SOLVE_MERGE_MODE": "memory"}
+        ctl = self._copy("b5ctl")
+        rc, out, err = self._s(["--merge"], ctl, mem)
+        self.assertEqual(rc, 0, "precondition: the same merge without the limit: " + err[-800:])
+        d = self._copy("b5")
+        before = self._trio(d)
+        self.assertGreater(len(before["solutions.bin"]), limit, "precondition: the good output exceeds the limit")
+        rc, out, err = self._fsize_limited(d, mem, limit)
+        self.assertEqual(rc, 30, (out + err)[-800:])
+        self.assertIn(self.TOKEN, err.splitlines(), err[-800:])
+        self.assertEqual(self._trio(d), before, "the failed merge changed the earlier trio")
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_b6_failed_external_final_copy_keeps_the_earlier_trio(self):
+        d = self._copy("b6")
+        before = self._trio(d)
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_MERGE_MODE": "external",
+                                                "SOLVE_TEST_MERGE_RECORDS_FLIP": "200000:16"})
+        self.assertTrue(any(l.startswith("TEST_MERGE_RECORDS_FLIP=APPLIED ") for l in err.splitlines()),
+                        "precondition: the flip was applied: " + err[-800:])
+        self.assertEqual(rc, 1, (out + err)[-800:])
+        self.assertTrue(any(l.startswith("MERGE_TEMP_CHUNK=DAMAGED ") for l in err.splitlines()), err[-800:])
+        self.assertIn(self.TOKEN, err.splitlines(), err[-800:])
+        self.assertEqual(self._trio(d), before, "the failed merge changed the earlier trio")
+        self._no_tmp(d)
+
+    def test_b7a_control_remerge_writes_a_fresh_sidecar(self):
+        d = self._copy("b7a")
+        with open(os.path.join(d, "solutions.sha256"), "w") as fh:
+            fh.write("MARKER-old-sidecar\n")
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 0, err[-800:])
+        with open(os.path.join(d, "solutions.sha256")) as fh:
+            self.assertEqual(fh.read().split()[0], self._sha(d))
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_b7b_a_sidecar_that_cannot_be_removed_stops_before_the_rename(self):
+        d = self._copy("b7b")
+        k = self._sentinel(d, "solutions.bin")
+        os.unlink(os.path.join(d, "solutions.sha256"))
+        os.makedirs(os.path.join(d, "solutions.sha256", "x"))
+        rc, out, err = self._s(["--merge"], d, {"SOLVE_MERGE_MODE": "memory"})
+        self.assertEqual(rc, 30, (out + err)[-800:])
+        self.assertIn(self.TOKEN, err.splitlines(), err[-800:])
+        self.assertEqual(self._content(os.path.join(d, "solutions.bin")), self.SENT,
+                         "solutions.bin was replaced although an old sidecar could not be removed")
+        self.assertEqual(os.stat(k).st_nlink, 2)
+        self._no_tmp(d)
+
+    def test_b7c_branch_sidecar_that_cannot_be_removed_stops_before_the_rename(self):
+        pre = "ERROR: the output solutions_1_0.bin was not committed: cannot remove the old sidecar "
+        for case, side in (("1", "solutions_1_0.sha256"), ("2", "solutions_1_0.bin.meta.json")):
+            with self.subTest(sidecar=side):
+                d = self._d("b7c" + case)
+                k = self._sentinel(d, "solutions_1_0.bin")
+                os.makedirs(os.path.join(d, side, "x"))
+                rc, out, err = self._s(["--branch", "1", "0"], d, {"SOLVE_NODE_LIMIT": "20000000"})
+                self.assertEqual(rc, 30, (out + err)[-800:])
+                lines = err.splitlines()
+                self.assertIn("MERGE_OUTPUT=WRITE_FAILED solutions_1_0.bin", lines, err[-800:])
+                self.assertTrue(any(l.startswith(pre + side + ":") for l in lines),
+                                "no stderr line names %s as the sidecar that could not be removed: %s" % (side, err[-800:]))
+                self.assertEqual(self._content(os.path.join(d, "solutions_1_0.bin")), self.SENT,
+                                 "solutions_1_0.bin was replaced although an old sidecar could not be removed")
+                self.assertEqual(self._content(k), self.SENT, "the sentinel was written")
+                self.assertEqual(os.stat(k).st_nlink, 2, "the output name no longer links the sentinel")
+                self._no_tmp(d)
+
+    def test_control_plain_merge_in_a_fresh_directory(self):
+        d = self._copy("bctl", trio=False)
+        rc, out, err = self._s(["--merge"], d)
+        self.assertEqual(rc, 0, err[-800:])
+        self.assertEqual(self._sha(d), self.BASESHA)
+        self._no_tmp(d)
+
+    def test_source_pin_commit_order(self):
+        with open(os.environ.get("ROAE_TESTS_SOLVE_SRC", os.path.join(self.ROOT, "solve.c")), encoding="utf-8") as fh:
+            c = fh.read()
+        i = c.find("int q1347b_commit_output(const char *tmp, const char *final_name, long long records, const char *const *sidecars) {")
+        self.assertGreater(i, 0, "the commit helper's definition")
+        body = c[i:c.find("\n}\n", i)]
+        steps = ["if (gz_test(tmp) != 0)", "(long long)st.st_size != want", "if (unlink(sidecars[i]) != 0 && errno != ENOENT)",
+                 "if (!why[0] && rename(tmp, final_name) != 0)", "if (dfd < 0 || fsync(dfd) != 0)",
+                 "q1347b_abandon_output(tmp, final_name);\n        return -1;"]
+        at = [body.find(s) for s in steps]
+        self.assertTrue(all(a > 0 for a in at), list(zip(steps, at)))
+        self.assertEqual(at, sorted(at), "the helper's steps are out of order")
+        self.assertEqual(c.count("q1347b_commit_output(q1347b_tmp, "), 4, "one commit per site")
 
 
 if __name__ == "__main__":
