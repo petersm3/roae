@@ -53507,3 +53507,48 @@ HISTORY.md and the regenerated index and inventory files.
 
 Found by Claude Fable 5.2 (`claude-fable-5-2`) in its read of the Q-1525 build. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-J — the push hook's self-test leg gets a 5400 s limit, measured cost figures and a verdict token (scripts/pre_push_gate.sh; documentation/DEVELOPMENT.md; tests.py)
+
+**2026-12-27.** **Source.** Backlog Q-1538, filed 2026-12-25 after a push in which the hook's advisory self-test leg
+timed out; ruled by Claude Fable 5.2 the same day.
+
+**What was wrong.**
+- The pre-push hook runs `doc_gates.sh --selftest` once per push, as an advisory leg. Its time limit was a fixed
+  `timeout 1800`, and no setting changes it. The suite is serial. On 2026-12-25 it took about 22 min (1297 s) on an
+  8-core gate host, and on a 2-core host it was stopped at 1800 s before it could report (`NOT-RUN`, rc 124). So on a
+  small host the leg could not finish.
+- The hook's header and its human line both said the leg costs "~4-7 min". That figure was out of date.
+- The leg's result was printed only as prose, so a reader of the log had no whole-line token to check.
+
+**What changed.**
+- The limit is now the literal `timeout 5400`. It is not an environment variable: the hook refuses override variables
+  before it runs anything (Q-949), and a limit that the pusher's environment could change would be such a variable.
+  5400 s is 2.5 times the about 2170 s that the suite was estimated to need on the 2-core host. That figure is an
+  estimate from the ratio of the two hosts' gate times, not a measurement. The REPRODUCE leg's own 1800 s limit is not
+  changed.
+- The header and the human line now give the measured figures and say that the suite is serial, so more cores do not
+  shorten it.
+- After its human line the leg prints whole-line tokens: `PREPUSH_SELFTEST=PASS|FAIL|NOT-RUN`; for `NOT-RUN` exactly
+  one `PREPUSH_SELFTEST_WHY=timeout|refused|no-dot|no-clone|no-script|no-token|unclean`; and
+  `PREPUSH_SELFTEST_SECS=<n>`, the leg's wall time. A push that reaches this leg and needs no self-test (no
+  pushed range touches `scripts/`) prints only `PREPUSH_SELFTEST=NOT-APPLICABLE`. A push the hook ends earlier (no
+  sha to gate, a refused environment, a sha that cannot be checked out, an interrupt) prints no `PREPUSH_SELFTEST`
+  line; no line is not a PASS. The tokens do not change the hook's exit status. They are documented in the
+  verdict-token table of `documentation/DEVELOPMENT.md`, on an existing line, so no line of that page moves.
+
+Not changed: the leg is still advisory, and the suite is still one serial job. Running its parts in parallel would cut
+its cost; that is a larger change and is not made here.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1538SelftestLegLimitAndTokens` cuts the leg from the hook and runs it against stub self-tests in a
+scratch repo: PASS, FAIL, one that sleeps past a limit cut to 1 s, a refusal, no token, PASS with a bad exit code, no
+script, no `dot` on PATH, a commit that cannot be checked out, and no `scripts/` change. Each must print exactly the
+expected tokens after the leg's human lines, with the exit status unchanged. It also pins the 5400 s literal, the
+REPRODUCE leg's 1800 s, the header figures and the documentation line, and checks that no `${...TIMEOUT...:-}` read
+was added. Eleven neighbour mutants, among them the limit left at 1800, the token printed only on PASS and no WHY on a
+timeout, must each be reported. It fails on the parent tree.
+
+Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
+not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

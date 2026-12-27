@@ -1717,7 +1717,9 @@ done
 #     refused the same way. Nothing was tested, so this is NOT-RUN -- never PASS, never FAIL.
 #   * NOT-RUN, no single verdict (crash, timeout, a tree that predates the token).
 #
-# WHEN, AND WHY NOT PER SHA OR OPT-IN. It costs ~4-7 min (one full mutation suite). Per pushed
+# WHEN, AND WHY NOT PER SHA OR OPT-IN. It costs one full mutation suite, and the suite is SERIAL:
+# about 22 min on an 8-core gate host (measured 2026-12-25) and over 30 min on a 2-core host (it
+# timed out at 1800 s there the same day), so more cores do not shorten it (Q-1538). Per pushed
 # sha on every push is the slow-hook-gets-bypassed failure the `generated` leg's header argues
 # against, and an OPT-IN leg is a gate with no invoker by default -- the defect class Q-479 and
 # row 542 exist to close. So it runs AUTOMATICALLY but at most ONCE PER PUSH, on the LAST pushed
@@ -1742,15 +1744,29 @@ done
 # sees the published branch set the pushed worktree sees, not $ROOT's local branches.
 #
 # ADVISORY: it never touches $RC. Promoting it to blocking is an OPERATOR decision (Q-711-like).
+#
+# LIMIT AND TOKENS (Q-1538, 2026-12-25). The limit is the literal 5400 s, not a variable: nothing in the
+# pusher's environment may change what this hook does (Q-949), so no environment variable sets it. The
+# old 1800 s stopped the suite on a 2-core host before it could finish; 5400 s is 2.5 times the ~2170 s
+# it was estimated to need there (an estimate from the ratio of the two hosts' gate times, not a
+# measurement). After its human line the leg prints whole-line tokens for `grep -qx`:
+# PREPUSH_SELFTEST=PASS|FAIL|NOT-RUN; for NOT-RUN exactly one
+# PREPUSH_SELFTEST_WHY=timeout|refused|no-dot|no-clone|no-script|no-token|unclean; and
+# PREPUSH_SELFTEST_SECS=<n>, the leg's wall time in seconds. A push that reaches this leg and needs no
+# self-test (no pushed range touches scripts/) prints only PREPUSH_SELFTEST=NOT-APPLICABLE. A push the hook
+# ends earlier (no sha to gate, a refused environment, a sha that cannot be checked out, an interrupt) prints
+# no PREPUSH_SELFTEST line; no line is not a PASS. The tokens never touch $RC.
 DGST_SHA=""
 for _s in $SCRIPTSHAS; do DGST_SHA=$_s; done
 if [ -n "$DGST_SHA" ]; then
   _ds=${DGST_SHA:0:12}
+  _st0=$SECONDS; _stv=NOT-RUN; _stw=""   # Q-1538: every branch below sets the leg's token
   echo
-  echo "pre-push: [advisory] doc_gates.sh --selftest on pushed sha $_ds (once per push) — NEVER blocking (~4-7 min)"
+  echo "pre-push: [advisory] doc_gates.sh --selftest on pushed sha $_ds (once per push) — NEVER blocking (serial: ~22 min on 8 cores, over 30 min on 2)"
   if ! command -v dot >/dev/null 2>&1; then
     echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — graphviz 'dot' is not on PATH, so the suite's"
     echo "    rendering legs cannot run. NOT-RUN is not PASS. Install graphviz to measure it."
+    _stw=no-dot
   else
     STBASE=$(mktemp -d "${TMPDIR:-/tmp}/prepush_selftest.XXXXXX") || STBASE=""
     if [ -z "$STBASE" ] || ! ( env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE sh -c '
@@ -1759,10 +1775,12 @@ if [ -n "$DGST_SHA" ]; then
            git -C "$2" fetch -q "$1" "+refs/remotes/origin/*:refs/remotes/origin/*" &&
            git -C "$2" checkout -q --detach "$3"' _ "$ROOT" "$STBASE/tree" "$DGST_SHA" ) >/dev/null 2>&1; then
       echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — could not check the sha out into a fresh clone."
+      _stw=no-clone
     elif [ ! -f "$STBASE/tree/scripts/doc_gates.sh" ]; then
       echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — the pushed tree has no scripts/doc_gates.sh."
+      _stw=no-script
     else
-      _to=""; command -v timeout >/dev/null 2>&1 && _to="timeout 1800"
+      _to=""; command -v timeout >/dev/null 2>&1 && _to="timeout 5400"
       # DOC_GATES_SELFTEST_INPLACE=1 (Q-911): $STBASE/tree is already a throwaway clone, so the
       # suite runs here rather than cloning itself a second time. A pushed tree older than
       # Q-911 ignores the variable and runs in place, which is this same clone either way.
@@ -1775,23 +1793,35 @@ if [ -n "$DGST_SHA" ]; then
         echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — the selftest REFUSED (rc=$_dsrc); nothing was tested:"
         printf '%s\n' "$_dso" | grep -m1 '^REFUSING:' | sed 's/^/      /'
         echo "    NOT-RUN is not PASS."
+        _stw=refused
       elif ! one_token DOC_GATES_SELFTEST "$_dso"; then
-        echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — no single verdict token (rc=$_dsrc$( [ "$_dsrc" = 124 ] && echo ', timed out at 1800 s'))."
+        echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — no single verdict token (rc=$_dsrc$( [ "$_dsrc" = 124 ] && echo ', timed out at 5400 s'))."
         echo "    A suite that cannot report is not a suite that passed."
+        if [ "$_dsrc" = 124 ]; then _stw=timeout; else _stw=no-token; fi
       elif tok_is 'DOC_GATES_SELFTEST=PASS' && [ "$_dsrc" -eq 0 ]; then
         echo "  [ok]   every mutation-tested doc gate in $_ds went red on its planted defect — $TOK"
+        _stv=PASS
       elif tok_is 'DOC_GATES_SELFTEST=FAIL'; then
         echo "  ⚠ DOC_GATES_SELFTEST=FAIL on $_ds — a doc gate did NOT fire on its planted defect,"
         echo "    so a green 'doc_gates.sh all' no longer proves that gate can fail:"
         printf '%s\n' "$_dso" | grep -E '^ *\[FAIL' | head -8 | sed 's/^/      /'
         echo "    ADVISORY: the push continues. Reproduce on a clean tree with:"
         echo "      bash scripts/doc_gates.sh --selftest"
+        _stv=FAIL
       else
         echo "  ⚠ DOC_GATES_SELFTEST NOT-RUN on $_ds — verdict '$TOK' with rc=$_dsrc is not a clean PASS."
+        _stw=unclean
       fi
     fi
     cleanup
   fi
+  echo "PREPUSH_SELFTEST=$_stv"
+  if [ -n "$_stw" ]; then
+    echo "PREPUSH_SELFTEST_WHY=$_stw"
+  fi
+  echo "PREPUSH_SELFTEST_SECS=$((SECONDS - _st0))"
+else
+  echo "PREPUSH_SELFTEST=NOT-APPLICABLE"
 fi
 
 if [ "$RC" -ne 0 ]; then

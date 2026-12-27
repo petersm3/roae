@@ -16047,3 +16047,19 @@ with the project's private records and is not in this repository. Backlog row Q-
   for each value; it fails on the parent tree.
 - No canonical sha, count, verdict or theorem changed, and no other document page. Found by Claude Fable 5.2
   (`claude-fable-5-2`) in its read of the Q-1525 build; built in an Opus lane (claude-opus-5-5).
+
+## 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token
+
+- **Limit (Q-1538, CX-37Q-J).** The hook's advisory `doc_gates.sh --selftest` leg had a fixed 1800 s limit. The suite
+  is serial and took about 22 min on an 8-core host; on a 2-core host it was stopped at 1800 s. The limit is now the
+  literal 5400 s. No environment variable sets it (Q-949).
+- **Text and tokens.** The stale "~4-7 min" figure is replaced by the measured ones. After its human line the leg now
+  prints `PREPUSH_SELFTEST=PASS|FAIL|NOT-RUN`, a `PREPUSH_SELFTEST_WHY=` line for `NOT-RUN`, and
+  `PREPUSH_SELFTEST_SECS=`. A push that reaches this leg and needs no self-test (no pushed range touches `scripts/`)
+  prints only `PREPUSH_SELFTEST=NOT-APPLICABLE`. A push the hook ends earlier (no sha to gate, a refused environment,
+  a sha that cannot be checked out, an interrupt) prints no `PREPUSH_SELFTEST` line; no line is not a PASS. The
+  tokens are documented in DEVELOPMENT.md and never change the hook's exit status.
+- **Tests.** `TestQ1538SelftestLegLimitAndTokens` is new: it runs the leg against stub self-tests, pins the limit and
+  the text, and reports eleven neighbour mutants. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
+  (claude-opus-5-5). OpenAI Codex has not reviewed this section.

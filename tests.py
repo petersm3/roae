@@ -115207,6 +115207,261 @@ class TestQ1546FailopenCountsAreMeasured(unittest.TestCase):
 # end class TestQ1546FailopenCountsAreMeasured
 
 
+class TestQ1538SelftestLegLimitAndTokens(unittest.TestCase):
+    """Q-1538 (CX-37Q-J, 2026-12-27). The push hook's advisory `doc_gates.sh --selftest` leg had a fixed 1800 s
+    limit, and the suite, which is serial, needs about 22 min on an 8-core host and timed out at 1800 s on a 2-core
+    host. Its header still said "~4-7 min", and a reader of the log had only prose to go by. The limit is now the
+    literal 5400 s (no environment variable sets it: Q-949), the header gives the measured figures, and the leg
+    prints whole-line tokens after its human line: PREPUSH_SELFTEST=PASS|FAIL|NOT-RUN, for NOT-RUN exactly one
+    PREPUSH_SELFTEST_WHY=<why>, and PREPUSH_SELFTEST_SECS=<n>. A push that reaches this leg and needs no self-test
+    (no pushed range touches scripts/) prints only PREPUSH_SELFTEST=NOT-APPLICABLE. A push the hook ends earlier (no
+    sha to gate, a refused environment, a sha that cannot be checked out, an interrupt) prints no PREPUSH_SELFTEST
+    line; no line is not a PASS. The tokens never touch $RC.
+
+    BEHAVIOURAL. The leg's own text is cut from the hook (anchors asserted first), with the hook's one_token /
+    tok_is and the Q-1031 bounded-run functions, and run by bash against a scratch repo whose commits carry stub
+    `scripts/doc_gates.sh` files: a PASS, a FAIL, one that sleeps past a limit cut to 1 s in the copy (the only
+    edit made to the leg's text), a REFUSING, no token, PASS with rc 3, no script, no `dot` on PATH, a sha the
+    clone cannot check out, and an empty SCRIPTSHAS. Each case must print exactly the expected tokens, after the
+    leg's human lines, with $RC unchanged. STATIC. The limit is `timeout 5400` exactly once in the leg's code
+    and 1800 nowhere in it; the REPRODUCE leg keeps its own 1800; "~4-7 min" is gone; no `${...TIMEOUT...:-`
+    read was added (TestQ949Q950PrepushEnvAndRegistry keeps the environment surface closed); the measured
+    figures are in the header; DEVELOPMENT.md documents the three tokens on one line (GATE 89).
+    MUTANTS (each anchor asserted to occur exactly once, then the whole judge re-run; each must be reported):
+    the limit left at 1800; the token printed only on PASS; no WHY on a timeout; a timeout read as no-token; a
+    refusal read as no-token; SECS dropped; NOT-APPLICABLE dropped; the token setting $RC; a WHY on PASS; the
+    timeout message left at 1800 s; the stale "~4-7 min" in the human line. The unmutated hook is the control.
+    LIMITS. The leg runs with stubs, not the real suite, so this does not measure how long the suite takes; the
+    5400 s figure is a ruling from measured gate times (an estimate for the 2-core host, stated in the hook).
+    """
+    HOOK = "scripts/pre_push_gate.sh"
+    LEG_A = "# ---- ADVISORY: doc_gates.sh --selftest, ONCE PER PUSH (Q-720, 2026-09-24) "
+    LEG_B = '\nif [ "$RC" -ne 0 ]; then\n'
+    FN_A = "\none_token() {\n"
+    FN_B = '\ntok_is() { grep -qxF -- "$1" <<<"$TOK"; }\n'
+    RUN_A = "# >>> Q-1031 bounded advisory run"
+    RUN_B = "# <<< Q-1031 bounded advisory run"
+    LIMIT = '_to="timeout 5400"'
+    NEED = "bash sh env git timeout mktemp cat grep sed head rm sleep".split()
+    OPTIONAL = "setsid pkill pgrep".split()
+    STUBS = {
+        "pass": 'echo "  [ok] stub"\necho DOC_GATES_SELFTEST=PASS\n',
+        "fail": 'echo "  [FAIL] GATE 0 stub did not fire"\necho DOC_GATES_SELFTEST=FAIL\nexit 1\n',
+        "slow": "sleep 8\necho DOC_GATES_SELFTEST=PASS\n",
+        "refused": 'echo "REFUSING: the tree is not clean"\nexit 2\n',
+        "notoken": "echo nothing to report\n",
+        "unclean": "echo DOC_GATES_SELFTEST=PASS\nexit 3\n",
+    }
+    # case: (commit key or special sha, dot on PATH, expected PREPUSH_SELFTEST value, expected WHY or None)
+    CASES = {
+        "pass": ("pass", True, "PASS", None),
+        "fail": ("fail", True, "FAIL", None),
+        "slow": ("slow", True, "NOT-RUN", "timeout"),
+        "refused": ("refused", True, "NOT-RUN", "refused"),
+        "notoken": ("notoken", True, "NOT-RUN", "no-token"),
+        "unclean": ("unclean", True, "NOT-RUN", "unclean"),
+        "noscript": ("noscript", True, "NOT-RUN", "no-script"),
+        "nodot": ("pass", False, "NOT-RUN", "no-dot"),
+        "noclone": ("f" * 40, True, "NOT-RUN", "no-clone"),
+        "na": ("", True, "NOT-APPLICABLE", None),
+    }
+    MUTANTS = (
+        ("limit left at 1800", '_to="timeout 5400"', '_to="timeout 1800"'),
+        ("token printed only on PASS", '  echo "PREPUSH_SELFTEST=$_stv"\n',
+         '  [ "$_stv" = PASS ] && echo "PREPUSH_SELFTEST=$_stv"\n'),
+        ("no WHY on a timeout", "then _stw=timeout;", 'then _stw="";'),
+        ("timeout read as no-token", "then _stw=timeout;", "then _stw=no-token;"),
+        ("refusal read as no-token", "        _stw=refused\n", "        _stw=no-token\n"),
+        ("SECS dropped", '  echo "PREPUSH_SELFTEST_SECS=$((SECONDS - _st0))"\n', "  :\n"),
+        ("NOT-APPLICABLE dropped", '  echo "PREPUSH_SELFTEST=NOT-APPLICABLE"\n', "  :\n"),
+        ("token sets RC", '  echo "PREPUSH_SELFTEST=$_stv"\n',
+         '  echo "PREPUSH_SELFTEST=$_stv"; [ "$_stv" = PASS ] || RC=1\n'),
+        ("WHY on PASS", '_stv=NOT-RUN; _stw=""', "_stv=NOT-RUN; _stw=none"),
+        ("timeout message left at 1800 s", "timed out at 5400 s')", "timed out at 1800 s')"),
+        ("stale cost figure in the human line", "NEVER blocking (serial: ~22 min on 8 cores, over 30 min on 2)",
+         "NEVER blocking (~4-7 min)"),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1538_")
+        env = cls._genv()
+        repo = os.path.join(cls.tmp, "repo")
+        os.makedirs(os.path.join(repo, "scripts"))
+        cls.shas = {}
+        git = lambda *a: subprocess.run(["git"] + list(a), cwd=repo, env=env, check=True, capture_output=True,
+                                        text=True).stdout.strip()
+        git("init", "-q", ".")
+        with open(os.path.join(repo, "README.md"), "w") as fh:
+            fh.write("# stub\n")
+        git("add", "README.md")
+        git("commit", "-qm", "noscript")
+        cls.shas["noscript"] = git("rev-parse", "HEAD")
+        for key, body in cls.STUBS.items():
+            with open(os.path.join(repo, "scripts", "doc_gates.sh"), "w") as fh:
+                fh.write("#!/usr/bin/env bash\n" + body)
+            git("add", "scripts/doc_gates.sh")
+            git("commit", "-qm", key)
+            cls.shas[key] = git("rev-parse", "HEAD")
+        git("update-ref", "refs/remotes/origin/main", cls.shas["noscript"])
+        cls.repo = repo
+        cls.bins = {}
+        for dot in (True, False):
+            b = os.path.join(cls.tmp, "bin_dot" if dot else "bin_nodot")
+            os.makedirs(b)
+            for t in cls.NEED + cls.OPTIONAL:
+                w = shutil.which(t)
+                if w is None and t in cls.NEED:
+                    raise unittest.SkipTest("q1538: %s is not on PATH" % t)
+                if w:
+                    os.symlink(w, os.path.join(b, t))
+            if dot:
+                with open(os.path.join(b, "dot"), "w") as fh:
+                    fh.write("#!/bin/sh\nexit 0\n")
+                os.chmod(os.path.join(b, "dot"), 0o755)
+            cls.bins[dot] = b
+        with open(cls.HOOK, encoding="utf-8") as fh:
+            cls.src = fh.read()
+        cls.n = 0
+
+    @staticmethod
+    def _genv():
+        return dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                    GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    @classmethod
+    def _cut(cls, src, a, b):
+        """The text from anchor a (exactly once) to the first b after it; None when either is missing."""
+        if src.count(a) != 1:
+            return None
+        i = src.index(a)
+        j = src.find(b, i)
+        return None if j < 0 else src[i:j + (len(b) if b == cls.FN_B or b == cls.RUN_B else 0)]
+
+    @staticmethod
+    def _code(text):
+        return "\n".join(l for l in text.split("\n") if not l.lstrip().startswith("#"))
+
+    def _run_case(self, src, name):
+        key, dot, _, _ = self.CASES[name]
+        leg = self._cut(src, self.LEG_A, self.LEG_B)
+        fns = self._cut(src, self.FN_A.lstrip("\n"), self.FN_B)
+        run = self._cut(src, self.RUN_A, self.RUN_B)
+        if leg is None or fns is None or run is None:
+            return None, "the leg, one_token/tok_is or the Q-1031 functions cannot be cut from the hook"
+        if name == "slow":
+            if leg.count(self.LIMIT) != 1:
+                return None, "the slow case needs %s exactly once to shorten it" % self.LIMIT
+            leg = leg.replace(self.LIMIT, '_to="timeout 1"')
+        sha = self.shas.get(key, key)
+        type(self).n += 1
+        d = os.path.join(self.tmp, "run%d" % self.n)
+        os.makedirs(os.path.join(d, "tmp"))
+        with open(os.path.join(d, "harness.sh"), "w", encoding="utf-8") as fh:
+            fh.write(fns + "\n" + run + "\n"
+                     'cleanup() { _adv_kill; if [ -n "$STBASE" ]; then rm -rf "$STBASE"; STBASE=""; fi; }\n'
+                     "ROOT=%s\nSCRIPTSHAS='%s'\nRC=0\nSTBASE=\"\"\n" % (shlex.quote(self.repo), sha)
+                     + leg + '\necho "HARNESS_RC=$RC"\n')
+        env = {"PATH": self.bins[dot], "HOME": d, "TMPDIR": os.path.join(d, "tmp"), "LANG": "C.UTF-8",
+               "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        bash = shutil.which("bash")
+        try:
+            r = subprocess.run([bash, os.path.join(d, "harness.sh")], cwd=d, env=env, capture_output=True,
+                               text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            return None, "the harness did not finish in 120 s"
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        return r.stdout, r.stderr
+
+    def _judge(self, src):
+        """Every problem found in one hook text (empty list = clean)."""
+        probs = []
+        leg = self._cut(src, self.LEG_A, self.LEG_B)
+        if leg is None:
+            return ["the self-test leg cannot be cut from the hook"]
+        code = self._code(leg)
+        if code.count(self.LIMIT) != 1:
+            probs.append("static: %s is not in the leg's code exactly once" % self.LIMIT)
+        if "1800" in code:
+            probs.append("static: 1800 is still in the leg's code")
+        if code.count("timed out at 5400 s") != 1:
+            probs.append("static: the timeout message does not name 5400 s exactly once")
+        if src.count('_rd_to="timeout 1800"') != 1:
+            probs.append("static: the REPRODUCE leg's own 1800 s limit changed")
+        if "4-7 min" in src:
+            probs.append("static: the stale ~4-7 min figure is still in the hook")
+        if re.search(r"\$\{[A-Za-z0-9_]*TIMEOUT[A-Za-z0-9_]*:?[-=+?]", self._code(src), re.I):
+            probs.append("static: a ${...TIMEOUT...:-} read is in the hook")
+        for t in ("the suite is SERIAL:\n# about 22 min on an 8-core gate host (measured 2026-12-25) and over 30 min"
+                  " on a 2-core host", "LIMIT AND TOKENS (Q-1538, 2026-12-25). The limit is the literal 5400 s"):
+            if src.count(t) != 1:
+                probs.append("static: header text missing: %r" % t[:50])
+        for name, (_, _, want, why) in self.CASES.items():
+            out, err = self._run_case(src, name)
+            if out is None:
+                probs.append("%s: %s" % (name, err))
+                continue
+            lines = out.splitlines()
+            got = [l for l in lines if l.startswith("PREPUSH_SELFTEST=")]
+            whys = [l for l in lines if l.startswith("PREPUSH_SELFTEST_WHY=")]
+            secs = [l for l in lines if l.startswith("PREPUSH_SELFTEST_SECS=")]
+            if got != ["PREPUSH_SELFTEST=" + want]:
+                probs.append("%s: PREPUSH_SELFTEST lines %r, want exactly [%r]" % (name, got, want))
+            if whys != (["PREPUSH_SELFTEST_WHY=" + why] if why else []):
+                probs.append("%s: WHY lines %r, want %r" % (name, whys, why))
+            if name == "na":
+                if secs:
+                    probs.append("na: SECS printed for a leg that did not run")
+            elif len(secs) != 1 or not re.fullmatch(r"PREPUSH_SELFTEST_SECS=[0-9]+", secs[0]):
+                probs.append("%s: SECS lines %r, want exactly one integer" % (name, secs))
+            elif name == "slow" and int(secs[0].split("=")[1]) < 1:
+                probs.append("slow: SECS %s, the leg waited at least 1 s" % secs[0])
+            if name == "slow" and "rc=124" not in out:
+                probs.append("slow: the stub was not stopped by the limit (no rc=124)")
+            human = [i for i, l in enumerate(lines) if "DOC_GATES_SELFTEST" in l or "doc_gates.sh --selftest" in l]
+            if got and human and lines.index(got[0]) < max(human):
+                probs.append("%s: the token comes before the leg's human line" % name)
+            if name != "na" and not human:
+                probs.append("%s: no human line from the leg" % name)
+            if lines.count("HARNESS_RC=0") != 1:
+                probs.append("%s: $RC changed (%r)" % (name, [l for l in lines if l.startswith("HARNESS_RC")]))
+        return probs
+
+    def test_hook_limit_tokens_and_text(self):
+        probs = self._judge(self.src)
+        self.assertEqual(probs, [], "\n".join(probs))
+
+    def test_mutants_are_reported(self):
+        missed = []
+        for name, old, new in self.MUTANTS:
+            with self.subTest(mutant=name):
+                if self.src.count(old) != 1:
+                    missed.append(name + " (anchor missing)")
+                self.assertEqual(self.src.count(old), 1, "precondition: mutant anchor %r occurs exactly once" % old)
+                if not self._judge(self.src.replace(old, new)):
+                    missed.append(name)
+        print("Q1538_MUTANTS_REPORTED=%d/%d" % (len(self.MUTANTS) - len(missed), len(self.MUTANTS)))
+        self.assertEqual(missed, [], "mutants not reported: %s" % missed)
+
+    def test_tokens_documented_and_ledger_pinned(self):
+        with open("documentation/DEVELOPMENT.md", encoding="utf-8") as fh:
+            dev = fh.read().split("\n")
+        rows = [l for l in dev if "`PREPUSH_SELFTEST`" in l]
+        self.assertEqual(len(rows), 1, "DEVELOPMENT.md documents the self-test token on exactly one line")
+        for t in ("`PREPUSH_SELFTEST_WHY`", "`PREPUSH_SELFTEST_SECS`", "`NOT-APPLICABLE`", "`no-token`",
+                  "`unclean`", "fixed 5400 s", "about 22 min on an 8-core host on 2026-12-25"):
+            self.assertIn(t, rows[0])
+        self.assertTrue(rows[0].startswith("| `PREPUSH_ADV_<NAME>` |"), "the text sits on the PREPUSH_ADV row")
+        for path, line in (("documentation/CORRECTIONS.md",
+                            "## CX-37Q-J — the push hook's self-test leg gets a 5400 s limit, measured cost figures "
+                            "and a verdict token (scripts/pre_push_gate.sh; documentation/DEVELOPMENT.md; tests.py)"),
+                           ("documentation/HISTORY.md",
+                            "## 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token")):
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read().split("\n").count(line), 1, "%s holds %r exactly once" % (path, line))
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take
