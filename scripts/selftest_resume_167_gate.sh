@@ -269,8 +269,8 @@ SOLVE_SKIP_AUTO_SELFTEST=1 SOLVE_SKIP_AUTO_MANIFEST=1"
   local pre_zero="$wd/pre_zero.txt" pre_prod="$wd/pre_prod.txt"
   find "$tA" -maxdepth 1 -name 'sub_*.dfs_state' | sed 's/\.dfs_state$//' | LC_ALL=C sort > "$wd/_s.txt"  # Q-1542 (CX-37Q-P): sort and comm both in byte order (LC_ALL=C); a byte-comparing comm refused a locale-sorted file
   find "$tA" -maxdepth 1 -name 'sub_*.bin'       | sed 's/\.bin$//'       | LC_ALL=C sort > "$wd/_b.txt"
-  LC_ALL=C comm -23 "$wd/_s.txt" "$wd/_b.txt" > "$pre_zero"
-  LC_ALL=C comm -12 "$wd/_s.txt" "$wd/_b.txt" > "$pre_prod"
+  LC_ALL=C comm -23 "$wd/_s.txt" "$wd/_b.txt" > "$pre_zero" || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare the sidecar and shard lists (zero-yield list), so nothing was counted"; return; }   # Q-1545 (CX-37Q-Q): comm's status is read; a failed comparison is an ERROR, never an empty list
+  LC_ALL=C comm -12 "$wd/_s.txt" "$wd/_b.txt" > "$pre_prod" || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare the sidecar and shard lists (productive list), so nothing was counted"; return; }
 
   # ---- apply the mutant (between PHASE_A and PHASE_B) -----------------------------------
   case "$mutant" in
@@ -326,7 +326,7 @@ SOLVE_SKIP_AUTO_SELFTEST=1 SOLVE_SKIP_AUTO_MANIFEST=1"
   find "$tA" -maxdepth 1 -name 'sub_*.dfs_state' | sed 's/\.dfs_state$//' | LC_ALL=C sort > "$wd/s.txt"
   find "$tA" -maxdepth 1 -name 'sub_*.bin'       | sed 's/\.bin$//'       | LC_ALL=C sort > "$wd/b.txt"
   G_S=$(grep -c . < "$wd/s.txt")
-  G_Z=$(LC_ALL=C comm -23 "$wd/s.txt" "$wd/b.txt" | grep -c .)
+  local _z; _z=$(LC_ALL=C comm -23 "$wd/s.txt" "$wd/b.txt") || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare the sidecar and shard lists (Z), so Z was not counted"; return; }; G_Z=$(printf '%s\n' "$_z" | grep -c .)   # Q-1545 (CX-37Q-Q)
   echo "[gate] sidecars S=$G_S  shard-less (zero-yield) Z=$G_Z  productive P=$((G_S-G_Z))"
 
   # ---- PHASE_B (resume) in the SAME dir -------------------------------------------------

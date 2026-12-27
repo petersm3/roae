@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 30 place(s) over all 449 dated sections, 29 of them among the 373 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 30 place(s) over all 450 dated sections, 29 of them among the 374 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -493,7 +493,8 @@
 | 446 | 2026-12-26 | iso | 16039 | [open](HISTORY.md#2026-12-26--the-fail-open-closure-gate-reads-the-status-of-four-more-counts) 2026-12-26 — the fail-open closure gate reads the status of four more counts |
 | 447 | 2026-12-26 | iso | 16067 | [open](HISTORY.md#2026-12-26--three-solvec-output-path-faults-fixed) 2026-12-26 — three solve.c output-path faults fixed |
 | 448 | 2026-12-26 | iso | 16085 | [open](HISTORY.md#2026-12-26--the-gates-comm-and-sort-calls-run-in-byte-order) 2026-12-26 — the gates' `comm` and `sort` calls run in byte order |
-| 449 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 449 | 2026-12-26 | iso | 16097 | [open](HISTORY.md#2026-12-26--the-167-resume-gate-reads-comms-exit-status) 2026-12-26 — the #167 resume gate reads `comm`'s exit status |
+| 450 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
 
 ## Sections with no date in the heading, in file order
 

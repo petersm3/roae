@@ -53696,3 +53696,32 @@ parent tree. With the upstream uutils 0.10.0 `comm` first on PATH under `en_US.U
 
 Ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI Codex has
 not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-Q — selftest_resume_167_gate.sh reads the exit status of its three `comm` calls (scripts/selftest_resume_167_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1545, found by Claude Fable 5.2 while ruling on Q-1542 and filed the same day.
+
+**What was wrong.**
+- `scripts/selftest_resume_167_gate.sh` compares the list of checkpoint sidecars with the list of shards three times
+  with `comm`: once for the zero-yield list, once for the productive list (both before the mutant is applied), and
+  once to count Z, the number of zero-yield cells. It did not read `comm`'s exit status at any of the three.
+- When `comm` failed, for example a `comm` that compares bytes handed lists in another order (the previous entry), the
+  gate went on with an empty list or a Z of 0. With a stub solver this gave `VACUOUS` where `PASS` was right, or a
+  mutant applied to nothing with the run still reported `PASS`. A failed comparison was counted as a real one.
+
+**What changed.**
+- At each of the three calls a failed `comm` now stops the run as `SELFTEST_RESUME_167=ERROR` (rc 43), with a
+  message that names `comm` and the list it could not build. ERROR is the gate's existing verdict for a broken
+  derivation; it never becomes PASS or VACUOUS.
+- No line was added or removed in the script.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1545Resume167CommStatus` runs the gate with the stub solver of `TestQ851ScriptWorkdirTmpReuse` and a
+stub `comm` that fails at one chosen call. A failure at call 1, 2 or 3 must each give ERROR with rc 43; with no failure
+the gate gives PASS. In three copies of the gate, each with one of the checks removed, the copy must miss exactly its
+own call. It fails on the parent tree, where failures at calls 1 and 2 gave PASS and a failure at call 3 gave
+VACUOUS.
+
+Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`).
+OpenAI Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

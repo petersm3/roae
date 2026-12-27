@@ -116302,6 +116302,106 @@ exec env LC_ALL=C "$Q1542_REAL_SORT" -r "$@"
         self.assertEqual([k for k, v in census.items() if not v], [], "census mutants not reported")
 
 
+class TestQ1545Resume167CommStatus(unittest.TestCase):
+    """Q-1545 (CX-37Q-Q; found by Claude Fable 5.2, FQ1542). scripts/selftest_resume_167_gate.sh did not read the
+    exit status of its three `comm` calls. A comm that failed (a byte-comparing comm handed locale-sorted lists, or
+    any other failure) left an empty zero-yield list, an empty productive list or a Z of 0, and the gate went on to
+    count from it: a false VACUOUS, or a mutant applied to nothing. Each call's status is now read, and a failure is
+    SELFTEST_RESUME_167=ERROR (rc 43) with a message naming comm.
+
+    The gate is driven by TestQ851's stub solve (RESUME_167_ALLOW_STALE=1). A PATH shim `comm` passes every call
+    through except the Nth, which prints nothing and exits 1. N = 1, 2, 3 must each give ERROR; N = 0 (the
+    control) gives PASS. Neighbour mutants: each of the three checks removed in a copy of the gate; that copy must
+    then miss exactly its own N. Developed with AI assistance (Claude, Anthropic)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    REL = "scripts/selftest_resume_167_gate.sh"
+    SHIM = r"""#!/bin/bash
+n=$(( $(cat "$Q1545_CNT" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$Q1545_CNT"
+echo "comm#$n $*" >> "$Q1545_LOG"
+[ "$n" = "${Q1545_FAIL_AT:-0}" ] && exit 1
+exec "$Q1545_REAL_COMM" "$@"
+"""
+    CHECKS = (
+        """> "$pre_zero" || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare""",
+        """> "$pre_prod" || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare""",
+        """_z=$(LC_ALL=C comm -23 "$wd/s.txt" "$wd/b.txt") || { G_VERDICT=ERROR; G_RC=43; G_MSG="comm could not compare""",
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1545_")
+        cls.bin = os.path.join(cls.tmp, "bin")
+        os.makedirs(cls.bin)
+        with open(os.path.join(cls.bin, "comm"), "w") as fh:
+            fh.write(cls.SHIM)
+        os.chmod(os.path.join(cls.bin, "comm"), 0o755)
+        cls.solve = os.path.join(cls.tmp, "solve_stub")
+        with open(cls.solve, "w") as fh:
+            fh.write(TestQ851ScriptWorkdirTmpReuse.STUB_SOLVE)
+        os.chmod(cls.solve, 0o755)
+        cls.real_comm = shutil.which("comm")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(getattr(cls, "tmp", ""), ignore_errors=True)
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _run(self, gate, fail_at):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        cnt, log = os.path.join(d, "cnt"), os.path.join(d, "log")
+        env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], RESUME_167_ALLOW_STALE="1",
+                   Q1545_CNT=cnt, Q1545_LOG=log, Q1545_FAIL_AT=str(fail_at), Q1545_REAL_COMM=self.real_comm)
+        env.pop("STUB_LIE", None)
+        wd = os.path.join(d, "wd")
+        os.makedirs(wd)
+        r = subprocess.run(["timeout", "600", "bash", gate, "--solve", self.solve, "--threads", "1", "--nodes-a", "1000",
+                            "--nodes-b", "4000", "--workdir", wd], capture_output=True, text=True, cwd=d, env=env)
+        calls = open(log).read().count("comm#") if os.path.exists(log) else 0
+        return r.returncode, r.stdout + r.stderr, calls
+
+    def _verdict(self, out):
+        v = [l for l in out.splitlines() if l.startswith("SELFTEST_RESUME_167=")]
+        return v[-1] if v else None
+
+    def test_a_failed_comm_is_an_error_at_each_call(self):
+        gate = os.path.join(self.ROOT, self.REL)
+        rc, out, calls = self._run(gate, 0)
+        self.assertEqual(calls, 3, "precondition: the gate makes three comm calls\n" + out[-2000:])
+        self.assertEqual((rc, self._verdict(out)), (0, "SELFTEST_RESUME_167=PASS"), out[-2000:])
+        for n in (1, 2, 3):
+            with self.subTest(fail_at=n):
+                rc, out, calls = self._run(gate, n)
+                self.assertGreaterEqual(calls, n, "precondition: call %d was reached\n%s" % (n, out[-2000:]))
+                self.assertEqual(self._verdict(out), "SELFTEST_RESUME_167=ERROR", out[-2000:])
+                self.assertEqual(rc, 43, out[-2000:])
+                self.assertIn("comm could not compare", out)
+
+    def test_checks_pinned_and_mutants_reported(self):
+        s = self._read(self.REL)
+        for c in self.CHECKS:
+            self.assertEqual(s.count(c), 1, c)
+        lib = self._read("scripts/lib_binary_currency.sh")
+        got = {}
+        for i, c in enumerate(self.CHECKS, 1):
+            k = s.index(c) + len(c.split(" || {")[0])
+            e = s.index("return; }", k) + len("return; }")
+            m = s[:k] + s[e:]
+            if i == 3:
+                self.assertIn("; G_Z=$(", m[k:k + 10], "precondition: the Z mutant keeps the count")
+            d = tempfile.mkdtemp(dir=self.tmp)
+            os.makedirs(os.path.join(d, "scripts"))
+            for name, body in (("selftest_resume_167_gate.sh", m), ("lib_binary_currency.sh", lib)):
+                with open(os.path.join(d, "scripts", name), "w") as fh:
+                    fh.write(body)
+            gate = os.path.join(d, "scripts", "selftest_resume_167_gate.sh")
+            got[i] = [n for n in (1, 2, 3) if self._verdict(self._run(gate, n)[1]) != "SELFTEST_RESUME_167=ERROR"]
+        self.assertEqual(got, {1: [1], 2: [2], 3: [3]}, "check i removed must miss exactly call i")
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

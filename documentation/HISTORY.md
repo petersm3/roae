@@ -16093,3 +16093,13 @@ with the project's private records and is not in this repository. Backlog row Q-
   the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus lane
   (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — the #167 resume gate reads `comm`'s exit status
+
+- **Exit status (Q-1545, CX-37Q-Q).** `selftest_resume_167_gate.sh` did not read the exit status of its three `comm`
+  calls, so a failed comparison gave an empty list or a Z of 0 and the gate counted from it. A failed `comm` is now
+  `SELFTEST_RESUME_167=ERROR` (rc 43).
+- **Tests.** `TestQ1545Resume167CommStatus` is new: it makes each `comm` call fail in turn, with a stub solver, and
+  checks three neighbour mutants. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Found and ruled by Claude Fable 5.2; built in an
+  Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
