@@ -16021,3 +16021,17 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
   of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
   Opus lane (claude-opus-5-5).
+
+## 2026-12-26 — the fail-open closure gate holds a script back and ends in ERROR when its filter cannot read it
+
+- **A safety hole closed (Q-1525; CX-37Q-M).** `scripts/failopen_closure_gate.sh` holds back scripts that call
+  `az`, `ssh`, `git push` and the like, or that name an absolute repository path, and runs the rest. If the one
+  `grep` of that filter could not run, the script was run. Now a script runs only when each count is exactly 0 from
+  a `grep` that exited 0 or 1; anything else holds it back and the gate ends in ERROR, rc 2. Holding it back as
+  UNRUN alone, as first built, would let one failed `grep` hide a script that passes from an empty world and turn
+  FAIL into OK; a Claude Fable 5.2 read measured that, and gave the ERROR arms.
+- **Tests.** `TestQ1525FailopenUnrunFilterFailsSafe` runs the gate on a planted tree under faults on one filter's
+  `grep`, on every call and on one call only; it fails on the parent tree.
+- No canonical sha, count, verdict or theorem changed, and no other document page. Found by the SR1FIX lane's survey
+  of the Q-1501 class (OpenAI Codex gpt-6.3-astra, round Q1329B-R2; Claude Fable 5.2, `claude-fable-5-2`); built in an
+  Opus lane (claude-opus-5-5).

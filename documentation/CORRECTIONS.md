@@ -53420,3 +53420,47 @@ than this file, HISTORY.md and the regenerated index and inventory files.
 Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Codex (gpt-6.3-astra, round
 Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. Built in a Claude Opus 5.5 lane
 (claude-opus-5-5). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37Q-M — the fail-open closure gate would run a script it must hold back if one `grep` in its filter could not run (scripts/failopen_closure_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1525 (safety), filed by the survey of an Opus lane (SR1FIX) that read every
+shell script under `scripts/` for the shape of Q-1501 (OpenAI Codex, gpt-6.3-astra, round Q1329B-R2, finding 3;
+Claude Fable 5.2, `claude-fable-5-2`, row SR-1). No published claim, figure, count or sha changed. With `grep`
+working the gate grades every script as before.
+
+- **The defect.** `scripts/failopen_closure_gate.sh` runs each gate-shaped script alone in an empty folder. Two
+  filters come first: a script whose code calls `az`, `ssh`, `git push` and the like is held back as UNRUN, and one
+  that names a repository or mount path by its absolute form is held back as ABSPATH. Both read
+  `[ "$(noncomment f | grep -cE RE)" -gt 0 ]`. If that one `grep` could not run (exit 137 or 2) while the gate's
+  other `grep` calls worked, the count was empty, the test was an error, which reads as false, and the script was
+  run. A missing `grep` was already caught, since the gate then finds no scripts and its floor of five fails. Shown
+  on a planted tree: a script with an `az` line was run under each such fault. No such fault was seen in a real
+  run.
+- **The fix.** A script runs only when its code was read cleanly and each count is exactly `0` from a `grep` that
+  exited 0 or 1. Anything else, an empty or non-numeric count included, holds it back and the gate ends in ERROR,
+  rc 2: the script's row reads `[ERROR ] <name> harness failure: filter-unmeasured:read` (or `:unrun`, `:abspath`).
+  The backlog row asked for UNRUN instead. A Claude Fable 5.2 (`claude-fable-5-2`) read of that first build
+  measured why not: on a tree with one script that prints an OK token from an empty world and five that refuse,
+  one failed `grep` call held the open script back as UNRUN, and the gate turned FAIL into OK. ERROR keeps the
+  script from running and keeps the gate from passing. The `TestQ954` mutant that runs an UNRUN script now anchors
+  on the new UNRUN line, since the old line is gone.
+- **Tests.** `TestQ1525FailopenUnrunFilterFailsSafe` is new (5 tests). It runs the gate on a planted tree (a script
+  with an `az` line, one with an absolute repository path, one that refuses an empty folder and so shows that a
+  run is seen, and four more that refuse), with an `az` stub first on `PATH`, under eight faults that each hit one
+  filter's `grep` only: exit 137, exit 2, prints 0 and exits 2, prints nothing and exits 1. Under each fault no
+  script runs, every script the failed filter reads gets its ERROR row, and the gate ends `FAILOPEN_CLOSURE=ERROR`,
+  rc 2. A second test adds a script that prints an OK token and puts each fault on one call only, the first that
+  reads it: the gate must end in ERROR, rc 2, never OK; with no fault it ends FAIL, rc 1. On the parent tree a
+  held-back script is run under every fault. Nine neighbour mutants of the new lines were each shown to fail it,
+  among them the first build's line (an unmeasured count read as UNRUN); two (not reading the status of the code
+  read, and that read printing UNRUN) only by the text pin: this class's faults are keyed on a filter's own
+  pattern, and the code read carries neither. A fault on a script's second code read does reach that arm; the test
+  for it is in the class of CX-37Q-T.
+
+**Not changed.** No canonical sha, count, certificate, verdict or theorem. No document page other than this file,
+HISTORY.md and the regenerated index and inventory files.
+
+Found by the SR1FIX lane's survey (Claude Opus 5.5) of the class that OpenAI Codex (gpt-6.3-astra, round
+Q1329B-R2, finding 3) found and Claude Fable 5.2 (`claude-fable-5-2`) filed as SR-1. The ERROR arms are the fix
+Claude Fable 5.2 gave in its read of the first build. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI
+Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).

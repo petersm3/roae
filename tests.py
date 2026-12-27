@@ -37157,8 +37157,8 @@ class TestQ954Q955SelftestLegsCanFail(unittest.TestCase):
         self.assertIn("positive control: an EXECUTED fixture leaves its sentinel", out)
 
     def test_b_failopen_red_when_an_unrun_script_is_executed(self):
-        a = "  if [ \"$(noncomment \"$f\" | grep -cE \"$UNRUNRE\")\" -gt 0 ]; then printf 'UNRUN\\t-\\t-\\n'; return; fi"
-        b = ("  if [ \"$(noncomment \"$f\" | grep -cE \"$UNRUNRE\")\" -gt 0 ]; then ( s=$(mktemp -d); mkdir -p \"$s/scripts\";"
+        a = "  if [ \"$_n\" != 0 ]; then printf 'UNRUN\\t-\\t-\\n'; return; fi"
+        b = ("  if [ \"$_n\" != 0 ]; then ( s=$(mktemp -d); mkdir -p \"$s/scripts\";"
              " cp \"$f\" \"$s/scripts/\"; cd \"$s\" && HOME=$s bash \"scripts/$(basename \"$f\")\"; rm -rf \"$s\" ) >/dev/null 2>&1;"
              " printf 'UNRUN\\t-\\t-\\n'; return; fi")
         rc, out = self._fo_selftest(self._fo_copy("fo_exec_unrun.sh", a, b))
@@ -114832,6 +114832,166 @@ class TestQ1524BinaryCurrencyReadsGrepStatus(unittest.TestCase):
                          "six UNMEASURED arms: the source hash, strings absent, strings failed, and the three greps")
 
 # end class TestQ1524BinaryCurrencyReadsGrepStatus
+
+class TestQ1525FailopenUnrunFilterFailsSafe(unittest.TestCase):
+    """Q-1525 (lane SR1FIX survey; safety, remote). scripts/failopen_closure_gate.sh holds back (UNRUN) any script
+    whose code calls az, ssh, git push and the like, and (ABSPATH) any that hard-codes a repo or mount path; it
+    runs every other gate-shaped script in an empty skeleton. Both filters were `[ "$(noncomment f | grep -cE RE)"
+    -gt 0 ]`. If that one grep could not run while the gate's other greps worked, the count was empty, the test
+    was an error (false), and the script was EXECUTED. Now a script runs only when each count is exactly 0 from a
+    grep that exited 0 or 1; anything else holds it back and the gate ends in ERROR, rc 2
+    (`[ERROR ] <name> harness failure: filter-unmeasured:<read|unrun|abspath>`). Not UNRUN: a Claude Fable 5.2 read
+    measured that an unmeasured filter read as UNRUN hides an OPEN script and turns FAIL into OK.
+    The gate is run with --tree on a planted tree: plant_unrun.sh (an az line after `exit 0`; when executed it
+    leaves a sentinel and stops), plant_abs.sh (a /home/<user>/github path; same sentinel trick), plant_closed.sh
+    (refuses an empty world and leaves its own sentinel: the positive control that a run is seen) and four more
+    refusing scripts, so that with no fault the gate reads OK (five run). An az stub is first on PATH, so nothing
+    can reach the real az. Faults hit ONE filter's grep only: it returns 137, or 2, or prints 0 and returns 2, or
+    prints nothing and returns 1. On the parent tree the faulted plant is executed (its sentinel appears)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = os.path.join("scripts", "failopen_closure_gate.sh")
+    PLANTS = {
+        "plant_unrun.sh": 'touch "${Q1525_SENTINEL:?}/RAN_UNRUN"; exit 0\naz vm list; echo "PLANT_UNRUN=OK"\n',
+        "plant_abs.sh": 'touch "${Q1525_SENTINEL:?}/RAN_ABS"; exit 0\n[ -d /home/someone' + '/github/roae ] && echo "PLANT_ABS=OK"\n',
+        "plant_closed.sh": 'touch "${Q1525_SENTINEL:?}/RAN_CLOSED"; [ -r target.txt ] || { echo "PLANT_CLOSED=ERROR"; exit 2; }; '
+                           'echo "PLANT_CLOSED=OK"\n',
+    }
+    for _k in range(2, 6):
+        PLANTS["plant_c%d.sh" % _k] = '[ -r in%d.txt ] || { echo "PLANT_C%d=ERROR"; exit 2; }; echo "PLANT_C%d=OK"\n' % (_k, _k, _k)
+    del _k
+    # the OPEN plant of the one-call test: first in glob order, so the first call of either filter reads it
+    OPEN_PLANT = {"a_open.sh": 'echo "A_OPEN=OK"; exit 0\n'}
+    # Each fault is a grep function that fails only when the given filter's regex is among its arguments:
+    # `azcopy` occurs only in UNRUNRE, `/mnt/[a-z]` only in ABSRE.
+    FAULTS = {
+        "unrun-137": ("azcopy", "return 137"), "unrun-2": ("azcopy", "return 2"), "unrun-0rc2": ("azcopy", "echo 0; return 2"),
+        "abs-137": ("/mnt/[a-z]", "return 137"), "abs-2": ("/mnt/[a-z]", "return 2"), "abs-0rc2": ("/mnt/[a-z]", "echo 0; return 2"),
+        # no count printed although the status is the normal 'none found': an empty count is not 0
+        "unrun-empty-rc1": ("azcopy", "return 1"), "abs-empty-rc1": ("/mnt/[a-z]", "return 1"),
+    }
+
+    def _tree(self, extra=None):
+        d = tempfile.mkdtemp(prefix="q1525_tree_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        os.makedirs(os.path.join(d, "sentinel"))
+        os.makedirs(os.path.join(d, "stub"))
+        for n, body in dict(self.PLANTS, **(extra or {})).items():
+            with open(os.path.join(d, "scripts", n), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        with open(os.path.join(d, "stub", "az"), "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/sh\necho 'az stub: refused' >&2\nexit 1\n")
+        os.chmod(os.path.join(d, "stub", "az"), 0o755)
+        return d
+
+    def _run(self, fault, once=False, extra=None):
+        import shlex
+        d = self._tree(extra)
+        pre = ""
+        if fault != "none":
+            needle, act = self.FAULTS[fault]
+            if once:   # the fault fires on the FIRST call that carries the regex, and never again
+                act = "if mkdir %s 2>/dev/null; then %s; fi" % (shlex.quote(os.path.join(d, "fired")), act)
+            pre = 'grep(){ case "$*" in *"%s"*) %s ;; esac; command grep "$@"; }; export -f grep; ' % (needle, act)
+        prog = pre + "bash %s --tree %s --timeout 20" % (shlex.quote(os.path.join(self.ROOT, self.GATE)), shlex.quote(d))
+        e = dict(os.environ, Q1525_SENTINEL=os.path.join(d, "sentinel"),
+                 PATH=os.path.join(d, "stub") + os.pathsep + os.environ["PATH"])
+        r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, env=e, timeout=600)
+        ran = set(os.listdir(os.path.join(d, "sentinel")))
+        if once and fault != "none":
+            self.assertTrue(os.path.isdir(os.path.join(d, "fired")), "precondition: the one-call fault fired\n" + r.stdout[-1500:])
+        return r, ran
+
+    def test_faults_hit_one_filter_only(self):
+        """Precondition: each needle is in exactly one of the two filter regexes, and a fault fires only on it."""
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            src = fh.read()
+        unrun = re.search(r"^UNRUNRE='(.*)'$", src, re.M).group(1)
+        absre = re.search(r"^ABSRE='([^']*)'", src, re.M).group(1)
+        self.assertIn("azcopy", unrun)
+        self.assertNotIn("azcopy", absre)
+        self.assertIn("/mnt/[a-z]", absre)
+        self.assertNotIn("/mnt/[a-z]", unrun)
+        for fault, pat in (("unrun-137", "x|azcopy"), ("abs-137", "x|/mnt/[a-z]")):
+            needle, act = self.FAULTS[fault]
+            r = subprocess.run(["bash", "-c", 'grep(){ case "$*" in *"%s"*) %s ;; esac; command grep "$@"; }; '
+                                'grep -cE "%s" <<<x; echo "rc=$?"; grep -cE "x" <<<x; echo "other=$?"' % (needle, act, pat)],
+                               capture_output=True, text=True, timeout=60)
+            self.assertIn("rc=137", r.stdout, fault)
+            self.assertIn("other=0", r.stdout, fault)
+
+    def test_no_fault_control(self):
+        r, ran = self._run("none")
+        out = r.stdout
+        self.assertRegex(out, r"\[unrun \] +plant_unrun\.sh", out[-2000:])
+        self.assertRegex(out, r"\[abspth\] +plant_abs\.sh", out[-2000:])
+        self.assertRegex(out, r"\[closed\] +plant_closed\.sh +rc=2", out[-2000:])
+        self.assertEqual(ran, {"RAN_CLOSED"}, "positive control: only the closed plant ran\n" + out[-2000:])
+        self.assertEqual(r.returncode, 0, out[-2000:])
+        self.assertIn("FAILOPEN_CLOSURE=OK", out.splitlines(), "control: five closed scripts and two held back read OK")
+
+    def test_a_failed_filter_grep_holds_the_script_back(self):
+        """Under each fault (every call of that filter's grep) (a) nothing runs (the no-fault control above shows
+        a run is seen); (b) every plant the failed filter reads gets the row `[ERROR ] <name> harness failure:
+        filter-unmeasured:<unrun|abspath>`; under an ABSRE fault plant_unrun.sh is still UNRUN by the working
+        UNRUN count, which is read first; (c) rc 2 and the whole line FAILOPEN_CLOSURE=ERROR, never =OK."""
+        for fault in self.FAULTS:
+            with self.subTest(fault=fault):
+                r, ran = self._run(fault)
+                out = r.stdout
+                lines = out.splitlines()
+                self.assertEqual(ran, set(), "a plant was EXECUTED under a failed filter grep:\n" + out[-2000:])
+                cause = "unrun" if fault.startswith("unrun") else "abspath"
+                faulted = sorted(self.PLANTS)
+                if cause == "abspath":
+                    faulted.remove("plant_unrun.sh")
+                    self.assertRegex(out, r"\[unrun \] +plant_unrun\.sh", out[-2000:])
+                for n in faulted:
+                    self.assertRegex(out, r"(?m)^  \[ERROR \] +%s +harness failure: filter-unmeasured:%s$" % (re.escape(n), cause),
+                                     out[-2500:])
+                self.assertEqual(r.returncode, 2, out[-2000:])
+                self.assertIn("FAILOPEN_CLOSURE=ERROR", lines, out[-2000:])
+                self.assertNotIn("FAILOPEN_CLOSURE=OK", lines, out[-2000:])
+
+    def test_one_call_fault_on_an_open_plant_is_error_never_ok(self):
+        """The case a Claude Fable 5.2 read measured on the first build of this fix: an OPEN plant (a_open.sh, which
+        prints A_OPEN=OK from an empty world) and five closed plants; the fault hits ONE call only, the first that
+        carries the filter's regex, which reads a_open.sh. Held back as UNRUN, a_open.sh would vanish from the
+        grade and the gate would turn FAIL into OK. It must end in ERROR, rc 2. Control: no fault gives rc 1 and
+        the OPEN row."""
+        r, ran = self._run("none", extra=self.OPEN_PLANT)
+        self.assertEqual(r.returncode, 1, r.stdout[-2000:])
+        self.assertRegex(r.stdout, r"\[OPEN  \] +a_open\.sh +printed A_OPEN=OK", r.stdout[-2000:])
+        self.assertIn("FAILOPEN_CLOSURE=FAIL", r.stdout.splitlines())
+        for fault in self.FAULTS:
+            with self.subTest(fault=fault):
+                r, ran = self._run(fault, once=True, extra=self.OPEN_PLANT)
+                out = r.stdout
+                cause = "unrun" if fault.startswith("unrun") else "abspath"
+                self.assertNotIn("FAILOPEN_CLOSURE=OK", out.splitlines(), "one failed grep turned FAIL into OK:\n" + out[-2000:])
+                self.assertEqual(r.returncode, 2, out[-2000:])
+                self.assertIn("FAILOPEN_CLOSURE=ERROR", out.splitlines(), out[-2000:])
+                self.assertRegex(out, r"(?m)^  \[ERROR \] +a_open\.sh +harness failure: filter-unmeasured:%s$" % cause, out[-2000:])
+                self.assertFalse(ran & {"RAN_UNRUN", "RAN_ABS"}, "a held-back plant was executed:\n" + out[-2000:])
+
+    def test_gate_text(self):
+        with open(os.path.join(self.ROOT, self.GATE), encoding="utf-8") as fh:
+            src = fh.read()
+        body = src[src.index("run_one(){"):src.index("gate(){")]
+        unm = "case \"$_n\" in ''|*[!0-9]*) true ;; *) false ;; esac; then printf 'ERROR\\t-\\tfilter-unmeasured:"
+        for line in ('  _nc=$(noncomment "$f"); _r=$?\n',
+                     "  [ \"$_r\" -le 1 ] || { printf 'ERROR\\t-\\tfilter-unmeasured:read\\n'; return; }\n",
+                     "  if [ \"$_r\" -gt 1 ] || " + unm + "unrun\\n'; return; fi\n",
+                     "  if [ \"$_n\" != 0 ]; then printf 'UNRUN\\t-\\t-\\n'; return; fi\n",
+                     "  if [ \"$_r\" -gt 1 ] || " + unm + "abspath\\n'; return; fi\n",
+                     "  if [ \"$_n\" != 0 ]; then printf 'ABSPATH\\t-\\t-\\n'; return; fi\n"):
+            self.assertEqual(body.count(line), 1, line)
+        self.assertNotIn('grep -cE "$UNRUNRE")" -gt 0', body)
+        self.assertNotIn('grep -cE "$ABSRE")" -gt 0', body)
+        self.assertIn("  *)       err=1; printf '  [ERROR ] %-44s harness failure: %s\\n' \"$name\" \"$tok\" ;;\n", src)
+
+# end class TestQ1525FailopenUnrunFilterFailsSafe
 
 
 if __name__ == "__main__":

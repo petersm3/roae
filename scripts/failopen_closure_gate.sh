@@ -113,8 +113,23 @@ run_one(){
   # That is ledger instance 24, and the first cut of THIS gate reproduced it: the population came
   # back 9 instead of 25, and perf_bench.sh (ssh) slipped past this very filter and was executed.
   # `grep -c` reads to EOF and never SIGPIPEs its producer.
-  if [ "$(noncomment "$f" | grep -cE "$UNRUNRE")" -gt 0 ]; then printf 'UNRUN\t-\t-\n'; return; fi
-  if [ "$(noncomment "$f" | grep -cE "$ABSRE")" -gt 0 ]; then printf 'ABSPATH\t-\t-\n'; return; fi
+  # Q-1525 (lane SR1FIX survey; safety): these two counts used to be read by `[ "$(...)" -gt 0 ]`.
+  # A grep that could not run (killed 137, status 2) printed no count, the test was an error, which
+  # reads as false, and the script was EXECUTED instead of being held back. The filter exists to
+  # keep scripts that call az/ssh/git push from running, so it now fails safe: the script runs only
+  # when the code read cleanly (status 0 or 1) and each count is exactly 0 from a grep that exited
+  # 0 or 1. Anything else, an empty or non-numeric count included, holds it back and the gate ends
+  # in ERROR, rc 2 (filter-unmeasured:read|unrun|abspath). Not UNRUN: an unmeasured filter that
+  # reads as UNRUN would hide an OPEN script and turn FAIL into OK (Claude Fable 5.2 read, FB1READ).
+  local _nc _n _r
+  _nc=$(noncomment "$f"); _r=$?
+  [ "$_r" -le 1 ] || { printf 'ERROR\t-\tfilter-unmeasured:read\n'; return; }
+  _n=$(printf '%s\n' "$_nc" | grep -cE "$UNRUNRE"); _r=$?
+  if [ "$_r" -gt 1 ] || case "$_n" in ''|*[!0-9]*) true ;; *) false ;; esac; then printf 'ERROR\t-\tfilter-unmeasured:unrun\n'; return; fi
+  if [ "$_n" != 0 ]; then printf 'UNRUN\t-\t-\n'; return; fi
+  _n=$(printf '%s\n' "$_nc" | grep -cE "$ABSRE"); _r=$?
+  if [ "$_r" -gt 1 ] || case "$_n" in ''|*[!0-9]*) true ;; *) false ;; esac; then printf 'ERROR\t-\tfilter-unmeasured:abspath\n'; return; fi
+  if [ "$_n" != 0 ]; then printf 'ABSPATH\t-\t-\n'; return; fi
   case "$name" in *.py) interp=python3 ;; *) interp=bash ;; esac
   skel=$(mktemp -d "${TMPDIR:-/tmp}/failopen_skel.XXXXXX") || { printf 'ERROR\t-\tmktemp\n'; return; }
   # Q-650 leg 1: an unchecked skeleton copy means a gate that was never placed is still
