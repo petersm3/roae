@@ -54343,3 +54343,33 @@ check; this tree passes TestBatchPerfBench (7 tests) and the new class under bas
 
 Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
 Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-K — the Q7 witness gate stopped wherever kissat is installed from the distribution package (scripts/d5_04_q7_witnesses_gate.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1587, filed 2026-12-26 from Claude Fable 5.2's reading of the Ubuntu 26.04
+test failures (Q-1542 item 8).
+
+**What was wrong.** Most legs of `scripts/d5_04_q7_witnesses_gate.sh` run the witness row with no SAT solver on
+PATH. The gate built that PATH as python3's folder plus `/usr/bin:/bin`, and stopped ("cannot construct a PATH
+without kissat") when `kissat` still resolved on it. `apt install kissat` (Ubuntu 26.04 packages it) puts it in
+`/usr/bin`, so on such a host the gate could not run, and `TestBatchFV2G3a`'s d5_04 test failed. The stop was loud,
+but the assumption that kissat is never installed from the distribution was the gate's.
+
+**What changed.** For each of the three base folders that holds `kissat`, the gate now uses a scratch folder of
+symlinks to every other entry of that folder, and says so. A venv's bin folder (a `pyvenv.cfg` beside it) is never
+copied this way, because a symlinked venv python loses its venv; `kissat` there still stops the gate. The check
+after the mirrors is kept: if `kissat` still resolves, the gate stops as before.
+
+No figure, digest, canonical sha, count, verdict or theorem changed.
+
+**Tests.** `TestQ1587D504NoKissatPath` runs the gate's mirror helper on three folders (a venv bin holding `kissat`,
+a plain folder holding it, a plain folder without it): only the second is replaced, by a folder with every other
+entry and no `kissat`. It runs the whole gate with a plain folder holding python3 and a stand-in `kissat` first on
+PATH: PASS, with legs 2, 3 and 10 run. On the parent tree that case stopped with "cannot construct". With a venv
+bin in that place, the gate still stops. Three neighbour mutants are killed: a mirror that keeps `kissat` (the kept
+check stops the gate); that mirror with the check removed (leg 10 fails); the venv test removed (the helper copies
+the venv bin). The class fails on the parent tree. The case with a real packaged `kissat` in `/usr/bin` was not
+run; it goes through the same per-folder code as the case above.
+
+Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
+Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

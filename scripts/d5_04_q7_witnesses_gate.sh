@@ -194,8 +194,30 @@ run_row(){
 }
 NOKISSAT="$WORK/nokissat"; mkdir -p "$NOKISSAT"
 STUB="$WORK/stubkissat"; mkdir -p "$STUB"; printf '#!/bin/sh\necho "c stub"\nexit 42\n' > "$STUB/kissat"; chmod +x "$STUB/kissat"
-# the no-solver world: python3's own directory plus the system bins, and it must NOT resolve kissat
-BASEPATH="$(dirname "$(command -v python3)"):/usr/bin:/bin"
+# the no-solver world: python3's own directory plus the system bins, and it must NOT resolve kissat.
+# Q-1587 (2026-12-26): a base folder that holds kissat (`apt install kissat` puts it in /usr/bin) is replaced
+# by a scratch folder of symlinks to every entry of that folder except kissat. A venv's bin folder (a
+# pyvenv.cfg beside it) is never mirrored: a symlinked venv python would lose its venv. So kissat in a venv
+# bin still stops the gate below, as does any kissat the mirrors do not remove.
+BASEPATH=$(python3 - "$(dirname "$(command -v python3)"):/usr/bin:/bin" "$WORK/basemirror" 2>"$WORK/basemirror.notes" <<'PY'
+import os, sys
+out = []
+for i, d in enumerate(sys.argv[1].split(":")):
+    venv = os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(d)), "pyvenv.cfg"))
+    if venv or not os.path.lexists(os.path.join(d, "kissat")):
+        out.append(d)
+        continue
+    m = os.path.join(sys.argv[2], str(i))
+    os.makedirs(m)
+    names = [e for e in sorted(os.listdir(d)) if e != "kissat"]
+    for e in names:
+        os.symlink(os.path.join(d, e), os.path.join(m, e))
+    out.append(m)
+    sys.stderr.write("  [gate] %s holds kissat: the no-solver PATH uses %s (%d symlinks, kissat left out)\n" % (d, m, len(names)))
+print(":".join(out))
+PY
+) || { cat "$WORK/basemirror.notes"; err "could not build the no-solver PATH"; }
+cat "$WORK/basemirror.notes"
 if PATH="$NOKISSAT:$BASEPATH" command -v kissat >/dev/null 2>&1; then
   err "cannot construct a PATH without kissat (it sits beside python3 or in /usr/bin); legs 2/3/10 need one"
 fi

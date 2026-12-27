@@ -118546,6 +118546,198 @@ class TestQ1586PerfBenchTeeIgnoresInt(unittest.TestCase):
 # end class TestQ1586PerfBenchTeeIgnoresInt
 
 
+class TestQ1587D504NoKissatPath(unittest.TestCase):
+    """Q-1587 (CX-37R-K): scripts/d5_04_q7_witnesses_gate.sh could not run where kissat is installed from the
+    distribution package. Its legs 2, 2b, 4-8 and 10 need a PATH on which kissat does not resolve. The gate built
+    it as python3's folder plus /usr/bin:/bin and stopped ("cannot construct a PATH without kissat") when kissat
+    still resolved; `apt install kissat` (Ubuntu 26.04) puts it in /usr/bin. Now each base folder that holds
+    kissat is replaced by a scratch folder of symlinks to all its other entries. A venv's bin folder (pyvenv.cfg
+    beside it) is never mirrored, because a symlinked venv python loses its venv; kissat there still stops the
+    gate, and so does any kissat the mirrors leave on the PATH (the check after them is kept).
+
+    Cases: (1) the gate's own mirror helper, extracted from the script, on three folders (a venv bin holding
+    kissat, a plain folder holding kissat, a plain folder without it): only the second is replaced, its mirror
+    has every other entry and no kissat. (2) The whole gate with a plain folder holding python3 and a stand-in
+    kissat first on PATH: PASS, with legs 2, 3 and 10 run (red on the parent: "cannot construct"). (3) The same
+    with a venv bin: the gate still stops with "cannot construct". Neighbour mutants, in a copy of the tree:
+    M1 the mirror keeps kissat (the kept check stops the gate); M2 M1 plus the kept check removed (leg 10 fails,
+    no PASS); M3 the venv test removed (the helper mirrors the venv bin). The /usr/bin case runs the same
+    per-folder code as case (2); it was not run with a real packaged kissat in /usr/bin.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = "scripts/d5_04_q7_witnesses_gate.sh"
+    KEPT = 'if PATH="$NOKISSAT:$BASEPATH" command -v kissat >/dev/null 2>&1; then'
+    STOP = "cannot construct a PATH without kissat"
+    M1 = ('names = [e for e in sorted(os.listdir(d)) if e != "kissat"]', 'names = [e for e in sorted(os.listdir(d))]')
+    M2 = (KEPT, "if false; then")
+    M3 = ("    if venv or not os.path.lexists", "    if not os.path.lexists")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1587_")
+        cls.n = 0
+        cls.solve = None
+        if shutil.which("gcc"):
+            sha = hashlib.sha256(open(os.path.join(cls.ROOT, "solve.c"), "rb").read()).hexdigest()
+            b = os.path.join(cls.tmp, "solve_cur")
+            cc = subprocess.run(["gcc", "-O2", "-pthread", "-fopenmp", "-DSOURCE_SHA=\"%s\"" % sha, "-o", b,
+                                 os.path.join(cls.ROOT, "solve.c"), "-lm", "-lz"], capture_output=True, text=True)
+            if cc.returncode == 0:
+                cls.solve = b
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _d(self):
+        type(self).n += 1
+        d = os.path.join(self.tmp, "c%d" % self.n)
+        os.makedirs(d)
+        return d
+
+    @staticmethod
+    def _wr(p, text, mode=0o644):
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(p, mode)
+
+    def _bin_with_kissat(self, d, venv):
+        """A folder holding python3 (a symlink to the base interpreter) and a stand-in kissat. With venv, the
+        folder is <d>/v/bin with <d>/v/pyvenv.cfg, the shape of a venv."""
+        base = os.path.realpath(sys.executable)
+        if venv:
+            top = os.path.join(d, "v")
+            b = os.path.join(top, "bin")
+            os.makedirs(b)
+            self._wr(os.path.join(top, "pyvenv.cfg"), "home = %s\ninclude-system-site-packages = false\n"
+                     % os.path.dirname(base))
+        else:
+            b = os.path.join(d, "plain")
+            os.makedirs(b)
+        os.symlink(base, os.path.join(b, "python3"))
+        self._wr(os.path.join(b, "kissat"), "#!/bin/sh\necho 'c packaged-kissat stand-in'\nexit 42\n", 0o755)
+        return b
+
+    def _helper(self, src=None):
+        s = src if src is not None else self._r(self.GATE)
+        a = s.index('BASEPATH=$(python3 - "$(dirname "$(command -v python3)"):/usr/bin:/bin"')
+        b = s.index("<<'PY'\n", a) + len("<<'PY'\n")
+        e = s.index("\nPY\n", b)
+        return s[b:e] + "\n"
+
+    def _run_helper(self, dirs, src=None):
+        d = self._d()
+        r = subprocess.run([sys.executable, "-c", self._helper(src), ":".join(dirs), os.path.join(d, "m")],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip().split(":"), r.stderr
+
+    def _tree_copy(self, mutations):
+        """A copy of the tree for one mutant: symlinks to every top-level entry and every scripts/ entry, the
+        gate itself written with `mutations` applied (each anchor asserted to occur once)."""
+        d = self._d()
+        root = os.path.join(d, "root")
+        os.makedirs(os.path.join(root, "scripts"))
+        for e in os.listdir(self.ROOT):
+            if e not in ("scripts", ".git"):
+                os.symlink(os.path.join(self.ROOT, e), os.path.join(root, e))
+        for e in os.listdir(os.path.join(self.ROOT, "scripts")):
+            if e != os.path.basename(self.GATE):
+                os.symlink(os.path.join(self.ROOT, "scripts", e), os.path.join(root, "scripts", e))
+        s = self._r(self.GATE)
+        for a, b in mutations:
+            self.assertEqual(s.count(a), 1, "precondition: mutant anchor occurs once: " + a)
+            s = s.replace(a, b)
+        self._wr(os.path.join(root, self.GATE), s, 0o755)
+        return root
+
+    def _gate(self, first_on_path, root=None):
+        if self.solve is None:
+            self.skipTest("no gcc to build the gate's binary")
+        e = {k: v for k, v in os.environ.items()
+             if not k.startswith(("GIT_", "D5_", "Q7WIT_", "BASH_FUNC_"))}
+        e["PATH"] = first_on_path + os.pathsep + e["PATH"]
+        e["Q7WIT_SOLVE"] = self.solve
+        r = subprocess.run(["bash", os.path.join(root or self.ROOT, self.GATE)], capture_output=True, text=True,
+                           timeout=1500, env=e, cwd=self.ROOT)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_mirror_helper_replaces_only_a_plain_folder_holding_kissat(self):
+        d = self._d()
+        venvbin = self._bin_with_kissat(d, venv=True)
+        plain = self._bin_with_kissat(d, venv=False)
+        self._wr(os.path.join(plain, "sha256sum"), "#!/bin/sh\nexit 0\n", 0o755)
+        clean = os.path.join(d, "clean")
+        os.makedirs(clean)
+        self._wr(os.path.join(clean, "tool"), "#!/bin/sh\nexit 0\n", 0o755)
+        out, notes = self._run_helper([venvbin, plain, clean])
+        self.assertEqual(len(out), 3, out)
+        self.assertEqual(out[0], venvbin, "a venv bin was mirrored")
+        self.assertEqual(out[2], clean, "a folder without kissat was mirrored")
+        self.assertNotEqual(out[1], plain, "a plain folder holding kissat was not replaced")
+        self.assertEqual(sorted(os.listdir(out[1])), ["python3", "sha256sum"], "the mirror's entries")
+        for e in ("python3", "sha256sum"):
+            self.assertEqual(os.readlink(os.path.join(out[1], e)), os.path.join(plain, e))
+        self.assertIn("%s holds kissat: the no-solver PATH uses %s (2 symlinks, kissat left out)" % (plain, out[1]), notes)
+
+    def test_the_gate_passes_with_kissat_beside_python3(self):
+        """Red on the parent: the gate stopped with "cannot construct" here."""
+        d = self._d()
+        b = self._bin_with_kissat(d, venv=False)
+        rc, out = self._gate(b)
+        self.assertNotIn(self.STOP, out, out[-2000:])
+        self.assertIn("%s holds kissat: the no-solver PATH uses " % b, out)
+        for leg in ("leg 2: GREEN", "leg 3: output byte-identical", "leg 10: RED, loud"):
+            self.assertIn(leg, out, out[-2000:])
+        self.assertEqual(rc, 0, out[-2000:])
+        self.assertEqual(out.splitlines()[-1], "D5_04_Q7_WITNESSES_GATE=PASS")
+
+    def test_kissat_in_a_venv_bin_still_stops_the_gate(self):
+        d = self._d()
+        rc, out = self._gate(self._bin_with_kissat(d, venv=True))
+        self.assertIn(self.STOP, out, out[-2000:])
+        self.assertEqual(rc, 2, out[-2000:])
+        self.assertIn("D5_04_Q7_WITNESSES_GATE=ERROR", out)
+
+    def test_the_kept_check_follows_the_mirrors(self):
+        s = self._r(self.GATE)
+        self.assertEqual(s.count(self.KEPT), 1, "the check after the mirrors")
+        self.assertLess(s.index("BASEPATH=$(python3 - "), s.index(self.KEPT))
+        self.assertLess(s.index(self.KEPT), s.index("# ---- leg 2: GREEN"))
+
+    def test_m1_a_mirror_that_keeps_kissat_is_stopped(self):
+        d = self._d()
+        b = self._bin_with_kissat(d, venv=False)
+        rc, out = self._gate(b, root=self._tree_copy([self.M1]))
+        self.assertIn(self.STOP, out, out[-2000:])
+        self.assertEqual(rc, 2)
+
+    def test_m2_without_the_kept_check_the_gate_does_not_pass(self):
+        d = self._d()
+        b = self._bin_with_kissat(d, venv=False)
+        rc, out = self._gate(b, root=self._tree_copy([self.M1, self.M2]))
+        self.assertNotIn(self.STOP, out)
+        self.assertNotIn("D5_04_Q7_WITNESSES_GATE=PASS", out, out[-2000:])
+        self.assertNotEqual(rc, 0)
+
+    def test_m3_without_the_venv_test_a_venv_bin_is_mirrored(self):
+        s = self._r(self.GATE)
+        self.assertEqual(s.count(self.M3[0]), 1, "precondition: the venv test")
+        d = self._d()
+        venvbin = self._bin_with_kissat(d, venv=True)
+        out, _ = self._run_helper([venvbin], src=s.replace(*self.M3))
+        self.assertNotEqual(out[0], venvbin, "the mutant is not visible to the helper case")
+        out, _ = self._run_helper([venvbin])
+        self.assertEqual(out[0], venvbin)
+
+# end class TestQ1587D504NoKissatPath
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

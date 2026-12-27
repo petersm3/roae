@@ -16283,3 +16283,15 @@ with the project's private records and is not in this repository. Backlog row Q-
   under bash 5.2.21 and 5.3.9.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus
   lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — the Q7 witness gate runs where kissat is installed from the distribution package
+
+- **d5_04_q7_witnesses_gate.sh (Q-1587, CX-37R-K).** The gate needs a PATH with no `kissat` on it and stopped when
+  `kissat` was in `/usr/bin`, as `apt install kissat` puts it. A base folder that holds `kissat` is now replaced by a
+  scratch folder of symlinks to its other entries (never a venv's bin folder), and the check that `kissat` does not
+  resolve is kept.
+- **Tests.** `TestQ1587D504NoKissatPath` is new: the mirror helper on three folders, the whole gate with a
+  stand-in `kissat` beside python3 (PASS; on the parent tree it stopped), the venv case (still stops), and three
+  neighbour mutants. It fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus
+  lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
