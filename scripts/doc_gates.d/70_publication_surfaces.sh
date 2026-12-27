@@ -2898,7 +2898,7 @@ gate_tree_invariants() {
     #
     # Each is now a FAIL, not a pass, and the [ok] line reports how many files were actually read
     # so the reader can see the measurement rather than infer it.
-    case "$max" in ''|*[!0-9]*)
+    case "$max" in ''|*[!0123456789]*)
       echo "  [FAIL] invariant '${pat:0:40}': ceiling '$max' is not a number. \`[ -gt \`"
       echo "         errors on it and takes the OK branch, so the row would never fail."
       bad=1; continue;;
@@ -2932,8 +2932,8 @@ gate_tree_invariants() {
     _gi_c=$(grep -cHE -- "$pat" $files 2>/dev/null); _gi_rc=$?
     [ "$_gi_rc" -le 1 ] || { echo "  [FAIL] invariant '${pat:0:40}': grep could not count over '$paths' (rc $_gi_rc)"; bad=1; continue; }
     got=$(printf '%s\n' "$_gi_c" | awk -F: '{s+=$NF} END{print s+0}')
-    case "${got:-}" in ''|*[!0-9]*) echo "  [FAIL] invariant '${pat:0:40}': could not count over '$paths'"; bad=1; continue;; esac
-    if [ "$got" -gt "$max" ]; then
+    case "${got:-}" in ''|*[!0123456789]*) echo "  [FAIL] invariant '${pat:0:40}': could not count over '$paths'"; bad=1; continue;; esac
+    if ! [ "$got" -le "$max" ]; then
       echo "  [FAIL] invariant VIOLATED: '$pat' appears $got time(s) in $paths, ceiling $max"
       echo "         $why"
       echo "         🔴 Do NOT raise the ceiling to clear this. The ceiling is a census, not a budget."

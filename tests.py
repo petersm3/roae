@@ -117880,6 +117880,86 @@ class TestQ1570SizeGateAsciiDigits(unittest.TestCase):
 # end class TestQ1570SizeGateAsciiDigits
 
 
+class TestQ1571TreeInvariantAsciiDigits(unittest.TestCase):
+    """Q-1571 (LOCALEFIX1, CX-37R-C; audit Q1564AUDIT C4). Under en_US.utf8 bash's `[!0-9]` also passed digits such as
+    `３` and `٣`, so GATE 81 (`tree-invariants`, scripts/doc_gates.d/70_publication_surfaces.sh) took a ceiling written
+    `３`, `1٣` or `1⁴` in documentation/TREE_INVARIANTS.tsv as a number, its `-gt` test errored, and the row printed
+    `[ok]`: case (iii) of the gate's own comment, open again. The leg runs through scripts/doc_gates.sh in a scratch
+    repository under en_US.utf8, with a pattern on five lines of solve.c. Each non-ASCII ceiling must be a FAIL naming
+    the ceiling as not a number (each value is first shown to pass the parent's `case` form under that locale); on the
+    parent tree all three print `[ok]` and exit 0. A ceiling of twenty ASCII digits, which bash cannot compare, must
+    be VIOLATED (fails closed; `[ok]` on the parent). ASCII controls: ceiling 3 is VIOLATED, ceiling 9 holds. A source
+    pin holds the two layers: the check lists the ten ASCII digits, and the VIOLATED arm is taken unless `-le`
+    succeeds. Skips (NOT-RUN) where en_US.utf8 is missing or does not show the class. Tests by Claude
+    (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    M = "scripts/doc_gates.d/70_publication_surfaces.sh"
+
+    @staticmethod
+    def _git_env(base):
+        e = {k: v for k, v in base.items() if not k.startswith(("GIT_", "DOC_GATE"))}
+        e.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@invalid", GIT_COMMITTER_NAME="t",
+                 GIT_COMMITTER_EMAIL="t@invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        return e
+
+    def _leg(self, env, ceiling):
+        d = tempfile.mkdtemp(prefix="q1571_")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "scripts"))
+        shutil.copy(os.path.join(self.ROOT, "scripts", "doc_gates.sh"), os.path.join(d, "scripts", "doc_gates.sh"))
+        shutil.copytree(os.path.join(self.ROOT, "scripts", "doc_gates.d"), os.path.join(d, "scripts", "doc_gates.d"))
+        files = {"solve.c": "int f(void){\n" + "  FOO;\n" * 5 + "  return 0;\n}\n", "README.md": "# R\n\nText.\n",
+                 "documentation/TREE_INVARIANTS.tsv": "FOO\t%s\tsolve.c\tFOO is counted\n" % ceiling}
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        ge = self._git_env(os.environ)
+        for a in (["init", "-q", "."], ["symbolic-ref", "HEAD", "refs/heads/main"], ["add", "-A"], ["commit", "-qm", "c0"]):
+            subprocess.run(["git"] + a, cwd=d, env=ge, check=True, capture_output=True, timeout=120)
+        r = _lf1_text(["timeout", "600", "bash", "scripts/doc_gates.sh", "tree-invariants"], cwd=d,
+                      env=self._git_env(env), timeout=660)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_ceiling_with_non_ascii_digits_fails(self):
+        env = _lf1_en_us_env(self)
+        for ceiling in (_lf1_full("3"), "1" + _LF1_AR3, "1" + _LF1_SUP4):
+            with self.subTest(ceiling=ceiling):
+                _lf1_takes(self, env, "case", ceiling)
+                rc, out = self._leg(env, ceiling)
+                self.assertNotIn("[ok]   'FOO'", out, "the row held under the ceiling %r:\n%s" % (ceiling, out))
+                self.assertIn("[FAIL] invariant 'FOO': ceiling '%s' is not a number." % ceiling, out)
+                self.assertEqual(rc, 1, out)
+
+    def test_ceiling_beyond_the_integer_range_fails_closed(self):
+        # Fable FQ1576 (3): twenty ASCII digits pass the digit check, and `[ -gt ]` then errors in any locale.
+        env = _lf1_en_us_env(self)
+        rc, out = self._leg(env, "9" * 20)
+        self.assertNotIn("[ok]   'FOO'", out, "a ceiling bash cannot compare held the row:\n" + out)
+        self.assertIn("[FAIL] invariant VIOLATED: 'FOO' appears 5 time(s) in solve.c, ceiling %s" % ("9" * 20), out)
+        self.assertEqual(rc, 1, out)
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        rc, out = self._leg(env, "3")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("[FAIL] invariant VIOLATED: 'FOO' appears 5 time(s) in solve.c, ceiling 3", out)
+        rc, out = self._leg(env, "9")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("[ok]   'FOO' \u2014 5 of at most 9 across 1 file(s) in solve.c", out)
+
+    def test_source_holds_the_layers(self):
+        with open(os.path.join(self.ROOT, self.M), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(src.count("    case \"$max\" in ''|*[!0123456789]*)\n"), 1)
+        self.assertEqual(src.count("    case \"${got:-}\" in ''|*[!0123456789]*) echo"), 1)
+        self.assertEqual(src.count('    if ! [ "$got" -le "$max" ]; then\n'), 1)
+        self.assertEqual(src.count('    if [ "$got" -gt "$max" ]; then\n'), 0, "the test whose error reads as [ok]")
+# end class TestQ1571TreeInvariantAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

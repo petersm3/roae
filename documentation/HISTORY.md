@@ -16209,3 +16209,15 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — GATE 81 fails a ceiling written in non-ASCII digits
+
+- **Non-ASCII digits (Q-1571, CX-37R-C).** Under `en_US.utf8`, bash's `[!0-9]` also passes digits such as `３` and `٣`.
+  GATE 81 (tree-invariants) took a ceiling `３`, its test errored, and the row printed `[ok]`. GATE 81's checks now
+  list the ten ASCII digits, which does not depend on the locale, and a test that errors (also for a ceiling too large
+  for bash) fails the row.
+- **Tests.** `TestQ1571TreeInvariantAsciiDigits` runs GATE 81 through `scripts/doc_gates.sh` under `en_US.utf8`; its
+  refusal tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

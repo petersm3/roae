@@ -54109,3 +54109,43 @@ script at the parent commit; it has not reviewed this change. Developed with AI 
 Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-C — GATE 81 (tree-invariants) took a ceiling written `３` or `1٣` under en_US.utf8 and printed [ok] (scripts/doc_gates.d/70_publication_surfaces.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1571.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** GATE 81 checked each ceiling in `documentation/TREE_INVARIANTS.tsv` with `case … ''|*[!0-9]*)`.
+  Under `en_US.utf8` that passed `３`, `1٣` and `1⁴`. The test `[ "$got" -gt "$max" ]` then failed, and the row printed
+  `[ok]` with a pattern found five times under a ceiling of three. Case (iii) of the gate's own comment (a ceiling
+  that is not a number) was recorded as a FAIL; it was one only in a locale such as C or C.UTF-8.
+  `scripts/doc_gates.sh` sets no locale, and the official gate runs have `LANG=C.UTF-8`, where the check holds. A
+  ceiling of twenty ASCII digits also passed the check, and the same test then failed in any locale.
+- **What it could cost.** A registered content invariant that never fails, if its ceiling is written in such digits or
+  is too large for bash to compare. No such ceiling is in the registry today.
+- **Fix.** Two layers, both in GATE 81. The ceiling check and the count check list the ten ASCII digits
+  (`[0123456789]`), which does not depend on the locale. The VIOLATED arm is written `if ! [ "$got" -le "$max" ]`, so
+  a test that errors fails the row. No locale is set in `scripts/doc_gates.sh`: the check itself is the cure, and a
+  locale line that silently fails on a host without the named locale would close nothing there.
+- **Tests.** `TestQ1571TreeInvariantAsciiDigits` runs the leg through `scripts/doc_gates.sh` under `en_US.utf8` in a
+  scratch repository, with a pattern on five lines of `solve.c`. A ceiling of `３`, `1٣` or `1⁴` must FAIL as "not a
+  number"; each value is first shown to pass the old `case` form under that locale. On the parent tree all three print
+  `[ok]` and exit 0. A ceiling of twenty 9s must be VIOLATED; on the parent tree it prints `[ok]`. Controls: ceiling 3
+  is VIOLATED and ceiling 9 holds. A source pin holds the two layers. The class skips, saying why, where `en_US.utf8`
+  is not installed or does not show the fault. Four neighbour mutants were run against the class: the ceiling list put
+  back to `[!0-9]`, the comparison put back to `-gt`, both, and the count list put back. Each one fails the class; the
+  count list fails only the source pin, because the count comes from `awk` in ASCII digits.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
