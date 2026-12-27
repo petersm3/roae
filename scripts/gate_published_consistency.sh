@@ -958,9 +958,13 @@ GLEGS="5 6 7 8 9 10 11 12 13 14 15 16 17 18 19"
 for _g in $GLEGS; do
   eval "P_G${_g}=\$(awk -F= '/^G${_g}=/{print \$2}' \"$PIN\")"
 done
+# Q-1572 (2026-12-26): under en_US.utf8 bash's [!0-9] also passed digits such as `０` and `٠`, so a pin
+# written `G4=０` was read as well formed, both ratchet tests below errored, and a new defect printed "at its
+# pinned ０" and PUBLISHED_CONSISTENCY=PASS-AT-PIN. The check now lists the ten ASCII digits, which does not
+# depend on the locale, and the ratchet's FAIL arm is taken unless `-le` succeeds, so a test that errors fails.
 for _g in 1 2 3 4 $GLEGS; do
   eval "_v=\$P_G${_g}"
-  case "$_v" in ''|*[!0-9]*)
+  case "$_v" in ''|*[!0123456789]*)
     echo "  [FAIL] pin file is malformed or has no G${_g} entry"
     echo "PUBLISHED_CONSISTENCY=FAIL"; exit 1;; esac
 done
@@ -990,7 +994,7 @@ for pair in $_PAIRS; do
   if [ "$now" -gt 0 ]; then
     outstanding=$((outstanding+1)); open_legs="${open_legs}${open_legs:+ }${g}:${now}"
   fi
-  if [ "$now" -gt "$pin" ]; then
+  if ! [ "$now" -le "$pin" ]; then
     echo "  [FAIL] $g rose to $now from a pinned $pin — a NEW published-consistency defect"; ratchet=1
   elif [ "$now" -lt "$pin" ]; then
     echo "  [ok]   $g fell to $now from a pinned $pin — TIGHTEN THE PIN in this same commit"; tighten=1

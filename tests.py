@@ -117960,6 +117960,95 @@ class TestQ1571TreeInvariantAsciiDigits(unittest.TestCase):
 # end class TestQ1571TreeInvariantAsciiDigits
 
 
+class TestQ1572PinAsciiDigits(unittest.TestCase):
+    """Q-1572 (LOCALEFIX1, CX-37R-D; audit Q1564AUDIT C5). Under en_US.utf8 bash's `[!0-9]` also passed digits such as
+    `０` and `٠`, so scripts/gate_published_consistency.sh read a pin written `G4=０` as well formed, both ratchet tests
+    (`-gt`, `-lt`) errored, and a new defect printed "at its pinned ０" and PUBLISHED_CONSISTENCY=PASS-AT-PIN, which
+    the pre-push gate accepts. The real gate runs under en_US.utf8 over a shared clone of this tree with a copied pin
+    in which the CX-28 README.md exemption is commented out (a new G4 defect, as in TestQ1161U5PublishedConsistency)
+    and G4 is pinned in other digits. Each non-ASCII pin must give "pin file is malformed" and FAIL (each value is
+    first shown to pass the parent's `case` form under that locale); on the parent tree all three give PASS-AT-PIN. A
+    pin of twenty ASCII digits, which bash cannot compare, must give "G4 rose" and FAIL (fails closed; PASS-AT-PIN on
+    the parent). ASCII controls: pin 0 with the plant is FAIL ("G4 rose"), the unplanted pin is not FAIL. A source pin
+    holds the two layers (the ten ASCII digits listed, the FAIL arm of the ratchet taken unless `-le` succeeds). Skips
+    (NOT-RUN) where en_US.utf8 is missing or does not show the class. Tests by Claude (claude-opus-5-5)."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    GATE = "gate_published_consistency.sh"
+    PIN = "gate_published_consistency.pin"
+    ROW = "G4_EXEMPT=CX-28|README.md|"
+
+    def _tree(self):
+        """A shared clone of this tree's HEAD with this tree's working copy of the gate, its pin and the shared
+        matcher laid over it (the gate cds to its own repository root). Made once per class."""
+        if getattr(type(self), "_q1572_tree", None) is None:
+            t = tempfile.mkdtemp(prefix="q1572_tree_")
+            type(self)._q1572_tree = t
+            subprocess.run(["git", "clone", "-q", "--shared", self.ROOT, os.path.join(t, "r")], check=True,
+                           capture_output=True, timeout=600)
+            for rel in ("scripts/" + self.GATE, "scripts/" + self.PIN, "scripts/doc_gates.d/word_match.sh"):
+                shutil.copy(os.path.join(self.ROOT, rel), os.path.join(t, "r", rel))
+        return os.path.join(type(self)._q1572_tree, "r")
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "_q1572_tree", None):
+            shutil.rmtree(cls._q1572_tree, True)
+            cls._q1572_tree = None
+
+    def _run(self, env, g4, plant):
+        sd = os.path.join(self._tree(), "scripts")
+        with open(os.path.join(self.ROOT, "scripts", self.PIN), encoding="utf-8") as fh:
+            pin = fh.read()
+        self.assertEqual(pin.count("\n" + self.ROW), 1, "precondition: the CX-28 README exemption is pinned")
+        self.assertEqual(pin.count("\nG4=0\n"), 1, "precondition: G4 is pinned at 0")
+        if plant:
+            pin = pin.replace("\n" + self.ROW, "\n# " + self.ROW)
+        pin = pin.replace("\nG4=0\n", "\nG4=%s\n" % g4)
+        with open(os.path.join(sd, self.PIN), "w", encoding="utf-8") as fh:
+            fh.write(pin)
+        r = _lf1_text(["timeout", "900", "bash", os.path.join(sd, self.GATE)], cwd=self.ROOT, env=env, timeout=960)
+        return r.returncode, r.stdout + r.stderr, r.stdout.splitlines()
+
+    def test_pin_with_non_ascii_digits_fails(self):
+        env = _lf1_en_us_env(self)
+        for g4 in (_lf1_full("0"), _LF1_AR0, _LF1_SUP0):
+            with self.subTest(G4=g4):
+                _lf1_takes(self, env, "case", g4)
+                rc, out, lines = self._run(env, g4, True)
+                self.assertNotIn("PUBLISHED_CONSISTENCY=PASS-AT-PIN", lines, "a new G4 defect passed at the pin %r:\n%s"
+                                 % (g4, out[-3000:]))
+                self.assertIn("  [FAIL] pin file is malformed or has no G4 entry", lines, out[-3000:])
+                self.assertIn("PUBLISHED_CONSISTENCY=FAIL", lines)
+                self.assertEqual(rc, 1, out[-3000:])
+
+    def test_pin_beyond_the_integer_range_fails_closed(self):
+        # Fable FQ1576 (3): twenty ASCII digits pass the pin check, and `[ -gt ]` then errors in any locale.
+        env = _lf1_en_us_env(self)
+        rc, out, lines = self._run(env, "9" * 20, True)
+        self.assertNotIn("PUBLISHED_CONSISTENCY=PASS-AT-PIN", lines, "a pin bash cannot compare hid a new defect:\n" + out[-3000:])
+        self.assertIn("PUBLISHED_CONSISTENCY=FAIL", lines, out[-3000:])
+        self.assertTrue(any(l.startswith("  [FAIL] G4 rose to ") for l in lines), out[-3000:])
+
+    def test_ascii_controls(self):
+        env = _lf1_en_us_env(self)
+        rc, out, lines = self._run(env, "0", True)
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertIn("PUBLISHED_CONSISTENCY=FAIL", lines, out[-3000:])
+        self.assertTrue(any(re.match(r"  \[FAIL\] G4 rose to [0-9]+ from a pinned 0 ", l) for l in lines), out[-3000:])
+        rc, out, lines = self._run(env, "0", False)
+        self.assertEqual(rc, 0, out[-3000:])
+        self.assertNotIn("PUBLISHED_CONSISTENCY=FAIL", lines, "precondition: the unplanted pin is not FAIL\n" + out[-3000:])
+
+    def test_source_holds_the_layers(self):
+        with open(os.path.join(self.ROOT, "scripts", self.GATE), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(src.count("  case \"$_v\" in ''|*[!0123456789]*)\n"), 1)
+        self.assertEqual(src.count('  if ! [ "$now" -le "$pin" ]; then\n'), 1)
+        self.assertEqual(src.count('  if [ "$now" -gt "$pin" ]; then\n'), 0, "the ratchet test whose error reads as at-pin")
+# end class TestQ1572PinAsciiDigits
+
+
 if __name__ == "__main__":
     # Q-1032 (Q-1048 group 6): a FULL run (no test named on the command line) takes the cross-worktree
     # heavy-gate lock that doc_gates.sh, tr12_repro_gate.sh --stamp and correction_marker_inventory.sh take

@@ -16221,3 +16221,15 @@ with the project's private records and is not in this repository. Backlog row Q-
 - No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
   5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
   reviewed this change.
+
+## 2026-12-26 — the published-consistency gate refuses a pin written in non-ASCII digits
+
+- **Non-ASCII digits (Q-1572, CX-37R-D).** Under `en_US.utf8`, bash's `[!0-9]` also passes digits such as `０` and `٠`.
+  The gate read a pin `G4=０` as well formed, both ratchet tests errored, and a new G4 defect passed as PASS-AT-PIN.
+  Its pin check now lists the ten ASCII digits, which does not depend on the locale, and a ratchet test that errors
+  (also for a pin too large for bash) fails.
+- **Tests.** `TestQ1572PinAsciiDigits` runs the real gate under `en_US.utf8` with a planted G4 defect; its refusal
+  tests fail on the parent tree and its controls pass.
+- No canonical sha, count, verdict or theorem changed. Found by the Q-1564 audit (Claude Opus 5.5) after Claude Fable
+  5.2 (`claude-fable-5-2`) found the class (Q-1563); built in an Opus lane (claude-opus-5-5). OpenAI Codex has not
+  reviewed this change.

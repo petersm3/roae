@@ -54149,3 +54149,41 @@ Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `c
 Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
 5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
 (`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-D — the published-consistency ratchet read a pin written `G4=０` under en_US.utf8 and let a new defect pass at the pin (scripts/gate_published_consistency.sh; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1572.
+
+- **The fault class.** In bash, a bracket range such as `[0-9]` or `[!0-9]` follows the locale. Under `en_US.utf8` it
+  also matches digits of other scripts: Arabic-Indic digits such as `٣`, fullwidth digits such as `３` (which look
+  almost like ASCII digits on screen) and some superscripts (`[[ =~ ]]` also takes `²`). A test such as
+  `[ "$v" -gt N ]` on such a value prints "integer expression expected" and returns 2, which `if` and `&&` read as
+  false. The same class was fixed earlier in Python readers (`\d`, `str.isdigit()` and `int()`; CX-168, CX-296). A
+  test that runs only under `C.UTF-8` cannot see this class: with the tests below switched to `C.UTF-8` and their
+  per-value locale check taken out, every non-ASCII refusal test in the six classes of CX-37R-A to CX-37R-F passes on
+  the parent tree (measured). With that check kept, each of those tests fails at its precondition instead, so a host
+  whose locale cannot show the class does not report a pass.
+- **What was wrong.** The gate checked every pin with `case … ''|*[!0-9]*)`. Under `en_US.utf8` that passed `０`, `٠`
+  and `⁰`. Both ratchet tests (`[ "$now" -gt "$pin" ]` and `-lt`) then failed, and a leg whose count rose printed "at
+  its pinned ０" and `PUBLISHED_CONSISTENCY=PASS-AT-PIN`, which the pre-push gate accepts. Measured on this tree with
+  the CX-28 README.md exemption commented out (a new G4 defect) and `G4=０` in the pin. A pin of twenty ASCII digits
+  also passed the check, and the same tests then failed in any locale.
+- **What it could cost.** A new published-consistency defect passing the push, if a pin is written in such digits or
+  is too large for bash to compare. No such pin is in the pin file today.
+- **Fix.** Two layers. The pin check lists the ten ASCII digits, which does not depend on the locale. The ratchet's
+  FAIL arm is written `if ! [ "$now" -le "$pin" ]`, so a test that errors fails. No locale is set, for the reason
+  given in CX-37R-C.
+- **Tests.** `TestQ1572PinAsciiDigits` runs the real gate under `en_US.utf8` over a shared clone of the tree with a
+  copied pin in which the CX-28 README.md exemption is commented out and G4 is pinned as `０`, `٠` or `⁰`; each value
+  is first shown to pass the old `case` form under that locale. Each must print "pin file is malformed" and FAIL. On
+  the parent tree all three give PASS-AT-PIN. A pin of twenty 9s must give "G4 rose" and FAIL; on the parent tree it
+  gives PASS-AT-PIN. Controls: pin 0 with the plant is FAIL ("G4 rose"), and the unplanted pin is not FAIL. A source
+  pin holds the layers. The class skips, saying why, where `en_US.utf8` is not installed or does not show the fault.
+  Three neighbour mutants were run against the class: the list put back to `[!0-9]`, the ratchet put back to `-gt`,
+  and both. Each one fails a behaviour test as well as the source pin.
+
+**Unchanged.** No canonical sha, count of solutions, verdict or measured result.
+
+Found by the Q-1564 audit of the public bash scripts (a Claude Opus 5.5 lane, `claude-opus-5-5`), after Claude Fable
+5.2 (`claude-fable-5-2`) found the fault class in a review (Q-1563). Built in a Claude Opus 5.5 lane
+(`claude-opus-5-5`). OpenAI Codex has not reviewed this change. Developed with AI assistance (Claude, Anthropic).
