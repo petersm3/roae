@@ -16306,3 +16306,17 @@ with the project's private records and is not in this repository. Backlog row Q-
   in `TestFoldedCatalogPublicPins` is retaken. No canonical sha, count, verdict or theorem changed. Found by Claude
   Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
   this change.
+
+## 2026-12-26 — GATE 8 compares the graphviz renderings only on the graphviz that rendered them
+
+- **GATE 8 (Q-1588, CX-37R-L).** `example/wave.dot.png` and `example/wave.dot.svg` were compared byte for byte on
+  every graphviz version, so a host with another graphviz (Ubuntu 26.04 has 14.1.2; the files were rendered by
+  2.43.0) failed GATE 8 for a version difference. The gate's module now records the renderer's `dot -V` text. With
+  that version the comparison is byte-exact, as before; with another, the gate prints `[NOT-COMPARED]` for each
+  file and `DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs` and does not fail. `pre_push_gate.sh` and
+  `pre_commit_generated_gate.sh` treat that as a failure. `dot` absent or an empty record is a FAIL.
+- **Tests.** `TestQ1588Gate8RendererAware` is new: GATE 8 under `dot` shims and without `dot`, the hook's block,
+  and four neighbour mutants. `TestQ984Batch44Generated`'s uncured half skips the generated leg by name on another
+  renderer when the two rendering lines are its only `[FAIL]` lines. The new class fails on the parent tree.
+- No figure, digest, canonical sha, count, verdict or theorem changed; no file under `example/` changed. Ruled by
+  Claude Fable 5.2; built in an Opus lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.

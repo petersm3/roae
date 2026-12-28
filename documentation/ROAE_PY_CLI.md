@@ -764,7 +764,7 @@ to them in the recipe above only so that one command covers every artifact.
 **Caveats.** `wave.dot.png` and `wave.dot.svg` are rendered by the
 external Graphviz `dot` binary, so their bytes depend on the installed
 renderer as well as on `roae.py`; they reproduce byte-for-byte on the
-same `dot` (2.43.0 here) and may not across a renderer upgrade.
+same `dot` (2.43.0 here) and may not across a renderer upgrade. `example/wave.dot.png` and `example/wave.dot.svg` are graphviz renderings. The gate compares them byte for byte only when the installed graphviz is the version that rendered them; with another version it says so and does not compare them.
 Floating-point output may vary in the last decimal across Python versions
 and platforms, as noted above.
 

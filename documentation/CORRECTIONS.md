@@ -54405,3 +54405,54 @@ changed, the line twice, `SRC=` on the clone again, a short commit id). It fails
 No figure, digest, canonical sha, count, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`)
 in its fourth read of the workstation scripts. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
 not reviewed this change. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-L — GATE 8 compared the two graphviz renderings byte for byte on every graphviz version (scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh; scripts/pre_push_gate.sh; scripts/pre_commit_generated_gate.sh; documentation/DEVELOPMENT.md; documentation/ROAE_PY_CLI.md; tests.py: TestQ979Q986Batch44)
+
+**2026-12-26.** **Source.** Backlog Q-1588, filed 2026-12-26 from Claude Fable 5.2's reading of the Ubuntu 26.04
+test failures (Q-1542 item 4, first half).
+
+**What was wrong.** GATE 8 (`doc_gates.sh generated`) compares `example/wave.dot.png` and `example/wave.dot.svg`
+byte for byte with a fresh rendering by the installed graphviz `dot`. Their bytes depend on the graphviz version:
+the shipped files were rendered by 2.43.0 (Ubuntu 24.04), and Ubuntu 26.04's 14.1.2 renders a PNG of another width.
+So one committed PNG made GATE 8 and `TestQ984Batch44Generated` fail on every host with another graphviz, though
+nothing in the repository was wrong. DEVELOPMENT.md said that such a host fails GATE 8.
+
+**What changed.**
+- The gate's module records the renderer: `ROAE_EXAMPLE_DOT_RENDERER`, the exact text `dot -V` printed where the two
+  files were rendered (`dot - graphviz version 2.43.0 (0)`).
+- When `dot -V` prints exactly that text, the two files are compared byte for byte, as before.
+- With another version, each file gets a `[NOT-COMPARED]` line naming both versions, and the leg prints
+  `DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs` and does not fail. `example/wave.dot` and the other
+  `example/` files are still compared on every host.
+- `dot` absent, an empty record, or a `dot -V` that prints nothing is a FAIL.
+- `scripts/pre_push_gate.sh` and `scripts/pre_commit_generated_gate.sh` read that token (or a `[NOT-COMPARED]`
+  line) from GATE 8 as a failure, so a push or a commit for which the hooks run GATE 8 (one that touches `roae.py`
+  or `example/`) still needs a host whose graphviz rendered the shipped files.
+- DEVELOPMENT.md's graphviz item and ROAE_PY_CLI.md's caveat say how the gate treats another version; both edits
+  keep the line counts that other tests pin.
+- `TestQ984Batch44Generated` runs, as its uncured half (test_d), the pinned public main scripts, whose GATE 8 still
+  compares the renderings on every version. That half now skips the generated leg by name when this host's `dot -V`
+  is not the recorded renderer and the two rendering lines are the leg's only `[FAIL]` lines. On the recorded
+  renderer, or with any other `[FAIL]` line, it stays a failure. The record host has the recorded renderer, so the
+  skip allowlist is unchanged.
+
+No figure, digest, canonical sha, count, verdict or theorem changed. No file under `example/` changed.
+
+**Tests.** `TestQ1588Gate8RendererAware` runs GATE 8 on a scratch copy of the tree with `dot` shims first on PATH.
+Another version: two `[NOT-COMPARED]` lines, the token once, `wave.dot` still compared, rc 0. The recorded version
+with other bytes: both files FAIL. A PATH without `dot`, an empty record, and a `dot -V` that fails: FAIL. With
+this host's real `dot` (2.43.0) both files are byte-identical. The record must name the version in the shipped
+SVG's header. The hook's `generated` block, run on its own, gives FAIL for the token or a `[NOT-COMPARED]` line,
+and does so on the real GATE 8 under the other-version shim. `scripts/pre_commit_generated_gate.sh`, run in a
+scratch repository with a watched path staged and a stub GATE 8, gives `PRECOMMIT_GENERATED=CLEAN` and rc 0 for a
+pass, `PRECOMMIT_GENERATED=COULD-NOT-RUN` and rc 1 for the token or a `[NOT-COMPARED]` line alone, and
+`PRECOMMIT_GENERATED=FINDINGS` and rc 1 for a `[FAIL]` line; on the real GATE 8 under the other-version shim it
+gives rc 1, `PRECOMMIT_GENERATED=COULD-NOT-RUN` and both `[NOT-COMPARED]` lines. Four neighbour mutants are
+killed: the record compared as a prefix; `wave.dot` compared only on the recorded renderer; the hook without its
+check; the pre-commit hook without its check. One more test checks the test_d skip: it skips only for another
+renderer with the two rendering lines alone, and not for the recorded renderer, one more `[FAIL]`, rc 0, another
+leg, one rendering line, a fixed module without a record, a `dot -V` that exits non-zero, or no `dot` on PATH.
+The class fails on the parent tree.
+
+Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
+Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).

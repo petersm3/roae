@@ -2985,7 +2985,7 @@ file. The `solve` line above embeds no source sha. The suite passes with it, but
   Without it, GATE 8 FAILs and says so; test_a's and test_d's subtests skip, naming graphviz, and test_c's still run
   and pass. On a fresh Ubuntu 24.04 machine with Ubuntu's package (graphviz 2.42.2-9ubuntu0.1; `dot -V` prints 2.43.0),
   GATE 8 passed with both files byte-identical and `TestQ984Batch44Generated` ran its 4 tests OK, at `4716d865`.
-  Another graphviz version or other fonts may render those two files with different bytes; GATE 8 and those subtests
+  Another graphviz version may render those two files with different bytes, so GATE 8 compares them only where `dot -V` prints the version that rendered them (`ROAE_EXAMPLE_DOT_RENDERER` in its module); with another version it prints `[NOT-COMPARED]` for each file and `DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs`, compares every other `example/` file and does not fail, and `scripts/pre_push_gate.sh` and `scripts/pre_commit_generated_gate.sh` treat that token as a failure. Other fonts at the recorded version may still change the bytes; GATE 8 and those subtests
   then fail, and the failure is about the renderer, not about the repository.
 - **awk.** `scripts/corrections_inventory.sh` needs an `awk` that counts characters, not bytes, in a UTF-8 locale.
   GNU awk (`gawk`) does. With an `awk` that counts bytes in every locale, as mawk does, every mode of the script

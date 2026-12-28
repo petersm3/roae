@@ -962,8 +962,19 @@ for sha in $SHAS; do
         echo
         echo "pre-push: pushed range touches roae.py/example/ (or has no base to diff) —"
         echo "          running its generated-artifact gate (GATE 8, ~67-107 s: 3 roae.py report runs + 5 data exports)"
-        ( cd "$WT" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
-            bash scripts/doc_gates.sh generated ); _grc=$?
+        _gout=$( cd "$WT" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+            bash scripts/doc_gates.sh generated 2>&1 ); _grc=$?
+        printf '%s\n' "$_gout"
+        # Q-1588 (2026-12-26): GATE 8 compares example/wave.dot.png and example/wave.dot.svg only on the
+        # graphviz that rendered them; with another `dot` it prints DOC_GATE_GENERATED_RENDERED=NOT_COMPARED
+        # and exits 0. A push must come from a host that checked the shipped bytes, so here that is a FAIL.
+        if grep -qE '^DOC_GATE_GENERATED_RENDERED=NOT_COMPARED|^  \[NOT-COMPARED\] ' <<<"$_gout"; then
+          echo "pre-push: 🔴 FAIL — GATE 8 did NOT compare example/wave.dot.png and example/wave.dot.svg in pushed"
+          echo "          sha $short: this host's graphviz is not the one that rendered them ([NOT-COMPARED] above)."
+          echo "          Push from a host whose 'dot -V' prints ROAE_EXAMPLE_DOT_RENDERER, or re-render both files"
+          echo "          and change that record in the same commit."
+          [ "$_grc" -eq 0 ] && _grc=1
+        fi
         if [ "$_grc" -gt 1 ]; then
           echo "pre-push: 🔴 COULD NOT RUN — 'doc_gates.sh generated' in pushed sha $short exited"
           echo "         $_grc (neither clean(0) nor findings(1)). No artifact comparison completed;"

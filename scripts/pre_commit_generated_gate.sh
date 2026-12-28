@@ -176,7 +176,8 @@ if ! DG_PARSE_ERR=$(for _dg in scripts/doc_gates.sh scripts/doc_gates.d/*.sh; do
 fi
 
 echo "pre-commit: running doc_gates.sh generated ..."
-bash scripts/doc_gates.sh generated; _dgrc=$?
+_dgout=$(bash scripts/doc_gates.sh generated 2>&1); _dgrc=$?
+printf '%s\n' "$_dgout"
 # 0 = clean, 1 = findings, anything else = the gate did not produce a verdict (its usage arm exits
 # 2; 126/127 exec; >=128 signal). Only 1 means "the artifacts disagree with roae.py".
 if [ "$_dgrc" -ne 0 ] && [ "$_dgrc" -ne 1 ]; then
@@ -185,6 +186,20 @@ if [ "$_dgrc" -ne 0 ] && [ "$_dgrc" -ne 1 ]; then
   echo "  neither clean(0) nor findings(1). It parsed and then aborted — an unknown mode on an"
   echo "  older tree, a kill under CPU contention, or an internal exit 2. NO artifact comparison"
   echo "  completed, so this says nothing about example/. Do NOT regenerate; re-run."
+  echo "PRECOMMIT_GENERATED=COULD-NOT-RUN"
+  exit 1
+fi
+# Q-1588 (2026-12-26): GATE 8 compares example/wave.dot.png and example/wave.dot.svg only on the graphviz
+# that rendered them; with another `dot` it prints DOC_GATE_GENERATED_RENDERED=NOT_COMPARED and exits 0.
+# This hook fails closed (header), and its SCOPE line below says all eleven were compared, so a run that
+# did not compare the two renderings is not CLEAN. It is not a finding about the artifacts either.
+if [ "$_dgrc" -eq 0 ] && grep -qE '^DOC_GATE_GENERATED_RENDERED=NOT_COMPARED|^  \[NOT-COMPARED\] ' <<<"$_dgout"; then
+  echo
+  echo "pre-commit: BLOCKED — COULD NOT COMPARE. GATE 8 did NOT compare example/wave.dot.png and"
+  echo "  example/wave.dot.svg: this host's graphviz is not the one that rendered them ([NOT-COMPARED]"
+  echo "  above). Every other example/ artifact was compared and matched. Do NOT regenerate in response."
+  echo "  Commit from a host whose 'dot -V' prints ROAE_EXAMPLE_DOT_RENDERER, or re-render both files and"
+  echo "  change that record in the same commit. 'git commit --no-verify' is the visible bypass."
   echo "PRECOMMIT_GENERATED=COULD-NOT-RUN"
   exit 1
 fi

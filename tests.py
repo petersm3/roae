@@ -43152,6 +43152,31 @@ class TestQ979Q986Batch44(unittest.TestCase):
         if leg == "generated" and rc != 0 and self._g8_only_dot_absent(out):
             self.skipTest(self.G8_NO_DOT)
 
+    # Q-1588 (CX-37R-L): the uncured scripts (public main PIN) compare example/wave.dot.png and .svg byte for byte on
+    # every graphviz version. Where this host's `dot -V` is not the renderer that the fixed GATE 8 module records
+    # (ROAE_EXAMPLE_DOT_RENDERER), their generated leg FAILs on those two files whatever the plant, so test_d skips
+    # that leg by name, but only when those two lines are the leg's ONLY [FAIL] lines. On the recorded renderer a
+    # rendering mismatch stays a failure; the fixed scripts are never skipped this way (they say NOT_COMPARED).
+    G8_UNCURED_RENDERER = ("the uncured GATE 8 compares the graphviz renderings on every version, and this host's "
+                           "dot -V is not the recorded renderer")
+    G8_RENDER_FAILS = ["  [FAIL] example/wave.dot.png differs BYTE-FOR-BYTE from a fresh roae.py --dot \u2014 hand-edited?",
+                       "  [FAIL] example/wave.dot.svg differs BYTE-FOR-BYTE from a fresh roae.py --dot \u2014 hand-edited?"]
+
+    def _skip_g8_uncured_other_renderer(self, leg, rc, out):
+        if leg != "generated" or rc == 0:
+            return
+        if sorted(l for l in out.split("\n") if l.startswith("  [FAIL]")) != self.G8_RENDER_FAILS:
+            return
+        mod = self.fixed.get("scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh", b"").decode("utf-8")
+        m = re.search(r"^ROAE_EXAMPLE_DOT_RENDERER='([^']+)'$", mod, re.M)
+        dot = shutil.which("dot")
+        if m is None or dot is None:
+            return
+        v = subprocess.run([dot, "-V"], capture_output=True, text=True, timeout=60)
+        here = (v.stdout + v.stderr).strip()
+        if v.returncode == 0 and here and here != m.group(1):
+            self.skipTest("%s (%r, record %r)" % (self.G8_UNCURED_RENDERER, here, m.group(1)))
+
     def test_a_unplanted_tree_is_green_on_every_leg(self):
         self._use(self.fixed)
         for leg in sorted(set(p[1] for p in self.PLANTS)):
@@ -43206,6 +43231,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
                 with self.subTest(leg=leg, precondition="unplanted tree green on the uncured scripts"):
                     rc, out = self._leg(leg)
                     self._skip_g8_without_dot(leg, rc, out)   # Q-1318
+                    self._skip_g8_uncured_other_renderer(leg, rc, out)   # Q-1588
                     self.assertEqual(rc, 0, "precondition: uncured %s is green unplanted" % leg)
             for pid, leg, needle, plant, ctl in self.PLANTS:
                 if leg in LEDGER_SCHEMA_MOVED:
@@ -43213,6 +43239,7 @@ class TestQ979Q986Batch44(unittest.TestCase):
                 with self.subTest(plant=pid, leg=leg):
                     rc, out = self._leg(leg, plant)
                     self._skip_g8_without_dot(leg, rc, out)   # Q-1318
+                    self._skip_g8_uncured_other_renderer(leg, rc, out)   # Q-1588
                     self.assertEqual(rc, 0, "the uncured scripts already catch this plant, so its red "
                                      "test does not discriminate:\n" + out[-3000:])
         finally:
@@ -118835,6 +118862,442 @@ class TestQ1583ReferenceWorkstationCheckout(unittest.TestCase):
                 self.assertNotEqual(self._failures(text, differs, self._at), [])
 
 # end class TestQ1583ReferenceWorkstationCheckout
+
+
+class TestQ1588Gate8RendererAware(unittest.TestCase):
+    """Q-1588 (CX-37R-L): GATE 8 compared example/wave.dot.png and example/wave.dot.svg byte for byte on every
+    graphviz version. Their bytes depend on the renderer (2.43.0 on Ubuntu 24.04 and 14.1.2 on Ubuntu 26.04 give
+    PNGs of different widths), so one committed PNG made GATE 8 and TestQ984Batch44Generated red on every host
+    with another version. The module now records the renderer (ROAE_EXAMPLE_DOT_RENDERER, the exact `dot -V`
+    text). Matching `dot -V`: byte-exact, as before. Another version: a [NOT-COMPARED] line per file and
+    DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs, no failure; wave.dot is still compared. `dot`
+    absent, an empty record, or a `dot -V` with no output: FAIL. scripts/pre_push_gate.sh reads NOT_COMPARED as
+    a FAIL, and scripts/pre_commit_generated_gate.sh blocks on it with PRECOMMIT_GENERATED=COULD-NOT-RUN.
+
+    GATE 8 runs as `doc_gates.sh generated` on a scratch git copy of this tree's tracked files, with `dot` shims
+    first on PATH (another version; the recorded version with other bytes; a longer version that starts with
+    the record; a `dot -V` that fails) and a PATH without `dot`. The pre-push leg is the hook's own `generated`
+    block, extracted and run against a stub doc_gates.sh and against the real GATE 8 under the other-version
+    shim. Neighbour mutants: N1 the record compared as a prefix; N2 wave.dot compared only on the recorded
+    renderer; N3 the pre-push block without its NOT_COMPARED check; N4 the pre-commit hook without its
+    NOT_COMPARED check (run against a stub doc_gates.sh in a scratch repo, and once on the real GATE 8 under the
+    other-version shim). The record must also name the version in
+    the shipped SVG's header. TestQ984Batch44Generated's test_d runs the pinned public main scripts as its uncured
+    half; their GATE 8 compares the renderings on every version, so that half now skips the generated leg by name
+    on another renderer, only when the two rendering lines are its only [FAIL] lines (checked here, with the
+    recorded renderer as the control that keeps it a failure; a fixed module without a record, a `dot -V` that
+    exits non-zero and no `dot` on PATH must not skip either). Developed with AI assistance (Claude, Anthropic):
+    claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    MOD = "scripts/doc_gates.d/40_generated_appendonly_ledger_regdupes.sh"
+    HOOK = "scripts/pre_push_gate.sh"
+    RECORD_LINE = "ROAE_EXAMPLE_DOT_RENDERER='dot - graphviz version 2.43.0 (0)'\n"
+    TOKEN = "DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs"
+    MATCH = 'elif [ "$_g8_dotv" = "$ROAE_EXAMPLE_DOT_RENDERER" ]; then'
+    N1 = (MATCH, 'elif [ "${_g8_dotv#"$ROAE_EXAMPLE_DOT_RENDERER"}" != "$_g8_dotv" ]; then')
+    WAVE = '    _cmp_exact example/wave.dot       "$dtmp/wave.dot"       --dot   || rc=1\n'
+    PNG = '        _cmp_exact example/wave.dot.png "$dtmp/wave.dot.png"   --dot   || rc=1\n'
+    PP_CHECK = "if grep -qE '^DOC_GATE_GENERATED_RENDERED=NOT_COMPARED|^  \\[NOT-COMPARED\\] ' <<<\"$_gout\"; then"
+    PC_HOOK = "scripts/pre_commit_generated_gate.sh"
+    PC_CHECK = ("if [ \"$_dgrc\" -eq 0 ] && grep -qE '^DOC_GATE_GENERATED_RENDERED=NOT_COMPARED|^  \\[NOT-COMPARED\\] ' "
+                "<<<\"$_dgout\"; then")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = _class_tmpdir(cls, prefix="q1588_")
+        cls.n = 0
+        cls.repo = os.path.join(cls.tmp, "repo")
+        files = subprocess.run(["git", "-C", cls.ROOT, "ls-files", "-z"], capture_output=True,
+                               check=True).stdout.decode("utf-8").split("\0")
+        for f in files:
+            src = os.path.join(cls.ROOT, f)
+            if not f or not os.path.isfile(src) or os.path.islink(src):
+                continue
+            dst = os.path.join(cls.repo, f)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+        g = ["git", "-C", cls.repo]
+        subprocess.run(g + ["init", "-q"], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"], check=True)
+        cls.cache = os.path.join(cls.tmp, "gencache")
+        with open(os.path.join(cls.repo, cls.MOD), encoding="utf-8") as fh:
+            cls.mod_src = fh.read()
+        m = re.search(r"^ROAE_EXAMPLE_DOT_RENDERER='([^']*)'$", cls.mod_src, re.M)
+        cls.record = m.group(1) if m else None
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _r(self, rel):
+        with open(os.path.join(self.ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _d(self):
+        type(self).n += 1
+        d = os.path.join(self.tmp, "c%d" % self.n)
+        os.makedirs(d)
+        return d
+
+    def _shim(self, version, render="junk"):
+        """A bin folder with a `dot` whose -V prints `version` (exit 3 when None) and whose renders write bytes
+        no graphviz writes (render="junk") or run the real dot (render="real")."""
+        d = os.path.join(self._d(), "bin")
+        os.makedirs(d)
+        real = shutil.which("dot") or "/nonexistent/dot"
+        v = "exit 3" if version is None else "printf '%%s\\n' %s >&2; exit 0" % shlex.quote(version)
+        body = ("#!/bin/sh\ncase \"$1\" in -V) %s;; esac\n" % v)
+        if render == "real":
+            body += "exec %s \"$@\"\n" % shlex.quote(real)
+        else:
+            body += ('out=; while [ $# -gt 0 ]; do [ "$1" = -o ] && { out=$2; shift; }; shift; done\n'
+                     'cat > /dev/null; printf \'q1588 not a rendering\\n\' > "$out"\n')
+        p = os.path.join(d, "dot")
+        with open(p, "w") as fh:
+            fh.write(body)
+        os.chmod(p, 0o755)
+        return d
+
+    def _no_dot_path(self):
+        """PATH with every folder that holds `dot` replaced by a folder of symlinks to its other entries."""
+        out = []
+        for i, d in enumerate(os.environ.get("PATH", "").split(os.pathsep)):
+            if d and os.path.lexists(os.path.join(d, "dot")):
+                m = os.path.join(self.tmp, "nodot%d_%d" % (self.n, i))
+                os.makedirs(m, exist_ok=True)
+                for e in os.listdir(d):
+                    if e != "dot" and not os.path.lexists(os.path.join(m, e)):
+                        os.symlink(os.path.join(d, e), os.path.join(m, e))
+                out.append(m)
+            elif d:
+                out.append(d)
+        return os.pathsep.join(out)
+
+    def _env(self, path):
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "DOC_GATE", "BASH_FUNC_"))}
+        e["PATH"] = path
+        e["DOC_GATES_GEN_CACHE"] = self.cache
+        return e
+
+    def _gate(self, path_prefix=None, path=None, mod=None, edits=()):
+        """Run GATE 8 on the scratch copy; `mod` replaces the module's text and `edits` (rel, old, new) plant
+        changes in tracked files, both restored after. Returns (rc, output)."""
+        modp = os.path.join(self.repo, self.MOD)
+        saved = {}
+        try:
+            if mod is not None:
+                saved[modp] = self.mod_src
+                with open(modp, "w", encoding="utf-8") as fh:
+                    fh.write(mod)
+            for rel, old, new in edits:
+                p = os.path.join(self.repo, rel)
+                with open(p, encoding="utf-8") as fh:
+                    t = fh.read()
+                self.assertEqual(t.count(old), 1, "precondition: plant anchor once in " + rel)
+                saved.setdefault(p, t)
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(t.replace(old, new))
+            if path is None:
+                path = os.environ.get("PATH", "")
+                if path_prefix:
+                    path = path_prefix + os.pathsep + path
+            r = subprocess.run(["bash", "scripts/doc_gates.sh", "generated"], cwd=self.repo, capture_output=True,
+                               text=True, timeout=1800, env=self._env(path))
+            return r.returncode, r.stdout + r.stderr
+        finally:
+            for p, t in saved.items():
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(t)
+
+    def _mutant(self, old, new):
+        self.assertEqual(self.mod_src.count(old), 1, "precondition: mutant anchor once: " + old)
+        return self.mod_src.replace(old, new)
+
+    def _not_compared_lines(self, out):
+        return [l for l in out.splitlines() if l.startswith("  [NOT-COMPARED] ")]
+
+    # ---- the record --------------------------------------------------------------------------------------
+    def test_the_record_names_the_shipped_svgs_renderer(self):
+        self.assertEqual(self._r(self.MOD).count(self.RECORD_LINE), 1, "the renderer record line")
+        svg = self._r("example/wave.dot.svg").split("\n")
+        m = re.match(r"<!-- Generated by graphviz version (.+)$", svg[3])
+        self.assertTrue(m, "precondition: the SVG's fourth line names its graphviz: %r" % svg[3])
+        self.assertEqual("dot - graphviz version " + m.group(1), self.record,
+                         "the record and the shipped SVG name different renderers")
+
+    # ---- GATE 8 cases --------------------------------------------------------------------------------------
+    def test_the_recorded_renderer_still_compares_byte_for_byte(self):
+        real = shutil.which("dot")
+        if not real:
+            self.skipTest("no graphviz on this host")
+        v = subprocess.run([real, "-V"], capture_output=True, text=True, timeout=60)
+        if (v.stdout + v.stderr).strip() != self.record:
+            self.skipTest("this host's dot -V is %r, not the record" % (v.stdout + v.stderr).strip())
+        rc, out = self._gate()
+        self.assertEqual(rc, 0, out[-2500:])
+        for f in ("example/wave.dot.png", "example/wave.dot.svg"):
+            self.assertIn("  [ok]   %s is BYTE-IDENTICAL to a fresh roae.py --dot" % f, out)
+        self.assertEqual(self._not_compared_lines(out), [])
+        self.assertNotIn(self.TOKEN, out)
+
+    def test_another_renderer_is_not_compared_loudly(self):
+        rc, out = self._gate(self._shim("dot - graphviz version 99.1.2 (20990101.0000)"))
+        self.assertEqual(rc, 0, out[-2500:])
+        nc = self._not_compared_lines(out)
+        self.assertEqual([l.split(":")[0] for l in nc],
+                         ["  [NOT-COMPARED] example/wave.dot.png", "  [NOT-COMPARED] example/wave.dot.svg"], out[-2500:])
+        self.assertIn("this host's 'dot -V' says 'dot - graphviz version 99.1.2 (20990101.0000)'", nc[0])
+        self.assertEqual(out.splitlines().count(self.TOKEN), 1)
+        self.assertIn("  [ok]   example/wave.dot is BYTE-IDENTICAL to a fresh roae.py --dot", out)
+        self.assertNotIn("example/wave.dot.png differs", out)
+
+    def test_the_recorded_version_with_other_bytes_fails(self):
+        rc, out = self._gate(self._shim(self.record))
+        self.assertEqual(rc, 1, out[-2500:])
+        for f in ("example/wave.dot.png", "example/wave.dot.svg"):
+            self.assertIn("  [FAIL] %s differs BYTE-FOR-BYTE from a fresh roae.py --dot" % f, out)
+        self.assertEqual(self._not_compared_lines(out), [])
+        self.assertNotIn(self.TOKEN, out)
+
+    def test_no_dot_fails(self):
+        rc, out = self._gate(path=self._no_dot_path())
+        self.assertEqual(rc, 1, out[-2500:])
+        self.assertIn("  [FAIL] graphviz 'dot' is not on PATH", out)
+        self.assertNotIn(self.TOKEN, out)
+
+    def test_an_empty_record_fails(self):
+        mod = self._mutant(self.RECORD_LINE, "ROAE_EXAMPLE_DOT_RENDERER=''\n")
+        for shim in (self._shim(self.record), self._shim("dot - graphviz version 99.1.2 (0)")):
+            rc, out = self._gate(shim, mod=mod)
+            self.assertEqual(rc, 1, out[-2500:])
+            self.assertIn("  [FAIL] GATE 8 has no renderer record", out)
+            self.assertNotIn(self.TOKEN, out)
+
+    def test_a_dot_without_a_version_fails(self):
+        rc, out = self._gate(self._shim(None))
+        self.assertEqual(rc, 1, out[-2500:])
+        self.assertIn("  [FAIL] 'dot -V' reported no version (rc=3)", out)
+
+    # ---- neighbour mutants -----------------------------------------------------------------------------------
+    def test_n1_a_prefix_match_is_killed(self):
+        shim = self._shim(self.record + " patched")
+        rc, out = self._gate(shim)
+        self.assertEqual(rc, 0, "control: a longer version is another renderer: " + out[-2500:])
+        self.assertEqual(len(self._not_compared_lines(out)), 2)
+        rc, out = self._gate(shim, mod=self._mutant(*self.N1))
+        self.assertEqual(rc, 1, "N1 (prefix match) was not killed: " + out[-2500:])
+        self.assertEqual(self._not_compared_lines(out), [])
+
+    def test_n2_wave_dot_is_compared_on_any_renderer(self):
+        shim = self._shim("dot - graphviz version 99.1.2 (0)")
+        plant = [("example/wave.dot", "    rankdir=LR;\n", "    rankdir=TB;\n")]
+        rc, out = self._gate(shim, edits=plant)
+        self.assertEqual(rc, 1, "a hand-edited wave.dot passed under another renderer: " + out[-2500:])
+        self.assertIn("  [FAIL] example/wave.dot differs BYTE-FOR-BYTE", out)
+        mod = self._mutant(self.WAVE, "")
+        self.assertEqual(mod.count(self.PNG), 1)
+        mod = mod.replace(self.PNG, self.WAVE.replace("    _cmp", "        _cmp", 1) + self.PNG)
+        rc, out = self._gate(shim, mod=mod, edits=plant)
+        self.assertEqual(rc, 0, "N2 (wave.dot compared only on the recorded renderer) was not killed: " + out[-2500:])
+
+    # ---- the pre-push leg --------------------------------------------------------------------------------
+    def _pp_block(self, src=None):
+        s = src if src is not None else self._r(self.HOOK)
+        a = s.index('  case " $GENSHAS " in\n', s.index("# Conditional `generated` leg (see header)"))
+        e = s.index("\n  esac\n", a) + len("\n  esac\n")
+        return s[a:e]
+
+    def _pp(self, wt, path=None, src=None):
+        sc = ('set -u\nGENSHAS="s1"; sha=s1; short=s1; SHARC=0; _L_GENERATED=UNSET; WT=%s\n%s\n'
+              'echo "PP_RESULT SHARC=$SHARC GENERATED=$_L_GENERATED"\n' % (shlex.quote(wt), self._pp_block(src)))
+        r = subprocess.run(["bash", "-c", sc], capture_output=True, text=True, timeout=1800,
+                           env=self._env(path or os.environ.get("PATH", "")))
+        res = [l for l in r.stdout.splitlines() if l.startswith("PP_RESULT ")]
+        self.assertEqual(len(res), 1, r.stdout[-2000:] + r.stderr[-1000:])
+        return res[0], r.stdout
+
+    def _stub_wt(self, text, rc):
+        d = self._d()
+        os.makedirs(os.path.join(d, "scripts"))
+        with open(os.path.join(d, "scripts", "doc_gates.sh"), "w") as fh:
+            fh.write("#!/bin/bash\ncat <<'EOF'\n%s\nEOF\nexit %d\n" % (text, rc))
+        return d
+
+    def test_pre_push_reads_not_compared_as_a_fail(self):
+        nc = "  [NOT-COMPARED] example/wave.dot.png: rendered with 'x'; this host's 'dot -V' says 'y'."
+        for text, rc, want in (("DOC GATES: PASS (generated)", 0, "SHARC=0 GENERATED=PASS"),
+                               ("  [FAIL] x\nDOC GATES: FAIL", 1, "SHARC=1 GENERATED=FAIL"),
+                               (nc + "\n" + self.TOKEN + "\nDOC GATES: PASS (generated)", 0, "SHARC=1 GENERATED=FAIL"),
+                               (self.TOKEN + "\nDOC GATES: PASS (generated)", 0, "SHARC=1 GENERATED=FAIL"),
+                               (nc + "\nDOC GATES: PASS (generated)", 0, "SHARC=1 GENERATED=FAIL")):
+            with self.subTest(text=text[:40], rc=rc):
+                res, out = self._pp(self._stub_wt(text, rc))
+                self.assertEqual(res, "PP_RESULT " + want, out[-1500:])
+                if "NOT" in text:
+                    self.assertIn("pre-push: 🔴 FAIL — GATE 8 did NOT compare example/wave.dot.png", out)
+
+    def test_pre_push_fails_on_the_real_gate_under_another_renderer(self):
+        shim = self._shim("dot - graphviz version 99.1.2 (0)")
+        res, out = self._pp(self.repo, path=shim + os.pathsep + os.environ.get("PATH", ""))
+        self.assertIn(self.TOKEN, out)
+        self.assertEqual(res, "PP_RESULT SHARC=1 GENERATED=FAIL", out[-2500:])
+
+    def test_n3_pre_push_without_the_check_is_killed(self):
+        s = self._r(self.HOOK)
+        self.assertEqual(s.count(self.PP_CHECK), 1, "precondition: the hook's NOT_COMPARED check")
+        wt = self._stub_wt(self.TOKEN + "\nDOC GATES: PASS (generated)", 0)
+        res, _ = self._pp(wt, src=s.replace(self.PP_CHECK, "if false; then"))
+        self.assertEqual(res, "PP_RESULT SHARC=0 GENERATED=PASS", "the mutant must let NOT_COMPARED through")
+        res, _ = self._pp(wt)
+        self.assertEqual(res, "PP_RESULT SHARC=1 GENERATED=FAIL")
+
+    # ---- the pre-commit leg (scripts/pre_commit_generated_gate.sh) -------------------------------------------
+    def _pc_repo(self, text, rc):
+        """A scratch git repo with a stub scripts/doc_gates.sh that prints `text` and exits `rc`, and a watched
+        path (example/a.txt) staged with a change."""
+        d = self._d()
+        for rel, body in (("scripts/doc_gates.sh", "#!/bin/bash\ncat <<'EOF'\n%s\nEOF\nexit %d\n" % (text, rc)),
+                          ("scripts/doc_gates.d/00_stub.sh", "true\n"), ("roae.py", "# stub\n"),
+                          ("example/a.txt", "a\n")):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            with open(os.path.join(d, rel), "w") as fh:
+                fh.write(body)
+        g = ["git", "-C", d]
+        subprocess.run(g + ["init", "-q"], check=True, env=self._env(os.environ.get("PATH", "")))
+        subprocess.run(g + ["add", "-A"], check=True, env=self._env(os.environ.get("PATH", "")))
+        subprocess.run(g + ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"], check=True,
+                       env=self._env(os.environ.get("PATH", "")))
+        with open(os.path.join(d, "example/a.txt"), "a") as fh:
+            fh.write("b\n")
+        subprocess.run(g + ["add", "example/a.txt"], check=True, env=self._env(os.environ.get("PATH", "")))
+        return d
+
+    def _pc(self, repo, src=None, path=None):
+        """Run the pre-commit generated gate (or `src`, a mutated copy of it) in `repo`. Returns (rc, output)."""
+        hook = os.path.join(self.ROOT, self.PC_HOOK)
+        if src is not None:
+            hook = os.path.join(self._d(), "pc_mutant.sh")
+            with open(hook, "w", encoding="utf-8") as fh:
+                fh.write(src)
+        r = subprocess.run(["bash", hook], cwd=repo, capture_output=True, text=True, timeout=1800,
+                           env=self._env(path or os.environ.get("PATH", "")))
+        return r.returncode, r.stdout + r.stderr
+
+    def test_pre_commit_reads_not_compared_as_could_not_run(self):
+        nc = "  [NOT-COMPARED] example/wave.dot.png: rendered with 'x'; this host's 'dot -V' says 'y'."
+        for text, rc, want_rc, want in (("DOC GATES: PASS (generated)", 0, 0, "PRECOMMIT_GENERATED=CLEAN"),
+                                        (self.TOKEN + "\nDOC GATES: PASS (generated)", 0, 1,
+                                         "PRECOMMIT_GENERATED=COULD-NOT-RUN"),
+                                        (nc + "\nDOC GATES: PASS (generated)", 0, 1, "PRECOMMIT_GENERATED=COULD-NOT-RUN"),
+                                        ("  [FAIL] x\nDOC GATES: FAIL", 1, 1, "PRECOMMIT_GENERATED=FINDINGS")):
+            with self.subTest(text=text[:40], rc=rc):
+                got_rc, out = self._pc(self._pc_repo(text, rc))
+                lines = out.splitlines()
+                self.assertIn("pre-commit: generated artifacts touched by this commit:", lines,
+                              "precondition: the staged watched path fires the hook: " + out[-1500:])
+                self.assertEqual(got_rc, want_rc, out[-1500:])
+                self.assertEqual([l for l in lines if l.startswith("PRECOMMIT_GENERATED=")], [want], out[-1500:])
+                if want.endswith("COULD-NOT-RUN"):
+                    self.assertNotIn("pre-commit: generated-artifact gate PASSED", lines)
+                    self.assertIn("pre-commit: BLOCKED \u2014 COULD NOT COMPARE. GATE 8 did NOT compare "
+                                  "example/wave.dot.png and", lines)
+
+    def test_pre_commit_blocks_on_the_real_gate_under_another_renderer(self):
+        shim = self._shim("dot - graphviz version 99.1.2 (0)")
+        p = os.path.join(self.repo, "roae.py")
+        with open(p, encoding="utf-8") as fh:
+            orig = fh.read()
+        g = ["git", "-C", self.repo]
+        e = self._env(os.environ.get("PATH", ""))
+        try:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(orig + "# q1588 pre-commit case\n")
+            subprocess.run(g + ["add", "roae.py"], check=True, env=e)
+            rc, out = self._pc(self.repo, path=shim + os.pathsep + os.environ.get("PATH", ""))
+        finally:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(orig)
+            subprocess.run(g + ["add", "roae.py"], check=True, env=e)
+        lines = out.splitlines()
+        self.assertEqual(rc, 1, out[-2500:])
+        self.assertEqual([l for l in lines if l.startswith("PRECOMMIT_GENERATED=")],
+                         ["PRECOMMIT_GENERATED=COULD-NOT-RUN"], out[-2500:])
+        self.assertEqual([l.split(":")[0] for l in self._not_compared_lines(out)],
+                         ["  [NOT-COMPARED] example/wave.dot.png", "  [NOT-COMPARED] example/wave.dot.svg"], out[-2500:])
+        self.assertNotIn("pre-commit: generated-artifact gate PASSED", lines)
+
+    def test_n4_pre_commit_without_the_check_is_killed(self):
+        s = self._r(self.PC_HOOK)
+        self.assertEqual(s.count(self.PC_CHECK), 1, "precondition: the pre-commit hook's NOT_COMPARED check")
+        repo = self._pc_repo(self.TOKEN + "\nDOC GATES: PASS (generated)", 0)
+        rc, out = self._pc(repo, src=s.replace(self.PC_CHECK, "if false; then"))
+        self.assertEqual((rc, out.splitlines()[-1]), (0, "PRECOMMIT_GENERATED=CLEAN"),
+                         "the mutant must let NOT_COMPARED through: " + out[-1500:])
+        rc, out = self._pc(repo)
+        self.assertEqual((rc, out.splitlines()[-1]), (1, "PRECOMMIT_GENERATED=COULD-NOT-RUN"), out[-1500:])
+
+    # ---- TestQ984Batch44Generated's uncured half ------------------------------------------------------------
+    def test_q984_uncured_half_skips_only_on_another_renderer(self):
+        inst = TestQ979Q986Batch44("test_a_unplanted_tree_is_green_on_every_leg")
+        inst.fixed = {self.MOD: self.mod_src.encode("utf-8")}
+        fails = TestQ979Q986Batch44.G8_RENDER_FAILS
+        two = "\n".join(fails + ["DOC GATES: FINDINGS (see above)"])
+        more = ("  [FAIL] example/report.txt differs BYTE-FOR-BYTE from a fresh roae.py --all --seed 20260904 \u2014 "
+                "hand-edited?\n" + two)
+        other, rec = self._shim("dot - graphviz version 14.1.2 (0)"), self._shim(self.record, render="real")
+        cases = (("another renderer, the two rendering lines only", other, "generated", 1, two, True),
+                 ("the recorded renderer (control)", rec, "generated", 1, two, False),
+                 ("another renderer and one more [FAIL]", other, "generated", 1, more, False),
+                 ("another renderer, rc 0", other, "generated", 0, two, False),
+                 ("another leg", other, "retract", 1, two, False),
+                 ("another renderer, one rendering line", other, "generated", 1, fails[0], False))
+        saved = os.environ.get("PATH", "")
+        try:
+            for name, path, leg, rc, out, want in cases:
+                os.environ["PATH"] = path + os.pathsep + saved
+                with self.subTest(case=name):
+                    got = None
+                    try:
+                        inst._skip_g8_uncured_other_renderer(leg, rc, out)
+                    except unittest.SkipTest as e:
+                        got = str(e)
+                    self.assertEqual(got is not None, want, got)
+                    if want:
+                        self.assertIn(TestQ979Q986Batch44.G8_UNCURED_RENDERER, got)
+            # F3 (Q1542FIX2 read): the function's fail-closed arms. A fixed module without a record line, a `dot`
+            # whose -V exits non-zero, and no `dot` on PATH must not skip.
+            self.assertEqual(self.mod_src.count(self.RECORD_LINE), 1, "precondition: the record line")
+            norec = {self.MOD: self.mod_src.replace(self.RECORD_LINE, "").encode("utf-8")}
+            failv = self._shim(None)
+            nodot = self._no_dot_path()
+            for name, path, fixed in (("no record line in the fixed module", other + os.pathsep + saved, norec),
+                                      ("a dot whose -V exits non-zero", failv + os.pathsep + saved, inst.fixed),
+                                      ("no dot on PATH", nodot, inst.fixed)):
+                os.environ["PATH"] = path
+                with self.subTest(case=name):
+                    if name.startswith("a dot"):
+                        v = subprocess.run(["dot", "-V"], capture_output=True, text=True, timeout=60)
+                        self.assertNotEqual(v.returncode, 0, "precondition: the shim's -V fails")
+                    if name.startswith("no dot"):
+                        self.assertIsNone(shutil.which("dot"), "precondition: no dot on PATH")
+                    saved_fixed, inst.fixed = inst.fixed, fixed
+                    got = None
+                    try:
+                        inst._skip_g8_uncured_other_renderer("generated", 1, two)
+                    except unittest.SkipTest as e:
+                        got = str(e)
+                    finally:
+                        inst.fixed = saved_fixed
+                    self.assertIsNone(got, name)
+        finally:
+            os.environ["PATH"] = saved
+        src = self._r("tests.py")
+        self.assertEqual(src.count("\n" + " " * 20 + "self._skip_g8_uncured_other_renderer(leg, rc, out)   # Q-1588\n"), 2,
+                         "test_d's two uncured runs call the skip")
+
+# end class TestQ1588Gate8RendererAware
 
 
 if __name__ == "__main__":

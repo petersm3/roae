@@ -107,6 +107,12 @@
 # and printed INTO the report artifacts by roae.py's _seed_note(), so a reader holding
 # example/report.md can read the seed off the file itself.
 ROAE_EXAMPLE_SEED=20260904
+# THE GRAPHVIZ THAT RENDERED example/wave.dot.png AND example/wave.dot.svg (Q-1588, 2026-12-26): the exact text
+# `dot -V` printed on the host that rendered them. A rendering's bytes depend on the graphviz version (2.43.0 on
+# Ubuntu 24.04 and 14.1.2 on Ubuntu 26.04 give PNGs of different widths), so LEG 7 compares the two files byte for
+# byte only where `dot -V` prints exactly this text. A re-render with another graphviz changes this line in the
+# same commit.
+ROAE_EXAMPLE_DOT_RENDERER='dot - graphviz version 2.43.0 (0)'
 
 gate_generated() {
   echo "== GATE 8: generated artifacts match their generator (seed $ROAE_EXAMPLE_SEED) =="
@@ -533,9 +539,36 @@ gate_generated() {
     _cmp_exact example/hexagrams.svg  "$dtmp/hexagrams.svg"  --svg   || rc=1
     _cmp_exact example/wave.dot       "$dtmp/wave.dot"       --dot   || rc=1
     _cmp_exact example/wave.mid       "$dtmp/wave.mid"       --midi  || rc=1
+    # Q-1588 (2026-12-26): the two renderings are compared only on the graphviz that rendered them
+    # (ROAE_EXAMPLE_DOT_RENDERER, at the head of this file). With another version no byte comparison is
+    # possible: each file gets a loud [NOT-COMPARED] line, and the leg prints
+    # DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs without failing, so a reader on another Ubuntu
+    # release is not red for a version difference. pre_push_gate.sh reads that token as a FAIL: a push must
+    # come from a host that checked the shipped bytes. wave.dot itself is compared above on every host. An
+    # empty record, or a `dot -V` that reports nothing, is a FAIL; `dot` absent stays a FAIL (below).
     if command -v dot >/dev/null 2>&1; then
-      _cmp_exact example/wave.dot.png "$dtmp/wave.dot.png"   --dot   || rc=1
-      _cmp_exact example/wave.dot.svg "$dtmp/wave.dot.svg"   --dot   || rc=1
+      local _g8_dotv _g8_dvrc _g8_r
+      _g8_dotv=$(timeout 60 dot -V 2>&1 </dev/null); _g8_dvrc=$?
+      if [ -z "$ROAE_EXAMPLE_DOT_RENDERER" ]; then
+        echo "  [FAIL] GATE 8 has no renderer record (ROAE_EXAMPLE_DOT_RENDERER is empty), so it cannot tell"
+        echo "         whether this host's graphviz rendered example/wave.dot.png and example/wave.dot.svg."
+        echo "         NOTHING compared them."
+        rc=1
+      elif [ "$_g8_dvrc" -ne 0 ] || [ -z "$_g8_dotv" ]; then
+        echo "  [FAIL] 'dot -V' reported no version (rc=$_g8_dvrc), so example/wave.dot.png and"
+        echo "         example/wave.dot.svg were NOT compared."
+        rc=1
+      elif [ "$_g8_dotv" = "$ROAE_EXAMPLE_DOT_RENDERER" ]; then
+        _cmp_exact example/wave.dot.png "$dtmp/wave.dot.png"   --dot   || rc=1
+        _cmp_exact example/wave.dot.svg "$dtmp/wave.dot.svg"   --dot   || rc=1
+      else
+        for _g8_r in example/wave.dot.png example/wave.dot.svg; do
+          echo "  [NOT-COMPARED] $_g8_r: rendered with '$ROAE_EXAMPLE_DOT_RENDERER'; this host's 'dot -V' says '$_g8_dotv'."
+        done
+        echo "         A rendering's bytes depend on the graphviz version, so these two files were not compared"
+        echo "         byte for byte; every other example/ file was. pre_push_gate.sh treats this as a FAIL."
+        echo "DOC_GATE_GENERATED_RENDERED=NOT_COMPARED:renderer-differs"
+      fi
     else
       echo "  [FAIL] graphviz 'dot' is not on PATH, so example/wave.dot.png and"
       echo "         example/wave.dot.svg could not be regenerated and NOTHING compared them."
