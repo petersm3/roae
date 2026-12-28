@@ -16295,3 +16295,14 @@ with the project's private records and is not in this repository. Backlog row Q-
   neighbour mutants. It fails on the parent tree.
 - No figure, digest, canonical sha, count, verdict or theorem changed. Ruled by Claude Fable 5.2; built in an Opus
   lane (claude-opus-5-5). OpenAI Codex has not reviewed this section.
+
+## 2026-12-26 — the reference workstation page names the checkout its build blocks run in
+
+- **Correction (CX-37R-G).** REFERENCE_WORKSTATION.md section 4 checks `verify.c` against the build commit's value.
+  A later commit changed two usage lines of `verify.c`, so the check printed FAILED at the tip, and the page did not
+  say which commit to use. The section now names a second checkout, of commit `becff772`, where `verify.c`, the
+  build script and its small-n test are all the pinned files, and gives the command that makes it.
+- **Tests.** `TestQ1583ReferenceWorkstationCheckout` is new and fails on the parent tree; the page's whole-file pin
+  in `TestFoldedCatalogPublicPins` is retaken. No canonical sha, count, verdict or theorem changed. Found by Claude
+  Fable 5.2 (`claude-fable-5-2`); built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has not reviewed
+  this change.

@@ -304,27 +304,37 @@ Three programs do this work:
 
 The pins of every program are in `reviewer/folded/FOLDED_FORMAT.md`, section 13.
 
-Work in a full clone of this repository, not a shallow clone, checked out at the commit that holds this page or at a
-later one: the build program reads `solve.c` at commit `8af5e55c8eed` from the clone's history to build the store
-program. The folded-catalog code of `verify.c` entered the repository in commit `d9a164e19a41455d2d72fbcfd6b142d469798f41`.
-That commit's `verify.c` has sha256 `161a456160a76ac030b7556cba752556c9fba191df403ad537173b7733224368`. If a later commit holds a different `verify.c`, the hash
-check at the top of the block below prints FAILED.
+Work in a full clone of this repository, not a shallow clone: the build program reads `solve.c` at commit
+`8af5e55c8eed` from the clone's history to build the store program. The folded-catalog code of `verify.c` entered the
+repository in commit `d9a164e19a41455d2d72fbcfd6b142d469798f41`.
+That commit's `verify.c` has sha256 `161a456160a76ac030b7556cba752556c9fba191df403ad537173b7733224368`. Later commits
+changed other lines of `verify.c` (its usage text), so in a checkout of such a commit the hash check at the top of the
+block below prints FAILED. Run the blocks of this section in a second checkout, of commit
+`becff7723a3d355e7332ccb2cbaa5b4dee7dd827`: there `verify.c` has that sha256, and `reviewer/folded/build_folded.sh`
+and `reviewer/folded/test_build_folded.sh` are the files pinned in [FOLDED_FORMAT.md](FOLDED_FORMAT.md) section 13.
+Make it once, from the top directory of your clone (`../fold-src` is an example path; the second checkout reads the
+clone's objects, so keep the clone):
 
-The reference workstation did not build with that file. It built with an older form of `verify.c`, sha256
+```bash
+git clone --shared . ../fold-src && git -C ../fold-src checkout --detach becff7723a3d355e7332ccb2cbaa5b4dee7dd827
+```
+
+The reference workstation did not build with the build commit's `verify.c`. It built with an older form of `verify.c`, sha256
 `f6612f598d55961b9b39cc6631ca48729a70a5f2481992fc4caf23136b71c927`, which holds the same folded-catalog section and the same
 dispatch line, byte for byte; the other modes of the public file carry later fixes. That file can be made again from
 this repository: take `verify.c` at commit `bc6c5ccbbb67adbf3d7119ff2e28831cef3098f8` (sha256
 `e3540e64ab68ac4926f5f71dc119e575cc5b8485a0dbc728de26019882824ef7`), replace its one line that holds
 `strcmp(argv[1], "--c67-join") == 0` with the build commit's line that holds `strncmp(argv[1], "--fold-", 7)`, and
 append the build commit's file from two lines above the line ` * FOLDED-CATALOG BUILDERS AND CHECKS` to its end. The
-block below does this in a clone checked out at the build commit and writes the file to `$D/work/p3src/verify.c`.
+block below does this in the second checkout above, whose `verify.c` is the build commit's file, and writes the file
+to `$D/work/p3src/verify.c`.
 To resume or gate a catalog that the workstation's file built, give the build script `--src $D/work/p3src`: the
 script compares the `verify_c=` value in the catalog's records with the source file, and the public file's value
 differs.
 
 ```bash
 D=/mnt/fold; mkdir -p "$D/work/p3src"
-python3 - "$D/work/p3src/verify.c" <<'EOF'   # run in the top directory of the clone, at the build commit
+python3 - "$D/work/p3src/verify.c" <<'EOF'   # run in the top directory of the second checkout (commit becff772)
 import hashlib, subprocess, sys
 old = subprocess.run(["git", "show", "bc6c5ccbbb67adbf3d7119ff2e28831cef3098f8:verify.c"],
                      capture_output=True, check=True).stdout.split(b"\n")
@@ -368,8 +378,8 @@ Three things are recomputed or checked at **every** start of a job, the first st
 
 ```bash
 D=/mnt/fold; L=$D/work/build; mkdir -p "$L"
-FOLD=          # set this: the reviewer/folded directory of your clone (it holds build_folded.sh and expected/)
-SRC=           # set this: the top directory of your clone (it holds verify.c)
+FOLD=          # set this: the reviewer/folded directory of the second checkout (commit becff772; it holds build_folded.sh and expected/)
+SRC=           # set this: the top directory of the second checkout (it holds verify.c)
 echo "161a456160a76ac030b7556cba752556c9fba191df403ad537173b7733224368  $SRC/verify.c" | sha256sum -c -   # must print OK; if SRC is $D/work/p3src, use the f6612f59... value of the block above instead; verify.c is plain text, hashed as raw bytes (no gzip step)
 run_stage(){            # usage: run_stage g|f|t   (one job per ladder; run it again with the same stage to resume)
   [ -f "$SRC/verify.c" ] && [ -f "$FOLD/build_folded.sh" ] || { echo "set SRC and FOLD first"; return 1; }

@@ -110641,7 +110641,7 @@ class TestFoldedCatalogPublicPins(unittest.TestCase):
         (RUN + "SHA256SUMS", "4943257efb76a72d3c7e2add37f9ceeaf31a3771d78e2f85c358c6a811c7c8c3"),
         (RUN + "README.md", "a653fd4a58b70e4e05932453755c2fc2d9c3a9dd36032a1fff5d56a92e49dc81"),
         (RF + "FOLDED_FORMAT.md", "9ceb5e08c16b92fdf0caac0491facff12d56d1f1f2aed0696b58243ec9c7d27e"),
-        (RF + "REFERENCE_WORKSTATION.md", "a42d6f9aaf7bd259676827c91919233be7e4e73fd838aa35a86d8de4134a5b4d"),
+        (RF + "REFERENCE_WORKSTATION.md", "c15657aa0d2f07f45eeb32907bc2cfcb37a0f873fc38db500b8cfadd5091ee20"),
     )
 
     BLOCK_PINS = (   # (path, start marker, end marker, sha256 of start..end inclusive)
@@ -118736,6 +118736,105 @@ class TestQ1587D504NoKissatPath(unittest.TestCase):
         self.assertEqual(out[0], venvbin)
 
 # end class TestQ1587D504NoKissatPath
+
+
+class TestQ1583ReferenceWorkstationCheckout(unittest.TestCase):
+    """Q-1583: REFERENCE_WORKSTATION.md section 4 names the checkout in which its build blocks run.
+
+    The manual block of section 4 starts with a hash check of `$SRC/verify.c` against one pinned value. Public main
+    changed `verify.c` after the build (its usage text), so in a checkout of the tip that check prints FAILED. The
+    page must then name one exact checkout: the line `git clone --shared . <dir> && git -C <dir> checkout --detach
+    <commit>`, with a 40-digit commit at which `verify.c` has the pinned value and `build_folded.sh` and
+    `test_build_folded.sh` are the files FOLDED_FORMAT.md section 13 pins; the `FOLD=` and `SRC=` lines of the block
+    name that checkout. What is checked: the block's pinned value is the build commit's `verify.c` value; when
+    `verify.c` in the tree differs from it, the page names exactly one such checkout; any checkout it names gives the
+    three pinned files (read with `git show`). The rule is a pure function of the page text, the tree's `verify.c`
+    and a reader of files at a commit, so controls run on changed page texts in memory: the checkout line removed (it
+    must fail while the tree's `verify.c` differs, and pass when the tree's file is the pinned one), its commit
+    replaced by the commit that changed `verify.c` and by the tip of the parent tree, the pinned value changed, the
+    line given twice, and the `SRC=` line pointing at the clone again. Red on the parent tree: the page names no
+    checkout while `verify.c` differs.
+    Limits. A shallow clone that lacks the named commit fails, by design. Nothing here runs the blocks.
+    Developed with AI assistance (Claude, Anthropic): claude-opus-5-5."""
+
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+    PAGE = "reviewer/folded/REFERENCE_WORKSTATION.md"
+    BUILT = "161a456160a76ac030b7556cba752556c9fba191df403ad537173b7733224368"   # verify.c at d9a164e1
+    PINNED = (("verify.c", BUILT),
+              ("reviewer/folded/build_folded.sh", "0b74fcf7f1b96751344716315db8391584fa7cbb702035aa9ec4778851e8599a"),
+              ("reviewer/folded/test_build_folded.sh", "3b899dd22564ed6cf364df4e000470a238acaf58992bec89510d9445d6801506"))
+    CHECK_RE = re.compile(r'^echo "([0-9a-f]{64})  \$SRC/verify\.c" \| sha256sum -c -   #', re.M)
+    CLONE_RE = re.compile(r"^git clone --shared \. (\S+) && git -C (\S+) checkout --detach (\S+)$", re.M)
+    CHANGED = "dc0a33867a3cb66b225c8f348e51c71dae644c62"   # the commit that changed verify.c's usage text
+    TIP_BEFORE = "91aa187f23ee53e75e4bb42a2ed5f27a316d294c"   # the parent tree's tip: its verify.c differs
+
+    def _read(self, rel):
+        with open(os.path.join(self.ROOT, rel), "rb") as fh:
+            return fh.read()
+
+    def _at(self, commit, path):
+        """sha256 of path at commit, or None when git cannot give it."""
+        r = subprocess.run(["git", "-C", self.ROOT, "show", commit + ":" + path], capture_output=True)
+        return hashlib.sha256(r.stdout).hexdigest() if r.returncode == 0 else None
+
+    def _failures(self, page, tree_verify_sha, at):
+        bad = []
+        checks = self.CHECK_RE.findall(page)
+        if checks != [self.BUILT]:
+            bad.append("the manual block's verify.c check is not the one line with the build commit's value: %r" % checks)
+        clones = self.CLONE_RE.findall(page)
+        if len(clones) > 1:
+            bad.append("the page names %d checkouts" % len(clones))
+        if tree_verify_sha != self.BUILT and len(clones) != 1:
+            bad.append("verify.c in the tree is not the pinned file and the page names no checkout")
+        for d, d2, commit in clones[:1]:
+            if d != d2 or not re.fullmatch(r"[0-9a-f]{40}", commit):
+                bad.append("the checkout line is not one directory and one 40-digit commit: %s %s %s" % (d, d2, commit))
+                continue
+            for path, want in self.PINNED:
+                got = at(commit, path)
+                if got != want:
+                    bad.append("%s at %s is %s, not the pinned %s" % (path, commit, got, want))
+            for key in ("FOLD=", "SRC="):
+                lines = [l for l in page.split("\n") if l.startswith(key + " ")]
+                if len(lines) != 1 or "of the second checkout" not in lines[0] or (key == "FOLD=" and commit[:8] not in lines[0]):
+                    bad.append("the %s line does not name the second checkout: %r" % (key, lines))
+        return bad
+
+    def _page(self):
+        return self._read(self.PAGE).decode("utf-8")
+
+    def test_page_names_the_checkout(self):
+        tree = hashlib.sha256(self._read("verify.c")).hexdigest()
+        self.assertEqual(self._failures(self._page(), tree, self._at), [])
+
+    def test_controls(self):
+        page = self._page()
+        m = self.CLONE_RE.search(page)
+        self.assertIsNotNone(m)
+        line, commit = m.group(0), m.group(3)
+        differs = "0" * 64
+        no_line = page.replace(line + "\n", "")
+        self.assertNotEqual(no_line, page)
+        # the checkout line removed: red while the tree's verify.c differs, green when it is the pinned file
+        self.assertTrue(any("names no checkout" in b for b in self._failures(no_line, differs, self._at)))
+        self.assertEqual(self._failures(no_line, self.BUILT, self._at), [])
+        # the commit replaced by one whose verify.c is not the pinned file
+        for other in (self.CHANGED, self.TIP_BEFORE):
+            with self.subTest(commit=other):
+                self.assertIsNotNone(self._at(other, "verify.c"))
+                bad = self._failures(page.replace(commit, other), differs, self._at)
+                self.assertTrue(any(b.startswith("verify.c at " + other) for b in bad), bad)
+        # the pinned value changed, the line twice, SRC= back on the clone, a short commit
+        for name, text in (("value", page.replace('echo "' + self.BUILT, 'echo "' + differs)),
+                           ("twice", page.replace(line + "\n", line + "\n" + line + "\n")),
+                           ("src", re.sub(r"(?m)^SRC=.*$", "SRC=           # set this: the top directory of your clone", page)),
+                           ("short", page.replace(commit, commit[:12]))):
+            with self.subTest(control=name):
+                self.assertNotEqual(text, page)
+                self.assertNotEqual(self._failures(text, differs, self._at), [])
+
+# end class TestQ1583ReferenceWorkstationCheckout
 
 
 if __name__ == "__main__":

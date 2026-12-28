@@ -54373,3 +54373,35 @@ run; it goes through the same per-folder code as the case above.
 
 Found and ruled by Claude Fable 5.2 (`claude-fable-5-2`). Built in a Claude Opus 5.5 lane (`claude-opus-5-5`). OpenAI
 Codex has not reviewed this entry. Developed with AI assistance (Claude, Anthropic).
+
+## CX-37R-G — REFERENCE_WORKSTATION.md section 4 names the checkout its build blocks run in (reviewer/folded/REFERENCE_WORKSTATION.md; tests.py)
+
+**2026-12-26.** **Source.** Backlog Q-1583 (2026-12-26), from a read by Claude Fable 5.2 (`claude-fable-5-2`).
+
+**What was wrong.** Section 4 said to work in a clone "checked out at the commit that holds this page or at a later
+one", and its manual block starts with a hash check of `$SRC/verify.c` against the build commit's value
+(`161a4561...`). CX-37N-N changed two usage lines of `verify.c` after that, so in a checkout of any later commit the
+check prints FAILED, and no sentence said which commit to check out instead. The build commit itself
+(`d9a164e1`) holds no `build_folded.sh`.
+
+**What changed.** Section 4 now says why the check fails at later commits and names a second checkout, of commit
+`becff7723a3d355e7332ccb2cbaa5b4dee7dd827` (the parent of the commit that changed `verify.c`), in which `verify.c`
+has the build commit's value and `build_folded.sh` and `test_build_folded.sh` are the files FOLDED_FORMAT.md section
+13 pins. It gives the one command that makes it (`git clone --shared . ../fold-src && git -C ../fold-src checkout
+--detach <commit>`), and the `FOLD=` and `SRC=` lines of the block and the comment of the block that makes the
+workstation's `verify.c` name that checkout. The `verify.c` the workstation's block makes is the same in that
+checkout as at the build commit (sha256 `f6612f59...`, measured). No value of the page changed.
+
+`reviewer/folded/test_build_folded.sh` at the tip before this entry (91aa187f), with the changed `verify.c`, ends
+`TEST_BUILD_FOLDED=PASS` (n = 9 and n = 16): the changed lines are not in the folded-catalog section.
+
+**Tests.** `TestQ1583ReferenceWorkstationCheckout` is new. It requires that the manual block's check holds the build
+commit's value, that the page names exactly one checkout while `verify.c` in the tree differs from that value, and
+that the named commit gives the three pinned files by `git show`. In memory it runs controls on changed page texts
+(the checkout line removed, its commit replaced by the commit that changed `verify.c` and by the old tip, the value
+changed, the line twice, `SRC=` on the clone again, a short commit id). It fails on the parent tree.
+`TestFoldedCatalogPublicPins` retakes its whole-file pin of the page.
+
+No figure, digest, canonical sha, count, verdict or theorem changed. Found by Claude Fable 5.2 (`claude-fable-5-2`)
+in its fourth read of the workstation scripts. Built in a Claude Opus 5.5 lane (claude-opus-5-5). OpenAI Codex has
+not reviewed this change. Developed with AI assistance (Claude, Anthropic).

@@ -8,7 +8,7 @@
 
 **How a date is read.** Only `##` section headings are indexed. The date is taken from the heading, in this order: an ISO date at its start (after at most one leading emoji or symbol), in the grammar scripts/history_currency_gate.sh uses (`iso`; a range such as `2026-07-04/05` is shown with its last day); otherwise a month name and day at its start, with the year that follows (`prose`; for a range, the first day named); otherwise an ISO date elsewhere in it (`embedded`). Dates are as written: headings mix PDT, PT and UTC, and none is converted. Sections sort by their first day; ties keep file order. Headings with no date are listed last, in file order.
 
-**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 32 place(s) over all 465 dated sections, 31 of them among the 389 `iso` sections alone.
+**Where file order and date order disagree.** A section whose first day is earlier than that of the dated section above it in the file: 32 place(s) over all 466 dated sections, 31 of them among the 390 `iso` sections alone.
 
 - line 2666: 2026-04-22 ([section](HISTORY.md#infrastructure-2026-04-22)), below line 2568: 2026-05-15
 - line 5643: 2026-07-09 ([section](HISTORY.md#2026-07-0916-the-exact-count-lands--twelve-evictions-zero-lost-work-and-a-40-digit-integer)), below line 5583: 2026-07-13
@@ -510,8 +510,9 @@
 | 461 | 2026-12-26 | iso | 16261 | [open](HISTORY.md#2026-12-26--doc-gate-12-reads-tr-revision-dates-and-version-numbers-as-ascii-digits-only) 2026-12-26 — doc GATE 12 reads TR revision dates and version numbers as ASCII digits only |
 | 462 | 2026-12-26 | iso | 16275 | [open](HISTORY.md#2026-12-26--perf_benchsh-keeps-its-interrupt-lines-under-bash-53) 2026-12-26 — `perf_bench.sh` keeps its interrupt lines under bash 5.3 |
 | 463 | 2026-12-26 | iso | 16287 | [open](HISTORY.md#2026-12-26--the-q7-witness-gate-runs-where-kissat-is-installed-from-the-distribution-package) 2026-12-26 — the Q7 witness gate runs where kissat is installed from the distribution package |
-| 464 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
-| 465 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
+| 464 | 2026-12-26 | iso | 16299 | [open](HISTORY.md#2026-12-26--the-reference-workstation-page-names-the-checkout-its-build-blocks-run-in) 2026-12-26 — the reference workstation page names the checkout its build blocks run in |
+| 465 | 2026-12-27 | iso | 16051 | [open](HISTORY.md#2026-12-27--the-push-hooks-self-test-leg-a-5400-s-limit-and-a-verdict-token) 2026-12-27 — the push hook's self-test leg: a 5400 s limit and a verdict token |
+| 466 | 2026-12-27 | iso | 16130 | [open](HISTORY.md#2026-12-27--the-cli-doc-gate-now-also-checks-that-every-documented-flag-is-still-declared) 2026-12-27 — the CLI doc gate now also checks that every documented flag is still declared |
 
 ## Sections with no date in the heading, in file order
 
